@@ -73,6 +73,8 @@ Write new rules with the same words, and mostly as what to do rather than what t
 - Hand work over first, then tidy. Start a short background task before ending the turn, and clean
   up when it wakes you. Keep that pass light, and leave out anything that would reload a game the
   user may be testing.
+- Ask for time for refactoring and code health when tech debt piles up: when it slows you down,
+  makes bugs come back again and again, or just annoys you.
 - Be mindful of how long checks take. Run the relevant ones while working, and all of them once at
   the end. While fixing a slow check, repeat only the failing case, then recheck the rest.
 - Give new features fitting visuals and effects without being asked.

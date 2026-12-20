@@ -40,7 +40,7 @@ for (const renderer of ['three', 'flat']) {
         await page.keyboard.press('KeyE');
         await expect.poll(() => 'airborne' in grunt.buffs, { intervals: [10] }).toBe(true);
         await page.waitForTimeout(150);
-        await page.keyboard.press('KeyQ');
+        await page.keyboard.press('KeyC');
         await expect.poll(() => 'impaled' in grunt.buffs, { intervals: [10] }).toBe(true);
         expect(grunt.buffs).not.toHaveProperty('airborne');
         await page.waitForTimeout(350);
@@ -51,7 +51,7 @@ for (const renderer of ['three', 'flat']) {
         // Healing others doesn't leave her out.
         briar.health = 40;
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
-        await page.keyboard.press('KeyC');
+        await page.keyboard.press('KeyQ');
         await expect.poll(() => 'sapflowing' in briar.buffs).toBe(true);
         await photograph('sapflow');
         await expect.poll(() => briar.health, { timeout: 8000 }).toBeGreaterThan(60);

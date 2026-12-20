@@ -10,10 +10,8 @@ const SKIN = 0xc08f62;
 const HOOF = 0x2e2018;
 const TIP = 0xd6ff9a;
 
-/** How far the legs swing, and how much ground a full stride covers. */
-const STRIDE = { angle: 0.75, length: 3.3 };
-/** The most that the deer's body turns away from where she looks. */
-const TWIST = 1.1;
+/** How far the legs swing, and how much ground a full stride covers. Steps aside are shorter. */
+const STRIDE = { ahead: { angle: 0.75, length: 3.3 }, aside: { angle: 0.45, length: 2.2 } };
 const HIP = 0.98;
 /** Everything below is in the proportions of a person, and she is larger than that. */
 const SIZE = 1.28;
@@ -25,8 +23,6 @@ const LEGS = [
     { x: -0.78, z: -0.16, phase: 0.55 },
     { x: -0.78, z: 0.16, phase: 0.67 },
 ];
-
-const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** A woman's upper body on that of a deer, with a spear. Her legs follow where she walks. */
 export const createDryad: CreateShape = (look, _radius, createMaterial) => {
@@ -210,8 +206,9 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
 
     let last: { x: number; z: number } | undefined;
     let stride = 0;
-    let pace = 0;
-    let twist = 0;
+    /** Where she is going, seen from where she looks. Together at most 1, at full speed. */
+    let ahead = 0;
+    let aside = 0;
     return {
         body,
         materials: [fur, cream, bark, skin, leaf, hoof, tip],
@@ -225,26 +222,34 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
             // Further than anyone can run means that she was put somewhere else.
             const isWalking = speed > 0.5 && speed < 60;
             const soften = 1 - Math.exp(-step * 12);
-            let wanted = 0;
+            const direction = Math.atan2(dz, dx) + body.rotation.y;
+            const effort = isWalking ? Math.min(1, speed / 6) : 0;
+            ahead += (Math.cos(direction) * effort - ahead) * soften;
+            aside += (Math.sin(direction) * effort - aside) * soften;
+            const pace = Math.min(1, Math.hypot(ahead, aside));
             if (isWalking) {
-                const direction = wrap(Math.atan2(dz, dx) + body.rotation.y);
-                const isBackwards = Math.abs(direction) > Math.PI / 2;
-                wanted = isBackwards ? wrap(direction + Math.PI) : direction;
-                stride += ((isBackwards ? -distance : distance) / STRIDE.length) % 1;
+                const part = Math.abs(Math.sin(direction));
+                const length = STRIDE.ahead.length * (1 - part) + STRIDE.aside.length * part;
+                stride = (stride + distance / length) % 1;
             }
-            pace += ((isWalking ? Math.min(1, speed / 6) : 0) - pace) * soften;
-            twist += (Math.max(-TWIST, Math.min(TWIST, wanted)) - twist) * soften;
-            deer.rotation.y = -twist;
+            // She steps aside rather than turning, and turns a little more when she also goes ahead.
+            deer.rotation.y = -aside * (0.25 + 0.45 * ahead);
+            deer.rotation.x = aside * 0.1;
             const bounce = Math.sin(stride * Math.PI * 2);
             deer.position.y = bounce * 0.05 * pace;
-            deer.rotation.z = bounce * 0.05 * pace;
+            deer.rotation.z = bounce * 0.05 * ahead;
 
             for (const { thigh, shin, phase, isHind } of legs) {
                 const angle = (stride + phase) * Math.PI * 2;
-                thigh.rotation.z = Math.sin(angle) * STRIDE.angle * pace + (isHind ? 0.16 : 0);
-                // Bent while it swings forwards, and straight while it carries her.
+                const swing = Math.sin(angle);
+                // Bent while it swings to where she is going, and straight while it carries her.
                 const lifted = Math.max(0, Math.cos(angle)) * pace;
-                shin.rotation.z = isHind ? -0.3 - lifted * 0.9 : -lifted * 1.2;
+                const bend = isHind ? 0.3 + lifted * 0.9 : lifted * 1.2;
+                thigh.rotation.x = -swing * STRIDE.aside.angle * aside;
+                // Stepping aside, the knee comes up, or else the hoof would only fold backwards.
+                const knee = lifted * 0.6 * Math.abs(aside);
+                thigh.rotation.z = swing * STRIDE.ahead.angle * ahead + knee + (isHind ? 0.16 : 0);
+                shin.rotation.z = -bend;
             }
             const breath = Math.sin(clock * 2.2);
             upper.position.y = 1.08 + breath * 0.008 + deer.position.y * 0.7;

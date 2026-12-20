@@ -5,7 +5,7 @@ import { createHealthTrails, HEALTH_GAINED, HEALTH_LOST, layerHealth } from './h
 it('health trails follow at a steady speed, down and up', () => {
     const trails = createHealthTrails();
     const at = (health: number, seconds: number) => {
-        trails.update([{ id: 1, health }], seconds * TICK_RATE);
+        trails.update([{ id: 1, health, maxHealth: 100 }], seconds * TICK_RATE);
         return trails.of(1) ?? -1;
     };
     expect(at(1, 0)).toBe(1);
@@ -22,6 +22,22 @@ it('health trails follow at a steady speed, down and up', () => {
 
     expect(at(0, 20.1)).toBe(0);
     expect(at(1, 20.2)).toBe(1);
+});
+
+it('the more health someone has, the slower their bar drains', () => {
+    const trails = createHealthTrails();
+    const everyone = [30, 100, 800].map((maxHealth, id) => ({ id, maxHealth }));
+    const update = (health: number, time: number) =>
+        trails.update(
+            everyone.map((one) => ({ ...one, health })),
+            time,
+        );
+    update(1, 0);
+    update(0.1, TICK_RATE / 2);
+    const [small = 0, medium = 0, large = 0] = everyone.map(({ id }) => trails.of(id) ?? 0);
+    expect(small).toBeLessThan(medium);
+    expect(medium).toBeLessThan(large);
+    expect(large).toBeLessThan(1);
 });
 
 it('what is changing shows behind what is left', () => {

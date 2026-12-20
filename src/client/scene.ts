@@ -230,7 +230,11 @@ export function createScene(
             const healthOf = ({ kind, health }: Actor) =>
                 health / getActorDef(content, kind).maxHealth;
             healthTrails.update(
-                shown.map((actor) => ({ id: actor.id, health: healthOf(actor) })),
+                shown.map((actor) => ({
+                    id: actor.id,
+                    health: healthOf(actor),
+                    maxHealth: getActorDef(content, actor.kind).maxHealth,
+                })),
                 time,
             );
             const actors = shown.map((actor): ActorView => {

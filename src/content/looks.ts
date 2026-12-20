@@ -26,6 +26,7 @@ export const skillLooks: Record<keyof typeof skills, SkillLook> = {
   },
   leechBomb: {
     palette: { hot: 0xff9af0, main: 0xb41cff, deep: 0x4208a0 },
+    windup: 'area',
     charge: 'charge',
     cast: 'nova',
     link: 'leech',
@@ -33,6 +34,7 @@ export const skillLooks: Record<keyof typeof skills, SkillLook> = {
   },
   claw: {
     palette: { hot: 0xffd8b8, main: 0xff3418, deep: 0x780a04 },
+    windup: 'area',
     cast: 'claw',
   },
 };

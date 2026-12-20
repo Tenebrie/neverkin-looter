@@ -59,6 +59,7 @@ export function createScene(
     const color = colorOf(kind);
     return {
       palette: { hot: 0xffffff, main: color, deep: color },
+      windup: 'area',
       cast: 'slash',
       explosion: 'fire',
     };
@@ -178,15 +179,14 @@ export function createScene(
         const def = actorDef(content, kind);
 
         const progress = windupProgress(actor, content);
-        const charge = actor.action ? lookOf(actor.action.skill, kind).charge : undefined;
         if (actor.action && progress !== undefined) {
           const { range, arc } = skillDef(content, actor.action.skill).area;
           const area = { position, facing, radius: range, arc };
-          areas.push(...warning(kind, actor.action.skill, area, progress));
+          const { palette, windup, charge } = lookOf(actor.action.skill, kind);
+          if (windup) areas.push(...warning(kind, actor.action.skill, area, progress));
           if (charge) {
             const effectId = charges.get(id) ?? nextEffectId++;
             charges.set(id, effectId);
-            const { palette } = lookOf(actor.action.skill, kind);
             effects.push({ ...area, id: effectId, style: charge, palette, progress });
           }
         } else {

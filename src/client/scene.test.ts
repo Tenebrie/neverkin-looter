@@ -113,6 +113,29 @@ describe('effects', () => {
     }
   });
 
+  it('outline a wind-up only for skills that ask for it', () => {
+    const skill = {
+      windup: 1,
+      recovery: 1,
+      moveFactor: 1,
+      area: { range: 3, arc: 1 },
+      execute() {},
+    };
+    const both: Content = { ...content, skills: { shown: skill, hidden: skill } };
+    const scene = createScene(
+      both,
+      {},
+      { shown: { palette, windup: 'area' }, hidden: { palette } },
+    );
+    const hero = spawnActor(createWorld(), content, 'hero', origin);
+    const outlines = (name: string) => {
+      hero.action = { skill: name, elapsed: 30, executed: false, aim: origin };
+      return scene.view([hero], origin, 0).areas.map(({ radius }) => radius);
+    };
+    expect(outlines('shown')).toEqual([3, 1.5]);
+    expect(outlines('hidden')).toEqual([]);
+  });
+
   it('use the look of the skill that exploded, and end by themselves', () => {
     const scene = createScene(content, {}, skillLooks);
     const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;

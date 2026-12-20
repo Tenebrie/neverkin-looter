@@ -7,7 +7,6 @@ import {
   max,
   min,
   mix,
-  mx_fractal_noise_float,
   mx_noise_float,
   positionGeometry,
   select,
@@ -55,32 +54,6 @@ function createGroundLayer(
   const shape = new THREE.PlaneGeometry(1, 1);
   return createLayer(scene, shape, material, ['place', ...names], capacity);
 }
-
-/** Burn marks with glowing cracks that cool down. `look` is age from 0 to 1, and a seed. */
-export const createScorches = (scene: THREE.Scene) =>
-  createGroundLayer(
-    scene,
-    0.02,
-    ['look', 'tint'],
-    48,
-    (point) => {
-      const look = four('look');
-      const tint = four('tint');
-      const spot = vec3(point.mul(2.2), look.y);
-      const ragged = point.length().add(mx_fractal_noise_float(spot, 3).mul(0.3));
-      const burnt = ramp(0.95, 0.35, ragged);
-      const ridge = abs(mx_fractal_noise_float(spot.mul(1.7).add(7), 2)).oneMinus();
-      const cracks = ramp(0.9, 1, ridge).mul(ramp(0.85, 0.2, ragged));
-      const heat = look.x.mul(5).negate().exp();
-      const centre = ramp(0.7, 0, ragged).mul(look.x.mul(22).negate().exp());
-      const glow = cracks.mul(heat).mul(5).add(centre.mul(3));
-      return {
-        color: tint.xyz.mul(glow).add(vec3(0.006, 0.005, 0.008)),
-        opacity: burnt.mul(0.8).mul(ramp(1, 0.6, look.x)),
-      };
-    },
-    THREE.NormalBlending,
-  );
 
 /** Attack areas. `shape` is the angle and the opacity. */
 export const createAreas = (scene: THREE.Scene) =>

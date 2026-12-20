@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { AreaView, EffectStyle, EffectView } from '../renderer.ts';
-import { createAreas, createRings, createScorches, createSigils } from './ground.ts';
+import { createAreas, createRings, createSigils } from './ground.ts';
 import type { Four } from './instances.ts';
 import { rgb } from './instances.ts';
 import { createFlashes } from './lights.ts';
@@ -17,7 +17,6 @@ import {
 } from './shapes.ts';
 
 const TAU = Math.PI * 2;
-const SCORCH_SECONDS = 5;
 const WAVE_SECONDS = 0.45;
 /** Events further away than this don't shake the camera. */
 const SHAKE_DISTANCE = 16;
@@ -37,12 +36,6 @@ interface Running {
   owed: number;
 }
 
-interface Scorch {
-  effect: EffectView;
-  seed: number;
-  start: number;
-}
-
 interface Shock {
   x: number;
   z: number;
@@ -54,7 +47,6 @@ interface Shock {
 export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const particles = createParticles(scene);
   const flashes = createFlashes(scene);
-  const scorchMarks = createScorches(scene);
   const areaShapes = createAreas(scene);
   const sigils = createSigils(scene);
   const rings = createRings(scene);
@@ -63,21 +55,10 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
   const tendrils = createTendrils(scene);
   const trails = createTrails(scene);
   const glows = createGlows(scene);
-  const layers = [
-    scorchMarks,
-    areaShapes,
-    sigils,
-    rings,
-    slashes,
-    fireballs,
-    tendrils,
-    trails,
-    glows,
-  ];
+  const layers = [areaShapes, sigils, rings, slashes, fireballs, tendrils, trails, glows];
 
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   let running = new Map<number, Running>();
-  let scorches: Scorch[] = [];
   let shocks: Shock[] = [];
   let turn = 1;
   let trauma = 0;
@@ -196,7 +177,6 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     });
     flash(effect, 150 * power * Math.max(share, 0.3), 0.5, 9 + radius * 3);
     shakeFrom(effect, 0.28 * power * share);
-    scorches.push({ effect, seed: Math.random() * 50, start: clock });
     shocks.push({ x: position.x, z: position.y, radius: radius * 1.7, start: clock });
   };
 
@@ -499,16 +479,6 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       glows.add([x, 1, y, radius * 1.7], rgb(palette.hot, 2.2 * share * blink ** 2, 1.5));
   };
 
-  const drawScorches = () => {
-    scorches = scorches.filter(({ start }) => clock - start < SCORCH_SECONDS);
-    for (const { effect, seed, start } of scorches.slice(-48)) {
-      const { position, radius, palette } = effect;
-      const look: Four = [(clock - start) / SCORCH_SECONDS, seed, 0, 0];
-      const place: Four = [position.x, position.y, radius * 1.1, seed];
-      scorchMarks.add(place, look, rgb(palette.main));
-    }
-  };
-
   const point = new THREE.Vector3();
   const findWaves = (): Wave[] => {
     shocks = shocks.filter(({ start }) => clock - start < WAVE_SECONDS);
@@ -566,7 +536,6 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       for (const { position, facing, radius, arc, color, opacity } of view.areas) {
         areaShapes.add([position.x, position.y, radius, facing], [arc, opacity, 0, 0], rgb(color));
       }
-      drawScorches();
       const waves = findWaves();
       particles.advance(clock);
       flashes.advance(clock);

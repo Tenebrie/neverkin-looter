@@ -46,6 +46,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   worked out in the shader from how they started, so thousands cost no CPU time.
 - **Effects must work on WebGL 2 as well.** Browsers only allow WebGPU on `localhost` and HTTPS, so
   friends joining over the network get WebGL 2.
+- **Lasting marks on the ground mean gameplay.** If the floor burns, standing on it must matter, so
+  purely visual effects leave nothing behind there.
 - **Red warnings can hurt us.** Our own skills never use red for theirs.
 - **60 ticks per second, with drawing interpolated between ticks.** Smooth on fast displays, at
   the cost of up to one tick (17 ms) of delay.

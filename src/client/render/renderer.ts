@@ -98,6 +98,8 @@ export interface SkillLook {
   palette: Palette;
   /** Colour of its warnings, if not the main one. Red is taken by what can hurt us. */
   warning?: number;
+  /** Outlines the skill's area on the ground while it winds up. */
+  windup?: 'area';
   charge?: 'charge';
   cast?: 'slash' | 'claw' | 'throw' | 'nova';
   explosion?: 'fire' | 'void';

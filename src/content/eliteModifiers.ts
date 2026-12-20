@@ -70,7 +70,7 @@ const modifiers = {
     },
     unshakable: {
         name: 'Unshakable',
-        description: "Can't be pushed around, only broken.",
+        description: 'Hard to push around, until it breaks.',
         look: { palette: { hot: 0xd8d0e8, main: 0x8a80a8, deep: 0x3a3450 }, mark: 'stones' },
         heavy: true,
         stamina: { amount: 10, regainedPerSecond: 0.5, broken: 'broken' },

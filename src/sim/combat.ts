@@ -12,6 +12,8 @@ import { createSight } from './playerSight.ts';
 import { createTrust } from './trust.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
+/** The part of a push that moves someone heavy. */
+const HEAVY_PUSH = 0.5;
 /** How long a player may take to answer before the server decides for them. */
 const VERDICT_SECONDS = 0.5;
 
@@ -196,18 +198,21 @@ export function createCombat(
         },
 
         /**
-         * Moves someone by this much over time, and stops what they were about to do. If they are too
-         * heavy, it wears down their stamina instead. Returns whether it moves them.
+         * Moves someone by this much over time, and stops what they were about to do. Someone heavy
+         * only moves a part of the way and goes on with it, but it wears down their stamina. Returns
+         * whether it swept them off their feet, which is never true for someone heavy.
          */
         push(target: Actor, by: Vec2, seconds: number, interrupts = true): boolean {
             if (target.health <= 0) return false;
             if (getActorDef(content, target.kind).fixed) return false;
-            if (!isHeavy(content, target)) {
+            const heavy = isHeavy(content, target);
+            const pace = (heavy ? HEAVY_PUSH : 1) / seconds;
+            target.drag = {
+                velocity: { x: by.x * pace, y: by.y * pace },
+                ticksLeft: Math.max(1, Math.round(seconds * TICK_RATE)),
+            };
+            if (!heavy) {
                 if (interrupts && target.action && !target.action.executed) target.action = null;
-                target.drag = {
-                    velocity: { x: by.x / seconds, y: by.y / seconds },
-                    ticksLeft: Math.max(1, Math.round(seconds * TICK_RATE)),
-                };
                 return true;
             }
             const stamina = getStamina(content, target);

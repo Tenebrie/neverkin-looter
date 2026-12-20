@@ -35,7 +35,7 @@ export const getSize = (content: Content, actor: Pick<Actor, 'buffs'>): number =
 export const getRadius = (content: Content, actor: Pick<Actor, 'kind' | 'buffs'>): number =>
     getActorDef(content, actor.kind).radius * getSize(content, actor);
 
-/** Whether it can't be pushed. */
+/** Whether it resists being pushed, see `ActorDef.heavy`. */
 export function isHeavy(content: Content, actor: Actor): boolean {
     if (getActorDef(content, actor.kind).heavy) return true;
     for (const name in actor.buffs) if (getBuffDef(content, name).heavy) return true;

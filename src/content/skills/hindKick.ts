@@ -20,7 +20,7 @@ export const airborne: BuffDef = {
 export const hindKick = definePlayerSkill({
     name: 'Hind Kick',
     description: ({ damage, tear }) =>
-        `Kick everyone around your hooves into the air for ${damage} damage, and interrupt their attacks. Kicking someone off a spear deals ${tear} more. Enemies that are too heavy lose stamina instead, and break when it runs out.`,
+        `Kick everyone around your hooves into the air for ${damage} damage, and interrupt their attacks. Kicking someone off a spear deals ${tear} more. Heavy enemies stay on the ground and move half as far, but lose stamina, and break when it runs out.`,
     icon: 'M4 3 L10 3 L11 11 L17 15 L21 14 L22 20 L14 21 L5 14 Z M15 5 L21 3 L21.6 5 L15.6 7 Z M15.5 9 L21 9 L21 11 L15.5 11 Z',
     look: { palette: PALETTE, cast: 'kick', pose: 'kick' },
 

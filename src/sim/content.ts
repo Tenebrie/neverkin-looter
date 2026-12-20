@@ -70,9 +70,9 @@ export interface ActorDef<Memory extends object = object> {
     spreads?: boolean;
     /** Stands in one place for good. If the room places it, nobody can walk through it either. */
     fixed?: boolean;
-    /** Can't be pushed or dragged around, and is slowed less. */
+    /** Pushed and dragged only half as far, never interrupted by it, and slowed less. */
     heavy?: boolean;
-    /** What pushes wear down instead, for someone heavy. */
+    /** What pushes wear down, for someone heavy. */
     stamina?: StaminaDef;
     /** Takes hits like anyone else, but never loses health. */
     invulnerable?: boolean;
@@ -82,6 +82,8 @@ export interface ActorDef<Memory extends object = object> {
     onHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
     /** Someone else on its team, and not far away, lost health and lives. */
     onFriendHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
+    /** One of its hits landed on someone. */
+    onStrike?(ctx: ActorContext<Memory>, hit: TakenHit): void;
     /** Called every tick while it lives. */
     update?(ctx: ActorContext<Memory>): void;
     /** Called every tick while it lives. Unlike `update`, clients replay it. */

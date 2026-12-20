@@ -264,6 +264,13 @@
                 opacity: 0.4;
                 filter: none;
             }
+            /* Its tooltips cover the buffs, but not the menu. */
+            #skill-bar {
+                z-index: 1;
+            }
+            #menu {
+                z-index: 2;
+            }
             #buff-bar {
                 position: fixed;
                 left: 50%;
@@ -289,7 +296,8 @@
                 inset: 4px;
                 fill: var(--hot);
             }
-            .buff.card {
+            .buff.card,
+            .buff.nextCard {
                 width: 32px;
                 height: 46px;
                 background: linear-gradient(
@@ -299,9 +307,18 @@
                 );
                 box-shadow: 0 0 10px color-mix(in srgb, var(--main) 45%, transparent);
             }
-            .buff.card svg {
+            .buff.card svg,
+            .buff.nextCard svg {
                 inset: 12px 4px;
                 filter: drop-shadow(0 0 4px var(--main));
+            }
+            /* Not in the hand yet. */
+            .buff.nextCard {
+                margin-left: 8px;
+                border-style: dashed;
+                opacity: 0.6;
+                transform: scale(0.88);
+                transform-origin: bottom;
             }
             .buff.gauge {
                 align-self: center;

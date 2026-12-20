@@ -1,7 +1,7 @@
 import type { SkillContext } from '../../sim/api.ts';
 import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 import type { Card } from '../tarotCards.ts';
-import { CARD_PALETTES, CARDS, countCards, getHand } from '../tarotCards.ts';
+import { applyCard, CARD_VARIANTS, CARDS, countCards, getHand } from '../tarotCards.ts';
 
 /** Where cards land for every size of hand: to the right, and onwards. The first is the middle. */
 const LAYOUTS: readonly (readonly (readonly [number, number])[])[] = [
@@ -57,9 +57,7 @@ async function play(
     await ctx.telegraph(spot, radius, seconds, { ...options, from: { ...ctx.user.position } });
     const hits = await ctx.explode(spot, radius, damage, options);
     for (const { landed, target } of hits) {
-        if (!landed) continue;
-        if (card === 'death') ctx.give(target, 'withered');
-        if (card === 'moon') ctx.give(target, 'moonstruck');
+        if (landed) applyCard(ctx, card, target);
     }
 }
 
@@ -74,11 +72,7 @@ export const theSpread = definePlayerSkill({
         cast: 'throw',
         flight: 'card',
         explosion: 'burst',
-        variants: {
-            tower: { palette: CARD_PALETTES.tower },
-            death: { palette: CARD_PALETTES.death, explosion: 'curse' },
-            moon: { palette: CARD_PALETTES.moon, explosion: 'moonburst' },
-        },
+        variants: CARD_VARIANTS,
     },
 
     windup: 0.18,

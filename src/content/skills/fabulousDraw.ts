@@ -1,24 +1,55 @@
 import { toRadians, definePlayerSkill } from '../defineSkill.ts';
-import { drawCard, HAND_SIZE } from '../tarotCards.ts';
+import {
+    applyCard,
+    CARD_VARIANTS,
+    drawNextCard,
+    getNextCard,
+    HAND_SIZE,
+    NEXT_CARD_COLORS,
+} from '../tarotCards.ts';
 
-/** Draws a card so fabulously that it hurts. */
+/** Draws a card so fabulously that it hurts, and all the more because of what is on it. */
 export const fabulousDraw = definePlayerSkill({
     name: 'Fabulous Draw',
-    description: ({ damage }) =>
-        `Draw a card with a sweeping gesture that deals ${damage} damage all around in front of you. You can hold ${HAND_SIZE} cards.`,
+    description: ({ damage, tower }) =>
+        `Swing your next card through everyone in front of you for ${damage} damage. The Tower also explodes for ${tower}, Death withers, and The Moon slows. Hit someone to draw the card. With ${HAND_SIZE} cards in your hand there is no next one, so spend them.`,
     icon: 'M3 16 L8 4 L13 6 L8 18 Z M10 18 L14.5 6.5 L19 9 L13 20 Z M15.5 20 L20 10.5 L22.5 13 L18 21 Z',
     look: {
         palette: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
         cast: 'flourish',
+        withBuff: NEXT_CARD_COLORS,
+        variants: CARD_VARIANTS,
     },
 
     windup: 0.16,
     recovery: 0.42,
     moveFactor: 0.7,
     area: { range: 2.9, arc: toRadians(190) },
-    values: { damage: 14 },
-    changeSelf: drawCard,
-    execute(ctx) {
-        for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);
+    values: { damage: 14, tower: 8, radius: 2 },
+    async execute(ctx) {
+        const { damage, tower, radius } = ctx.values;
+        const card = getNextCard(ctx);
+        const hits = await Promise.all(
+            ctx.targets().map(async (target) => {
+                const { landed } = await ctx.damage(target, damage);
+                return landed ? [target] : [];
+            }),
+        );
+        const struck = hits.flat();
+        if (!card || struck.length === 0) return;
+        drawNextCard(ctx, card);
+        if (card === 'tower') {
+            const sum = { x: 0, y: 0 };
+            for (const { position } of struck) {
+                sum.x += position.x / struck.length;
+                sum.y += position.y / struck.length;
+            }
+            ctx.explode(sum, radius, tower, { variant: card });
+            return;
+        }
+        for (const target of struck) {
+            applyCard(ctx, card, target);
+            ctx.show(target.position, 0.8, { variant: card });
+        }
     },
 });

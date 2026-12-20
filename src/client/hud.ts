@@ -11,6 +11,12 @@ import { layerHealth } from './healthTrails.ts';
 
 /** How close someone important must be for their health to show. */
 const BOSS_DISTANCE = 18;
+/** How long everyone is told that a rift is completed. The animation in index.html takes as long. */
+const VICTORY_SECONDS = 8;
+
+/** Such as 4:07. */
+export const formatMinutes = (seconds: number): string =>
+    `${Math.floor(seconds / 60)}:${`${Math.floor(seconds % 60)}`.padStart(2, '0')}`;
 
 export interface Hud {
     /** Cheap to call every frame. */
@@ -54,6 +60,11 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     const showHint = createLine('hint', RECALL.label);
     const showNotice = createLine('notice');
     const showBoss = createLine('boss');
+    const showVictory = createLine('victory');
+    const victoryTime = document.createElement('div');
+    victoryTime.className = 'time';
+    document.getElementById('victory')?.append(victoryTime);
+    const showFallen = createLine('fallen');
     const bar = document.createElement('div');
     bar.className = 'bar';
     const [change, fill] = [document.createElement('div'), document.createElement('div')];
@@ -90,6 +101,15 @@ export function createHud(host: HTMLElement, content: Content): Hud {
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
+            showFallen(isAlive ? undefined : `You return to the ${isInRift ? 'entrance' : 'town'}`);
+            const { openedAt = 0, completedAt } = rift ?? {};
+            const isVictory =
+                completedAt !== undefined && tick - completedAt < VICTORY_SECONDS * TICK_RATE;
+            showVictory(isVictory ? (content.rift?.victory ?? 'Rift completed') : undefined);
+            if (isVictory) {
+                const line = `Rift completed in ${formatMinutes((completedAt - openedAt) / TICK_RATE)}`;
+                if (victoryTime.textContent !== line) victoryTime.textContent = line;
+            }
             showNotice(
                 rift?.closesAt === undefined
                     ? undefined

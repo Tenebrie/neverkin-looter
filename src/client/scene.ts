@@ -222,6 +222,9 @@ export function createScene(
                     const use = objectLooks[event.kind]?.use;
                     if (use) play(use.style, time, { ...use, position: event.position });
                 } else if (event.type === 'death') {
+                    const farewell = content.actors[event.kind]?.look?.farewell;
+                    if (farewell)
+                        play(farewell.effect, time, { ...farewell, position: event.position });
                     const color = colorOf(event.kind);
                     play('death', time, {
                         palette: { hot: 0xffffff, main: color, deep: color },

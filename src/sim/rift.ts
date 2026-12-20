@@ -17,8 +17,10 @@ export interface Rift {
     readonly dungeon: Dungeon;
     /** Everything in the dungeon, and what the rift adds to the town. */
     readonly objects: readonly PlacedObject[];
-    /** Set once its boss is dead. */
-    readonly completed: boolean;
+    /** The tick at which it was opened. */
+    readonly openedAt: number;
+    /** The tick at which its boss died. */
+    readonly completedAt?: number;
     /** The tick at which it closes, if someone has asked for that. */
     readonly closesAt?: number;
 }
@@ -42,6 +44,8 @@ export interface RiftDef {
     arrival: Vec2;
     /** The kind of object that appears where the boss lived, once it is dead. */
     exit: string;
+    /** What everyone is told once the boss is dead. */
+    victory?: string;
     /** Seconds that players inside have left when someone closes it. */
     closeDelay: number;
 }
@@ -121,7 +125,7 @@ export function createRifts(
         world.rift = {
             dungeon: plan.dungeon,
             objects: [...plan.objects, portal],
-            completed: false,
+            openedAt: world.tick,
         };
     };
 
@@ -139,8 +143,13 @@ export function createRifts(
 
     const keep = () => {
         if (world.rift?.closesAt === undefined) return;
-        const { dungeon, objects, completed } = world.rift;
-        world.rift = { dungeon, objects, completed };
+        const { dungeon, objects, openedAt, completedAt } = world.rift;
+        world.rift = {
+            dungeon,
+            objects,
+            openedAt,
+            ...(completedAt !== undefined && { completedAt }),
+        };
     };
 
     const close = () => {
@@ -212,10 +221,15 @@ export function createRifts(
         update(): void {
             const { rift } = world;
             if (!rift) return;
-            if (!rift.completed && boss && boss.actor.health <= 0) {
+            if (rift.completedAt === undefined && boss && boss.actor.health <= 0) {
                 const exit = { kind: content.rift?.exit ?? '', position: boss.home };
-                world.rift = { ...rift, completed: true, objects: [...rift.objects, exit] };
-                for (const actor of insiders()) getUsedTo(actor);
+                const objects = [...rift.objects, exit];
+                world.rift = { ...rift, completedAt: world.tick, objects };
+                for (const actor of insiders()) {
+                    getUsedTo(actor);
+                    // Also gets the dead back up, so that nobody misses the end.
+                    actor.health = getMaxHealth(content, actor);
+                }
             }
             if (rift.closesAt === undefined) return;
             if (world.tick >= rift.closesAt || insiders().length === 0) collapse();

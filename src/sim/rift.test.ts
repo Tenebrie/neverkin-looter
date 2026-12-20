@@ -128,7 +128,7 @@ describe('a generated dungeon', () => {
             const shaped = rooms.filter((room) => room.shape === shape);
             expect(shaped.length).toBe(rooms.length - 2);
             if (shape === 'hall') expect(pillars.length).toBeGreaterThan(shaped.length * 7);
-            const ground = createGround(content, { dungeon, objects: [], completed: false });
+            const ground = createGround(content, { dungeon, objects: [] });
             // Also by someone large, and only straight through the middle.
             for (const { center, width, height } of shaped) {
                 for (const [x, y] of [
@@ -209,7 +209,7 @@ describe('walls', () => {
         rows: ['#######', '#..#..#', '#..#..#', '#.....#', '#######'],
         entrance: { x: 1003, y: 1003 },
     };
-    const ground = createGround(content, { dungeon, objects: [], completed: false });
+    const ground = createGround(content, { dungeon, objects: [] });
 
     it('stop a body, and let it slide along without catching', () => {
         const position = { x: 1003, y: 1003 };
@@ -321,7 +321,7 @@ describe('a rift', () => {
         put(hero, { x: den.x - 1.8, y: den.y });
         boss.health = 5;
         await run(0.5, { skill: 0 });
-        expect(world.rift?.completed).toBe(true);
+        expect(world.rift?.completedAt).toBeDefined();
         expect(world.rift?.objects).toContainEqual({ kind: 'exit', position: den });
         await run(3);
         expect(world.rift).not.toBeNull();
@@ -337,10 +337,37 @@ describe('a rift', () => {
         put(hero, boss.position);
         boss.health = 5;
         await run(0.5, { skill: 0 });
-        expect(world.rift?.completed).toBe(true);
+        expect(world.rift?.completedAt).toBeDefined();
         await run(1);
         expect(isInRift()).toBe(true);
         expect(hero.health).toBe(50);
+    });
+
+    it('gets everyone inside back on their feet when the boss dies, and remembers when', async () => {
+        const { world, hero, run, use, enter, put, find } = setup();
+        await use();
+        const { openedAt } = world.rift ?? {};
+        await enter();
+        const boss = find('boss');
+        put(hero, { x: boss.position.x - 1.8, y: boss.position.y });
+        const fallen = spawnActor(world, content, 'hero', { ...hero.position });
+        Object.assign(fallen, { health: 0, respawnIn: 1000 });
+        const outsider = spawnActor(world, content, 'hero', still);
+        hero.health = outsider.health = 10;
+        boss.health = 5;
+        await run(0.5, { skill: 0 });
+        expect([hero.health, fallen.health, outsider.health]).toEqual([50, 50, 10]);
+        expect(Math.abs(fallen.position.x - hero.position.x)).toBeLessThan(2);
+        const { completedAt = 0 } = world.rift ?? {};
+        expect(completedAt).toBeGreaterThan(openedAt ?? Infinity);
+
+        // Changing one's mind about closing it doesn't undo that.
+        put(outsider, { x: stone.x, y: stone.y + 2.5 });
+        await run(1 / 60, { interact: true }, outsider);
+        expect(world.rift?.closesAt).toBeDefined();
+        await run(1 / 60, { interact: true }, outsider);
+        expect(world.rift).toMatchObject({ openedAt, completedAt });
+        expect(world.rift).not.toHaveProperty('closesAt');
     });
 
     it('closes at once when empty, and takes its monsters along', async () => {

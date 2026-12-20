@@ -125,14 +125,16 @@ it.each([0, 100, 250])('goes through a rift and back with %i ms of lag', async (
     expect(a.meter.take()).not.toHaveProperty('correction');
     expect(a.session.player?.position).toEqual(onServer(a).position);
 
-    // Those in the town don't hear about the rift's inhabitants, or the other way round.
+    // Those in the town don't hear about the rift's inhabitants, but players do about each other.
     const idOfB = b.session.playerId;
     expect(b.session.world.actors.map(({ kind }) => kind).sort()).toEqual([
+        'player',
         'player',
         'targetDummy',
     ]);
     expect(b.session.player?.id).toBe(idOfB);
-    expect(a.session.world.actors.some(({ id }) => id === idOfB)).toBe(false);
+    expect(a.session.world.actors.some(({ id }) => id === idOfB)).toBe(true);
+    expect(a.session.world.actors.some(({ kind }) => kind === 'targetDummy')).toBe(false);
 
     // Being attacked would interrupt this.
     game.world.actors = game.world.actors.filter(

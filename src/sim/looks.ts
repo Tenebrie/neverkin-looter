@@ -84,6 +84,8 @@ export interface ActorLook {
     light?: LightLook;
     /** Held out wide. */
     arms?: boolean;
+    /** What else is seen when it dies, for someone who deserves more than falling to pieces. */
+    farewell?: { effect: 'heartBurst'; palette: Palette; radius: number };
 }
 
 export interface LightLook {

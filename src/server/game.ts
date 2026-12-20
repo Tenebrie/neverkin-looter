@@ -52,7 +52,10 @@ export interface Monitor {
 
 const silent: Monitor = { record() {}, report() {} };
 
-/** Players only hear about actors this close to them, which is a little more than they can see. */
+/**
+ * Players only hear about actors this close to them, which is a little more than they can see. They
+ * hear about each other at any distance.
+ */
 const VIEW_DISTANCE = 32;
 
 /** How many players who left are remembered. */
@@ -239,6 +242,7 @@ export function createGame(
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
         const { tick, rift } = world;
+        const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
             if (player.rift !== rift) {
                 player.rift = rift;
@@ -246,10 +250,11 @@ export function createGame(
             }
             const own = world.actors.find(({ id }) => id === player.id);
             const actors = world.actors.filter(
-                ({ position }) =>
+                ({ id, position }) =>
                     own &&
-                    Math.hypot(position.x - own.position.x, position.y - own.position.y) <=
-                        VIEW_DISTANCE,
+                    (playerIds.has(id) ||
+                        Math.hypot(position.x - own.position.x, position.y - own.position.y) <=
+                            VIEW_DISTANCE),
             );
             // Only the target has to judge an incoming attack.
             const relevant = events.filter(

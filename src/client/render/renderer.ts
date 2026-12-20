@@ -78,6 +78,8 @@ export const EFFECT_SECONDS = {
     /** Someone vanishing, or appearing out of nowhere. */
     warp: 0.8,
     hearts: 1.8,
+    /** A big heart that beats, and bursts into many. */
+    heartBurst: 4,
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
     hooves: 0.55,

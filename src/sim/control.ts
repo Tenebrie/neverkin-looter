@@ -29,7 +29,8 @@ export function controlActor(
     if (actor.action?.executed && skill?.dash) {
         // The speed in the middle of this tick is closest to its average.
         const seconds = (actor.action.elapsed - 0.5) / TICK_RATE - skill.windup;
-        dashActor(actor, skill.dash(Math.max(0, seconds), skill.values ?? {}), def, ground);
+        const speed = skill.dash(Math.max(0, seconds), skill.values ?? {});
+        dashActor(actor, input?.move, { speed, steering: skill.steering }, def, ground);
     } else {
         moveActor(actor, input?.move, def, ground, skill?.moveFactor);
     }

@@ -17,7 +17,7 @@ export interface SkillLook {
     windup?: 'area';
     charge?: 'charge';
     cast?: 'slash' | 'claw' | 'throw' | 'nova' | 'slam';
-    /** Follows the user from when it takes effect. */
+    /** Follows the user while attacks miss them, or else until the skill ends. */
     trail?: 'afterimage';
     /** What the user's body does after it takes effect. */
     pose?: 'roll';

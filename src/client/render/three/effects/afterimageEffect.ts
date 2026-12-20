@@ -7,10 +7,8 @@ import { between } from '../stage.ts';
 
 const DUST = 0x9a8fb0;
 /** In world units. */
-const SPACING = 0.6;
+const SPACING = 0.5;
 const GHOST_SECONDS = 0.28;
-/** The part of the effect during which its owner leaves ghosts behind. The rest is for fading. */
-const LEAVING = 0.55;
 
 /** Ghosts of someone moving fast, and dust where they pushed off. */
 export function createAfterimage(stage: Stage): Effect {
@@ -43,10 +41,10 @@ export function createAfterimage(stage: Stage): Effect {
 
         const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
         const left: { x: number; y: number; start: number }[] = [];
-        return ({ position: { x, y }, progress }) => {
+        return ({ position: { x, y } }) => {
             const last = left.at(-1);
             const isFar = !last || Math.hypot(x - last.x, y - last.y) >= SPACING;
-            if (progress < LEAVING && isFar) left.push({ x, y, start: stage.clock });
+            if (isFar) left.push({ x, y, start: stage.clock });
             for (const ghost of left) {
                 const age = (stage.clock - ghost.start) / GHOST_SECONDS;
                 if (age < 1) ghosts.add([ghost.x, ghost.y, 1, age], hot, main);

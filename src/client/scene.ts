@@ -30,8 +30,8 @@ const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 type Moment = Omit<EffectView, 'progress'> & {
     start: number;
     duration: number;
-    /** An actor to move along with. */
-    follow?: number;
+    /** An actor to move along with, and for how many ticks. */
+    follow?: { actor: number; ticks: number };
 };
 
 type Telegraph = Extract<SimEvent, { type: 'telegraph' }> & {
@@ -144,12 +144,16 @@ export function createScene(
                         radius: critical ? 0.9 : 0.5,
                     });
                 } else if (event.type === 'skill') {
-                    const { range, arc } = getSkillDef(content, event.skill).area;
+                    const { area, recovery, evades } = getSkillDef(content, event.skill);
+                    const { range, arc } = area;
                     const { palette, cast, trail } = lookOf(event.skill, event.kind);
                     const { position, facing, actor } = event;
                     const effect = { palette, position, facing, radius: range, arc };
                     play(cast, time, effect);
-                    play(trail, time, { ...effect, follow: actor });
+                    play(trail, time, {
+                        ...effect,
+                        follow: { actor, ticks: toTicks(evades ?? recovery) },
+                    });
                 } else if (event.type === 'explosion') {
                     const { palette, explosion } = lookOf(event.skill, event.kind);
                     play(explosion, time, {
@@ -210,7 +214,8 @@ export function createScene(
             const effects: EffectView[] = moments.map((moment) => {
                 const { start, duration, follow, ...effect } = moment;
                 // If the actor is gone, stay where it was last seen.
-                moment.position = seen.get(follow ?? -1)?.position ?? moment.position;
+                if (follow && time - start <= follow.ticks)
+                    moment.position = seen.get(follow.actor)?.position ?? moment.position;
                 const progress = 1 - remaining(start, duration);
                 return { ...effect, position: moment.position, progress };
             });

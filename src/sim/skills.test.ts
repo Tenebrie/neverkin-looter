@@ -154,7 +154,8 @@ describe('a dodge', () => {
                 recovery: rollTicks / TICK_RATE,
                 cooldown: 1,
                 aimBy: 'movement',
-                evades: true,
+                evades: 6 / TICK_RATE,
+                steering: 3,
                 interrupts: true,
                 values: { speed: 20 },
                 dash: (_seconds, { speed = 0 }) => speed,
@@ -173,15 +174,32 @@ describe('a dodge', () => {
     const up = { x: 0, y: -1 };
     const dodge = (move = still): ActorInput => ({ ...use(undefined, move), skill: 'dodge' });
 
-    it('goes where its user is moving, and keeps that direction', async () => {
+    const right = { x: 1, y: 0 };
+
+    it.each([
+        ['holding on', up],
+        ['letting go', still],
+        ['pulling straight back', { x: 0, y: 1 }],
+    ])('goes where its user is moving, also when %s', async (_name, then) => {
         const { hero, run } = setupRoll();
         await run(1, dodge(up));
-        await run(rollTicks - 2, use(undefined, { x: 1, y: 0 }));
+        await run(rollTicks - 2, use(undefined, then));
         expect(hero.position.x).toBeCloseTo(0);
         expect(hero.position.y).toBeCloseTo((-20 * (rollTicks - 1)) / TICK_RATE);
         expect(hero.facing).toBeCloseTo(-Math.PI / 2);
         await run(2, use());
         expect(hero.action).toBeNull();
+    });
+
+    it('bends gently towards where its user moves sideways', async () => {
+        const { hero, run } = setupRoll();
+        await run(1, dodge(up));
+        await run(rollTicks - 2, use(undefined, right));
+        expect(hero.position.x).toBeGreaterThan(0.3);
+        expect(-hero.position.y).toBeGreaterThan(hero.position.x * 2);
+        // Turned towards the right, but far from all the way.
+        expect(hero.facing).toBeGreaterThan(-Math.PI / 2 + 0.3);
+        expect(hero.facing).toBeLessThan(-Math.PI / 4);
     });
 
     it('goes towards the aim when standing still', async () => {
@@ -208,17 +226,20 @@ describe('a dodge', () => {
         expect(hero.cooldowns).toHaveProperty('roll');
     });
 
-    it('makes attacks miss', async () => {
+    it.each([
+        ['miss at first', 3, 0],
+        ['hit again before it ends', 9, 1],
+    ])('makes attacks %s', async (_name, ticksBefore, damage) => {
         const { world, hero, run } = setupRoll();
-        // Its attack takes effect after 6 ticks.
-        spawnActor(world, rollContent, 'brute', { x: 1.5, y: 0 });
-        await run(4, use());
-        const { health } = hero;
-        hero.position = { x: 1, y: 0 };
-        await run(4, dodge(up));
-        expect(Math.hypot(hero.position.x - 1.5, hero.position.y)).toBeLessThan(2);
-        expect(hero.health).toBe(health);
-        await run(TICK_RATE, use());
-        expect(hero.health).toBeLessThan(health);
+        const brute = spawnActor(world, rollContent, 'brute', { x: 30, y: 0 });
+        await run(1, dodge(up));
+        await run(ticksBefore - 1, use());
+        // Its attack takes effect in the next tick.
+        brute.position = { x: hero.position.x + 1, y: hero.position.y };
+        brute.action = { skill: 'small', elapsed: 5, executed: false, aim: still };
+        await run(1, use());
+        expect(brute.action.executed).toBe(true);
+        expect(hero.action?.skill).toBe('roll');
+        expect(100 - hero.health).toBe(damage);
     });
 });

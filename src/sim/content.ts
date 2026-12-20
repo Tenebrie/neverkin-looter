@@ -107,8 +107,13 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * units per second. Clients replay it to predict movement, so go only by what is passed in.
      */
     dash?(seconds: number, values: Values): number;
-    /** Attacks on an area miss the user from when it takes effect until it ends. */
-    evades?: boolean;
+    /**
+     * How far the user can bend a dash by moving sideways, in radians per second. Less at other
+     * angles, and nothing straight back.
+     */
+    steering?: number;
+    /** Attacks on an area miss the user for this many seconds after it takes effect. */
+    evades?: number;
     /** Can start in the middle of another skill, and ends that one. */
     interrupts?: boolean;
     /** Available to the code as `ctx.values`. */

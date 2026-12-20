@@ -63,7 +63,7 @@ export const EFFECT_SECONDS = {
     /** Someone vanishing, or appearing out of nowhere. */
     warp: 0.8,
     hearts: 1.8,
-    /** Left behind by someone moving fast. `position` moves along with them. */
+    /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
 };
 

@@ -14,6 +14,7 @@ import type {
     ObjectLook,
     View,
 } from './render/renderer.ts';
+import { createHealthTrails } from './healthTrails.ts';
 import { EFFECT_SECONDS } from './render/renderer.ts';
 
 const FLASH_TICKS = toTicks(0.12);
@@ -46,6 +47,7 @@ export function createScene(
     let telegraphs: Telegraph[] = [];
     /** Everyone's position when last shown. Events about them may come after they are gone. */
     let seen = new Map<number, Pick<Actor, 'kind' | 'position'>>();
+    const healthTrails = createHealthTrails();
     const charges = new Map<number, number>();
     let nextEffectId = 1;
 
@@ -115,19 +117,27 @@ export function createScene(
                         position && from ? Math.atan2(position.y - from.y, position.x - from.x) : 0;
                     hits.set(event.target, { start: time, direction });
                     if (!position) continue;
-                    const { team, look } = getActorDef(content, target.kind);
+                    const { critical = false } = event;
                     const dealt = event.source === self ? 'own' : 'friend';
-                    numbers.push({
-                        target: event.target,
-                        lane: freeLane(event.target, time),
-                        amount: event.amount,
-                        kind: team === 'players' ? 'taken' : dealt,
-                        position: { ...position },
-                        height: look?.height ?? 1,
-                        start: time,
-                    });
+                    // Every hit would be too much to look at.
+                    if (critical || event.target === self) {
+                        numbers.push({
+                            target: event.target,
+                            lane: freeLane(event.target, time),
+                            amount: event.amount,
+                            kind: event.target === self ? 'taken' : dealt,
+                            position: { ...position },
+                            height: getActorDef(content, target.kind).look?.height ?? 1,
+                            start: time,
+                        });
+                    }
                     const palette = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
-                    play('impact', time, { palette, position, facing: direction, radius: 0.5 });
+                    play('impact', time, {
+                        palette,
+                        position,
+                        facing: direction,
+                        radius: critical ? 0.9 : 0.5,
+                    });
                 } else if (event.type === 'skill') {
                     const { range, arc } = getSkillDef(content, event.skill).area;
                     const { palette, cast } = lookOf(event.skill, event.kind);
@@ -165,6 +175,9 @@ export function createScene(
                 }
             }
         },
+
+        /** See `createHealthTrails`. As of the last view. */
+        healthTrailOf: (id: number) => healthTrails.of(id),
 
         damageNumbers(time: number): DamageNumber[] {
             numbers = numbers
@@ -214,9 +227,15 @@ export function createScene(
                     effects.push({ ...area, id, style, palette, origin, progress });
             }
 
+            const healthOf = ({ kind, health }: Actor) =>
+                health / getActorDef(content, kind).maxHealth;
+            healthTrails.update(
+                shown.map((actor) => ({ id: actor.id, health: healthOf(actor) })),
+                time,
+            );
             const actors = shown.map((actor): ActorView => {
-                const { id, kind, position, facing, health } = actor;
-                const def = getActorDef(content, kind);
+                const { id, kind, position, facing } = actor;
+                const health = healthOf(actor);
 
                 const progress = getWindupProgress(actor, content);
                 if (actor.action && progress !== undefined) {
@@ -235,7 +254,8 @@ export function createScene(
 
                 const hit = hits.get(id);
                 const flash = hit === undefined ? 0 : remaining(hit.start, FLASH_TICKS);
-                return { id, kind, position, facing, health: health / def.maxHealth, flash };
+                const healthTrail = healthTrails.of(id) ?? health;
+                return { id, kind, position, facing, health, healthTrail, flash };
             });
             return { time: time / TICK_RATE, focus, actors, areas, effects };
         },

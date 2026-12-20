@@ -145,7 +145,13 @@ function frame(time: number) {
             }),
         );
         skillBar.show(player);
-        hud.show({ player, actors: shown.actors, rift, tick });
+        hud.show({
+            player,
+            actors: shown.actors,
+            rift,
+            tick,
+            healthTrailOf: (id) => scene.healthTrailOf(id),
+        });
         meter.record('drawMs', performance.now() - drawStart);
         document.body.dataset.ready = 'true';
     }

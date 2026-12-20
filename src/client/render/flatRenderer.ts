@@ -1,3 +1,4 @@
+import { layerHealth } from '../healthTrails.ts';
 import type { PlacedObject } from '../../sim/objects.ts';
 import type { CreateRenderer, EffectView } from './renderer.ts';
 
@@ -120,7 +121,14 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
             for (const effect of view.effects) drawEffect(context, effect);
             context.globalAlpha = 1;
 
-            for (const { kind, position, facing, health = 1, flash = 0 } of view.actors) {
+            for (const {
+                kind,
+                position,
+                facing,
+                health = 1,
+                healthTrail = health,
+                flash = 0,
+            } of view.actors) {
                 const def = content.actors[kind];
                 const look = def?.look;
                 if (!look) throw new Error(`No look for actor kind: ${kind}`);
@@ -139,12 +147,15 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                 context.stroke();
                 context.globalAlpha = 1;
 
-                if (health > 0 && health < 1) {
+                const { solid, changing, color } = layerHealth(health, healthTrail);
+                if (health > 0 && solid < 1) {
                     const top = position.y - def.radius - 0.4;
                     context.fillStyle = '#101018';
                     context.fillRect(position.x - 0.6, top, 1.2, 0.14);
+                    context.fillStyle = css(color);
+                    context.fillRect(position.x - 0.6, top, 1.2 * changing, 0.14);
                     context.fillStyle = css(look.color);
-                    context.fillRect(position.x - 0.6, top, 1.2 * health, 0.14);
+                    context.fillRect(position.x - 0.6, top, 1.2 * solid, 0.14);
                 }
             }
         },

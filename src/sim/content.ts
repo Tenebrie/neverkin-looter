@@ -41,6 +41,8 @@ export interface ActorDef<Memory extends object = object> {
     /** Units per second squared. Also used for stopping and turning. */
     acceleration: number;
     maxHealth: number;
+    /** Applies to everything its skills hit. `bonus` is extra damage, so 0.5 is half as much again. */
+    critical?: { chance: number; bonus: number };
     /** Keys into `Content.skills`. Input refers to them by position in this list. */
     skills: readonly string[];
     /** Key into `Content.skills`, for the skill that returns to the town. It has its own key. */

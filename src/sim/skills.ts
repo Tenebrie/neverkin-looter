@@ -77,6 +77,7 @@ export function updateAction(
     }
     if (!action.executed && action.elapsed >= windup - TINY) {
         action.executed = true;
+        actor.luck = (actor.luck + 1) | 0;
         const ticksLate = Math.max(0, action.elapsed - windup);
         if (def.cooldown) actor.cooldowns[action.skill] = def.cooldown * TICK_RATE - ticksLate;
         onExecute(action, ticksLate);

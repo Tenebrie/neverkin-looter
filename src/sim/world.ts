@@ -3,7 +3,7 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
-import { createRng } from './rng.ts';
+import { createRng, getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
 
 /** A point on the ground. +x is screen right, +y is towards the camera. */
@@ -44,6 +44,8 @@ export interface Actor {
     cooldowns: Record<string, number>;
     /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
     leftover: number;
+    /** Changes with every skill use, and decides which of its hits are critical. */
+    luck: number;
     /** Does nothing until something wakes it. */
     asleep?: boolean;
     /** Shown above its head. */
@@ -83,17 +85,19 @@ export function createWorld(seed = 0): World {
 }
 
 export function spawnActor(world: World, content: Content, kind: string, position: Vec2): Actor {
+    const { maxHealth, critical } = getActorDef(content, kind);
     const actor: Actor = {
         id: world.nextId++,
         kind,
         position: { ...position },
         velocity: { x: 0, y: 0 },
         facing: Math.PI / 2,
-        health: getActorDef(content, kind).maxHealth,
+        health: maxHealth,
         respawnIn: 0,
         action: null,
         cooldowns: {},
         leftover: 0,
+        luck: critical ? Math.floor(getNextFloat(world.rng) * 2 ** 31) : 0,
     };
     world.actors.push(actor);
     return actor;

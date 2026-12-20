@@ -18,6 +18,8 @@ export type SimEvent =
           source: number;
           target: number;
           amount: number;
+          /** Already included in the amount. */
+          critical?: boolean;
           /** Set if the target was asked first. */
           hitId?: number;
       }

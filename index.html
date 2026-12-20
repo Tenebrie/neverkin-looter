@@ -69,13 +69,22 @@
                 width: min(520px, 60vw);
                 letter-spacing: 0.08em;
             }
-            #boss div {
+            #boss .bar {
+                position: relative;
                 height: 10px;
                 margin-top: 8px;
                 border-radius: 5px;
-                background: linear-gradient(90deg, #a01244, #ff5c8e);
+                overflow: hidden;
+                background: rgb(10 6 20 / 70%);
                 box-shadow: 0 0 14px rgb(255 60 120 / 60%);
+            }
+            #boss .bar div {
+                position: absolute;
+                inset: 0;
                 transform-origin: left;
+            }
+            #boss .bar div:last-child {
+                background: linear-gradient(90deg, #a01244, #ff5c8e);
             }
             .hud kbd {
                 margin-right: 8px;

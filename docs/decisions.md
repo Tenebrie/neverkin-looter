@@ -47,6 +47,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   up to the renderer, with one file per effect there.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
   differ, and stat modifiers will have one place to change them.
+- **Critical hits are rolled the same on client and server.** The roll depends only on the actor's
+  `luck`, which changes with every skill use, the target, and how often this use has hit it. So what
+  we show for our own hits is right at once, in whatever order they land.
 - **An actor is also one definition in one file,** with its look. What makes it special lives in its
   hooks, such as `onHurt` and `update`, which keep what they remember in `memory`. It is plain data
   on the actor. The target dummy is an example.

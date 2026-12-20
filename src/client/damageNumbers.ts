@@ -4,7 +4,7 @@ export interface DamageNumber {
     amount: number;
     /** Counts up from 0 for hits on one target at nearly the same time, to keep them apart. */
     lane: number;
-    /** Dealt by us, dealt by a friend, or taken by a player. */
+    /** A critical hit of ours or of a friend, or damage that we took. */
     kind: 'own' | 'friend' | 'taken';
     /** Where it happened, on the ground. */
     position: Vec2;
@@ -15,13 +15,13 @@ export interface DamageNumber {
 }
 
 const STYLES = {
-    own: { size: 17, color: '#fff3d6', opacity: 1 },
-    friend: { size: 14, color: '#b9c6e8', opacity: 0.6 },
+    own: { size: 20, color: '#ffd257', opacity: 1 },
+    friend: { size: 15, color: '#b9c6e8', opacity: 0.6 },
     taken: { size: 17, color: '#ff6a5c', opacity: 1 },
 } as const;
 
-/** Around each text, so that its outline isn't cut off. */
-const PADDING = 4;
+/** Around each text, so that its edges aren't cut off. */
+const PADDING = 2;
 // In world units. Low enough to stay below a label above the head.
 const RISE = 0.55;
 const SPREAD = 0.45;
@@ -43,7 +43,7 @@ export function createDamageNumbers(
     host.append(canvas);
 
     let scale = 1;
-    /** Finished texts. Drawing a picture is much faster than drawing outlined text. */
+    /** Finished texts. Drawing a picture is faster than drawing text. */
     const pictures = new Map<string, HTMLCanvasElement>();
     const resize = () => {
         scale = Math.min(window.devicePixelRatio, 2);
@@ -70,10 +70,6 @@ export function createDamageNumbers(
         brush.font = font;
         brush.textAlign = 'center';
         brush.textBaseline = 'middle';
-        brush.lineJoin = 'round';
-        brush.lineWidth = 3.5 * scale;
-        brush.strokeStyle = 'rgb(10 6 20 / 85%)';
-        brush.strokeText(text, picture.width / 2, picture.height / 2);
         brush.fillStyle = color;
         brush.fillText(text, picture.width / 2, picture.height / 2);
         pictures.set(key, picture);

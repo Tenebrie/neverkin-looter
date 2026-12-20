@@ -6,6 +6,7 @@ import { findObjectInReach } from '../sim/objects.ts';
 import type { Rift } from '../sim/rift.ts';
 import type { Actor } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
+import { layerHealth } from './healthTrails.ts';
 
 /** How close someone important must be for their health to show. */
 const BOSS_DISTANCE = 18;
@@ -18,6 +19,8 @@ export interface Hud {
         rift: Rift | null;
         /** The game's time, as of the last snapshot. */
         tick: number;
+        /** See `createHealthTrails`. */
+        healthTrailOf: (id: number) => number | undefined;
     }): void;
 }
 
@@ -51,10 +54,22 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     const showNotice = createLine('notice');
     const showBoss = createLine('boss');
     const bar = document.createElement('div');
+    bar.className = 'bar';
+    const [change, fill] = [document.createElement('div'), document.createElement('div')];
+    bar.append(change, fill);
     document.getElementById('boss')?.append(bar);
+    const setStyle = (
+        element: HTMLElement,
+        name: 'transform' | 'backgroundColor',
+        value: string,
+    ) => {
+        if (element.dataset[name] === value) return;
+        element.dataset[name] = value;
+        element.style[name] = value;
+    };
 
     return {
-        show({ player, actors, rift, tick }) {
+        show({ player, actors, rift, tick, healthTrailOf }) {
             const isAlive = player.health > 0;
             const object =
                 isAlive &&
@@ -82,8 +97,12 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             const def = boss && getActorDef(content, boss.kind);
             showBoss(def?.title);
             if (boss && def) {
-                const scale = `scaleX(${(boss.health / def.maxHealth).toFixed(3)})`;
-                if (bar.style.transform !== scale) bar.style.transform = scale;
+                const health = boss.health / def.maxHealth;
+                const layers = layerHealth(health, healthTrailOf(boss.id) ?? health);
+                setStyle(fill, 'transform', `scaleX(${layers.solid.toFixed(4)})`);
+                setStyle(change, 'transform', `scaleX(${layers.changing.toFixed(4)})`);
+                const color = `#${layers.color.toString(16).padStart(6, '0')}`;
+                setStyle(change, 'backgroundColor', color);
             }
         },
     };

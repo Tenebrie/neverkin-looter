@@ -15,14 +15,17 @@ import { strictHost } from '../support/host.ts';
 const still: ActorInput = { move: { x: 0, y: 0 }, aim: { x: 0, y: 0 } };
 const north: ActorInput = { ...still, move: { x: 0, y: -1 } };
 
-/** Two connected ends that deliver immediately. */
+/** Two connected ends that deliver immediately. Closing the first one tells the second. */
 function createPair(): [Connection, Connection] {
+  let onClose = () => {};
   const handlers: ((data: Message) => void)[] = [() => {}, () => {}];
   const end = (own: number): Connection => ({
     send: (data) => handlers[1 - own]?.(data),
-    close: () => {},
+    close: () => onClose(),
     onMessage: (handler) => (handlers[own] = handler),
-    onClose: () => {},
+    onClose: (handler) => {
+      if (own === 1) onClose = handler;
+    },
   });
   return [end(0), end(1)];
 }
@@ -33,17 +36,22 @@ interface Client {
   meter: ReturnType<typeof createMeter>;
   /** Where each actor was drawn, per frame. */
   drawn: Map<number, Vec2[]>;
+  leave: () => void;
 }
 
 function setup(lag: number) {
   const game = createGame(content, 'player', () => 4, strictHost);
   const clients: Client[] = [];
-  const join = (): Client => {
+  const join = (key?: string): Client => {
     const [near, far] = createPair();
     const meter = createMeter();
     const session = createSession(withLag(near, lag), content, { meter, describe: () => ({}) });
-    game.join(far);
-    const client = { session, input: still, meter, drawn: new Map<number, Vec2[]>() };
+    game.join(far, key);
+    const leave = () => {
+      near.close();
+      clients.splice(clients.indexOf(client), 1);
+    };
+    const client: Client = { session, input: still, meter, drawn: new Map(), leave };
     clients.push(client);
     return client;
   };
@@ -133,4 +141,45 @@ it.each([0, 100, 250])('goes through a rift and back with %i ms of lag', async (
       expect(x < 20 || x > 1000).toBe(true);
     }
   }
+});
+
+it('lets a player who left go on at the same place', async () => {
+  const { game, join, run, onServer, press } = setup(0);
+  const before = join('me');
+  await run(0.1);
+  onServer(before).position = { x: 0, y: -5.5 };
+  await press(before, { interact: true });
+  const dungeon = game.world.rift?.dungeon;
+  if (!dungeon) throw new Error('No rift');
+  const spot = { x: dungeon.entrance.x + 1, y: dungeon.entrance.y };
+  Object.assign(onServer(before), { position: { ...spot }, health: 60 });
+  before.leave();
+  expect(game.world.actors.some(({ kind }) => kind === 'player')).toBe(false);
+
+  const after = join('me');
+  expect(onServer(after)).toMatchObject({ position: spot, health: 60 });
+  await run(0.1);
+  expect(after.session.world.rift?.dungeon).toEqual(dungeon);
+  // Somebody else starts in the town, also with the key of someone who is here.
+  for (const key of [undefined, 'you', 'me']) {
+    expect(isInside(dungeon, onServer(join(key)).position)).toBe(false);
+  }
+});
+
+it('brings a player who left home if their rift has closed', async () => {
+  const { game, join, run, onServer, press } = setup(0);
+  const [leaver, other] = [join('me'), join('you')];
+  await run(0.1);
+  onServer(other).position = { x: 0, y: -5.5 };
+  await press(other, { interact: true });
+  const entrance = game.world.rift?.dungeon.entrance;
+  if (!entrance) throw new Error('No rift');
+  onServer(leaver).position = { ...entrance };
+  leaver.leave();
+  await press(other, { interact: true });
+  await run(0.1);
+  expect(game.world.rift).toBeNull();
+  await press(other, { interact: true });
+  expect(game.world.rift).not.toBeNull();
+  expect(onServer(join('me')).position).toEqual(content.rift.arrival);
 });

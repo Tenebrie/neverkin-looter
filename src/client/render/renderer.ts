@@ -147,7 +147,7 @@ export interface ObjectLook {
     | 'portal'
     | 'statue'
     | 'bonfire'
-    | 'brazier'
+    | 'torch'
     | 'log'
     | 'tent'
     | 'stall'

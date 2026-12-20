@@ -6,6 +6,7 @@ import { DEFAULT_PORT } from '../net/protocol.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { createDebugLog } from './debug-log.ts';
 import { createHud } from './hud.ts';
+import { identify } from './identity.ts';
 import { createInput } from './input.ts';
 import { createMenu } from './menu.ts';
 import { createFlatRenderer } from './render/flat.ts';
@@ -64,7 +65,7 @@ const diagnostics = {
 let session: Session;
 let scene = createScene(content, looks, skillLooks, objectLooks);
 function connect() {
-  const connection = withLag(openWebSocket(server), lag);
+  const connection = withLag(openWebSocket(identify(server)), lag);
   session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
   session.setMenu(menu.isOpen);
   scene = createScene(content, looks, skillLooks, objectLooks);

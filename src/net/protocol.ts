@@ -4,6 +4,8 @@ import type { ActorInput, Vec2 } from '../sim/world.ts';
 import type { Message } from './connection.ts';
 
 export const DEFAULT_PORT = 7777;
+/** In the server's address, tells who is joining. */
+export const PLAYER_PARAM = 'player';
 export const MAX_PLAYERS = 4;
 
 /** Ticks between two snapshots. */

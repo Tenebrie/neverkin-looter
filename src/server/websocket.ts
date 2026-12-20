@@ -4,6 +4,7 @@ import type { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import type { Connection } from '../net/connection.ts';
 import { createFixedStep } from '../sim/fixed-step.ts';
+import { PLAYER_PARAM } from '../net/protocol.ts';
 import type { Game, Monitor } from './game.ts';
 
 export interface RunningServer {
@@ -19,7 +20,10 @@ export async function serve(
   monitor?: Monitor,
 ): Promise<RunningServer> {
   const server = new WebSocketServer({ host, port, maxPayload: 16 * 1024 });
-  server.on('connection', (socket) => game.join(toConnection(socket)));
+  server.on('connection', (socket, { url = '/' }) => {
+    const key = new URL(url, 'ws://localhost').searchParams.get(PLAYER_PARAM);
+    game.join(toConnection(socket), key?.slice(0, 64));
+  });
   await once(server, 'listening');
 
   let ticksDue = 0;

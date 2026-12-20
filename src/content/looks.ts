@@ -8,7 +8,7 @@ export const looks: Record<keyof typeof actors, Look> = {
   player: {
     color: 0x4fd8ff,
     height: 1.8,
-    light: { color: 0x9fdcff, intensity: 30, range: 12 },
+    light: { color: 0x9fdcff, intensity: 12, range: 9 },
   },
   grunt: { color: 0xff5a4f, height: 1.3 },
   unhugged: {
@@ -112,10 +112,15 @@ export const objectLooks: Record<keyof typeof objects, ObjectLook> = {
     color: 0x8f5cff,
     light: { color: 0x8f5cff, intensity: 26, range: 9 },
   },
-  brazier: {
-    model: 'brazier',
-    color: 0xff7a28,
-    light: { color: 0xff8a40, intensity: 60, range: 13 },
+  wayTorch: {
+    model: 'torch',
+    color: 0xffc930,
+    light: { color: 0xffc930, intensity: 55, range: 13 },
+  },
+  sideTorch: {
+    model: 'torch',
+    color: 0x2f86ff,
+    light: { color: 0x2f86ff, intensity: 70, range: 13 },
   },
   rubble: { model: 'rubble', color: 0x585070 },
 };

@@ -51,7 +51,6 @@ export const bonfire: PropModel = ({ color }, random) => {
     parts,
     moving: { object, update: (clock) => (time.value = clock) },
     lightHeight: 1.6,
-    flickers: true,
   };
 };
 
@@ -157,33 +156,26 @@ export const lantern: PropModel = ({ color }) => ({
     { shape: new THREE.ConeGeometry(0.32, 0.28, 6), color: 0x3c3848, at: [0, 2.55, 0] },
   ],
   lightHeight: 2.6,
-  flickers: true,
 });
 
-/** A bowl of embers on three legs. */
-export const brazier: PropModel = ({ color }, random) => {
+/** A tall torch. Its colour tells where the way next to it leads. */
+export const torch: PropModel = ({ color }, random) => {
   const iron = 0x3a3442;
   const parts: Part[] = [
-    { shape: new THREE.CylinderGeometry(0.55, 0.3, 0.35, 8), color: iron, at: [0, 0.95, 0] },
-    { shape: new THREE.CylinderGeometry(0.46, 0.46, 0.06, 8), color, glow: 1.8, at: [0, 1.14, 0] },
+    { shape: new THREE.CylinderGeometry(0.16, 0.22, 0.16, 6), color: iron, at: [0, 0.08, 0] },
+    { shape: new THREE.CylinderGeometry(0.06, 0.08, 1.9, 6), color: iron, at: [0, 0.95, 0] },
+    { shape: new THREE.CylinderGeometry(0.28, 0.12, 0.3, 7), color: iron, at: [0, 1.95, 0] },
   ];
-  for (let i = 0; i < 3; i++) {
-    const angle = (i / 3) * TAU;
-    const [x, z] = [Math.cos(angle), Math.sin(angle)];
-    parts.push(
-      {
-        shape: new THREE.CylinderGeometry(0.05, 0.05, 1, 5),
-        color: iron,
-        at: [x * 0.32, 0.45, z * 0.32],
-        turn: [z * 0.25, 0, -x * 0.25],
-      },
-      {
-        shape: new THREE.ConeGeometry(0.2, 0.6 + random() * 0.4, 5),
-        color: i === 0 ? 0xffd070 : color,
-        glow: 2,
-        at: [x * 0.14, 1.4, z * 0.14],
-      },
-    );
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * TAU + random();
+    const out = i === 0 ? 0 : 0.11;
+    parts.push({
+      shape: new THREE.ConeGeometry(i === 0 ? 0.17 : 0.12, i === 0 ? 0.8 : 0.5, 5),
+      color,
+      // Any brighter and it turns white, which hides what the colour means.
+      glow: 0.5,
+      at: [Math.cos(angle) * out, i === 0 ? 2.45 : 2.3, Math.sin(angle) * out],
+    });
   }
-  return { parts, lightHeight: 2, flickers: true };
+  return { parts, lightHeight: 2.4 };
 };

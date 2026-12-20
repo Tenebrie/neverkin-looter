@@ -41,6 +41,9 @@ export const objects = {
   mushrooms: {},
   pillar: { solid: 0.85 },
   crystal: { solid: 0.5 },
-  brazier: { solid: 0.5 },
+  /** Stand where the way to the boss goes on. */
+  wayTorch: {},
+  /** Stand where a side room is. */
+  sideTorch: {},
   rubble: {},
 } satisfies Record<string, ObjectDef>;

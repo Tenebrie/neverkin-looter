@@ -41,6 +41,11 @@ for (const renderer of ['three', 'flat']) {
     expect((await positionOf(page)).x).toBeGreaterThan(900);
     await page.screenshot({ path: testInfo.outputPath('inside.png') });
 
+    // A refresh continues the same game.
+    await page.goto(`/?renderer=${renderer}`);
+    await expect(page.getByText('Return to town')).toBeVisible();
+    expect((await positionOf(page)).x).toBeGreaterThan(900);
+
     await page.keyboard.press('KeyT');
     await expect.poll(async () => (await positionOf(page)).x).toBeLessThan(100);
     await expect(page.getByText('Return to town')).toBeHidden();

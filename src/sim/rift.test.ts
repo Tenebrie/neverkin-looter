@@ -3,7 +3,7 @@ import { strictHost } from '../../tests/support/host.ts';
 import { chase } from './ai.ts';
 import type { Content } from './content.ts';
 import type { DungeonOptions } from './dungeon.ts';
-import { carveDungeon, isInside } from './dungeon.ts';
+import { carveDungeon, isInside, isOpen } from './dungeon.ts';
 import { createGround } from './ground.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
@@ -143,6 +143,24 @@ describe('a generated dungeon', () => {
       expect(`${first}${last}${dungeon.rows.map((row) => row[0] ?? '').join('')}`).toMatch(/^#+$/);
     },
   );
+
+  it.each([1, 2, 3, 4, 5])('knows where its passages lead (seed %i)', (seed) => {
+    const { dungeon, rooms, passages } = carveDungeon(createRng(seed), options);
+    const count = (list: { role: string }[], role: string) =>
+      list.filter((item) => item.role === role).length;
+    expect(count(passages, 'path')).toBe(options.path - 1);
+    expect(count(passages, 'branch')).toBe(count(rooms, 'branch'));
+    for (const { mouth, direction, points } of passages) {
+      expect(points.length).toBeGreaterThan(0);
+      for (const point of points) expect(isOpen(dungeon, point)).toBe(true);
+      // It really begins at the mouth, two cells wide.
+      for (const side of [-1, 1]) {
+        const x = mouth.x + direction.x - direction.y * side;
+        const y = mouth.y + direction.y + direction.x * side;
+        expect(isOpen(dungeon, { x, y })).toBe(true);
+      }
+    }
+  });
 
   it('is the same for the same seed', () => {
     const plan = (seed: number) => carveDungeon(createRng(seed), options);

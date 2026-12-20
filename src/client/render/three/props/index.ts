@@ -1,5 +1,5 @@
 import type { ObjectLook } from '../../renderer.ts';
-import { bonfire, brazier, crate, lantern, log, stall, tent } from './camp.ts';
+import { bonfire, crate, lantern, log, stall, tent, torch } from './camp.ts';
 import { mushrooms, tree } from './nature.ts';
 import type { PropModel } from './parts.ts';
 import { portal } from './portal.ts';
@@ -12,7 +12,7 @@ export const models: Record<ObjectLook['model'], PropModel> = {
   portal,
   statue,
   bonfire,
-  brazier,
+  torch,
   log,
   tent,
   stall,

@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { materialColor, materialEmissive } from 'three/tsl';
 import type { CreateRenderer, LightLook, Look } from '../renderer.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './light-pool.ts';
@@ -23,6 +24,8 @@ export const createThreeRenderer: CreateRenderer = async (
   const scene = new THREE.Scene();
   const places = createPlaces(scene, content.room, objectLooks);
   const lightPool = createLightPool(scene);
+  // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
+  const glow = materialColor.mul(places.light.at().rgb).add(materialEmissive);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
   camera.position.copy(CAMERA_OFFSET);
@@ -58,7 +61,8 @@ export const createThreeRenderer: CreateRenderer = async (
     render({ time, focus, rift, isInRift, actors, areas, effects: shown }) {
       clock += Math.min(Math.max(time - lastTime, 0), MAX_STEP);
       lastTime = time;
-      const lights: PlacedLight[] = places.show({ rift, isInRift, focus }, clock);
+      places.show({ rift, isInRift, focus }, clock);
+      const lights: PlacedLight[] = [];
       const unused = new Set(models.keys());
       for (const { id, kind, position, facing, health = 1, flash = 0 } of actors) {
         unused.delete(id);
@@ -67,7 +71,7 @@ export const createThreeRenderer: CreateRenderer = async (
           const look = looks[kind];
           const def = content.actors[kind];
           if (!look || !def) throw new Error(`No look for actor kind: ${kind}`);
-          model = createModel(look, def.radius);
+          model = createModel(look, def.radius, glow);
           models.set(id, model);
           scene.add(model.body, model.bar);
         }
@@ -122,7 +126,7 @@ export const createThreeRenderer: CreateRenderer = async (
 
 interface Model {
   body: THREE.Group;
-  material: THREE.MeshStandardMaterial;
+  material: THREE.MeshStandardNodeMaterial;
   height: number;
   light: LightLook | undefined;
   bar: THREE.Group;
@@ -130,9 +134,10 @@ interface Model {
 }
 
 /** A capsule with a wedge pointing where it faces, and a health bar above it. */
-function createModel(look: Look, radius: number): Model {
+function createModel(look: Look, radius: number, glow: THREE.Node<'vec3'>): Model {
   const body = new THREE.Group();
-  const material = new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.6 });
+  const material = new THREE.MeshStandardNodeMaterial({ color: look.color, roughness: 0.6 });
+  material.emissiveNode = glow;
 
   const capsule = new THREE.Mesh(
     new THREE.CapsuleGeometry(radius, look.height - radius * 2, 8, 24),

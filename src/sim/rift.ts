@@ -42,6 +42,18 @@ export interface RiftDef {
   closeDelay: number;
 }
 
+/** What is remembered about a player who left the game. */
+export interface Absence {
+  position: Vec2;
+  facing: number;
+  health: number;
+  /** The dungeon that was open, if any. Their places in it are lost once it is gone. */
+  dungeon: Dungeon | undefined;
+  isInside: boolean;
+  /** Where the portal would have taken them. */
+  returnTo: Vec2 | undefined;
+}
+
 const HOME: Readonly<Vec2> = { x: 0, y: 0 };
 
 /** Opens and closes the rift, and moves players in and out of it. */
@@ -146,6 +158,10 @@ export function createRifts(
     goHome: () => goHome(actor),
   });
 
+  const respawnPoint = (actor: Actor): Vec2 => ({
+    ...(world.rift && isInRift(actor) ? world.rift.dungeon.entrance : HOME),
+  });
+
   return {
     goHome,
 
@@ -176,9 +192,7 @@ export function createRifts(
     },
 
     /** Where a dead player returns: the start of the rift they died in, or the town. */
-    respawnPoint: (actor: Actor): Vec2 => ({
-      ...(world.rift && isInRift(actor) ? world.rift.dungeon.entrance : HOME),
-    }),
+    respawnPoint,
 
     /** Call once per tick, before the dead are removed. */
     update(): void {
@@ -194,8 +208,31 @@ export function createRifts(
     },
 
     /** Call when a player leaves the game. */
-    forget(id: number): void {
-      touching.delete(id);
+    leave(actor: Actor): Absence {
+      touching.delete(actor.id);
+      const { [actor.id]: returnTo, ...others } = world.returnTo;
+      world.returnTo = others;
+      const isDead = actor.health <= 0;
+      return {
+        position: isDead ? respawnPoint(actor) : { ...actor.position },
+        facing: actor.facing,
+        health: isDead ? actorDef(content, actor.kind).maxHealth : actor.health,
+        dungeon: world.rift?.dungeon,
+        isInside: isInRift(actor),
+        returnTo,
+      };
+    },
+
+    /** Lets a new actor go on where someone left. */
+    resume(actor: Actor, absence: Absence): void {
+      const { position, facing, health, returnTo } = absence;
+      const isSameRift = absence.dungeon !== undefined && absence.dungeon === world.rift?.dungeon;
+      actor.health = health;
+      actor.facing = facing;
+      const isLost = absence.isInside && !isSameRift;
+      actor.position = { ...(isLost ? (content.rift?.arrival ?? HOME) : position) };
+      if (isSameRift && returnTo) world.returnTo = { ...world.returnTo, [actor.id]: returnTo };
+      getUsedTo(actor);
     },
   };
 }

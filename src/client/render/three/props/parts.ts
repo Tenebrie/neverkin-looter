@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { LightMap } from '../light-map.ts';
 import type { ObjectLook } from '../../renderer.ts';
 
 type Three = readonly [number, number, number];
@@ -23,18 +24,18 @@ export interface Prop {
   moving?: { object: THREE.Object3D; update: (clock: number) => void };
   /** The height its light shines from. */
   lightHeight?: number;
-  /** Its light wavers like a fire. */
-  flickers?: boolean;
 }
 
 /** `random` returns numbers from 0 to 1, the same ones for the same place. */
 export type PropModel = (look: ObjectLook, random: () => number) => Prop;
 
 /** For all merged scenery, so there is only one shader to prepare. */
-export function createSceneryMaterial(): THREE.Material {
+export function createSceneryMaterial(light: LightMap): THREE.Material {
   const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 });
   const color = attribute<'vec3'>('color', 'vec3');
-  material.emissiveNode = color.mul(attribute<'float'>('glow', 'float'));
+  material.emissiveNode = color.mul(
+    attribute<'float'>('glow', 'float').add(light.at().rgb.mul(0.6)),
+  );
   return material;
 }
 

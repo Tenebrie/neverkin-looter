@@ -1,8 +1,11 @@
 import * as THREE from 'three/webgpu';
 import type { RoomDef } from '../../../sim/content.ts';
+import type { Dungeon } from '../../../sim/dungeon.ts';
 import type { PlacedObject } from '../../../sim/objects.ts';
 import type { ObjectLook, View } from '../renderer.ts';
-import { createDungeonBuilder, createTownFloor } from './floors.ts';
+import { createDungeonBuilder, createTownFloor, distanceToWall } from './floors.ts';
+import type { LitArea } from './light-map.ts';
+import { createLightMap, createLitArea } from './light-map.ts';
 import type { PlacedLight } from './light-pool.ts';
 import { models } from './props/index.ts';
 import type { Part, Prop } from './props/parts.ts';
@@ -11,10 +14,13 @@ import { createSceneryMaterial, mergeParts } from './props/parts.ts';
 /** How far the trees go on behind the edge of the town. */
 const FOREST = 9;
 
+/** The smallest dungeon that has a floor and every kind of wall. */
+const SAMPLE = { cell: 2, rows: ['###', '#.#', '###'], entrance: { x: 3, y: 3 } };
+
 interface Scenery {
   object: THREE.Object3D;
   moving: NonNullable<Prop['moving']>[];
-  lights: (PlacedLight & { flickers: boolean })[];
+  lights: PlacedLight[];
   dispose(): void;
 }
 
@@ -33,8 +39,16 @@ export function createPlaces(
   room: RoomDef,
   looks: Readonly<Record<string, ObjectLook>>,
 ) {
-  const material = createSceneryMaterial();
-  const buildDungeon = createDungeonBuilder();
+  const edge = FOREST + 2;
+  const townLight = createLitArea({
+    x: -room.width / 2 - edge,
+    z: -room.height / 2 - edge,
+    width: room.width + edge * 2,
+    depth: room.height + edge * 2,
+  });
+  const light = createLightMap(townLight);
+  const material = createSceneryMaterial(light);
+  const buildDungeon = createDungeonBuilder(light);
 
   const build = (objects: readonly PlacedObject[]): Scenery => {
     const group = new THREE.Group();
@@ -56,8 +70,7 @@ export function createPlaces(
         moving.push(prop.moving);
       }
       if (look.light) {
-        const { lightHeight: height = 1.5, flickers = false } = prop;
-        lights.push({ ...look.light, x, height, z, flickers });
+        lights.push({ ...look.light, x, height: prop.lightHeight ?? 1.5, z });
       }
     }
     if (parts.length > 0) {
@@ -81,7 +94,7 @@ export function createPlaces(
     };
   };
 
-  scene.add(createTownFloor());
+  scene.add(createTownFloor(light));
   const town = build([...(room.objects ?? []), ...forestAround(room, looks)]);
 
   const ambient = new THREE.AmbientLight(0x90a0ff, 0.5);
@@ -92,37 +105,76 @@ export function createPlaces(
 
   let shown: View['rift'] = null;
   let rift: Scenery | undefined;
-  let dungeon: { plan: object; built: ReturnType<typeof buildDungeon> } | undefined;
+  let dungeon: { plan: Dungeon; built: ReturnType<typeof buildDungeon>; lit: LitArea } | undefined;
 
-  const update = (next: View['rift']) => {
-    if (shown === next) return;
-    const isSame = shown?.objects === next?.objects;
-    shown = next;
-    if (!isSame) {
-      rift?.dispose();
-      rift = next ? build(next.objects) : undefined;
-    }
-    const plan = next?.dungeon;
+  /** Work for the next frames, one piece each. All at once, it would be a noticeable pause. */
+  let pending: (() => void)[] = [];
+
+  const showDungeon = (plan: Dungeon | undefined) => {
     // Compared by content, because every message brings a new object.
     if (dungeon && plan && JSON.stringify(dungeon.plan) === JSON.stringify(plan)) return;
     dungeon?.built.object.removeFromParent();
     dungeon?.built.dispose();
-    dungeon = plan && { plan, built: buildDungeon(plan) };
-    if (dungeon) scene.add(dungeon.built.object);
+    dungeon?.lit.texture.dispose();
+    dungeon = undefined;
+    if (!plan) return;
+    const { origin, cell, rows } = plan;
+    const built = buildDungeon(plan);
+    scene.add(built.object);
+    const lit = createLitArea({
+      x: origin.x,
+      z: origin.y,
+      width: (rows[0]?.length ?? 0) * cell,
+      depth: rows.length * cell,
+      toWall: distanceToWall(plan),
+    });
+    dungeon = { plan, built, lit };
   };
 
+  const update = (next: View['rift']) => {
+    if (shown === next) return;
+    shown = next;
+    const lights = () => [...town.lights, ...(rift?.lights ?? [])];
+    pending = [
+      () => {
+        rift?.dispose();
+        rift = next ? build(next.objects) : undefined;
+      },
+      () => townLight.light(lights()),
+      () => showDungeon(next?.dungeon),
+      () => dungeon?.lit.light(lights()),
+    ];
+  };
+  townLight.light(town.lights);
+
+  // Preparing a shader takes long enough to notice, so draw one of everything while loading. The
+  // samples stay around, or the shaders would be thrown away again.
+  const samples = new THREE.Group();
+  const everything = build(Object.keys(looks).map((kind) => ({ kind, position: { x: 0, y: 0 } })));
+  samples.add(everything.object, buildDungeon({ ...SAMPLE, origin: { x: 0, y: 0 } }).object);
+  samples.position.y = -50;
+  samples.traverse((child) => (child.frustumCulled = false));
+  scene.add(samples);
+  let isFirstFrame = true;
+
   return {
-    /** Returns the lights that should shine. */
+    light,
     show(
       { rift: next, isInRift, focus }: Pick<View, 'rift' | 'isInRift' | 'focus'>,
       clock: number,
-    ): PlacedLight[] {
+    ): void {
+      samples.visible = isFirstFrame;
+      isFirstFrame = false;
       update(next);
+      // Whoever is already inside, such as after a refresh, needs the floor right away.
+      do pending.shift()?.();
+      while (isInRift && !dungeon && pending.length > 0);
+      light.show(isInRift && dungeon ? dungeon.lit : townLight, clock);
       if (isInRift) {
-        // A light above the player, so that walls hide what is behind them.
+        // A faint light above the player, so that walls hide what is behind them.
         main.position.set(focus.x, 8, focus.y + 1);
-        main.color.set(0xd2c6ff);
-        main.intensity = 480;
+        main.color.set(0xb8b0ff);
+        main.intensity = 170;
         ambient.intensity = 0.4;
       } else {
         main.position.set(1, 9, 1);
@@ -132,14 +184,6 @@ export function createPlaces(
       }
       const scenery = [town, ...(rift ? [rift] : [])];
       for (const { moving } of scenery) for (const { update: move } of moving) move(clock);
-      return scenery
-        .flatMap(({ lights }) => lights)
-        .map((light) => {
-          if (!light.flickers) return light;
-          const seed = light.x * 3 + light.z;
-          const waver = Math.sin(clock * 9 + seed) + Math.sin(clock * 14.3 + seed * 2);
-          return { ...light, intensity: light.intensity * (1 + waver * 0.06) };
-        });
     },
   };
 }

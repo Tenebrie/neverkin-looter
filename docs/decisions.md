@@ -8,8 +8,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `typescript-eslint` supports 7.
 - **3D rendering, 2D gameplay.** Fixed angled camera, stylised shapes, emphasis on lighting.
 - **Co-op for 1-4, with one player hosting.** The host runs the authoritative server as its own
-  process; solo play is the same server with one client. The world resets when the last player
-  leaves.
+  process; solo play is the same server with one client.
 - **Clients predict their own player.** The server advances a player once per input received, not
   per tick, so uneven lag never causes corrections. This trusts clients, which is fine among
   friends.
@@ -74,8 +73,18 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
   their pack.
-- **The number of lights never changes,** because three.js would rebuild every lit material. Glowing
-  things share a small pool, and those closest to the player get it.
+- **The world lives as long as the server,** and waits while nobody is connected. Each browser tab
+  has a key, so whoever refreshes or reconnects goes on where they were. The server remembers the
+  last 32 who left. Without anyone to come back, the world starts over.
+- **Light from things that stand still is worked out once,** and stored in a small texture per place.
+  So there can be any number of them, they reach across the whole screen, and walls block them. The
+  texture also says how close the next wall is, which darkens corners.
+- **The number of real lights never changes,** because three.js would rebuild every lit material.
+  Actors that shine share a small pool.
+- **Everything is drawn once while loading,** hidden, because preparing a shader in the middle of the
+  game is a noticeable pause. Materials and their shader code are shared for the same reason.
+- **Torches show the way, for now.** Yellow ones stand where the way to the boss goes on, blue ones at
+  side rooms. Other lights in a rift must not look like either.
 - **The town is called the hug zone.** It began as a typo.
 
 ## MVP

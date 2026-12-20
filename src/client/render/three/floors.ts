@@ -16,6 +16,7 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dungeon } from '../../../sim/dungeon.ts';
 import { tint } from './instances.ts';
+import type { LightMap } from './light-map.ts';
 import { ramp } from './ramp.ts';
 
 const WALL_HEIGHT = 2.3;
@@ -52,7 +53,7 @@ const PATHS = [
 ] as const;
 
 /** Grass that fades into the dark, with a plaza in the middle and paths leading away from it. */
-export function createTownFloor(): THREE.Object3D {
+export function createTownFloor(light: LightMap): THREE.Object3D {
   const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
   const point = positionWorld.xz;
   const rough = mx_noise_float(point.mul(0.8));
@@ -79,7 +80,9 @@ export function createTownFloor(): THREE.Object3D {
 
   const outside = max(abs(point.x).sub(17), abs(point.y).sub(14));
   const dark = ramp(9, 0, outside);
-  material.colorNode = mix(grass, paving, paved).mul(dark);
+  const ground = mix(grass, paving, paved).mul(dark);
+  material.colorNode = ground;
+  material.emissiveNode = ground.mul(light.at().rgb);
 
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(70, 64), material);
   mesh.rotation.x = -Math.PI / 2;
@@ -87,19 +90,52 @@ export function createTownFloor(): THREE.Object3D {
   return mesh;
 }
 
-export function createDungeonBuilder() {
+/** A strip of stone along the foot of every wall. */
+const SKIRTING = { height: 0.3, depth: 0.16 };
+
+const isFloor = ({ rows }: Dungeon, column: number, row: number) => {
+  const value = rows[row]?.[column];
+  return value === '.' || value === 'o';
+};
+
+/** How far a point in the world is from the closest wall, up to a cell's length. Negative inside. */
+export function distanceToWall(dungeon: Dungeon): (x: number, z: number) => number {
+  const { origin, cell } = dungeon;
+  return (worldX, worldZ) => {
+    const x = worldX - origin.x;
+    const z = worldZ - origin.y;
+    const column = Math.floor(x / cell);
+    const row = Math.floor(z / cell);
+    const isInside = isFloor(dungeon, column, row);
+    let closest = cell;
+    for (let r = row - 1; r <= row + 1; r++) {
+      for (let c = column - 1; c <= column + 1; c++) {
+        if (isFloor(dungeon, c, r) === isInside) continue;
+        const toX = x - Math.min(Math.max(x, c * cell), (c + 1) * cell);
+        const toZ = z - Math.min(Math.max(z, r * cell), (r + 1) * cell);
+        closest = Math.min(closest, Math.hypot(toX, toZ));
+      }
+    }
+    return isInside ? closest : -closest;
+  };
+}
+
+export function createDungeonBuilder(light: LightMap) {
+  const here = light.at();
   const floorMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 });
   const point = positionWorld.xz;
-  const stains = mx_noise_float(point.mul(0.35));
   const { shade, seam } = slabs(point, 2.4, 1.6);
-  floorMaterial.colorNode = mix(
-    tint(0x55506a),
-    tint(0x857d98),
-    shade.mul(0.7).add(stains.mul(0.5)),
-  ).mul(seam.mul(-0.5).add(1));
+  const grain = mx_noise_float(point.mul(5)).mul(0.12);
+  // Darker next to walls, where less light gets. It also makes walls look planted.
+  const corner = ramp(-0.1, 1.1, here.a).mul(0.65).add(0.35);
+  const slab = mix(tint(0x645e78), tint(0x7c7590), shade.add(grain))
+    .mul(seam.mul(-0.5).add(1))
+    .mul(corner);
+  floorMaterial.colorNode = slab;
+  floorMaterial.emissiveNode = slab.mul(here.rgb);
 
   const wallMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
-  const isTop = ramp(0.4, 0.6, normalWorld.y);
+  const isTop = ramp(0.4, 0.6, normalWorld.y).mul(ramp(1, 1.2, positionWorld.y));
   const course = floor(positionWorld.y.div(0.58));
   const along = positionWorld.x
     .add(positionWorld.z)
@@ -107,48 +143,74 @@ export function createDungeonBuilder() {
     .add(hash(course.add(70)));
   const brick = hash(floor(along).add(course.mul(31)).add(4000));
   const toEdge = min(fract(along), fract(positionWorld.y.div(0.58)));
-  const bricks = mix(tint(0x5a5270), tint(0x8d8299), brick).mul(
-    ramp(0, 0.09, toEdge).mul(0.5).add(0.5),
-  );
-  wallMaterial.colorNode = mix(bricks, tint(0x211c2c), isTop);
-  // Walls stay readable where no light reaches.
-  wallMaterial.emissiveNode = tint(0x2a1f48).mul(float(1).sub(isTop)).mul(0.25);
+  const isSkirting = ramp(SKIRTING.height + 0.02, SKIRTING.height, positionWorld.y);
+  const bricks = mix(tint(0x5a5270), tint(0x8d8299), brick)
+    .mul(ramp(0, 0.09, toEdge).mul(0.5).add(0.5))
+    .mul(ramp(0.2, 1.1, positionWorld.y).mul(0.55).add(0.45));
+  const side = mix(bricks, tint(0x6f6788), isSkirting);
+  // Tops have a lighter rim, and fade into the dark.
+  const rim = ramp(-0.45, -0.05, here.a);
+  const top = mix(tint(0x1c1728), tint(0x4a4262), rim).mul(ramp(-1.9, -0.3, here.a));
+  const wall = mix(side, top, isTop);
+  wallMaterial.colorNode = wall;
+  // Walls show the light in front of them, and stay readable where there is none.
+  const before = light.at(point.add(normalWorld.xz.mul(0.7))).rgb;
+  wallMaterial.emissiveNode = wall.mul(before.add(tint(0x2a1f48)).mul(float(1).sub(isTop)));
 
   return (dungeon: Dungeon): { object: THREE.Object3D; dispose: () => void } => {
     const { origin, cell, rows } = dungeon;
-    const isFloor = (column: number, row: number) => {
-      const value = rows[row]?.[column];
-      return value === '.' || value === 'o';
-    };
     const tiles: THREE.BufferGeometry[] = [];
-    const blocks: THREE.BufferGeometry[] = [];
+    const walls: THREE.BufferGeometry[] = [];
     const tile = new THREE.PlaneGeometry(cell, cell).rotateX(-Math.PI / 2);
-    const block = new THREE.BoxGeometry(cell, WALL_HEIGHT, cell);
+    const { height, depth } = SKIRTING;
+    // Only what faces the floor. Hidden faces would cast stray shadows.
+    const sides = [
+      [0, 1, 0],
+      [1, 0, Math.PI / 2],
+      [0, -1, Math.PI],
+      [-1, 0, -Math.PI / 2],
+    ] as const;
+    const faces = sides.map(([x, z, turn]) => ({
+      x,
+      z,
+      shapes: [
+        new THREE.PlaneGeometry(cell, WALL_HEIGHT).translate(0, WALL_HEIGHT / 2, cell / 2),
+        new THREE.BoxGeometry(cell + depth * 2, height, depth).translate(
+          0,
+          height / 2,
+          (cell + depth) / 2,
+        ),
+      ].map((shape) => shape.rotateY(turn)),
+    }));
     for (const [row, line] of rows.entries()) {
       for (let column = 0; column < line.length; column++) {
         const x = (column + 0.5) * cell;
         const z = (row + 0.5) * cell;
-        if (isFloor(column, row)) {
+        if (isFloor(dungeon, column, row)) {
           tiles.push(tile.clone().translate(x, 0, z));
           continue;
         }
-        const isSeen = [-1, 0, 1].some((dy) =>
-          [-1, 0, 1].some((dx) => isFloor(column + dx, row + dy)),
+        // Two cells wide, or one could look under the edge from the side.
+        const isSeen = [-2, -1, 0, 1, 2].some((dy) =>
+          [-2, -1, 0, 1, 2].some((dx) => isFloor(dungeon, column + dx, row + dy)),
         );
-        if (isSeen) blocks.push(block.clone().translate(x, WALL_HEIGHT / 2, z));
+        if (!isSeen) continue;
+        walls.push(tile.clone().translate(x, WALL_HEIGHT, z));
+        for (const face of faces) {
+          if (!isFloor(dungeon, column + face.x, row + face.z)) continue;
+          for (const shape of face.shapes) walls.push(shape.clone().translate(x, 0, z));
+        }
       }
     }
     const object = new THREE.Group();
     object.position.set(origin.x, 0, origin.y);
     for (const [shapes, material] of [
       [tiles, floorMaterial],
-      [blocks, wallMaterial],
+      [walls, wallMaterial],
     ] as const) {
       const mesh = new THREE.Mesh(mergeGeometries(shapes), material);
       mesh.castShadow = material === wallMaterial;
       mesh.receiveShadow = true;
-      // Drawn even while out of sight, so shaders are ready before anyone arrives.
-      mesh.frustumCulled = false;
       object.add(mesh);
       for (const shape of shapes) shape.dispose();
     }

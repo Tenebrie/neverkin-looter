@@ -8,9 +8,10 @@ import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createGroundSource } from './ground.ts';
 import { spreadActors } from './movement.ts';
+import type { Absence } from './rift.ts';
 import { createRifts } from './rift.ts';
 import { updateSpawner } from './spawner.ts';
-import type { Inputs, World } from './world.ts';
+import type { Actor, Inputs, World } from './world.ts';
 
 /** What the simulation needs from whatever runs it. */
 export interface Host {
@@ -33,7 +34,10 @@ export interface Simulation {
   step(inputs: Inputs): Promise<SimEvent[]>;
   /** Lets an actor decide for itself whether attacks touched it, through its input. */
   addJudge(id: number): void;
-  removeActor(id: number): void;
+  /** Returns what is needed to let a player go on later. */
+  removeActor(id: number): Absence | undefined;
+  /** Lets a new actor go on where a player left. */
+  resume(actor: Actor, absence: Absence): void;
 }
 
 /**
@@ -125,8 +129,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     },
     addJudge: (id) => combat.addJudge(id),
     removeActor(id) {
-      rifts.forget(id);
+      const actor = world.actors.find((other) => other.id === id);
+      const absence = actor && rifts.leave(actor);
       removeActor(id);
+      return absence;
     },
+    resume: (actor, absence) => rifts.resume(actor, absence),
   };
 }

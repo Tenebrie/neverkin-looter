@@ -35,9 +35,22 @@ export interface DungeonRoom {
   height: number;
 }
 
+/** The way from one room to the next. */
+export interface Passage {
+  /** Whether it is part of the path to the end, or only leads to a side room. */
+  role: 'path' | 'branch';
+  /** The middle of where it leaves the room closer to the entrance. */
+  mouth: Vec2;
+  /** Which way it goes from there, with a length of 1. */
+  direction: Vec2;
+  /** Along its middle, a cell apart, leaving out the rooms at both ends. */
+  points: Vec2[];
+}
+
 export interface DungeonPlan {
   dungeon: Dungeon;
   rooms: DungeonRoom[];
+  passages: Passage[];
   /** Where pillars stand. */
   pillars: Vec2[];
 }
@@ -129,18 +142,40 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
       for (let x = Math.min(x1, x2); x < Math.max(x1, x2) + CORRIDOR; x++) set(x - 1, y - 1, '.');
     }
   };
-  for (const { x, cx, cy, from } of slots) {
+  const ways: { slot: Slot; from: Slot; corners: (readonly [number, number])[] }[] = [];
+  for (const slot of slots) {
+    const { x, cx, cy, from } = slot;
     if (!from) continue;
     if (x === from.x) {
       const bend = Math.round((cy + from.cy) / 2);
       dig(from.cx, from.cy, from.cx, bend);
       dig(from.cx, bend, cx, bend);
       dig(cx, bend, cx, cy);
+      ways.push({
+        slot,
+        from,
+        corners: [
+          [from.cx, from.cy],
+          [from.cx, bend],
+          [cx, bend],
+          [cx, cy],
+        ],
+      });
     } else {
       const bend = Math.round((cx + from.cx) / 2);
       dig(from.cx, from.cy, bend, from.cy);
       dig(bend, from.cy, bend, cy);
       dig(bend, cy, cx, cy);
+      ways.push({
+        slot,
+        from,
+        corners: [
+          [from.cx, from.cy],
+          [bend, from.cy],
+          [bend, cy],
+          [cx, cy],
+        ],
+      });
     }
   }
 
@@ -174,9 +209,45 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
     }
   }
 
+  const isInRoom = (x: number, y: number) =>
+    slots.some(({ cx, cy, width, height }) => {
+      const [x1, y1] = [cx - Math.floor(width / 2), cy - Math.floor(height / 2)];
+      return x >= x1 && x <= x1 + width && y >= y1 && y <= y1 + height;
+    });
+  const passages = ways.map(({ slot, from, corners }): Passage => {
+    const direction = { x: Math.sign(slot.x - from.x), y: Math.sign(slot.y - from.y) };
+    const points: Vec2[] = [];
+    for (const [i, [endX, endY]] of corners.entries()) {
+      const start = corners[i - 1];
+      if (!start) continue;
+      const [startX, startY] = start;
+      const steps = Math.max(Math.abs(endX - startX), Math.abs(endY - startY));
+      for (let step = 0; step < steps; step++) {
+        const x = startX + ((endX - startX) * step) / steps;
+        const y = startY + ((endY - startY) * step) / steps;
+        if (!isInRoom(x, y)) points.push(toWorld(x, y));
+      }
+    }
+    /** From a room's centre to its edge. Rooms with an odd side aren't centred exactly. */
+    const toEdge = (way: number, size: number) =>
+      way > 0 ? size - Math.floor(size / 2) : way * Math.floor(size / 2);
+    return {
+      role: slot.role === 'branch' ? 'branch' : 'path',
+      mouth: toWorld(
+        from.cx + toEdge(direction.x, from.width),
+        from.cy + toEdge(direction.y, from.height),
+      ),
+      direction,
+      points,
+    };
+  });
+
   const rooms = slots.map(({ role, cx, cy, width, height }) => ({
     role,
-    center: toWorld(cx, cy),
+    center: toWorld(
+      cx - Math.floor(width / 2) + width / 2,
+      cy - Math.floor(height / 2) + height / 2,
+    ),
     width: width * cell,
     height: height * cell,
   }));
@@ -188,6 +259,7 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
       entrance: toWorld(slots[0]?.cx ?? 0, slots[0]?.cy ?? 0),
     },
     rooms,
+    passages,
     pillars,
   };
 }
@@ -197,4 +269,9 @@ export function isInside({ origin, cell, rows }: Dungeon, { x, y }: Vec2): boole
   return (
     x >= origin.x && y >= origin.y && x < origin.x + width && y < origin.y + rows.length * cell
   );
+}
+
+/** Whether there is floor without a pillar. */
+export function isOpen({ origin, cell, rows }: Dungeon, { x, y }: Vec2): boolean {
+  return rows[Math.floor((y - origin.y) / cell)]?.[Math.floor((x - origin.x) / cell)] === '.';
 }

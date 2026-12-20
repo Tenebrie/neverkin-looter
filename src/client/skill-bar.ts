@@ -4,7 +4,7 @@ import { actorDef, skillDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 
-/** Shorter wind-ups feel instant, so the tooltip doesn't mention them. */
+/** Shorter wind-ups feel instant, so the tooltip only mentions the whole cast. */
 const NOTABLE_WINDUP = 0.3;
 
 export interface SkillBar {
@@ -32,6 +32,23 @@ function createIcon(path: string): SVGElement {
   return icon;
 }
 
+/** Without floating point noise, so that 0.1 + 0.2 is 0.3. */
+const inSeconds = (seconds: number) => `${Number(seconds.toFixed(2))} s`;
+
+/** What sets a skill's pace. Leaves out what doesn't apply to it. */
+export function statsOf({ windup, recovery, moveFactor, cooldown }: SkillDef): [string, string][] {
+  return [
+    ['Cast time', inSeconds(windup + recovery)],
+    ...(windup >= NOTABLE_WINDUP
+      ? [['Takes effect at', inSeconds(windup)] as [string, string]]
+      : []),
+    ...(moveFactor !== 1
+      ? [['Move speed during cast', `${Math.round(moveFactor * 100)}%`] as [string, string]]
+      : []),
+    ...(cooldown ? [['Cooldown', inSeconds(cooldown)] as [string, string]] : []),
+  ];
+}
+
 function addTooltip(slot: HTMLElement, name: string, def: SkillDef): void {
   const tooltip = create('tooltip', slot);
   tooltip.setAttribute('role', 'tooltip');
@@ -47,11 +64,11 @@ function addTooltip(slot: HTMLElement, name: string, def: SkillDef): void {
     number.textContent = part;
     description.append(number);
   }
-  const facts = [
-    def.cooldown ? `Cooldown ${def.cooldown} s` : 'No cooldown',
-    ...(def.windup >= NOTABLE_WINDUP ? [`Takes ${def.windup} s to cast`] : []),
-  ];
-  create('facts', tooltip, facts.join(' · '));
+  const stats = create('stats', tooltip);
+  for (const [label, value] of statsOf(def)) {
+    create('label', stats, label);
+    create('value', stats, value);
+  }
 }
 
 /** The skills of one kind of player, with their keys, cooldowns and tooltips. */
@@ -90,9 +107,9 @@ export function createSkillBar(host: HTMLElement, content: Content, kind: string
         if (slot.dataset.state !== state) slot.dataset.state = state;
         const isActive = `${health > 0 && action?.skill === skill}`;
         if (slot.dataset.active !== isActive) slot.dataset.active = isActive;
-        const inSeconds = left / TICK_RATE;
+        const remaining = left / TICK_RATE;
         const text =
-          left <= 0 ? '' : inSeconds < 1 ? inSeconds.toFixed(1) : `${Math.ceil(inSeconds)}`;
+          left <= 0 ? '' : remaining < 1 ? remaining.toFixed(1) : `${Math.ceil(remaining)}`;
         if (seconds.textContent !== text) seconds.textContent = text;
         if (left > 0) shade.style.setProperty('--left', (left / total).toFixed(3));
       }

@@ -177,9 +177,18 @@
       .tooltip b {
         color: #fff;
       }
-      .tooltip .facts {
+      .tooltip .stats {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 12px;
+        padding-top: 8px;
+        border-top: 1px solid rgb(160 170 220 / 18%);
         color: #8f97bd;
-        font-size: 12px;
+        font-size: 13px;
+      }
+      .tooltip .value {
+        color: #e4e8ff;
+        text-align: right;
       }
       #menu:not([hidden]) {
         position: fixed;

@@ -66,13 +66,18 @@ test('hovering over a skill explains it, and clicking there does not attack', as
 }, testInfo) => {
   await page.goto('/');
   const grenade = slot(page, 'jumpingGrenade');
+  const leech = slot(page, 'leechBomb');
   await expect(grenade.getByRole('tooltip')).toBeHidden();
   await grenade.hover();
   await expect(grenade.getByRole('tooltip')).toBeVisible();
   await expect(grenade.getByRole('tooltip')).toContainText('8, 16, 24 damage');
-  await expect(grenade.getByRole('tooltip')).toContainText('Cooldown 3 s');
+  await expect(grenade.getByRole('tooltip')).toContainText('Cooldown3 s');
   await page.waitForTimeout(400);
   await page.screenshot({ path: testInfo.outputPath('tooltip.png') });
+  await leech.hover();
+  await expect(leech.getByRole('tooltip')).toContainText('Cast time0.8 s');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: testInfo.outputPath('leech.png') });
 
   await page.mouse.down();
   await page.waitForTimeout(200);

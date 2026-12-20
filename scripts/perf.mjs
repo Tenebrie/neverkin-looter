@@ -1,5 +1,6 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
-// Options: --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
+// Options: --only leechBomb (or standing, or any other skill)
+//          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
@@ -19,6 +20,7 @@ const { values } = parseArgs({
     ratio: { type: 'string', default: '2' },
     // WebGL 2 is the default because it is slower, and what players on a network get.
     webgpu: { type: 'boolean', default: false },
+    only: { type: 'string' },
   },
 });
 const budget = 1000 / (Number(values.hz) * 0.8);
@@ -83,6 +85,7 @@ try {
   );
   const { skills } = content.actors.player;
   for (const [index, name] of ['standing', ...skills].entries()) {
+    if (values.only && values.only !== name) continue;
     if (index > 0) {
       await page.keyboard.press(`${index}`);
       await page.mouse.down();

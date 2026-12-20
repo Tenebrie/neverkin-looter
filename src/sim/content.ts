@@ -1,4 +1,4 @@
-import type { SkillContext } from './skills.ts';
+import type { SkillContext } from './abilities.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
 /**
@@ -46,8 +46,10 @@ export interface SkillDef {
   /** Multiplies the user's move speed for the whole skill. */
   moveFactor: number;
   area: SkillArea;
-  /** Runs when the wind-up ends. */
-  release: (context: SkillContext) => void;
+  /** What it does, once the wind-up ends. May be async to act over time. */
+  execute: (context: SkillContext) => void | Promise<void>;
+  /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */
+  outlivesUser?: boolean;
 }
 
 /** A slice of a circle in front of the user. */

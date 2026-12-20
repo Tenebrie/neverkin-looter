@@ -12,7 +12,7 @@ const noThree = {
   message: 'Only src/client/render/three.ts may use three.js, so the renderer stays swappable.',
 };
 const drawOnly = {
-  regex: '/(sim|content)/',
+  regex: '/(sim|content|net|server)/',
   allowTypeImports: true,
   message: 'Renderers only draw. They receive what they need through the Renderer interface.',
 };
@@ -33,7 +33,7 @@ const deterministic = {
 };
 
 export default defineConfig(
-  globalIgnores(['dist', 'test-results', 'playwright-report']),
+  globalIgnores(['logs', 'dist', 'test-results', 'playwright-report']),
   {
     files: ['**/*.ts'],
     extends: [tseslint.configs.recommendedTypeChecked],
@@ -43,6 +43,27 @@ export default defineConfig(
   },
   // For each file, the last matching import rule replaces the earlier ones.
   { files: ['src/**/*.ts'], rules: restrictImports(noThree) },
+  {
+    files: ['src/client/**/*.ts'],
+    rules: restrictImports(noThree, {
+      regex: '/server/',
+      message: 'Clients only talk to the server through src/net.',
+    }),
+  },
+  {
+    files: ['src/net/**/*.ts'],
+    rules: restrictImports({
+      regex: '^[^.]|/(client|server|content)/',
+      message: 'src/net is shared by client and server, so it may only build on src/sim.',
+    }),
+  },
+  {
+    files: ['src/server/**/*.ts'],
+    rules: restrictImports(noThree, {
+      regex: '/client/|/looks\\.ts$',
+      message: 'The server never loads client code or visuals.',
+    }),
+  },
   { files: ['src/client/render/**/*.ts'], rules: restrictImports(noThree, drawOnly) },
   { files: ['src/client/render/three.ts'], rules: restrictImports(drawOnly) },
   {
@@ -50,8 +71,8 @@ export default defineConfig(
     ignores: ['**/*.test.ts'],
     rules: {
       ...restrictImports(noPackages, {
-        regex: '/(client|server|content)/',
-        message: `${simOnly} No client or server code, and content is passed in.`,
+        regex: '/(client|server|net|content)/',
+        message: `${simOnly} No networking, client or server code, and content is passed in.`,
       }),
       ...deterministic,
     },
@@ -61,7 +82,7 @@ export default defineConfig(
     ignores: ['**/*.test.ts'],
     rules: {
       ...restrictImports(noPackages, {
-        regex: '/(client|server)/|/sim/(?!api\\.ts$)|/looks\\.ts$',
+        regex: '/(client|server|net)/|/sim/(?!api\\.ts$)|/looks\\.ts$',
         message: 'Content may only use the engine through src/sim/api.ts, and never visuals.',
       }),
       ...deterministic,

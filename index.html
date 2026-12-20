@@ -16,7 +16,18 @@
       canvas {
         display: block;
       }
-      #paused:not([hidden]) {
+      #debug-log {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        color: #b8ffcf;
+        font:
+          14px ui-monospace,
+          monospace;
+        text-shadow: 0 1px 2px #000;
+        pointer-events: none;
+      }
+      #menu:not([hidden]) {
         position: fixed;
         inset: 0;
         display: grid;

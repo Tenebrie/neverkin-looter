@@ -7,15 +7,33 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   connection limit; Vite is only present as a Vitest dependency. TypeScript stays on 6.0 until
   `typescript-eslint` supports 7.
 - **3D rendering, 2D gameplay.** Fixed angled camera, stylised shapes, emphasis on lighting.
-- **Co-op for 1-4, with one player hosting.** The host runs the authoritative server; solo play is
-  a local server with one client. Clients predict their own player and are trusted.
-- **WebSockets first, behind an interface.** Simulated lag is on by default in development.
-  WebRTC and Electron come later.
+- **Co-op for 1-4, with one player hosting.** The host runs the authoritative server as its own
+  process; solo play is the same server with one client. The world resets when the last player
+  leaves.
+- **Clients predict their own player.** The server advances a player once per input received, not
+  per tick, so uneven lag never causes corrections. This trusts clients, which is fine among
+  friends.
+- **Everything else is shown slightly in the past,** by a delay that adapts to the connection.
+- **Players judge whether attacks touched them.** When a client shows an attack landing, it reports
+  where its player was, and that position decides. No answer within half a second lets the server
+  decide. The server still owns health and death.
+- **Disagreements are logged, not punished.** Both sides run the same code, so for now each one is a
+  bug. The plan is a trust budget, spent by the size of the disagreement, once we have real numbers.
+- **Clients play out their own skills in full,** on a copy of what they see, so warnings and effects
+  line up at any lag. Health only changes when the server says so.
+- **The game pauses only while every player is in a fullscreen menu,** such as options but not the
+  inventory. A hidden tab opens the menu.
+- **WebSockets and JSON first, behind a `Connection` interface.** Automated tests run
+  with simulated lag; `?lag=100` adds it when playing. WebRTC and Electron come later.
 - **WASD movement, mouse aim.** Keys go by physical position. Input carries the aimed ground
   point, not just an angle, so skills can target the ground.
 - **Engine and content are separate.** The simulation never imports content; it is passed in.
-  Definitions may contain code. Anything that changes during play is plain data in `World`, so it
-  can be saved and sent.
+  Definitions may contain code. Everything clients can see is plain data in `World`.
+- **Skills are async functions.** `execute(context)` may await what the context returns, and nothing
+  else. The engine owns those promises, so it controls order and can stop a skill when its user
+  dies. The price: a fight in progress can't be saved or handed to another host.
+- **Content uses seconds, never ticks.** Skills keep the fraction of a tick they are late by, so
+  there are no attack speed breakpoints.
 - **Prefer data, then reusable effects, then custom code** when defining content. Data can be
   compared, simulated in bulk and turned into tooltips.
 - **The renderer is swappable.** A second, flat renderer runs the same browser tests to keep the

@@ -11,7 +11,8 @@ export const actors = {
     moveSpeed: 8,
     acceleration: 120,
     maxHealth: 100,
-    skills: ['strike'],
+    // The last two are here to try out longer skills.
+    skills: ['strike', 'jumpingGrenade', 'leechBomb'],
     respawnTime: 2,
   },
   grunt: {

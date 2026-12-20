@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "rsbuild dev",
+    "dev": "node scripts/dev.mjs",
     "build": "rsbuild build",
     "typecheck": "tsc -p tsconfig.json",
     "typecheck:sim": "tsc -p tsconfig.sim.json",
@@ -19,13 +19,15 @@
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@rsbuild/core": "^2.3.10",
     "@types/node": "^24.19.5",
     "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0",

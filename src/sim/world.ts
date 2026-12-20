@@ -1,12 +1,9 @@
+import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
-import { actorDef, skillDef } from './content.ts';
-import type { SimEvent } from './events.ts';
-import { aimActor, moveActor, spreadActors } from './movement.ts';
+import { actorDef } from './content.ts';
 import type { Rng } from './rng.ts';
 import { createRng } from './rng.ts';
 import type { Action } from './skills.ts';
-import { isWindingUp, updateAction } from './skills.ts';
-import { updateSpawner } from './spawner.ts';
 
 /** A point on the ground. +x is screen right, +y is towards the camera. */
 export interface Vec2 {
@@ -38,6 +35,8 @@ export interface Actor {
   respawnIn: number;
   /** The skill in use, if any. */
   action: Action | null;
+  /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
+  leftover: number;
 }
 
 /** What one actor wants to do this tick. Players and AI both act through this. */
@@ -48,6 +47,8 @@ export interface ActorInput {
   aim: Vec2;
   /** The skill to use, as a position in `ActorDef.skills`. */
   skill?: number;
+  /** Answers to `incoming` events. The position is the one after this input. */
+  verdicts?: readonly Verdict[];
 }
 
 export function createWorld(seed = 0): World {
@@ -64,41 +65,14 @@ export function spawnActor(world: World, content: Content, kind: string, positio
     health: actorDef(content, kind).maxHealth,
     respawnIn: 0,
     action: null,
+    leftover: 0,
   };
   world.actors.push(actor);
   return actor;
 }
 
-/** Advances the world by one tick. Actors without input or AI come to a stop. */
-export function step(
-  world: World,
-  content: Content,
-  inputs: ReadonlyMap<number, ActorInput>,
-): SimEvent[] {
-  const events: SimEvent[] = [];
-  world.tick++;
-  updateSpawner(world, content);
-
-  for (const actor of world.actors) {
-    const def = actorDef(content, actor.kind);
-    if (actor.health <= 0) {
-      if (def.respawnTime !== undefined && --actor.respawnIn <= 0) {
-        actor.health = def.maxHealth;
-        actor.position = { x: 0, y: 0 };
-      }
-      continue;
-    }
-
-    const input = inputs.get(actor.id) ?? def.think?.(world, content, actor);
-    if (input && !isWindingUp(actor, content)) aimActor(actor, input.aim);
-    updateAction(world, content, actor, input?.skill, events);
-    const speed = actor.action ? skillDef(content, actor.action.skill).moveFactor : 1;
-    moveActor(actor, input?.move, def, content.room, speed);
-  }
-
-  spreadActors(world, content);
-  world.actors = world.actors.filter(
-    ({ kind, health }) => health > 0 || actorDef(content, kind).respawnTime !== undefined,
-  );
-  return events;
-}
+/**
+ * Input by actor id. A list makes the actor act once per entry, and an empty list not at all. The
+ * server uses that so a remote player moves exactly as often as their own game did.
+ */
+export type Inputs = ReadonlyMap<number, ActorInput | readonly ActorInput[]>;

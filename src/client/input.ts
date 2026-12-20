@@ -21,19 +21,29 @@ export interface Input {
   pointer(): Vec2;
   /** The skill slot wanted this tick, if any. Call once per tick. */
   skill(): number | undefined;
-  /** Drops any remembered click, for clicks that weren't meant for the game. */
+  /** Drops any remembered click, for clicks that were meant for a menu. */
   forgetClick(): void;
 }
 
-export function createInput(): Input {
+/**
+ * Clicking uses the selected skill. The number keys select one of `skillCount`, which is temporary
+ * until there is a proper skill bar.
+ */
+export function createInput(skillCount: number, onSelect: (slot: number) => void): Input {
   const held = new Set<string>();
+  let selected = 0;
   let buttonHeld = false;
   let clickTicks = 0;
   let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
   window.addEventListener('keydown', (event) => {
     // Leave shortcuts alone. macOS also never reports keyup for keys held with Cmd.
-    if (!event.metaKey && !event.ctrlKey) held.add(event.code);
+    if (event.metaKey || event.ctrlKey) return;
+    held.add(event.code);
+    const slot = Number(/^Digit([1-9])$/.exec(event.code)?.[1] ?? 0) - 1;
+    if (slot < 0 || slot >= skillCount || event.repeat) return;
+    selected = slot;
+    onSelect(slot);
   });
   window.addEventListener('keyup', (event) => held.delete(event.code));
   // The window misses keyup while unfocused, which would leave the player running.
@@ -67,7 +77,7 @@ export function createInput(): Input {
     skill() {
       const wanted = buttonHeld || clickTicks > 0;
       if (clickTicks > 0) clickTicks--;
-      return wanted ? 0 : undefined;
+      return wanted ? selected : undefined;
     },
     forgetClick() {
       clickTicks = 0;

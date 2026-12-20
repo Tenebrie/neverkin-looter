@@ -10,7 +10,7 @@ export function aimActor(actor: Actor, aim: Vec2): void {
   if (Math.hypot(x, y) > 0.01) actor.facing = Math.atan2(y, x);
 }
 
-/** Moves one actor by one tick. Separate from `step` so clients can predict their own player. */
+/** Moves one actor by one tick. */
 export function moveActor(
   actor: Actor,
   move: Vec2 | undefined,

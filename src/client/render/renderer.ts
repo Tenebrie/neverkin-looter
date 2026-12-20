@@ -3,6 +3,8 @@ import type { Vec2 } from '../../sim/world.ts';
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
+  /** For diagnostics. */
+  readonly name: string;
   render(view: View): void;
   /** The ground position under a window position, as of the last rendered view. */
   screenToGround(screen: Vec2): Vec2;

@@ -1,0 +1,88 @@
+import type { TimedEvent } from '../net/protocol.ts';
+import { SNAPSHOT_TICKS } from '../net/protocol.ts';
+import type { SimEvent } from '../sim/events.ts';
+import type { Actor } from '../sim/world.ts';
+import { interpolate } from './timing.ts';
+
+/** If we are this far off the server's time, jump instead of catching up gradually. */
+const JUMP_TICKS = 30;
+const MAX_DELAY_TICKS = 15;
+/**
+ * This many snapshots without a frame in between means we were stalled, such as in a hidden tab.
+ * That says nothing about the connection, so it must not increase the delay.
+ */
+const STALLED_SNAPSHOTS = 4;
+
+/**
+ * Plays back snapshots slightly in the past, so there is nearly always a next one to move towards.
+ * The delay adapts to how unevenly snapshots arrive. Times are in server ticks.
+ */
+export function createTimeline() {
+  let snapshots: { tick: number; actors: readonly Actor[] }[] = [];
+  let events: TimedEvent[] = [];
+  let serverTime = 0;
+  let jitter = 0;
+  /** As of the last frame, to go back to if we turn out to be stalled. */
+  let jitterAtFrame = 0;
+  let delay = SNAPSHOT_TICKS;
+  let sinceFrame = 0;
+
+  return {
+    /** How far behind the server's estimated time we show things, in ticks. */
+    get delay() {
+      return delay;
+    },
+
+    add(tick: number, actors: readonly Actor[], newEvents: readonly TimedEvent[]): void {
+      const error = tick - serverTime;
+      sinceFrame++;
+      const stalled = sinceFrame > STALLED_SNAPSHOTS;
+      if (snapshots.length === 0 || stalled || Math.abs(error) > JUMP_TICKS) {
+        serverTime = tick;
+        jitter = jitterAtFrame;
+      } else {
+        serverTime += error * 0.1;
+        jitter = Math.max(Math.abs(error), jitter * 0.98);
+      }
+      snapshots = [...snapshots.filter((snapshot) => snapshot.tick < tick), { tick, actors }];
+      events.push(...newEvents);
+    },
+
+    /** Moves on by the given number of ticks, and returns the time to show. */
+    advance(ticks: number): number {
+      // After a stall, `add` has already caught up with the server.
+      if (sinceFrame <= STALLED_SNAPSHOTS) serverTime += ticks;
+      sinceFrame = 0;
+      jitterAtFrame = jitter;
+      const wanted = Math.min(SNAPSHOT_TICKS + jitter, MAX_DELAY_TICKS);
+      delay += (wanted - delay) * Math.min(1, ticks * 0.05);
+      const time = serverTime - delay;
+      while (snapshots[1] && snapshots[1].tick <= time) snapshots.shift();
+      return time;
+    },
+
+    /** The actors at a time returned by `advance`. */
+    actorsAt(time: number): Actor[] {
+      const [from, to = from] = snapshots;
+      if (!from || !to) return [];
+      const span = to.tick - from.tick;
+      const amount = span > 0 ? Math.min(1, Math.max(0, (time - from.tick) / span)) : 1;
+      const behind = (1 - amount) * span;
+      return interpolate(from.actors, to.actors, amount).map((actor) =>
+        actor.action
+          ? {
+              ...actor,
+              action: { ...actor.action, elapsed: Math.max(0, actor.action.elapsed - behind) },
+            }
+          : actor,
+      );
+    },
+
+    /** Returns each event once, when its time has come. */
+    takeEvents(time: number): SimEvent[] {
+      const due = events.filter(({ tick }) => tick <= time);
+      events = events.filter(({ tick }) => tick > time);
+      return due.map(({ event }) => event);
+    },
+  };
+}

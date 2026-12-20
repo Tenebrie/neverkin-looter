@@ -1,73 +1,68 @@
-import { toTicks } from './config.ts';
-import type { Content, SkillArea } from './content.ts';
+import { TICK_RATE } from './config.ts';
+import type { Content } from './content.ts';
 import { actorDef, skillDef } from './content.ts';
-import type { SimEvent } from './events.ts';
-import type { Actor, World } from './world.ts';
+import type { Actor, ActorInput, Vec2, World } from './world.ts';
 
 /** A skill in use. */
 export interface Action {
   /** Key into `Content.skills`. */
   skill: string;
-  /** Ticks since it began. */
+  /** Ticks since it began. Not always whole, see `Actor.leftover`. */
   elapsed: number;
+  /** Whether the wind-up is over and it has taken effect. */
+  executed: boolean;
+  /** The ground position aimed at when it began. Like facing, it can't change after that. */
+  aim: Vec2;
 }
 
-/** What skill code in content can see and do. */
-export interface SkillContext {
-  readonly user: Readonly<Actor>;
-  /** Living opponents touching the skill's area. */
-  targets(): Actor[];
-  damage(target: Actor, amount: number): void;
-}
+/** Called when a skill takes effect, with how many ticks late that is. */
+export type OnExecute = (action: Readonly<Action>, ticksLate: number) => void;
+
+/** Absorbs floating point error, so that 0.1 seconds is never a hair more than 6 ticks. */
+const TINY = 1e-6;
 
 /** How far the current wind-up has come, from 0 to 1. Undefined when not winding up. */
 export function windupProgress(actor: Actor, content: Content): number | undefined {
   if (!actor.action) return undefined;
-  const progress = actor.action.elapsed / toTicks(skillDef(content, actor.action.skill).windup);
+  const { windup } = skillDef(content, actor.action.skill);
+  const progress = actor.action.elapsed / (windup * TICK_RATE);
   return progress < 1 ? progress : undefined;
 }
 
-export function isWindingUp(actor: Actor, content: Content): boolean {
-  return windupProgress(actor, content) !== undefined;
-}
-
-/** Starts the requested skill if the actor is free, and advances the one in use. */
+/**
+ * Starts the requested skill if the actor is free, and advances the one in use. Skills take effect
+ * on a tick, but the fraction by which they are late counts towards the next one. That way, every
+ * bit of extra attack speed makes a difference.
+ */
 export function updateAction(
-  world: World,
   content: Content,
   actor: Actor,
-  slot: number | undefined,
-  events: SimEvent[],
+  input: ActorInput | undefined,
+  onExecute: OnExecute,
 ): void {
-  if (!actor.action && slot !== undefined) {
-    const skill = actorDef(content, actor.kind).skills[slot];
-    if (skill !== undefined) actor.action = { skill, elapsed: 0 };
+  if (!actor.action && input?.skill !== undefined) {
+    const skill = actorDef(content, actor.kind).skills[input.skill];
+    if (skill !== undefined) {
+      const aim = { ...input.aim };
+      actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
+    }
   }
+  actor.leftover = 0;
   const { action } = actor;
   if (!action) return;
 
   const def = skillDef(content, action.skill);
-  const windup = toTicks(def.windup);
+  const windup = def.windup * TICK_RATE;
+  const end = windup + def.recovery * TICK_RATE;
   action.elapsed++;
-  if (action.elapsed === windup) {
-    events.push({
-      type: 'skill',
-      actor: actor.id,
-      kind: actor.kind,
-      skill: action.skill,
-      position: { ...actor.position },
-      facing: actor.facing,
-    });
-    def.release({
-      user: actor,
-      targets: () =>
-        opponents(world, content, actor).filter((target) =>
-          touchesArea(actor, def.area, target, actorDef(content, target.kind).radius),
-        ),
-      damage: (target, amount) => damageActor(content, target, amount, events),
-    });
+  if (action.elapsed >= end - TINY) {
+    actor.action = null;
+    actor.leftover = Math.min(1, Math.max(0, action.elapsed - end));
   }
-  if (action.elapsed >= windup + toTicks(def.recovery)) actor.action = null;
+  if (!action.executed && action.elapsed >= windup - TINY) {
+    action.executed = true;
+    onExecute(action, Math.max(0, action.elapsed - windup));
+  }
 }
 
 /** Living actors on another team. */
@@ -76,33 +71,4 @@ export function opponents(world: World, content: Content, actor: Actor): Actor[]
   return world.actors.filter(
     (other) => other.health > 0 && actorDef(content, other.kind).team !== team,
   );
-}
-
-function touchesArea(user: Actor, area: SkillArea, target: Actor, radius: number): boolean {
-  const x = target.position.x - user.position.x;
-  const y = target.position.y - user.position.y;
-  const distance = Math.hypot(x, y);
-  if (distance > area.range + radius) return false;
-  if (distance <= radius) return true;
-  const angle = Math.atan2(y, x) - user.facing;
-  const offCentre = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
-  // Widen the slice by the target's apparent size, so grazing its body counts.
-  return offCentre <= area.arc / 2 + Math.asin(radius / distance);
-}
-
-function damageActor(content: Content, target: Actor, amount: number, events: SimEvent[]): void {
-  if (target.health <= 0) return;
-  target.health = Math.max(0, target.health - amount);
-  events.push({ type: 'hit', target: target.id, amount });
-  if (target.health > 0) return;
-
-  target.action = null;
-  target.velocity = { x: 0, y: 0 };
-  target.respawnIn = toTicks(actorDef(content, target.kind).respawnTime ?? 0);
-  events.push({
-    type: 'death',
-    actor: target.id,
-    kind: target.kind,
-    position: { ...target.position },
-  });
 }

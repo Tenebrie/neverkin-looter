@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 const tick = (page: Page) => page.evaluate(() => window.game?.world.tick ?? 0);
 
@@ -54,6 +54,7 @@ test('barely draws while paused', async ({ page }) => {
   await page.goto('/?renderer=flat');
   await expect.poll(draws).toBeGreaterThan(30);
   await page.keyboard.press('Escape');
+  await expect(page.getByText('Paused')).toBeVisible();
   const before = await draws();
   await page.waitForTimeout(2500);
   const whilePaused = (await draws()) - before;

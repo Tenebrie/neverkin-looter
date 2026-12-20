@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -12,7 +12,10 @@ const readWorld = (page: Page) =>
   });
 
 for (const renderer of ['three', 'flat']) {
-  test(`fights, dies and returns with the ${renderer} renderer`, async ({ page }, testInfo) => {
+  test(`fights, dies and returns with the ${renderer} renderer`, async ({
+    page,
+    game,
+  }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
@@ -24,18 +27,17 @@ for (const renderer of ['three', 'flat']) {
 
     const health = async () => (await readWorld(page)).player.health;
     await expect.poll(health, { timeout: 15_000 }).toBeLessThan(100);
-    await expect
-      .poll(async () =>
-        (await readWorld(page)).monsters.some(({ action }) => (action?.elapsed ?? 99) < 25),
-      )
-      .toBe(true);
+    // Checked every frame, because a wind-up is short.
+    await page.waitForFunction(() =>
+      window.game?.world.actors.some(
+        ({ id, action }) => id !== window.game?.playerId && (action?.elapsed ?? 99) < 25,
+      ),
+    );
     await page.screenshot({ path: testInfo.outputPath('fighting.png') });
 
     await page.mouse.up();
-    await page.evaluate(() => {
-      const player = window.game?.world.actors.find(({ id }) => id === window.game?.playerId);
-      if (player) player.health = 1;
-    });
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (player) player.health = 1;
     await expect.poll(health, { timeout: 15_000 }).toBe(0);
     await page.screenshot({ path: testInfo.outputPath('dead.png') });
     await expect.poll(health).toBeGreaterThan(1);

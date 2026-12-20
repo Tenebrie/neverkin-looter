@@ -1,0 +1,159 @@
+import type { Area } from './area.ts';
+import { touches } from './area.ts';
+import { toTicks } from './config.ts';
+import type { Content } from './content.ts';
+import { actorDef } from './content.ts';
+import type { SimEvent } from './events.ts';
+import { opponents } from './skills.ts';
+import type { Actor, Vec2, World } from './world.ts';
+
+/** How long a player may take to answer before the server decides for them. */
+const VERDICT_SECONDS = 0.5;
+
+export interface Hit {
+  landed: boolean;
+  amount: number;
+}
+
+/** A player's answer to an `incoming` event: where they were when they saw it land. */
+export interface Verdict {
+  hitId: number;
+  position: Vec2;
+}
+
+/** A player claimed to be somewhere else than the simulation had them. The claim still counts. */
+export interface Disagreement {
+  tick: number;
+  actor: number;
+  distance: number;
+}
+
+export interface Attack {
+  source: number;
+  target: Actor;
+  amount: number;
+  /** Only lands if the target touches this. Without it, it always lands. */
+  area?: Area;
+}
+
+interface Pending {
+  hitId: number;
+  attack: Attack;
+  area: Area;
+  expiresAt: number;
+  onResult: (hit: Hit) => void;
+}
+
+const MISS: Hit = { landed: false, amount: 0 };
+/** Smaller differences are floating point noise. */
+const SAME_PLACE = 0.001;
+
+/**
+ * Deals damage. Players decide for themselves whether an attack touched them, because they saw it
+ * land later than the server did. So attacks on them wait for a verdict.
+ */
+export function createCombat(
+  content: Content,
+  world: World,
+  emit: (event: SimEvent) => void,
+  onDeath: (actor: number) => void,
+  onDisagreement: (disagreement: Disagreement) => void,
+) {
+  const judges = new Set<number>();
+  let pending: Pending[] = [];
+  let nextHitId = 1;
+
+  const radiusOf = (actor: Actor) => actorDef(content, actor.kind).radius;
+
+  const apply = ({ source, target, amount }: Attack, hitId?: number): Hit => {
+    if (target.health <= 0) return MISS;
+    target.health = Math.max(0, target.health - amount);
+    const hit = { type: 'hit', source, target: target.id, amount } as const;
+    emit(hitId === undefined ? hit : { ...hit, hitId });
+    if (target.health === 0) die(target);
+    return { landed: true, amount };
+  };
+
+  const die = (actor: Actor) => {
+    const { id, kind, position } = actor;
+    actor.action = null;
+    actor.leftover = 0;
+    actor.velocity = { x: 0, y: 0 };
+    actor.respawnIn = toTicks(actorDef(content, kind).respawnTime ?? 0);
+    emit({ type: 'death', actor: id, kind, position: { ...position } });
+    forget(id);
+    onDeath(id);
+  };
+
+  /** Everything still on its way to this actor misses. */
+  const forget = (id: number) => {
+    const theirs = pending.filter(({ attack }) => attack.target.id === id);
+    pending = pending.filter(({ attack }) => attack.target.id !== id);
+    for (const { onResult } of theirs) onResult(MISS);
+  };
+
+  const decide = ({ attack, area, hitId, onResult }: Pending, position: Vec2) => {
+    const landed = touches(area, position, radiusOf(attack.target));
+    onResult(landed ? apply(attack, hitId) : MISS);
+  };
+
+  return {
+    /** From now on, this actor answers for itself. */
+    addJudge: (id: number) => judges.add(id),
+
+    /** Call when an actor leaves the world. */
+    remove(id: number): void {
+      judges.delete(id);
+      forget(id);
+    },
+
+    /** Opponents touching the area, and players close enough that they might be. */
+    targetsIn(user: Actor, area: Area): Actor[] {
+      return opponents(world, content, user).filter((target) => {
+        if (!judges.has(target.id)) return touches(area, target.position, radiusOf(target));
+        const reach = actorDef(content, target.kind).moveSpeed * VERDICT_SECONDS;
+        const wide = { ...area, range: area.range + reach, arc: Math.PI * 2 };
+        return touches(wide, target.position, radiusOf(target));
+      });
+    },
+
+    /** Returns the result, or undefined if it has to wait. It then goes to `onResult`. */
+    attack(attack: Attack, onResult: (hit: Hit) => void): Hit | undefined {
+      const { source, target, amount, area } = attack;
+      if (target.health <= 0 || !world.actors.includes(target)) return MISS;
+      if (!area) return apply(attack);
+      if (!judges.has(target.id)) {
+        return touches(area, target.position, radiusOf(target)) ? apply(attack) : MISS;
+      }
+      const hitId = nextHitId++;
+      const expiresAt = world.tick + toTicks(VERDICT_SECONDS);
+      pending.push({ hitId, attack, area, expiresAt, onResult });
+      emit({ type: 'incoming', hitId, source, target: target.id, amount, area });
+      return undefined;
+    },
+
+    heal(target: Actor, amount: number): void {
+      if (target.health <= 0) return;
+      const { maxHealth } = actorDef(content, target.kind);
+      target.health = Math.min(maxHealth, target.health + amount);
+    },
+
+    judge(actor: Actor, { hitId, position }: Verdict): void {
+      const asked = pending.find((hit) => hit.hitId === hitId && hit.attack.target === actor);
+      if (!asked) return;
+      pending = pending.filter((hit) => hit !== asked);
+      const distance = Math.hypot(position.x - actor.position.x, position.y - actor.position.y);
+      if (distance > SAME_PLACE) onDisagreement({ tick: world.tick, actor: actor.id, distance });
+      decide(asked, position);
+    },
+
+    /** Decides for players who took too long. Not answering is not a way to dodge. */
+    expire(): void {
+      const late = pending.filter(({ expiresAt }) => expiresAt <= world.tick);
+      pending = pending.filter(({ expiresAt }) => expiresAt > world.tick);
+      for (const hit of late) decide(hit, hit.attack.target.position);
+    },
+  };
+}
+
+export type Combat = ReturnType<typeof createCombat>;

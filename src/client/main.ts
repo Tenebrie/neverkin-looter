@@ -1,36 +1,84 @@
 import { content } from '../content/index.ts';
 import { looks } from '../content/looks.ts';
-import type { World } from '../sim/world.ts';
-import { createWorld, spawnActor, step } from '../sim/world.ts';
+import { withLag } from '../net/connection.ts';
+import { createMeter } from '../net/meter.ts';
+import { DEFAULT_PORT } from '../net/protocol.ts';
+import { createDebugLog } from './debug-log.ts';
 import { createInput } from './input.ts';
-import { createPause } from './pause.ts';
+import { createMenu } from './menu.ts';
 import { createFlatRenderer } from './render/flat.ts';
 import { createThreeRenderer } from './render/three.ts';
 import { createScene } from './scene.ts';
-import { createFixedStep, interpolate, toViews } from './timing.ts';
+import type { Session } from './session.ts';
+import { createSession } from './session.ts';
+import { createFixedStep } from './timing.ts';
+import { openWebSocket } from './websocket.ts';
 
 declare global {
   interface Window {
+    /** Set before the game starts to choose another server or amount of simulated lag. */
+    gameConfig?: { server?: string; lag?: number };
     /** Lets tests and the console inspect the running game. Development only. */
-    game?: { world: World; playerId: number };
+    game?: Pick<Session, 'world' | 'playerId'>;
   }
 }
 
-const useFlat = new URLSearchParams(window.location.search).get('renderer') === 'flat';
-const createRenderer = useFlat ? createFlatRenderer : createThreeRenderer;
+const RECONNECT_MS = 500;
+/** The picture is frozen while paused, so redraw just often enough to recover from a resize. */
+const PAUSED_REDRAW_MS = 1000;
+/** A longer gap between frames means we were stalled, such as in a hidden tab. */
+const STALL_SECONDS = 0.25;
+
+const params = new URLSearchParams(window.location.search);
+const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
+const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
+
+const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
 const renderer = await createRenderer(document.body, { content, looks });
 
-const input = createInput();
-const isPaused = createPause(document.body, () => input.forgetClick());
-const scene = createScene(content, looks);
-const world = createWorld(Date.now());
-const player = spawnActor(world, content, 'player', { x: 0, y: 0 });
+const debugLog = createDebugLog(document.body);
+const { skills } = content.actors.player;
+const input = createInput(skills.length, (slot) =>
+  debugLog(`Ability ${slot + 1}: ${skills[slot]}`),
+);
+debugLog(`Ability 1: ${skills[0]} (press 1-${skills.length} to switch)`);
+const menu = createMenu(document.body, (open) => {
+  session.setMenu(open);
+  if (!open) input.forgetClick();
+});
 
-let previous = toViews(world.actors);
-let current = previous;
-let focus = { ...player.position };
+const meter = createMeter();
+const diagnostics = {
+  meter,
+  describe: () => ({
+    renderer: renderer.name,
+    window: `${window.innerWidth}x${window.innerHeight}`,
+    pixelRatio: window.devicePixelRatio,
+    simulatedLag: lag,
+  }),
+};
 
+let session: Session;
+let scene = createScene(content, looks);
+function connect() {
+  const connection = withLag(openWebSocket(server), lag);
+  session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
+  session.setMenu(menu.isOpen);
+  scene = createScene(content, looks);
+  if (import.meta.env.DEV) window.game = session;
+  connection.onClose(() => setTimeout(connect, RECONNECT_MS));
+}
+connect();
+
+let focus = { x: 0, y: 0 };
 const advance = createFixedStep(() => {
+  const { player } = session;
+  if (!player) return;
+  if (menu.isOpen) {
+    // Stand still, and keep facing the same way by aiming at our own feet.
+    session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
+    return;
+  }
   // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
   // focus keeps that from making the player's facing jitter.
   const ground = renderer.screenToGround(input.pointer());
@@ -39,30 +87,31 @@ const advance = createFixedStep(() => {
     y: player.position.y + ground.y - focus.y,
   };
   const skill = input.skill();
-  const wanted = { move: input.move(), aim, ...(skill !== undefined && { skill }) };
-  scene.record(step(world, content, new Map([[player.id, wanted]])), world.tick);
-  previous = current;
-  current = toViews(world.actors);
+  session.tick({ move: input.move(), aim, ...(skill !== undefined && { skill }) });
 });
-
-/** The picture is frozen while paused, so redraw just often enough to recover from a resize. */
-const PAUSED_REDRAW_MS = 1000;
 
 let lastTime = performance.now();
 let lastDraw = -Infinity;
 function frame(time: number) {
-  const paused = isPaused();
-  const amount = advance(paused ? 0 : Math.max(0, time - lastTime) / 1000);
+  const { paused, player } = session;
+  const gap = Math.max(0, time - lastTime) / 1000;
+  // Don't make up for a stall. The server would have to work through all those late inputs.
+  const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
   lastTime = time;
-  if (!paused || time - lastDraw >= PAUSED_REDRAW_MS) {
+  if (!paused) meter.record('frameMs', gap * 1000);
+  const amount = advance(elapsed);
+  menu.show({ connected: player !== undefined, paused });
+
+  if (player && (!paused || time - lastDraw >= PAUSED_REDRAW_MS)) {
     lastDraw = time;
-    const actors = interpolate(previous, current, amount);
-    focus = actors.find(({ id }) => id === player.id)?.position ?? focus;
-    renderer.render(scene.view(world, actors, focus, world.tick + amount));
+    const shown = session.frame(elapsed, amount);
+    scene.record(shown.events, shown.time);
+    focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
+    const drawStart = performance.now();
+    renderer.render(scene.view(shown.actors, focus, shown.time));
+    meter.record('drawMs', performance.now() - drawStart);
     document.body.dataset.ready = 'true';
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-
-if (import.meta.env.DEV) window.game = { world, playerId: player.id };

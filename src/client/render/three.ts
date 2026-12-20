@@ -36,8 +36,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
   const hit = new THREE.Vector3();
 
   await renderer.init();
+  const usesWebGpu = renderer.backend instanceof THREE.WebGPUBackend;
 
   return {
+    name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
+
     render({ focus, actors, areas }) {
       const unused = new Set(models.keys());
       for (const { id, kind, position, facing, health = 1, flash = 0 } of actors) {

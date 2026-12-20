@@ -1,0 +1,51 @@
+import { createAbilities } from '../sim/abilities.ts';
+import { createCombat } from '../sim/combat.ts';
+import type { Content } from '../sim/content.ts';
+import type { SimEvent } from '../sim/events.ts';
+import type { Action } from '../sim/skills.ts';
+import type { Actor } from '../sim/world.ts';
+import { createWorld } from '../sim/world.ts';
+
+/**
+ * Plays out our own skills on a copy of what we see, so they look right at any lag. It only
+ * produces events to show. Damage and healing come from the server.
+ */
+export function createSkillPrediction(content: Content, show: (event: SimEvent) => void) {
+  const world = createWorld();
+  /** Skill code holds on to actors while it waits, so each one must stay the same object. */
+  const copies = new Map<number, Actor>();
+
+  const showAllButDeaths = (event: SimEvent) => {
+    if (event.type !== 'death') show(event);
+  };
+  const ignore = () => {};
+  const combat = createCombat(content, world, showAllButDeaths, ignore, ignore);
+  const abilities = createAbilities(content, world, combat, showAllButDeaths, (error) =>
+    console.error('A skill failed:', error),
+  );
+
+  const copyOf = (actor: Actor): Actor => {
+    const copy = Object.assign(copies.get(actor.id) ?? {}, structuredClone(actor));
+    copies.set(actor.id, copy);
+    return copy;
+  };
+
+  return {
+    /** Call once per tick, before our player acts. */
+    tick(player: Actor, others: readonly Actor[]): void {
+      world.tick++;
+      world.actors = [player, ...others].map(copyOf);
+      const present = new Set(world.actors.map(({ id }) => id));
+      for (const [id, copy] of copies) {
+        if (present.has(id)) continue;
+        copy.health = 0;
+        copies.delete(id);
+      }
+      if (player.health <= 0) abilities.cancel(player.id);
+      void abilities.resume();
+    },
+
+    start: (player: Actor, action: Readonly<Action>, ticksLate: number) =>
+      abilities.start(copyOf(player), action, ticksLate),
+  };
+}

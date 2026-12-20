@@ -24,6 +24,8 @@ export const createFlatRenderer: CreateRenderer = (host, { content, looks }) => 
   let focus = { x: 0, y: 0 };
 
   return Promise.resolve({
+    name: 'flat',
+
     render(view) {
       focus = { ...view.focus };
       const scale = PIXELS_PER_UNIT * window.devicePixelRatio;

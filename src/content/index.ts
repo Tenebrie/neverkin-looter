@@ -8,8 +8,8 @@ export const content = {
   skills,
   spawner: {
     kind: 'grunt' satisfies keyof typeof actors,
-    interval: 1.5,
-    limit: 8,
+    interval: 0.1,
+    limit: 150,
     minDistance: 8,
   },
 } satisfies Content;

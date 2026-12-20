@@ -39,8 +39,8 @@ const content: Content = {
       recovery: 0.3,
       moveFactor: 0,
       area: { range: 1.5, arc: Math.PI },
-      execute(context) {
-        for (const target of context.targets()) context.damage(target, 5);
+      execute(ctx) {
+        for (const target of ctx.targets()) ctx.damage(target, 5);
       },
     },
     home: {
@@ -49,21 +49,21 @@ const content: Content = {
       moveFactor: 1,
       area: { range: 1, arc: Math.PI * 2 },
       interruptible: true,
-      execute: (context) => context.goHome(),
+      execute: (ctx) => ctx.goHome(),
     },
   },
   objects: {
     stone: {
       solid: 1,
       reach: 3,
-      interact(context) {
-        if (!context.rift) context.openRift();
-        else if (context.rift.closesAt === undefined) context.closeRift();
-        else context.keepRift();
+      interact(ctx) {
+        if (!ctx.rift) ctx.openRift();
+        else if (ctx.rift.closesAt === undefined) ctx.closeRift();
+        else ctx.keepRift();
       },
     },
-    gate: { reach: 1, touch: (context) => context.enterRift() },
-    exit: { reach: 1, touch: (context) => context.goHome() },
+    gate: { reach: 1, touch: (ctx) => ctx.enterRift() },
+    exit: { reach: 1, touch: (ctx) => ctx.goHome() },
   },
   rift: {
     portal: { kind: 'gate', position: gate },

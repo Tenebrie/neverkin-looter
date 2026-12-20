@@ -21,7 +21,8 @@ Lint enforces these boundaries.
 - `src/sim`: game rules. Deterministic, and never knows about specific content.
 - `src/content`: definitions of actors, skills and so on, which may contain code. Runs inside the
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
-- `src/content/looks.ts`: appearance, kept apart so a server never loads it.
+- `src/content/skills`: one file per skill, with its rules, numbers, texts, icon and look.
+- `src/content/looks.ts`: appearance of actors and objects, kept apart so a server never loads it.
 - `src/net`: messages and connections, shared by client and server.
 - `src/server`: runs the simulation and has the final say.
 - `src/client`: input, prediction and drawing. Never decides game outcomes.

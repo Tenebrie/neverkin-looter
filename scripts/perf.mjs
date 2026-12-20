@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
+import { INTERACT, SLOTS } from '../src/client/bindings.ts';
 import { content } from '../src/content/index.ts';
 import { createGame } from '../src/server/game.ts';
 import { serve } from '../src/server/websocket.ts';
@@ -73,7 +74,12 @@ const browser = await chromium.launch({
   args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'],
 });
 const keepAlive = setInterval(() => {
-  for (const actor of game.world.actors) if (actor.kind === 'player') actor.health = 100;
+  for (const actor of game.world.actors) {
+    if (actor.kind !== 'player') continue;
+    actor.health = 100;
+    // Use skills as often as possible, for the most effects at once.
+    actor.cooldowns = {};
+  }
 }, 10);
 
 try {
@@ -120,12 +126,17 @@ try {
     `${backend}, ${MONSTERS} monsters. 95% of frames must take ${budget.toFixed(1)} ms.\n`,
   );
   const { skills } = content.actors.player;
+  const hold = (code, down) => {
+    const device = code === 'Mouse0' ? page.mouse : page.keyboard;
+    const args = code === 'Mouse0' ? [] : [code];
+    return down ? device.down(...args) : device.up(...args);
+  };
   const enterRift = async () => {
     const player = game.world.actors.find(({ kind }) => kind === 'player');
     const stone = content.room.objects.find(({ kind }) => kind === 'riftstone');
     player.position = { x: stone.position.x, y: stone.position.y + 2 };
     while (!game.world.rift) {
-      await page.keyboard.press('KeyE');
+      await page.keyboard.press(INTERACT.code);
       await page.waitForTimeout(100);
     }
     const monster = game.world.actors.find(({ asleep }) => asleep);
@@ -136,12 +147,11 @@ try {
     if (name === 'rift') {
       await enterRift();
     } else if (index > 0) {
-      await page.keyboard.press(`${index}`);
-      await page.mouse.down();
+      await hold(SLOTS[index - 1].code, true);
     }
     await page.waitForTimeout(500);
     const frames = await measure();
-    await page.mouse.up();
+    if (index > 0 && name !== 'rift') await hold(SLOTS[index - 1].code, false);
     const at = (share) => frames[Math.floor(share * (frames.length - 1))];
     const isSlow = at(0.95) > budget;
     if (isSlow) process.exitCode = 1;

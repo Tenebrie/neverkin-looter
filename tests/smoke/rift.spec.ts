@@ -27,7 +27,7 @@ for (const renderer of ['three', 'flat']) {
     await page.keyboard.down('KeyW');
     await expect(page.getByText('Open a rift')).toBeVisible();
     await page.keyboard.up('KeyW');
-    await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyF');
     await expect(page.getByText('Abandon the rift')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('opened.png') });
 

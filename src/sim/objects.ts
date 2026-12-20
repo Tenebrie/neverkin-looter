@@ -31,9 +31,9 @@ export interface ObjectDef {
   /** What pressing the interaction key would do now. Undefined if nothing. */
   prompt?: (rift: Rift | null) => string | undefined;
   /** A player pressed the interaction key next to it. */
-  interact?: (context: ObjectContext) => void;
+  interact?: (ctx: ObjectContext) => void;
   /** A player walked into its reach. */
-  touch?: (context: ObjectContext) => void;
+  touch?: (ctx: ObjectContext) => void;
 }
 
 export function objectDef(content: Content, kind: string): ObjectDef {

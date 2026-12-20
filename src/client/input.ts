@@ -1,6 +1,6 @@
 import type { Vec2 } from '../sim/world.ts';
+import { INTERACT, RECALL, SLOTS } from './bindings.ts';
 
-/** Physical key positions, so movement works on any keyboard layout. */
 const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
   KeyW: { x: 0, y: -1 },
   KeyA: { x: -1, y: 0 },
@@ -8,66 +8,55 @@ const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
   KeyD: { x: 1, y: 0 },
 };
 
-const INTERACT_KEY = 'KeyE';
-const RECALL_KEY = 'KeyT';
-
-/**
- * How many ticks a click is remembered, so clicking just before an attack ends still starts the
- * next one. Must be shorter than any attack, or one click could start two.
- */
-const CLICK_MEMORY_TICKS = 9;
+/** How many ticks a press is remembered, so pressing just before a skill can start still counts. */
+const MEMORY_TICKS = 18;
 
 export interface Input {
   /** The direction held right now. Opposite keys cancel out. */
   move(): Vec2;
   /** The mouse position in the window. */
   pointer(): Vec2;
-  /** The skill slot wanted this tick, if any. Call once per tick. */
-  skill(): number | undefined;
+  /**
+   * The skill slot wanted this tick, if any. Of several, the one pressed last that is ready. So a
+   * held attack goes on by itself after another skill. Call once per tick.
+   */
+  skill(isReady: (slot: number) => boolean): number | undefined;
+  /** Call when a slot's skill has started, so that one press never starts it twice. */
+  used(slot: number): void;
   /** Whether the key for using objects was just pressed. Call once per tick. */
   interact(): boolean;
   /** Whether the key for returning to the town was just pressed. Call once per tick. */
   recall(): boolean;
-  /** Drops any remembered click, for clicks that were meant for a menu. */
-  forgetClick(): void;
+  /** Drops anything remembered, for presses that were meant for a menu. */
+  forget(): void;
 }
 
-/**
- * Clicking uses the selected skill. The number keys select one of `skillCount`, which is temporary
- * until there is a proper skill bar.
- */
-export function createInput(skillCount: number, onSelect: (slot: number) => void): Input {
+export function createInput(): Input {
+  /** Keys and buttons, by `Binding.code`. */
   const held = new Set<string>();
   const pressed = new Set<string>();
-  let selected = 0;
-  let buttonHeld = false;
-  let clickTicks = 0;
+  /** Slots by when they were last pressed, the latest first. */
+  let recent: { slot: number; ticksLeft: number }[] = [];
   let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+  const press = (code: string) => {
+    held.add(code);
+    pressed.add(code);
+    const slot = SLOTS.findIndex((binding) => binding.code === code);
+    if (slot < 0) return;
+    recent = [{ slot, ticksLeft: MEMORY_TICKS }, ...recent.filter((other) => other.slot !== slot)];
+  };
 
   window.addEventListener('keydown', (event) => {
     // Leave shortcuts alone. macOS also never reports keyup for keys held with Cmd.
-    if (event.metaKey || event.ctrlKey) return;
-    held.add(event.code);
-    if (!event.repeat) pressed.add(event.code);
-    const slot = Number(/^Digit([1-9])$/.exec(event.code)?.[1] ?? 0) - 1;
-    if (slot < 0 || slot >= skillCount || event.repeat) return;
-    selected = slot;
-    onSelect(slot);
+    if (event.metaKey || event.ctrlKey || event.repeat) return;
+    press(event.code);
   });
   window.addEventListener('keyup', (event) => held.delete(event.code));
   // The window misses keyup while unfocused, which would leave the player running.
-  window.addEventListener('blur', () => {
-    held.clear();
-    buttonHeld = false;
-  });
-  window.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    buttonHeld = true;
-    clickTicks = CLICK_MEMORY_TICKS;
-  });
-  window.addEventListener('pointerup', (event) => {
-    if (event.button === 0) buttonHeld = false;
-  });
+  window.addEventListener('blur', () => held.clear());
+  window.addEventListener('pointerdown', (event) => press(`Mouse${event.button}`));
+  window.addEventListener('pointerup', (event) => held.delete(`Mouse${event.button}`));
   window.addEventListener('pointermove', (event) => {
     pointer = { x: event.clientX, y: event.clientY };
   });
@@ -83,15 +72,21 @@ export function createInput(skillCount: number, onSelect: (slot: number) => void
       return move;
     },
     pointer: () => pointer,
-    skill() {
-      const wanted = buttonHeld || clickTicks > 0;
-      if (clickTicks > 0) clickTicks--;
-      return wanted ? selected : undefined;
+    skill(isReady) {
+      const wanted = recent.find(
+        ({ slot, ticksLeft }) =>
+          (ticksLeft > 0 || held.has(SLOTS[slot]?.code ?? '')) && isReady(slot),
+      );
+      for (const press of recent) press.ticksLeft--;
+      return wanted?.slot;
     },
-    interact: () => pressed.delete(INTERACT_KEY),
-    recall: () => pressed.delete(RECALL_KEY),
-    forgetClick() {
-      clickTicks = 0;
+    used(slot) {
+      for (const press of recent) if (press.slot === slot) press.ticksLeft = 0;
+    },
+    interact: () => pressed.delete(INTERACT.code),
+    recall: () => pressed.delete(RECALL.code),
+    forget() {
+      recent = [];
       pressed.clear();
     },
   };

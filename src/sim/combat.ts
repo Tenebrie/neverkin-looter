@@ -79,6 +79,7 @@ export function createCombat(
     const { id, kind, position } = actor;
     actor.action = null;
     actor.leftover = 0;
+    actor.cooldowns = {};
     actor.velocity = { x: 0, y: 0 };
     actor.respawnIn = toTicks(actorDef(content, kind).respawnTime ?? 0);
     emit({ type: 'death', actor: id, kind, position: { ...position } });

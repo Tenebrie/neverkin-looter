@@ -40,6 +40,8 @@ export interface Actor {
   respawnIn: number;
   /** The skill in use, if any. */
   action: Action | null;
+  /** Ticks until skills can be used again, by key into `Content.skills`. Others are ready. */
+  cooldowns: Record<string, number>;
   /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
   leftover: number;
   /** Does nothing until something wakes it. */
@@ -84,6 +86,7 @@ export function spawnActor(world: World, content: Content, kind: string, positio
     health: actorDef(content, kind).maxHealth,
     respawnIn: 0,
     action: null,
+    cooldowns: {},
     leftover: 0,
   };
   world.actors.push(actor);

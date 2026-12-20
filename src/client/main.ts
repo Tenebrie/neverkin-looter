@@ -1,10 +1,9 @@
 import { content } from '../content/index.ts';
-import { looks, objectLooks, skillLooks } from '../content/looks.ts';
+import { looks, objectLooks } from '../content/looks.ts';
 import { withLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { isInside } from '../sim/dungeon.ts';
-import { createDebugLog } from './debug-log.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
@@ -14,6 +13,7 @@ import { createThreeRenderer } from './render/three/index.ts';
 import { createScene } from './scene.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
+import { createSkillBar } from './skill-bar.ts';
 import { createFixedStep } from './timing.ts';
 import { openWebSocket } from './websocket.ts';
 
@@ -39,16 +39,13 @@ const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
 const renderer = await createRenderer(document.body, { content, looks, objectLooks });
 
-const debugLog = createDebugLog(document.body);
 const { skills } = content.actors.player;
-const input = createInput(skills.length, (slot) =>
-  debugLog(`Ability ${slot + 1}: ${skills[slot]}`),
-);
-debugLog(`Ability 1: ${skills[0]} (press 1-${skills.length} to switch)`);
+const input = createInput();
 const hud = createHud(document.body, content);
+const skillBar = createSkillBar(document.body, content, 'player');
 const menu = createMenu(document.body, (open) => {
   session.setMenu(open);
-  if (!open) input.forgetClick();
+  if (!open) input.forget();
 });
 
 const meter = createMeter();
@@ -63,12 +60,12 @@ const diagnostics = {
 };
 
 let session: Session;
-let scene = createScene(content, looks, skillLooks, objectLooks);
+let scene = createScene(content, looks, objectLooks);
 function connect() {
   const connection = withLag(openWebSocket(identify(server)), lag);
   session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
   session.setMenu(menu.isOpen);
-  scene = createScene(content, looks, skillLooks, objectLooks);
+  scene = createScene(content, looks, objectLooks);
   if (import.meta.env.DEV) window.game = session;
   connection.onClose(() => setTimeout(connect, RECONNECT_MS));
 }
@@ -90,7 +87,12 @@ const advance = createFixedStep(() => {
     x: player.position.x + ground.x - focus.x,
     y: player.position.y + ground.y - focus.y,
   };
-  const skill = input.skill();
+  const skill = input.skill((slot) => {
+    // It counts down before it is checked, so a tick or less is fine.
+    const name = skills[slot];
+    return name !== undefined && (player.cooldowns[name] ?? 0) <= 1;
+  });
+  const before = player.action;
   session.tick({
     move: input.move(),
     aim,
@@ -98,6 +100,10 @@ const advance = createFixedStep(() => {
     ...(input.interact() && { interact: true }),
     ...(input.recall() && { recall: true }),
   });
+  const { action } = player;
+  if (skill !== undefined && action !== before && action?.skill === skills[skill]) {
+    input.used(skill);
+  }
 });
 
 let lastTime = performance.now();
@@ -121,6 +127,7 @@ function frame(time: number) {
     const { rift, tick } = session.world;
     const isInRift = rift !== null && isInside(rift.dungeon, focus);
     renderer.render({ ...scene.view(shown.actors, focus, shown.time), rift, isInRift });
+    skillBar.show(player);
     hud.show({ player, actors: shown.actors, rift, tick });
     meter.record('drawMs', performance.now() - drawStart);
     document.body.dataset.ready = 'true';

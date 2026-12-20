@@ -1,0 +1,49 @@
+import type { Actor, SkillContext } from '../../sim/api.ts';
+import { degrees, playerSkill } from './define.ts';
+
+const values = {
+  drained: 8,
+  /** The part of the drained health that heals the user. */
+  healing: 0.5,
+  damage: 14,
+  radius: 2,
+  /** Seconds until those drained explode. */
+  delay: 1,
+};
+
+async function leech(ctx: SkillContext<typeof values>, target: Actor) {
+  const { drained, healing, damage, radius, delay } = ctx.values;
+  const hit = await ctx.damage(target, drained);
+  if (!hit.landed) return;
+  ctx.heal(ctx.user, hit.amount * healing);
+  await ctx.telegraph(target, radius, delay);
+  ctx.explode(target.position, radius, damage);
+}
+
+/** Drains everything around, then blows up whatever it drained. */
+export const leechBomb = playerSkill({
+  name: 'Leech Bomb',
+  description: ({ drained, healing, damage, delay }) =>
+    `Drain ${drained} health from everyone around you, and heal for ${healing * 100}% of it. After ${delay} s, each of them explodes for ${damage} damage.`,
+  icon:
+    'M12 2 C15 7 18 10 18 14 A6 6 0 0 1 6 14 C6 10 9 7 12 2 Z ' +
+    'M3 5 L6 7 L4.6 8.4 Z M21 5 L18 7 L19.4 8.4 Z M2 20 L5.6 18 L6.6 19.8 Z M22 20 L18.4 18 L17.4 19.8 Z',
+  look: {
+    palette: { hot: 0xff9af0, main: 0xb41cff, deep: 0x4208a0 },
+    windup: 'area',
+    charge: 'charge',
+    cast: 'nova',
+    link: 'leech',
+    explosion: 'void',
+  },
+
+  windup: 0.4,
+  recovery: 0.4,
+  cooldown: 8,
+  moveFactor: 0.5,
+  area: { range: 3, arc: degrees(360) },
+  values,
+  async execute(ctx) {
+    await Promise.all(ctx.targets().map((target) => leech(ctx, target)));
+  },
+});

@@ -10,19 +10,19 @@ export const objects = {
       if (rift.closesAt !== undefined) return 'Keep the rift open';
       return rift.completed ? 'Close the rift' : 'Abandon the rift';
     },
-    interact(context) {
-      if (!context.rift) context.openRift();
-      else if (context.rift.closesAt === undefined) context.closeRift();
-      else context.keepRift();
+    interact(ctx) {
+      if (!ctx.rift) ctx.openRift();
+      else if (ctx.rift.closesAt === undefined) ctx.closeRift();
+      else ctx.keepRift();
     },
   },
   portal: {
     reach: 1.1,
-    touch: (context) => context.enterRift(),
+    touch: (ctx) => ctx.enterRift(),
   },
   exitPortal: {
     reach: 1.1,
-    touch: (context) => context.goHome(),
+    touch: (ctx) => ctx.goHome(),
   },
   /** The town was meant to be a hub zone. A typo made it a hug zone. */
   hugStatue: {

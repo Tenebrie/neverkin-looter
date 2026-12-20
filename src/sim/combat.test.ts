@@ -33,8 +33,8 @@ const content: Content = {
       recovery: 12 / TICK_RATE,
       moveFactor: 0.5,
       area: { range: 2, arc: Math.PI / 2 },
-      execute(context) {
-        for (const target of context.targets()) context.damage(target, 10);
+      execute(ctx) {
+        for (const target of ctx.targets()) ctx.damage(target, 10);
       },
     },
   },

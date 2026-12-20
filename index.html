@@ -16,17 +16,6 @@
       canvas {
         display: block;
       }
-      #debug-log {
-        position: fixed;
-        left: 16px;
-        bottom: 16px;
-        color: #b8ffcf;
-        font:
-          14px ui-monospace,
-          monospace;
-        text-shadow: 0 1px 2px #000;
-        pointer-events: none;
-      }
       .hud {
         position: fixed;
         left: 50%;
@@ -43,7 +32,7 @@
         bottom: 22%;
       }
       #hint {
-        bottom: 20px;
+        bottom: 92px;
         font-size: 14px;
         opacity: 0.7;
       }
@@ -71,6 +60,135 @@
         border-radius: 5px;
         background: rgb(0 0 0 / 45%);
         font: inherit;
+      }
+      #skill-bar {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        display: flex;
+        gap: 8px;
+        transform: translateX(-50%);
+        color: #eef2ff;
+        font: 600 13px system-ui;
+        user-select: none;
+      }
+      .slot {
+        position: relative;
+        width: 54px;
+        height: 54px;
+        border: 1px solid rgb(160 170 220 / 22%);
+        border-radius: 10px;
+        background: rgb(12 10 26 / 55%);
+      }
+      .slot[data-skill] {
+        border-color: color-mix(in srgb, var(--main) 55%, transparent);
+        background: radial-gradient(
+          circle at 50% 35%,
+          color-mix(in srgb, var(--main) 32%, #0c0a1a),
+          #0c0a1a 85%
+        );
+      }
+      .slot[data-active='true'] {
+        border-color: var(--hot);
+        box-shadow: 0 0 16px var(--main);
+      }
+      .slot svg {
+        position: absolute;
+        inset: 9px;
+        fill: var(--hot);
+        filter: drop-shadow(0 0 5px var(--main));
+      }
+      .slot[data-state='cooling'] svg {
+        opacity: 0.35;
+        filter: none;
+      }
+      .slot[data-state='ready'] svg {
+        animation: ready 0.45s ease-out;
+      }
+      @keyframes ready {
+        from {
+          transform: scale(1.35);
+          filter: brightness(2.5) drop-shadow(0 0 14px var(--main));
+        }
+      }
+      .slot .shade {
+        position: absolute;
+        inset: 0;
+        border-radius: 9px;
+        background: conic-gradient(
+          transparent calc((1 - var(--left, 0)) * 360deg),
+          rgb(4 3 12 / 72%) 0
+        );
+        pointer-events: none;
+      }
+      .slot[data-state='ready'] .shade,
+      .slot:not([data-skill]) .shade {
+        display: none;
+      }
+      .slot .seconds {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: 19px;
+        text-shadow: 0 1px 4px #000;
+        pointer-events: none;
+      }
+      .slot .key {
+        position: absolute;
+        right: 4px;
+        bottom: 2px;
+        font-size: 11px;
+        opacity: 0.85;
+        text-shadow: 0 1px 2px #000;
+      }
+      .slot .tooltip {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 12px);
+        width: 270px;
+        padding: 12px 14px;
+        border: 1px solid color-mix(in srgb, var(--main) 60%, transparent);
+        border-radius: 10px;
+        background: rgb(12 10 26 / 94%);
+        box-shadow: 0 6px 24px rgb(0 0 0 / 60%);
+        font: 14px/1.45 system-ui;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateX(-50%);
+        transition: opacity 0.12s;
+        pointer-events: none;
+      }
+      .slot:hover .tooltip {
+        visibility: visible;
+        opacity: 1;
+        /* Not while the mouse only passes by during a fight. */
+        transition-delay: 0.2s;
+      }
+      .tooltip .name {
+        color: var(--hot);
+        font-weight: 700;
+        font-size: 16px;
+      }
+      .tooltip .description {
+        margin: 6px 0 8px;
+        color: #cdd3ee;
+      }
+      .tooltip b {
+        color: #fff;
+      }
+      .tooltip .stats {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 12px;
+        padding-top: 8px;
+        border-top: 1px solid rgb(160 170 220 / 18%);
+        color: #8f97bd;
+        font-size: 13px;
+      }
+      .tooltip .value {
+        color: #e4e8ff;
+        text-align: right;
       }
       #menu:not([hidden]) {
         position: fixed;

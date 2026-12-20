@@ -78,7 +78,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   last 32 who left. Without anyone to come back, the world starts over.
 - **Light from things that stand still is worked out once,** and stored in a small texture per place.
   So there can be any number of them, they reach across the whole screen, and walls block them. The
-  texture also says how close the next wall is, which darkens corners.
+  texture also says how close the next wall is, which darkens corners. A second one says where the
+  light comes from, so that actors and objects have a lit and a dark side.
 - **The number of real lights never changes,** because three.js would rebuild every lit material.
   Actors that shine share a small pool.
 - **Everything is drawn once while loading,** hidden, because preparing a shader in the middle of the

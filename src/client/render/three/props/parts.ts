@@ -33,9 +33,7 @@ export type PropModel = (look: ObjectLook, random: () => number) => Prop;
 export function createSceneryMaterial(light: LightMap): THREE.Material {
   const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 });
   const color = attribute<'vec3'>('color', 'vec3');
-  material.emissiveNode = color.mul(
-    attribute<'float'>('glow', 'float').add(light.at().rgb.mul(0.6)),
-  );
+  material.emissiveNode = color.mul(attribute<'float'>('glow', 'float').add(light.onSurface()));
   return material;
 }
 

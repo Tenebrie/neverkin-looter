@@ -115,7 +115,7 @@ export function createPlaces(
     if (dungeon && plan && JSON.stringify(dungeon.plan) === JSON.stringify(plan)) return;
     dungeon?.built.object.removeFromParent();
     dungeon?.built.dispose();
-    dungeon?.lit.texture.dispose();
+    dungeon?.lit.dispose();
     dungeon = undefined;
     if (!plan) return;
     const { origin, cell, rows } = plan;

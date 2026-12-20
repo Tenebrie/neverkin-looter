@@ -25,7 +25,7 @@ export const createThreeRenderer: CreateRenderer = async (
   const places = createPlaces(scene, content.room, objectLooks);
   const lightPool = createLightPool(scene);
   // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
-  const glow = materialColor.mul(places.light.at().rgb).add(materialEmissive);
+  const glow = materialColor.mul(places.light.onSurface()).add(materialEmissive);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
   camera.position.copy(CAMERA_OFFSET);

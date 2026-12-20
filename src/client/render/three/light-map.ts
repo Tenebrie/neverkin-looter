@@ -1,11 +1,13 @@
 import * as THREE from 'three/webgpu';
-import { positionWorld, texture, uniform, vec4 } from 'three/tsl';
+import { normalWorld, positionWorld, texture, uniform, vec4 } from 'three/tsl';
 import type { PlacedLight } from './light-pool.ts';
 
 /** Texels per unit. Filtering smooths what is in between. */
 const DETAIL = 2;
 /** Distances to walls matter only up to this. */
 const FAR = 4;
+/** Directions are those at the height of most actors' middle. */
+const CHEST = 0.8;
 
 /** A rectangle of the world, in units. */
 export interface Area {
@@ -22,7 +24,10 @@ type Light = Omit<PlacedLight, 'intensity'> & { intensity: number };
 /** The light in one area from everything that stands still, worked out once instead of per frame. */
 export interface LitArea {
   texture: THREE.DataTexture;
+  /** Where most of the light comes from. Shorter if it comes from several sides. */
+  directions: THREE.DataTexture;
   bounds: THREE.Vector4;
+  dispose(): void;
   /** Lights outside the area are ignored. New ones are cheap, while removed ones start it over. */
   light(lights: readonly Light[]): void;
 }
@@ -34,8 +39,11 @@ export function createLitArea(area: Area): LitArea {
   const columns = Math.ceil(area.width * DETAIL);
   const rows = Math.ceil(area.depth * DETAIL);
   const total = new Float32Array(columns * rows * 3);
+  /** The sum of all directions, each as long as its light is bright, and of those lengths. */
+  const from = new Float32Array(columns * rows * 4);
   const walls = new Uint8Array(columns * rows);
   const data = new Uint16Array(columns * rows * 4);
+  const directionData = new Uint16Array(columns * rows * 4);
   const half = (value: number) => THREE.DataUtils.toHalfFloat(value);
   for (let i = 0; i < walls.length; i++) {
     const x = left + ((i % columns) + 0.5) / DETAIL;
@@ -44,10 +52,16 @@ export function createLitArea(area: Area): LitArea {
     walls[i] = distance < 0 ? 1 : 0;
     data[i * 4 + 3] = half(Math.max(-FAR, Math.min(FAR, distance)));
   }
-  const map = new THREE.DataTexture(data, columns, rows, THREE.RGBAFormat, THREE.HalfFloatType);
-  map.magFilter = THREE.LinearFilter;
-  map.minFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
+  const createMap = (values: Uint16Array<ArrayBuffer>) => {
+    const { RGBAFormat, HalfFloatType } = THREE;
+    const map = new THREE.DataTexture(values, columns, rows, RGBAFormat, HalfFloatType);
+    map.magFilter = THREE.LinearFilter;
+    map.minFilter = THREE.LinearFilter;
+    map.needsUpdate = true;
+    return map;
+  };
+  const map = createMap(data);
+  const directions = createMap(directionData);
 
   const isBlocked = (fromX: number, fromZ: number, toX: number, toZ: number) => {
     const steps = Math.ceil(Math.max(Math.abs(toX - fromX), Math.abs(toZ - fromZ)));
@@ -82,6 +96,16 @@ export function createLitArea(area: Area): LitArea {
         // Partly independent of direction, because walls and actors read it as well.
         const slant = 0.35 + (0.65 * height) / distance;
         const amount = (intensity * fade * slant) / (Math.PI * (distance ** 2 + 2));
+        const brightness = amount * (color.r + color.g + color.b);
+        const toLight = [
+          (x - column - 0.5) / DETAIL / distance,
+          (height - CHEST) / distance,
+          (z - row - 0.5) / DETAIL / distance,
+          1,
+        ];
+        for (const [i, part] of toLight.entries()) {
+          from[index * 4 + i] = (from[index * 4 + i] ?? 0) + part * brightness;
+        }
         total[index * 3] = (total[index * 3] ?? 0) + color.r * amount;
         total[index * 3 + 1] = (total[index * 3 + 1] ?? 0) + color.g * amount;
         total[index * 3 + 2] = (total[index * 3 + 2] ?? 0) + color.b * amount;
@@ -92,6 +116,7 @@ export function createLitArea(area: Area): LitArea {
   let done = new Set<string>();
   return {
     texture: map,
+    directions,
     bounds: new THREE.Vector4(left, top, DETAIL / columns, DETAIL / rows),
     light(lights) {
       const inside = lights.filter(
@@ -101,14 +126,24 @@ export function createLitArea(area: Area): LitArea {
       if (keys.size === done.size && [...keys].every((key) => done.has(key))) return;
       if ([...done].some((key) => !keys.has(key))) {
         total.fill(0);
+        from.fill(0);
         done = new Set();
       }
       for (const light of inside) if (!done.has(keyOf(light))) shine(light);
       done = keys;
       for (let i = 0; i < walls.length; i++) {
-        for (let c = 0; c < 3; c++) data[i * 4 + c] = half(total[i * 3 + c] ?? 0);
+        const brightness = Math.max(from[i * 4 + 3] ?? 0, 1e-6);
+        for (let c = 0; c < 3; c++) {
+          data[i * 4 + c] = half(total[i * 3 + c] ?? 0);
+          directionData[i * 4 + c] = half((from[i * 4 + c] ?? 0) / brightness);
+        }
       }
       map.needsUpdate = true;
+      directions.needsUpdate = true;
+    },
+    dispose() {
+      map.dispose();
+      directions.dispose();
     },
   };
 }
@@ -116,16 +151,26 @@ export function createLitArea(area: Area): LitArea {
 /** Lets materials read the light of the area that is being shown. */
 export function createLightMap(first: LitArea) {
   const map = texture(first.texture);
+  const directions = texture(first.directions);
   const bounds = uniform(first.bounds.clone());
   const waver = uniform(1);
+  const place = (point: THREE.Node<'vec2'>) => point.sub(bounds.xy).mul(bounds.zw);
   return {
+    /** The light on a surface, depending on which way it faces. */
+    onSurface(): THREE.Node<'vec3'> {
+      const at = place(positionWorld.xz);
+      const facing = normalWorld.dot(directions.sample(at).xyz).mul(0.5).add(0.5).clamp(0, 1);
+      // Never quite dark, because walls and floors reflect some light.
+      return map.sample(at).rgb.mul(waver).mul(facing.pow(2.5).mul(0.95).add(0.05));
+    },
     /** Light in rgb, and the distance to the closest wall in a. */
     at(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'vec4'> {
-      const found = map.sample(point.sub(bounds.xy).mul(bounds.zw));
+      const found = map.sample(place(point));
       return vec4(found.rgb.mul(waver), found.a);
     },
     show(area: LitArea, clock: number): void {
       map.value = area.texture;
+      directions.value = area.directions;
       bounds.value.copy(area.bounds);
       // Like fire, but gentle, because everything wavers together.
       waver.value = 1 + (Math.sin(clock * 9) + Math.sin(clock * 14.3 + 2)) * 0.025;

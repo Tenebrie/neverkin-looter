@@ -24,6 +24,8 @@ const defaultHost: Host = {
 
 /** Beyond this many waiting inputs, catch up at once rather than lag further behind. */
 const MAX_BACKLOG = 8;
+/** How many inputs to keep when dropping those that there is no time for. */
+const KEPT_BACKLOG = 2;
 /** How many ticks to watch the backlog before deciding that part of it isn't needed. */
 const BACKLOG_WINDOW = 30;
 /** Further inputs are dropped. Only a client that runs too fast gets this far. */
@@ -37,8 +39,11 @@ export interface Game {
     readonly world: World;
     /** Whoever comes back with the same `key` goes on where they left. */
     join(connection: Connection, key?: string): void;
-    /** Call at the simulation rate, also while paused. Wait for it before calling again. */
-    tick(): Promise<void>;
+    /**
+     * Call at the simulation rate, also while paused. Wait for it before calling again.
+     * `stillDue` is how many more ticks the server is late with, and is about to make up for.
+     */
+    tick(stillDue?: number): Promise<void>;
     /** Call when time passes that will never be simulated, because the server is overloaded. */
     skip(ticks: number): void;
 }
@@ -88,9 +93,10 @@ interface Player {
 /**
  * Normally one input per tick, so players move evenly even if their inputs arrive in clumps. Late
  * inputs leave a backlog that absorbs the next delay. If it never runs low, it is worked off. But a
- * player never gets more ticks than have passed on the server.
+ * player never gets more ticks than have passed on the server. What is left beyond that, such as after
+ * a long outage, is dropped. It would otherwise wait forever, and delay everything that follows.
  */
-function takeInputs(player: Player): ActorInput[] {
+function takeInputs(player: Player, stillDue: number): ActorInput[] {
     let count = Math.max(1, player.inbox.length - MAX_BACKLOG);
     if (player.excess > 0) {
         player.excess--;
@@ -101,6 +107,9 @@ function takeInputs(player: Player): ActorInput[] {
     const taken = player.inbox.splice(0, Math.min(count, Math.floor(player.unused)));
     player.unused -= taken.length;
     player.ack = taken.at(-1)?.seq ?? player.ack;
+    // Those that arrived while the server was late still get their ticks.
+    const surplus = player.inbox.length - stillDue;
+    if (player.unused < 1 && surplus > MAX_BACKLOG) player.inbox.splice(0, surplus - KEPT_BACKLOG);
 
     player.lowestBacklog = Math.min(player.lowestBacklog, player.inbox.length);
     if (--player.windowLeft <= 0) {
@@ -217,7 +226,7 @@ export function createGame(
         if (absent.size > MAX_ABSENT && oldest !== undefined) absent.delete(oldest);
     };
 
-    const advance = async () => {
+    const advance = async (stillDue: number) => {
         // Also true for an empty server, which then costs nothing.
         const paused = [...players].every(({ inMenu }) => inMenu);
         const { world } = simulation;
@@ -227,7 +236,9 @@ export function createGame(
                 if (inbox.length === 0) monitor.record(`starved.${id}`, 1);
             }
             monitor.record('actors', world.actors.length);
-            const inputs = new Map([...players].map((player) => [player.id, takeInputs(player)]));
+            const inputs = new Map(
+                [...players].map((player) => [player.id, takeInputs(player, stillDue)]),
+            );
             for (const event of await simulation.step(inputs)) {
                 events.push({ tick: world.tick, event });
                 if (event.type === 'incoming') asked.set(event.hitId, world.tick);
@@ -318,10 +329,10 @@ export function createGame(
                 player.unused = Math.min(MAX_UNUSED, player.unused + ticks);
         },
 
-        async tick() {
+        async tick(stillDue = 0) {
             ticking = true;
             try {
-                await advance();
+                await advance(stillDue);
             } finally {
                 ticking = false;
                 for (const change of postponed.splice(0)) change();

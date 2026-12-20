@@ -139,9 +139,11 @@ try {
         return name === undefined || slot === 'dodge' ? [] : [{ name, code }];
     });
     const hold = (code, down) => {
-        const device = code === 'Mouse0' ? page.mouse : page.keyboard;
-        const args = code === 'Mouse0' ? [] : [code];
-        return down ? device.down(...args) : device.up(...args);
+        const buttons = { Mouse0: 'left', Mouse2: 'right' };
+        const button = buttons[code];
+        const device = button ? page.mouse : page.keyboard;
+        const argument = button ? { button } : code;
+        return down ? device.down(argument) : device.up(argument);
     };
     const enterRift = async () => {
         const player = game.world.actors.find(({ kind }) => kind === values.class);

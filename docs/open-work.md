@@ -2,18 +2,26 @@
 
 What is left to do or find out. Delete items when they are done; git keeps the history.
 
+## Before merging `ability-vfx`
+
+- **Leech bomb on a packed crowd** is too slow. In `npm run perf`, 95% of frames take up to 27.7 ms
+  on WebGL 2, and the target is 10.4. Everything else is within it. The likely cause is many large
+  see-through shapes on top of each other, which is not confirmed.
+- **Give each effect its own file.** `render/three/effects.ts` knows every style, so adding one
+  means returning to it, to the list of styles and to the durations in `scene.ts`.
+
 ## To build
 
 - **Trust budget.** Believe a client about where its player was and whether it dodged, until
   disagreements use up its trust. Then the server decides. Today disagreements are only logged.
 - **Own hits on moving monsters** are judged by where the server has them, not by what the player
   saw. With a swarm on a local network, about 4% of one player's hits weren't shown at once.
+- **Stats without players.** The server writes to `logs/stats.jsonl` every 5 seconds even when nobody
+  is connected, so the file grows for nothing and looks like someone is playing.
 - **Not started:** sound, loot, stat modifiers, tank and support skills, Electron, WebRTC.
 
 ## To measure
 
-- **Leech bomb on a packed crowd,** before merging `ability-vfx` into `main`. With 150 monsters at
-  3456x1818, 1 frame in 20 took over 12 ms on WebGPU and 17 ms on WebGL 2, with a worst of 29 and 36. A 120 Hz screen allows 10.4. Everything else stayed under 8 ms for 95% of frames.
-- **Compact snapshots in live play.** In a simulation with about 130 monsters they took 39 kB/s
-  per player, down from 951.
+- **Compact snapshots with several players.** One player with about 150 monsters received at most
+  37 kB/s in live play, which matches the simulation.
 - **Two people playing with internet-like lag.** Add `?lag=150`, then read `logs/stats.jsonl`.

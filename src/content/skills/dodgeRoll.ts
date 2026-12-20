@@ -1,0 +1,30 @@
+import { toRadians, definePlayerSkill } from '../defineSkill.ts';
+
+const SECONDS = 0.35;
+const EVADE_SECONDS = 0.15;
+
+/** A quick way out. Fast at first, and back to about walking speed at the end. */
+export const dodgeRoll = definePlayerSkill({
+    name: 'Dodge Roll',
+    description: () =>
+        `Roll where you are moving, or towards the cursor when standing still. Attacks miss you for the first ${EVADE_SECONDS} s. Interrupts your other skills.`,
+    icon: 'M12 4 A8 8 0 1 0 20 12 L17 12 A5 5 0 1 1 12 7 L12 10 L18 5.5 L12 1 Z',
+    look: {
+        palette: { hot: 0xf2fffb, main: 0x62e6c8, deep: 0x1b6b66 },
+        pose: 'roll',
+        trail: 'afterimage',
+    },
+
+    windup: 0,
+    recovery: SECONDS,
+    cooldown: 2,
+    moveFactor: 1,
+    area: { range: 0.8, arc: toRadians(360) },
+    aimBy: 'movement',
+    evades: EVADE_SECONDS,
+    steering: 2.5,
+    interrupts: true,
+    values: { distance: 5 },
+    dash: (seconds, { distance }) => (distance / SECONDS) * (1.5 - seconds / SECONDS),
+    execute() {},
+});

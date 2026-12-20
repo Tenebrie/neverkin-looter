@@ -5,6 +5,7 @@ import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { getActorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
+import { getSkillIn } from '../sim/skills.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
@@ -44,7 +45,6 @@ const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
 const renderer = await createRenderer(document.body, { content, objectLooks });
 
-const { skills } = content.actors.player;
 const input = createInput();
 const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
     renderer.toScreen(ground, height),
@@ -98,7 +98,7 @@ const advance = createFixedStep(() => {
     };
     const skill = input.skill((slot) => {
         // It counts down before it is checked, so a tick or less is fine.
-        const name = skills[slot];
+        const name = getSkillIn(content.actors.player, slot);
         return name !== undefined && (player.cooldowns[name] ?? 0) <= 1;
     });
     const before = player.action;
@@ -107,12 +107,10 @@ const advance = createFixedStep(() => {
         aim,
         ...(skill !== undefined && { skill }),
         ...(input.interact() && { interact: true }),
-        ...(input.recall() && { recall: true }),
     });
     const { action } = player;
-    if (skill !== undefined && action !== before && action?.skill === skills[skill]) {
-        input.used(skill);
-    }
+    if (skill === undefined || action === before) return;
+    if (action?.skill === getSkillIn(content.actors.player, skill)) input.used(skill);
 });
 
 let lastTime = performance.now();

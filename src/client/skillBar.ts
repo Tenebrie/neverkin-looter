@@ -1,6 +1,7 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content, SkillDef } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getSkillIn } from '../sim/skills.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 
@@ -82,10 +83,11 @@ export function createSkillBar(host: HTMLElement, content: Content, kind: string
     bar.id = 'skill-bar';
     // Clicks here aren't attacks.
     bar.addEventListener('pointerdown', (event) => event.stopPropagation());
-    const { skills } = getActorDef(content, kind);
-    const slots = SLOTS.map(({ label }, index) => {
+    const player = getActorDef(content, kind);
+    const slots = SLOTS.map(({ label, slot: position }) => {
         const slot = create('slot', bar);
-        const skill = skills[index];
+        slot.dataset.position = `${position}`;
+        const skill = getSkillIn(player, position);
         const def = skill === undefined ? undefined : getSkillDef(content, skill);
         if (skill !== undefined && def) {
             const name = def.name ?? skill;

@@ -1,5 +1,8 @@
-import type { Vec2 } from '../sim/world.ts';
+import type { SkillSlot, Vec2 } from '../sim/world.ts';
+import type { SkillBinding } from './bindings.ts';
 import { INTERACT, RECALL, SLOTS } from './bindings.ts';
+
+const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
 
 const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
     KeyW: { x: 0, y: -1 },
@@ -20,13 +23,11 @@ export interface Input {
      * The skill slot wanted this tick, if any. Of several, the one pressed last that is ready. So a
      * held attack goes on by itself after another skill. Call once per tick.
      */
-    skill(isReady: (slot: number) => boolean): number | undefined;
+    skill(isReady: (slot: SkillSlot) => boolean): SkillSlot | undefined;
     /** Call when a slot's skill has started, so that one press never starts it twice. */
-    used(slot: number): void;
+    used(slot: SkillSlot): void;
     /** Whether the key for using objects was just pressed. Call once per tick. */
     interact(): boolean;
-    /** Whether the key for returning to the town was just pressed. Call once per tick. */
-    recall(): boolean;
     /** Drops anything remembered, for presses that were meant for a menu. */
     forget(): void;
 }
@@ -35,18 +36,18 @@ export function createInput(): Input {
     /** Keys and buttons, by `Binding.code`. */
     const held = new Set<string>();
     const pressed = new Set<string>();
-    /** Slots by when they were last pressed, the latest first. */
-    let recent: { slot: number; ticksLeft: number }[] = [];
+    /** Skills by when their keys were last pressed, the latest first. */
+    let recent: { binding: SkillBinding; ticksLeft: number }[] = [];
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
     const press = (code: string) => {
         held.add(code);
         pressed.add(code);
-        const slot = SLOTS.findIndex((binding) => binding.code === code);
-        if (slot < 0) return;
+        const binding = SKILL_KEYS.find((other) => other.code === code);
+        if (!binding) return;
         recent = [
-            { slot, ticksLeft: MEMORY_TICKS },
-            ...recent.filter((other) => other.slot !== slot),
+            { binding, ticksLeft: MEMORY_TICKS },
+            ...recent.filter((other) => other.binding !== binding),
         ];
     };
 
@@ -77,17 +78,16 @@ export function createInput(): Input {
         pointer: () => pointer,
         skill(isReady) {
             const wanted = recent.find(
-                ({ slot, ticksLeft }) =>
-                    (ticksLeft > 0 || held.has(SLOTS[slot]?.code ?? '')) && isReady(slot),
+                ({ binding: { slot, code, once = false }, ticksLeft }) =>
+                    (ticksLeft > 0 || (!once && held.has(code))) && isReady(slot),
             );
             for (const press of recent) press.ticksLeft--;
-            return wanted?.slot;
+            return wanted?.binding.slot;
         },
         used(slot) {
-            for (const press of recent) if (press.slot === slot) press.ticksLeft = 0;
+            for (const press of recent) if (press.binding.slot === slot) press.ticksLeft = 0;
         },
         interact: () => pressed.delete(INTERACT.code),
-        recall: () => pressed.delete(RECALL.code),
         forget() {
             recent = [];
             pressed.clear();

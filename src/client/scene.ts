@@ -2,7 +2,7 @@ import { TICK_RATE, toTicks } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
-import { getWindupProgress } from '../sim/skills.ts';
+import { getRecoveryProgress, getWindupProgress } from '../sim/skills.ts';
 import type { SkillLook } from '../sim/looks.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type { DamageNumber } from './damageNumbers.ts';
@@ -27,7 +27,12 @@ const WARNING_COLOR = 0xff3020;
 const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that plays out by itself. */
-type Moment = Omit<EffectView, 'progress'> & { start: number; duration: number };
+type Moment = Omit<EffectView, 'progress'> & {
+    start: number;
+    duration: number;
+    /** An actor to move along with, and for how many ticks. */
+    follow?: { actor: number; ticks: number };
+};
 
 type Telegraph = Extract<SimEvent, { type: 'telegraph' }> & {
     id: number;
@@ -67,7 +72,7 @@ export function createScene(
     const play = (
         style: EffectStyle | undefined,
         start: number,
-        effect: Pick<EffectView, 'palette' | 'position' | 'radius'> & Partial<EffectView>,
+        effect: Pick<Moment, 'palette' | 'position' | 'radius'> & Partial<Moment>,
     ) => {
         if (!style) return;
         const duration = toTicks(EFFECT_SECONDS[style]);
@@ -139,10 +144,16 @@ export function createScene(
                         radius: critical ? 0.9 : 0.5,
                     });
                 } else if (event.type === 'skill') {
-                    const { range, arc } = getSkillDef(content, event.skill).area;
-                    const { palette, cast } = lookOf(event.skill, event.kind);
-                    const { position, facing } = event;
-                    play(cast, time, { palette, position, facing, radius: range, arc });
+                    const { area, recovery, evades } = getSkillDef(content, event.skill);
+                    const { range, arc } = area;
+                    const { palette, cast, trail } = lookOf(event.skill, event.kind);
+                    const { position, facing, actor } = event;
+                    const effect = { palette, position, facing, radius: range, arc };
+                    play(cast, time, effect);
+                    play(trail, time, {
+                        ...effect,
+                        follow: { actor, ticks: toTicks(evades ?? recovery) },
+                    });
                 } else if (event.type === 'explosion') {
                     const { palette, explosion } = lookOf(event.skill, event.kind);
                     play(explosion, time, {
@@ -200,10 +211,14 @@ export function createScene(
 
             const areas: AreaView[] = [];
             moments = moments.filter(({ start, duration }) => remaining(start, duration) > 0);
-            const effects: EffectView[] = moments.map(({ start, duration, ...effect }) => ({
-                ...effect,
-                progress: 1 - remaining(start, duration),
-            }));
+            const effects: EffectView[] = moments.map((moment) => {
+                const { start, duration, follow, ...effect } = moment;
+                // If the actor is gone, stay where it was last seen.
+                if (follow && time - start <= follow.ticks)
+                    moment.position = seen.get(follow.actor)?.position ?? moment.position;
+                const progress = 1 - remaining(start, duration);
+                return { ...effect, position: moment.position, progress };
+            });
 
             telegraphs = telegraphs.filter(
                 ({ start, seconds }) => remaining(start, seconds * TICK_RATE) > 0,
@@ -259,7 +274,14 @@ export function createScene(
                 const hit = hits.get(id);
                 const flash = hit === undefined ? 0 : remaining(hit.start, FLASH_TICKS);
                 const healthTrail = healthTrails.of(id) ?? health;
-                return { id, kind, position, facing, health, healthTrail, flash };
+                const roll =
+                    actor.action && lookOf(actor.action.skill, kind).pose === 'roll'
+                        ? getRecoveryProgress(actor, content)
+                        : undefined;
+                return {
+                    ...{ id, kind, position, facing, health, healthTrail, flash },
+                    ...(roll !== undefined && { roll }),
+                };
             });
             return { time: time / TICK_RATE, focus, actors, areas, effects };
         },

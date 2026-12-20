@@ -53,10 +53,15 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **An actor is also one definition in one file,** with its look. What makes it special lives in its
   hooks, such as `onHurt` and `update`, which keep what they remember in `memory`. It is plain data
   on the actor. The target dummy is an example.
+- **A skill moves its user with `dash`,** a pure function of the time since it took effect. Clients
+  replay it with their unconfirmed inputs, which they couldn't do with the code in `execute`.
+- **Whether someone evades an attack follows from the skill they are using.** The server knows that
+  for every input, so players never have to claim it.
 - **Cooldowns start when a skill takes effect,** so an interrupted one costs nothing. They are plain
   data on the actor, predicted like movement. Dying clears them.
-- **Skill slots are positions in the player's list of skills.** Which key belongs to which slot is
-  known only to the client, in `bindings.ts`.
+- **Skill slots are positions in the player's list of skills,** or a name for those with a place of
+  their own, such as the dodge. Which key belongs to which slot is known only to the client, in
+  `bindings.ts`.
 - **Content uses seconds, never ticks.** Skills keep the fraction of a tick they are late by, so
   there are no attack speed breakpoints.
 - **Prefer data, then reusable effects, then custom code** when defining content. Data can be

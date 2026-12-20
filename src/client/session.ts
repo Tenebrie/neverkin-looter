@@ -13,6 +13,7 @@ import type { SimEvent } from '../sim/events.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import type { Rift } from '../sim/rift.ts';
 import type { OnExecute } from '../sim/skills.ts';
+import { isEvading } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2 } from '../sim/world.ts';
 import { createSkillPrediction } from './prediction.ts';
 import { createTimeline } from './timeline.ts';
@@ -117,7 +118,8 @@ export function createSession(
         incoming = [];
         if (actor.health <= 0) return [];
         return judged.map(({ hitId, source, target, amount, area }) => {
-            if (touches(area, actor.position, getActorDef(content, actor.kind).radius)) {
+            const { radius } = getActorDef(content, actor.kind);
+            if (!isEvading(content, actor) && touches(area, actor.position, radius)) {
                 shownHits.add(hitId);
                 ownEvents.push({ type: 'hit', source, target, amount, hitId });
             }
@@ -259,7 +261,11 @@ export function createSession(
             if (player && previousPose) {
                 for (const own of interpolate([previousPose], [player], amount)) {
                     const position = { x: own.position.x + offset.x, y: own.position.y + offset.y };
-                    actors.push({ ...own, position });
+                    const action = own.action && {
+                        ...own.action,
+                        elapsed: Math.max(0, own.action.elapsed - (1 - amount)),
+                    };
+                    actors.push({ ...own, position, action });
                 }
             }
             return { time, actors, events };

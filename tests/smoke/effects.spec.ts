@@ -1,4 +1,5 @@
 import { spawnActor } from '../../src/sim/world.ts';
+import { getSkillIn } from '../../src/sim/skills.ts';
 import { SLOTS } from '../../src/client/bindings.ts';
 import { content } from '../../src/content/gameContent.ts';
 import { expect, test } from './fixtures.ts';
@@ -21,9 +22,10 @@ for (const backend of ['WebGPU if available', 'WebGL 2']) {
         }
         await page.goto('/');
         await page.mouse.move(800, 330);
-        for (const [index, skill] of content.actors.player.skills.entries()) {
+        for (const { code, slot } of SLOTS) {
+            const skill = getSkillIn(content.actors.player, slot);
+            if (skill === undefined) continue;
             for (const x of [1.5, 2, 2.5]) spawnActor(game.world, content, 'grunt', { x, y: 0 });
-            const code = SLOTS[index]?.code ?? '';
             const isMouse = code === 'Mouse0';
             await (isMouse ? page.mouse.down() : page.keyboard.down(code));
             await page.waitForFunction((wanted) => {

@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorLook, LightLook } from '../renderer.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
@@ -138,6 +139,31 @@ export function createActorModel(
     const barFill = barPart(look.color, 3);
 
     return { ...shape, height: look.height, light: look.light, bar, barFill, barChange };
+}
+
+/** Puts the body somewhere. `roll` tumbles it forwards once, from 0 to 1. */
+export function placeBody(
+    { body, height }: ActorModel,
+    { x, y }: Vec2,
+    facing: number,
+    radius: number,
+    roll: number,
+): void {
+    // Back on its feet slightly early, so that the end never looks cut off.
+    const part = Math.min(1, roll / 0.92);
+    const angle = part * Math.PI * 2;
+    const curled = 1 - 0.35 * Math.sin(part * Math.PI);
+    const centre = (height / 2) * curled;
+    // Turn around the middle, which is lower while lying down.
+    const aside = Math.sin(angle) * centre;
+    const middle = radius + (centre - radius) * Math.abs(Math.cos(angle));
+    body.position.set(
+        x - aside * Math.cos(facing),
+        middle - Math.cos(angle) * centre,
+        y - aside * Math.sin(facing),
+    );
+    body.rotation.set(0, -facing, -angle);
+    body.scale.y = curled;
 }
 
 /** Fills a part of the health bar from the left. */

@@ -20,7 +20,7 @@ export function moveActor(
     speedFactor = 1,
 ): void {
     if (def.fixed) return;
-    const { position, velocity } = actor;
+    const { velocity } = actor;
 
     const moveX = move?.x ?? 0;
     const moveY = move?.y ?? 0;
@@ -32,9 +32,33 @@ export function moveActor(
     const applied = change > maxChange ? maxChange / change : 1;
     velocity.x += changeX * applied;
     velocity.y += changeY * applied;
+    advance(actor, def, ground);
+}
 
-    position.x += velocity.x * SECONDS_PER_TICK;
-    position.y += velocity.y * SECONDS_PER_TICK;
+/**
+ * Moves one actor forwards by one tick at exactly this speed. Walking goes on from there. `steering`
+ * is how quickly moving sideways turns it, in radians per second.
+ */
+export function dashActor(
+    actor: Actor,
+    move: Vec2 | undefined,
+    { speed, steering = 0 }: { speed: number; steering?: number | undefined },
+    def: ActorDef,
+    ground: Ground,
+): void {
+    if (def.fixed) return;
+    if (move && (move.x !== 0 || move.y !== 0)) {
+        const sideways = Math.sin(Math.atan2(move.y, move.x) - actor.facing);
+        const facing = actor.facing + sideways * steering * SECONDS_PER_TICK;
+        actor.facing = Math.atan2(Math.sin(facing), Math.cos(facing));
+    }
+    actor.velocity = { x: Math.cos(actor.facing) * speed, y: Math.sin(actor.facing) * speed };
+    advance(actor, def, ground);
+}
+
+function advance(actor: Actor, def: ActorDef, ground: Ground): void {
+    actor.position.x += actor.velocity.x * SECONDS_PER_TICK;
+    actor.position.y += actor.velocity.y * SECONDS_PER_TICK;
     ground.confine(actor, def.radius);
 }
 

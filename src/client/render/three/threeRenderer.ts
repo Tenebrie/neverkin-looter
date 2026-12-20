@@ -3,7 +3,7 @@ import { materialColor, materialEmissive } from 'three/tsl';
 import type { CreateRenderer } from '../renderer.ts';
 import { layerHealth } from '../../healthTrails.ts';
 import type { ActorModel } from './actorModels.ts';
-import { createActorModel, disposeActorModel, fillBar } from './actorModels.ts';
+import { createActorModel, disposeActorModel, fillBar, placeBody } from './actorModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
@@ -72,6 +72,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                 health = 1,
                 healthTrail = health,
                 flash = 0,
+                roll = 0,
             } of actors) {
                 unused.delete(id);
                 let model = models.get(id);
@@ -83,10 +84,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                     models.set(id, model);
                     scene.add(model.body, model.bar);
                 }
-                model.body.position.set(position.x, 0, position.y);
-                model.body.rotation.y = -facing;
+                placeBody(model, position, facing, content.actors[kind]?.radius ?? 0, roll);
                 // Flatten the dead.
-                model.body.scale.y = health > 0 ? 1 : 0.2;
+                if (health <= 0) model.body.scale.y = 0.2;
                 for (const material of model.materials) material.emissive.setScalar(flash * 0.7);
                 model.sway?.(clock, step, flash);
 

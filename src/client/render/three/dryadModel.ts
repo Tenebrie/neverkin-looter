@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
+import { createSpring } from './spring.ts';
 import type { CreateShape } from './actorModels.ts';
 
 type Place = readonly [number, number, number];
@@ -67,6 +68,10 @@ function getKick(pose: Pose | undefined): number {
 const HIP = 0.98;
 /** Where her upper body joins the deer, as seen from the deer. */
 const WAIST = new THREE.Vector3(0.04, 1.08, 0);
+/** Where her spine bends, above her waist. */
+const MID_BACK = 0.27;
+/** Where her hair grows from, on her head. */
+const HAIR_ROOT = [-0.12, 0.02, 0] as const;
 /** Everything below is in the proportions of a person, and she is larger than that. */
 const SIZE = 1.28;
 
@@ -174,19 +179,27 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
 
     // The woman. Bark for armour, leaves for hair.
     add(upper, new THREE.CylinderGeometry(0.15, 0.22, 0.34, 12), bark, [0, 0.12, 0]);
+    // Her spine bends at the middle of her back, so that her chest moves on its own. Everything
+    // above it keeps its place as seen from her waist.
+    const chest = new THREE.Group();
+    chest.position.y = MID_BACK;
+    upper.add(chest);
+    const aboveWaist = new THREE.Group();
+    aboveWaist.position.y = -MID_BACK;
+    chest.add(aboveWaist);
     add(
-        upper,
+        aboveWaist,
         new THREE.CylinderGeometry(0.2, 0.14, 0.3, 12),
         bark,
         [0, 0.42, 0],
         [0, 0, 0],
         [0.8, 1, 1],
     );
-    add(upper, new THREE.CapsuleGeometry(0.085, 0.3, 4, 10), skin, [0, 0.58, 0], [flat, 0, 0]);
-    add(upper, new THREE.CylinderGeometry(0.06, 0.07, 0.16, 8), skin, [0, 0.7, 0]);
+    add(aboveWaist, new THREE.CapsuleGeometry(0.085, 0.3, 4, 10), skin, [0, 0.58, 0], [flat, 0, 0]);
+    add(aboveWaist, new THREE.CylinderGeometry(0.06, 0.07, 0.16, 8), skin, [0, 0.7, 0]);
     const head = new THREE.Group();
     head.position.y = 0.9;
-    upper.add(head);
+    aboveWaist.add(head);
     // A hat rests on her hair, between the antlers. Hats are made for a larger head.
     const hatPlace = new THREE.Group();
     hatPlace.position.set(-0.03, 0.2, 0);
@@ -204,14 +217,18 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
         [0.95, 1.1, 0.9],
     );
     add(head, new THREE.SphereGeometry(0.185, 12, 9), leaf, [-0.045, 0.05, 0]);
+    // It swings from the back of her head: swept back when she runs, and hanging when she stands.
+    const hair = new THREE.Group();
+    hair.position.set(...HAIR_ROOT);
+    head.add(hair);
     for (const [y, z, length] of [
         [-0.08, 0, 0.62],
         [-0.02, -0.12, 0.5],
         [-0.02, 0.12, 0.5],
     ] as const) {
-        // Swept back, as if she were always running.
         const lock = new THREE.ConeGeometry(0.1, length, 6);
-        add(head, lock, leaf, [-0.14 - length * 0.28, y - length * 0.2, z], [0, 0, 2.3]);
+        const [x0, y0] = HAIR_ROOT;
+        add(hair, lock, leaf, [-0.14 - length * 0.28 - x0, y - length * 0.2 - y0, z], [0, 0, 2.3]);
     }
     for (const side of [-1, 1]) {
         add(
@@ -249,7 +266,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     const spear = new THREE.Group();
     spear.position.set(0.35, 0.3, 0.26);
     spear.rotation.z = 0.06;
-    upper.add(spear);
+    aboveWaist.add(spear);
     add(spear, new THREE.CylinderGeometry(0.026, 0.03, 2.1, 7), bark, [0, 0, 0], [0, 0, -flat]);
     add(
         spear,
@@ -262,7 +279,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     add(spear, new THREE.TorusGeometry(0.045, 0.02, 5, 10), leaf, [1, 0, 0], [0, flat, 0]);
     const createLimb = () => {
         const shape = new THREE.CapsuleGeometry(0.048, LIMB, 4, 8);
-        return add(upper, shape, skin, [0, 0, 0]);
+        return add(aboveWaist, shape, skin, [0, 0, 0]);
     };
     const arms = ARMS.map((arm) => ({ ...arm, limbs: [createLimb(), createLimb()] as const }));
     const [hand, elbow, along] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -329,6 +346,34 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     /** Where she is going, seen from where she looks. Together at most 1, at full speed. */
     let ahead = 0;
     let aside = 0;
+    /** How she carries herself: her body is soft, and moves a moment after the deer does. */
+    const motion = {
+        /** Her velocity on the ground, smoothed, and how fast it changes. */
+        velocity: new THREE.Vector2(),
+        speedUp: new THREE.Vector2(),
+        /** How fast her withers rise and fall. */
+        rise: 0,
+        lastWithers: 0,
+        /**
+         * How she leans from the waist, in radians: into where she speeds up, and into turns. She
+         * does it herself, so it never swings past where she wants to be.
+         */
+        lean: createSpring(2, 1, 0.4),
+        tilt: createSpring(2, 1, 0.3),
+        /** Her chest follows her waist a moment later, which bends her back. */
+        chestLean: createSpring(2.8, 1, 0.4),
+        chestTilt: createSpring(2.8, 1, 0.3),
+        /** Her head is carried along, and nods a little behind every move. */
+        nod: createSpring(2.6, 0.45, 0.25),
+        /** How much her spine gives way under the bounce. */
+        give: createSpring(3.2, 0.35, 0.05),
+        /** Hair swinging up and down, and to the sides. */
+        hair: createSpring(1.9, 0.22, 0.9),
+        hairAside: createSpring(1.7, 0.25, 0.6),
+        /** Out of breath after running, slowly calming down. */
+        winded: 0,
+        breath: 0,
+    };
     return {
         body,
         materials: [fur, cream, bark, skin, leaf, hoof, tip],
@@ -353,6 +398,19 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
                 const length = STRIDE.ahead.length * (1 - part) + STRIDE.aside.length * part;
                 stride = (stride + distance / length) % 1;
             }
+            // How the deer speeds up, slows down and turns, as she feels it: forward and to her right.
+            const settle = 1 - Math.exp(-step * 14);
+            const previous = motion.velocity.clone();
+            if (isWalking) motion.velocity.lerp(new THREE.Vector2(dx / step, dz / step), settle);
+            else motion.velocity.multiplyScalar(1 - settle);
+            const change = motion.velocity.clone().sub(previous).divideScalar(step);
+            motion.speedUp.lerp(change, settle);
+            const facing = body.rotation.y;
+            const forward =
+                motion.speedUp.x * Math.cos(facing) - motion.speedUp.y * Math.sin(facing);
+            const rightward =
+                motion.speedUp.x * Math.sin(facing) + motion.speedUp.y * Math.cos(facing);
+
             // She steps aside rather than turning, and turns a little more when she also goes ahead.
             deer.rotation.y = -aside * (0.25 + 0.45 * ahead);
             deer.rotation.x = aside * 0.1;
@@ -384,12 +442,42 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
                     shin.rotation.z += (hock - shin.rotation.z) * part;
                 }
             }
-            const breath = Math.sin(clock * 2.2);
-            // The waist sits on the withers, wherever the deer's bounce and sway take them.
+            // Running leaves her breathing deeper and faster for a while.
+            motion.winded +=
+                (pace - motion.winded) * (1 - Math.exp(-step * (pace > motion.winded ? 0.8 : 0.3)));
+            motion.breath += step * (2.2 + 2.4 * motion.winded);
+            const breath = Math.sin(motion.breath) * (1 + 1.6 * motion.winded);
+            // Standing, she shifts her weight now and then.
+            const rest = 1 - pace;
+            const shift = (Math.sin(clock * 0.37) + Math.sin(clock * 0.23 + 1.3) * 0.6) * rest;
+
+            // The waist sits on the withers, wherever the deer's bounce and sway take them. Her
+            // spine takes up some of the bounce, a moment late.
             deer.updateMatrix();
             upper.position.copy(WAIST).applyMatrix4(deer.matrix);
-            upper.position.y += breath * 0.008;
-            upper.rotation.x = deer.rotation.x * 0.6;
+            const rise = (upper.position.y - motion.lastWithers) / step;
+            const lift = Math.max(-40, Math.min(40, (rise - motion.rise) / step));
+            motion.lastWithers = upper.position.y;
+            motion.rise = rise;
+            const give = motion.give.update(0, -lift * 0.3, step);
+            upper.position.y += give + breath * 0.006;
+            // She leans into speeding up and turning, as a runner does, and stops by straightening
+            // up. Her waist starts it, and her chest takes it further a moment later.
+            const lean = motion.lean.update(
+                -0.07 * pace - Math.max(0, forward) * 0.004 + shift * 0.015,
+                0,
+                step,
+            );
+            // Sideways, she leans towards where she steps, and straightens up as she slows.
+            const sideways =
+                motion.velocity.x * Math.sin(facing) + motion.velocity.y * Math.cos(facing);
+            const tilt = motion.tilt.update(sideways * 0.02 + shift * 0.025, 0, step);
+            const chestLean = motion.chestLean.update(lean * 0.8, 0, step);
+            const chestTilt = motion.chestTilt.update(tilt * 0.8, 0, step);
+            upper.rotation.x = deer.rotation.x * 0.6 + tilt;
+            chest.rotation.x = chestTilt;
+            // Only her head is pushed around by the motion, and catches up again.
+            const nod = motion.nod.update(0, lift * 0.2, step);
             if (pose?.name === 'jab' || pose?.name === 'lunge') {
                 if (pose.progress < lastProgress) side = -side;
                 lastProgress = pose.progress;
@@ -401,9 +489,25 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
             }
             if (pose?.name === 'toss') tossSpear(pose.progress, rear);
             else holdSpear(reach, isLunge, side);
-            const lean = (isLunge ? LUNGE : JAB).lean * Math.max(0, reach);
-            upper.rotation.z = -0.12 * pace + flash * 0.2 - lean - rear * 0.4;
-            head.rotation.z = breath * 0.02 + 0.08 * pace;
+            const spearLean = (isLunge ? LUNGE : JAB).lean * Math.max(0, reach);
+            upper.rotation.z = lean + flash * 0.2 - spearLean - rear * 0.4;
+            chest.rotation.z = chestLean + breath * 0.012;
+            // Her shoulders turn a little with each stride, against her hips.
+            const twist = Math.sin((stride + 0.15) * Math.PI * 2) * 0.06 * pace;
+            chest.rotation.y = twist;
+            // Her head keeps steadier than her body, so that she can see where she goes.
+            head.rotation.y -= twist * 0.8;
+            head.rotation.z =
+                breath * 0.01 + 0.06 * pace - (lean + chestLean) * 0.5 + nod + give * 1.5;
+            head.rotation.x = -(tilt + chestTilt) * 0.5 - deer.rotation.x * 0.4;
+            // Her hair is swept back by running, and swings behind every move of her head.
+            const swing = motion.hair.update(
+                0.55 * (1 - pace) - 0.25 * pace,
+                lift * 0.9 - forward * 0.6 + motion.nod.velocity * 20,
+                step,
+            );
+            hair.rotation.z = swing;
+            hair.rotation.x = motion.hairAside.update(-tilt * 0.8, rightward * 0.5, step);
             // Never quite still.
             tail.rotation.x = Math.sin(clock * 9) * 0.25 * Math.max(0, Math.sin(clock * 0.9)) ** 4;
         },

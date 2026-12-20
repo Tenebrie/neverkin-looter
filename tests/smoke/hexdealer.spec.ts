@@ -27,11 +27,39 @@ for (const renderer of ['three', 'flat']) {
             return found;
         };
         const cards = page.locator('.buff.card');
+        const next = page.locator('.buff.nextCard');
+        const target = spawnActor(game.world, content, 'targetDummy', { x: 2, y: 0 });
         await page.mouse.move(850, 350);
+        await expect(next).toHaveCount(1);
         await page.mouse.down();
+        await expect(cards).not.toHaveCount(0);
+        await page.screenshot({ path: testInfo.outputPath('swing.png') });
         await expect(cards).toHaveCount(5, { timeout: 10_000 });
+        await expect(next).toHaveCount(0);
         await page.screenshot({ path: testInfo.outputPath('hand.png') });
         await page.mouse.up();
+        game.world.actors = game.world.actors.filter((actor) => actor !== target);
+
+        // Tooltips cover the cards.
+        const slot = page.locator('.slot[data-skill="theDevil"]');
+        await slot.hover();
+        await expect(slot.locator('.tooltip')).toHaveCSS('opacity', '1');
+        await page.screenshot({ path: testInfo.outputPath('tooltip.png') });
+        const isCovered = await page.evaluate(() => {
+            const card = [...document.querySelectorAll('.buff.card')].at(-1);
+            const tooltip = document.querySelector<HTMLElement>(
+                '.slot[data-skill="theDevil"] .tooltip',
+            );
+            if (!card || !tooltip) return undefined;
+            for (const element of [card as HTMLElement, tooltip])
+                element.style.pointerEvents = 'auto';
+            const { x, y, width, height } = card.getBoundingClientRect();
+            const top = document.elementFromPoint(x + width / 2, y + height / 2);
+            for (const element of [card as HTMLElement, tooltip]) element.style.pointerEvents = '';
+            return top !== null && tooltip.contains(top);
+        });
+        expect(isCovered).toBe(true);
+        await page.mouse.move(850, 350);
 
         // Sturdy ones, to see everything happen to them.
         const monsters = [4, 5, 6].flatMap((x) =>

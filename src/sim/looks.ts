@@ -38,6 +38,8 @@ export interface SkillLook {
     explosion?: 'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom' | 'lightning';
     /** Changes for parts of a skill that look different, by the name its code gives them. */
     variants?: Readonly<Record<string, Partial<SkillLook>>>;
+    /** Changes to its cast while the user has a buff, by the name of the buff. */
+    withBuff?: Readonly<Record<string, Partial<SkillLook>>>;
     /** Shown until a warned spot is hit. */
     flight?: 'orb' | 'card';
     /** Shown while a warning follows someone. */
@@ -67,8 +69,11 @@ export interface BuffLook {
     tint?: number;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
-    /** Every stack is shown as a card of its own, or all of them as a bar that fills up. */
-    shape?: 'card' | 'gauge';
+    /**
+     * Every stack is shown as a card of its own, or all of them as a bar that fills up. The next card
+     * isn't in the hand yet, and lies beside it.
+     */
+    shape?: 'card' | 'nextCard' | 'gauge';
 }
 
 export interface ActorLook {

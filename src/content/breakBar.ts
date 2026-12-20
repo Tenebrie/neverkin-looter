@@ -1,6 +1,6 @@
 import type { BuffDef } from '../sim/api.ts';
 
-/** What someone too heavy to be pushed gets once enough pushes have worn them down. */
+/** What someone heavy gets once enough pushes have worn them down. */
 export const broken: BuffDef = {
     name: 'Broken',
     description: 'Does nothing, and takes more damage.',

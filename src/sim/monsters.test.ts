@@ -155,14 +155,15 @@ describe('what makes a monster special', () => {
         expect(faster).toBe(40);
     });
 
-    it('makes it too heavy to push, until it breaks', async () => {
+    it('makes it heavy, so pushes only move it half as far until it breaks', async () => {
         const { add, run } = setup();
         const firm = add('statue', 1.5, { buffs: { firm: 1 } });
         expect(getStamina(content, firm)?.amount).toBe(10);
         await run(1 / 60, { skill: 1 });
         await run(0.5);
-        expect(firm.position.x).toBe(1.5);
+        expect(firm.position.x).toBeCloseTo(4.5);
         expect(firm.stamina).toBe(4);
+        firm.position.x = 1.5;
         await run(1 / 60, { skill: 1 });
         expect(firm.buffs).toHaveProperty('dazed');
     });

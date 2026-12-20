@@ -347,9 +347,14 @@ describe('pushes', () => {
     it('break someone heavy, who then stops and takes more damage', async () => {
         const { add, run, use } = setup();
         const giant = add('giant', 2);
-        await use('shove');
-        await use('shove');
-        expect(giant.position.x).toBe(2);
+        for (let i = 0; i < 2; i++) {
+            giant.position = { x: 2, y: 0 };
+            await use('shove');
+            await run(0.1);
+            // Half as far as anyone else.
+            expect(giant.position.x).toBeCloseTo(4);
+        }
+        giant.position = { x: 2, y: 0 };
         expect(giant.buffs).toEqual({});
         expect(giant.stamina).toBeGreaterThan(2);
         expect(giant.stamina).toBeLessThan(3);

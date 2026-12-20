@@ -182,7 +182,13 @@ export function createScene(
                 } else if (event.type === 'skill') {
                     const { area, recovery, evades, channel } = getSkillDef(content, event.skill);
                     const { range, arc } = area;
-                    const { palette, cast, castFollows, trail } = lookOf(event.skill, event.kind);
+                    const look = lookOf(event.skill, event.kind);
+                    const had = Object.keys(seen.get(event.actor)?.buffs ?? {});
+                    const change = had.find((buff) => look.withBuff?.[buff]);
+                    const { palette, cast, castFollows, trail } = {
+                        ...look,
+                        ...look.withBuff?.[change ?? ''],
+                    };
                     const { position, facing, actor } = event;
                     const effect = { palette, position, facing, radius: range, arc };
                     play(cast, time, {

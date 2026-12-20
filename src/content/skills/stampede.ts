@@ -43,8 +43,8 @@ export const stampede = definePlayerSkill({
                 if (met.has(target.id)) continue;
                 met.add(target.id);
                 void ctx.damage(target, damage, { direct: true });
-                // Those who are too heavy only feel the first one.
-                if (!ctx.push(target, toVector(facing, shove), STEP)) continue;
+                // Someone heavy is only shoved aside. The others are carried from the next line on.
+                if (!ctx.push(target, toVector(facing, shove), 0.3)) continue;
                 const [x, y] = [target.position.x - position.x, target.position.y - position.y];
                 carried.push({ target, aside: (x * side.x + y * side.y) * 0.5 });
             }

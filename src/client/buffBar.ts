@@ -36,8 +36,11 @@ export function createBuffBar(host: HTMLElement, content: Content) {
                     name,
                     stacks,
                     secondsLeft: Math.ceil(ticksLeft / TICK_RATE),
+                    isNext: getBuffDef(content, name).look?.shape === 'nextCard',
                 }))
-                .sort((a, b) => a.name.localeCompare(b.name));
+                .sort(
+                    (a, b) => Number(a.isNext) - Number(b.isNext) || a.name.localeCompare(b.name),
+                );
             const state = visible.map((buff) => Object.values(buff).join()).join(';');
             if (state === shown) return;
             shown = state;

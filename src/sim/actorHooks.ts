@@ -55,6 +55,12 @@ export function createActorHooks(content: Content, world: World) {
                     friendDef.onFriendHurt(contextOf(friend), hit);
             }
         },
+        strike(hit: TakenHit): void {
+            const actor = world.actors.find(({ id }) => id === hit.source);
+            if (!actor || actor.health <= 0) return;
+            const def = getActorDef(content, actor.kind);
+            if (def.onStrike) def.onStrike(contextOf(actor), hit);
+        },
         update(actor: Actor): void {
             const def = getActorDef(content, actor.kind);
             if (def.update) def.update(contextOf(actor));

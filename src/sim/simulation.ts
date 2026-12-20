@@ -57,7 +57,10 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const hooks = createActorHooks(content, world);
     const combat = createCombat(content, world, {
         emit,
-        onHit: (actor, hit) => buffs.hit(actor, hit),
+        onHit(actor, hit) {
+            buffs.hit(actor, hit);
+            hooks.strike(hit);
+        },
         onHurt: (actor, hit) => hooks.hurt(actor, hit),
         onDeath(actor, had) {
             abilities.cancel(actor.id);

@@ -56,9 +56,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Buffs are plain data on any actor,** with one definition each. Resources are buffs too, such as the
   Hexdealer's hand of cards. What a buff or skill does to its own user goes through `SelfContext`,
   which clients replay. What it does to others runs only on the server.
-- **Pushes are measured in distance.** Someone too heavy to be moved loses that much stamina instead,
-  and breaks when it runs out, see `ActorDef.stamina`. So every skill that pushes or drags wears a boss
+- **Pushes are measured in distance.** Someone heavy only moves half as far and isn't interrupted, but
+  loses the full distance as stamina, and breaks when it runs out, see `ActorDef.stamina`. So every skill that pushes or drags wears a boss
   down without knowing about it.
+- **The Hexdealer's next card is chosen before she draws it,** and kept until a hit earns it. It is a
+  buff like her hand, so she sees it, and it can't be changed by swinging at nothing. Only the
+  server knows what she hit, so it also picks the one after.
 - **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
   stacks, see `SkillDef.followUp`. Both are ordinary skills.
 - **A channel is kept up by asking for the same skill again every tick,** so holding a key needs no

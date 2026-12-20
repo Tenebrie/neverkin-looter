@@ -51,6 +51,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The simulation reports events** such as hits and deaths. Visuals and sound react to them.
 - **Attrition combat.** Players take steady damage rather than one-shots. Every build has some
   sustain; groups can specialise into active tank and support roles.
+- **Base abilities start modest.** Extra triggers and spectacle come with upgrades. The leech bomb,
+  and the grenade to a lesser degree, currently behave and look like late-game versions.
 
 ## MVP
 

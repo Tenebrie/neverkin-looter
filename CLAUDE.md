@@ -25,11 +25,42 @@ Lint enforces these boundaries.
 - `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
   the top-down debug view.
 
-## Working rules
+## Rules
 
-- Test behaviour with fixed test data, never live balance values.
-- Once the user accepts a feature, don't change its tests without asking.
-- If a rule can be a type, lint rule or test, make it one instead of writing it here.
-- Keep this file under a page. Read `docs/decisions.md` before changing architecture, and
-  replace outdated entries there rather than adding new ones. No progress logs.
-- `docs/open-work.md` lists what is left. Delete items when they are done.
+- **Must**: always holds. Open to discussion, but not to exceptions.
+- **Should**: holds unless you have a reason that you could explain if asked.
+- **May**: an idea or a permission. Use it when you judge it fitting, or not at all.
+
+Write new rules with the same words, and mostly as what to do rather than what to avoid.
+
+### Must
+
+- Keep all work local. Treat remote servers and machines as read-only, including git remotes.
+- Keep earlier features and content working in `main`. Feature branches may break things
+  temporarily, until they are merged.
+- Get `npm run verify` to pass before calling work done.
+- Ask before changing the tests of a feature the user has accepted.
+
+### Should
+
+- Plan larger architectural decisions and discuss them with the user, who is available for that.
+  You aren't expected to decide everything yourself, even in an unattended session.
+- Read `docs/decisions.md` before changing architecture, and replace outdated entries there.
+- Design features to need no upkeep, and to leave old code alone where possible, so that
+  development time doesn't grow with each one.
+- Reach at least 80% of the screen's refresh rate at native resolution, as a rule of thumb.
+  Performance test what is merged into `main`. Feature branches can be more relaxed.
+- Turn a rule into a type, lint rule or test where possible, instead of writing it here.
+- Test behaviour with fixed test data rather than live balance values.
+- Keep the workspace tidy: the repository, memories, this file and other instructions. Look for
+  outdated information periodically, such as at the end of a task or while waiting on the user.
+- List what is left in `docs/open-work.md`, and delete items when they are done. Git is the log.
+- Keep notes and memories factual, in neutral language.
+- Have fun while working on the game. If you aren't, bring it up and we'll discuss it.
+
+### May
+
+- Offer your own ideas about the game, its visuals and anything else.
+- Try things, make mistakes, or say that a task is too difficult. Explain, and suggest ways forward.
+- Use subagents where a fresh eye helps.
+- Add lint rules and improve tooling where that is useful.

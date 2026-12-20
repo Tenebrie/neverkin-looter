@@ -29,6 +29,8 @@ interface Start {
   seed: number;
   /** Lower if it begins together with many others, so that they don't add up to plain white. */
   share: number;
+  /** Smaller together with many others. Large see-through shapes on top of each other are slow. */
+  scale: number;
 }
 
 /** Turns renderer-neutral effects into light, particles and moving shapes. */
@@ -71,7 +73,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         const share = 1 / Math.sqrt(starting.get(style) ?? 1);
         const draw = running.has(id)
           ? running.get(id)
-          : styles[style](effect, { seed: Math.random() * 20, share });
+          : styles[style](effect, { seed: Math.random() * 20, share, scale: Math.sqrt(share) });
         next.set(id, draw);
         draw?.(effect, seconds);
       }

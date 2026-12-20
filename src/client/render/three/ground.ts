@@ -12,10 +12,11 @@ import {
   select,
   sin,
   uv,
+  varying,
   vec2,
   vec3,
 } from 'three/tsl';
-import { createLayer, four } from './instances.ts';
+import { createLayer, four, glowing } from './instances.ts';
 import { ramp } from './ramp.ts';
 
 const TAU = Math.PI * 2;
@@ -87,22 +88,37 @@ export const createAreas = (scene: THREE.Scene) =>
     THREE.NormalBlending,
   );
 
-/** Shockwaves. `look` is progress, a seed and brightness. */
-export const createRings = (scene: THREE.Scene) =>
-  createGroundLayer(scene, 0.06, ['look', 'hot', 'main'], 128, (point) => {
-    const look = four('look');
-    const distance = point.length();
-    const front = look.x.oneMinus().pow(3).oneMinus().mul(0.95);
-    const direction = point.div(max(distance, 0.001));
-    const uneven = mx_noise_float(vec3(direction.mul(5), look.y.add(distance.mul(2))));
-    const behind = front.sub(distance).add(uneven.mul(0.06));
-    const band = ramp(-0.03, 0.01, behind).mul(ramp(0.32, 0, behind));
-    const streaks = mx_noise_float(vec3(direction.mul(16), look.y))
+/**
+ * Shockwaves. `look` is progress, a seed and brightness. Many may overlap, so only the glowing band
+ * is drawn, and its noise is worked out at the corners of its triangles instead of at every pixel.
+ */
+export function createRings(scene: THREE.Scene) {
+  const place = four('place');
+  const look = four('look');
+  const material = glowing();
+
+  const turn = positionGeometry.x.add(0.5).mul(TAU);
+  const direction = vec2(cos(turn), sin(turn));
+  const front = look.x.oneMinus().pow(3).oneMinus().mul(0.95);
+  const uneven = mx_noise_float(vec3(direction.mul(5), look.y.add(front.mul(2)))).mul(0.06);
+  const outside = front.add(uneven);
+  const distance = max(outside.sub(mix(0.32, -0.03, positionGeometry.y.add(0.5))), 0);
+  const at = direction.mul(distance).mul(place.z);
+  material.positionNode = vec3(place.x.add(at.x), 0.06, place.y.add(at.y));
+
+  const behind = varying(outside.sub(distance));
+  const streaks = varying(
+    mx_noise_float(vec3(direction.mul(16), look.y))
       .mul(0.5)
-      .add(0.6);
-    const strength = band.mul(band.add(streaks)).mul(look.x.oneMinus().pow(1.5)).mul(look.z);
-    return { color: mix(four('main').xyz, four('hot').xyz, band.pow(4)), opacity: strength };
-  });
+      .add(0.6),
+  );
+  const band = ramp(-0.03, 0.01, behind).mul(ramp(0.32, 0, behind));
+  material.colorNode = mix(four('main').xyz, four('hot').xyz, band.pow(4));
+  material.opacityNode = band.mul(band.add(streaks)).mul(look.x.oneMinus().pow(1.5)).mul(look.z);
+
+  const strip = new THREE.PlaneGeometry(1, 1, 256, 1);
+  return createLayer(scene, strip, material, ['place', 'look', 'hot', 'main'], 256);
+}
 
 /** Magic circles. `look` is how far it is drawn, rotation and brightness. */
 export const createSigils = (scene: THREE.Scene) =>

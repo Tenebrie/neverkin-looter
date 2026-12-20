@@ -6,7 +6,7 @@ import { between } from '../stage.ts';
 /** Shatters into pieces, and something lighter drifts up. */
 export const createDeath =
   (stage: Stage): Effect =>
-  (effect, { seed, share }) => {
+  (effect, { seed, share, scale }) => {
     const { palette, radius, position } = effect;
     stage.burst('shards', Math.ceil(16 * share), effect, {
       speed: [2, 9],
@@ -37,7 +37,7 @@ export const createDeath =
     const color = rgb(palette.main, 1.2);
     return ({ progress }) =>
       stage.rings.add(
-        [position.x, position.y, radius * 4.5, 0],
+        [position.x, position.y, radius * 4.5 * scale, 0],
         [progress, seed, 1.2 * share, 0],
         color,
         color,

@@ -11,6 +11,7 @@ import {
   varying,
   vec3,
 } from 'three/tsl';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Four } from '../instances.ts';
 import { createLayer, four, rgb } from '../instances.ts';
 import { ramp } from '../ramp.ts';
@@ -37,7 +38,7 @@ export function createExplosion(stage: Stage, style: Style): Effect {
   const { spikes, gravity, swirl, smoke, shards } = style;
   const balls = stage.layer(createFireballs(stage.scene));
 
-  return (effect, { seed, share }) => {
+  return (effect, { seed, share, scale }) => {
     const { palette, radius, position } = effect;
     const { x, y } = position;
     const power = radius / 2;
@@ -73,7 +74,7 @@ export function createExplosion(stage: Stage, style: Style): Effect {
           ? rgb(palette.main, between(0.08, 0.3))
           : rgb(smoke ?? palette.deep, between(0.2, 0.6)),
       life: [0.8, 1.9],
-      size: [0.5 * power, 1.1 * power],
+      size: [0.5 * power * scale, 1.1 * power * scale],
       from: radius * 0.4,
       height: 0.6,
       drag: 2.5,
@@ -93,15 +94,14 @@ export function createExplosion(stage: Stage, style: Style): Effect {
     stage.wave(effect, radius * 1.7);
 
     const [hot, main, deep] = [rgb(palette.hot), rgb(palette.main), rgb(palette.deep)];
-    // Smaller if there are many, or they would hide everyone among them.
-    const ball: Four = [x, radius * 0.35, y, radius * (0.4 + 0.4 * share)];
+    const ball: Four = [x, radius * 0.35, y, radius * 0.8 * scale];
     return ({ progress }) => {
       balls.add(ball, [progress, seed, spikes, 2.4], hot, main, deep);
       const ring: Four = [Math.min(1, progress * 1.5), seed, 1.8 * share, 0];
-      stage.rings.add([x, y, radius * 1.5, 0], ring, hot, main);
+      stage.rings.add([x, y, radius * 1.5 * scale, 0], ring, hot, main);
       const blink = Math.max(0, 1 - progress * 5);
       const glow = rgb(palette.hot, 2.2 * share * blink ** 2, 1.5);
-      if (blink > 0) stage.glows.add([x, 1, y, radius * 1.7], glow);
+      if (blink > 0) stage.glows.add([x, 1, y, radius * 1.7 * scale], glow);
     };
   };
 }
@@ -141,6 +141,9 @@ function createFireballs(scene: THREE.Scene) {
     return hottest.mul(heat.clamp(0, 1.2).pow(2).mul(look.w).add(0.5));
   })();
 
+  // Triangles share their corners, so that the noise is worked out once for each instead of six times.
   const ball = new THREE.IcosahedronGeometry(1, 7);
-  return createLayer(scene, ball, material, ['place', 'look', 'hot', 'main', 'deep'], 64);
+  ball.deleteAttribute('uv');
+  const shape = mergeVertices(ball);
+  return createLayer(scene, shape, material, ['place', 'look', 'hot', 'main', 'deep'], 128);
 }

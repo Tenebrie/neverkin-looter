@@ -4,11 +4,10 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 
 ## Before merging `ability-vfx`
 
-- **Leech bomb on a packed crowd** is too slow. In `npm run perf`, 95% of frames take up to 27.7 ms
-  on WebGL 2, and the target is 10.4. Everything else is within it. The likely cause is many large
-  see-through shapes on top of each other, which is not confirmed.
-- **Give each effect its own file.** `render/three/effects.ts` knows every style, so adding one
-  means returning to it, to the list of styles and to the durations in `scene.ts`.
+- **Leech bomb on a packed crowd** is still over the target in `npm run perf`: 95% of frames take up
+  to 13.3 ms on WebGL 2, down from 26.7, and the target is 10.4. About 80 monsters explode at once.
+  With all effects hidden it takes about 10.4, so the rest is mostly not the effects. The test has no
+  frame rate cap, which lets frames queue up and may exaggerate the slowest ones. That is not proven.
 
 ## To build
 

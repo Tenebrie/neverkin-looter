@@ -5,6 +5,7 @@ import { MAX_PLAYERS, parseClientMessage, SNAPSHOT_TICKS } from '../net/protocol
 import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
+import { TICK_RATE } from '../sim/config.ts';
 import type { Absence, Rift } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -23,6 +24,12 @@ const defaultHost: Host = {
 const MAX_BACKLOG = 8;
 /** How many ticks to watch the backlog before deciding that part of it isn't needed. */
 const BACKLOG_WINDOW = 30;
+/** Further inputs are dropped. Only a client that runs too fast gets this far. */
+const MAX_INBOX = 5 * TICK_RATE;
+/** How much time a player may save up by falling behind, in ticks. */
+const MAX_UNUSED = 5 * TICK_RATE;
+/** Two computers' clocks never run at exactly the same speed. */
+const CLOCK_TOLERANCE = 0.005;
 
 export interface Game {
   readonly world: World;
@@ -30,6 +37,8 @@ export interface Game {
   join(connection: Connection, key?: string): void;
   /** Call at the simulation rate, also while paused. Wait for it before calling again. */
   tick(): Promise<void>;
+  /** Call when time passes that will never be simulated, because the server is overloaded. */
+  skip(ticks: number): void;
 }
 
 /** Receives measurements. */
@@ -56,8 +65,11 @@ interface Player {
   connection: Connection;
   encodeSnapshot: ReturnType<typeof createSnapshotEncoder>;
   /** Inputs received but not yet used. */
-  inbox: ActorInput[];
-  lastSeq: number;
+  inbox: { seq: number; input: ActorInput }[];
+  /** The last input used. */
+  ack: number;
+  /** Ticks that have passed for the server but not for this player, who can never be ahead. */
+  unused: number;
   inMenu: boolean;
   /** As last sent. */
   rift: Rift | null;
@@ -70,7 +82,8 @@ interface Player {
 
 /**
  * Normally one input per tick, so players move evenly even if their inputs arrive in clumps. Late
- * inputs leave a backlog that absorbs the next delay. If it never runs low, it is worked off.
+ * inputs leave a backlog that absorbs the next delay. If it never runs low, it is worked off. But a
+ * player never gets more ticks than have passed on the server.
  */
 function takeInputs(player: Player): ActorInput[] {
   let count = Math.max(1, player.inbox.length - MAX_BACKLOG);
@@ -78,7 +91,11 @@ function takeInputs(player: Player): ActorInput[] {
     player.excess--;
     count++;
   }
-  const taken = player.inbox.splice(0, count);
+  const isEven = player.unused < 1;
+  player.unused = Math.min(MAX_UNUSED, player.unused + 1 + (isEven ? CLOCK_TOLERANCE : 0));
+  const taken = player.inbox.splice(0, Math.min(count, Math.floor(player.unused)));
+  player.unused -= taken.length;
+  player.ack = taken.at(-1)?.seq ?? player.ack;
 
   player.lowestBacklog = Math.min(player.lowestBacklog, player.inbox.length);
   if (--player.windowLeft <= 0) {
@@ -86,7 +103,7 @@ function takeInputs(player: Player): ActorInput[] {
     player.lowestBacklog = Infinity;
     player.windowLeft = BACKLOG_WINDOW;
   }
-  return taken;
+  return taken.map(({ input }) => input);
 }
 
 /** The authoritative game. Knows nothing about sockets or clocks. */
@@ -132,8 +149,8 @@ export function createGame(
     send(player, JSON.stringify(message));
 
   const receiveInput = (player: Player, input: ActorInput, seq: number) => {
-    player.inbox.push(input);
-    player.lastSeq = seq;
+    if (player.inbox.length >= MAX_INBOX) return;
+    player.inbox.push({ seq, input });
     for (const { hitId } of input.verdicts ?? []) {
       const landedAt = asked.get(hitId);
       if (landedAt === undefined) continue;
@@ -171,7 +188,8 @@ export function createGame(
       connection,
       encodeSnapshot: createSnapshotEncoder(id),
       inbox: [],
-      lastSeq: 0,
+      ack: 0,
+      unused: 0,
       inMenu: false,
       rift: null,
       lowestBacklog: Infinity,
@@ -226,13 +244,14 @@ export function createGame(
           own &&
           Math.hypot(position.x - own.position.x, position.y - own.position.y) <= VIEW_DISTANCE,
       );
-      // Inputs still in the inbox haven't been used yet.
-      const ack = player.lastSeq - player.inbox.length;
       // Only the target has to judge an incoming attack.
       const relevant = events.filter(
         ({ event }) => event.type !== 'incoming' || event.target === player.id,
       );
-      send(player, player.encodeSnapshot({ tick, paused, ack, actors, events: relevant }));
+      send(
+        player,
+        player.encodeSnapshot({ tick, paused, ack: player.ack, actors, events: relevant }),
+      );
     }
     events = [];
   };
@@ -272,6 +291,10 @@ export function createGame(
       betweenTicks(() => {
         if (!closed) player = enter(connection, key);
       });
+    },
+
+    skip(ticks) {
+      for (const player of players) player.unused = Math.min(MAX_UNUSED, player.unused + ticks);
     },
 
     async tick() {

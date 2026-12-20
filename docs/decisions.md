@@ -10,14 +10,22 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Co-op for 1-4, with one player hosting.** The host runs the authoritative server as its own
   process; solo play is the same server with one client.
 - **Clients predict their own player.** The server advances a player once per input received, not
-  per tick, so uneven lag never causes corrections. This trusts clients, which is fine among
-  friends.
+  per tick, so no lag, gap or overload ever loses a skill. Whatever decides whether a skill can be
+  used must therefore be something the client can predict, never an answer it waits for.
+- **A player never gets more ticks than have passed on the server.** Late ones are made up for, and
+  those of a client that runs too fast are dropped.
+- **An overloaded server catches up tick by tick,** each with the player's next input. Beyond a
+  second it skips ticks, because it would never catch up.
 - **Everything else is shown slightly in the past,** by a delay that adapts to the connection.
+- **Players decide what they hit.** Each input says which tick was on screen, and the server checks
+  the hit against where monsters were then.
 - **Players judge whether attacks touched them.** When a client shows an attack landing, it reports
   where its player was, and that position decides. No answer within half a second lets the server
   decide. The server still owns health and death.
-- **Disagreements are logged, not punished.** Both sides run the same code, so for now each one is a
-  bug. The plan is a trust budget, spent by the size of the disagreement, once we have real numbers.
+- **A trust budget settles disagreements.** Claiming another position than the server has, or
+  suddenly seeing the world over a second late, uses up trust, which comes back over time. Without
+  enough of it, the server goes by its own view. High ping alone costs nothing. Position
+  disagreements are also logged, because honest clients shouldn't have any.
 - **Clients play out their own skills in full,** on a copy of what they see, so warnings and effects
   line up at any lag. Health only changes when the server says so.
 - **The game pauses only while every player is in a fullscreen menu,** such as options but not the

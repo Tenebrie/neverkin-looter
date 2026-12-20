@@ -60,6 +60,8 @@ export interface ActorInput {
   recall?: boolean;
   /** Use the closest object. */
   interact?: boolean;
+  /** Which tick was on the player's screen. What they hit is judged by where things were then. */
+  saw?: number;
   /** Answers to `incoming` events. The position is the one after this input. */
   verdicts?: readonly Verdict[];
 }

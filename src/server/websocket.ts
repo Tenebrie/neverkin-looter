@@ -1,11 +1,12 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
+import { setImmediate } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import type { Connection } from '../net/connection.ts';
-import { createFixedStep } from '../sim/fixed-step.ts';
 import { PLAYER_PARAM } from '../net/protocol.ts';
 import type { Game, Monitor } from './game.ts';
+import { createPace } from './pace.ts';
 
 export interface RunningServer {
   port: number;
@@ -26,25 +27,30 @@ export async function serve(
   });
   await once(server, 'listening');
 
-  let ticksDue = 0;
+  const pace = createPace();
   let busy = false;
-  const advance = createFixedStep(() => ticksDue++);
   const runDueTicks = async () => {
     busy = true;
-    monitor?.record('ticksDue', ticksDue);
-    for (; ticksDue > 0; ticksDue--) {
+    monitor?.record('ticksDue', pace.due);
+    while (pace.take()) {
       const start = performance.now();
       await game.tick();
       monitor?.record('tickMs', performance.now() - start);
+      // Let waiting inputs in, so that each tick can use its own.
+      if (pace.due > 0) await setImmediate();
     }
     busy = false;
   };
   let last = performance.now();
   const timer = setInterval(() => {
     const now = performance.now();
-    advance((now - last) / 1000);
+    const skipped = pace.pass((now - last) / 1000);
     last = now;
-    if (!busy && ticksDue > 0) void runDueTicks();
+    if (skipped > 0) {
+      game.skip(skipped);
+      monitor?.record('ticksSkipped', skipped);
+    }
+    if (!busy && pace.due > 0) void runDueTicks();
   }, 4);
 
   return {

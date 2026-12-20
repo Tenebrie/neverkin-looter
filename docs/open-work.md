@@ -4,10 +4,6 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 
 ## To build
 
-- **Trust budget.** Believe a client about where its player was and whether it dodged, until
-  disagreements use up its trust. Then the server decides. Today disagreements are only logged.
-- **Own hits on moving monsters** are judged by where the server has them, not by what the player
-  saw. With a swarm on a local network, about 4% of one player's hits weren't shown at once.
 - **Stats without players.** The server writes to `logs/stats.jsonl` every 5 seconds even when nobody
   is connected, so the file grows for nothing and looks like someone is playing.
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%

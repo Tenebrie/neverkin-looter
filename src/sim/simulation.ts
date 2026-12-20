@@ -93,6 +93,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
       const turns = input === undefined || 'move' in input ? [input] : input;
       for (const turn of turns) {
         if (actor.health <= 0) break;
+        if (turn?.saw !== undefined) combat.see(actor.id, turn.saw);
         controlActor(actor, turn, content, ground, (action, ticksLate) =>
           abilities.start(actor, action, ticksLate),
         );
@@ -111,6 +112,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     world.actors = world.actors.filter(
       ({ kind, health }) => health > 0 || actorDef(content, kind).respawnTime !== undefined,
     );
+    combat.endTick();
   };
 
   return {

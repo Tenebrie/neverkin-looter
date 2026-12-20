@@ -61,6 +61,12 @@ export function createTimeline() {
       return time;
     },
 
+    /** The tick that is really on screen at that time, as nothing moves beyond the last snapshot. */
+    seenAt(time: number): number | undefined {
+      const [from, to = from] = snapshots;
+      return from && to && Math.min(to.tick, Math.max(from.tick, time));
+    },
+
     /** The actors at a time returned by `advance`. */
     actorsAt(time: number): Actor[] {
       const [from, to = from] = snapshots;

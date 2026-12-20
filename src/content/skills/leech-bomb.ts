@@ -17,7 +17,7 @@ async function leech(ctx: SkillContext<typeof values>, target: Actor) {
   if (!hit.landed) return;
   ctx.heal(ctx.user, hit.amount * healing);
   await ctx.telegraph(target, radius, delay);
-  ctx.explode(target.position, radius, damage);
+  ctx.explode(target, radius, damage);
 }
 
 /** Drains everything around, then blows up whatever it drained. */

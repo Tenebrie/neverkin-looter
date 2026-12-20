@@ -1,0 +1,10 @@
+{
+  // The simulation is checked without DOM or Node types, so it cannot depend on either.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": []
+  },
+  "include": ["src/sim"],
+  "exclude": ["src/sim/**/*.test.ts"]
+}

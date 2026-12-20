@@ -1,8 +1,22 @@
 import type { Content } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getSkillIn } from '../sim/skills.ts';
-import { SLOTS } from './bindings.ts';
+import type { SkillSlot } from '../sim/world.ts';
+import { INTERACT, RECALL, SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
+
+const labelOf = (wanted: SkillSlot) => SLOTS.find(({ slot }) => slot === wanted)?.label ?? '';
+
+/** What a new player has to know. The skills have tooltips. */
+const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
+    [['W', 'A', 'S', 'D'], 'Move'],
+    [['Mouse'], 'Aim'],
+    [([0, 'secondary', 1, 2, 3] as const).map(labelOf), 'Skills'],
+    [[labelOf('dodge')], 'Dodge'],
+    [[INTERACT.label], 'Use'],
+    [[RECALL.label], 'Town portal'],
+    [['Esc'], 'Menu'],
+];
 
 interface MenuStatus {
     connected: boolean;
@@ -41,6 +55,17 @@ export function createMenu(
     const title = create('title', overlay);
     const classes = create('classes', overlay);
     const note = create('note', overlay);
+    const controls = create('controls', overlay);
+    for (const [keys, use] of CONTROLS) {
+        const control = create('control', controls);
+        for (const key of keys) {
+            const cap = document.createElement('kbd');
+            cap.textContent = key;
+            control.append(cap);
+        }
+        control.append(use);
+    }
+    create('tip', controls, 'Point at a skill at the bottom of the screen to read what it does.');
 
     const toggle = () => {
         isOpen = !isOpen;
@@ -89,7 +114,7 @@ export function createMenu(
             const open = isFirst ? 'Choose your class' : usual;
             setText(title, connected ? open : 'Connecting...');
             setText(note, isInRift ? 'You can change your class in the town.' : '');
-            classes.hidden = !connected;
+            classes.hidden = controls.hidden = !connected;
             for (const { kind: option, button } of buttons) {
                 button.disabled = isInRift;
                 const isCurrent = `${option === kind}`;

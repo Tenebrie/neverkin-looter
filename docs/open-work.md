@@ -15,8 +15,9 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **More players who join later** don't make an open rift harder. It goes by who was there when it was
   opened.
 - **Finding the way** by torch colour is a first try. See how it plays.
-- **Retire the prototype class,** if the user agrees. There are two real ones now. Most browser tests
-  and the default of `npm run perf` still use it.
+- **Retire the prototype class,** if the user agrees. Players can't choose it any more, but most
+  browser tests and the default of `npm run perf` still use it, and so does everyone who hasn't
+  chosen a class yet.
 - **Reversed cards** are an idea for the Hexdealer: a critical draw gives a card with a twist.
 - **Not started:** sound, loot, stat modifiers, Electron, WebRTC.
 

@@ -54,7 +54,10 @@ function straight(from: Vec2, to: Vec2): Route {
     return { direction: { x: x * scale, y: y * scale }, distance, direct: true };
 }
 
-export function createGround(content: Content, rift: Rift | null): Ground {
+export function createGround(
+    content: Content,
+    rift: Pick<Rift, 'dungeon' | 'objects'> | null,
+): Ground {
     const solidsOf = (objects: readonly { kind: string; position: Vec2 }[] = []): Solid[] =>
         objects.flatMap(({ kind, position }) => {
             const radius = content.objects?.[kind]?.solid;

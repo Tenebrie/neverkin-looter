@@ -8,6 +8,11 @@ export const unhugged = defineActor({
         color: 0xd8306a,
         height: 3.2,
         arms: true,
+        farewell: {
+            effect: 'heartBurst',
+            palette: { hot: 0xffe6f0, main: 0xff5c9a, deep: 0xa01850 },
+            radius: 10,
+        },
         light: { color: 0xff3d78, intensity: 40, range: 12 },
     },
     team: 'monsters',

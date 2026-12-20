@@ -7,9 +7,11 @@ import { getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
+import type { Vec2 } from '../sim/world.ts';
 import { createBuffBar } from './buffBar.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
+import { createFriendBars, describeFriends } from './friendBars.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
@@ -36,6 +38,8 @@ declare global {
 const RECONNECT_MS = 500;
 /** How far above a head its label is, in world units. */
 const LABEL_GAP = 0.3;
+/** Further away than this is never on screen. */
+const SIGHT = 30;
 /** The picture is frozen while paused, so redraw just often enough to recover from a resize. */
 const PAUSED_REDRAW_MS = 1000;
 /** A longer gap between frames means we were stalled, such as in a hidden tab. */
@@ -56,6 +60,7 @@ const labels = createLabels(document.body);
 const hud = createHud(document.body, content);
 const skillBar = createSkillBar(document.body, content);
 const buffBar = createBuffBar(document.body, content);
+const friendBars = createFriendBars(document.body);
 /** The class we have last asked for. */
 let wantedClass = getChosenClass();
 const menu = createMenu(document.body, content, {
@@ -136,6 +141,12 @@ const advance = createFixedStep(() => {
     if (used !== undefined && isInUse(content, player, used)) input.used(skill);
 });
 
+const isInSight = (position: Vec2): boolean => {
+    if (Math.hypot(position.x - focus.x, position.y - focus.y) > SIGHT) return false;
+    const { x, y } = renderer.toScreen(position, 1);
+    return x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
+};
+
 let lastTime = performance.now();
 let lastDraw = -Infinity;
 function frame(time: number) {
@@ -182,6 +193,7 @@ function frame(time: number) {
         );
         skillBar.show(player);
         buffBar.show(player);
+        friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));
         hud.show({
             player,
             actors: shown.actors,

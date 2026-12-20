@@ -91,7 +91,7 @@ for (const renderer of ['three', 'flat']) {
     });
 }
 
-test('asks for a class the first time, and remembers it', async ({ page, game }) => {
+test('asks for a class the first time, and remembers it', async ({ page, game }, testInfo) => {
     const kinds = () => game.world.actors.map(({ kind }) => kind);
     await page.addInitScript(() => {
         if (!sessionStorage.getItem('asked')) localStorage.clear();
@@ -99,6 +99,9 @@ test('asks for a class the first time, and remembers it', async ({ page, game })
     });
     await page.goto('/?renderer=flat');
     await expect(page.getByText('Choose your class')).toBeVisible();
+    await expect(page.locator('#menu .class')).toHaveCount(2);
+    await expect(page.getByText('Town portal')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('welcome.png') });
     await page.getByRole('button', { name: 'Hexdealer' }).click();
     await expect.poll(kinds).toContain('hexdealer');
     await page.reload();

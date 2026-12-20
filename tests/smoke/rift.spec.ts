@@ -38,7 +38,7 @@ for (const renderer of ['three', 'flat']) {
         if (!player || !portal) throw new Error('Nothing to enter');
         player.position = { x: portal.position.x, y: portal.position.y + 3 };
         await page.keyboard.down('KeyW');
-        await expect(page.getByText('Town portal')).toBeVisible();
+        await expect(page.locator('#hint')).toBeVisible();
         await page.keyboard.up('KeyW');
         expect((await positionOf(page)).x).toBeGreaterThan(900);
 
@@ -56,12 +56,12 @@ for (const renderer of ['three', 'flat']) {
 
         // A refresh continues the same game.
         await page.goto(`/?renderer=${renderer}`);
-        await expect(page.getByText('Town portal')).toBeVisible();
+        await expect(page.locator('#hint')).toBeVisible();
         expect((await positionOf(page)).x).toBeGreaterThan(900);
 
         await page.keyboard.press('KeyT');
         await expect.poll(async () => (await positionOf(page)).x).toBeLessThan(100);
-        await expect(page.getByText('Town portal')).toBeHidden();
+        await expect(page.locator('#hint')).toBeHidden();
         expect(errors).toEqual([]);
     });
 }

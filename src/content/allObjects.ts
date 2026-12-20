@@ -8,7 +8,7 @@ export const objects = {
         prompt(rift) {
             if (!rift) return 'Open a rift';
             if (rift.closesAt !== undefined) return 'Keep the rift open';
-            return rift.completed ? 'Close the rift' : 'Abandon the rift';
+            return rift.completedAt !== undefined ? 'Close the rift' : 'Abandon the rift';
         },
         interact(ctx) {
             if (!ctx.rift) ctx.openRift();

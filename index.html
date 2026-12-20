@@ -64,6 +64,109 @@
                 font-size: 14px;
                 opacity: 0.7;
             }
+            #victory {
+                top: 17%;
+                color: #ffe6f0;
+                font-size: clamp(24px, 3.6vw, 50px);
+                font-weight: 700;
+                text-shadow:
+                    0 0 28px #ff3d88,
+                    0 2px 8px #000;
+                animation: victory 8s both;
+            }
+            #victory .time {
+                margin-top: 8px;
+                color: #ffb8d2;
+                font-size: 18px;
+                font-weight: 600;
+            }
+            @keyframes victory {
+                0%,
+                12% {
+                    opacity: 0;
+                    scale: 0.7;
+                }
+                17% {
+                    opacity: 1;
+                    scale: 1.08;
+                }
+                21%,
+                88% {
+                    opacity: 1;
+                    scale: 1;
+                }
+                100% {
+                    opacity: 0;
+                }
+            }
+            #fallen:not([hidden]) {
+                inset: 0;
+                display: grid;
+                place-items: center;
+                /* Above where we lie. */
+                padding-bottom: 26vh;
+                transform: none;
+                background: radial-gradient(circle, rgb(10 4 20 / 25%), rgb(10 4 20 / 85%));
+                color: #d9cdf2;
+                font-size: 28px;
+                animation: fallen 0.5s;
+            }
+            @keyframes fallen {
+                from {
+                    opacity: 0;
+                }
+            }
+            #friends {
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                display: grid;
+                gap: 8px;
+                color: #eef2ff;
+                font: 600 14px system-ui;
+                pointer-events: none;
+                user-select: none;
+            }
+            .friend {
+                display: grid;
+                grid-template-columns: auto 1fr 22px;
+                gap: 5px 10px;
+                align-items: center;
+                width: 210px;
+                padding: 8px 10px;
+                border: 1px solid color-mix(in srgb, var(--main) 55%, transparent);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 65%);
+            }
+            .friend .note {
+                color: #b9c0e0;
+                font-size: 12px;
+                text-align: right;
+            }
+            .friend .bar {
+                grid-column: 1 / 3;
+                height: 8px;
+                border-radius: 4px;
+                overflow: hidden;
+                background: rgb(0 0 0 / 60%);
+            }
+            .friend .bar div {
+                height: 100%;
+                background: #5fdc7a;
+                transform-origin: left;
+                transition: transform 0.15s;
+            }
+            .friend svg {
+                grid-area: 1 / 3 / 3;
+                width: 22px;
+                fill: color-mix(in srgb, var(--main) 60%, #fff);
+            }
+            .friend[data-state='fallen'] {
+                border-color: #ff5c6e;
+            }
+            .friend[data-state='fallen'] .note {
+                color: #ff8a96;
+            }
             #notice {
                 top: 92px;
                 color: #ffd2a0;
@@ -370,6 +473,8 @@
                 gap: 20px;
             }
             #menu .class {
+                display: flex;
+                flex-direction: column;
                 width: 290px;
                 padding: 18px 20px;
                 border: 1px solid color-mix(in srgb, var(--main) 45%, transparent);
@@ -404,7 +509,29 @@
             }
             #menu .class .icons {
                 display: flex;
+                margin-top: auto;
                 gap: 8px;
+            }
+            #menu .controls:not([hidden]) {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 10px 22px;
+                max-width: 1080px;
+                color: #cdd3ee;
+            }
+            #menu .tip {
+                width: 100%;
+                color: #b9c0e0;
+                text-align: center;
+            }
+            #menu kbd {
+                margin-right: 5px;
+                padding: 2px 7px;
+                border: 1px solid rgb(160 170 220 / 45%);
+                border-radius: 5px;
+                background: rgb(0 0 0 / 45%);
+                font: 600 13px system-ui;
             }
             #menu .class svg {
                 width: 24px;

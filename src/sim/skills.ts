@@ -40,8 +40,9 @@ export function updateAction(
   input: ActorInput | undefined,
   onExecute: OnExecute,
 ): void {
-  if (!actor.action && input?.skill !== undefined) {
-    const skill = actorDef(content, actor.kind).skills[input.skill];
+  if (!actor.action && input) {
+    const { skills, recall } = actorDef(content, actor.kind);
+    const skill = input.recall ? recall : skills[input.skill ?? -1];
     if (skill !== undefined) {
       const aim = { ...input.aim };
       actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
@@ -62,6 +63,14 @@ export function updateAction(
   if (!action.executed && action.elapsed >= windup - TINY) {
     action.executed = true;
     onExecute(action, Math.max(0, action.elapsed - windup));
+  }
+}
+
+/** Stops a skill that can't take being disturbed. */
+export function interrupt(content: Content, actor: Actor): void {
+  const { action } = actor;
+  if (action && !action.executed && skillDef(content, action.skill).interruptible) {
+    actor.action = null;
   }
 }
 

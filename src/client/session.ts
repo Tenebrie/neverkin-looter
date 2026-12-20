@@ -10,6 +10,8 @@ import type { Content } from '../sim/content.ts';
 import { actorDef } from '../sim/content.ts';
 import { controlActor } from '../sim/control.ts';
 import type { SimEvent } from '../sim/events.ts';
+import { createGroundSource } from '../sim/ground.ts';
+import type { Rift } from '../sim/rift.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2 } from '../sim/world.ts';
 import { createSkillPrediction } from './prediction.ts';
@@ -34,7 +36,7 @@ export interface Diagnostics {
 
 export interface Session {
   /** The latest known state, with our own player predicted ahead of it. */
-  readonly world: { tick: number; actors: Actor[] };
+  readonly world: { tick: number; actors: Actor[]; rift: Rift | null };
   readonly playerId: number | undefined;
   /** Undefined until we have joined. */
   readonly player: Actor | undefined;
@@ -72,7 +74,8 @@ export function createSession(
   content: Content,
   diagnostics?: Diagnostics,
 ): Session {
-  const world: Session['world'] = { tick: 0, actors: [] };
+  const world: Session['world'] = { tick: 0, actors: [], rift: null };
+  const groundFor = createGroundSource(content);
   const decodeSnapshot = createSnapshotDecoder();
   const timeline = createTimeline();
   const measure = (name: string, value: number) => diagnostics?.meter.record(name, value);
@@ -101,7 +104,9 @@ export function createSession(
   const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
   const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
-    if (actor.health > 0) controlActor(actor, input, content, onExecute);
+    if (actor.health > 0) {
+      controlActor(actor, input, content, groundFor(world.rift), onExecute);
+    }
   };
 
   /** Says where we were when we saw attacks land, and shows those that touched us. */
@@ -124,7 +129,13 @@ export function createSession(
     if (event.type === 'hit' && event.hitId !== undefined && shownHits.delete(event.hitId)) {
       return true;
     }
-    if (event.type === 'incoming' || event.type === 'death') return false;
+    if (
+      event.type === 'incoming' ||
+      event.type === 'death' ||
+      event.type === 'use' ||
+      event.type === 'travel'
+    )
+      return false;
     return event.source === playerId;
   };
 
@@ -174,6 +185,10 @@ export function createSession(
     const message = JSON.parse(data) as ServerMessage;
     if (message.type === 'pong') {
       measure('pingMs', performance.now() - message.at);
+      return;
+    }
+    if (message.type === 'rift') {
+      world.rift = message.rift;
       return;
     }
     ({ playerId } = message);

@@ -10,6 +10,7 @@ import type {
   EffectStyle,
   EffectView,
   Look,
+  ObjectLook,
   SkillLook,
   View,
 } from './render/renderer.ts';
@@ -17,6 +18,7 @@ import { EFFECT_SECONDS } from './render/renderer.ts';
 
 const FLASH_TICKS = toTicks(0.12);
 const WARNING_COLOR = 0xff3020;
+const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that plays out by itself. */
 type Moment = Omit<EffectView, 'progress'> & { start: number; duration: number };
@@ -24,8 +26,8 @@ type Moment = Omit<EffectView, 'progress'> & { start: number; duration: number }
 type Telegraph = Extract<SimEvent, { type: 'telegraph' }> & {
   id: number;
   start: number;
-  /** Where something has to fly from to get here. */
-  origin: Vec2;
+  /** Where whoever follows the target was last seen. */
+  origin?: Vec2 | undefined;
 };
 
 /** Decides what to show, for any renderer. Times are in ticks, and may be between two ticks. */
@@ -33,14 +35,13 @@ export function createScene(
   content: Content,
   looks: Readonly<Record<string, Look>>,
   skillLooks: Readonly<Record<string, SkillLook>> = {},
+  objectLooks: Readonly<Record<string, ObjectLook>> = {},
 ) {
   const hits = new Map<number, { start: number; direction: number }>();
   let moments: Moment[] = [];
   let telegraphs: Telegraph[] = [];
   /** Everyone's position when last shown. Events about them may come after they are gone. */
   let seen = new Map<number, Vec2>();
-  /** Where each actor last used a skill, or something they threw last landed. */
-  const launches = new Map<number, Vec2>();
   const charges = new Map<number, number>();
   let nextEffectId = 1;
 
@@ -102,19 +103,23 @@ export function createScene(
           const { range, arc } = skillDef(content, event.skill).area;
           const { palette, cast } = lookOf(event.skill, event.kind);
           const { position, facing } = event;
-          launches.set(event.actor, position);
           play(cast, time, { palette, position, facing, radius: range, arc });
         } else if (event.type === 'explosion') {
           const { palette, explosion } = lookOf(event.skill, event.kind);
           play(explosion, time, { palette, position: event.position, radius: event.radius });
         } else if (event.type === 'telegraph') {
-          const origin = launches.get(event.source) ?? event.position;
-          if (event.follow === undefined) launches.set(event.source, event.position);
-          telegraphs.push({ ...event, id: nextEffectId++, start: time, origin });
+          telegraphs.push({ ...event, id: nextEffectId++, start: time });
         } else if (event.type === 'cancel') {
           telegraphs = telegraphs.filter(
             ({ source, ability }) => source !== event.source || ability !== event.ability,
           );
+        } else if (event.type === 'travel') {
+          for (const position of [event.from, event.to]) {
+            play('warp', time, { palette: TRAVEL_PALETTE, position, radius: 0.9 });
+          }
+        } else if (event.type === 'use') {
+          const use = objectLooks[event.kind]?.use;
+          if (use) play(use.style, time, { ...use, position: event.position });
         } else if (event.type === 'death') {
           const color = colorOf(event.kind);
           play('death', time, {
@@ -127,12 +132,11 @@ export function createScene(
       }
     },
 
-    view(shown: readonly Actor[], focus: Vec2, time: number): View {
+    view(shown: readonly Actor[], focus: Vec2, time: number): Omit<View, 'rift' | 'isInRift'> {
       const remaining = (start: number, duration: number) =>
         Math.min(1, 1 - (time - start) / duration);
 
       seen = new Map(shown.map(({ id, position }) => [id, position]));
-      for (const id of launches.keys()) if (!seen.has(id)) launches.delete(id);
       for (const [id, { start }] of hits) {
         if (remaining(start, FLASH_TICKS) <= 0) hits.delete(id);
       }
@@ -148,7 +152,7 @@ export function createScene(
         ({ start, seconds }) => remaining(start, seconds * TICK_RATE) > 0,
       );
       for (const telegraph of telegraphs) {
-        const { id, source, kind, skill, follow, radius, start, seconds } = telegraph;
+        const { id, source, kind, skill, follow, from, radius, start, seconds } = telegraph;
         // If the actor is gone, stay where it was last seen.
         telegraph.position = seen.get(follow ?? -1) ?? telegraph.position;
         const { position } = telegraph;
@@ -157,11 +161,10 @@ export function createScene(
         areas.push(...warning(kind, skill, area, progress));
 
         const { palette, flight, link } = lookOf(skill, kind);
-        const style = follow === undefined ? flight : link;
-        if (!style) continue;
-        // A flight keeps its start, but life flows to wherever its new owner is now.
         if (follow !== undefined) telegraph.origin = seen.get(source) ?? telegraph.origin;
-        effects.push({ ...area, id, style, palette, origin: telegraph.origin, progress });
+        // A flight keeps its start, but life flows to wherever its new owner is now.
+        const [style, origin] = follow === undefined ? [flight, from] : [link, telegraph.origin];
+        if (style && origin) effects.push({ ...area, id, style, palette, origin, progress });
       }
 
       const actors = shown.map((actor): ActorView => {

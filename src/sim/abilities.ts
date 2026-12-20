@@ -28,11 +28,18 @@ export interface SkillContext {
   /** Damages every opponent touching a circle, and lets everyone see it. */
   explode(center: Vec2, radius: number, amount: number): PromiseLike<Hit[]>;
   heal(target: Actor, amount: number): void;
+  /** Takes the user from the rift to the town. They can return to the same spot. */
+  goHome(): void;
   /**
    * Warns that something is about to happen in a circle, and continues when it should. Given an
-   * actor, the warning moves along with it.
+   * actor, the warning moves along with it. With `from`, something flies there from that point.
    */
-  telegraph(center: Vec2 | Actor, radius: number, seconds: number): Promise<void>;
+  telegraph(
+    center: Vec2 | Actor,
+    radius: number,
+    seconds: number,
+    options?: { from?: Vec2 },
+  ): Promise<void>;
   /** Continues after this many seconds. Never continues if the user dies first. */
   wait(seconds: number): Promise<void>;
 }
@@ -68,6 +75,7 @@ export function createAbilities(
   world: World,
   combat: Combat,
   emit: (event: SimEvent) => void,
+  goHome: (user: Actor) => void,
   onError: (error: unknown) => void,
   /**
    * Must resolve only after all code that can continue has done so. Leave it out to merely predict
@@ -124,7 +132,10 @@ export function createAbilities(
       heal(target, amount) {
         if (mayAct()) combat.heal(target, amount);
       },
-      telegraph(center, radius, seconds) {
+      goHome() {
+        if (mayAct()) goHome(user);
+      },
+      telegraph(center, radius, seconds, { from } = {}) {
         if (!mayAct()) return never();
         const followed = 'id' in center ? center : undefined;
         emit({
@@ -135,6 +146,7 @@ export function createAbilities(
           ability: ability.id,
           position: { ...(followed ? followed.position : (center as Vec2)) },
           ...(followed && { follow: followed.id }),
+          ...(from && { from: { ...from } }),
           radius,
           seconds,
         });

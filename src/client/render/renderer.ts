@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content.ts';
+import type { Rift } from '../../sim/rift.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
@@ -16,6 +17,8 @@ export interface RenderSetup {
   content: Content;
   /** How each actor kind looks, by the same keys as `Content.actors`. */
   looks: Readonly<Record<string, Look>>;
+  /** By the same keys as `Content.objects`. */
+  objectLooks: Readonly<Record<string, ObjectLook>>;
 }
 
 /** What to draw this frame. */
@@ -24,6 +27,10 @@ export interface View {
   time: number;
   /** The ground position the camera is centred on. */
   focus: Vec2;
+  /** A new object whenever anything about it changes. */
+  rift: Pick<Rift, 'dungeon' | 'objects'> | null;
+  /** Whether the focus is in the rift rather than in the town. */
+  isInRift: boolean;
   actors: readonly ActorView[];
   areas: readonly AreaView[];
   effects: readonly EffectView[];
@@ -55,6 +62,11 @@ export const EFFECT_SECONDS = {
   // Someone being hit, or dying. `facing` points away from the attacker.
   impact: 0.25,
   death: 0.6,
+  /** A heavy blow on the ground, all around. */
+  slam: 0.7,
+  /** Someone vanishing, or appearing out of nowhere. */
+  warp: 0.8,
+  hearts: 1.8,
 };
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;
@@ -105,7 +117,7 @@ export interface SkillLook {
   /** Outlines the skill's area on the ground while it winds up. */
   windup?: 'area';
   charge?: 'charge';
-  cast?: 'slash' | 'claw' | 'throw' | 'nova';
+  cast?: 'slash' | 'claw' | 'throw' | 'nova' | 'slam';
   explosion?: 'fire' | 'void';
   /** Shown until a warned spot is hit. */
   flight?: 'orb';
@@ -117,5 +129,37 @@ export interface SkillLook {
 export interface Look {
   color: number;
   height: number;
-  light?: { color: number; intensity: number; range: number };
+  light?: LightLook;
+  /** Held out wide. */
+  arms?: boolean;
+}
+
+export interface LightLook {
+  color: number;
+  intensity: number;
+  range: number;
+}
+
+/** How an object looks. */
+export interface ObjectLook {
+  model:
+    | 'riftstone'
+    | 'portal'
+    | 'statue'
+    | 'bonfire'
+    | 'torch'
+    | 'log'
+    | 'tent'
+    | 'stall'
+    | 'crate'
+    | 'lantern'
+    | 'tree'
+    | 'mushrooms'
+    | 'pillar'
+    | 'crystal'
+    | 'rubble';
+  color: number;
+  light?: LightLook;
+  /** Plays when a player uses it. */
+  use?: { style: EffectStyle; palette: Palette; radius: number };
 }

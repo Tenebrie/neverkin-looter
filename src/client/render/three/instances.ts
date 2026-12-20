@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute } from 'three/tsl';
+import { attribute, vec3 } from 'three/tsl';
 
 export type Four = readonly [number, number, number, number];
 
@@ -88,6 +88,12 @@ export function rgb(hex: number, brightness = 1, extra = 0): Four {
     colors.set(hex, color);
   }
   return [color.r * brightness, color.g * brightness, color.b * brightness, extra];
+}
+
+/** A fixed colour, for use in a shader. */
+export function tint(hex: number): THREE.Node<'vec3'> {
+  const [r, g, b] = rgb(hex);
+  return vec3(r, g, b);
 }
 
 /** Adds light to whatever is behind it. */

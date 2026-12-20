@@ -4,7 +4,7 @@ import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { actorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
-import { opponents } from './skills.ts';
+import { interrupt, opponents } from './skills.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 /** How long a player may take to answer before the server decides for them. */
@@ -71,6 +71,7 @@ export function createCombat(
     const hit = { type: 'hit', source, target: target.id, amount } as const;
     emit(hitId === undefined ? hit : { ...hit, hitId });
     if (target.health === 0) die(target);
+    else interrupt(content, target);
     return { landed: true, amount };
   };
 
@@ -100,6 +101,8 @@ export function createCombat(
   return {
     /** From now on, this actor answers for itself. */
     addJudge: (id: number) => judges.add(id),
+
+    forget,
 
     /** Call when an actor leaves the world. */
     remove(id: number): void {

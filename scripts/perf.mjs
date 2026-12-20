@@ -1,7 +1,9 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
-// Options: --only leechBomb (or standing, or any other skill)
+// Options: --only leechBomb (or standing, rift, or any other skill)
+//          --anyway to measure while someone is playing
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
 import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { content } from '../src/content/index.ts';
@@ -11,6 +13,8 @@ import { serve } from '../src/server/websocket.ts';
 const PORT = 5321;
 const MONSTERS = 150;
 const SECONDS = 3;
+/** A whole run takes well under a minute, so after this long something is stuck. */
+const TIME_LIMIT = 90;
 
 const { values } = parseArgs({
   options: {
@@ -21,17 +25,49 @@ const { values } = parseArgs({
     // WebGL 2 is the default because it is slower, and what players on a network get.
     webgpu: { type: 'boolean', default: false },
     only: { type: 'string' },
+    anyway: { type: 'boolean', default: false },
   },
 });
+
+/** Every open game that isn't paused reports every 5 seconds. */
+const STATS = 'logs/stats.jsonl';
+const RECENT_MS = 12_000;
+const isSomeonePlaying = () =>
+  existsSync(STATS) &&
+  readFileSync(STATS, 'utf8')
+    .trimEnd()
+    .split('\n')
+    .slice(-20)
+    .some((line) => {
+      const { at, client } = JSON.parse(line);
+      return client !== undefined && Date.now() - Date.parse(at) < RECENT_MS;
+    });
+if (!values.anyway && isSomeonePlaying()) {
+  console.error('Someone is playing, which would slow down both. Pause the game, or add --anyway.');
+  process.exit(2);
+}
+
 const budget = 1000 / (Number(values.hz) * 0.8);
 
-const spawner = { ...content.spawner, limit: MONSTERS, interval: 0.02 };
+const spawner = { kind: 'grunt', limit: MONSTERS, interval: 0.02, minDistance: 8 };
 const game = createGame({ ...content, spawner }, 'player', () => 1);
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
   stdio: ['ignore', 'pipe', 'inherit'],
   detached: true,
 });
+// Also after a crash, or the server would live on and keep the terminal waiting.
+process.on('exit', () => {
+  try {
+    process.kill(-client.pid);
+  } catch {
+    // It has already stopped.
+  }
+});
+setTimeout(() => {
+  console.error(`Stopped, because the run took more than ${TIME_LIMIT} seconds.`);
+  process.exit(1);
+}, TIME_LIMIT * 1000).unref();
 const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'],
@@ -84,9 +120,22 @@ try {
     `${backend}, ${MONSTERS} monsters. 95% of frames must take ${budget.toFixed(1)} ms.\n`,
   );
   const { skills } = content.actors.player;
-  for (const [index, name] of ['standing', ...skills].entries()) {
+  const enterRift = async () => {
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    const stone = content.room.objects.find(({ kind }) => kind === 'riftstone');
+    player.position = { x: stone.position.x, y: stone.position.y + 2 };
+    while (!game.world.rift) {
+      await page.keyboard.press('KeyE');
+      await page.waitForTimeout(100);
+    }
+    const monster = game.world.actors.find(({ asleep }) => asleep);
+    player.position = { ...monster.position };
+  };
+  for (const [index, name] of ['standing', ...skills, 'rift'].entries()) {
     if (values.only && values.only !== name) continue;
-    if (index > 0) {
+    if (name === 'rift') {
+      await enterRift();
+    } else if (index > 0) {
       await page.keyboard.press(`${index}`);
       await page.mouse.down();
     }
@@ -104,5 +153,5 @@ try {
   await browser.close();
   await server.close();
   client.removeAllListeners('exit');
-  process.kill(-client.pid);
 }
+process.exit();

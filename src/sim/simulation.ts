@@ -1,13 +1,17 @@
 import { createAbilities } from './abilities.ts';
+import { wakeMonsters } from './ai.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import type { Content } from './content.ts';
 import { actorDef } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
+import { createGroundSource } from './ground.ts';
 import { spreadActors } from './movement.ts';
+import type { Absence } from './rift.ts';
+import { createRifts } from './rift.ts';
 import { updateSpawner } from './spawner.ts';
-import type { Inputs, World } from './world.ts';
+import type { Actor, Inputs, World } from './world.ts';
 
 /** What the simulation needs from whatever runs it. */
 export interface Host {
@@ -30,7 +34,10 @@ export interface Simulation {
   step(inputs: Inputs): Promise<SimEvent[]>;
   /** Lets an actor decide for itself whether attacks touched it, through its input. */
   addJudge(id: number): void;
-  removeActor(id: number): void;
+  /** Returns what is needed to let a player go on later. */
+  removeActor(id: number): Absence | undefined;
+  /** Lets a new actor go on where a player left. */
+  resume(actor: Actor, absence: Absence): void;
 }
 
 /**
@@ -48,37 +55,59 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     (id) => abilities.cancel(id),
     host.onDisagreement,
   );
-  const abilities = createAbilities(content, world, combat, emit, host.onError, host.settle);
+  const removeActor = (id: number) => {
+    combat.remove(id);
+    abilities.cancel(id);
+    world.actors = world.actors.filter((actor) => actor.id !== id);
+  };
+  const rifts = createRifts(content, world, combat, emit, removeActor);
+  const abilities = createAbilities(
+    content,
+    world,
+    combat,
+    emit,
+    (user) => rifts.goHome(user),
+    host.onError,
+    host.settle,
+  );
+  const groundFor = createGroundSource(content);
 
   const runTick = async (inputs: Inputs) => {
     world.tick++;
     updateSpawner(world, content);
+    wakeMonsters(world, content, groundFor(world.rift));
 
     for (const actor of [...world.actors]) {
       const def = actorDef(content, actor.kind);
       if (actor.health <= 0) {
         if (def.respawnTime !== undefined && --actor.respawnIn <= 0) {
           actor.health = def.maxHealth;
-          actor.position = { x: 0, y: 0 };
+          actor.position = rifts.respawnPoint(actor);
         }
         continue;
       }
 
-      const input = inputs.get(actor.id) ?? def.think?.(world, content, actor);
+      if (actor.asleep) continue;
+      const ground = groundFor(world.rift);
+      const input = inputs.get(actor.id) ?? def.think?.(world, content, actor, ground);
       const turns = input === undefined || 'move' in input ? [input] : input;
       for (const turn of turns) {
         if (actor.health <= 0) break;
-        controlActor(actor, turn, content, (action, ticksLate) =>
+        controlActor(actor, turn, content, ground, (action, ticksLate) =>
           abilities.start(actor, action, ticksLate),
         );
         await abilities.finishTurn();
         for (const verdict of turn?.verdicts ?? []) combat.judge(actor, verdict);
+        if (actor.health <= 0 || def.team !== 'players') continue;
+        if (turn?.interact) rifts.interact(actor);
+        rifts.touch(actor);
       }
     }
 
     combat.expire();
     await abilities.resume();
-    spreadActors(world, content);
+    spreadActors(world, content, groundFor(world.rift));
+    rifts.update();
     world.actors = world.actors.filter(
       ({ kind, health }) => health > 0 || actorDef(content, kind).respawnTime !== undefined,
     );
@@ -100,9 +129,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     },
     addJudge: (id) => combat.addJudge(id),
     removeActor(id) {
-      combat.remove(id);
-      abilities.cancel(id);
-      world.actors = world.actors.filter((actor) => actor.id !== id);
+      const actor = world.actors.find((other) => other.id === id);
+      const absence = actor && rifts.leave(actor);
+      removeActor(id);
+      return absence;
     },
+    resume: (actor, absence) => rifts.resume(actor, absence),
   };
 }

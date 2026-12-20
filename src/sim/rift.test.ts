@@ -1,0 +1,360 @@
+import { describe, expect, it } from 'vitest';
+import { strictHost } from '../../tests/support/host.ts';
+import { chase } from './ai.ts';
+import type { Content } from './content.ts';
+import type { DungeonOptions } from './dungeon.ts';
+import { carveDungeon, isInside, isOpen } from './dungeon.ts';
+import { createGround } from './ground.ts';
+import { createRng } from './rng.ts';
+import { createSimulation } from './simulation.ts';
+import type { Actor, ActorInput, Vec2 } from './world.ts';
+import { createWorld, spawnActor } from './world.ts';
+
+const still = { x: 0, y: 0 };
+const ahead = { x: 5000, y: 0 };
+const body = { acceleration: 100, maxHealth: 50 };
+const options: DungeonOptions = { cell: 2, path: 6, branches: 3, room: [6, 9], end: 10 };
+const stone = { x: 0, y: -6 };
+const gate = { x: 8, y: 0 };
+const arrival = { x: 8, y: 4 };
+
+const content: Content = {
+  room: { width: 30, height: 30, objects: [{ kind: 'stone', position: stone }] },
+  actors: {
+    hero: {
+      ...body,
+      team: 'players',
+      radius: 0.5,
+      moveSpeed: 10,
+      skills: ['hit'],
+      recall: 'home',
+      respawnTime: 0.5,
+    },
+    mob: { ...body, team: 'monsters', radius: 0.5, moveSpeed: 5, skills: ['hit'], think: chase },
+    boss: { ...body, team: 'monsters', radius: 1, moveSpeed: 0, skills: [], wakeDistance: 3 },
+  },
+  skills: {
+    hit: {
+      windup: 0.1,
+      recovery: 0.3,
+      moveFactor: 0,
+      area: { range: 1.5, arc: Math.PI },
+      execute(context) {
+        for (const target of context.targets()) context.damage(target, 5);
+      },
+    },
+    home: {
+      windup: 1,
+      recovery: 0.1,
+      moveFactor: 1,
+      area: { range: 1, arc: Math.PI * 2 },
+      interruptible: true,
+      execute: (context) => context.goHome(),
+    },
+  },
+  objects: {
+    stone: {
+      solid: 1,
+      reach: 3,
+      interact(context) {
+        if (!context.rift) context.openRift();
+        else if (context.rift.closesAt === undefined) context.closeRift();
+        else context.keepRift();
+      },
+    },
+    gate: { reach: 1, touch: (context) => context.enterRift() },
+    exit: { reach: 1, touch: (context) => context.goHome() },
+  },
+  rift: {
+    portal: { kind: 'gate', position: gate },
+    arrival,
+    exit: 'exit',
+    closeDelay: 2,
+    generate(rng) {
+      const { dungeon, rooms } = carveDungeon(rng, options);
+      const middle = rooms.find(({ role }) => role === 'path')?.center ?? still;
+      const end = rooms.find(({ role }) => role === 'end')?.center ?? still;
+      return {
+        dungeon,
+        objects: [],
+        monsters: [{ kind: 'mob', position: middle }],
+        boss: { kind: 'boss', position: end },
+      };
+    },
+  },
+};
+
+function setup(seed = 1) {
+  const world = createWorld(seed);
+  const simulation = createSimulation(content, world, strictHost);
+  const hero = spawnActor(world, content, 'hero', { x: 0, y: -3.5 });
+  const run = async (seconds: number, input: Partial<ActorInput> = {}, actor = hero) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) {
+      await simulation.step(new Map([[actor.id, { move: still, aim: ahead, ...input }]]));
+    }
+  };
+  const use = () => run(1 / 60, { interact: true });
+  const put = (actor: Actor, position: Vec2) => {
+    actor.position = { ...position };
+  };
+  const enter = async (actor = hero) => {
+    put(actor, { x: gate.x - 2, y: gate.y });
+    await run(0.3, { move: { x: 1, y: 0 } }, actor);
+  };
+  const isInRift = (actor = hero) =>
+    world.rift !== null && isInside(world.rift.dungeon, actor.position);
+  const find = (kind: string) => {
+    const actor = world.actors.find((other) => other.kind === kind);
+    if (!actor) throw new Error(`No ${kind}`);
+    return actor;
+  };
+  return { world, simulation, hero, run, use, put, enter, isInRift, find };
+}
+
+describe('a generated dungeon', () => {
+  it.each(Array.from({ length: 60 }, (_, seed) => seed))(
+    'can be walked through completely (seed %i)',
+    (seed) => {
+      const { dungeon, rooms } = carveDungeon(createRng(seed), options);
+      expect(rooms.filter(({ role }) => role === 'start')).toHaveLength(1);
+      expect(rooms.filter(({ role }) => role === 'end')).toHaveLength(1);
+      expect(rooms.length).toBeGreaterThanOrEqual(options.path + 1);
+      expect(new Set(dungeon.rows.map(({ length }) => length)).size).toBe(1);
+
+      // Flood the floor from the entrance.
+      const at = ({ x, y }: Vec2) =>
+        [
+          Math.floor((x - dungeon.origin.x) / dungeon.cell),
+          Math.floor((y - dungeon.origin.y) / dungeon.cell),
+        ] as const;
+      const reached = new Set<string>();
+      const edge = [at(dungeon.entrance)];
+      for (let cell = edge.pop(); cell; cell = edge.pop()) {
+        const [x, y] = cell;
+        if (reached.has(`${x},${y}`) || dungeon.rows[y]?.[x] !== '.') continue;
+        reached.add(`${x},${y}`);
+        edge.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+      const floor = dungeon.rows.join('').split('.').length - 1;
+      expect(reached.size).toBe(floor);
+      for (const { center } of rooms) expect(reached.has(at(center).join())).toBe(true);
+      // Nothing leads out.
+      const [first = '', last = ''] = [dungeon.rows[0], dungeon.rows.at(-1)];
+      expect(`${first}${last}${dungeon.rows.map((row) => row[0] ?? '').join('')}`).toMatch(/^#+$/);
+    },
+  );
+
+  it.each([1, 2, 3, 4, 5])('knows where its passages lead (seed %i)', (seed) => {
+    const { dungeon, rooms, passages } = carveDungeon(createRng(seed), options);
+    const count = (list: { role: string }[], role: string) =>
+      list.filter((item) => item.role === role).length;
+    expect(count(passages, 'path')).toBe(options.path - 1);
+    expect(count(passages, 'branch')).toBe(count(rooms, 'branch'));
+    for (const { mouth, direction, points } of passages) {
+      expect(points.length).toBeGreaterThan(0);
+      for (const point of points) expect(isOpen(dungeon, point)).toBe(true);
+      // It really begins at the mouth, two cells wide.
+      for (const side of [-1, 1]) {
+        const x = mouth.x + direction.x - direction.y * side;
+        const y = mouth.y + direction.y + direction.x * side;
+        expect(isOpen(dungeon, { x, y })).toBe(true);
+      }
+    }
+  });
+
+  it('is the same for the same seed', () => {
+    const plan = (seed: number) => carveDungeon(createRng(seed), options);
+    expect(plan(7)).toEqual(plan(7));
+    expect(plan(7)).not.toEqual(plan(8));
+  });
+});
+
+describe('walls', () => {
+  const dungeon = {
+    origin: { x: 1000, y: 1000 },
+    cell: 2,
+    rows: ['#######', '#..#..#', '#..#..#', '#.....#', '#######'],
+    entrance: { x: 1003, y: 1003 },
+  };
+  const ground = createGround(content, { dungeon, objects: [], completed: false });
+
+  it('stop a body, and let it slide along without catching', () => {
+    const position = { x: 1003, y: 1003 };
+    const velocity = { x: -5, y: 5 };
+    const passed: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      position.x += velocity.x / 60;
+      position.y += velocity.y / 60;
+      velocity.x = -5;
+      ground.confine({ position, velocity }, 0.5);
+      passed.push(position.y);
+      expect(position.x).toBeGreaterThanOrEqual(1002.5 - 1e-9);
+    }
+    expect(position.y).toBeCloseTo(1007.5, 5);
+    const steps = passed.slice(1, 50).map((y, i) => y - (passed[i] ?? y));
+    for (const step of steps) expect(step).toBeCloseTo(5 / 60, 5);
+  });
+
+  it('are walked around', () => {
+    const from = { x: 1004, y: 1003 };
+    const to = { x: 1010, y: 1003 };
+    const route = ground.route(from, to, 0.5);
+    expect(route?.direct).toBe(false);
+    const walker = { position: { ...from }, velocity: { x: 0, y: 0 } };
+    for (let i = 0; i < 300; i++) {
+      const next = ground.route(walker.position, to, 0.5);
+      if (!next || next.distance < 0.2) break;
+      walker.position.x += next.direction.x * 0.1;
+      walker.position.y += next.direction.y * 0.1;
+      ground.confine(walker, 0.5);
+    }
+    expect(Math.hypot(walker.position.x - to.x, walker.position.y - to.y)).toBeLessThan(0.3);
+  });
+
+  it('have no way between the town and a dungeon', () => {
+    expect(ground.route(still, dungeon.entrance, 0.5)).toBeUndefined();
+  });
+});
+
+describe('a rift', () => {
+  it('opens at the stone, one at a time', async () => {
+    const { world, use, find } = setup();
+    expect(world.rift).toBeNull();
+    await use();
+    expect(world.rift?.objects).toContainEqual({ kind: 'gate', position: gate });
+    expect(find('boss').asleep).toBe(true);
+  });
+
+  it('is entered through the portal', async () => {
+    const { world, hero, use, enter, isInRift } = setup();
+    await use();
+    await enter();
+    expect(isInRift()).toBe(true);
+    const { x, y } = world.rift?.dungeon.entrance ?? still;
+    expect(Math.hypot(hero.position.x - x, hero.position.y - y)).toBeLessThan(4);
+  });
+
+  it('lets a player go home, healed, and return to the same spot', async () => {
+    const { hero, run, use, enter, isInRift } = setup();
+    await use();
+    await enter();
+    await run(0.3, { move: { x: 0, y: 1 } });
+    await run(0.3);
+    hero.health = 10;
+    const left = { ...hero.position };
+    await run(1.2, { recall: true });
+    expect(hero.position).toEqual(arrival);
+    expect(hero.health).toBe(50);
+    await enter();
+    expect(isInRift()).toBe(true);
+    expect(Math.hypot(hero.position.x - left.x, hero.position.y - left.y)).toBeLessThan(4);
+  });
+
+  it('does not let a player go home while being hit or moving', async () => {
+    const { world, hero, run, use, enter, isInRift, put, find } = setup();
+    await use();
+    await enter();
+    await run(0.5, { recall: true });
+    expect(hero.action?.skill).toBe('home');
+    await run(0.1, { move: { x: 0, y: 1 } });
+    expect(hero.action).toBeNull();
+
+    put(find('mob'), { x: hero.position.x + 1, y: hero.position.y });
+    await run(2, { recall: true });
+    expect(hero.health).toBeLessThan(50);
+    expect(isInRift()).toBe(true);
+    expect(world.rift).not.toBeNull();
+  });
+
+  it('leaves monsters asleep until a player comes close', async () => {
+    const { hero, run, use, put, find } = setup();
+    await use();
+    const mob = find('mob');
+    const start = { ...mob.position };
+    await run(1);
+    expect(mob).toMatchObject({ asleep: true, position: start });
+    put(hero, { x: mob.position.x + 5, y: mob.position.y });
+    await run(0.5);
+    expect(mob.asleep).toBe(false);
+    expect(mob.position.x).toBeGreaterThan(start.x);
+  });
+
+  it('opens a way out once the boss is dead, and stays until it is closed', async () => {
+    const { world, hero, run, use, enter, put, find } = setup();
+    await use();
+    await enter();
+    const boss = find('boss');
+    const den = { ...boss.position };
+    put(hero, { x: den.x - 1.8, y: den.y });
+    boss.health = 5;
+    await run(0.5, { skill: 0 });
+    expect(world.rift?.completed).toBe(true);
+    expect(world.rift?.objects).toContainEqual({ kind: 'exit', position: den });
+    await run(3);
+    expect(world.rift).not.toBeNull();
+    await run(0.5, { move: { x: 1, y: 0 } });
+    expect(hero.position.x).toBeLessThan(100);
+  });
+
+  it('does not take a player who already stands where the way out appears', async () => {
+    const { world, hero, run, use, enter, isInRift, put, find } = setup();
+    await use();
+    await enter();
+    const boss = find('boss');
+    put(hero, boss.position);
+    boss.health = 5;
+    await run(0.5, { skill: 0 });
+    expect(world.rift?.completed).toBe(true);
+    await run(1);
+    expect(isInRift()).toBe(true);
+    expect(hero.health).toBe(50);
+  });
+
+  it('closes at once when empty, and takes its monsters along', async () => {
+    const { world, run, use } = setup();
+    await use();
+    await run(0.1);
+    await use();
+    expect(world.rift).toBeNull();
+    expect(world.actors.map(({ kind }) => kind)).toEqual(['hero']);
+  });
+
+  it('warns players inside, then sends them home', async () => {
+    const { world, simulation, hero, run, use, enter, isInRift } = setup();
+    await use();
+    const friend = spawnActor(world, content, 'hero', still);
+    await enter(friend);
+    expect(isInRift(friend)).toBe(true);
+    await use();
+    expect(world.rift?.closesAt).toBeDefined();
+
+    // Changing one's mind keeps it open.
+    await use();
+    await run(2.5);
+    expect(isInRift(friend)).toBe(true);
+
+    await use();
+    await run(1.5);
+    expect(isInRift(friend)).toBe(true);
+    await run(1);
+    expect(world.rift).toBeNull();
+    expect(friend.position).toEqual(arrival);
+    expect(world.actors).toEqual([hero, friend]);
+    await simulation.step(new Map());
+  });
+
+  it('returns the dead to its entrance, and to the town once it is gone', async () => {
+    const { world, hero, run, use, enter, put, find } = setup();
+    await use();
+    await enter();
+    const { entrance } = world.rift?.dungeon ?? { entrance: still };
+    put(hero, { x: entrance.x + 2, y: entrance.y });
+    const mob = find('mob');
+    put(mob, { x: hero.position.x + 1, y: hero.position.y });
+    hero.health = 1;
+    while (hero.health > 0) await run(1 / 60);
+    mob.health = 0;
+    await run(1);
+    expect(hero).toMatchObject({ health: 50, position: entrance });
+  });
+});

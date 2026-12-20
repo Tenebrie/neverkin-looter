@@ -5,6 +5,7 @@ import { MAX_PLAYERS, parseClientMessage, SNAPSHOT_TICKS } from '../net/protocol
 import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
+import type { Absence, Rift } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput, World } from '../sim/world.ts';
@@ -25,7 +26,8 @@ const BACKLOG_WINDOW = 30;
 
 export interface Game {
   readonly world: World;
-  join(connection: Connection): void;
+  /** Whoever comes back with the same `key` goes on where they left. */
+  join(connection: Connection, key?: string): void;
   /** Call at the simulation rate, also while paused. Wait for it before calling again. */
   tick(): Promise<void>;
 }
@@ -39,17 +41,26 @@ export interface Monitor {
 
 const silent: Monitor = { record() {}, report() {} };
 
+/** Players only hear about actors this close to them, which is a little more than they can see. */
+const VIEW_DISTANCE = 32;
+
+/** How many players who left are remembered. */
+const MAX_ABSENT = 32;
+
 /** Attacks not judged after this many ticks are counted as unanswered. */
 const UNANSWERED_TICKS = 30;
 
 interface Player {
   id: number;
+  key: string | undefined;
   connection: Connection;
   encodeSnapshot: ReturnType<typeof createSnapshotEncoder>;
   /** Inputs received but not yet used. */
   inbox: ActorInput[];
   lastSeq: number;
   inMenu: boolean;
+  /** As last sent. */
+  rift: Rift | null;
   /** The smallest backlog during the current window, and how many ticks of it remain. */
   lowestBacklog: number;
   windowLeft: number;
@@ -131,26 +142,38 @@ export function createGame(
     }
   };
 
-  const enter = (connection: Connection): Player | undefined => {
+  /** Players who left, by key. */
+  const absent = new Map<string, Absence>();
+
+  const enter = (connection: Connection, wanted?: string): Player | undefined => {
     if (players.size >= MAX_PLAYERS) {
       connection.close();
       return undefined;
     }
-    if (players.size === 0) {
+    // Start over, unless someone who left can still come back to this world.
+    if (players.size === 0 && absent.size === 0) {
       simulation = newSimulation();
       events = [];
       asked.clear();
     }
+    // A second window may have copied the first one's key.
+    const key = [...players].some((player) => player.key === wanted) ? undefined : wanted;
     const start = { x: players.size * 1.5, y: 0 };
-    const { id } = spawnActor(simulation.world, content, playerKind, start);
+    const actor = spawnActor(simulation.world, content, playerKind, start);
+    const { id } = actor;
+    const absence = key === undefined ? undefined : absent.get(key);
+    if (key !== undefined) absent.delete(key);
+    if (absence) simulation.resume(actor, absence);
     simulation.addJudge(id);
     const player: Player = {
       id,
+      key,
       connection,
       encodeSnapshot: createSnapshotEncoder(id),
       inbox: [],
       lastSeq: 0,
       inMenu: false,
+      rift: null,
       lowestBacklog: Infinity,
       windowLeft: BACKLOG_WINDOW,
       excess: 0,
@@ -159,6 +182,12 @@ export function createGame(
     changed = true;
     sendJson(player, { type: 'welcome', playerId: id });
     return player;
+  };
+
+  const remember = (key: string, absence: Absence) => {
+    absent.set(key, absence);
+    const [oldest] = absent.keys();
+    if (absent.size > MAX_ABSENT && oldest !== undefined) absent.delete(oldest);
   };
 
   const advance = async () => {
@@ -185,8 +214,18 @@ export function createGame(
 
     if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
     changed = false;
-    const { tick, actors } = world;
+    const { tick, rift } = world;
     for (const player of players) {
+      if (player.rift !== rift) {
+        player.rift = rift;
+        sendJson(player, { type: 'rift', rift });
+      }
+      const own = world.actors.find(({ id }) => id === player.id);
+      const actors = world.actors.filter(
+        ({ position }) =>
+          own &&
+          Math.hypot(position.x - own.position.x, position.y - own.position.y) <= VIEW_DISTANCE,
+      );
       // Inputs still in the inbox haven't been used yet.
       const ack = player.lastSeq - player.inbox.length;
       // Only the target has to judge an incoming attack.
@@ -203,7 +242,7 @@ export function createGame(
       return simulation.world;
     },
 
-    join(connection) {
+    join(connection, key) {
       let player: Player | undefined;
       let closed = false;
       connection.onMessage((data) => {
@@ -225,12 +264,13 @@ export function createGame(
         betweenTicks(() => {
           if (!player) return;
           players.delete(player);
-          simulation.removeActor(player.id);
+          const absence = simulation.removeActor(player.id);
+          if (player.key !== undefined && absence) remember(player.key, absence);
           changed = true;
         });
       });
       betweenTicks(() => {
-        if (!closed) player = enter(connection);
+        if (!closed) player = enter(connection, key);
       });
     },
 

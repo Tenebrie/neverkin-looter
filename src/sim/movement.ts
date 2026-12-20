@@ -1,6 +1,7 @@
 import { SECONDS_PER_TICK } from './config.ts';
-import type { ActorDef, Content, RoomDef } from './content.ts';
+import type { ActorDef, Content } from './content.ts';
 import { actorDef } from './content.ts';
+import type { Ground } from './ground.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 export function aimActor(actor: Actor, aim: Vec2): void {
@@ -15,7 +16,7 @@ export function moveActor(
   actor: Actor,
   move: Vec2 | undefined,
   def: ActorDef,
-  room: RoomDef,
+  ground: Ground,
   speedFactor = 1,
 ): void {
   const { position, velocity } = actor;
@@ -33,24 +34,11 @@ export function moveActor(
 
   position.x += velocity.x * SECONDS_PER_TICK;
   position.y += velocity.y * SECONDS_PER_TICK;
-  keepInRoom(actor, def, room);
-}
-
-function keepInRoom({ position, velocity }: Actor, def: ActorDef, room: RoomDef): void {
-  const limitX = room.width / 2 - def.radius;
-  const limitY = room.height / 2 - def.radius;
-  if (Math.abs(position.x) > limitX) {
-    position.x = Math.sign(position.x) * limitX;
-    velocity.x = 0;
-  }
-  if (Math.abs(position.y) > limitY) {
-    position.y = Math.sign(position.y) * limitY;
-    velocity.y = 0;
-  }
+  ground.confine(actor, def.radius);
 }
 
 /** Pushes overlapping actors apart, for those whose definition asks for it. */
-export function spreadActors(world: World, content: Content): void {
+export function spreadActors(world: World, content: Content, ground: Ground): void {
   const crowd = world.actors
     .map((actor) => ({ actor, def: actorDef(content, actor.kind) }))
     .filter(({ actor, def }) => def.spreads && actor.health > 0);
@@ -71,5 +59,5 @@ export function spreadActors(world: World, content: Content): void {
       b.actor.position.y += pushY;
     }
   }
-  for (const { actor, def } of crowd) keepInRoom(actor, def, content.room);
+  for (const { actor, def } of crowd) ground.confine(actor, def.radius);
 }

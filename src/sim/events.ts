@@ -42,8 +42,14 @@ export type SimEvent =
       position: Vec2;
       /** An actor to move along with. */
       follow?: number;
+      /** Where something flies here from. */
+      from?: Vec2;
       radius: number;
       seconds: number;
     }
+  /** A player used an object. */
+  | { type: 'use'; actor: number; kind: string; position: Vec2 }
+  /** A player went somewhere far away at once. */
+  | { type: 'travel'; actor: number; from: Vec2; to: Vec2 }
   | { type: 'cancel'; source: number; ability: number }
   | { type: 'death'; actor: number; kind: string; position: Vec2 };

@@ -20,7 +20,7 @@ export function createSkillPrediction(content: Content, show: (event: SimEvent) 
   };
   const ignore = () => {};
   const combat = createCombat(content, world, showAllButDeaths, ignore, ignore);
-  const abilities = createAbilities(content, world, combat, showAllButDeaths, (error) =>
+  const abilities = createAbilities(content, world, combat, showAllButDeaths, ignore, (error) =>
     console.error('A skill failed:', error),
   );
 

@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
-import type { RoomDef } from '../../../sim/content.ts';
-import type { CreateRenderer, Look } from '../renderer.ts';
+import { materialColor, materialEmissive } from 'three/tsl';
+import type { CreateRenderer, LightLook, Look } from '../renderer.ts';
 import { createEffects } from './effects.ts';
+import type { PlacedLight } from './light-pool.ts';
+import { createLightPool } from './light-pool.ts';
+import { createPlaces } from './places.ts';
 import { createPost } from './post.ts';
 
 const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
@@ -10,13 +13,19 @@ const BAR_WIDTH = 1.2;
 const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
-export const createThreeRenderer: CreateRenderer = async (host, { content, looks }) => {
+export const createThreeRenderer: CreateRenderer = async (
+  host,
+  { content, looks, objectLooks },
+) => {
   const renderer = new THREE.WebGPURenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
   host.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.add(createRoom(content.room));
+  const places = createPlaces(scene, content.room, objectLooks);
+  const lightPool = createLightPool(scene);
+  // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
+  const glow = materialColor.mul(places.light.onSurface()).add(materialEmissive);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
   camera.position.copy(CAMERA_OFFSET);
@@ -49,9 +58,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
   return {
     name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
 
-    render({ time, focus, actors, areas, effects: shown }) {
+    render({ time, focus, rift, isInRift, actors, areas, effects: shown }) {
       clock += Math.min(Math.max(time - lastTime, 0), MAX_STEP);
       lastTime = time;
+      places.show({ rift, isInRift, focus }, clock);
+      const lights: PlacedLight[] = [];
       const unused = new Set(models.keys());
       for (const { id, kind, position, facing, health = 1, flash = 0 } of actors) {
         unused.delete(id);
@@ -60,16 +71,19 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
           const look = looks[kind];
           const def = content.actors[kind];
           if (!look || !def) throw new Error(`No look for actor kind: ${kind}`);
-          model = createModel(look, def.radius);
+          model = createModel(look, def.radius, glow);
           models.set(id, model);
           scene.add(model.body, model.bar);
         }
         model.body.position.set(position.x, 0, position.y);
         model.body.rotation.y = -facing;
-        // Flatten the dead instead of hiding them. Hiding a model that carries a light changes the
-        // number of lights, which makes three.js rebuild every lit material.
+        // Flatten the dead.
         model.body.scale.y = health > 0 ? 1 : 0.2;
         model.material.emissive.setScalar(flash * 0.7);
+
+        const { light } = model;
+        if (light)
+          lights.push({ ...light, x: position.x, height: model.height + 1.5, z: position.y });
 
         model.bar.visible = health > 0 && health < 1;
         model.bar.position.set(position.x, model.height + 0.5, position.y);
@@ -82,6 +96,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
         if (model) disposeModel(model);
         models.delete(id);
       }
+
+      lightPool.show(lights, focus);
 
       camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
       camera.updateMatrixWorld();
@@ -110,16 +126,18 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
 
 interface Model {
   body: THREE.Group;
-  material: THREE.MeshStandardMaterial;
+  material: THREE.MeshStandardNodeMaterial;
   height: number;
+  light: LightLook | undefined;
   bar: THREE.Group;
   barFill: THREE.Mesh;
 }
 
 /** A capsule with a wedge pointing where it faces, and a health bar above it. */
-function createModel(look: Look, radius: number): Model {
+function createModel(look: Look, radius: number, glow: THREE.Node<'vec3'>): Model {
   const body = new THREE.Group();
-  const material = new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.6 });
+  const material = new THREE.MeshStandardNodeMaterial({ color: look.color, roughness: 0.6 });
+  material.emissiveNode = glow;
 
   const capsule = new THREE.Mesh(
     new THREE.CapsuleGeometry(radius, look.height - radius * 2, 8, 24),
@@ -131,17 +149,21 @@ function createModel(look: Look, radius: number): Model {
   pointer.rotation.z = -Math.PI / 2;
   pointer.position.set(radius * 1.4, look.height / 2, 0);
 
-  for (const mesh of [capsule, pointer]) {
+  const limbs = [capsule, pointer];
+  if (look.arms) {
+    for (const side of [-1, 1]) {
+      const length = look.height * 0.42;
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(radius * 0.22, length, 4, 10), material);
+      // Reaching forwards and outwards.
+      arm.rotation.set(Math.PI / 2, 0, -side * 0.75);
+      arm.position.set(radius * 0.95, look.height * 0.6, side * radius * 1.15);
+      limbs.push(arm);
+    }
+  }
+  for (const mesh of limbs) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     body.add(mesh);
-  }
-
-  if (look.light) {
-    const { color, intensity, range } = look.light;
-    const light = new THREE.PointLight(color, intensity, range);
-    light.position.y = look.height + 1.5;
-    body.add(light);
   }
 
   const bar = new THREE.Group();
@@ -157,7 +179,7 @@ function createModel(look: Look, radius: number): Model {
   barPart(0x101018, 1);
   const barFill = barPart(look.color, 2);
 
-  return { body, material, height: look.height, bar, barFill };
+  return { body, material, height: look.height, light: look.light, bar, barFill };
 }
 
 function disposeModel({ body, bar }: Model) {
@@ -170,51 +192,4 @@ function disposeModel({ body, bar }: Model) {
       mesh.material.dispose();
     });
   }
-}
-
-function createRoom({ width, height }: RoomDef): THREE.Object3D {
-  const room = new THREE.Group();
-
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
-    new THREE.MeshStandardMaterial({ color: 0x4a4a5a, roughness: 0.9 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  room.add(floor);
-
-  // Without some floor detail, movement is hard to see.
-  const lines: number[] = [];
-  for (let x = -width / 2; x <= width / 2; x += 2) {
-    lines.push(x, 0.01, -height / 2, x, 0.01, height / 2);
-  }
-  for (let z = -height / 2; z <= height / 2; z += 2) {
-    lines.push(-width / 2, 0.01, z, width / 2, 0.01, z);
-  }
-  const grid = new THREE.BufferGeometry();
-  grid.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
-  room.add(new THREE.LineSegments(grid, new THREE.LineBasicMaterial({ color: 0x1c1c26 })));
-
-  const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x2c2c3a, roughness: 0.9 });
-  const wallX = width / 2 + 0.5;
-  const wallZ = height / 2 + 0.5;
-  for (const [x, z, sizeX, sizeZ] of [
-    [0, -wallZ, width + 2, 1],
-    [0, wallZ, width + 2, 1],
-    [-wallX, 0, 1, height],
-    [wallX, 0, 1, height],
-  ] as const) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(sizeX, 1.5, sizeZ), wallMaterial);
-    wall.position.set(x, 0.75, z);
-    wall.castShadow = true;
-    wall.receiveShadow = true;
-    room.add(wall);
-  }
-
-  room.add(new THREE.AmbientLight(0x8090ff, 0.3));
-  const light = new THREE.PointLight(0xffb070, 400, 40);
-  light.position.set(0, 7, 0);
-  light.castShadow = true;
-  room.add(light);
-  return room;
 }

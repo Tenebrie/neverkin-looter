@@ -58,7 +58,7 @@ export function createPost(
     picture.sample(at).g,
     picture.sample(at.sub(split)).b,
   );
-  const glow = bloom(picture, 0.32, 0.45, 0.95);
+  const glow = bloom(picture, 0.14, 0.5, 1);
   const corners = ramp(1.05, 0.35, length(middle.mul(vec2(1.1, 1))))
     .mul(0.45)
     .add(0.55);

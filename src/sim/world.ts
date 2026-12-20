@@ -1,6 +1,7 @@
 import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
 import { actorDef } from './content.ts';
+import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { createRng } from './rng.ts';
 import type { Action } from './skills.ts';
@@ -19,6 +20,10 @@ export interface World {
   /** Ticks until the spawner may act again. */
   spawnIn: number;
   actors: Actor[];
+  /** The open dungeon, if any. */
+  rift: Rift | null;
+  /** Where players who left the rift return to, by actor id. */
+  returnTo: Readonly<Record<number, Vec2>>;
 }
 
 export interface Actor {
@@ -37,6 +42,8 @@ export interface Actor {
   action: Action | null;
   /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
   leftover: number;
+  /** Does nothing until something wakes it. */
+  asleep?: boolean;
 }
 
 /** What one actor wants to do this tick. Players and AI both act through this. */
@@ -47,12 +54,24 @@ export interface ActorInput {
   aim: Vec2;
   /** The skill to use, as a position in `ActorDef.skills`. */
   skill?: number;
+  /** Use the skill that returns to the town, see `ActorDef.recall`. */
+  recall?: boolean;
+  /** Use the closest object. */
+  interact?: boolean;
   /** Answers to `incoming` events. The position is the one after this input. */
   verdicts?: readonly Verdict[];
 }
 
 export function createWorld(seed = 0): World {
-  return { tick: 0, nextId: 1, rng: createRng(seed), spawnIn: 0, actors: [] };
+  return {
+    tick: 0,
+    nextId: 1,
+    rng: createRng(seed),
+    spawnIn: 0,
+    actors: [],
+    rift: null,
+    returnTo: {},
+  };
 }
 
 export function spawnActor(world: World, content: Content, kind: string, position: Vec2): Actor {

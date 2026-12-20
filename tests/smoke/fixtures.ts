@@ -16,6 +16,8 @@ const calmContent = {
 interface Fixtures {
   /** Simulated round trip in milliseconds. */
   lag: number;
+  /** Whether monsters keep appearing in the town. */
+  spawns: boolean;
   /** The game on this test's own server. */
   game: Game;
   serverUrl: string;
@@ -43,11 +45,12 @@ async function openWindow(browser: Browser, server: string, lag: number): Promis
 
 export const test = base.extend<Fixtures>({
   lag: [0, { option: true }],
-  game: async ({}, use) => {
+  spawns: [true, { option: true }],
+  game: async ({ spawns }, use) => {
     const problems: unknown[] = [];
     const onError = (problem: unknown) => problems.push(problem);
     const host = { onError, onDisagreement: onError };
-    await use(createGame(calmContent, 'player', Date.now, host));
+    await use(createGame(spawns ? calmContent : content, 'player', Date.now, host));
     expect(problems, 'skill errors, or disagreements between client and server').toEqual([]);
   },
   serverUrl: async ({ game }, use) => {

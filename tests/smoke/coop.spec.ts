@@ -23,14 +23,14 @@ test('two players see each other move under lag', async ({ page, game, join }, t
   await friend.keyboard.up('KeyD');
   await page.screenshot({ path: testInfo.outputPath('together.png') });
 
-  // Once everything has arrived, all three agree exactly.
-  await expect
-    .poll(async () => {
-      const onServer = game.world.actors.find(({ id }) => id === friendId)?.position;
-      const seen = [await positionOf(page, friendId), await positionOf(friend, friendId)];
-      return seen.every((position) => position?.x === onServer?.x && position?.y === onServer?.y);
-    })
-    .toBe(true);
+  // Once everything has arrived, all three agree. We see others rounded to 1/256 of a unit.
+  const offBy = async (viewer: Page) => {
+    const actual = game.world.actors.find(({ id }) => id === friendId)?.position;
+    const seen = await positionOf(viewer, friendId);
+    return actual && seen ? Math.hypot(seen.x - actual.x, seen.y - actual.y) : Infinity;
+  };
+  await expect.poll(() => offBy(friend)).toBe(0);
+  await expect.poll(() => offBy(page)).toBeLessThan(0.005);
 
   await friend.close();
   await expect.poll(() => positionOf(page, friendId)).toBeUndefined();

@@ -1,7 +1,9 @@
 import { setImmediate } from 'node:timers/promises';
-import type { Connection } from '../net/connection.ts';
-import type { ServerMessage, TimedEvent } from '../net/protocol.ts';
+import type { Connection, Message } from '../net/connection.ts';
+import type { ServerMessage } from '../net/protocol.ts';
 import { MAX_PLAYERS, parseClientMessage, SNAPSHOT_TICKS } from '../net/protocol.ts';
+import type { TimedEvent } from '../net/snapshot.ts';
+import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -43,6 +45,7 @@ const UNANSWERED_TICKS = 30;
 interface Player {
   id: number;
   connection: Connection;
+  encodeSnapshot: ReturnType<typeof createSnapshotEncoder>;
   /** Inputs received but not yet used. */
   inbox: ActorInput[];
   lastSeq: number;
@@ -109,11 +112,13 @@ export function createGame(
   /** When each attack that a player still has to judge landed. */
   const asked = new Map<number, number>();
 
-  const send = (player: Player, message: ServerMessage) => {
-    const data = JSON.stringify(message);
+  const send = (player: Player, data: Message) => {
     monitor.record(`sentBytes.${player.id}`, data.length);
     player.connection.send(data);
   };
+
+  const sendJson = (player: Player, message: ServerMessage) =>
+    send(player, JSON.stringify(message));
 
   const receiveInput = (player: Player, input: ActorInput, seq: number) => {
     player.inbox.push(input);
@@ -142,6 +147,7 @@ export function createGame(
     const player: Player = {
       id,
       connection,
+      encodeSnapshot: createSnapshotEncoder(id),
       inbox: [],
       lastSeq: 0,
       inMenu: false,
@@ -151,7 +157,7 @@ export function createGame(
     };
     players.add(player);
     changed = true;
-    send(player, { type: 'welcome', playerId: id });
+    sendJson(player, { type: 'welcome', playerId: id });
     return player;
   };
 
@@ -183,7 +189,11 @@ export function createGame(
     for (const player of players) {
       // Inputs still in the inbox haven't been used yet.
       const ack = player.lastSeq - player.inbox.length;
-      send(player, { type: 'snapshot', tick, paused, ack, actors, events });
+      // Only the target has to judge an incoming attack.
+      const relevant = events.filter(
+        ({ event }) => event.type !== 'incoming' || event.target === player.id,
+      );
+      send(player, player.encodeSnapshot({ tick, paused, ack, actors, events: relevant }));
     }
     events = [];
   };
@@ -205,7 +215,7 @@ export function createGame(
           player.inMenu = message.open;
           changed = true;
         } else if (message.type === 'ping') {
-          send(player, { type: 'pong', at: message.at });
+          sendJson(player, { type: 'pong', at: message.at });
         } else {
           monitor.report(player.id, message.stats);
         }

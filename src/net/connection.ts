@@ -1,8 +1,11 @@
+/** Text, or bytes for what must be small. */
+export type Message = string | Uint8Array<ArrayBuffer>;
+
 /** A two-way, ordered message channel. Hides whether it is a WebSocket, WebRTC or a test. */
 export interface Connection {
-  send(data: string): void;
+  send(data: Message): void;
   close(): void;
-  onMessage(handler: (data: string) => void): void;
+  onMessage(handler: (data: Message) => void): void;
   onClose(handler: () => void): void;
 }
 
@@ -18,8 +21,8 @@ export function withLag(connection: Connection, roundTripMs: number): Connection
   };
 }
 
-function createDelay(ms: number, deliver: (data: string) => void): (data: string) => void {
-  const queue: string[] = [];
+function createDelay(ms: number, deliver: (data: Message) => void): (data: Message) => void {
+  const queue: Message[] = [];
   let lastArrival = 0;
   return (data) => {
     const now = performance.now();

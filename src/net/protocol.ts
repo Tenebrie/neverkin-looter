@@ -1,6 +1,6 @@
 import type { Verdict } from '../sim/combat.ts';
-import type { SimEvent } from '../sim/events.ts';
-import type { Actor, ActorInput, Vec2 } from '../sim/world.ts';
+import type { ActorInput, Vec2 } from '../sim/world.ts';
+import type { Message } from './connection.ts';
 
 export const DEFAULT_PORT = 7777;
 export const MAX_PLAYERS = 4;
@@ -18,27 +18,12 @@ export type ClientMessage =
   /** Measurements for the server's log. Development only. */
   | { type: 'stats'; stats: Record<string, unknown> };
 
-export type ServerMessage =
-  { type: 'welcome'; playerId: number } | { type: 'pong'; at: number } | Snapshot;
-
-export interface Snapshot {
-  type: 'snapshot';
-  tick: number;
-  paused: boolean;
-  /** The last input from the receiving player that this includes. */
-  ack: number;
-  actors: Actor[];
-  /** Everything that happened since the previous snapshot. */
-  events: TimedEvent[];
-}
-
-export interface TimedEvent {
-  tick: number;
-  event: SimEvent;
-}
+/** Sent as JSON. Snapshots are binary instead, see `snapshot.ts`. */
+export type ServerMessage = { type: 'welcome'; playerId: number } | { type: 'pong'; at: number };
 
 /** Returns undefined for anything malformed, so a broken client can't crash the server. */
-export function parseClientMessage(data: string): ClientMessage | undefined {
+export function parseClientMessage(data: Message): ClientMessage | undefined {
+  if (typeof data !== 'string') return undefined;
   let message: unknown;
   try {
     message = JSON.parse(data);
@@ -56,14 +41,14 @@ export function parseClientMessage(data: string): ClientMessage | undefined {
   if (message.type === 'stats' && isRecord(message.stats)) {
     return { type: 'stats', stats: message.stats };
   }
-  if (message.type === 'input' && Number.isSafeInteger(message.seq) && isRecord(message.input)) {
+  if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
     const { move, aim, skill, verdicts } = message.input;
     if (!isVec2(move) || !isVec2(aim)) return undefined;
     if (skill !== undefined && typeof skill !== 'number') return undefined;
     if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
     return {
       type: 'input',
-      seq: message.seq as number,
+      seq: message.seq,
       input: { move, aim, ...(skill !== undefined && { skill }), ...(verdicts && { verdicts }) },
     };
   }
@@ -72,6 +57,11 @@ export function parseClientMessage(data: string): ClientMessage | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+/** Counters are sent back as 32 bits. */
+function isCount(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 32;
 }
 
 function isVec2(value: unknown): value is Vec2 {

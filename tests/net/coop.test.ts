@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Frame, Session } from '../../src/client/session.ts';
 import { createSession } from '../../src/client/session.ts';
-import type { Connection } from '../../src/net/connection.ts';
+import type { Connection, Message } from '../../src/net/connection.ts';
 import { withLag } from '../../src/net/connection.ts';
 import type { Summary } from '../../src/net/meter.ts';
 import { createMeter } from '../../src/net/meter.ts';
-import type { ServerMessage } from '../../src/net/protocol.ts';
+import { createSnapshotDecoder } from '../../src/net/snapshot.ts';
 import { createGame } from '../../src/server/game.ts';
 import type { Disagreement } from '../../src/sim/combat.ts';
 import { TICK_RATE } from '../../src/sim/config.ts';
@@ -100,7 +100,7 @@ const right: ActorInput = { move: { x: 1, y: 0 }, aim: ahead };
 
 /** Two connected ends that deliver immediately. */
 function createPair(): [Connection, Connection] {
-  const handlers = [0, 1].map((): { message: (data: string) => void; close: () => void } => ({
+  const handlers = [0, 1].map((): { message: (data: Message) => void; close: () => void } => ({
     message: () => {},
     close: () => {},
   }));
@@ -223,8 +223,10 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
     for (const viewer of [a, b]) {
       for (const player of [a, b]) {
         const shown = lastDrawn(viewer, idOf(player));
-        expect(shown?.x).toBeCloseTo(onServer(player).position.x, 5);
-        expect(shown?.y).toBeCloseTo(onServer(player).position.y, 5);
+        // Our own player is exact. Others are rounded to 1/256 of a unit.
+        const digits = viewer === player ? 5 : 2;
+        expect(shown?.x).toBeCloseTo(onServer(player).position.x, digits);
+        expect(shown?.y).toBeCloseTo(onServer(player).position.y, digits);
       }
     }
   });
@@ -483,11 +485,11 @@ describe.each([0, 100, 250])('being attacked with %i ms of lag', (lag) => {
 it("takes the player's side in a disagreement, and reports how far apart they were", async () => {
   const { game, run, disagreements } = setup(0);
   const [near, far] = createPair();
+  const decode = createSnapshotDecoder();
   let hitId: number | undefined;
   near.onMessage((data) => {
-    const message = JSON.parse(data) as ServerMessage;
-    if (message.type !== 'snapshot') return;
-    for (const { event } of message.events) if (event.type === 'incoming') ({ hitId } = event);
+    if (typeof data === 'string') return;
+    for (const { event } of decode(data).events) if (event.type === 'incoming') ({ hitId } = event);
   });
   game.join(far);
   spawnActor(game.world, content, 'biter', { x: 1, y: 0 });

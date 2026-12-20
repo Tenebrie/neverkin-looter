@@ -23,8 +23,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   line up at any lag. Health only changes when the server says so.
 - **The game pauses only while every player is in a fullscreen menu,** such as options but not the
   inventory. A hidden tab opens the menu.
-- **WebSockets and JSON first, behind a `Connection` interface.** Automated tests run
-  with simulated lag; `?lag=100` adds it when playing. WebRTC and Electron come later.
+- **WebSockets first, behind a `Connection` interface.** Automated tests run with simulated lag;
+  `?lag=100` adds it when playing. WebRTC and Electron come later.
+- **Snapshots are binary and contain only what changed.** The receiving player is exact, because
+  prediction depends on it. Everyone else is rounded to 1/256 of a unit. This relies on messages
+  arriving in order, so an unreliable connection would need snapshots against a confirmed one.
 - **WASD movement, mouse aim.** Keys go by physical position. Input carries the aimed ground
   point, not just an angle, so skills can target the ground.
 - **Engine and content are separate.** The simulation never imports content; it is passed in.

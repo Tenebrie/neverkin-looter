@@ -2,7 +2,9 @@ import type { Connection } from '../net/connection.ts';
 import type { Meter } from '../net/meter.ts';
 import { touches } from '../sim/area.ts';
 import type { Verdict } from '../sim/combat.ts';
-import type { ClientMessage, ServerMessage, Snapshot } from '../net/protocol.ts';
+import type { ClientMessage, ServerMessage } from '../net/protocol.ts';
+import type { Snapshot } from '../net/snapshot.ts';
+import { createSnapshotDecoder } from '../net/snapshot.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
 import { actorDef } from '../sim/content.ts';
@@ -71,6 +73,7 @@ export function createSession(
   diagnostics?: Diagnostics,
 ): Session {
   const world: Session['world'] = { tick: 0, actors: [] };
+  const decodeSnapshot = createSnapshotDecoder();
   const timeline = createTimeline();
   const measure = (name: string, value: number) => diagnostics?.meter.record(name, value);
   const prediction = createSkillPrediction(content, (event) => {
@@ -164,11 +167,11 @@ export function createSession(
   };
 
   connection.onMessage((data) => {
-    const message = JSON.parse(data) as ServerMessage;
-    if (message.type === 'snapshot') {
-      receive(message);
+    if (typeof data !== 'string') {
+      receive(decodeSnapshot(data));
       return;
     }
+    const message = JSON.parse(data) as ServerMessage;
     if (message.type === 'pong') {
       measure('pingMs', performance.now() - message.at);
       return;

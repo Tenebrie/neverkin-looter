@@ -1,5 +1,5 @@
-import type { TimedEvent } from '../net/protocol.ts';
 import { SNAPSHOT_TICKS } from '../net/protocol.ts';
+import type { TimedEvent } from '../net/snapshot.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Actor } from '../sim/world.ts';
 import { interpolate } from './timing.ts';

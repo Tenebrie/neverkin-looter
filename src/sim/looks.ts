@@ -8,7 +8,7 @@ export interface Palette {
     deep: number;
 }
 
-export type Pose = 'roll' | 'leap' | 'kick' | 'thrust';
+export type Pose = 'roll' | 'leap' | 'kick' | 'jab' | 'lunge';
 
 /** Effects by name, drawn by the renderer. Parts that are left out aren't shown. */
 export interface SkillLook {
@@ -18,7 +18,19 @@ export interface SkillLook {
     /** Outlines the skill's area on the ground while it winds up. */
     windup?: 'area';
     charge?: 'charge';
-    cast?: 'slash' | 'claw' | 'throw' | 'nova' | 'slam' | 'flourish' | 'thrust' | 'spear' | 'kick';
+    cast?:
+        | 'slash'
+        | 'claw'
+        | 'throw'
+        | 'nova'
+        | 'slam'
+        | 'flourish'
+        | 'thrust'
+        | 'lunge'
+        | 'spear'
+        | 'kick';
+    /** Its cast moves along with the user, such as something in their hands. */
+    castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
     trail?: 'afterimage' | 'hooves';
     /** What the user's body does while it winds up and recovers. */

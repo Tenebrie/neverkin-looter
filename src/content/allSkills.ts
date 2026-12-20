@@ -12,6 +12,7 @@ import { pinningSpear } from './skills/pinningSpear.ts';
 import { recall } from './skills/recall.ts';
 import { sapflow } from './skills/sapflow.ts';
 import { slam } from './skills/slam.ts';
+import { spearLunge } from './skills/spearLunge.ts';
 import { spearThrust } from './skills/spearThrust.ts';
 import { stampede } from './skills/stampede.ts';
 import { strike } from './skills/strike.ts';
@@ -29,6 +30,7 @@ export const skills = {
     judgement,
     theDevil,
     spearThrust,
+    spearLunge,
     sapflow,
     pinningSpear,
     hindKick,

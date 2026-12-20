@@ -23,9 +23,23 @@ export type OnExecute = (action: Readonly<Action>, ticksLate: number) => void;
 /** Absorbs floating point error, so that 0.1 seconds is never a hair more than 6 ticks. */
 const TINY = 1e-6;
 
-/** The skill in a slot, if there is one. */
+/** The skill in a slot, if there is one. It may have a follow-up, see `getNextSkill`. */
 export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =>
     typeof slot === 'number' ? def.skills[slot] : def[slot];
+
+/** What a slot would use right now, which is the follow-up of its skill if that is due. */
+export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): string | undefined {
+    const skill = getSkillIn(getActorDef(content, actor.kind), slot);
+    const followUp = skill === undefined ? undefined : getSkillDef(content, skill).followUp;
+    if (!followUp) return skill;
+    const { stacks = 0 } = actor.buffs[followUp.buff] ?? {};
+    return stacks >= followUp.stacks ? followUp.skill : skill;
+}
+
+/** Whether a skill, or else its follow-up, is the one in use. */
+export const isInUse = (content: Content, { action }: Actor, skill: string): boolean =>
+    action !== null &&
+    (action.skill === skill || action.skill === getSkillDef(content, skill).followUp?.skill);
 
 /**
  * How many more times a skill can be used right now. Its cooldown counts until all charges are back,
@@ -115,7 +129,7 @@ export function updateAction(
 ): void {
     coolDown(actor);
     if (input?.skill !== undefined) {
-        const skill = getSkillIn(getActorDef(content, actor.kind), input.skill);
+        const skill = getNextSkill(content, actor, input.skill);
         if (skill !== undefined) startSkill(content, actor, skill, input);
     }
     actor.leftover = 0;

@@ -69,6 +69,10 @@ for (const renderer of ['three', 'flat']) {
         const boss = add('unhugged', 3);
         boss.stamina = 1;
         await page.mouse.down();
+        // Every third hit is a lunge.
+        const isLunging = () => briar.action?.skill === 'spearLunge' && briar.action.executed;
+        await expect.poll(isLunging, { intervals: [10] }).toBe(true);
+        await photograph('lunge');
         await expect.poll(() => 'broken' in boss.buffs, { timeout: 8000 }).toBe(true);
         await page.waitForTimeout(150);
         await photograph('broken');

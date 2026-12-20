@@ -32,7 +32,7 @@ import { createNova } from './effects/novaEffect.ts';
 import { createOrb } from './effects/orbEffect.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
-import { createSpearThrow, createThrust } from './effects/spearEffects.ts';
+import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
 import { createAreas } from './groundMarks.ts';
@@ -83,7 +83,8 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         drops: createDrops(stage),
         sprouts: createSprouts(stage),
         stars: createStars(stage),
-        thrust: createThrust(stage),
+        thrust: createThrust(stage, jab),
+        lunge: createThrust(stage, lunge),
         spear: createSpearThrow(stage),
         kick: createKick(stage),
         hooves: createHooves(stage),

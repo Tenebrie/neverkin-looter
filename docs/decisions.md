@@ -59,6 +59,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Pushes are measured in distance.** Someone too heavy to be moved loses that much stamina instead,
   and breaks when it runs out, see `ActorDef.stamina`. So every skill that pushes or drags wears a boss
   down without knowing about it.
+- **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
+  stacks, see `SkillDef.followUp`. Both are ordinary skills.
 - **A cooldown counts until all charges are back.** One number is then enough for skills with charges.
 - **Lasting damage isn't a hit.** Nothing flashes, and nothing that reacts to hits does.
 - **A class is an actor that players can choose.** It can be changed in the town, which starts it over.

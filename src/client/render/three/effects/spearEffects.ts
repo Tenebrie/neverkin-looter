@@ -1,22 +1,35 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
-import { between, createStream, easeOut } from '../stage.ts';
+import { between, createStream } from '../stage.ts';
 
 const HEIGHT = 1.75;
 const LENGTH = 2.4;
 
-/** Her spear, reaching further than it should. */
+/** `thick` is that of the spear, and `shake` how much the camera feels it. */
+interface ThrustStyle {
+    sparks: number;
+    thick: number;
+    shake: number;
+}
+export const jab: ThrustStyle = { sparks: 6, thick: 0.12, shake: 0 };
+export const lunge: ThrustStyle = { sparks: 18, thick: 0.24, shake: 0.2 };
+
+/** Her spear, reaching further than it should. It moves along with her. */
 export const createThrust =
-    (stage: Stage): Effect =>
+    (stage: Stage, { sparks, thick, shake }: ThrustStyle): Effect =>
     (effect) => {
         const { position, facing, radius, palette } = effect;
         const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         const end = { x: position.x + x * radius * 0.85, y: position.y + z * radius * 0.85 };
+        if (shake > 0) {
+            stage.shake(effect, shake);
+            stage.flash({ palette, position: end }, 30, 0.2, 8);
+        }
         stage.burst(
             'sparks',
-            10,
+            sparks,
             { position: end, facing },
             {
                 speed: [3, 9],
@@ -30,18 +43,20 @@ export const createThrust =
                 stretch: 0.04,
             },
         );
-        return ({ progress }) => {
-            const out = progress < 0.3 ? easeOut(progress / 0.3) : 1 - (progress - 0.3) / 0.7;
-            const tip = radius * (0.5 + 0.5 * out);
+        return ({ position: at, progress }) => {
+            // It has already hit, so it starts far out.
+            const out = progress < 0.15 ? 0.6 + (progress / 0.15) * 0.4 : 1;
+            const fading = Math.max(0, (progress - 0.35) / 0.65);
+            const tip = radius * (0.55 + 0.45 * out * (1 - fading * 0.6));
             const middle = tip - LENGTH / 2;
             stage.spears.add(
-                [position.x + x * middle, HEIGHT, position.y + z * middle, LENGTH],
-                [facing, 0, 0.16 * (1 - progress ** 3), 1.3],
+                [at.x + x * middle, HEIGHT, at.y + z * middle, LENGTH],
+                [facing, 0, thick * (1 - fading), 1.3],
                 hot,
                 main,
             );
-            const glow = rgb(palette.main, 0.9 * (1 - progress));
-            stage.glows.add([position.x + x * tip, HEIGHT, position.y + z * tip, 0.5], glow);
+            const glow = rgb(palette.main, (1 - fading) * thick * 5);
+            stage.glows.add([at.x + x * tip, HEIGHT, at.y + z * tip, 0.5], glow);
         };
     };
 

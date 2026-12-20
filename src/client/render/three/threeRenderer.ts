@@ -96,7 +96,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                 // Flatten the dead.
                 if (health <= 0) model.body.scale.y = 0.2;
                 for (const material of model.materials) material.emissive.setScalar(flash * 0.7);
-                model.sway?.(clock, step, flash);
+                model.sway?.(clock, step, flash, pose);
 
                 const { light } = model;
                 if (light)

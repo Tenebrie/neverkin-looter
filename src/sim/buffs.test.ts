@@ -30,7 +30,7 @@ const content: Content = {
             team: 'players',
             skills: [
                 ...['poison', 'slow', 'hit', 'mark', 'pull', 'draw', 'spend'],
-                ...['shove', 'nudge', 'pin', 'mend', 'dart'],
+                ...['shove', 'nudge', 'pin', 'mend', 'dart', 'jab'],
             ],
             onHurt: (ctx) => ctx.give('pain'),
             onFriendHurt: (ctx) => ctx.give('worry', 2),
@@ -68,6 +68,7 @@ const content: Content = {
         slow: { seconds: 1, moveFactor: 0.5 },
         pinned: { seconds: 5, moveFactor: 0.2, tether: 1 },
         mending: { seconds: 2 },
+        beat: { seconds: 0.5, maxStacks: 2 },
         broken: { seconds: 1, stuns: true, damageTaken: 2 },
         pain: { maxStacks: 100 },
         worry: { maxStacks: 100 },
@@ -135,6 +136,12 @@ const content: Content = {
             },
         },
         dart: { ...basics, cooldown: 1, charges: 3 },
+        jab: {
+            ...basics,
+            followUp: { skill: 'finisher', buff: 'beat', stacks: 2 },
+            changeSelf: (self) => self.give('beat'),
+        },
+        finisher: { ...basics, changeSelf: (self) => self.take('beat') },
         slam: {
             ...basics,
             windup: 0.5,
@@ -395,6 +402,23 @@ it('charges are used one after another, and come back one by one', async () => {
     expect(used).toBe(4);
     await count(1);
     expect(used).toBe(5);
+});
+
+it('a skill turns into its follow-up when that is due', async () => {
+    const { hero, run } = setup();
+    const slot = content.actors.hero?.skills.indexOf('jab') ?? -1;
+    const jab = async () => {
+        await run(1 / TICK_RATE, { skill: slot });
+        const used = hero.action?.skill;
+        await run(0.1);
+        return used;
+    };
+    const used = [await jab(), await jab(), await jab(), await jab()];
+    expect(used).toEqual(['jab', 'jab', 'finisher', 'jab']);
+    await jab();
+    // Too slow, so it starts over.
+    await run(0.6);
+    expect(await jab()).toBe('jab');
 });
 
 it('actors notice when they or a friend are hurt', async () => {

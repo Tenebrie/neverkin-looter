@@ -152,6 +152,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     canUse?(self: Pick<SelfContext, 'stacksOf'>): boolean;
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
+    /** Used instead of this one, from the same slot, while the user has this many stacks of a buff. */
+    followUp?: { skill: string; buff: string; stacks: number };
     /** What it does, once the wind-up ends. May be async to act over time. */
     execute(ctx: SkillContext<Values>): void | Promise<void>;
     /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */

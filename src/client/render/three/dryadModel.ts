@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
+import type { ActorView } from '../renderer.ts';
 import type { CreateShape } from './actorModels.ts';
 
 type Place = readonly [number, number, number];
+type Pose = NonNullable<ActorView['pose']>;
 
 const FUR = 0xa8683a;
 const CREAM = 0xf2dfbc;
@@ -12,6 +14,39 @@ const TIP = 0xd6ff9a;
 
 /** How far the legs swing, and how much ground a full stride covers. Steps aside are shorter. */
 const STRIDE = { ahead: { angle: 0.75, length: 3.3 }, aside: { angle: 0.45, length: 2.2 } };
+/** The length of an upper or a lower arm. */
+const LIMB = 0.37;
+const UP = new THREE.Vector3(0, 1, 0);
+/** `grip` is where a hand holds the shaft. Without one, it slides. */
+const ARMS: readonly { shoulder: THREE.Vector3; bend: THREE.Vector3; grip?: number }[] = [
+    {
+        shoulder: new THREE.Vector3(0, 0.58, 0.22),
+        bend: new THREE.Vector3(-0.5, -0.5, 0.7).normalize(),
+        grip: -0.4,
+    },
+    {
+        shoulder: new THREE.Vector3(0, 0.58, -0.22),
+        bend: new THREE.Vector3(0, -0.7, -0.7).normalize(),
+    },
+];
+/** How far her hands push the spear out and pull it back, and how much her body helps. */
+const JAB = { push: 0.5, pull: 0.2, turn: 0.22, lean: 0.06 };
+const LUNGE = { push: 0.62, pull: 0.45, turn: 0.5, lean: 0.24 };
+
+/** From -1 for drawn back to 1 for fully out. It is most of the way there when it hits. */
+function getReach({ name, progress }: Pose): number {
+    const atHit = 0.75;
+    if (progress < 0) {
+        const part = 1 + progress;
+        if (name !== 'lunge') return part * atHit;
+        return part < 0.6 ? -part / 0.6 : -1 + ((part - 0.6) / 0.4) * (1 + atHit);
+    }
+    if (progress < 0.1) return atHit + (progress / 0.1) * (1 - atHit);
+    // It stays in whatever it hit for a moment.
+    const back = Math.max(0, (progress - 0.35) / 0.65);
+    return 1 - back * back * (3 - 2 * back);
+}
+
 const HIP = 0.98;
 /** Everything below is in the proportions of a person, and she is larger than that. */
 const SIZE = 1.28;
@@ -192,18 +227,49 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
         [1, 1, 0.5],
     );
     add(spear, new THREE.TorusGeometry(0.045, 0.02, 5, 10), leaf, [1, 0, 0], [0, flat, 0]);
-    const arm = (from: Place, to: Place) => {
-        const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
-        const shape = new THREE.CapsuleGeometry(0.048, a.distanceTo(b), 4, 8);
-        const mesh = add(upper, shape, skin, [0, 0, 0]);
-        mesh.position.lerpVectors(a, b, 0.5);
-        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
+    const createLimb = () => {
+        const shape = new THREE.CapsuleGeometry(0.048, LIMB, 4, 8);
+        return add(upper, shape, skin, [0, 0, 0]);
     };
-    arm([0, 0.58, 0.22], [-0.04, 0.32, 0.34]);
-    arm([-0.04, 0.32, 0.34], [0.2, 0.3, 0.27]);
-    arm([0, 0.58, -0.22], [0.26, 0.42, -0.14]);
-    arm([0.26, 0.42, -0.14], [0.62, 0.33, 0.24]);
+    const arms = ARMS.map((arm) => ({ ...arm, limbs: [createLimb(), createLimb()] as const }));
+    const [hand, elbow, along] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const stretch = (limb: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3) => {
+        along.subVectors(to, from);
+        limb.position.lerpVectors(from, to, 0.5);
+        limb.scale.y = along.length() / LIMB;
+        limb.quaternion.setFromUnitVectors(UP, along.normalize());
+    };
+    /** Moves the spear, and both arms along with it. `reach` is from -1, drawn back, to 1. */
+    const holdSpear = (reach: number, isLunge: boolean, side: number) => {
+        const { push, pull, turn, lean } = isLunge ? LUNGE : JAB;
+        const isHigh = isLunge ? 0 : side * Math.abs(reach);
+        upper.rotation.y = turn * reach;
+        head.rotation.y = -upper.rotation.y;
+        spear.position.set(
+            0.35 + reach * (reach > 0 ? push : pull),
+            0.3 + isHigh * 0.09,
+            0.26 - Math.max(0, reach) * 0.1,
+        );
+        // Her shoulders turn, but the point stays on the target.
+        spear.rotation.set(0, -upper.rotation.y, 0.06 - isHigh * 0.07 + lean * Math.max(0, reach));
+        for (const { shoulder, bend, grip, limbs } of arms) {
+            // The front hand guides the shaft as it slides through, and the other one pushes.
+            const at = grip ?? 0.6 + 0.15 * reach - spear.position.x;
+            hand.set(at, 0, 0).applyEuler(spear.rotation).add(spear.position);
+            const half = shoulder.distanceTo(hand) / 2;
+            const out = Math.sqrt(Math.max(0.001, LIMB ** 2 - half ** 2));
+            elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(bend, out);
+            stretch(limbs[0], shoulder, elbow);
+            stretch(limbs[1], elbow, hand);
+        }
+    };
+    holdSpear(0, false, 1);
 
+    let reach = 0;
+    let isLunge = false;
+    /** Jabs go high and low in turns. */
+    let side = -1;
+    let lastProgress = 1;
     let last: { x: number; z: number } | undefined;
     let stride = 0;
     /** Where she is going, seen from where she looks. Together at most 1, at full speed. */
@@ -212,7 +278,7 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
     return {
         body,
         materials: [fur, cream, bark, skin, leaf, hoof, tip],
-        sway(clock, step, flash) {
+        sway(clock, step, flash, pose) {
             const { x, z } = body.position;
             const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];
             last = { x, z };
@@ -253,7 +319,18 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
             }
             const breath = Math.sin(clock * 2.2);
             upper.position.y = 1.08 + breath * 0.008 + deer.position.y * 0.7;
-            upper.rotation.z = -0.12 * pace + flash * 0.2;
+            if (pose?.name === 'jab' || pose?.name === 'lunge') {
+                if (pose.progress < lastProgress) side = -side;
+                lastProgress = pose.progress;
+                isLunge = pose.name === 'lunge';
+                reach = getReach(pose);
+            } else {
+                lastProgress = 1;
+                reach *= Math.exp(-step * 18);
+            }
+            holdSpear(reach, isLunge, side);
+            const lean = (isLunge ? LUNGE : JAB).lean * Math.max(0, reach);
+            upper.rotation.z = -0.12 * pace + flash * 0.2 - lean;
             head.rotation.z = breath * 0.02 + 0.08 * pace;
             // Never quite still.
             tail.rotation.x = Math.sin(clock * 9) * 0.25 * Math.max(0, Math.sin(clock * 0.9)) ** 4;

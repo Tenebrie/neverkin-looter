@@ -49,7 +49,8 @@ export const EFFECT_SECONDS = {
     throw: 0.2,
     nova: 0.6,
     flourish: 0.45,
-    thrust: 0.24,
+    thrust: 0.2,
+    lunge: 0.34,
     spear: 0.3,
     kick: 0.4,
     // Explosions.

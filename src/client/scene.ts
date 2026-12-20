@@ -172,10 +172,13 @@ export function createScene(
                 } else if (event.type === 'skill') {
                     const { area, recovery, evades } = getSkillDef(content, event.skill);
                     const { range, arc } = area;
-                    const { palette, cast, trail } = lookOf(event.skill, event.kind);
+                    const { palette, cast, castFollows, trail } = lookOf(event.skill, event.kind);
                     const { position, facing, actor } = event;
                     const effect = { palette, position, facing, radius: range, arc };
-                    play(cast, time, effect);
+                    play(cast, time, {
+                        ...effect,
+                        ...(castFollows && { follow: { actor, ticks: toTicks(recovery) } }),
+                    });
                     play(trail, time, {
                         ...effect,
                         follow: { actor, ticks: toTicks(evades ?? recovery) },

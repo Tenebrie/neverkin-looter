@@ -9,8 +9,8 @@ export interface ActorModel {
     body: THREE.Group;
     /** Lit up when it is hit. */
     materials: readonly THREE.MeshStandardNodeMaterial[];
-    /** Moves by itself, if it does. `step` is the time since the last call. */
-    sway?: (clock: number, step: number, flash: number) => void;
+    /** Moves parts of the body, if they can. `step` is the time since the last call. */
+    sway?: (clock: number, step: number, flash: number, pose: ActorView['pose']) => void;
     height: number;
     light: LightLook | undefined;
     bar: THREE.Group;
@@ -221,10 +221,6 @@ export function placeBody(
         body.rotation.y += eased * Math.PI;
         body.rotation.z = -0.5 * eased;
         body.position.y += eased * 0.25;
-    } else if (name === 'thrust') {
-        const lunge = progress < 0 ? (1 + progress) * -0.3 : (1 - progress) ** 2 * 0.55;
-        body.position.x += Math.cos(facing) * lunge;
-        body.position.z += Math.sin(facing) * lunge;
     }
 }
 

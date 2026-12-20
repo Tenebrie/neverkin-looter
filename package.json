@@ -7,8 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "rsbuild dev",
+    "build": "rsbuild build",
     "typecheck": "tsc -p tsconfig.json",
     "typecheck:sim": "tsc -p tsconfig.sim.json",
     "lint": "eslint . --max-warnings 0",
@@ -23,13 +23,13 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@rsbuild/core": "^2.3.10",
     "@types/node": "^24.19.5",
     "@types/three": "^0.187.0",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0",
     "typescript-eslint": "^8.76.0",
-    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }

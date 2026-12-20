@@ -10,7 +10,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 720 },
   },
   webServer: {
-    command: `npx vite --port ${port} --strictPort`,
+    command: `npx rsbuild dev --port ${port} --strict-port`,
     port,
     reuseExistingServer: false,
   },

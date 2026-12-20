@@ -2,8 +2,10 @@
 
 Current decisions only. Replace an entry when it changes; git keeps the history.
 
-- **TypeScript, Vite, Three.js (WebGPU renderer).** Text-based and easy for agents to run and
-  check. TypeScript stays on 6.0 until `typescript-eslint` supports 7.
+- **TypeScript, Rsbuild, Three.js (WebGPU renderer).** Text-based and easy for agents to run and
+  check. Rsbuild bundles in development, so several client tabs don't flood the browser's
+  connection limit; Vite is only present as a Vitest dependency. TypeScript stays on 6.0 until
+  `typescript-eslint` supports 7.
 - **3D rendering, 2D gameplay.** Fixed angled camera, stylised shapes, emphasis on lighting.
 - **Co-op for 1-4, with one player hosting.** The host runs the authoritative server; solo play is
   a local server with one client. Clients predict their own player and are trusted.

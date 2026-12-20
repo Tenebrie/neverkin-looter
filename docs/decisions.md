@@ -54,6 +54,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 
 ## MVP
 
-One room, two connected players, single-colour shapes. Left click is a basic attack, right click
-an area slash. Mobs spawn, approach and attack with skills, not contact damage. Hit flashes,
-wind-ups, health bars, death and respawn. No loot, stat modifiers or art.
+One room, two connected players, single-colour shapes. Left click uses the selected skill, and
+1-2-3 select one until there is a skill bar. Mobs spawn, approach and attack with skills, not
+contact damage. Hit flashes, wind-ups, health bars, death and respawn. No loot, stat modifiers or
+art.

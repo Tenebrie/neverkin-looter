@@ -32,3 +32,4 @@ Lint enforces these boundaries.
 - If a rule can be a type, lint rule or test, make it one instead of writing it here.
 - Keep this file under a page. Read `docs/decisions.md` before changing architecture, and
   replace outdated entries there rather than adding new ones. No progress logs.
+- `docs/open-work.md` lists what is left. Delete items when they are done.

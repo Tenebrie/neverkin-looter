@@ -204,7 +204,7 @@ function frame(time: number) {
             player,
             actors: shown.actors,
             world: session.world,
-            healthTrailOf: (id) => viewBuilder.healthTrailOf(id),
+            healthGhostOf: (id) => viewBuilder.healthGhostOf(id),
         });
         meter.record('drawMs', performance.now() - drawStart);
         document.body.dataset.ready = 'true';

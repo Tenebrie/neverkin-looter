@@ -139,7 +139,7 @@ export interface ActorView {
     /** From 0 (dead) to 1. */
     health?: number;
     /** Follows the health slowly, to show what changed. The same as the health by default. */
-    healthTrail?: number;
+    healthGhost?: number;
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;
     /** What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. */

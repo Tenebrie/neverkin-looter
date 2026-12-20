@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../sim/world.ts';
-import { layerHealth } from '../healthTrails.ts';
+import { layerBar } from '../barGhosts.ts';
 import type { CreateRenderer, EffectView } from './renderer.ts';
 
 const PIXELS_PER_UNIT = 32;
@@ -144,7 +144,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 position,
                 facing,
                 health = 1,
-                healthTrail = health,
+                healthGhost = health,
                 flash = 0,
                 pose,
                 lift = 0,
@@ -171,7 +171,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 context.stroke();
                 context.globalAlpha = 1;
 
-                const { solid, changing, color } = layerHealth(health, healthTrail);
+                const { solid, changing, color } = layerBar(health, healthGhost);
                 if (health > 0 && solid < 1) {
                     const top = position.y - radius - 0.4;
                     context.fillStyle = '#101018';

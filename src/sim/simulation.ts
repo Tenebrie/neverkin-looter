@@ -11,7 +11,8 @@ import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createGroundSource } from './ground.ts';
 import { spreadActors } from './movement.ts';
-import type { Absence } from './rift.ts';
+import type { Absence } from './absence.ts';
+import { recordAbsence, resumeAbsence } from './absence.ts';
 import { createRifts } from './rift.ts';
 import { updateSpawner } from './spawner.ts';
 import type { Actor, Inputs, World } from './world.ts';
@@ -178,10 +179,15 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);
-            const absence = actor && rifts.leave(actor);
+            if (!actor) return undefined;
+            const absence = recordAbsence(content, world, actor, rifts);
+            rifts.forget(actor);
             removeActor(id);
             return absence;
         },
-        resume: (actor, absence) => rifts.resume(actor, absence),
+        resume(actor, absence) {
+            resumeAbsence(content, world, actor, absence);
+            rifts.arrive(actor);
+        },
     };
 }

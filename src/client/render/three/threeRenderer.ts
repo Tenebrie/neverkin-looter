@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { materialColor, materialEmissive } from 'three/tsl';
 import type { ActorModel, CreateRenderer } from '../renderer.ts';
-import { layerHealth } from '../../healthTrails.ts';
+import { layerBar } from '../../barGhosts.ts';
 import type { BuiltActor } from './actorModels.ts';
 import { createActorModel, disposeActorModel, fillBar, placeBody } from './actorModels.ts';
 import { createEffects } from './effects.ts';
@@ -71,7 +71,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                 position,
                 facing,
                 health = 1,
-                healthTrail = health,
+                healthGhost = health,
                 flash = 0,
                 pose,
                 lift = 0,
@@ -117,7 +117,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                         z: position.y,
                     });
 
-                const { solid, changing, color } = layerHealth(health, healthTrail);
+                const { solid, changing, color } = layerBar(health, healthGhost);
                 model.bar.visible = health > 0 && solid < 1;
                 model.bar.position.set(position.x, model.height * size + 0.5 + lift, position.y);
                 model.bar.scale.setScalar(Math.sqrt(size));

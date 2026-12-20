@@ -4,7 +4,7 @@ import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef } from '../../sim/content.ts';
 import { getRecoveryProgress, getWindupProgress } from '../../sim/skills.ts';
 import type { Actor } from '../../sim/world.ts';
-import { createHealthTrails } from '../healthTrails.ts';
+import { createBarGhosts } from '../barGhosts.ts';
 import type { ActorModel, ActorView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
@@ -18,7 +18,7 @@ const PLAIN_MODEL: ActorModel = { name: 'capsule', color: 0xffffff, height: 1.8 
 
 /** The bodies: where everyone is, and what can be seen of their health, skills and buffs. */
 export function createActorViews(content: Content, hits: RecentHits) {
-    const healthTrails = createHealthTrails();
+    const healthGhosts = createBarGhosts();
     const lifts = createLifts(content);
 
     const describeActor = (actor: Actor, time: number): ActorView => {
@@ -35,7 +35,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             position,
             facing,
             health,
-            healthTrail: healthTrails.of(id) ?? health,
+            healthGhost: healthGhosts.of(id) ?? health,
             flash: hits.flashOf(id, time),
             ...(pose && { pose }),
             ...(lift > 0 && { lift }),
@@ -49,15 +49,15 @@ export function createActorViews(content: Content, hits: RecentHits) {
             const all = [...actors.values()];
             const healths = all.map((actor) => {
                 const maxHealth = getMaxHealth(content, actor);
-                return { id: actor.id, health: actor.health / maxHealth, maxHealth };
+                return { id: actor.id, value: actor.health / maxHealth, full: maxHealth };
             });
-            healthTrails.update(healths, time);
+            healthGhosts.update(healths, time);
             lifts.forgetMissing(actors);
             return all.map((actor) => describeActor(actor, time));
         },
 
-        /** See `createHealthTrails`. As of the last view. */
-        healthTrailOf: (id: number): number | undefined => healthTrails.of(id),
+        /** The ghost of their health bar, see `createBarGhosts`. As of the last view. */
+        healthGhostOf: (id: number): number | undefined => healthGhosts.of(id),
     };
 }
 

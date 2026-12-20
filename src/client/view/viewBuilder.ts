@@ -71,7 +71,7 @@ export function createViewBuilder(content: Content) {
         /** Drawn on top of the picture. */
         damageNumbers: (time: number): DamageNumber[] => damage.view(time),
 
-        /** See `createHealthTrails`. As of the last view. */
-        healthTrailOf: (id: number): number | undefined => actorViews.healthTrailOf(id),
+        /** The ghost of their health bar, see `createBarGhosts`. As of the last view. */
+        healthGhostOf: (id: number): number | undefined => actorViews.healthGhostOf(id),
     };
 }

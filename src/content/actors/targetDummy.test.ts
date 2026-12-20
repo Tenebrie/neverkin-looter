@@ -70,12 +70,18 @@ describe('target dummy', () => {
         expect(dummy.health).toBe(1);
     });
 
-    it('keeps the result for 3 seconds, then starts over', async () => {
+    it('falls for 3 seconds without a hit, then starts over', async () => {
         const { dummy, run } = setup();
         await run(5.2, { skill: 0 });
-        const result = dummy.label;
-        await run(2.7, {});
-        expect(dummy.label).toBe(result);
+        const shown = () => Number(dummy.label?.split(' ')[0]);
+        const atLastHit = shown();
+        await run(1.3, {});
+        const later = shown();
+        expect(later).toBeLessThan(atLastHit * 0.9);
+        await run(1.4, {});
+        // About 5 seconds of hits, spread over 8.
+        expect(shown()).toBeLessThan(later);
+        expect(shown()).toBeGreaterThan(atLastHit * 0.5);
         await run(0.5, {});
         expect(dummy.label).toBeUndefined();
         await run(0.2, { skill: 0 });

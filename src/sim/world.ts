@@ -55,15 +55,16 @@ export interface Actor {
 }
 
 /** What one actor wants to do this tick. Players and AI both act through this. */
+/** A position in `ActorDef.skills`, or one of the skills with a place of their own. */
+export type SkillSlot = number | 'dodge' | 'recall';
+
 export interface ActorInput {
     /** Desired direction. Lengths above 1 are treated as 1. */
     move: Vec2;
     /** The ground position being aimed at. */
     aim: Vec2;
-    /** The skill to use, as a position in `ActorDef.skills`. */
-    skill?: number;
-    /** Use the skill that returns to the town, see `ActorDef.recall`. */
-    recall?: boolean;
+    /** The skill to use. */
+    skill?: SkillSlot;
     /** Use the closest object. */
     interact?: boolean;
     /** Which tick was on the player's screen. What they hit is judged by where things were then. */

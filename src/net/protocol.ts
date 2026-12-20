@@ -1,6 +1,6 @@
 import type { Verdict } from '../sim/combat.ts';
 import type { Rift } from '../sim/rift.ts';
-import type { ActorInput, Vec2 } from '../sim/world.ts';
+import type { ActorInput, SkillSlot, Vec2 } from '../sim/world.ts';
 import type { Message } from './connection.ts';
 
 export const DEFAULT_PORT = 7777;
@@ -49,9 +49,9 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'stats', stats: message.stats };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-        const { move, aim, skill, recall, interact, saw, verdicts } = message.input;
+        const { move, aim, skill, interact, saw, verdicts } = message.input;
         if (!isVec2(move) || !isVec2(aim)) return undefined;
-        if (skill !== undefined && typeof skill !== 'number') return undefined;
+        if (skill !== undefined && !isSkillSlot(skill)) return undefined;
         if (saw !== undefined && !Number.isFinite(saw)) return undefined;
         if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
         return {
@@ -61,7 +61,6 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
                 move,
                 aim,
                 ...(skill !== undefined && { skill }),
-                ...(recall === true && { recall }),
                 ...(interact === true && { interact }),
                 ...(saw !== undefined && { saw: saw as number }),
                 ...(verdicts && { verdicts }),
@@ -78,6 +77,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Counters are sent back as 32 bits. */
 function isCount(value: unknown): value is number {
     return Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 32;
+}
+
+function isSkillSlot(value: unknown): value is SkillSlot {
+    return typeof value === 'number' || value === 'dodge' || value === 'recall';
 }
 
 function isVec2(value: unknown): value is Vec2 {

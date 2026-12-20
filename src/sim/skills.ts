@@ -1,7 +1,8 @@
 import { TICK_RATE } from './config.ts';
-import type { Content } from './content.ts';
+import type { ActorDef, Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
-import type { Actor, ActorInput, Vec2, World } from './world.ts';
+import { aimActor } from './movement.ts';
+import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 
 /** A skill in use. */
 export interface Action {
@@ -20,6 +21,10 @@ export type OnExecute = (action: Readonly<Action>, ticksLate: number) => void;
 
 /** Absorbs floating point error, so that 0.1 seconds is never a hair more than 6 ticks. */
 const TINY = 1e-6;
+
+/** The skill in a slot, if there is one. */
+export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =>
+    typeof slot === 'number' ? def.skills[slot] : def[slot];
 
 /** Whether a skill has cooled down. */
 export const isReady = (actor: Actor, skill: string): boolean => !(skill in actor.cooldowns);
@@ -43,8 +48,37 @@ export function getWindupProgress(actor: Actor, content: Content): number | unde
     return progress < 1 ? progress : undefined;
 }
 
+/** How far the rest of a skill has come since it took effect, from 0 to 1. */
+export function getRecoveryProgress(actor: Actor, content: Content): number | undefined {
+    if (!actor.action?.executed) return undefined;
+    const { windup, recovery } = getSkillDef(content, actor.action.skill);
+    const progress = (actor.action.elapsed / TICK_RATE - windup) / recovery;
+    return Math.min(1, Math.max(0, progress));
+}
+
+/** Whether attacks miss this actor right now. */
+export function isEvading(content: Content, { action }: Actor): boolean {
+    return (action?.executed && getSkillDef(content, action.skill).evades) ?? false;
+}
+
+/** Starts a skill, if the actor can use it now. */
+function startSkill(content: Content, actor: Actor, skill: string, input: ActorInput): void {
+    if (!isReady(actor, skill)) return;
+    const { interrupts, aimBy } = getSkillDef(content, skill);
+    if (actor.action && (!interrupts || actor.action.skill === skill)) return;
+    const { position } = actor;
+    const { move } = input;
+    const isMoving = move.x !== 0 || move.y !== 0;
+    const aim =
+        aimBy === 'movement' && isMoving
+            ? { x: position.x + move.x, y: position.y + move.y }
+            : { ...input.aim };
+    aimActor(actor, aim);
+    actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
+}
+
 /**
- * Starts the requested skill if the actor is free, and advances the one in use. Skills take effect
+ * Starts the requested skill if the actor can use it, and advances the one in use. Skills take effect
  * on a tick, but the fraction by which they are late counts towards the next one. That way, every
  * bit of extra attack speed makes a difference.
  */
@@ -55,13 +89,9 @@ export function updateAction(
     onExecute: OnExecute,
 ): void {
     coolDown(actor);
-    if (!actor.action && input) {
-        const { skills, recall } = getActorDef(content, actor.kind);
-        const skill = input.recall ? recall : skills[input.skill ?? -1];
-        if (skill !== undefined && isReady(actor, skill)) {
-            const aim = { ...input.aim };
-            actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
-        }
+    if (input?.skill !== undefined) {
+        const skill = getSkillIn(getActorDef(content, actor.kind), input.skill);
+        if (skill !== undefined) startSkill(content, actor, skill, input);
     }
     actor.leftover = 0;
     const { action } = actor;

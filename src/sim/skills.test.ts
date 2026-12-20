@@ -137,3 +137,88 @@ it('critical hits deal their bonus as often as their chance says', async () => {
     const share = hits.filter(({ critical }) => critical).length / hits.length;
     expect(Math.abs(share - 0.25)).toBeLessThan(0.05);
 });
+
+describe('a dodge', () => {
+    const rollTicks = 12;
+    const rollContent: Content = {
+        ...content,
+        actors: {
+            hero: { ...body, dodge: 'roll' },
+            brute: { ...body, team: 'monsters', skills: ['small'], think: chase },
+        },
+        skills: {
+            ...content.skills,
+            roll: {
+                ...basics,
+                windup: 0,
+                recovery: rollTicks / TICK_RATE,
+                cooldown: 1,
+                aimBy: 'movement',
+                evades: true,
+                interrupts: true,
+                values: { speed: 20 },
+                dash: (_seconds, { speed = 0 }) => speed,
+            },
+        },
+    };
+    const setupRoll = () => {
+        const world = createWorld(1);
+        const simulation = createSimulation(rollContent, world, strictHost);
+        const hero = spawnActor(world, rollContent, 'hero', still);
+        const run = async (ticks: number, input: ActorInput) => {
+            for (let i = 0; i < ticks; i++) await simulation.step(new Map([[hero.id, input]]));
+        };
+        return { world, hero, run };
+    };
+    const up = { x: 0, y: -1 };
+    const dodge = (move = still): ActorInput => ({ ...use(undefined, move), skill: 'dodge' });
+
+    it('goes where its user is moving, and keeps that direction', async () => {
+        const { hero, run } = setupRoll();
+        await run(1, dodge(up));
+        await run(rollTicks - 2, use(undefined, { x: 1, y: 0 }));
+        expect(hero.position.x).toBeCloseTo(0);
+        expect(hero.position.y).toBeCloseTo((-20 * (rollTicks - 1)) / TICK_RATE);
+        expect(hero.facing).toBeCloseTo(-Math.PI / 2);
+        await run(2, use());
+        expect(hero.action).toBeNull();
+    });
+
+    it('goes towards the aim when standing still', async () => {
+        const { hero, run } = setupRoll();
+        await run(5, dodge());
+        expect(hero.position.x).toBeGreaterThan(1);
+        expect(hero.position.y).toBeCloseTo(0);
+    });
+
+    it('ends another skill, but no other skill ends it', async () => {
+        const { hero, run } = setupRoll();
+        await run(2, use(1));
+        expect(hero.action?.skill).toBe('small');
+        await run(1, dodge());
+        expect(hero.action?.skill).toBe('roll');
+        await run(3, use(1));
+        expect(hero.action?.skill).toBe('roll');
+    });
+
+    it('has to cool down', async () => {
+        const { hero, run } = setupRoll();
+        await run(rollTicks + 5, dodge());
+        expect(hero.action).toBeNull();
+        expect(hero.cooldowns).toHaveProperty('roll');
+    });
+
+    it('makes attacks miss', async () => {
+        const { world, hero, run } = setupRoll();
+        // Its attack takes effect after 6 ticks.
+        spawnActor(world, rollContent, 'brute', { x: 1.5, y: 0 });
+        await run(4, use());
+        const { health } = hero;
+        hero.position = { x: 1, y: 0 };
+        await run(4, dodge(up));
+        expect(Math.hypot(hero.position.x - 1.5, hero.position.y)).toBeLessThan(2);
+        expect(hero.health).toBe(health);
+        await run(TICK_RATE, use());
+        expect(hero.health).toBeLessThan(health);
+    });
+});

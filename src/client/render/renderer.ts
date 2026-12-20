@@ -63,6 +63,8 @@ export const EFFECT_SECONDS = {
     /** Someone vanishing, or appearing out of nowhere. */
     warp: 0.8,
     hearts: 1.8,
+    /** Left behind by someone moving fast. `position` moves along with them. */
+    afterimage: 0.65,
 };
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;
@@ -94,6 +96,8 @@ export interface ActorView {
     healthTrail?: number;
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;
+    /** How far it has come in rolling forwards once, from 0 to 1. */
+    roll?: number;
 }
 
 /** A glowing slice of a circle on the ground. */

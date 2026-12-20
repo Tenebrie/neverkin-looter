@@ -128,11 +128,12 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                 health = 1,
                 healthTrail = health,
                 flash = 0,
+                roll,
             } of view.actors) {
                 const def = content.actors[kind];
                 const look = def?.look;
                 if (!look) throw new Error(`No look for actor kind: ${kind}`);
-                context.globalAlpha = health > 0 ? 1 : 0.3;
+                context.globalAlpha = health <= 0 ? 0.3 : roll === undefined ? 1 : 0.6;
                 context.fillStyle = context.strokeStyle = flash > 0.3 ? '#ffffff' : css(look.color);
                 context.lineWidth = 0.15;
                 context.beginPath();

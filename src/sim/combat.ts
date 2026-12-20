@@ -5,7 +5,7 @@ import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
-import { interrupt, findOpponents } from './skills.ts';
+import { interrupt, findOpponents, isEvading } from './skills.ts';
 import { createSight } from './playerSight.ts';
 import { createTrust } from './trust.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -121,10 +121,12 @@ export function createCombat(
 
     /** Whether a target touches an area, where its attacker sees it. */
     const isTouching = (area: Area, target: Actor, attacker: number) =>
+        !isEvading(content, target) &&
         touches(area, sight.positionOf(target, attacker), radiusOf(target));
 
     const decide = ({ attack, area, hitId, onResult }: Pending, position: Vec2) => {
-        const landed = touches(area, position, radiusOf(attack.target));
+        const { target } = attack;
+        const landed = !isEvading(content, target) && touches(area, position, radiusOf(target));
         onResult(landed ? apply(attack, hitId) : MISS);
     };
 

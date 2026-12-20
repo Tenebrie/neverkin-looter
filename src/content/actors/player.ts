@@ -14,6 +14,7 @@ export const player = defineActor({
     critical: { chance: 0.05, bonus: 0.5 },
     // The last two are here to try out longer skills.
     skills: ['strike', 'jumpingGrenade', 'leechBomb'],
+    dodge: 'dodgeRoll',
     recall: 'recall',
     respawnTime: 2,
 });

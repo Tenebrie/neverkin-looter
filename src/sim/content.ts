@@ -45,7 +45,10 @@ export interface ActorDef<Memory extends object = object> {
     critical?: { chance: number; bonus: number };
     /** Keys into `Content.skills`. Input refers to them by position in this list. */
     skills: readonly string[];
-    /** Key into `Content.skills`, for the skill that returns to the town. It has its own key. */
+    // Skills with a place of their own, also as keys into `Content.skills`.
+    /** Gets out of trouble. */
+    dodge?: string;
+    /** Returns to the town. */
     recall?: string;
     /** How close a player must come to wake it, if it starts out asleep. */
     wakeDistance?: number;
@@ -97,6 +100,17 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
+    /** Points it where the user is moving, unless they stand still. Otherwise it goes by their aim. */
+    aimBy?: 'movement';
+    /**
+     * Carries the user forwards once it takes effect, instead of letting them walk and turn. Returns
+     * units per second. Clients replay it to predict movement, so go only by what is passed in.
+     */
+    dash?(seconds: number, values: Values): number;
+    /** Attacks on an area miss the user from when it takes effect until it ends. */
+    evades?: boolean;
+    /** Can start in the middle of another skill, and ends that one. */
+    interrupts?: boolean;
     /** Available to the code as `ctx.values`. */
     values?: Values;
     /** Moving or being hit during the wind-up stops it. */

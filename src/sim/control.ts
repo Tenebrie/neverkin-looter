@@ -1,7 +1,8 @@
+import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground } from './ground.ts';
-import { aimActor, moveActor } from './movement.ts';
+import { aimActor, dashActor, moveActor } from './movement.ts';
 import type { OnExecute } from './skills.ts';
 import { interrupt, updateAction } from './skills.ts';
 import type { Actor, ActorInput } from './world.ts';
@@ -18,9 +19,18 @@ export function controlActor(
     onExecute: OnExecute,
 ): void {
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
-    const isWindingUp = actor.action !== null && !actor.action.executed;
-    if (input && !isWindingUp) aimActor(actor, input.aim);
+    const current = actor.action && getSkillDef(content, actor.action.skill);
+    const canTurn = !actor.action || (actor.action.executed && !current?.dash);
+    if (input && canTurn) aimActor(actor, input.aim);
     updateAction(content, actor, input, onExecute);
-    const speed = actor.action ? getSkillDef(content, actor.action.skill).moveFactor : 1;
-    moveActor(actor, input?.move, getActorDef(content, actor.kind), ground, speed);
+
+    const def = getActorDef(content, actor.kind);
+    const skill = actor.action && getSkillDef(content, actor.action.skill);
+    if (actor.action?.executed && skill?.dash) {
+        // The speed in the middle of this tick is closest to its average.
+        const seconds = (actor.action.elapsed - 0.5) / TICK_RATE - skill.windup;
+        dashActor(actor, skill.dash(Math.max(0, seconds), skill.values ?? {}), def, ground);
+    } else {
+        moveActor(actor, input?.move, def, ground, skill?.moveFactor);
+    }
 }

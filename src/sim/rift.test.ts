@@ -251,7 +251,7 @@ describe('a rift', () => {
         await run(0.3);
         hero.health = 10;
         const left = { ...hero.position };
-        await run(1.2, { recall: true });
+        await run(1.2, { skill: 'recall' });
         expect(hero.position).toEqual(arrival);
         expect(hero.health).toBe(50);
         await enter();
@@ -263,13 +263,13 @@ describe('a rift', () => {
         const { world, hero, run, use, enter, isInRift, put, find } = setup();
         await use();
         await enter();
-        await run(0.5, { recall: true });
+        await run(0.5, { skill: 'recall' });
         expect(hero.action?.skill).toBe('home');
         await run(0.1, { move: { x: 0, y: 1 } });
         expect(hero.action).toBeNull();
 
         put(find('mob'), { x: hero.position.x + 1, y: hero.position.y });
-        await run(2, { recall: true });
+        await run(2, { skill: 'recall' });
         expect(hero.health).toBeLessThan(50);
         expect(isInRift()).toBe(true);
         expect(world.rift).not.toBeNull();

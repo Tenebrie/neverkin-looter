@@ -134,7 +134,7 @@ it.each([0, 100, 250])('goes through a rift and back with %i ms of lag', async (
     expect(b.session.player?.id).toBe(idOfB);
     expect(a.session.world.actors.some(({ id }) => id === idOfB)).toBe(false);
 
-    await press(a, { recall: true });
+    await press(a, { skill: 'recall' });
     await run(3);
     expect(onServer(a).position).toEqual(content.rift.arrival);
     // Both players and the target dummy.

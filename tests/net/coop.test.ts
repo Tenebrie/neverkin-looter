@@ -24,6 +24,7 @@ const hero: ActorDef = {
     team: 'players',
     moveSpeed: SPEED,
     skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse'],
+    dodge: 'roll',
 };
 const content: Content = {
     room: { width: 60, height: 60 },
@@ -40,6 +41,18 @@ const content: Content = {
         },
     },
     skills: {
+        roll: {
+            windup: 0,
+            recovery: 0.3,
+            cooldown: 1,
+            moveFactor: 1,
+            area: { range: 1, arc: Math.PI },
+            aimBy: 'movement',
+            evades: true,
+            interrupts: true,
+            dash: (seconds) => 4 - seconds * 10,
+            execute() {},
+        },
         pulse: {
             windup: 0.1,
             recovery: 0.1,
@@ -309,6 +322,51 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
         expect(uses(a)).toBe(4);
         expect(uses(b)).toBe(4);
         expect(lastDrawn(a, idOf(a))?.x).toBeCloseTo(onServer(a).position.x, 5);
+    });
+
+    it('rolls at once, and never corrects it', async () => {
+        const { join, run, onServer } = setup(lag);
+        const a = join();
+        await run(1);
+        a.drawn.clear();
+        for (const move of [
+            { x: 1, y: 0 },
+            { x: -1, y: 1 },
+            { x: 0, y: 0 },
+        ]) {
+            a.input = { move, aim: ahead, skill: 'dodge' };
+            await run(1 / TICK_RATE);
+            expect(a.session.player?.action?.skill).toBe('roll');
+            a.input = right;
+            await run(1.2);
+        }
+        a.input = idle;
+        const predicted = a.drawn.get(idOf(a))?.at(-1);
+        await run(1.5);
+        expect(a.session.player?.position).toEqual(onServer(a).position);
+        // It only moved on by as much as it takes to stop.
+        expect(Math.abs((lastDrawn(a, idOf(a))?.x ?? 0) - (predicted?.x ?? 0))).toBeLessThan(0.5);
+        for (const step of steps(a.drawn.get(idOf(a))))
+            expect(Math.abs(step)).toBeLessThan((SPEED / TICK_RATE) * 1.01);
+    });
+
+    it('lets us roll through an attack as we see it land', async () => {
+        const { game, join, run, onServer, disagreements } = setup(lag);
+        const a = join();
+        await run(1);
+        const biter = spawnActor(game.world, content, 'biter', { x: 1, y: 0 });
+        a.react = ({ actors }) => {
+            const claw = actors.find(({ id }) => id === biter.id)?.action;
+            const isLanding = claw && !claw.executed && claw.elapsed > 0.4 * TICK_RATE;
+            return isLanding ? { ...idle, skill: 'dodge' } : idle;
+        };
+        await run(3);
+        const { position, health } = onServer(a);
+        expect(position.x).toBeGreaterThan(0.2);
+        expect(Math.hypot(position.x - 1, position.y)).toBeLessThan(2);
+        expect(health).toBe(30);
+        expect(a.events.filter(({ type }) => type === 'hit')).toEqual([]);
+        expect(disagreements).toEqual([]);
     });
 
     it('shows our own hit at once', async () => {

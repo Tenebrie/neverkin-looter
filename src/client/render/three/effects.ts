@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import type { AreaView, EffectStyle, EffectView, View } from '../renderer.ts';
+import { createAfterimage } from './effects/afterimageEffect.ts';
 import { createCharge } from './effects/chargeEffect.ts';
 import { createClaw } from './effects/clawEffect.ts';
 import { createDeath } from './effects/deathEffect.ts';
@@ -55,6 +56,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         slam: createSlam(stage),
         warp: createWarp(stage),
         hearts: createHearts(stage),
+        afterimage: createAfterimage(stage),
     };
     let running = new Map<number, Draw | undefined>();
 

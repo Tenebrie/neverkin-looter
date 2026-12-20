@@ -31,6 +31,7 @@ test('every skill has its own key, and cools down on the skill bar', async ({ pa
     for (const [key, skill] of [
         ['KeyQ', 'jumpingGrenade'],
         ['KeyE', 'leechBomb'],
+        ['Space', 'dodgeRoll'],
     ] as const) {
         await expect(slot(page, skill)).toHaveAttribute('data-state', 'ready');
         await page.keyboard.press(key);

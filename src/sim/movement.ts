@@ -20,7 +20,7 @@ export function moveActor(
     speedFactor = 1,
 ): void {
     if (def.fixed) return;
-    const { position, velocity } = actor;
+    const { velocity } = actor;
 
     const moveX = move?.x ?? 0;
     const moveY = move?.y ?? 0;
@@ -32,9 +32,19 @@ export function moveActor(
     const applied = change > maxChange ? maxChange / change : 1;
     velocity.x += changeX * applied;
     velocity.y += changeY * applied;
+    advance(actor, def, ground);
+}
 
-    position.x += velocity.x * SECONDS_PER_TICK;
-    position.y += velocity.y * SECONDS_PER_TICK;
+/** Moves one actor forwards by one tick at exactly this speed. Walking goes on from there. */
+export function dashActor(actor: Actor, speed: number, def: ActorDef, ground: Ground): void {
+    if (def.fixed) return;
+    actor.velocity = { x: Math.cos(actor.facing) * speed, y: Math.sin(actor.facing) * speed };
+    advance(actor, def, ground);
+}
+
+function advance(actor: Actor, def: ActorDef, ground: Ground): void {
+    actor.position.x += actor.velocity.x * SECONDS_PER_TICK;
+    actor.position.y += actor.velocity.y * SECONDS_PER_TICK;
     ground.confine(actor, def.radius);
 }
 

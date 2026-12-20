@@ -1,4 +1,5 @@
 import { TICK_RATE } from './config.ts';
+import { createSelfContext } from './buffs.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { aimActor } from './movement.ts';
@@ -28,6 +29,13 @@ export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =
 
 /** Whether a skill has cooled down. */
 export const isReady = (actor: Actor, skill: string): boolean => !(skill in actor.cooldowns);
+
+/** Whether a skill has cooled down, and its user has what it takes. */
+export function canUse(content: Content, actor: Actor, skill: string): boolean {
+    const def = getSkillDef(content, skill);
+    if (!isReady(actor, skill)) return false;
+    return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
+}
 
 /** Counts down by one tick, and leaves out what is ready. */
 function coolDown(actor: Actor): void {
@@ -65,7 +73,7 @@ export function isEvading(content: Content, { action }: Actor): boolean {
 
 /** Starts a skill, if the actor can use it now. */
 function startSkill(content: Content, actor: Actor, skill: string, input: ActorInput): void {
-    if (!isReady(actor, skill)) return;
+    if (!canUse(content, actor, skill)) return;
     const { interrupts, aimBy } = getSkillDef(content, skill);
     if (actor.action && (!interrupts || actor.action.skill === skill)) return;
     const { position } = actor;
@@ -113,6 +121,8 @@ export function updateAction(
         const ticksLate = Math.max(0, action.elapsed - windup);
         if (def.cooldown) actor.cooldowns[action.skill] = def.cooldown * TICK_RATE - ticksLate;
         onExecute(action, ticksLate);
+        // Afterwards, so that its code still sees what it uses up.
+        if (def.changeSelf) def.changeSelf(createSelfContext(content, actor));
     }
 }
 

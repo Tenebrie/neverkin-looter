@@ -22,10 +22,21 @@ export interface SkillLook {
     /** What the user's body does after it takes effect. */
     pose?: 'roll';
     explosion?: 'fire' | 'void';
+    /** Changes for parts of a skill that look different, by the name its code gives them. */
+    variants?: Readonly<Record<string, Partial<SkillLook>>>;
     /** Shown until a warned spot is hit. */
     flight?: 'orb';
     /** Shown while a warning follows someone. */
     link?: 'leech';
+}
+
+/** How a buff looks on whoever has it, and in the list of our own. */
+export interface BuffLook {
+    palette: Palette;
+    /** Shown on actors for as long as they have it. */
+    mark?: 'wisps' | 'verdict' | 'moons';
+    /** Every stack is shown as a card of its own. */
+    shape?: 'card';
 }
 
 export interface ActorLook {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createReader, createWriter } from '../../src/net/bytes.ts';
 import type { Snapshot, TimedEvent } from '../../src/net/snapshot.ts';
 import { createSnapshotDecoder, createSnapshotEncoder } from '../../src/net/snapshot.ts';
+import { giveBuff, takeBuff } from '../../src/sim/buffs.ts';
 import { chase } from '../../src/sim/ai.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { createSimulation } from '../../src/sim/simulation.ts';
@@ -164,6 +165,34 @@ describe('snapshots', () => {
         delete hero.label;
         delete grunt.label;
         expect(labels()).toEqual([undefined, undefined]);
+    });
+
+    it('carry buffs, ours exactly and those of others by their stacks', () => {
+        const buffs = { slow: {}, cards: { maxStacks: 5 } };
+        const buffed: Content = { ...content, buffs };
+        const world = createWorld();
+        const hero = spawnActor(world, buffed, 'hero', { x: 0, y: 0 });
+        const grunt = spawnActor(world, buffed, 'grunt', { x: 1, y: 0 });
+        const encode = createSnapshotEncoder(hero.id);
+        const decode = createSnapshotDecoder();
+        const receive = () => {
+            const { tick, actors } = world;
+            world.tick++;
+            return decode(encode({ tick, paused: false, ack: 0, actors, events: [] })).actors;
+        };
+        giveBuff(buffed, hero, 'cards', hero.id, 3);
+        giveBuff(buffed, grunt, 'cards', hero.id, 2);
+        giveBuff(buffed, grunt, 'slow', hero.id);
+        for (let i = 0; i < 2; i++) {
+            const [own, other] = receive();
+            expect(own?.buffs).toEqual(hero.buffs);
+            expect(other?.buffs).toMatchObject({ cards: { stacks: 2 }, slow: { stacks: 1 } });
+        }
+        takeBuff(hero, 'cards', 1);
+        takeBuff(grunt, 'cards');
+        const [own, other] = receive();
+        expect(own?.buffs).toEqual(hero.buffs);
+        expect(Object.keys(other?.buffs ?? {})).toEqual(['slow']);
     });
 
     it('are next to nothing when nothing happens', () => {

@@ -1,8 +1,9 @@
+import { getBuffedSpeed, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground } from './ground.ts';
-import { aimActor, dashActor, moveActor } from './movement.ts';
+import { aimActor, dashActor, dragActor, moveActor } from './movement.ts';
 import type { OnExecute } from './skills.ts';
 import { interrupt, updateAction } from './skills.ts';
 import type { Actor, ActorInput } from './world.ts';
@@ -18,6 +19,7 @@ export function controlActor(
     ground: Ground,
     onExecute: OnExecute,
 ): void {
+    updateBuffs(content, actor);
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
     const current = actor.action && getSkillDef(content, actor.action.skill);
     const canTurn = !actor.action || (actor.action.executed && !current?.dash);
@@ -25,6 +27,10 @@ export function controlActor(
     updateAction(content, actor, input, onExecute);
 
     const def = getActorDef(content, actor.kind);
+    if (actor.drag) {
+        dragActor(actor, actor.drag, def, ground);
+        return;
+    }
     const skill = actor.action && getSkillDef(content, actor.action.skill);
     if (actor.action?.executed && skill?.dash) {
         // The speed in the middle of this tick is closest to its average.
@@ -32,6 +38,7 @@ export function controlActor(
         const speed = skill.dash(Math.max(0, seconds), skill.values ?? {});
         dashActor(actor, input?.move, { speed, steering: skill.steering }, def, ground);
     } else {
-        moveActor(actor, input?.move, def, ground, skill?.moveFactor);
+        const speed = (skill?.moveFactor ?? 1) * getBuffedSpeed(content, actor);
+        moveActor(actor, input?.move, def, ground, speed);
     }
 }

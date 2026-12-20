@@ -80,7 +80,8 @@ function isCount(value: unknown): value is number {
 }
 
 function isSkillSlot(value: unknown): value is SkillSlot {
-    return typeof value === 'number' || value === 'dodge' || value === 'recall';
+    const named: readonly unknown[] = ['secondary', 'dodge', 'recall'];
+    return typeof value === 'number' || named.includes(value);
 }
 
 function isVec2(value: unknown): value is Vec2 {

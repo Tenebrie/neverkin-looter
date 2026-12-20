@@ -1,3 +1,4 @@
+import type { Buff } from './buffs.ts';
 import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -42,6 +43,10 @@ export interface Actor {
     action: Action | null;
     /** Ticks until skills can be used again, by key into `Content.skills`. Others are ready. */
     cooldowns: Record<string, number>;
+    /** By key into `Content.buffs`. Replaced, never changed. Others only hear about the stacks. */
+    buffs: Readonly<Record<string, Buff>>;
+    /** Being moved by someone else, in units per second, for this many more ticks. */
+    drag?: { velocity: Vec2; ticksLeft: number };
     /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
     leftover: number;
     /** Changes with every skill use, and decides which of its hits are critical. */
@@ -54,10 +59,10 @@ export interface Actor {
     memory?: object;
 }
 
-/** What one actor wants to do this tick. Players and AI both act through this. */
 /** A position in `ActorDef.skills`, or one of the skills with a place of their own. */
-export type SkillSlot = number | 'dodge' | 'recall';
+export type SkillSlot = number | 'secondary' | 'dodge' | 'recall';
 
+/** What one actor wants to do this tick. Players and AI both act through this. */
 export interface ActorInput {
     /** Desired direction. Lengths above 1 are treated as 1. */
     move: Vec2;
@@ -97,6 +102,7 @@ export function spawnActor(world: World, content: Content, kind: string, positio
         respawnIn: 0,
         action: null,
         cooldowns: {},
+        buffs: {},
         leftover: 0,
         luck: critical ? Math.floor(getNextFloat(world.rng) * 2 ** 31) : 0,
     };

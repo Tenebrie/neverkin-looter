@@ -48,6 +48,7 @@ export interface Absence {
     facing: number;
     health: number;
     cooldowns: Actor['cooldowns'];
+    buffs: Actor['buffs'];
     /** The dungeon that was open, if any. Their places in it are lost once it is gone. */
     dungeon: Dungeon | undefined;
     isInside: boolean;
@@ -223,6 +224,7 @@ export function createRifts(
                 facing: actor.facing,
                 health: isDead ? getActorDef(content, actor.kind).maxHealth : actor.health,
                 cooldowns: { ...actor.cooldowns },
+                buffs: actor.buffs,
                 dungeon: world.rift?.dungeon,
                 isInside: isInRift(actor),
                 returnTo,
@@ -231,11 +233,12 @@ export function createRifts(
 
         /** Lets a new actor go on where someone left. */
         resume(actor: Actor, absence: Absence): void {
-            const { position, facing, health, cooldowns, returnTo } = absence;
+            const { position, facing, health, cooldowns, buffs, returnTo } = absence;
             const isSameRift =
                 absence.dungeon !== undefined && absence.dungeon === world.rift?.dungeon;
             actor.health = health;
             actor.cooldowns = { ...cooldowns };
+            actor.buffs = buffs;
             actor.facing = facing;
             const isLost = absence.isInside && !isSameRift;
             actor.position = { ...(isLost ? (content.rift?.arrival ?? HOME) : position) };

@@ -9,7 +9,8 @@ export interface Snapshot {
     ack: number;
     /**
      * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
-     * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders.
+     * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders,
+     * as is everything about their buffs but the stacks.
      */
     actors: Actor[];
     /** Everything that happened since the previous snapshot. */
@@ -36,6 +37,7 @@ const FACING = 4;
 const HEALTH = 8;
 const ACTION = 16;
 const LABEL = 32;
+const BUFFS = 64;
 
 // What follows about the receiving player.
 const OWN = 1;
@@ -54,6 +56,8 @@ interface Rough {
     elapsed: number;
     /** Empty if there is none. */
     label: string;
+    /** Pairs of a name's position and its stacks, such as `3:1,8:2`. */
+    buffs: string;
 }
 
 const UNKNOWN: Rough = {
@@ -66,6 +70,7 @@ const UNKNOWN: Rough = {
     executed: 0,
     elapsed: 0,
     label: '',
+    buffs: '',
 };
 
 /** Both sides assume that actions progress by one per tick, so only exceptions are sent. */
@@ -107,7 +112,15 @@ export function createSnapshotEncoder(ownId: number) {
         ];
     };
 
-    const toRough = ({ kind, position, facing, health, action, label = '' }: Actor): Rough => {
+    const toRough = ({
+        kind,
+        position,
+        facing,
+        health,
+        action,
+        buffs,
+        label = '',
+    }: Actor): Rough => {
         const turn = Math.round((facing / (Math.PI * 2)) * FACING_STEPS);
         return {
             kind: nameOf(kind),
@@ -120,6 +133,9 @@ export function createSnapshotEncoder(ownId: number) {
             executed: action?.executed ? 1 : 0,
             elapsed: action ? Math.round(action.elapsed * ELAPSED_STEPS) : 0,
             label,
+            buffs: Object.entries(buffs)
+                .map(([name, { stacks }]) => `${nameOf(name)}:${stacks}`)
+                .join(),
         };
     };
 
@@ -131,13 +147,14 @@ export function createSnapshotEncoder(ownId: number) {
         writer.uint(ack);
 
         const newNames = new Set<string>();
-        for (const { id, kind, action, cooldowns } of actors) {
+        for (const { id, kind, action, cooldowns, buffs } of actors) {
             if (!names.has(kind)) newNames.add(kind);
-            const skills = [
+            const used = [
+                ...Object.keys(buffs),
                 ...(action ? [action.skill] : []),
                 ...(id === ownId ? Object.keys(cooldowns) : []),
             ];
-            for (const skill of skills) if (!names.has(skill)) newNames.add(skill);
+            for (const name of used) if (!names.has(name)) newNames.add(name);
         }
         writer.uint(newNames.size);
         for (const name of newNames) {
@@ -162,6 +179,14 @@ export function createSnapshotEncoder(ownId: number) {
             writer.uint(nameOf(skill));
             writer.float(ticks);
         }
+        const ownBuffs = Object.entries(own?.buffs ?? {});
+        writer.uint(ownBuffs.length);
+        for (const [name, { stacks, ticksLeft, source }] of ownBuffs) {
+            writer.uint(nameOf(name));
+            writer.uint(stacks);
+            writer.float(ticksLeft);
+            writer.uint(source);
+        }
         knownExact = exact;
 
         const others = actors.filter(({ id }) => id !== ownId).sort((a, b) => a.id - b.id);
@@ -178,6 +203,7 @@ export function createSnapshotEncoder(ownId: number) {
                 (now.facing !== before.facing ? FACING : 0) |
                 (now.health !== before.health ? HEALTH : 0) |
                 (now.label !== before.label ? LABEL : 0) |
+                (now.buffs !== before.buffs ? BUFFS : 0) |
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
                 now.elapsed !== before.elapsed
@@ -199,6 +225,12 @@ export function createSnapshotEncoder(ownId: number) {
             if (parts & FACING) writer.byte(now.facing);
             if (parts & HEALTH) writer.uint(now.health);
             if (parts & LABEL) writer.text(now.label);
+            if (parts & BUFFS) {
+                const buffs = now.buffs === '' ? [] : now.buffs.split(',');
+                writer.uint(buffs.length);
+                for (const number of buffs.flatMap((buff) => buff.split(':')))
+                    writer.uint(Number(number));
+            }
             if (parts & ACTION) {
                 writer.uint(now.skill);
                 if (now.skill > 0) {
@@ -224,6 +256,7 @@ export function createSnapshotDecoder() {
     const known = new Map<number, Rough>();
     let exact: number[] = [];
     let cooldowns: Actor['cooldowns'] = {};
+    let ownBuffs: Actor['buffs'] = {};
     let label = '';
     let lastTick = 0;
 
@@ -243,6 +276,7 @@ export function createSnapshotDecoder() {
             leftover: at(9),
             luck: at(15),
             cooldowns,
+            buffs: ownBuffs,
             ...(label && { label }),
             action:
                 skill > 0
@@ -254,6 +288,16 @@ export function createSnapshotDecoder() {
                       }
                     : null,
         };
+    };
+
+    const toBuffs = (text: string): Actor['buffs'] => {
+        if (text === '') return {};
+        return Object.fromEntries(
+            text.split(',').map((buff) => {
+                const [name = 0, stacks = 0] = buff.split(':').map(Number);
+                return [nameAt(name), { stacks, ticksLeft: Infinity, source: 0 }];
+            }),
+        );
     };
 
     const fromRough = (id: number, rough: Rough): Actor => {
@@ -269,6 +313,7 @@ export function createSnapshotDecoder() {
             leftover: 0,
             luck: 0,
             cooldowns: {},
+            buffs: toBuffs(rough.buffs),
             ...(rough.label && { label: rough.label }),
             action:
                 rough.skill > 0
@@ -302,6 +347,13 @@ export function createSnapshotDecoder() {
             const skill = nameAt(reader.uint());
             cooldowns[skill] = reader.float();
         }
+        const buffs: Record<string, Actor['buffs'][string]> = {};
+        for (let left = reader.uint(); left > 0; left--) {
+            const name = nameAt(reader.uint());
+            const [stacks, ticksLeft] = [reader.uint(), reader.float()];
+            buffs[name] = { stacks, ticksLeft, source: reader.uint() };
+        }
+        ownBuffs = buffs;
 
         for (let left = reader.uint(); left > 0; left--) known.delete(reader.uint());
         for (const [id, rough] of known) known.set(id, afterTicks(rough, tick - lastTick));
@@ -320,6 +372,12 @@ export function createSnapshotDecoder() {
             if (parts & FACING) rough.facing = reader.byte();
             if (parts & HEALTH) rough.health = reader.uint();
             if (parts & LABEL) rough.label = reader.text();
+            if (parts & BUFFS) {
+                const pairs: string[] = [];
+                for (let left = reader.uint(); left > 0; left--)
+                    pairs.push(`${reader.uint()}:${reader.uint()}`);
+                rough.buffs = pairs.join();
+            }
             if (parts & ACTION) {
                 rough.skill = reader.uint();
                 rough.executed = rough.skill > 0 ? reader.byte() : 0;

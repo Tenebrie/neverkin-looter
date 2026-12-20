@@ -2,6 +2,7 @@
 export { chase } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { getNextFloat } from './rng.ts';
+export type { BuffDef, SelfContext } from './buffs.ts';
 export type { ActorDef, Content, RoomDef, SkillDef, SkillValues } from './content.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type { ObjectDef, PlacedObject } from './objects.ts';

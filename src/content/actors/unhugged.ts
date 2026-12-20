@@ -14,7 +14,7 @@ export const unhugged = defineActor({
     vfx: {
         death: {
             style: 'heartBurst',
-            palette: { hot: 0xffe6f0, main: 0xff5c9a, deep: 0xa01850 },
+            theme: { hot: 0xffe6f0, main: 0xff5c9a, deep: 0xa01850 },
             radius: 10,
         },
     },

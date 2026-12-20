@@ -1,10 +1,11 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
 import type { ActorModel, ModelLight, StillModel } from '../../sim/models.ts';
-import type { Palette, Pose } from '../../sim/vfx.ts';
+import type { Theme } from '../../sim/theme.ts';
+import type { Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { ActorModel, ModelLight, Palette, Pose, StillModel };
+export type { ActorModel, ModelLight, Pose, StillModel, Theme };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -108,7 +109,7 @@ export interface EffectView {
     /** The same from frame to frame, and never reused. */
     id: number;
     style: EffectStyle;
-    palette: Palette;
+    theme: Theme;
     position: Vec2;
     origin?: Vec2;
     facing: number;

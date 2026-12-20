@@ -1,6 +1,6 @@
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { LEAF_PALETTE } from '../treeSap.ts';
+import { LEAF_THEME } from '../treeSap.ts';
 
 export const LUNGE_DAMAGE = 20;
 export const SPEAR_ICON = 'M2 20.5 L14 8.5 L12.5 7 L22 2 L17 11.5 L15.5 10 L3.5 22 Z';
@@ -10,7 +10,8 @@ export const spearLunge = definePlayerSkill({
     name: 'Spear Lunge',
     description: ({ damage }) => `Drive your spear forwards for ${damage} damage.`,
     icon: SPEAR_ICON,
-    vfx: { palette: LEAF_PALETTE, cast: 'lunge', castFollows: true, pose: 'lunge' },
+    theme: LEAF_THEME,
+    vfx: { cast: 'lunge', castFollows: true, pose: 'lunge' },
 
     windup: 0.14,
     recovery: 0.36,

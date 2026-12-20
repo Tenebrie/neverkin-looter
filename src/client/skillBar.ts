@@ -75,7 +75,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
             if (skill !== undefined && def) {
                 const name = def.name ?? skill;
                 slot.dataset.skill = skill;
-                const { main, hot } = def.vfx?.palette ?? { main: 0xffffff, hot: 0xffffff };
+                const { main, hot } = def.theme ?? { main: 0xffffff, hot: 0xffffff };
                 slot.style.setProperty('--main', css(main));
                 slot.style.setProperty('--hot', css(hot));
                 if (def.icon !== undefined) slot.append(createIcon(def.icon));

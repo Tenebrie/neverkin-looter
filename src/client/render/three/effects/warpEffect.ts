@@ -13,7 +13,7 @@ export function createWarp(stage: Stage): Effect {
     const columns = stage.layer(createColumns(stage.scene));
 
     return (effect, { seed, share }) => {
-        const { position, radius, palette } = effect;
+        const { position, radius, theme } = effect;
         const { x, y } = position;
         for (let i = 0; i < 70; i++) {
             const angle = Math.random() * TAU;
@@ -23,7 +23,7 @@ export function createWarp(stage: Stage): Effect {
                 velocity: [-Math.sin(angle) * 2, between(3, 11), Math.cos(angle) * 2],
                 life: between(0.4, 1),
                 size: between(0.03, 0.07),
-                color: rgb(Math.random() < 0.4 ? palette.hot : palette.main, between(1.6, 4)),
+                color: rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(1.6, 4)),
                 drag: 1.6,
                 stretch: 0.05,
                 swirl: 0.8,
@@ -33,7 +33,7 @@ export function createWarp(stage: Stage): Effect {
         stage.flash(effect, 110 * share, 0.6, 12);
         stage.wave(effect, 2.5);
 
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         return ({ progress }) => {
             const width = radius * (1 - progress) ** 1.5;
             columns.add([x, y, width, seed], [progress, 1.6 * share, 0, 0], hot, main);

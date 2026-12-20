@@ -9,7 +9,7 @@ export const riftstone: EntityDef = {
         color: violet.main,
         light: { color: violet.main, intensity: 45, range: 11 },
     },
-    vfx: { use: { style: 'nova', palette: violet, radius: 3 } },
+    vfx: { use: { style: 'nova', theme: violet, radius: 3 } },
     solid: 1.1,
     reach: 3,
     prompt(rift) {

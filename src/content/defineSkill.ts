@@ -2,7 +2,7 @@ import type { SkillDef, SkillValues } from '../sim/api.ts';
 
 /** What the skill bar needs, on top of the rules. */
 type PlayerSkillDef<Values extends SkillValues> = SkillDef<Values> &
-    Required<Pick<SkillDef<Values>, 'name' | 'description' | 'icon' | 'vfx'>>;
+    Required<Pick<SkillDef<Values>, 'name' | 'description' | 'icon' | 'theme' | 'vfx'>>;
 
 /**
  * Defines a skill. `execute` and `description` know the names in `values`. It follows the mouse until

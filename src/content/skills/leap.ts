@@ -1,5 +1,5 @@
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
-import { LEAF_PALETTE } from '../treeSap.ts';
+import { LEAF_THEME } from '../treeSap.ts';
 
 const SECONDS = 0.42;
 const EVADE_SECONDS = 0.18;
@@ -10,7 +10,8 @@ export const leap = definePlayerSkill({
     description: () =>
         `Leap where you are moving, or towards the cursor when standing still. Attacks miss you for the first ${EVADE_SECONDS} s. Interrupts your other skills.`,
     icon: 'M2 19 C5 8 14 5 19 11 L21.5 8.5 L22.5 17 L14 16 L16.6 13.4 C13 9.5 7 11.5 5 19 Z',
-    vfx: { palette: LEAF_PALETTE, pose: 'leap', trail: 'hooves' },
+    theme: LEAF_THEME,
+    vfx: { pose: 'leap', trail: 'hooves' },
 
     windup: 0,
     recovery: SECONDS,

@@ -2,7 +2,8 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** What is left of someone volatile goes off a moment later. */
 export const volatileBurst = defineMonsterSkill({
-    vfx: { palette: { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 }, explosion: 'fire' },
+    theme: { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 },
+    vfx: { explosion: 'fire' },
 
     windup: 0,
     recovery: 0,

@@ -7,13 +7,13 @@ import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
-import { getActorColor, getSkillVfx } from './skillVfx.ts';
+import { createPlainTheme, getActorColor, getSkillVfx } from './skillVfx.ts';
 
-const HIT_PALETTE = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
-const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
+const HIT_THEME = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
+const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that an event sets off. Without an arc it goes all around. */
-export interface NewEffect extends Pick<EffectView, 'palette' | 'position' | 'radius'> {
+export interface NewEffect extends Pick<EffectView, 'theme' | 'position' | 'radius'> {
     style: EffectStyle;
     facing?: number;
     arc?: number;
@@ -44,7 +44,7 @@ export function describeEventEffects(
         case 'travel':
             return [event.from, event.to].map((position) => ({
                 style: 'warp',
-                palette: TRAVEL_PALETTE,
+                theme: TRAVEL_THEME,
                 position,
                 radius: 0.9,
             }));
@@ -68,8 +68,8 @@ function describeSkill(
     const changedBy = buffs.find((buff) => usual.withBuff?.[buff]) ?? '';
     const vfx = { ...usual, ...usual.withBuff?.[changedBy] };
 
-    const { palette } = vfx;
-    const shared = { palette, position, facing, radius: area.range, arc: area.arc };
+    const { theme } = vfx;
+    const shared = { theme, position, facing, radius: area.range, arc: area.arc };
     const effects: NewEffect[] = [];
     if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery) };
@@ -92,15 +92,15 @@ function describeHit(
     if (!position) return [];
     const radius = critical ? 0.9 : 0.5;
     const facing = hits.directionOf(target);
-    return [{ style: 'impact', palette: HIT_PALETTE, position, facing, radius }];
+    return [{ style: 'impact', theme: HIT_THEME, position, facing, radius }];
 }
 
 function describeExplosion(
     content: Content,
     { skill, kind, variant, position, radius }: EventOf<'explosion'>,
 ): NewEffect[] {
-    const { palette, explosion } = getSkillVfx(content, skill, kind, variant);
-    return explosion ? [{ style: explosion, palette, position, radius }] : [];
+    const { theme, explosion } = getSkillVfx(content, skill, kind, variant);
+    return explosion ? [{ style: explosion, theme, position, radius }] : [];
 }
 
 function describeDeath(
@@ -109,10 +109,9 @@ function describeDeath(
     actors: ActorsById,
     hits: RecentHits,
 ): NewEffect[] {
-    const color = getActorColor(content, kind);
     const falling: NewEffect = {
         style: 'death',
-        palette: { hot: 0xffffff, main: color, deep: color },
+        theme: createPlainTheme(getActorColor(content, kind)),
         position,
         facing: hits.directionOf(actor),
         radius: getRadius(content, { kind, buffs: actors.get(actor)?.buffs ?? {} }),

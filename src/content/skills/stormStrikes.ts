@@ -2,7 +2,8 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** Lightning strikes in a few places around whoever the storm follows. */
 export const stormStrikes = defineMonsterSkill({
-    vfx: { palette: { hot: 0xf0f8ff, main: 0x5ab4ff, deep: 0x1030a0 }, explosion: 'lightning' },
+    theme: { hot: 0xf0f8ff, main: 0x5ab4ff, deep: 0x1030a0 },
+    vfx: { explosion: 'lightning' },
 
     windup: 0,
     recovery: 0,

@@ -19,13 +19,15 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 Lint enforces these boundaries.
 
 - `src/sim`: game rules. Deterministic, and never knows about specific content.
-- `src/content`: definitions of actors, skills and so on, which may contain code. Runs inside the
+- `src/content`: definitions of entities, skills and so on, which may contain code. Runs inside the
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
-- `src/content/skills`: one file per skill, with its rules, numbers, texts, icon and look.
-- `src/content/actors`: one file per player, monster or other character, also with its look.
+- `src/content/skills`: one file per skill, with its rules, numbers, texts, icon, theme and vfx.
+- `src/content/actors`: one file per player, monster or other character, also with its model.
+- `src/content/entities`: one file for everything else that can appear, disappear or be used, such as
+  the riftstone and portals.
+- `src/content/allProps.ts`: static scenery.
 - `src/content/allBuffs.ts`: lists every buff. Each is defined in the file of the skill that gives it, or in
   a file that several skills share, such as `tarotCards.ts`.
-- `src/content/objectLooks.ts`: appearance of objects, kept apart so a server never loads it.
 - `src/net`: messages and connections, shared by client and server.
 - `src/server`: runs the simulation and has the final say.
 - `src/client`: input, prediction and drawing. Never decides game outcomes.

@@ -9,7 +9,7 @@ export const hugStatue: EntityDef = {
         color: pink.main,
         light: { color: pink.main, intensity: 16, range: 8 },
     },
-    vfx: { use: { style: 'hearts', palette: pink, radius: 1.4 } },
+    vfx: { use: { style: 'hearts', theme: pink, radius: 1.4 } },
     solid: 1.3,
     reach: 2.8,
     prompt: () => 'Hug',

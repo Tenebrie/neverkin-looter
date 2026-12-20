@@ -11,15 +11,15 @@ export function createBuffBar(host: HTMLElement, content: Content) {
     let shown = '';
 
     const add = (name: string, stacks: number, secondsLeft: number) => {
-        const { name: title, icon, vfx, tile: kind, maxStacks = 1 } = getBuffDef(content, name);
+        const { name: title, icon, theme, tile: kind, maxStacks = 1 } = getBuffDef(content, name);
         const isCard = kind === 'card';
         const isGauge = kind === 'gauge';
         for (let i = 0; i < (isCard ? stacks : 1); i++) {
             const tile = create(kind ? `buff ${kind}` : 'buff', bar);
             tile.dataset.buff = name;
             tile.title = title ?? '';
-            tile.style.setProperty('--main', css(vfx?.palette.main ?? 0xffffff));
-            tile.style.setProperty('--hot', css(vfx?.palette.hot ?? 0xffffff));
+            tile.style.setProperty('--main', css(theme?.main ?? 0xffffff));
+            tile.style.setProperty('--hot', css(theme?.hot ?? 0xffffff));
             if (isGauge) tile.style.setProperty('--part', `${(stacks / maxStacks) * 100}%`);
             if (icon !== undefined) tile.append(createIcon(icon));
             if (!isCard && stacks > 1) create('stacks', tile, `${stacks}`);

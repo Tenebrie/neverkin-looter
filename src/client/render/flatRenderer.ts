@@ -14,8 +14,8 @@ const MARKS = new Set<EffectView['style']>([
 
 /** The bare shape of an effect, without any decoration. */
 function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void {
-    const { style, palette, position, origin, facing, radius, arc, progress } = effect;
-    context.fillStyle = context.strokeStyle = css(palette.main);
+    const { style, theme, position, origin, facing, radius, arc, progress } = effect;
+    context.fillStyle = context.strokeStyle = css(theme.main);
     context.beginPath();
     if ((style === 'orb' || style === 'card') && origin) {
         const x = origin.x + (position.x - origin.x) * progress;

@@ -70,11 +70,11 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
     return name && progress !== undefined ? { name, progress } : undefined;
 }
 
-/** The first colour that a buff gives. */
+/** The colour of the first buff that gives one. */
 function getTint(content: Content, { buffs }: Actor): number | undefined {
     for (const buff in buffs) {
-        const tint = getBuffDef(content, buff).vfx?.tint;
-        if (tint !== undefined) return tint;
+        const { vfx, theme } = getBuffDef(content, buff);
+        if (vfx?.tints && theme) return theme.main;
     }
     return undefined;
 }

@@ -1,20 +1,14 @@
-// What skills, buffs and entities cause on screen, by name and colour. Only the renderer knows what that
-// looks like. The simulation ignores it. It is here so that one definition can describe everything.
+// What skills, buffs and entities cause on screen, by name. The colours come from their theme. Only
+// the renderer knows what it looks like. The simulation ignores it. It is here so that one definition can describe everything.
 
-/** From the brightest part of an effect to the darkest. Colours are 0xrrggbb. */
-export interface Palette {
-    hot: number;
-    main: number;
-    deep: number;
-}
+import type { Theme } from './theme.ts';
 
 export type Pose = 'roll' | 'leap' | 'kick' | 'jab' | 'lunge' | 'toss' | 'spit' | 'smash';
 
+type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
+
 /** What using a skill causes on screen. Parts that are left out aren't shown. */
 export interface SkillVfx {
-    palette: Palette;
-    /** Colour of its warnings, if not the main one. Red is taken by what can hurt us. */
-    warning?: number;
     /** Outlines the skill's area on the ground while it winds up. */
     windup?: 'area';
     charge?: 'charge';
@@ -37,9 +31,9 @@ export interface SkillVfx {
     pose?: Pose;
     explosion?: 'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom' | 'lightning';
     /** Changes for parts of a skill with other vfx, by the name its code gives them. */
-    variants?: Readonly<Record<string, Partial<SkillVfx>>>;
+    variants?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Changes to its cast while the user has a buff, by the name of the buff. */
-    withBuff?: Readonly<Record<string, Partial<SkillVfx>>>;
+    withBuff?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Shown until a warned spot is hit. */
     flight?: 'orb' | 'card';
     /** Shown while a warning follows someone. */
@@ -48,7 +42,6 @@ export interface SkillVfx {
 
 /** What a buff causes on screen, on whoever has it. */
 export interface BuffVfx {
-    palette: Palette;
     /** Shown on actors for as long as they have it. */
     mark?:
         | 'wisps'
@@ -66,7 +59,7 @@ export interface BuffVfx {
         | 'stones'
         | 'bubble';
     /** Colours the health bar of whoever has it, and makes them glow a little. */
-    tint?: number;
+    tints?: boolean;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
 }
@@ -74,7 +67,7 @@ export interface BuffVfx {
 /** An effect that something sets off once. */
 export interface OneOffVfx {
     style: 'nova' | 'hearts' | 'heartBurst';
-    palette: Palette;
+    theme: Theme;
     radius: number;
 }
 

@@ -11,13 +11,13 @@ const SPACING = 0.9;
 export const createKick =
     (stage: Stage): Effect =>
     (effect, { seed }) => {
-        const { palette, radius, position, facing } = effect;
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+        const { theme, radius, position, facing } = effect;
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const at = {
             x: position.x + (Math.cos(facing) * radius) / 2,
             y: position.y + (Math.sin(facing) * radius) / 2,
         };
-        stage.flash({ palette, position: at }, 90, 0.25, 11);
+        stage.flash({ theme, position: at }, 90, 0.25, 11);
         stage.shake(effect, 0.6);
         stage.wave({ position: at }, radius * 1.6);
         stage.burst('smoke', 18, effect, {
@@ -33,7 +33,7 @@ export const createKick =
         stage.burst('shards', 22, effect, {
             speed: [6, 16],
             up: [2, 8],
-            color: () => rgb(palette.main, between(0.4, 0.9)),
+            color: () => rgb(theme.main, between(0.4, 0.9)),
             life: [0.4, 0.9],
             size: [0.06, 0.15],
             spread: effect.arc * 0.6,
@@ -44,14 +44,14 @@ export const createKick =
         return ({ progress }) => {
             stage.rings.add([at.x, at.y, radius * 1.05, 0], [progress, seed, 2, 0], hot, main);
             const blink = Math.max(0, 1 - progress * 4);
-            if (blink > 0) stage.glows.add([at.x, 1, at.y, radius], rgb(palette.hot, 1.6 * blink));
+            if (blink > 0) stage.glows.add([at.x, 1, at.y, radius], rgb(theme.hot, 1.6 * blink));
         };
     };
 
 /** Dust and leaves wherever her hooves touch the ground. */
 export const createHooves =
     (stage: Stage): Effect =>
-    ({ palette }) => {
+    ({ theme }) => {
         let last: { x: number; y: number } | undefined;
         return ({ position, facing }) => {
             const { x, y } = position;
@@ -71,7 +71,7 @@ export const createHooves =
             stage.burst('shards', 3, behind, {
                 speed: [1, 4],
                 up: [1.5, 4],
-                color: () => rgb(palette.main, between(0.5, 1)),
+                color: () => rgb(theme.main, between(0.5, 1)),
                 life: [0.3, 0.7],
                 size: [0.05, 0.1],
                 spread: 2.2,

@@ -5,6 +5,7 @@ import type { AnyEntityDef, EntityDef, Placement, Prop, PropDef } from './entiti
 import type { Ground } from './ground.ts';
 import type { ActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
+import type { Theme } from './theme.ts';
 import type { ActorVfx, SkillVfx } from './vfx.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
@@ -123,6 +124,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     description?(values: Values): string;
     /** An SVG path in a square from 0 to 24. */
     icon?: string;
+    theme?: Theme;
     vfx?: SkillVfx;
 
     // The rules.

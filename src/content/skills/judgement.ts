@@ -3,12 +3,13 @@ import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 
 const SECONDS = 6;
-const palette = { hot: 0xffffff, main: 0xffe27a, deep: 0x9a6a10 };
+const theme = { hot: 0xffffff, main: 0xffe27a, deep: 0x9a6a10 };
 
 export const judged: BuffDef = {
     name: 'Judged',
     description: 'Explodes on death, or when its time is up.',
-    vfx: { palette, mark: 'verdict' },
+    theme,
+    vfx: { mark: 'verdict' },
     seconds: SECONDS,
 };
 
@@ -18,7 +19,8 @@ export const judgement = definePlayerSkill({
     description: ({ damage, blast }) =>
         `Deal ${damage} damage to the enemy closest to the cursor, and pass judgement on it. When it dies, or after ${SECONDS} s, it explodes for ${blast} damage.`,
     icon: 'M11 2 L13 2 L13 5 L20 6.5 L23 14 A4 4 0 0 1 15 14 L18 8 L13 7 L13 19 L17 21 L7 21 L11 19 L11 7 L6 8 L9 14 A4 4 0 0 1 1 14 L4 6.5 L11 5 Z',
-    vfx: { palette, cast: 'throw', explosion: 'burst' },
+    theme,
+    vfx: { cast: 'throw', explosion: 'burst' },
 
     windup: 0.15,
     recovery: 0.3,

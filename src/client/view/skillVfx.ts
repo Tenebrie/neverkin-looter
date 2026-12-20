@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content.ts';
+import type { Theme } from '../../sim/theme.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 
 export const FULL_CIRCLE = Math.PI * 2;
@@ -6,24 +7,24 @@ export const FULL_CIRCLE = Math.PI * 2;
 export const getActorColor = (content: Content, kind: string): number =>
     content.actors[kind]?.model?.color ?? 0xffffff;
 
-/** For skills that don't have their own. */
-function createPlainVfx(color: number): SkillVfx {
-    return {
-        palette: { hot: 0xffffff, main: color, deep: color },
-        windup: 'area',
-        cast: 'slash',
-        explosion: 'fire',
-    };
-}
+/** For whatever doesn't have its own. */
+export const createPlainTheme = (color = 0xffffff): Theme => ({
+    hot: 0xffffff,
+    main: color,
+    deep: color,
+});
 
-/** The vfx of a skill used by this kind of actor. See `SkillVfx.variants` for the last one. */
+/** For skills that don't have their own. */
+const PLAIN_VFX: SkillVfx = { windup: 'area', cast: 'slash', explosion: 'fire' };
+
+/** What a skill shows when used by this kind of actor. See `SkillVfx.variants` for the last one. */
 export function getSkillVfx(
     content: Content,
     skill: string | undefined,
     kind: string,
     variant = '',
-): SkillVfx {
-    const own = skill === undefined ? undefined : content.skills[skill]?.vfx;
-    const vfx = own ?? createPlainVfx(getActorColor(content, kind));
-    return { ...vfx, ...vfx.variants?.[variant] };
+): SkillVfx & { theme: Theme } {
+    const { theme = createPlainTheme(getActorColor(content, kind)), vfx = PLAIN_VFX } =
+        content.skills[skill ?? ''] ?? {};
+    return { theme, ...vfx, ...vfx.variants?.[variant] };
 }

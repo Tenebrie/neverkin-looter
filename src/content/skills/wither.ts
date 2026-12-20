@@ -1,7 +1,7 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
-import { CARD_PALETTES } from '../tarotCards.ts';
+import { CARD_THEMES } from '../tarotCards.ts';
 
 const WEAR = 5;
 const SECONDS = 5;
@@ -11,7 +11,8 @@ const HEALING = 2;
 export const withered: BuffDef = {
     name: 'Withered',
     description: 'Losing health. Heals whoever hits it.',
-    vfx: { palette: CARD_PALETTES.death, mark: 'wisps' },
+    theme: CARD_THEMES.death,
+    vfx: { mark: 'wisps' },
     seconds: SECONDS,
     wear: WEAR,
     onHit: (ctx, { source }) => ctx.heal(source, HEALING),
@@ -23,12 +24,8 @@ export const wither = definePlayerSkill({
     description: ({ damage }) =>
         `Throw a cursed card that deals ${damage} damage where it lands. Whoever it hits withers, and loses ${WEAR * SECONDS} health over ${SECONDS} s. Anyone who hits the withered heals for ${HEALING}.`,
     icon: 'M12 22 C12 16 11 13 7 11 C3 9 3 5 4 3 C9 3 12 6 12.5 10 C13 7 16 5 20 6 C20 10 17 12.5 14 12.5 C13.5 15 13.6 18 14 22 Z',
-    vfx: {
-        palette: CARD_PALETTES.death,
-        cast: 'throw',
-        flight: 'card',
-        explosion: 'curse',
-    },
+    theme: CARD_THEMES.death,
+    vfx: { cast: 'throw', flight: 'card', explosion: 'curse' },
 
     windup: 0.12,
     recovery: 0.3,

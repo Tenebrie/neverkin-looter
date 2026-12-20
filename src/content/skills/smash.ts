@@ -2,12 +2,8 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** Both fists on the ground in front of it. It hurts, but everyone sees it coming. */
 export const smash = defineMonsterSkill({
-    vfx: {
-        palette: { hot: 0xffe0b8, main: 0xff6a28, deep: 0x7a2408 },
-        windup: 'area',
-        cast: 'slam',
-        pose: 'smash',
-    },
+    theme: { hot: 0xffe0b8, main: 0xff6a28, deep: 0x7a2408 },
+    vfx: { windup: 'area', cast: 'slam', pose: 'smash' },
 
     windup: 1,
     recovery: 0.9,

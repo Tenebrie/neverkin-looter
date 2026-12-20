@@ -1,19 +1,21 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
-const palette = { hot: 0xe4fff8, main: 0x3fe0c0, deep: 0x0a5a50 };
+const theme = { hot: 0xe4fff8, main: 0x3fe0c0, deep: 0x0a5a50 };
 
 export const shielded: BuffDef = {
     name: 'Shielded',
     description: 'Takes less damage.',
-    vfx: { palette, mark: 'bubble' },
+    theme,
+    vfx: { mark: 'bubble' },
     seconds: 3.5,
     damageTaken: 0.4,
 };
 
 /** Covers a few friends for a while, and leaves gaps in between to strike in. */
 export const shieldFriends = defineMonsterSkill({
-    vfx: { palette, explosion: 'bloom', pose: 'spit' },
+    theme,
+    vfx: { explosion: 'bloom', pose: 'spit' },
 
     windup: 0.6,
     recovery: 0.4,

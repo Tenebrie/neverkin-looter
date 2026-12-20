@@ -25,7 +25,7 @@ interface Style {
     /** How sparks fall, and how far they stray. */
     gravity: number;
     swirl: number;
-    /** Defaults to the darkest colour of the palette. */
+    /** Defaults to the darkest colour of the theme. */
     smoke?: number;
     shards: 'hot' | 'main';
     /** How much of everything there is. 1 if left out. */
@@ -44,14 +44,14 @@ export function createExplosion(stage: Stage, style: Style): Effect {
     const balls = stage.layer(createFireballs(stage.scene));
 
     return (effect, { seed, share, scale }) => {
-        const { palette, radius, position } = effect;
+        const { theme, radius, position } = effect;
         const { x, y } = position;
         const power = radius / 2;
         const many = (count: number) => Math.ceil(count * share * amount);
         stage.burst('sparks', many(190 * power), effect, {
             speed: [4 * power, 17 * power],
             up: [2, 12 * power],
-            color: () => rgb(Math.random() < 0.4 ? palette.hot : palette.main, between(2.5, 6)),
+            color: () => rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(2.5, 6)),
             life: [0.35, 1.1],
             size: [0.045, 0.11],
             drag: 2.2,
@@ -63,7 +63,7 @@ export function createExplosion(stage: Stage, style: Style): Effect {
         stage.burst('sparks', many(80 * power), effect, {
             speed: [0.5, 4 * power],
             up: [0.5, 4],
-            color: () => rgb(palette.main, between(1.2, 3.5)),
+            color: () => rgb(theme.main, between(1.2, 3.5)),
             life: [0.9, 2.4],
             size: [0.03, 0.07],
             from: radius * 0.6,
@@ -76,8 +76,8 @@ export function createExplosion(stage: Stage, style: Style): Effect {
             up: [0.6, 2.4],
             color: () =>
                 Math.random() < 0.45
-                    ? rgb(palette.main, between(0.08, 0.3))
-                    : rgb(smoke ?? palette.deep, between(0.2, 0.6)),
+                    ? rgb(theme.main, between(0.08, 0.3))
+                    : rgb(smoke ?? theme.deep, between(0.2, 0.6)),
             life: [0.8, 1.9],
             size: [0.5 * power * scale, 1.1 * power * scale],
             from: radius * 0.4,
@@ -88,7 +88,7 @@ export function createExplosion(stage: Stage, style: Style): Effect {
         stage.burst('shards', many(12 * power), effect, {
             speed: [3, 9 * power],
             up: [4, 10 * power],
-            color: () => rgb(shards === 'hot' ? palette.hot : palette.main, between(0.4, 1.4)),
+            color: () => rgb(shards === 'hot' ? theme.hot : theme.main, between(0.4, 1.4)),
             life: [0.9, 1.7],
             size: [0.06, 0.17],
             drag: 0.6,
@@ -98,14 +98,14 @@ export function createExplosion(stage: Stage, style: Style): Effect {
         stage.shake(effect, 0.28 * power * share * amount);
         if (amount === 1) stage.wave(effect, radius * 1.7);
 
-        const [hot, main, deep] = [rgb(palette.hot), rgb(palette.main), rgb(palette.deep)];
+        const [hot, main, deep] = [rgb(theme.hot), rgb(theme.main), rgb(theme.deep)];
         const ball: Four = [x, radius * 0.35, y, radius * 0.8 * scale];
         return ({ progress }) => {
             balls.add(ball, [progress, seed, spikes, 2.4], hot, main, deep);
             const ring: Four = [Math.min(1, progress * 1.5), seed, 1.8 * share, 0];
             stage.rings.add([x, y, radius * 1.5 * scale, 0], ring, hot, main);
             const blink = Math.max(0, 1 - progress * 5);
-            const glow = rgb(palette.hot, 2.2 * share * blink ** 2, 1.5);
+            const glow = rgb(theme.hot, 2.2 * share * blink ** 2, 1.5);
             if (blink > 0) stage.glows.add([x, 1, y, radius * 1.7 * scale], glow);
         };
     };

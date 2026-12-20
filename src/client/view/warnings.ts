@@ -33,8 +33,8 @@ export function createWarnings(content: Content, createEffectId: () => number) {
         progress: number,
     ): AreaView[] => {
         const isDanger = getActorDef(content, kind).team === 'monsters';
-        const vfx = getSkillVfx(content, skill, kind, variant);
-        const color = isDanger ? DANGER_COLOR : (vfx.warning ?? vfx.palette.main);
+        const { theme } = getSkillVfx(content, skill, kind, variant);
+        const color = isDanger ? DANGER_COLOR : (theme.warning ?? theme.main);
         // Our own may overlap a lot, and matter less than what can hurt us.
         const strength = isDanger ? 1 : 1 / Math.sqrt(Math.max(1, telegraphs.length));
         return [
@@ -53,14 +53,14 @@ export function createWarnings(content: Content, createEffectId: () => number) {
 
     const describeFlight = (telegraph: Telegraph, progress: number): EffectView[] => {
         const { id, kind, skill, variant, position, radius } = telegraph;
-        const { palette, flight, link } = getSkillVfx(content, skill, kind, variant);
+        const { theme, flight, link } = getSkillVfx(content, skill, kind, variant);
         // A flight keeps its start, but life flows to wherever its new owner is now.
         const isLink = telegraph.follow !== undefined;
         const style = isLink ? link : flight;
         const origin = isLink ? telegraph.sourcePosition : telegraph.from;
         if (!style || !origin) return [];
         const shape = { position, origin, facing: 0, radius, arc: FULL_CIRCLE };
-        return [{ id, style, palette, ...shape, progress }];
+        return [{ id, style, theme, ...shape, progress }];
     };
 
     const progressOf = ({ startedAt, seconds }: Telegraph, time: number) =>

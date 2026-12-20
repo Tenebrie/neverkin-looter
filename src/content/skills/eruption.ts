@@ -2,10 +2,8 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** Blasts the ground under everyone, several times in a row. Keep moving. */
 export const eruption = defineMonsterSkill({
-    vfx: {
-        palette: { hot: 0xffe0c0, main: 0xff4a2a, deep: 0x7a1408 },
-        explosion: 'fire',
-    },
+    theme: { hot: 0xffe0c0, main: 0xff4a2a, deep: 0x7a1408 },
+    vfx: { explosion: 'fire' },
 
     windup: 0.6,
     recovery: 2.4,

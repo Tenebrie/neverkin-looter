@@ -58,8 +58,9 @@ describe('telegraphs', () => {
 });
 
 describe('effects', () => {
-    const palette = { hot: 1, main: 2, deep: 3 };
+    const theme = { hot: 1, main: 2, deep: 3 };
     const skill = (vfx: SkillVfx): SkillDef => ({
+        theme,
         vfx,
         windup: 1,
         recovery: 1,
@@ -70,10 +71,10 @@ describe('effects', () => {
     const withSkills: Content = {
         ...content,
         skills: {
-            bounce: skill({ palette, flight: 'orb', explosion: 'fire' }),
-            drain: skill({ palette, link: 'leech', explosion: 'void' }),
-            shown: skill({ palette, windup: 'area' }),
-            hidden: skill({ palette }),
+            bounce: skill({ flight: 'orb', explosion: 'fire' }),
+            drain: skill({ link: 'leech', explosion: 'void' }),
+            shown: skill({ windup: 'area' }),
+            hidden: skill({}),
         },
     };
     const throwFrom = { x: 1, y: 1 };
@@ -180,9 +181,22 @@ describe('effects', () => {
         const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;
         builder.record([{ ...explosion, position: origin, skill: 'drain' }], 0);
         const [effect] = builder.view([], origin, 1).effects;
-        expect(effect).toMatchObject({ style: 'void', palette, radius: 2 });
+        expect(effect).toMatchObject({ style: 'void', theme, radius: 2 });
         expect(builder.view([], origin, 2).effects[0]?.id).toBe(effect?.id);
         expect(builder.view([], origin, 300).effects).toEqual([]);
+    });
+
+    it('take the theme from the part of a skill that went off, or else from the skill', () => {
+        const other = { hot: 4, main: 5, deep: 6 };
+        const card = skill({ explosion: 'fire', variants: { moon: { theme: other } } });
+        const builder = createViewBuilder({ ...content, skills: { card } });
+        const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;
+        const shared = { ...explosion, position: origin, skill: 'card' };
+        builder.record([shared, { ...shared, variant: 'moon' }], 0);
+        expect(builder.view([], origin, 1).effects).toMatchObject([
+            { style: 'fire', theme },
+            { style: 'fire', theme: other },
+        ]);
     });
 
     it('show who was hit, even if that killed them', () => {

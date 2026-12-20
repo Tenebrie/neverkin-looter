@@ -12,13 +12,13 @@ export function createFlourish(stage: Stage): Effect {
     let nextTurn = 1;
 
     return (effect, { seed }) => {
-        const { position, facing, arc, radius, palette } = effect;
+        const { position, facing, arc, radius, theme } = effect;
         const { x, y } = position;
         const turn = nextTurn;
         nextTurn = -turn;
         stage.flash(effect, 22, 0.25, 8);
 
-        const [hot, main] = [rgb(palette.hot, 1.2), rgb(palette.main)];
+        const [hot, main] = [rgb(theme.hot, 1.2), rgb(theme.main)];
         return ({ progress }) => {
             blades.add(
                 [x, 1.2, y, facing],

@@ -2,7 +2,8 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** A rare monster's reward, until there is loot: health for everyone who was there. */
 export const relief = defineMonsterSkill({
-    vfx: { palette: { hot: 0xfffbe0, main: 0xffc83a, deep: 0x8a5a08 }, explosion: 'bloom' },
+    theme: { hot: 0xfffbe0, main: 0xffc83a, deep: 0x8a5a08 },
+    vfx: { explosion: 'bloom' },
 
     windup: 0,
     recovery: 0,

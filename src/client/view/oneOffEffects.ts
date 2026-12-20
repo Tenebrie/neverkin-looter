@@ -40,10 +40,10 @@ export function createOneOffEffects(
             );
             return playing.map((effect) => {
                 follow(effect, actors, time);
-                const { id, style, palette, position, radius, startedAt, ticks } = effect;
+                const { id, style, theme, position, radius, startedAt, ticks } = effect;
                 const { facing = 0, arc = FULL_CIRCLE } = effect;
                 const progress = getProgress(startedAt, ticks, time);
-                return { id, style, palette, position, facing, radius, arc, progress };
+                return { id, style, theme, position, facing, radius, arc, progress };
             });
         },
     };

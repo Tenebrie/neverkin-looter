@@ -45,15 +45,32 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Skills are async functions.** `execute(ctx)` may await what `ctx` returns, and nothing
   else. The engine owns those promises, so it controls order and can stop a skill when its user
   dies. The price: a fight in progress can't be saved or handed to another host.
-- **A skill is one definition in one file:** rules, numbers, texts, icon, look, and any helper only it
-  needs. Its look is only names and colours, so the server may load it. What an effect looks like is
-  up to the renderer, with one file per effect there.
+- **An entity is anything in the world that can appear or disappear.** It has an id, a kind and a
+  position, and players hear about it through snapshots. Any of them can be used or walked into, which
+  its definition decides. Actors are entities that move, fight or have health, and have a list of
+  their own, because most rules are only about them.
+- **A prop is static scenery.** It is part of the map like a wall, so it has no id and no code, never
+  changes, and is sent with the map. The simulation only knows which ones are solid.
+- **Projectiles aren't entities.** A throw is a warning and a picture, until something can block or
+  deflect it.
+- **`Thing` is one of them, and `ThingDef` describes the kind:** `Actor` and `ActorDef`, `Prop` and
+  `PropDef`. Instances are plain data, and find their definition by `kind`.
+- **Events only report what happened.** They never create anything. The simulation does that, and then
+  reports it.
+- **What something looks like has three names.** Its `model` is the 3D thing in the world, its `icon` the
+  flat picture in the interface, and its `vfx` what it causes on screen. Definitions only name them, so
+  the server may load them. Renderers know how to build them, with one file per effect.
+- **Colours are a `theme`, apart from the vfx.** Effects, warnings and icons use whatever theme they are
+  given. So a skill can be recoloured, such as by the Hexdealer's next card, or later by its damage
+  type, without knowing about it.
+- **A skill is one definition in one file:** rules, numbers, texts, icon, theme, vfx, and any helper only
+  it needs.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
   differ, and stat modifiers will have one place to change them.
 - **Critical hits are rolled the same on client and server.** The roll depends only on the actor's
   `luck`, which changes with every skill use, the target, and how often this use has hit it. So what
   we show for our own hits is right at once, in whatever order they land.
-- **An actor is also one definition in one file,** with its look. What makes it special lives in its
+- **An actor is also one definition in one file,** with its model. What makes it special lives in its
   hooks, such as `onHurt` and `update`, which keep what they remember in `memory`. It is plain data
   on the actor. The target dummy is an example.
 - **Buffs are plain data on any actor,** with one definition each. Resources are buffs too, such as the
@@ -88,7 +105,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   compared, simulated in bulk and turned into tooltips.
 - **The renderer is swappable.** A second, flat renderer runs the same browser tests to keep the
   interface honest.
-- **The scene says what happens, the renderer how it looks.** Effects are plain data with a style,
+- **The view says what happens, the renderer how it looks.** `viewBuilder.ts` makes one for every frame. Effects are plain data with a style,
   colours and progress. In three.js, particles follow paths
   worked out in the shader from how they started, so thousands cost no CPU time.
 - **Effects must work on WebGL 2 as well.** Browsers only allow WebGPU on `localhost` and HTTPS, so
@@ -112,9 +129,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 
 - **The town and the rift are far-apart places in one world.** Teleporting only changes a position,
   so combat, prediction and skills need no notion of zones. Players hear only about actors near
-  them. The rift itself is plain data that is replaced, never changed, and sent when it is replaced.
-- **Objects define their own behaviour.** Each kind says whether it is solid, what its prompt is, and
-  what happens when it is used or walked into.
+  them. The rift itself is plain data that is replaced, never changed. Its map is sent once, and after
+  that only how far along it is.
 - **One rift at a time, closed at the riftstone.** If someone is inside, everyone gets a countdown of
   10 seconds, and using the stone again cancels it. An empty rift closes at once. Killing the boss
   closes nothing; it only opens a way home.

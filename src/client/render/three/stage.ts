@@ -129,14 +129,14 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         },
         /** Lights up the surroundings, fading over `life` seconds. With 0, it lasts for one frame. */
         flash(
-            { position, palette }: Pick<EffectView, 'position' | 'palette'>,
+            { position, theme }: Pick<EffectView, 'position' | 'theme'>,
             intensity: number,
             life: number,
             range: number,
             height = 3,
         ): void {
             const { x, y: z } = position;
-            const color = palette.main;
+            const color = theme.main;
             flashes.add({ x, y: height, z, color, intensity, range, start: clock, life });
         },
         /** Shakes the camera, less so if it happens far away. */

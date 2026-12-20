@@ -9,8 +9,8 @@ const HOVER = 0.75;
 
 /** A card that spins through the air, then hovers over its spot until it goes off. */
 export function createCard(stage: Stage): Effect {
-    return ({ palette }, { seed }) => {
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+    return ({ theme }, { seed }) => {
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const sparks = createStream(45);
 
         return (effect, seconds) => {
@@ -33,7 +33,7 @@ export function createCard(stage: Stage): Effect {
                 hot,
                 main,
             );
-            stage.glows.add([x, height, z, 0.8 + waited * 0.5], rgb(palette.main, 0.35 + waited));
+            stage.glows.add([x, height, z, 0.8 + waited * 0.5], rgb(theme.main, 0.35 + waited));
 
             if (flown >= 1) return;
             for (let i = sparks(seconds); i > 0; i--) {
@@ -42,7 +42,7 @@ export function createCard(stage: Stage): Effect {
                     velocity: [between(-0.8, 0.8), between(-0.5, 0.8), between(-0.8, 0.8)],
                     life: between(0.15, 0.4),
                     size: between(0.025, 0.05),
-                    color: rgb(palette.main, between(1.2, 2.5)),
+                    color: rgb(theme.main, between(1.2, 2.5)),
                     drag: 2,
                 });
             }

@@ -1,7 +1,7 @@
 import type { Actor, BuffDef, SkillContext, Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { LEAF_PALETTE } from '../treeSap.ts';
+import { LEAF_THEME } from '../treeSap.ts';
 
 const RANGE = 11;
 const PIN_SECONDS = 5;
@@ -12,7 +12,8 @@ const BLEED = { wear: 3, seconds: 7 };
 export const pinned: BuffDef = {
     name: 'Pinned',
     description: 'Held by a spear. Getting away from it is slow.',
-    vfx: { palette: LEAF_PALETTE, mark: 'pin' },
+    theme: LEAF_THEME,
+    vfx: { mark: 'pin' },
     seconds: PIN_SECONDS,
     moveFactor: 0.15,
     tether: 2.5,
@@ -21,7 +22,8 @@ export const pinned: BuffDef = {
 export const impaled: BuffDef = {
     name: 'Impaled',
     description: 'Nailed to the ground.',
-    vfx: { palette: LEAF_PALETTE, mark: 'pin' },
+    theme: LEAF_THEME,
+    vfx: { mark: 'pin' },
     seconds: IMPALE_SECONDS,
     moveFactor: 0,
 };
@@ -29,7 +31,8 @@ export const impaled: BuffDef = {
 export const bleeding: BuffDef = {
     name: 'Bleeding',
     description: 'Losing health.',
-    vfx: { palette: { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 }, mark: 'drops' },
+    theme: { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 },
+    vfx: { mark: 'drops' },
     seconds: BLEED.seconds,
     wear: BLEED.wear,
     maxStacks: 3,
@@ -59,7 +62,8 @@ export const pinningSpear = definePlayerSkill({
     description: ({ damage }) =>
         `Throw a magic spear through everyone in a line for ${damage} damage. It pins them down for up to ${PIN_SECONDS} s, until they struggle free, and they bleed for ${BLEED.wear * BLEED.seconds} over ${BLEED.seconds} s. Enemies in the air are carried away, and can't move at all for ${IMPALE_SECONDS} s.`,
     icon: 'M11 1 L15 8 L12.7 8 L12.7 17 L9.3 17 L9.3 8 L7 8 Z M4 18 L18 18 L21 22 L1 22 Z',
-    vfx: { palette: LEAF_PALETTE, cast: 'spear', pose: 'toss' },
+    theme: LEAF_THEME,
+    vfx: { cast: 'spear', pose: 'toss' },
 
     windup: 0.22,
     recovery: 0.3,

@@ -11,7 +11,7 @@ export function createHearts(stage: Stage): Effect {
     const hearts = stage.layer(createFlyingHearts(stage.scene));
 
     return (effect) => {
-        const { position, radius, palette } = effect;
+        const { position, radius, theme } = effect;
         stage.flash(effect, 40, 0.8, 9);
         const all = Array.from({ length: COUNT }, (_, i) => ({
             angle: (i / COUNT) * TAU + between(-0.2, 0.2),
@@ -19,7 +19,7 @@ export function createHearts(stage: Stage): Effect {
             size: between(0.16, 0.36),
             rise: between(2, 4.2),
             delay: between(0, 0.35),
-            color: rgb(Math.random() < 0.3 ? palette.hot : palette.main, between(1, 1.7)),
+            color: rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(1, 1.7)),
         }));
         return ({ progress }) => {
             for (const { angle, out, size, rise, delay, color } of all) {

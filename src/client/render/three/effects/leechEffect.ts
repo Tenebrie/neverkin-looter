@@ -14,8 +14,8 @@ const STRANDS = 3;
 export function createLeech(stage: Stage): Effect {
     const tendrils = stage.layer(createTendrils(stage.scene));
 
-    return ({ palette }, { seed, share }) => {
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+    return ({ theme }, { seed, share }) => {
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const sparks = createStream(24);
 
         return (effect, seconds) => {
@@ -36,7 +36,7 @@ export function createLeech(stage: Stage): Effect {
             const brightness = (0.7 + 1.1 * progress ** 2) * share;
             stage.sigils.add([x, y, size, spin], [progress * 6, spin, brightness, 0], hot, main);
             const beat = 0.6 + 0.4 * Math.sin(progress ** 2 * 55);
-            const glow = rgb(palette.main, (0.5 + progress * 1.6 * beat) * share, progress);
+            const glow = rgb(theme.main, (0.5 + progress * 1.6 * beat) * share, progress);
             stage.glows.add([x, CHEST, y, 0.5 + progress * 1.1 * beat], glow);
 
             for (let i = sparks(seconds); i > 0; i--) {
@@ -46,7 +46,7 @@ export function createLeech(stage: Stage): Effect {
                     velocity: [-Math.cos(angle) * 1.5, between(1, 3), -Math.sin(angle) * 1.5],
                     life: between(0.3, 0.7),
                     size: between(0.025, 0.055),
-                    color: rgb(palette.main, between(1.5, 4)),
+                    color: rgb(theme.main, between(1.5, 4)),
                     swirl: 0.6,
                 });
             }

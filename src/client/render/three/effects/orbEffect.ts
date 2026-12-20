@@ -14,41 +14,41 @@ const HAND = 0.6;
 
 /** A burning ball that flies in a curve, with a tail and embers. */
 export function createOrb(stage: Stage): Effect {
-  const trails = stage.layer(createTrails(stage.scene));
+    const trails = stage.layer(createTrails(stage.scene));
 
-  return ({ palette }) => {
-    const [hot, main] = [rgb(palette.hot, 1.4), rgb(palette.main, 1.4)];
-    const embers = createStream(150);
+    return ({ palette }) => {
+        const [hot, main] = [rgb(palette.hot, 1.4), rgb(palette.main, 1.4)];
+        const embers = createStream(150);
 
-    return (effect, seconds) => {
-      const { position, origin = position, progress } = effect;
-      const distance = Math.hypot(position.x - origin.x, position.y - origin.y);
-      const top = ARC.base + distance * ARC.perUnit;
-      const x = origin.x + (position.x - origin.x) * progress;
-      const z = origin.y + (position.y - origin.y) * progress;
-      const height = HAND * (1 - progress) + top * 4 * progress * (1 - progress) + 0.15;
+        return (effect, seconds) => {
+            const { position, origin = position, progress } = effect;
+            const distance = Math.hypot(position.x - origin.x, position.y - origin.y);
+            const top = ARC.base + distance * ARC.perUnit;
+            const x = origin.x + (position.x - origin.x) * progress;
+            const z = origin.y + (position.y - origin.y) * progress;
+            const height = HAND * (1 - progress) + top * 4 * progress * (1 - progress) + 0.15;
 
-      const from: Four = [origin.x, HAND, origin.y, progress];
-      trails.add(from, [position.x, position.y, top, 0.4], hot, main);
-      const pulse = 1 + Math.sin(stage.clock * 45) * 0.15;
-      stage.glows.add([x, height, z, 0.95 * pulse], rgb(palette.main, 1.5, 1.2));
-      stage.glows.add([x, height, z, 0.34], rgb(palette.hot, 5));
-      stage.flash({ palette, position: { x, y: z } }, 25, 0, 9, height);
+            const from: Four = [origin.x, HAND, origin.y, progress];
+            trails.add(from, [position.x, position.y, top, 0.4], hot, main);
+            const pulse = 1 + Math.sin(stage.clock * 45) * 0.15;
+            stage.glows.add([x, height, z, 0.95 * pulse], rgb(palette.main, 1.5, 1.2));
+            stage.glows.add([x, height, z, 0.34], rgb(palette.hot, 5));
+            stage.flash({ palette, position: { x, y: z } }, 25, 0, 9, height);
 
-      for (let i = embers(seconds); i > 0; i--) {
-        stage.particles.emit('sparks', {
-          position: [x, height, z],
-          velocity: [between(-1.5, 1.5), between(-1, 1.5), between(-1.5, 1.5)],
-          life: between(0.25, 0.8),
-          size: between(0.03, 0.08),
-          color: rgb(Math.random() < 0.3 ? palette.hot : palette.main, between(1.6, 4.5)),
-          drag: 1.5,
-          gravity: 5,
-          swirl: 0.5,
-        });
-      }
+            for (let i = embers(seconds); i > 0; i--) {
+                stage.particles.emit('sparks', {
+                    position: [x, height, z],
+                    velocity: [between(-1.5, 1.5), between(-1, 1.5), between(-1.5, 1.5)],
+                    life: between(0.25, 0.8),
+                    size: between(0.03, 0.08),
+                    color: rgb(Math.random() < 0.3 ? palette.hot : palette.main, between(1.6, 4.5)),
+                    drag: 1.5,
+                    gravity: 5,
+                    swirl: 0.5,
+                });
+            }
+        };
     };
-  };
 }
 
 /**
@@ -56,24 +56,24 @@ export function createOrb(stage: Stage): Effect {
  * the top of the curve, and how much of the flight the tail covers.
  */
 function createTrails(scene: THREE.Scene) {
-  const from = four('from');
-  const to = four('to');
-  const material = createGlowingMaterial();
-  material.vertexNode = createRibbon(
-    (part) => {
-      const t = max(from.w.sub(part.oneMinus().mul(to.w)), 0);
-      const height = from.y.mul(t.oneMinus()).add(to.z.mul(4).mul(t).mul(t.oneMinus()));
-      return vec3(mix(from.x, to.x, t), height, mix(from.z, to.y, t));
-    },
-    (part) => part.pow(0.8).mul(0.3),
-  );
-  const u = uv().x;
-  const v = abs(uv().y.mul(2).sub(1));
-  const core = ramp(0.5, 0, v).mul(u.pow(2));
-  material.colorNode = mix(four('main').xyz, four('hot').xyz, core);
-  material.opacityNode = ramp(1, 0, v).pow(1.5).mul(u.pow(1.5)).add(core).mul(2.5);
-  const strip = new THREE.PlaneGeometry(1, 1, 32, 1);
-  const layer = createLayer(scene, strip, material, ['from', 'to', 'hot', 'main'], 32);
-  layer.mesh.renderOrder = 5;
-  return layer;
+    const from = four('from');
+    const to = four('to');
+    const material = createGlowingMaterial();
+    material.vertexNode = createRibbon(
+        (part) => {
+            const t = max(from.w.sub(part.oneMinus().mul(to.w)), 0);
+            const height = from.y.mul(t.oneMinus()).add(to.z.mul(4).mul(t).mul(t.oneMinus()));
+            return vec3(mix(from.x, to.x, t), height, mix(from.z, to.y, t));
+        },
+        (part) => part.pow(0.8).mul(0.3),
+    );
+    const u = uv().x;
+    const v = abs(uv().y.mul(2).sub(1));
+    const core = ramp(0.5, 0, v).mul(u.pow(2));
+    material.colorNode = mix(four('main').xyz, four('hot').xyz, core);
+    material.opacityNode = ramp(1, 0, v).pow(1.5).mul(u.pow(1.5)).add(core).mul(2.5);
+    const strip = new THREE.PlaneGeometry(1, 1, 32, 1);
+    const layer = createLayer(scene, strip, material, ['from', 'to', 'hot', 'main'], 32);
+    layer.mesh.renderOrder = 5;
+    return layer;
 }

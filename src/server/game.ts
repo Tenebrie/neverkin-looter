@@ -13,11 +13,13 @@ import type { ActorInput, World } from '../sim/world.ts';
 import { createWorld, placeActors, spawnActor } from '../sim/world.ts';
 
 const defaultHost: Host = {
-  settle: () => setImmediate(),
-  onError: (error) => console.error('A skill failed:', error),
-  // Client and server run the same code, so until we see real numbers, treat these as bugs.
-  onDisagreement: ({ tick, actor, distance }) =>
-    console.warn(`Tick ${tick}: player ${actor} claims to be ${distance.toFixed(2)} units away`),
+    settle: () => setImmediate(),
+    onError: (error) => console.error('A skill failed:', error),
+    // Client and server run the same code, so until we see real numbers, treat these as bugs.
+    onDisagreement: ({ tick, actor, distance }) =>
+        console.warn(
+            `Tick ${tick}: player ${actor} claims to be ${distance.toFixed(2)} units away`,
+        ),
 };
 
 /** Beyond this many waiting inputs, catch up at once rather than lag further behind. */
@@ -32,20 +34,20 @@ const MAX_UNUSED = 5 * TICK_RATE;
 const CLOCK_TOLERANCE = 0.005;
 
 export interface Game {
-  readonly world: World;
-  /** Whoever comes back with the same `key` goes on where they left. */
-  join(connection: Connection, key?: string): void;
-  /** Call at the simulation rate, also while paused. Wait for it before calling again. */
-  tick(): Promise<void>;
-  /** Call when time passes that will never be simulated, because the server is overloaded. */
-  skip(ticks: number): void;
+    readonly world: World;
+    /** Whoever comes back with the same `key` goes on where they left. */
+    join(connection: Connection, key?: string): void;
+    /** Call at the simulation rate, also while paused. Wait for it before calling again. */
+    tick(): Promise<void>;
+    /** Call when time passes that will never be simulated, because the server is overloaded. */
+    skip(ticks: number): void;
 }
 
 /** Receives measurements. */
 export interface Monitor {
-  record(name: string, value: number): void;
-  /** What a client measured itself. */
-  report(player: number, stats: Record<string, unknown>): void;
+    record(name: string, value: number): void;
+    /** What a client measured itself. */
+    report(player: number, stats: Record<string, unknown>): void;
 }
 
 const silent: Monitor = { record() {}, report() {} };
@@ -60,24 +62,24 @@ const MAX_ABSENT = 32;
 const UNANSWERED_TICKS = 30;
 
 interface Player {
-  id: number;
-  key: string | undefined;
-  connection: Connection;
-  encodeSnapshot: ReturnType<typeof createSnapshotEncoder>;
-  /** Inputs received but not yet used. */
-  inbox: { seq: number; input: ActorInput }[];
-  /** The last input used. */
-  ack: number;
-  /** Ticks that have passed for the server but not for this player, who can never be ahead. */
-  unused: number;
-  inMenu: boolean;
-  /** As last sent. */
-  rift: Rift | null;
-  /** The smallest backlog during the current window, and how many ticks of it remain. */
-  lowestBacklog: number;
-  windowLeft: number;
-  /** Waiting inputs that turned out not to be needed, to be worked off. */
-  excess: number;
+    id: number;
+    key: string | undefined;
+    connection: Connection;
+    encodeSnapshot: ReturnType<typeof createSnapshotEncoder>;
+    /** Inputs received but not yet used. */
+    inbox: { seq: number; input: ActorInput }[];
+    /** The last input used. */
+    ack: number;
+    /** Ticks that have passed for the server but not for this player, who can never be ahead. */
+    unused: number;
+    inMenu: boolean;
+    /** As last sent. */
+    rift: Rift | null;
+    /** The smallest backlog during the current window, and how many ticks of it remain. */
+    lowestBacklog: number;
+    windowLeft: number;
+    /** Waiting inputs that turned out not to be needed, to be worked off. */
+    excess: number;
 }
 
 /**
@@ -86,228 +88,230 @@ interface Player {
  * player never gets more ticks than have passed on the server.
  */
 function takeInputs(player: Player): ActorInput[] {
-  let count = Math.max(1, player.inbox.length - MAX_BACKLOG);
-  if (player.excess > 0) {
-    player.excess--;
-    count++;
-  }
-  const isEven = player.unused < 1;
-  player.unused = Math.min(MAX_UNUSED, player.unused + 1 + (isEven ? CLOCK_TOLERANCE : 0));
-  const taken = player.inbox.splice(0, Math.min(count, Math.floor(player.unused)));
-  player.unused -= taken.length;
-  player.ack = taken.at(-1)?.seq ?? player.ack;
+    let count = Math.max(1, player.inbox.length - MAX_BACKLOG);
+    if (player.excess > 0) {
+        player.excess--;
+        count++;
+    }
+    const isEven = player.unused < 1;
+    player.unused = Math.min(MAX_UNUSED, player.unused + 1 + (isEven ? CLOCK_TOLERANCE : 0));
+    const taken = player.inbox.splice(0, Math.min(count, Math.floor(player.unused)));
+    player.unused -= taken.length;
+    player.ack = taken.at(-1)?.seq ?? player.ack;
 
-  player.lowestBacklog = Math.min(player.lowestBacklog, player.inbox.length);
-  if (--player.windowLeft <= 0) {
-    player.excess = player.lowestBacklog;
-    player.lowestBacklog = Infinity;
-    player.windowLeft = BACKLOG_WINDOW;
-  }
-  return taken.map(({ input }) => input);
+    player.lowestBacklog = Math.min(player.lowestBacklog, player.inbox.length);
+    if (--player.windowLeft <= 0) {
+        player.excess = player.lowestBacklog;
+        player.lowestBacklog = Infinity;
+        player.windowLeft = BACKLOG_WINDOW;
+    }
+    return taken.map(({ input }) => input);
 }
 
 /** The authoritative game. Knows nothing about sockets or clocks. */
 export function createGame(
-  content: Content,
-  playerKind: string,
-  newSeed: () => number = Date.now,
-  host: Partial<Host> = {},
-  monitor: Monitor = silent,
+    content: Content,
+    playerKind: string,
+    newSeed: () => number = Date.now,
+    host: Partial<Host> = {},
+    monitor: Monitor = silent,
 ): Game {
-  const players = new Set<Player>();
-  const newSimulation = (): Simulation => {
-    const world = createWorld(newSeed());
-    placeActors(world, content);
-    return createSimulation(content, world, {
-      ...defaultHost,
-      ...host,
-      onDisagreement(disagreement) {
-        monitor.record(`disagreement.${disagreement.actor}`, disagreement.distance);
-        (host.onDisagreement ?? defaultHost.onDisagreement)(disagreement);
-      },
-    });
-  };
-  let simulation = newSimulation();
-  let events: TimedEvent[] = [];
-  /** Set when players must hear something right away, even if the game is paused. */
-  let changed = false;
-  let ticking = false;
-  const postponed: (() => void)[] = [];
-
-  /** Messages can arrive while a tick waits for abilities, but the world may not change then. */
-  const betweenTicks = (change: () => void) => {
-    if (ticking) postponed.push(change);
-    else change();
-  };
-
-  /** When each attack that a player still has to judge landed. */
-  const asked = new Map<number, number>();
-
-  const send = (player: Player, data: Message) => {
-    monitor.record(`sentBytes.${player.id}`, data.length);
-    player.connection.send(data);
-  };
-
-  const sendJson = (player: Player, message: ServerMessage) =>
-    send(player, JSON.stringify(message));
-
-  const receiveInput = (player: Player, input: ActorInput, seq: number) => {
-    if (player.inbox.length >= MAX_INBOX) return;
-    player.inbox.push({ seq, input });
-    for (const { hitId } of input.verdicts ?? []) {
-      const landedAt = asked.get(hitId);
-      if (landedAt === undefined) continue;
-      monitor.record(`verdictTicks.${player.id}`, simulation.world.tick - landedAt);
-      asked.delete(hitId);
-    }
-  };
-
-  /** Players who left, by key. */
-  const absent = new Map<string, Absence>();
-
-  const enter = (connection: Connection, wanted?: string): Player | undefined => {
-    if (players.size >= MAX_PLAYERS) {
-      connection.close();
-      return undefined;
-    }
-    // Start over, unless someone who left can still come back to this world.
-    if (players.size === 0 && absent.size === 0) {
-      simulation = newSimulation();
-      events = [];
-      asked.clear();
-    }
-    // A second window may have copied the first one's key.
-    const key = [...players].some((player) => player.key === wanted) ? undefined : wanted;
-    const start = { x: players.size * 1.5, y: 0 };
-    const actor = spawnActor(simulation.world, content, playerKind, start);
-    const { id } = actor;
-    const absence = key === undefined ? undefined : absent.get(key);
-    if (key !== undefined) absent.delete(key);
-    if (absence) simulation.resume(actor, absence);
-    simulation.addJudge(id);
-    const player: Player = {
-      id,
-      key,
-      connection,
-      encodeSnapshot: createSnapshotEncoder(id),
-      inbox: [],
-      ack: 0,
-      unused: 0,
-      inMenu: false,
-      rift: null,
-      lowestBacklog: Infinity,
-      windowLeft: BACKLOG_WINDOW,
-      excess: 0,
-    };
-    players.add(player);
-    changed = true;
-    sendJson(player, { type: 'welcome', playerId: id });
-    return player;
-  };
-
-  const remember = (key: string, absence: Absence) => {
-    absent.set(key, absence);
-    const [oldest] = absent.keys();
-    if (absent.size > MAX_ABSENT && oldest !== undefined) absent.delete(oldest);
-  };
-
-  const advance = async () => {
-    // Also true for an empty server, which then costs nothing.
-    const paused = [...players].every(({ inMenu }) => inMenu);
-    const { world } = simulation;
-    if (!paused) {
-      for (const { id, inbox } of players) {
-        monitor.record(`backlog.${id}`, inbox.length);
-        if (inbox.length === 0) monitor.record(`starved.${id}`, 1);
-      }
-      monitor.record('actors', world.actors.length);
-      const inputs = new Map([...players].map((player) => [player.id, takeInputs(player)]));
-      for (const event of await simulation.step(inputs)) {
-        events.push({ tick: world.tick, event });
-        if (event.type === 'incoming') asked.set(event.hitId, world.tick);
-      }
-      for (const [hitId, landedAt] of asked) {
-        if (world.tick - landedAt <= UNANSWERED_TICKS) continue;
-        monitor.record('unanswered', 1);
-        asked.delete(hitId);
-      }
-    }
-
-    if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
-    changed = false;
-    const { tick, rift } = world;
-    for (const player of players) {
-      if (player.rift !== rift) {
-        player.rift = rift;
-        sendJson(player, { type: 'rift', rift });
-      }
-      const own = world.actors.find(({ id }) => id === player.id);
-      const actors = world.actors.filter(
-        ({ position }) =>
-          own &&
-          Math.hypot(position.x - own.position.x, position.y - own.position.y) <= VIEW_DISTANCE,
-      );
-      // Only the target has to judge an incoming attack.
-      const relevant = events.filter(
-        ({ event }) => event.type !== 'incoming' || event.target === player.id,
-      );
-      send(
-        player,
-        player.encodeSnapshot({ tick, paused, ack: player.ack, actors, events: relevant }),
-      );
-    }
-    events = [];
-  };
-
-  return {
-    get world() {
-      return simulation.world;
-    },
-
-    join(connection, key) {
-      let player: Player | undefined;
-      let closed = false;
-      connection.onMessage((data) => {
-        const message = parseClientMessage(data);
-        if (!player || !message) return;
-        if (message.type === 'input') {
-          receiveInput(player, message.input, message.seq);
-        } else if (message.type === 'menu') {
-          player.inMenu = message.open;
-          changed = true;
-        } else if (message.type === 'ping') {
-          sendJson(player, { type: 'pong', at: message.at });
-        } else {
-          monitor.report(player.id, message.stats);
-        }
-      });
-      connection.onClose(() => {
-        closed = true;
-        betweenTicks(() => {
-          if (!player) return;
-          players.delete(player);
-          const absence = simulation.removeActor(player.id);
-          if (player.key !== undefined && absence) remember(player.key, absence);
-          changed = true;
+    const players = new Set<Player>();
+    const newSimulation = (): Simulation => {
+        const world = createWorld(newSeed());
+        placeActors(world, content);
+        return createSimulation(content, world, {
+            ...defaultHost,
+            ...host,
+            onDisagreement(disagreement) {
+                monitor.record(`disagreement.${disagreement.actor}`, disagreement.distance);
+                (host.onDisagreement ?? defaultHost.onDisagreement)(disagreement);
+            },
         });
-      });
-      betweenTicks(() => {
-        if (!closed) player = enter(connection, key);
-      });
-    },
+    };
+    let simulation = newSimulation();
+    let events: TimedEvent[] = [];
+    /** Set when players must hear something right away, even if the game is paused. */
+    let changed = false;
+    let ticking = false;
+    const postponed: (() => void)[] = [];
 
-    skip(ticks) {
-      for (const player of players) player.unused = Math.min(MAX_UNUSED, player.unused + ticks);
-    },
+    /** Messages can arrive while a tick waits for abilities, but the world may not change then. */
+    const betweenTicks = (change: () => void) => {
+        if (ticking) postponed.push(change);
+        else change();
+    };
 
-    async tick() {
-      ticking = true;
-      try {
-        await advance();
-      } finally {
-        ticking = false;
-        for (const change of postponed.splice(0)) change();
-      }
-    },
-  };
+    /** When each attack that a player still has to judge landed. */
+    const asked = new Map<number, number>();
+
+    const send = (player: Player, data: Message) => {
+        monitor.record(`sentBytes.${player.id}`, data.length);
+        player.connection.send(data);
+    };
+
+    const sendJson = (player: Player, message: ServerMessage) =>
+        send(player, JSON.stringify(message));
+
+    const receiveInput = (player: Player, input: ActorInput, seq: number) => {
+        if (player.inbox.length >= MAX_INBOX) return;
+        player.inbox.push({ seq, input });
+        for (const { hitId } of input.verdicts ?? []) {
+            const landedAt = asked.get(hitId);
+            if (landedAt === undefined) continue;
+            monitor.record(`verdictTicks.${player.id}`, simulation.world.tick - landedAt);
+            asked.delete(hitId);
+        }
+    };
+
+    /** Players who left, by key. */
+    const absent = new Map<string, Absence>();
+
+    const enter = (connection: Connection, wanted?: string): Player | undefined => {
+        if (players.size >= MAX_PLAYERS) {
+            connection.close();
+            return undefined;
+        }
+        // Start over, unless someone who left can still come back to this world.
+        if (players.size === 0 && absent.size === 0) {
+            simulation = newSimulation();
+            events = [];
+            asked.clear();
+        }
+        // A second window may have copied the first one's key.
+        const key = [...players].some((player) => player.key === wanted) ? undefined : wanted;
+        const start = { x: players.size * 1.5, y: 0 };
+        const actor = spawnActor(simulation.world, content, playerKind, start);
+        const { id } = actor;
+        const absence = key === undefined ? undefined : absent.get(key);
+        if (key !== undefined) absent.delete(key);
+        if (absence) simulation.resume(actor, absence);
+        simulation.addJudge(id);
+        const player: Player = {
+            id,
+            key,
+            connection,
+            encodeSnapshot: createSnapshotEncoder(id),
+            inbox: [],
+            ack: 0,
+            unused: 0,
+            inMenu: false,
+            rift: null,
+            lowestBacklog: Infinity,
+            windowLeft: BACKLOG_WINDOW,
+            excess: 0,
+        };
+        players.add(player);
+        changed = true;
+        sendJson(player, { type: 'welcome', playerId: id });
+        return player;
+    };
+
+    const remember = (key: string, absence: Absence) => {
+        absent.set(key, absence);
+        const [oldest] = absent.keys();
+        if (absent.size > MAX_ABSENT && oldest !== undefined) absent.delete(oldest);
+    };
+
+    const advance = async () => {
+        // Also true for an empty server, which then costs nothing.
+        const paused = [...players].every(({ inMenu }) => inMenu);
+        const { world } = simulation;
+        if (!paused) {
+            for (const { id, inbox } of players) {
+                monitor.record(`backlog.${id}`, inbox.length);
+                if (inbox.length === 0) monitor.record(`starved.${id}`, 1);
+            }
+            monitor.record('actors', world.actors.length);
+            const inputs = new Map([...players].map((player) => [player.id, takeInputs(player)]));
+            for (const event of await simulation.step(inputs)) {
+                events.push({ tick: world.tick, event });
+                if (event.type === 'incoming') asked.set(event.hitId, world.tick);
+            }
+            for (const [hitId, landedAt] of asked) {
+                if (world.tick - landedAt <= UNANSWERED_TICKS) continue;
+                monitor.record('unanswered', 1);
+                asked.delete(hitId);
+            }
+        }
+
+        if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
+        changed = false;
+        const { tick, rift } = world;
+        for (const player of players) {
+            if (player.rift !== rift) {
+                player.rift = rift;
+                sendJson(player, { type: 'rift', rift });
+            }
+            const own = world.actors.find(({ id }) => id === player.id);
+            const actors = world.actors.filter(
+                ({ position }) =>
+                    own &&
+                    Math.hypot(position.x - own.position.x, position.y - own.position.y) <=
+                        VIEW_DISTANCE,
+            );
+            // Only the target has to judge an incoming attack.
+            const relevant = events.filter(
+                ({ event }) => event.type !== 'incoming' || event.target === player.id,
+            );
+            send(
+                player,
+                player.encodeSnapshot({ tick, paused, ack: player.ack, actors, events: relevant }),
+            );
+        }
+        events = [];
+    };
+
+    return {
+        get world() {
+            return simulation.world;
+        },
+
+        join(connection, key) {
+            let player: Player | undefined;
+            let closed = false;
+            connection.onMessage((data) => {
+                const message = parseClientMessage(data);
+                if (!player || !message) return;
+                if (message.type === 'input') {
+                    receiveInput(player, message.input, message.seq);
+                } else if (message.type === 'menu') {
+                    player.inMenu = message.open;
+                    changed = true;
+                } else if (message.type === 'ping') {
+                    sendJson(player, { type: 'pong', at: message.at });
+                } else {
+                    monitor.report(player.id, message.stats);
+                }
+            });
+            connection.onClose(() => {
+                closed = true;
+                betweenTicks(() => {
+                    if (!player) return;
+                    players.delete(player);
+                    const absence = simulation.removeActor(player.id);
+                    if (player.key !== undefined && absence) remember(player.key, absence);
+                    changed = true;
+                });
+            });
+            betweenTicks(() => {
+                if (!closed) player = enter(connection, key);
+            });
+        },
+
+        skip(ticks) {
+            for (const player of players)
+                player.unused = Math.min(MAX_UNUSED, player.unused + ticks);
+        },
+
+        async tick() {
+            ticking = true;
+            try {
+                await advance();
+            } finally {
+                ticking = false;
+                for (const change of postponed.splice(0)) change();
+            }
+        },
+    };
 }

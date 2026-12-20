@@ -12,83 +12,84 @@ export const MAX_PLAYERS = 4;
 export const SNAPSHOT_TICKS = 2;
 
 export type ClientMessage =
-  /** One tick of input. `seq` counts up by one each time. */
-  | { type: 'input'; seq: number; input: ActorInput }
-  /** Whether the player is in a fullscreen menu. The game pauses while everyone is. */
-  | { type: 'menu'; open: boolean }
-  /** Answered with a `pong` right away. `at` is in the client's own time. */
-  | { type: 'ping'; at: number }
-  /** Measurements for the server's log. Development only. */
-  | { type: 'stats'; stats: Record<string, unknown> };
+    /** One tick of input. `seq` counts up by one each time. */
+    | { type: 'input'; seq: number; input: ActorInput }
+    /** Whether the player is in a fullscreen menu. The game pauses while everyone is. */
+    | { type: 'menu'; open: boolean }
+    /** Answered with a `pong` right away. `at` is in the client's own time. */
+    | { type: 'ping'; at: number }
+    /** Measurements for the server's log. Development only. */
+    | { type: 'stats'; stats: Record<string, unknown> };
 
 /** Sent as JSON. Snapshots are binary instead, see `snapshot.ts`. */
 export type ServerMessage =
-  | { type: 'welcome'; playerId: number }
-  | { type: 'pong'; at: number }
-  /** Sent before the first snapshot it applies to. */
-  | { type: 'rift'; rift: Rift | null };
+    | { type: 'welcome'; playerId: number }
+    | { type: 'pong'; at: number }
+    /** Sent before the first snapshot it applies to. */
+    | { type: 'rift'; rift: Rift | null };
 
 /** Returns undefined for anything malformed, so a broken client can't crash the server. */
 export function parseClientMessage(data: Message): ClientMessage | undefined {
-  if (typeof data !== 'string') return undefined;
-  let message: unknown;
-  try {
-    message = JSON.parse(data);
-  } catch {
-    return undefined;
-  }
-  if (!isRecord(message)) return undefined;
+    if (typeof data !== 'string') return undefined;
+    let message: unknown;
+    try {
+        message = JSON.parse(data);
+    } catch {
+        return undefined;
+    }
+    if (!isRecord(message)) return undefined;
 
-  if (message.type === 'menu' && typeof message.open === 'boolean') {
-    return { type: 'menu', open: message.open };
-  }
-  if (message.type === 'ping' && typeof message.at === 'number') {
-    return { type: 'ping', at: message.at };
-  }
-  if (message.type === 'stats' && isRecord(message.stats)) {
-    return { type: 'stats', stats: message.stats };
-  }
-  if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-    const { move, aim, skill, recall, interact, saw, verdicts } = message.input;
-    if (!isVec2(move) || !isVec2(aim)) return undefined;
-    if (skill !== undefined && typeof skill !== 'number') return undefined;
-    if (saw !== undefined && !Number.isFinite(saw)) return undefined;
-    if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
-    return {
-      type: 'input',
-      seq: message.seq,
-      input: {
-        move,
-        aim,
-        ...(skill !== undefined && { skill }),
-        ...(recall === true && { recall }),
-        ...(interact === true && { interact }),
-        ...(saw !== undefined && { saw: saw as number }),
-        ...(verdicts && { verdicts }),
-      },
-    };
-  }
-  return undefined;
+    if (message.type === 'menu' && typeof message.open === 'boolean') {
+        return { type: 'menu', open: message.open };
+    }
+    if (message.type === 'ping' && typeof message.at === 'number') {
+        return { type: 'ping', at: message.at };
+    }
+    if (message.type === 'stats' && isRecord(message.stats)) {
+        return { type: 'stats', stats: message.stats };
+    }
+    if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
+        const { move, aim, skill, recall, interact, saw, verdicts } = message.input;
+        if (!isVec2(move) || !isVec2(aim)) return undefined;
+        if (skill !== undefined && typeof skill !== 'number') return undefined;
+        if (saw !== undefined && !Number.isFinite(saw)) return undefined;
+        if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
+        return {
+            type: 'input',
+            seq: message.seq,
+            input: {
+                move,
+                aim,
+                ...(skill !== undefined && { skill }),
+                ...(recall === true && { recall }),
+                ...(interact === true && { interact }),
+                ...(saw !== undefined && { saw: saw as number }),
+                ...(verdicts && { verdicts }),
+            },
+        };
+    }
+    return undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+    return typeof value === 'object' && value !== null;
 }
 
 /** Counters are sent back as 32 bits. */
 function isCount(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 32;
+    return Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 32;
 }
 
 function isVec2(value: unknown): value is Vec2 {
-  return isRecord(value) && Number.isFinite(value.x) && Number.isFinite(value.y);
+    return isRecord(value) && Number.isFinite(value.x) && Number.isFinite(value.y);
 }
 
 function isVerdicts(value: unknown): value is Verdict[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (item: unknown) => isRecord(item) && typeof item.hitId === 'number' && isVec2(item.position),
-    )
-  );
+    return (
+        Array.isArray(value) &&
+        value.every(
+            (item: unknown) =>
+                isRecord(item) && typeof item.hitId === 'number' && isVec2(item.position),
+        )
+    );
 }

@@ -29,40 +29,40 @@ const REPORT_TICKS = 300;
 
 /** Measures how the game feels, and regularly sends the results to the server. */
 export interface Diagnostics {
-  meter: Meter;
-  /** Facts to include, such as the screen size. */
-  describe: () => Record<string, unknown>;
+    meter: Meter;
+    /** Facts to include, such as the screen size. */
+    describe: () => Record<string, unknown>;
 }
 
 export interface Session {
-  /** The latest known state, with our own player predicted ahead of it. */
-  readonly world: { tick: number; actors: Actor[]; rift: Rift | null };
-  readonly playerId: number | undefined;
-  /** Undefined until we have joined. */
-  readonly player: Actor | undefined;
-  /** True while everyone is in a menu. */
-  readonly paused: boolean;
-  setMenu(open: boolean): void;
-  /** Acts for one tick. Call at the simulation rate, except while paused. */
-  tick(input: ActorInput): void;
-  /** What to show now. `amount` is how far we are into the next tick. */
-  frame(elapsedSeconds: number, amount: number): Frame;
+    /** The latest known state, with our own player predicted ahead of it. */
+    readonly world: { tick: number; actors: Actor[]; rift: Rift | null };
+    readonly playerId: number | undefined;
+    /** Undefined until we have joined. */
+    readonly player: Actor | undefined;
+    /** True while everyone is in a menu. */
+    readonly paused: boolean;
+    setMenu(open: boolean): void;
+    /** Acts for one tick. Call at the simulation rate, except while paused. */
+    tick(input: ActorInput): void;
+    /** What to show now. `amount` is how far we are into the next tick. */
+    frame(elapsedSeconds: number, amount: number): Frame;
 }
 
 export interface Frame {
-  /** In ticks. Only meaningful compared with other frames. */
-  time: number;
-  actors: Actor[];
-  /** Things to show starting now. */
-  events: SimEvent[];
+    /** In ticks. Only meaningful compared with other frames. */
+    time: number;
+    actors: Actor[];
+    /** Things to show starting now. */
+    events: SimEvent[];
 }
 
 type Incoming = Extract<SimEvent, { type: 'incoming' }>;
 
 const poseOf = ({ id, position, facing }: Pose): Pose => ({
-  id,
-  position: { ...position },
-  facing,
+    id,
+    position: { ...position },
+    facing,
 });
 
 /**
@@ -70,196 +70,199 @@ const poseOf = ({ id, position, facing }: Pose): Pose => ({
  * server disagrees. Everything else is shown slightly in the past.
  */
 export function createSession(
-  connection: Connection,
-  content: Content,
-  diagnostics?: Diagnostics,
+    connection: Connection,
+    content: Content,
+    diagnostics?: Diagnostics,
 ): Session {
-  const world: Session['world'] = { tick: 0, actors: [], rift: null };
-  const groundFor = createGroundSource(content);
-  const decodeSnapshot = createSnapshotDecoder();
-  const timeline = createTimeline();
-  const measure = (name: string, value: number) => diagnostics?.meter.record(name, value);
-  const prediction = createSkillPrediction(content, (event) => {
-    ownEvents.push(event);
-    if (event.type === 'hit') measure('hitsPredicted', 1);
-  });
-  let playerId: number | undefined;
-  let player: Actor | undefined;
-  let previousPose: Pose | undefined;
-  let paused = true;
-  let inMenu = false;
-  let seq = 0;
-  /** Inputs the server hasn't confirmed yet. */
-  let unconfirmed: { seq: number; input: ActorInput; sentAt: number }[] = [];
-  let ownEvents: SimEvent[] = [];
-  /** Everyone else, as last shown. */
-  let shownOthers: Actor[] = [];
-  /** The tick they were shown at. */
-  let saw: number | undefined;
-  /** Attacks we have just seen land near us, and still have to judge. */
-  let incoming: Incoming[] = [];
-  /** Hits on us that we already showed, because we judged them ourselves. */
-  const shownHits = new Set<number>();
-  /** How far from our player we draw it, to hide corrections. */
-  const offset: Vec2 = { x: 0, y: 0 };
-
-  const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
-
-  const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
-    if (actor.health > 0) {
-      controlActor(actor, input, content, groundFor(world.rift), onExecute);
-    }
-  };
-
-  /** Says where we were when we saw attacks land, and shows those that touched us. */
-  const judgeIncoming = (actor: Actor): Verdict[] => {
-    const judged = incoming;
-    incoming = [];
-    if (actor.health <= 0) return [];
-    return judged.map(({ hitId, source, target, amount, area }) => {
-      if (touches(area, actor.position, getActorDef(content, actor.kind).radius)) {
-        shownHits.add(hitId);
-        ownEvents.push({ type: 'hit', source, target, amount, hitId });
-      }
-      return { hitId, position: { ...actor.position } };
+    const world: Session['world'] = { tick: 0, actors: [], rift: null };
+    const groundFor = createGroundSource(content);
+    const decodeSnapshot = createSnapshotDecoder();
+    const timeline = createTimeline();
+    const measure = (name: string, value: number) => diagnostics?.meter.record(name, value);
+    const prediction = createSkillPrediction(content, (event) => {
+        ownEvents.push(event);
+        if (event.type === 'hit') measure('hitsPredicted', 1);
     });
-  };
+    let playerId: number | undefined;
+    let player: Actor | undefined;
+    let previousPose: Pose | undefined;
+    let paused = true;
+    let inMenu = false;
+    let seq = 0;
+    /** Inputs the server hasn't confirmed yet. */
+    let unconfirmed: { seq: number; input: ActorInput; sentAt: number }[] = [];
+    let ownEvents: SimEvent[] = [];
+    /** Everyone else, as last shown. */
+    let shownOthers: Actor[] = [];
+    /** The tick they were shown at. */
+    let saw: number | undefined;
+    /** Attacks we have just seen land near us, and still have to judge. */
+    let incoming: Incoming[] = [];
+    /** Hits on us that we already showed, because we judged them ourselves. */
+    const shownHits = new Set<number>();
+    /** How far from our player we draw it, to hide corrections. */
+    const offset: Vec2 = { x: 0, y: 0 };
 
-  /** Whether we showed this ourselves, before the server told us. */
-  const isShown = (event: SimEvent): boolean => {
-    if (event.type === 'skill') return event.actor === playerId;
-    if (event.type === 'hit' && event.hitId !== undefined && shownHits.delete(event.hitId)) {
-      return true;
-    }
-    if (
-      event.type === 'incoming' ||
-      event.type === 'death' ||
-      event.type === 'use' ||
-      event.type === 'travel'
-    )
-      return false;
-    return event.source === playerId;
-  };
+    const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
-  const receive = (snapshot: Snapshot) => {
-    world.tick = snapshot.tick;
-    world.actors = snapshot.actors;
-    paused = snapshot.paused;
-
-    const isOwn = (id: number) => id === playerId;
-    timeline.add(
-      snapshot.tick,
-      snapshot.actors.filter(({ id }) => !isOwn(id)),
-      snapshot.events.filter(({ event }) => !isShown(event)),
-    );
-
-    const own = snapshot.actors.find(({ id }) => isOwn(id));
-    if (!own) return;
-    for (const { seq: sentSeq, sentAt } of unconfirmed) {
-      if (sentSeq === snapshot.ack) measure('confirmMs', performance.now() - sentAt);
-    }
-    for (const { event } of snapshot.events) {
-      if (event.type === 'hit' && isOwn(event.source)) measure('hitsConfirmed', 1);
-    }
-    unconfirmed = unconfirmed.filter((sent) => sent.seq > snapshot.ack);
-    for (const { input } of unconfirmed) act(own, input, () => {});
-
-    if (player && previousPose) {
-      const x = own.position.x - player.position.x;
-      const y = own.position.y - player.position.y;
-      if (Math.hypot(x, y) > 0.001) measure('correction', Math.hypot(x, y));
-      previousPose.position.x += x;
-      previousPose.position.y += y;
-      offset.x -= x;
-      offset.y -= y;
-      if (Math.hypot(offset.x, offset.y) > TELEPORT_DISTANCE) offset.x = offset.y = 0;
-    } else {
-      previousPose = poseOf(own);
-    }
-    player = own;
-  };
-
-  connection.onMessage((data) => {
-    if (typeof data !== 'string') {
-      receive(decodeSnapshot(data));
-      return;
-    }
-    const message = JSON.parse(data) as ServerMessage;
-    if (message.type === 'pong') {
-      measure('pingMs', performance.now() - message.at);
-      return;
-    }
-    if (message.type === 'rift') {
-      world.rift = message.rift;
-      return;
-    }
-    ({ playerId } = message);
-    if (inMenu) send({ type: 'menu', open: true });
-  });
-
-  return {
-    world,
-    get playerId() {
-      return playerId;
-    },
-    get player() {
-      return player;
-    },
-    get paused() {
-      return paused;
-    },
-
-    setMenu(open) {
-      inMenu = open;
-      if (playerId !== undefined) send({ type: 'menu', open });
-    },
-
-    tick(input) {
-      if (!player || paused) return;
-      const actor = player;
-      previousPose = poseOf(actor);
-      prediction.tick(actor, shownOthers);
-      act(actor, input, (action, ticksLate) => prediction.start(actor, action, ticksLate));
-      const verdicts = judgeIncoming(actor);
-      seq++;
-      unconfirmed.push({ seq, input, sentAt: performance.now() });
-      const report = {
-        ...input,
-        ...(saw !== undefined && { saw }),
-        ...(verdicts.length > 0 && { verdicts }),
-      };
-      send({ type: 'input', seq, input: report });
-
-      if (!diagnostics) return;
-      measure('delayTicks', timeline.delay);
-      if (seq % PING_TICKS === 0) send({ type: 'ping', at: performance.now() });
-      if (seq % REPORT_TICKS === 0) {
-        send({ type: 'stats', stats: { ...diagnostics.describe(), ...diagnostics.meter.take() } });
-      }
-    },
-
-    frame(elapsedSeconds, amount) {
-      const time = timeline.advance(elapsedSeconds * TICK_RATE);
-      shownOthers = timeline.actorsAt(time);
-      saw = timeline.seenAt(time);
-      const actors = [...shownOthers];
-      const events = [...ownEvents];
-      for (const event of timeline.takeEvents(time)) {
-        if (event.type !== 'incoming') events.push(event);
-        else if (event.target === playerId) incoming.push(event);
-      }
-      ownEvents = [];
-
-      const remaining = Math.exp(-elapsedSeconds / CORRECTION_SECONDS);
-      offset.x *= remaining;
-      offset.y *= remaining;
-      if (player && previousPose) {
-        for (const own of interpolate([previousPose], [player], amount)) {
-          const position = { x: own.position.x + offset.x, y: own.position.y + offset.y };
-          actors.push({ ...own, position });
+    const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
+        if (actor.health > 0) {
+            controlActor(actor, input, content, groundFor(world.rift), onExecute);
         }
-      }
-      return { time, actors, events };
-    },
-  };
+    };
+
+    /** Says where we were when we saw attacks land, and shows those that touched us. */
+    const judgeIncoming = (actor: Actor): Verdict[] => {
+        const judged = incoming;
+        incoming = [];
+        if (actor.health <= 0) return [];
+        return judged.map(({ hitId, source, target, amount, area }) => {
+            if (touches(area, actor.position, getActorDef(content, actor.kind).radius)) {
+                shownHits.add(hitId);
+                ownEvents.push({ type: 'hit', source, target, amount, hitId });
+            }
+            return { hitId, position: { ...actor.position } };
+        });
+    };
+
+    /** Whether we showed this ourselves, before the server told us. */
+    const isShown = (event: SimEvent): boolean => {
+        if (event.type === 'skill') return event.actor === playerId;
+        if (event.type === 'hit' && event.hitId !== undefined && shownHits.delete(event.hitId)) {
+            return true;
+        }
+        if (
+            event.type === 'incoming' ||
+            event.type === 'death' ||
+            event.type === 'use' ||
+            event.type === 'travel'
+        )
+            return false;
+        return event.source === playerId;
+    };
+
+    const receive = (snapshot: Snapshot) => {
+        world.tick = snapshot.tick;
+        world.actors = snapshot.actors;
+        paused = snapshot.paused;
+
+        const isOwn = (id: number) => id === playerId;
+        timeline.add(
+            snapshot.tick,
+            snapshot.actors.filter(({ id }) => !isOwn(id)),
+            snapshot.events.filter(({ event }) => !isShown(event)),
+        );
+
+        const own = snapshot.actors.find(({ id }) => isOwn(id));
+        if (!own) return;
+        for (const { seq: sentSeq, sentAt } of unconfirmed) {
+            if (sentSeq === snapshot.ack) measure('confirmMs', performance.now() - sentAt);
+        }
+        for (const { event } of snapshot.events) {
+            if (event.type === 'hit' && isOwn(event.source)) measure('hitsConfirmed', 1);
+        }
+        unconfirmed = unconfirmed.filter((sent) => sent.seq > snapshot.ack);
+        for (const { input } of unconfirmed) act(own, input, () => {});
+
+        if (player && previousPose) {
+            const x = own.position.x - player.position.x;
+            const y = own.position.y - player.position.y;
+            if (Math.hypot(x, y) > 0.001) measure('correction', Math.hypot(x, y));
+            previousPose.position.x += x;
+            previousPose.position.y += y;
+            offset.x -= x;
+            offset.y -= y;
+            if (Math.hypot(offset.x, offset.y) > TELEPORT_DISTANCE) offset.x = offset.y = 0;
+        } else {
+            previousPose = poseOf(own);
+        }
+        player = own;
+    };
+
+    connection.onMessage((data) => {
+        if (typeof data !== 'string') {
+            receive(decodeSnapshot(data));
+            return;
+        }
+        const message = JSON.parse(data) as ServerMessage;
+        if (message.type === 'pong') {
+            measure('pingMs', performance.now() - message.at);
+            return;
+        }
+        if (message.type === 'rift') {
+            world.rift = message.rift;
+            return;
+        }
+        ({ playerId } = message);
+        if (inMenu) send({ type: 'menu', open: true });
+    });
+
+    return {
+        world,
+        get playerId() {
+            return playerId;
+        },
+        get player() {
+            return player;
+        },
+        get paused() {
+            return paused;
+        },
+
+        setMenu(open) {
+            inMenu = open;
+            if (playerId !== undefined) send({ type: 'menu', open });
+        },
+
+        tick(input) {
+            if (!player || paused) return;
+            const actor = player;
+            previousPose = poseOf(actor);
+            prediction.tick(actor, shownOthers);
+            act(actor, input, (action, ticksLate) => prediction.start(actor, action, ticksLate));
+            const verdicts = judgeIncoming(actor);
+            seq++;
+            unconfirmed.push({ seq, input, sentAt: performance.now() });
+            const report = {
+                ...input,
+                ...(saw !== undefined && { saw }),
+                ...(verdicts.length > 0 && { verdicts }),
+            };
+            send({ type: 'input', seq, input: report });
+
+            if (!diagnostics) return;
+            measure('delayTicks', timeline.delay);
+            if (seq % PING_TICKS === 0) send({ type: 'ping', at: performance.now() });
+            if (seq % REPORT_TICKS === 0) {
+                send({
+                    type: 'stats',
+                    stats: { ...diagnostics.describe(), ...diagnostics.meter.take() },
+                });
+            }
+        },
+
+        frame(elapsedSeconds, amount) {
+            const time = timeline.advance(elapsedSeconds * TICK_RATE);
+            shownOthers = timeline.actorsAt(time);
+            saw = timeline.seenAt(time);
+            const actors = [...shownOthers];
+            const events = [...ownEvents];
+            for (const event of timeline.takeEvents(time)) {
+                if (event.type !== 'incoming') events.push(event);
+                else if (event.target === playerId) incoming.push(event);
+            }
+            ownEvents = [];
+
+            const remaining = Math.exp(-elapsedSeconds / CORRECTION_SECONDS);
+            offset.x *= remaining;
+            offset.y *= remaining;
+            if (player && previousPose) {
+                for (const own of interpolate([previousPose], [player], amount)) {
+                    const position = { x: own.position.x + offset.x, y: own.position.y + offset.y };
+                    actors.push({ ...own, position });
+                }
+            }
+            return { time, actors, events };
+        },
+    };
 }

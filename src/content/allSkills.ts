@@ -8,11 +8,11 @@ import { slam } from './skills/slam.ts';
 import { strike } from './skills/strike.ts';
 
 export const skills = {
-  strike,
-  jumpingGrenade,
-  leechBomb,
-  recall,
-  claw,
-  slam,
-  eruption,
+    strike,
+    jumpingGrenade,
+    leechBomb,
+    recall,
+    claw,
+    slam,
+    eruption,
 } satisfies Record<string, SkillDef>;

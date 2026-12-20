@@ -15,119 +15,125 @@ const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
 export const createThreeRenderer: CreateRenderer = async (host, { content, objectLooks }) => {
-  const renderer = new THREE.WebGPURenderer({ antialias: true });
-  renderer.shadowMap.enabled = true;
-  host.append(renderer.domElement);
+    const renderer = new THREE.WebGPURenderer({ antialias: true });
+    renderer.shadowMap.enabled = true;
+    host.append(renderer.domElement);
 
-  const scene = new THREE.Scene();
-  const places = createPlaces(scene, content.room, objectLooks);
-  const lightPool = createLightPool(scene);
-  // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
-  const glow = materialColor.mul(places.light.onSurface()).add(materialEmissive);
+    const scene = new THREE.Scene();
+    const places = createPlaces(scene, content.room, objectLooks);
+    const lightPool = createLightPool(scene);
+    // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
+    const glow = materialColor.mul(places.light.onSurface()).add(materialEmissive);
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
-  camera.position.copy(CAMERA_OFFSET);
-  camera.lookAt(0, 0, 0);
-  const straight = camera.quaternion.clone();
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+    camera.position.copy(CAMERA_OFFSET);
+    camera.lookAt(0, 0, 0);
+    const straight = camera.quaternion.clone();
 
-  const resize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  };
-  window.addEventListener('resize', resize);
-  resize();
-  camera.updateMatrixWorld();
+    const resize = () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    };
+    window.addEventListener('resize', resize);
+    resize();
+    camera.updateMatrixWorld();
 
-  const models = new Map<number, ActorModel>();
-  const raycaster = new THREE.Raycaster();
-  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const pointer = new THREE.Vector2();
-  const hit = new THREE.Vector3();
+    const models = new Map<number, ActorModel>();
+    const raycaster = new THREE.Raycaster();
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const pointer = new THREE.Vector2();
+    const hit = new THREE.Vector3();
 
-  await renderer.init();
-  const effects = createEffects(scene, camera);
-  const post = createPost(renderer, scene, camera);
-  let lastTime = 0;
-  let clock = 0;
-  const usesWebGpu = renderer.backend instanceof THREE.WebGPUBackend;
+    await renderer.init();
+    const effects = createEffects(scene, camera);
+    const post = createPost(renderer, scene, camera);
+    let lastTime = 0;
+    let clock = 0;
+    const usesWebGpu = renderer.backend instanceof THREE.WebGPUBackend;
 
-  return {
-    name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
+    return {
+        name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
 
-    render({ time, focus, rift, isInRift, actors, areas, effects: shown }) {
-      const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
-      clock += step;
-      lastTime = time;
-      places.show({ rift, isInRift, focus }, clock);
-      const lights: PlacedLight[] = [];
-      const unused = new Set(models.keys());
-      for (const { id, kind, position, facing, health = 1, flash = 0 } of actors) {
-        unused.delete(id);
-        let model = models.get(id);
-        if (!model) {
-          const def = content.actors[kind];
-          const look = def?.look;
-          if (!look) throw new Error(`No look for actor kind: ${kind}`);
-          model = createActorModel(look, def.radius, glow);
-          models.set(id, model);
-          scene.add(model.body, model.bar);
-        }
-        model.body.position.set(position.x, 0, position.y);
-        model.body.rotation.y = -facing;
-        // Flatten the dead.
-        model.body.scale.y = health > 0 ? 1 : 0.2;
-        for (const material of model.materials) material.emissive.setScalar(flash * 0.7);
-        model.sway?.(clock, step, flash);
+        render({ time, focus, rift, isInRift, actors, areas, effects: shown }) {
+            const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
+            clock += step;
+            lastTime = time;
+            places.show({ rift, isInRift, focus }, clock);
+            const lights: PlacedLight[] = [];
+            const unused = new Set(models.keys());
+            for (const { id, kind, position, facing, health = 1, flash = 0 } of actors) {
+                unused.delete(id);
+                let model = models.get(id);
+                if (!model) {
+                    const def = content.actors[kind];
+                    const look = def?.look;
+                    if (!look) throw new Error(`No look for actor kind: ${kind}`);
+                    model = createActorModel(look, def.radius, glow);
+                    models.set(id, model);
+                    scene.add(model.body, model.bar);
+                }
+                model.body.position.set(position.x, 0, position.y);
+                model.body.rotation.y = -facing;
+                // Flatten the dead.
+                model.body.scale.y = health > 0 ? 1 : 0.2;
+                for (const material of model.materials) material.emissive.setScalar(flash * 0.7);
+                model.sway?.(clock, step, flash);
 
-        const { light } = model;
-        if (light)
-          lights.push({ ...light, x: position.x, height: model.height + 1.5, z: position.y });
+                const { light } = model;
+                if (light)
+                    lights.push({
+                        ...light,
+                        x: position.x,
+                        height: model.height + 1.5,
+                        z: position.y,
+                    });
 
-        model.bar.visible = health > 0 && health < 1;
-        model.bar.position.set(position.x, model.height + 0.5, position.y);
-        model.bar.quaternion.copy(camera.quaternion);
-        model.barFill.scale.x = Math.max(health, 0.001);
-        model.barFill.position.x = ((health - 1) * HEALTH_BAR_WIDTH) / 2;
-      }
-      for (const id of unused) {
-        const model = models.get(id);
-        if (model) disposeActorModel(model);
-        models.delete(id);
-      }
+                model.bar.visible = health > 0 && health < 1;
+                model.bar.position.set(position.x, model.height + 0.5, position.y);
+                model.bar.quaternion.copy(camera.quaternion);
+                model.barFill.scale.x = Math.max(health, 0.001);
+                model.barFill.position.x = ((health - 1) * HEALTH_BAR_WIDTH) / 2;
+            }
+            for (const id of unused) {
+                const model = models.get(id);
+                if (model) disposeActorModel(model);
+                models.delete(id);
+            }
 
-      lightPool.show(lights, focus);
+            lightPool.show(lights, focus);
 
-      camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
-      camera.updateMatrixWorld();
-      const { shake, waves } = effects.show(clock, { focus, areas, effects: shown });
+            camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
+            camera.updateMatrixWorld();
+            const { shake, waves } = effects.show(clock, { focus, areas, effects: shown });
 
-      // Aiming uses the camera too, so put it back right after drawing.
-      const sway = (speed: number) => Math.sin(clock * speed) + Math.sin(clock * speed * 1.7 + 2);
-      camera.position.x += sway(47) * shake * 0.35;
-      camera.position.z += sway(53) * shake * 0.35;
-      camera.rotateZ(sway(41) * shake * 0.012);
-      camera.updateMatrixWorld();
-      post.render(waves, shake);
-      camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
-      camera.quaternion.copy(straight);
-      camera.updateMatrixWorld();
-    },
+            // Aiming uses the camera too, so put it back right after drawing.
+            const sway = (speed: number) =>
+                Math.sin(clock * speed) + Math.sin(clock * speed * 1.7 + 2);
+            camera.position.x += sway(47) * shake * 0.35;
+            camera.position.z += sway(53) * shake * 0.35;
+            camera.rotateZ(sway(41) * shake * 0.012);
+            camera.updateMatrixWorld();
+            post.render(waves, shake);
+            camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
+            camera.quaternion.copy(straight);
+            camera.updateMatrixWorld();
+        },
 
-    toScreen(position, height) {
-      hit.set(position.x, height, position.y).project(camera);
-      return {
-        x: ((hit.x + 1) / 2) * window.innerWidth,
-        y: ((1 - hit.y) / 2) * window.innerHeight,
-      };
-    },
+        toScreen(position, height) {
+            hit.set(position.x, height, position.y).project(camera);
+            return {
+                x: ((hit.x + 1) / 2) * window.innerWidth,
+                y: ((1 - hit.y) / 2) * window.innerHeight,
+            };
+        },
 
-    screenToGround({ x, y }) {
-      pointer.set((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2);
-      raycaster.setFromCamera(pointer, camera);
-      raycaster.ray.intersectPlane(ground, hit);
-      return { x: hit.x, y: hit.z };
-    },
-  };
+        screenToGround({ x, y }) {
+            pointer.set((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2);
+            raycaster.setFromCamera(pointer, camera);
+            raycaster.ray.intersectPlane(ground, hit);
+            return { x: hit.x, y: hit.z };
+        },
+    };
 };

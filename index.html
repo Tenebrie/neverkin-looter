@@ -1,221 +1,221 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="data:," />
-    <title>entailorment</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        overflow: hidden;
-        background: #000;
-      }
-      canvas {
-        display: block;
-      }
-      .hud {
-        position: fixed;
-        left: 50%;
-        transform: translateX(-50%);
-        color: #eef2ff;
-        font: 600 17px system-ui;
-        text-align: center;
-        text-shadow: 0 1px 4px #000;
-        pointer-events: none;
-        user-select: none;
-        white-space: nowrap;
-      }
-      .overhead {
-        position: fixed;
-        left: 0;
-        top: 0;
-        color: #ffe9b8;
-        font: 700 17px system-ui;
-        font-variant-numeric: tabular-nums;
-        text-shadow:
-          0 1px 4px #000,
-          0 0 10px rgb(0 0 0 / 70%);
-        pointer-events: none;
-        user-select: none;
-        white-space: nowrap;
-      }
-      #prompt {
-        bottom: 22%;
-      }
-      #hint {
-        bottom: 92px;
-        font-size: 14px;
-        opacity: 0.7;
-      }
-      #notice {
-        top: 92px;
-        color: #ffd2a0;
-      }
-      #boss {
-        top: 26px;
-        width: min(520px, 60vw);
-        letter-spacing: 0.08em;
-      }
-      #boss div {
-        height: 10px;
-        margin-top: 8px;
-        border-radius: 5px;
-        background: linear-gradient(90deg, #a01244, #ff5c8e);
-        box-shadow: 0 0 14px rgb(255 60 120 / 60%);
-        transform-origin: left;
-      }
-      .hud kbd {
-        margin-right: 8px;
-        padding: 2px 8px;
-        border: 1px solid currentcolor;
-        border-radius: 5px;
-        background: rgb(0 0 0 / 45%);
-        font: inherit;
-      }
-      #skill-bar {
-        position: fixed;
-        left: 50%;
-        bottom: 18px;
-        display: flex;
-        gap: 8px;
-        transform: translateX(-50%);
-        color: #eef2ff;
-        font: 600 13px system-ui;
-        user-select: none;
-      }
-      .slot {
-        position: relative;
-        width: 54px;
-        height: 54px;
-        border: 1px solid rgb(160 170 220 / 22%);
-        border-radius: 10px;
-        background: rgb(12 10 26 / 55%);
-      }
-      .slot[data-skill] {
-        border-color: color-mix(in srgb, var(--main) 55%, transparent);
-        background: radial-gradient(
-          circle at 50% 35%,
-          color-mix(in srgb, var(--main) 32%, #0c0a1a),
-          #0c0a1a 85%
-        );
-      }
-      .slot[data-active='true'] {
-        border-color: var(--hot);
-        box-shadow: 0 0 16px var(--main);
-      }
-      .slot svg {
-        position: absolute;
-        inset: 9px;
-        fill: var(--hot);
-        filter: drop-shadow(0 0 5px var(--main));
-      }
-      .slot[data-state='cooling'] svg {
-        opacity: 0.35;
-        filter: none;
-      }
-      .slot[data-state='ready'] svg {
-        animation: ready 0.45s ease-out;
-      }
-      @keyframes ready {
-        from {
-          transform: scale(1.35);
-          filter: brightness(2.5) drop-shadow(0 0 14px var(--main));
-        }
-      }
-      .slot .shade {
-        position: absolute;
-        inset: 0;
-        border-radius: 9px;
-        background: conic-gradient(
-          transparent calc((1 - var(--left, 0)) * 360deg),
-          rgb(4 3 12 / 72%) 0
-        );
-        pointer-events: none;
-      }
-      .slot[data-state='ready'] .shade,
-      .slot:not([data-skill]) .shade {
-        display: none;
-      }
-      .slot .seconds {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        font-size: 19px;
-        text-shadow: 0 1px 4px #000;
-        pointer-events: none;
-      }
-      .slot .key {
-        position: absolute;
-        right: 4px;
-        bottom: 2px;
-        font-size: 11px;
-        opacity: 0.85;
-        text-shadow: 0 1px 2px #000;
-      }
-      .slot .tooltip {
-        position: absolute;
-        left: 50%;
-        bottom: calc(100% + 12px);
-        width: 270px;
-        padding: 12px 14px;
-        border: 1px solid color-mix(in srgb, var(--main) 60%, transparent);
-        border-radius: 10px;
-        background: rgb(12 10 26 / 94%);
-        box-shadow: 0 6px 24px rgb(0 0 0 / 60%);
-        font: 14px/1.45 system-ui;
-        visibility: hidden;
-        opacity: 0;
-        transform: translateX(-50%);
-        transition: opacity 0.12s;
-        pointer-events: none;
-      }
-      .slot:hover .tooltip {
-        visibility: visible;
-        opacity: 1;
-        /* Not while the mouse only passes by during a fight. */
-        transition-delay: 0.2s;
-      }
-      .tooltip .name {
-        color: var(--hot);
-        font-weight: 700;
-        font-size: 16px;
-      }
-      .tooltip .description {
-        margin: 6px 0 8px;
-        color: #cdd3ee;
-      }
-      .tooltip b {
-        color: #fff;
-      }
-      .tooltip .stats {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 2px 12px;
-        padding-top: 8px;
-        border-top: 1px solid rgb(160 170 220 / 18%);
-        color: #8f97bd;
-        font-size: 13px;
-      }
-      .tooltip .value {
-        color: #e4e8ff;
-        text-align: right;
-      }
-      #menu:not([hidden]) {
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        background: rgb(0 0 0 / 55%);
-        color: #dfe6ff;
-        font: 600 48px system-ui;
-        letter-spacing: 0.1em;
-        user-select: none;
-      }
-    </style>
-  </head>
-  <body></body>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="data:," />
+        <title>entailorment</title>
+        <style>
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                overflow: hidden;
+                background: #000;
+            }
+            canvas {
+                display: block;
+            }
+            .hud {
+                position: fixed;
+                left: 50%;
+                transform: translateX(-50%);
+                color: #eef2ff;
+                font: 600 17px system-ui;
+                text-align: center;
+                text-shadow: 0 1px 4px #000;
+                pointer-events: none;
+                user-select: none;
+                white-space: nowrap;
+            }
+            .overhead {
+                position: fixed;
+                left: 0;
+                top: 0;
+                color: #ffe9b8;
+                font: 700 17px system-ui;
+                font-variant-numeric: tabular-nums;
+                text-shadow:
+                    0 1px 4px #000,
+                    0 0 10px rgb(0 0 0 / 70%);
+                pointer-events: none;
+                user-select: none;
+                white-space: nowrap;
+            }
+            #prompt {
+                bottom: 22%;
+            }
+            #hint {
+                bottom: 92px;
+                font-size: 14px;
+                opacity: 0.7;
+            }
+            #notice {
+                top: 92px;
+                color: #ffd2a0;
+            }
+            #boss {
+                top: 26px;
+                width: min(520px, 60vw);
+                letter-spacing: 0.08em;
+            }
+            #boss div {
+                height: 10px;
+                margin-top: 8px;
+                border-radius: 5px;
+                background: linear-gradient(90deg, #a01244, #ff5c8e);
+                box-shadow: 0 0 14px rgb(255 60 120 / 60%);
+                transform-origin: left;
+            }
+            .hud kbd {
+                margin-right: 8px;
+                padding: 2px 8px;
+                border: 1px solid currentcolor;
+                border-radius: 5px;
+                background: rgb(0 0 0 / 45%);
+                font: inherit;
+            }
+            #skill-bar {
+                position: fixed;
+                left: 50%;
+                bottom: 18px;
+                display: flex;
+                gap: 8px;
+                transform: translateX(-50%);
+                color: #eef2ff;
+                font: 600 13px system-ui;
+                user-select: none;
+            }
+            .slot {
+                position: relative;
+                width: 54px;
+                height: 54px;
+                border: 1px solid rgb(160 170 220 / 22%);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 55%);
+            }
+            .slot[data-skill] {
+                border-color: color-mix(in srgb, var(--main) 55%, transparent);
+                background: radial-gradient(
+                    circle at 50% 35%,
+                    color-mix(in srgb, var(--main) 32%, #0c0a1a),
+                    #0c0a1a 85%
+                );
+            }
+            .slot[data-active='true'] {
+                border-color: var(--hot);
+                box-shadow: 0 0 16px var(--main);
+            }
+            .slot svg {
+                position: absolute;
+                inset: 9px;
+                fill: var(--hot);
+                filter: drop-shadow(0 0 5px var(--main));
+            }
+            .slot[data-state='cooling'] svg {
+                opacity: 0.35;
+                filter: none;
+            }
+            .slot[data-state='ready'] svg {
+                animation: ready 0.45s ease-out;
+            }
+            @keyframes ready {
+                from {
+                    transform: scale(1.35);
+                    filter: brightness(2.5) drop-shadow(0 0 14px var(--main));
+                }
+            }
+            .slot .shade {
+                position: absolute;
+                inset: 0;
+                border-radius: 9px;
+                background: conic-gradient(
+                    transparent calc((1 - var(--left, 0)) * 360deg),
+                    rgb(4 3 12 / 72%) 0
+                );
+                pointer-events: none;
+            }
+            .slot[data-state='ready'] .shade,
+            .slot:not([data-skill]) .shade {
+                display: none;
+            }
+            .slot .seconds {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                font-size: 19px;
+                text-shadow: 0 1px 4px #000;
+                pointer-events: none;
+            }
+            .slot .key {
+                position: absolute;
+                right: 4px;
+                bottom: 2px;
+                font-size: 11px;
+                opacity: 0.85;
+                text-shadow: 0 1px 2px #000;
+            }
+            .slot .tooltip {
+                position: absolute;
+                left: 50%;
+                bottom: calc(100% + 12px);
+                width: 270px;
+                padding: 12px 14px;
+                border: 1px solid color-mix(in srgb, var(--main) 60%, transparent);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 94%);
+                box-shadow: 0 6px 24px rgb(0 0 0 / 60%);
+                font: 14px/1.45 system-ui;
+                visibility: hidden;
+                opacity: 0;
+                transform: translateX(-50%);
+                transition: opacity 0.12s;
+                pointer-events: none;
+            }
+            .slot:hover .tooltip {
+                visibility: visible;
+                opacity: 1;
+                /* Not while the mouse only passes by during a fight. */
+                transition-delay: 0.2s;
+            }
+            .tooltip .name {
+                color: var(--hot);
+                font-weight: 700;
+                font-size: 16px;
+            }
+            .tooltip .description {
+                margin: 6px 0 8px;
+                color: #cdd3ee;
+            }
+            .tooltip b {
+                color: #fff;
+            }
+            .tooltip .stats {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 2px 12px;
+                padding-top: 8px;
+                border-top: 1px solid rgb(160 170 220 / 18%);
+                color: #8f97bd;
+                font-size: 13px;
+            }
+            .tooltip .value {
+                color: #e4e8ff;
+                text-align: right;
+            }
+            #menu:not([hidden]) {
+                position: fixed;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                background: rgb(0 0 0 / 55%);
+                color: #dfe6ff;
+                font: 600 48px system-ui;
+                letter-spacing: 0.1em;
+                user-select: none;
+            }
+        </style>
+    </head>
+    <body></body>
 </html>

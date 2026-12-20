@@ -12,55 +12,55 @@ import type { Actor, Vec2, World } from './world.ts';
  * else would continue at an unpredictable moment, so using the context after that throws.
  */
 export interface SkillContext<Values extends SkillValues = SkillValues> {
-  readonly user: Readonly<Actor>;
-  /** The skill's numbers, see `SkillDef.values`. */
-  readonly values: Values;
-  /** The ground position aimed at when the skill began. Can be any distance away. */
-  readonly aim: Readonly<Vec2>;
-  /**
-   * Opponents the skill's area may be touching. Players decide for themselves whether it did, so
-   * only the result of `damage` is certain.
-   */
-  targets(): Actor[];
-  /**
-   * Lands if the target touches the skill's area, where it was when the skill took effect. With
-   * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
-   */
-  damage(target: Actor, amount: number, options?: { direct?: boolean }): PromiseLike<Hit>;
-  /** Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. */
-  explode(center: Vec2 | Actor, radius: number, amount: number): PromiseLike<Hit[]>;
-  heal(target: Actor, amount: number): void;
-  /** Takes the user from the rift to the town. They can return to the same spot. */
-  goHome(): void;
-  /**
-   * Warns that something is about to happen in a circle, and continues when it should. Given an
-   * actor, the warning moves along with it. With `from`, something flies there from that point.
-   */
-  telegraph(
-    center: Vec2 | Actor,
-    radius: number,
-    seconds: number,
-    options?: { from?: Vec2 },
-  ): Promise<void>;
-  /** Continues after this many seconds. Never continues if the user dies first. */
-  wait(seconds: number): Promise<void>;
+    readonly user: Readonly<Actor>;
+    /** The skill's numbers, see `SkillDef.values`. */
+    readonly values: Values;
+    /** The ground position aimed at when the skill began. Can be any distance away. */
+    readonly aim: Readonly<Vec2>;
+    /**
+     * Opponents the skill's area may be touching. Players decide for themselves whether it did, so
+     * only the result of `damage` is certain.
+     */
+    targets(): Actor[];
+    /**
+     * Lands if the target touches the skill's area, where it was when the skill took effect. With
+     * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
+     */
+    damage(target: Actor, amount: number, options?: { direct?: boolean }): PromiseLike<Hit>;
+    /** Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. */
+    explode(center: Vec2 | Actor, radius: number, amount: number): PromiseLike<Hit[]>;
+    heal(target: Actor, amount: number): void;
+    /** Takes the user from the rift to the town. They can return to the same spot. */
+    goHome(): void;
+    /**
+     * Warns that something is about to happen in a circle, and continues when it should. Given an
+     * actor, the warning moves along with it. With `from`, something flies there from that point.
+     */
+    telegraph(
+        center: Vec2 | Actor,
+        radius: number,
+        seconds: number,
+        options?: { from?: Vec2 },
+    ): Promise<void>;
+    /** Continues after this many seconds. Never continues if the user dies first. */
+    wait(seconds: number): Promise<void>;
 }
 
 /** One use of a skill, from taking effect until its code has finished. */
 interface Ability {
-  id: number;
-  skill: string;
-  user: Actor;
-  /** The exact time its code has reached, in ticks. Waiting counts from here. */
-  now: number;
-  outlivesUser: boolean;
-  cancelled: boolean;
+    id: number;
+    skill: string;
+    user: Actor;
+    /** The exact time its code has reached, in ticks. Waiting counts from here. */
+    now: number;
+    outlivesUser: boolean;
+    cancelled: boolean;
 }
 
 interface Waiting {
-  ability: Ability;
-  at: number;
-  resume: () => void;
+    ability: Ability;
+    at: number;
+    resume: () => void;
 }
 
 const TINY = 1e-6;
@@ -73,158 +73,160 @@ const never = <T>() => new Promise<T>(() => {});
  * which order abilities continue, and whether they do at all.
  */
 export function createAbilities(
-  content: Content,
-  world: World,
-  combat: Combat,
-  emit: (event: SimEvent) => void,
-  goHome: (user: Actor) => void,
-  onError: (error: unknown) => void,
-  /**
-   * Must resolve only after all code that can continue has done so. Leave it out to merely predict
-   * abilities, where exact order doesn't matter.
-   */
-  settle?: () => Promise<unknown>,
+    content: Content,
+    world: World,
+    combat: Combat,
+    emit: (event: SimEvent) => void,
+    goHome: (user: Actor) => void,
+    onError: (error: unknown) => void,
+    /**
+     * Must resolve only after all code that can continue has done so. Leave it out to merely predict
+     * abilities, where exact order doesn't matter.
+     */
+    settle?: () => Promise<unknown>,
 ) {
-  const running = new Set<Ability>();
-  let waiting: Waiting[] = [];
-  let nextId = 1;
-  /** The only ability whose code may be running. */
-  let active: Ability | undefined;
+    const running = new Set<Ability>();
+    let waiting: Waiting[] = [];
+    let nextId = 1;
+    /** The only ability whose code may be running. */
+    let active: Ability | undefined;
 
-  const createContext = (ability: Ability, skillArea: Area, aim: Vec2): SkillContext => {
-    const { user, skill } = ability;
+    const createContext = (ability: Ability, skillArea: Area, aim: Vec2): SkillContext => {
+        const { user, skill } = ability;
 
-    /** False if the ability was cancelled while its code was still running. */
-    const mayAct = () => {
-      if (settle && active !== ability) {
-        throw new Error('A skill used its context after awaiting something from outside it');
-      }
-      return !ability.cancelled;
+        /** False if the ability was cancelled while its code was still running. */
+        const mayAct = () => {
+            if (settle && active !== ability) {
+                throw new Error(
+                    'A skill used its context after awaiting something from outside it',
+                );
+            }
+            return !ability.cancelled;
+        };
+
+        const attack = (target: Actor, amount: number, area?: Area) =>
+            new Promise<Hit>((resolve) => {
+                const result = combat.attack(
+                    { source: user.id, target, amount, ...(area && { area }) },
+                    (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
+                );
+                if (result) resolve(result);
+            });
+
+        const wait = (seconds: number) =>
+            new Promise<void>((resume) => {
+                waiting.push({ ability, at: ability.now + seconds * TICK_RATE, resume });
+            });
+
+        return {
+            user,
+            values: getSkillDef(content, skill).values ?? {},
+            aim,
+            targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
+            damage(target, amount, { direct = false } = {}) {
+                return mayAct() ? attack(target, amount, direct ? undefined : skillArea) : never();
+            },
+            explode(center, radius, amount) {
+                if (!mayAct()) return never();
+                const { id, kind } = user;
+                const isActor = 'id' in center;
+                const shown = { ...(isActor ? center.position : center) };
+                emit({ type: 'explosion', source: id, kind, skill, position: shown, radius });
+                const position = { ...(isActor ? combat.positionOf(center, id) : center) };
+                const area = { position, facing: 0, range: radius, arc: Math.PI * 2 };
+                const targets = combat.targetsIn(user, area);
+                return Promise.all(targets.map((target) => attack(target, amount, area)));
+            },
+            heal(target, amount) {
+                if (mayAct()) combat.heal(target, amount);
+            },
+            goHome() {
+                if (mayAct()) goHome(user);
+            },
+            telegraph(center, radius, seconds, { from } = {}) {
+                if (!mayAct()) return never();
+                const followed = 'id' in center ? center : undefined;
+                emit({
+                    type: 'telegraph',
+                    source: user.id,
+                    kind: user.kind,
+                    skill,
+                    ability: ability.id,
+                    position: { ...(followed ? followed.position : (center as Vec2)) },
+                    ...(followed && { follow: followed.id }),
+                    ...(from && { from: { ...from } }),
+                    radius,
+                    seconds,
+                });
+                return wait(seconds);
+            },
+            wait: (seconds) => (mayAct() ? wait(seconds) : never()),
+        };
     };
 
-    const attack = (target: Actor, amount: number, area?: Area) =>
-      new Promise<Hit>((resolve) => {
-        const result = combat.attack(
-          { source: user.id, target, amount, ...(area && { area }) },
-          (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
-        );
-        if (result) resolve(result);
-      });
-
-    const wait = (seconds: number) =>
-      new Promise<void>((resume) => {
-        waiting.push({ ability, at: ability.now + seconds * TICK_RATE, resume });
-      });
+    /** Lets the active ability run until it waits or finishes. */
+    const finishTurn = async () => {
+        if (!active) return;
+        await settle?.();
+        active = undefined;
+    };
 
     return {
-      user,
-      values: getSkillDef(content, skill).values ?? {},
-      aim,
-      targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
-      damage(target, amount, { direct = false } = {}) {
-        return mayAct() ? attack(target, amount, direct ? undefined : skillArea) : never();
-      },
-      explode(center, radius, amount) {
-        if (!mayAct()) return never();
-        const { id, kind } = user;
-        const isActor = 'id' in center;
-        const shown = { ...(isActor ? center.position : center) };
-        emit({ type: 'explosion', source: id, kind, skill, position: shown, radius });
-        const position = { ...(isActor ? combat.positionOf(center, id) : center) };
-        const area = { position, facing: 0, range: radius, arc: Math.PI * 2 };
-        const targets = combat.targetsIn(user, area);
-        return Promise.all(targets.map((target) => attack(target, amount, area)));
-      },
-      heal(target, amount) {
-        if (mayAct()) combat.heal(target, amount);
-      },
-      goHome() {
-        if (mayAct()) goHome(user);
-      },
-      telegraph(center, radius, seconds, { from } = {}) {
-        if (!mayAct()) return never();
-        const followed = 'id' in center ? center : undefined;
-        emit({
-          type: 'telegraph',
-          source: user.id,
-          kind: user.kind,
-          skill,
-          ability: ability.id,
-          position: { ...(followed ? followed.position : (center as Vec2)) },
-          ...(followed && { follow: followed.id }),
-          ...(from && { from: { ...from } }),
-          radius,
-          seconds,
-        });
-        return wait(seconds);
-      },
-      wait: (seconds) => (mayAct() ? wait(seconds) : never()),
+        /** Runs a skill up to its first await. Call `finishTurn` before anything else runs. */
+        start(user: Actor, { skill, aim }: Readonly<Action>, ticksLate: number): void {
+            const def = getSkillDef(content, skill);
+            const { area, outlivesUser = false } = def;
+            const { id, kind, position, facing } = user;
+            emit({ type: 'skill', actor: id, kind, skill, position: { ...position }, facing });
+
+            const ability: Ability = {
+                id: nextId++,
+                skill,
+                user,
+                now: world.tick - ticksLate,
+                outlivesUser,
+                cancelled: false,
+            };
+            const ctx = createContext(
+                ability,
+                { ...area, position: { ...position }, facing },
+                { ...aim },
+            );
+            running.add(ability);
+            active = ability;
+            const run = async () => {
+                await def.execute(ctx);
+            };
+            run()
+                .catch(onError)
+                .finally(() => running.delete(ability));
+        },
+
+        finishTurn,
+
+        /** Continues every ability whose time has come, one by one. */
+        async resume(): Promise<void> {
+            const due = waiting.filter(({ at }) => at <= world.tick + TINY);
+            waiting = waiting.filter(({ at }) => at > world.tick + TINY);
+            due.sort((a, b) => a.at - b.at);
+            for (const { ability, at, resume } of due) {
+                if (ability.cancelled) continue;
+                ability.now = at;
+                active = ability;
+                resume();
+                await finishTurn();
+            }
+        },
+
+        /** Stops what a dead or departed actor was doing. */
+        cancel(user: number): void {
+            for (const ability of running) {
+                if (ability.user.id !== user || ability.outlivesUser) continue;
+                ability.cancelled = true;
+                running.delete(ability);
+                emit({ type: 'cancel', source: user, ability: ability.id });
+            }
+            waiting = waiting.filter(({ ability }) => !ability.cancelled);
+        },
     };
-  };
-
-  /** Lets the active ability run until it waits or finishes. */
-  const finishTurn = async () => {
-    if (!active) return;
-    await settle?.();
-    active = undefined;
-  };
-
-  return {
-    /** Runs a skill up to its first await. Call `finishTurn` before anything else runs. */
-    start(user: Actor, { skill, aim }: Readonly<Action>, ticksLate: number): void {
-      const def = getSkillDef(content, skill);
-      const { area, outlivesUser = false } = def;
-      const { id, kind, position, facing } = user;
-      emit({ type: 'skill', actor: id, kind, skill, position: { ...position }, facing });
-
-      const ability: Ability = {
-        id: nextId++,
-        skill,
-        user,
-        now: world.tick - ticksLate,
-        outlivesUser,
-        cancelled: false,
-      };
-      const ctx = createContext(
-        ability,
-        { ...area, position: { ...position }, facing },
-        { ...aim },
-      );
-      running.add(ability);
-      active = ability;
-      const run = async () => {
-        await def.execute(ctx);
-      };
-      run()
-        .catch(onError)
-        .finally(() => running.delete(ability));
-    },
-
-    finishTurn,
-
-    /** Continues every ability whose time has come, one by one. */
-    async resume(): Promise<void> {
-      const due = waiting.filter(({ at }) => at <= world.tick + TINY);
-      waiting = waiting.filter(({ at }) => at > world.tick + TINY);
-      due.sort((a, b) => a.at - b.at);
-      for (const { ability, at, resume } of due) {
-        if (ability.cancelled) continue;
-        ability.now = at;
-        active = ability;
-        resume();
-        await finishTurn();
-      }
-    },
-
-    /** Stops what a dead or departed actor was doing. */
-    cancel(user: number): void {
-      for (const ability of running) {
-        if (ability.user.id !== user || ability.outlivesUser) continue;
-        ability.cancelled = true;
-        running.delete(ability);
-        emit({ type: 'cancel', source: user, ability: ability.id });
-      }
-      waiting = waiting.filter(({ ability }) => !ability.cancelled);
-    },
-  };
 }

@@ -10,9 +10,9 @@ const node = (value: Value) => (typeof value === 'number' ? float(value) : value
  * the larger one. Shader languages leave that undefined.
  */
 export function ramp(from: Value, to: Value, value: Node<'float'>): Node<'float'> {
-  const part = value
-    .sub(node(from))
-    .div(node(to).sub(node(from)))
-    .clamp(0, 1);
-  return part.mul(part).mul(part.mul(-2).add(3));
+    const part = value
+        .sub(node(from))
+        .div(node(to).sub(node(from)))
+        .clamp(0, 1);
+    return part.mul(part).mul(part.mul(-2).add(3));
 }

@@ -18,34 +18,36 @@ const SECONDS = 3;
 const TIME_LIMIT = 90;
 
 const { values } = parseArgs({
-  options: {
-    hz: { type: 'string', default: '120' },
-    width: { type: 'string', default: '1728' },
-    height: { type: 'string', default: '909' },
-    ratio: { type: 'string', default: '2' },
-    // WebGL 2 is the default because it is slower, and what players on a network get.
-    webgpu: { type: 'boolean', default: false },
-    only: { type: 'string' },
-    anyway: { type: 'boolean', default: false },
-  },
+    options: {
+        hz: { type: 'string', default: '120' },
+        width: { type: 'string', default: '1728' },
+        height: { type: 'string', default: '909' },
+        ratio: { type: 'string', default: '2' },
+        // WebGL 2 is the default because it is slower, and what players on a network get.
+        webgpu: { type: 'boolean', default: false },
+        only: { type: 'string' },
+        anyway: { type: 'boolean', default: false },
+    },
 });
 
 /** Every open game that isn't paused reports every 5 seconds. */
 const STATS = 'logs/stats.jsonl';
 const RECENT_MS = 12_000;
 const isSomeonePlaying = () =>
-  existsSync(STATS) &&
-  readFileSync(STATS, 'utf8')
-    .trimEnd()
-    .split('\n')
-    .slice(-20)
-    .some((line) => {
-      const { at, client } = JSON.parse(line);
-      return client !== undefined && Date.now() - Date.parse(at) < RECENT_MS;
-    });
+    existsSync(STATS) &&
+    readFileSync(STATS, 'utf8')
+        .trimEnd()
+        .split('\n')
+        .slice(-20)
+        .some((line) => {
+            const { at, client } = JSON.parse(line);
+            return client !== undefined && Date.now() - Date.parse(at) < RECENT_MS;
+        });
 if (!values.anyway && isSomeonePlaying()) {
-  console.error('Someone is playing, which would slow down both. Pause the game, or add --anyway.');
-  process.exit(2);
+    console.error(
+        'Someone is playing, which would slow down both. Pause the game, or add --anyway.',
+    );
+    process.exit(2);
 }
 
 const budget = 1000 / (Number(values.hz) * 0.8);
@@ -54,114 +56,116 @@ const spawner = { kind: 'grunt', limit: MONSTERS, interval: 0.02, minDistance: 8
 const game = createGame({ ...content, spawner }, 'player', () => 1);
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
-  stdio: ['ignore', 'pipe', 'inherit'],
-  detached: true,
+    stdio: ['ignore', 'pipe', 'inherit'],
+    detached: true,
 });
 // Also after a crash, or the server would live on and keep the terminal waiting.
 process.on('exit', () => {
-  try {
-    process.kill(-client.pid);
-  } catch {
-    // It has already stopped.
-  }
+    try {
+        process.kill(-client.pid);
+    } catch {
+        // It has already stopped.
+    }
 });
 setTimeout(() => {
-  console.error(`Stopped, because the run took more than ${TIME_LIMIT} seconds.`);
-  process.exit(1);
+    console.error(`Stopped, because the run took more than ${TIME_LIMIT} seconds.`);
+    process.exit(1);
 }, TIME_LIMIT * 1000).unref();
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'],
+    channel: 'chrome',
+    args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'],
 });
 const keepAlive = setInterval(() => {
-  for (const actor of game.world.actors) {
-    if (actor.kind !== 'player') continue;
-    actor.health = 100;
-    // Use skills as often as possible, for the most effects at once.
-    actor.cooldowns = {};
-  }
+    for (const actor of game.world.actors) {
+        if (actor.kind !== 'player') continue;
+        actor.health = 100;
+        // Use skills as often as possible, for the most effects at once.
+        actor.cooldowns = {};
+    }
 }, 10);
 
 try {
-  await new Promise((resolve, reject) => {
-    client.stdout.on('data', (data) => /ready|built/i.test(`${data}`) && resolve());
-    client.on('exit', () => reject(new Error('The client did not start')));
-  });
-  const page = await browser.newPage({
-    viewport: { width: Number(values.width), height: Number(values.height) },
-    deviceScaleFactor: Number(values.ratio),
-  });
-  await page.addInitScript(
-    ({ url, webgpu }) => {
-      window.gameConfig = { server: url };
-      if (!webgpu) Object.defineProperty(navigator, 'gpu', { value: undefined });
-    },
-    { url: `ws://127.0.0.1:${server.port}`, webgpu: values.webgpu },
-  );
-  await page.goto(`http://localhost:${PORT}/`);
-  await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
-  await page.mouse.move(Number(values.width) * 0.6, Number(values.height) * 0.45);
-  while (game.world.actors.length < MONSTERS * 0.9) await page.waitForTimeout(100);
-
-  const measure = () =>
-    page.evaluate(
-      (ms) =>
-        new Promise((resolve) => {
-          const frames = [];
-          const end = performance.now() + ms;
-          let last;
-          const onFrame = (now) => {
-            if (last !== undefined) frames.push(now - last);
-            last = now;
-            if (now < end) requestAnimationFrame(onFrame);
-            else resolve(frames.sort((a, b) => a - b));
-          };
-          requestAnimationFrame(onFrame);
-        }),
-      SECONDS * 1000,
+    await new Promise((resolve, reject) => {
+        client.stdout.on('data', (data) => /ready|built/i.test(`${data}`) && resolve());
+        client.on('exit', () => reject(new Error('The client did not start')));
+    });
+    const page = await browser.newPage({
+        viewport: { width: Number(values.width), height: Number(values.height) },
+        deviceScaleFactor: Number(values.ratio),
+    });
+    await page.addInitScript(
+        ({ url, webgpu }) => {
+            window.gameConfig = { server: url };
+            if (!webgpu) Object.defineProperty(navigator, 'gpu', { value: undefined });
+        },
+        { url: `ws://127.0.0.1:${server.port}`, webgpu: values.webgpu },
     );
+    await page.goto(`http://localhost:${PORT}/`);
+    await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+    await page.mouse.move(Number(values.width) * 0.6, Number(values.height) * 0.45);
+    while (game.world.actors.length < MONSTERS * 0.9) await page.waitForTimeout(100);
 
-  const backend = values.webgpu ? 'WebGPU' : 'WebGL 2';
-  console.log(
-    `${backend}, ${MONSTERS} monsters. 95% of frames must take ${budget.toFixed(1)} ms.\n`,
-  );
-  const { skills } = content.actors.player;
-  const hold = (code, down) => {
-    const device = code === 'Mouse0' ? page.mouse : page.keyboard;
-    const args = code === 'Mouse0' ? [] : [code];
-    return down ? device.down(...args) : device.up(...args);
-  };
-  const enterRift = async () => {
-    const player = game.world.actors.find(({ kind }) => kind === 'player');
-    const stone = content.room.objects.find(({ kind }) => kind === 'riftstone');
-    player.position = { x: stone.position.x, y: stone.position.y + 2 };
-    while (!game.world.rift) {
-      await page.keyboard.press(INTERACT.code);
-      await page.waitForTimeout(100);
+    const measure = () =>
+        page.evaluate(
+            (ms) =>
+                new Promise((resolve) => {
+                    const frames = [];
+                    const end = performance.now() + ms;
+                    let last;
+                    const onFrame = (now) => {
+                        if (last !== undefined) frames.push(now - last);
+                        last = now;
+                        if (now < end) requestAnimationFrame(onFrame);
+                        else resolve(frames.sort((a, b) => a - b));
+                    };
+                    requestAnimationFrame(onFrame);
+                }),
+            SECONDS * 1000,
+        );
+
+    const backend = values.webgpu ? 'WebGPU' : 'WebGL 2';
+    console.log(
+        `${backend}, ${MONSTERS} monsters. 95% of frames must take ${budget.toFixed(1)} ms.\n`,
+    );
+    const { skills } = content.actors.player;
+    const hold = (code, down) => {
+        const device = code === 'Mouse0' ? page.mouse : page.keyboard;
+        const args = code === 'Mouse0' ? [] : [code];
+        return down ? device.down(...args) : device.up(...args);
+    };
+    const enterRift = async () => {
+        const player = game.world.actors.find(({ kind }) => kind === 'player');
+        const stone = content.room.objects.find(({ kind }) => kind === 'riftstone');
+        player.position = { x: stone.position.x, y: stone.position.y + 2 };
+        while (!game.world.rift) {
+            await page.keyboard.press(INTERACT.code);
+            await page.waitForTimeout(100);
+        }
+        const monster = game.world.actors.find(({ asleep }) => asleep);
+        player.position = { ...monster.position };
+    };
+    for (const [index, name] of ['standing', ...skills, 'rift'].entries()) {
+        if (values.only && values.only !== name) continue;
+        if (name === 'rift') {
+            await enterRift();
+        } else if (index > 0) {
+            await hold(SLOTS[index - 1].code, true);
+        }
+        await page.waitForTimeout(500);
+        const frames = await measure();
+        if (index > 0 && name !== 'rift') await hold(SLOTS[index - 1].code, false);
+        const at = (share) => frames[Math.floor(share * (frames.length - 1))];
+        const isSlow = at(0.95) > budget;
+        if (isSlow) process.exitCode = 1;
+        const times = [0.5, 0.95, 1].map((share) => at(share).toFixed(1).padStart(6)).join('');
+        console.log(
+            `${isSlow ? 'SLOW' : 'ok  '} ${name.padEnd(16)} median, 95%, worst: ${times} ms`,
+        );
     }
-    const monster = game.world.actors.find(({ asleep }) => asleep);
-    player.position = { ...monster.position };
-  };
-  for (const [index, name] of ['standing', ...skills, 'rift'].entries()) {
-    if (values.only && values.only !== name) continue;
-    if (name === 'rift') {
-      await enterRift();
-    } else if (index > 0) {
-      await hold(SLOTS[index - 1].code, true);
-    }
-    await page.waitForTimeout(500);
-    const frames = await measure();
-    if (index > 0 && name !== 'rift') await hold(SLOTS[index - 1].code, false);
-    const at = (share) => frames[Math.floor(share * (frames.length - 1))];
-    const isSlow = at(0.95) > budget;
-    if (isSlow) process.exitCode = 1;
-    const times = [0.5, 0.95, 1].map((share) => at(share).toFixed(1).padStart(6)).join('');
-    console.log(`${isSlow ? 'SLOW' : 'ok  '} ${name.padEnd(16)} median, 95%, worst: ${times} ms`);
-  }
 } finally {
-  clearInterval(keepAlive);
-  await browser.close();
-  await server.close();
-  client.removeAllListeners('exit');
+    clearInterval(keepAlive);
+    await browser.close();
+    await server.close();
+    client.removeAllListeners('exit');
 }
 process.exit();

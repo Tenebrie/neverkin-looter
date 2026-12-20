@@ -7,107 +7,107 @@ import type { ActorInput, Vec2 } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
 
 const content: Content = {
-  room: { width: 20, height: 10 },
-  actors: {
-    runner: {
-      team: 'players',
-      radius: 1,
-      moveSpeed: 6,
-      acceleration: 60,
-      maxHealth: 1,
-      skills: [],
+    room: { width: 20, height: 10 },
+    actors: {
+        runner: {
+            team: 'players',
+            radius: 1,
+            moveSpeed: 6,
+            acceleration: 60,
+            maxHealth: 1,
+            skills: [],
+        },
     },
-  },
-  skills: {},
+    skills: {},
 };
 
 const origin: Vec2 = { x: 0, y: 0 };
 
 function setup(position = origin) {
-  const world = createWorld();
-  const simulation = createSimulation(content, world, strictHost);
-  const actor = spawnActor(world, content, 'runner', position);
-  const run = async (ticks: number, move: Vec2, aim: Vec2 = { x: 100, y: 0 }) => {
-    const inputs = new Map<number, ActorInput>([[actor.id, { move, aim }]]);
-    for (let i = 0; i < ticks; i++) await simulation.step(inputs);
-  };
-  return { world, simulation, actor, run };
+    const world = createWorld();
+    const simulation = createSimulation(content, world, strictHost);
+    const actor = spawnActor(world, content, 'runner', position);
+    const run = async (ticks: number, move: Vec2, aim: Vec2 = { x: 100, y: 0 }) => {
+        const inputs = new Map<number, ActorInput>([[actor.id, { move, aim }]]);
+        for (let i = 0; i < ticks; i++) await simulation.step(inputs);
+    };
+    return { world, simulation, actor, run };
 }
 
 const speedOf = (velocity: Vec2) => Math.hypot(velocity.x, velocity.y);
 
 describe('movement', () => {
-  it('accelerates to its move speed and holds it', async () => {
-    const { actor, run } = setup();
-    await run(1, { x: 1, y: 0 });
-    expect(speedOf(actor.velocity)).toBeLessThan(6);
-    await run(10, { x: 1, y: 0 });
-    expect(speedOf(actor.velocity)).toBeCloseTo(6);
-  });
+    it('accelerates to its move speed and holds it', async () => {
+        const { actor, run } = setup();
+        await run(1, { x: 1, y: 0 });
+        expect(speedOf(actor.velocity)).toBeLessThan(6);
+        await run(10, { x: 1, y: 0 });
+        expect(speedOf(actor.velocity)).toBeCloseTo(6);
+    });
 
-  it('is no faster diagonally', async () => {
-    const { actor, run } = setup();
-    await run(20, { x: 1, y: 1 });
-    expect(speedOf(actor.velocity)).toBeCloseTo(6);
-  });
+    it('is no faster diagonally', async () => {
+        const { actor, run } = setup();
+        await run(20, { x: 1, y: 1 });
+        expect(speedOf(actor.velocity)).toBeCloseTo(6);
+    });
 
-  it('moves slower for a partial input, such as an analogue stick', async () => {
-    const { actor, run } = setup();
-    await run(20, { x: 0.5, y: 0 });
-    expect(speedOf(actor.velocity)).toBeCloseTo(3);
-  });
+    it('moves slower for a partial input, such as an analogue stick', async () => {
+        const { actor, run } = setup();
+        await run(20, { x: 0.5, y: 0 });
+        expect(speedOf(actor.velocity)).toBeCloseTo(3);
+    });
 
-  it('comes to a full stop when input ends', async () => {
-    const { actor, run } = setup();
-    await run(20, { x: 1, y: 0 });
-    await run(TICK_RATE / 4, origin);
-    expect(actor.velocity).toEqual(origin);
-  });
+    it('comes to a full stop when input ends', async () => {
+        const { actor, run } = setup();
+        await run(20, { x: 1, y: 0 });
+        await run(TICK_RATE / 4, origin);
+        expect(actor.velocity).toEqual(origin);
+    });
 
-  it('stays inside the room and slides along walls', async () => {
-    const { actor, run } = setup();
-    await run(60, { x: 1, y: 1 });
-    expect(actor.position.y).toBe(4);
-    const { x } = actor.position;
-    await run(10, { x: 1, y: 1 });
-    expect(actor.position.y).toBe(4);
-    expect(actor.position.x).toBeGreaterThan(x);
-    await run(300, { x: 1, y: 1 });
-    expect(actor.position).toEqual({ x: 9, y: 4 });
-  });
+    it('stays inside the room and slides along walls', async () => {
+        const { actor, run } = setup();
+        await run(60, { x: 1, y: 1 });
+        expect(actor.position.y).toBe(4);
+        const { x } = actor.position;
+        await run(10, { x: 1, y: 1 });
+        expect(actor.position.y).toBe(4);
+        expect(actor.position.x).toBeGreaterThan(x);
+        await run(300, { x: 1, y: 1 });
+        expect(actor.position).toEqual({ x: 9, y: 4 });
+    });
 
-  it('faces the aim point regardless of movement direction', async () => {
-    const { actor, run } = setup();
-    await run(5, { x: 1, y: 0 }, { x: actor.position.x, y: -1000 });
-    expect(actor.facing).toBeCloseTo(-Math.PI / 2, 2);
-  });
+    it('faces the aim point regardless of movement direction', async () => {
+        const { actor, run } = setup();
+        await run(5, { x: 1, y: 0 }, { x: actor.position.x, y: -1000 });
+        expect(actor.facing).toBeCloseTo(-Math.PI / 2, 2);
+    });
 
-  it('keeps its facing when aiming at itself', async () => {
-    const { actor, run } = setup();
-    await run(1, origin, { x: -5, y: 0 });
-    const { facing } = actor;
-    await run(1, origin, origin);
-    expect(actor.facing).toBe(facing);
-  });
+    it('keeps its facing when aiming at itself', async () => {
+        const { actor, run } = setup();
+        await run(1, origin, { x: -5, y: 0 });
+        const { facing } = actor;
+        await run(1, origin, origin);
+        expect(actor.facing).toBe(facing);
+    });
 
-  it('moves several actors independently', async () => {
-    const { world, actor, run } = setup();
-    const other = spawnActor(world, content, 'runner', { x: -3, y: 2 });
-    await run(20, { x: 1, y: 0 });
-    expect(actor.position.x).toBeGreaterThan(1);
-    expect(other.position).toEqual({ x: -3, y: 2 });
-  });
+    it('moves several actors independently', async () => {
+        const { world, actor, run } = setup();
+        const other = spawnActor(world, content, 'runner', { x: -3, y: 2 });
+        await run(20, { x: 1, y: 0 });
+        expect(actor.position.x).toBeGreaterThan(1);
+        expect(other.position).toEqual({ x: -3, y: 2 });
+    });
 
-  it('continues identically from a serialised world', async () => {
-    const { world, simulation, actor, run } = setup();
-    await run(7, { x: 1, y: -1 });
-    const copy = JSON.parse(JSON.stringify(world)) as typeof world;
-    const inputs = new Map([[actor.id, { move: { x: -1, y: 0.3 }, aim: { x: 2, y: 3 } }]]);
-    const resumed = createSimulation(content, copy, strictHost);
-    for (let i = 0; i < 30; i++) {
-      await simulation.step(inputs);
-      await resumed.step(inputs);
-    }
-    expect(copy).toEqual(world);
-  });
+    it('continues identically from a serialised world', async () => {
+        const { world, simulation, actor, run } = setup();
+        await run(7, { x: 1, y: -1 });
+        const copy = JSON.parse(JSON.stringify(world)) as typeof world;
+        const inputs = new Map([[actor.id, { move: { x: -1, y: 0.3 }, aim: { x: 2, y: 3 } }]]);
+        const resumed = createSimulation(content, copy, strictHost);
+        for (let i = 0; i < 30; i++) {
+            await simulation.step(inputs);
+            await resumed.step(inputs);
+        }
+        expect(copy).toEqual(world);
+    });
 });

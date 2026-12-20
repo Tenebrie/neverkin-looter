@@ -8,102 +8,102 @@ import type { Action } from './skills.ts';
 
 /** A point on the ground. +x is screen right, +y is towards the camera. */
 export interface Vec2 {
-  x: number;
-  y: number;
+    x: number;
+    y: number;
 }
 
 /** Plain data, so the world can be copied, compared and sent over the network. */
 export interface World {
-  tick: number;
-  nextId: number;
-  rng: Rng;
-  /** Ticks until the spawner may act again. */
-  spawnIn: number;
-  actors: Actor[];
-  /** The open dungeon, if any. */
-  rift: Rift | null;
-  /** Where players who left the rift return to, by actor id. */
-  returnTo: Readonly<Record<number, Vec2>>;
+    tick: number;
+    nextId: number;
+    rng: Rng;
+    /** Ticks until the spawner may act again. */
+    spawnIn: number;
+    actors: Actor[];
+    /** The open dungeon, if any. */
+    rift: Rift | null;
+    /** Where players who left the rift return to, by actor id. */
+    returnTo: Readonly<Record<number, Vec2>>;
 }
 
 export interface Actor {
-  id: number;
-  /** Key into `Content.actors`. */
-  kind: string;
-  position: Vec2;
-  velocity: Vec2;
-  /** Radians. 0 faces +x, and the angle grows towards +y. */
-  facing: number;
-  /** 0 means dead. */
-  health: number;
-  /** Ticks until a dead actor returns. */
-  respawnIn: number;
-  /** The skill in use, if any. */
-  action: Action | null;
-  /** Ticks until skills can be used again, by key into `Content.skills`. Others are ready. */
-  cooldowns: Record<string, number>;
-  /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
-  leftover: number;
-  /** Does nothing until something wakes it. */
-  asleep?: boolean;
-  /** Shown above its head. */
-  label?: string;
-  /** See `ActorDef.memory`. Clients don't hear about it. */
-  memory?: object;
+    id: number;
+    /** Key into `Content.actors`. */
+    kind: string;
+    position: Vec2;
+    velocity: Vec2;
+    /** Radians. 0 faces +x, and the angle grows towards +y. */
+    facing: number;
+    /** 0 means dead. */
+    health: number;
+    /** Ticks until a dead actor returns. */
+    respawnIn: number;
+    /** The skill in use, if any. */
+    action: Action | null;
+    /** Ticks until skills can be used again, by key into `Content.skills`. Others are ready. */
+    cooldowns: Record<string, number>;
+    /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
+    leftover: number;
+    /** Does nothing until something wakes it. */
+    asleep?: boolean;
+    /** Shown above its head. */
+    label?: string;
+    /** See `ActorDef.memory`. Clients don't hear about it. */
+    memory?: object;
 }
 
 /** What one actor wants to do this tick. Players and AI both act through this. */
 export interface ActorInput {
-  /** Desired direction. Lengths above 1 are treated as 1. */
-  move: Vec2;
-  /** The ground position being aimed at. */
-  aim: Vec2;
-  /** The skill to use, as a position in `ActorDef.skills`. */
-  skill?: number;
-  /** Use the skill that returns to the town, see `ActorDef.recall`. */
-  recall?: boolean;
-  /** Use the closest object. */
-  interact?: boolean;
-  /** Which tick was on the player's screen. What they hit is judged by where things were then. */
-  saw?: number;
-  /** Answers to `incoming` events. The position is the one after this input. */
-  verdicts?: readonly Verdict[];
+    /** Desired direction. Lengths above 1 are treated as 1. */
+    move: Vec2;
+    /** The ground position being aimed at. */
+    aim: Vec2;
+    /** The skill to use, as a position in `ActorDef.skills`. */
+    skill?: number;
+    /** Use the skill that returns to the town, see `ActorDef.recall`. */
+    recall?: boolean;
+    /** Use the closest object. */
+    interact?: boolean;
+    /** Which tick was on the player's screen. What they hit is judged by where things were then. */
+    saw?: number;
+    /** Answers to `incoming` events. The position is the one after this input. */
+    verdicts?: readonly Verdict[];
 }
 
 export function createWorld(seed = 0): World {
-  return {
-    tick: 0,
-    nextId: 1,
-    rng: createRng(seed),
-    spawnIn: 0,
-    actors: [],
-    rift: null,
-    returnTo: {},
-  };
+    return {
+        tick: 0,
+        nextId: 1,
+        rng: createRng(seed),
+        spawnIn: 0,
+        actors: [],
+        rift: null,
+        returnTo: {},
+    };
 }
 
 export function spawnActor(world: World, content: Content, kind: string, position: Vec2): Actor {
-  const actor: Actor = {
-    id: world.nextId++,
-    kind,
-    position: { ...position },
-    velocity: { x: 0, y: 0 },
-    facing: Math.PI / 2,
-    health: getActorDef(content, kind).maxHealth,
-    respawnIn: 0,
-    action: null,
-    cooldowns: {},
-    leftover: 0,
-  };
-  world.actors.push(actor);
-  return actor;
+    const actor: Actor = {
+        id: world.nextId++,
+        kind,
+        position: { ...position },
+        velocity: { x: 0, y: 0 },
+        facing: Math.PI / 2,
+        health: getActorDef(content, kind).maxHealth,
+        respawnIn: 0,
+        action: null,
+        cooldowns: {},
+        leftover: 0,
+    };
+    world.actors.push(actor);
+    return actor;
 }
 
 /** Adds everyone who is in the room from the start. */
 export function placeActors(world: World, content: Content): void {
-  for (const { kind, position } of content.room.actors ?? []) {
-    spawnActor(world, content, kind, position);
-  }
+    for (const { kind, position } of content.room.actors ?? []) {
+        spawnActor(world, content, kind, position);
+    }
 }
 
 /**

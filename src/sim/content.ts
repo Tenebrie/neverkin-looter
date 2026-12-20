@@ -11,60 +11,65 @@ import type { Actor, ActorInput, Vec2, World } from './world.ts';
  * contain code, but anything that changes during play belongs in `World`, as plain data.
  */
 export interface Content {
-  /** Where players start. */
-  room: RoomDef;
-  actors: Readonly<Record<string, ActorDef>>;
-  skills: Readonly<Record<string, SkillDef>>;
-  spawner?: SpawnerDef;
-  objects?: Readonly<Record<string, ObjectDef>>;
-  rift?: RiftDef;
+    /** Where players start. */
+    room: RoomDef;
+    actors: Readonly<Record<string, ActorDef>>;
+    skills: Readonly<Record<string, SkillDef>>;
+    spawner?: SpawnerDef;
+    objects?: Readonly<Record<string, ObjectDef>>;
+    rift?: RiftDef;
 }
 
 /** A rectangular room centred on the origin, in world units. */
 export interface RoomDef {
-  width: number;
-  height: number;
-  objects?: readonly PlacedObject[];
-  /** Who is there from the start. */
-  actors?: readonly { kind: string; position: Vec2 }[];
+    width: number;
+    height: number;
+    objects?: readonly PlacedObject[];
+    /** Who is there from the start. */
+    actors?: readonly { kind: string; position: Vec2 }[];
 }
 
 export type Team = 'players' | 'monsters';
 
 /** Everything about a kind of actor, in one place. */
 export interface ActorDef<Memory extends object = object> {
-  look?: ActorLook;
-  team: Team;
-  radius: number;
-  /** Units per second. */
-  moveSpeed: number;
-  /** Units per second squared. Also used for stopping and turning. */
-  acceleration: number;
-  maxHealth: number;
-  /** Keys into `Content.skills`. Input refers to them by position in this list. */
-  skills: readonly string[];
-  /** Key into `Content.skills`, for the skill that returns to the town. It has its own key. */
-  recall?: string;
-  /** How close a player must come to wake it, if it starts out asleep. */
-  wakeDistance?: number;
-  /** Important enough to show its name and health to everyone nearby. */
-  title?: string;
-  /** Seconds until it returns after dying. Without this, it is removed instead. */
-  respawnTime?: number;
-  /** Pushes apart from others that also do this, so groups don't stack up on one spot. */
-  spreads?: boolean;
-  /** Stands in one place for good. If the room places it, nobody can walk through it either. */
-  fixed?: boolean;
-  /** Takes hits like anyone else, but never loses health. */
-  invulnerable?: boolean;
-  /** What its hooks remember, with the starting values. Plain values only. */
-  memory?: Memory;
-  /** It took a hit and lives. */
-  onHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
-  /** Called every tick while it lives. */
-  update?(ctx: ActorContext<Memory>): void;
-  /** Decides what to do when no input is given. */
-  think?: (world: World, content: Content, actor: Actor, ground: Ground) => ActorInput | undefined;
+    look?: ActorLook;
+    team: Team;
+    radius: number;
+    /** Units per second. */
+    moveSpeed: number;
+    /** Units per second squared. Also used for stopping and turning. */
+    acceleration: number;
+    maxHealth: number;
+    /** Keys into `Content.skills`. Input refers to them by position in this list. */
+    skills: readonly string[];
+    /** Key into `Content.skills`, for the skill that returns to the town. It has its own key. */
+    recall?: string;
+    /** How close a player must come to wake it, if it starts out asleep. */
+    wakeDistance?: number;
+    /** Important enough to show its name and health to everyone nearby. */
+    title?: string;
+    /** Seconds until it returns after dying. Without this, it is removed instead. */
+    respawnTime?: number;
+    /** Pushes apart from others that also do this, so groups don't stack up on one spot. */
+    spreads?: boolean;
+    /** Stands in one place for good. If the room places it, nobody can walk through it either. */
+    fixed?: boolean;
+    /** Takes hits like anyone else, but never loses health. */
+    invulnerable?: boolean;
+    /** What its hooks remember, with the starting values. Plain values only. */
+    memory?: Memory;
+    /** It took a hit and lives. */
+    onHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
+    /** Called every tick while it lives. */
+    update?(ctx: ActorContext<Memory>): void;
+    /** Decides what to do when no input is given. */
+    think?: (
+        world: World,
+        content: Content,
+        actor: Actor,
+        ground: Ground,
+    ) => ActorInput | undefined;
 }
 
 /** The numbers of a skill, by name. */
@@ -72,60 +77,60 @@ export type SkillValues = Readonly<Record<string, number>>;
 
 /** Everything about a skill, in one place. The simulation only uses the rules. */
 export interface SkillDef<Values extends SkillValues = SkillValues> {
-  // What players see.
-  name?: string;
-  /** Gets the same numbers as the rules, so the two can't differ. */
-  description?(values: Values): string;
-  /** An SVG path in a square from 0 to 24. */
-  icon?: string;
-  look?: SkillLook;
+    // What players see.
+    name?: string;
+    /** Gets the same numbers as the rules, so the two can't differ. */
+    description?(values: Values): string;
+    /** An SVG path in a square from 0 to 24. */
+    icon?: string;
+    look?: SkillLook;
 
-  // The rules.
-  /** Seconds before it takes effect. The user can't turn during this, so it can be dodged. */
-  windup: number;
-  /** Seconds after it takes effect before the user can act again. */
-  recovery: number;
-  /** Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. */
-  cooldown?: number;
-  /** Multiplies the user's move speed for the whole skill. */
-  moveFactor: number;
-  area: SkillArea;
-  /** Available to the code as `ctx.values`. */
-  values?: Values;
-  /** Moving or being hit during the wind-up stops it. */
-  interruptible?: boolean;
-  /** What it does, once the wind-up ends. May be async to act over time. */
-  execute(ctx: SkillContext<Values>): void | Promise<void>;
-  /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */
-  outlivesUser?: boolean;
+    // The rules.
+    /** Seconds before it takes effect. The user can't turn during this, so it can be dodged. */
+    windup: number;
+    /** Seconds after it takes effect before the user can act again. */
+    recovery: number;
+    /** Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. */
+    cooldown?: number;
+    /** Multiplies the user's move speed for the whole skill. */
+    moveFactor: number;
+    area: SkillArea;
+    /** Available to the code as `ctx.values`. */
+    values?: Values;
+    /** Moving or being hit during the wind-up stops it. */
+    interruptible?: boolean;
+    /** What it does, once the wind-up ends. May be async to act over time. */
+    execute(ctx: SkillContext<Values>): void | Promise<void>;
+    /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */
+    outlivesUser?: boolean;
 }
 
 /** A slice of a circle in front of the user. */
 export interface SkillArea {
-  range: number;
-  /** The full angle of the slice, in radians. */
-  arc: number;
+    range: number;
+    /** The full angle of the slice, in radians. */
+    arc: number;
 }
 
 /** Keeps adding one kind of actor along the room's edges. */
 export interface SpawnerDef {
-  kind: string;
-  /** Seconds between spawns. */
-  interval: number;
-  /** How many may be alive at once. */
-  limit: number;
-  /** Never spawns closer than this to a player, if the room allows it. */
-  minDistance: number;
+    kind: string;
+    /** Seconds between spawns. */
+    interval: number;
+    /** How many may be alive at once. */
+    limit: number;
+    /** Never spawns closer than this to a player, if the room allows it. */
+    minDistance: number;
 }
 
 export function getActorDef(content: Content, kind: string): ActorDef {
-  const def = content.actors[kind];
-  if (!def) throw new Error(`Unknown actor kind: ${kind}`);
-  return def;
+    const def = content.actors[kind];
+    if (!def) throw new Error(`Unknown actor kind: ${kind}`);
+    return def;
 }
 
 export function getSkillDef(content: Content, skill: string): SkillDef {
-  const def = content.skills[skill];
-  if (!def) throw new Error(`Unknown skill: ${skill}`);
-  return def;
+    const def = content.skills[skill];
+    if (!def) throw new Error(`Unknown skill: ${skill}`);
+    return def;
 }

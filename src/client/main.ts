@@ -20,12 +20,12 @@ import { createFixedStep } from './timing.ts';
 import { openWebSocket } from './webSocketClient.ts';
 
 declare global {
-  interface Window {
-    /** Set before the game starts to choose another server or amount of simulated lag. */
-    gameConfig?: { server?: string; lag?: number };
-    /** Lets tests and the console inspect the running game. Development only. */
-    game?: Pick<Session, 'world' | 'playerId'>;
-  }
+    interface Window {
+        /** Set before the game starts to choose another server or amount of simulated lag. */
+        gameConfig?: { server?: string; lag?: number };
+        /** Lets tests and the console inspect the running game. Development only. */
+        game?: Pick<Session, 'world' | 'playerId'>;
+    }
 }
 
 const RECONNECT_MS = 500;
@@ -49,101 +49,101 @@ const labels = createLabels(document.body);
 const hud = createHud(document.body, content);
 const skillBar = createSkillBar(document.body, content, 'player');
 const menu = createMenu(document.body, (open) => {
-  session.setMenu(open);
-  if (!open) input.forget();
+    session.setMenu(open);
+    if (!open) input.forget();
 });
 
 const meter = createMeter();
 const diagnostics = {
-  meter,
-  describe: () => ({
-    renderer: renderer.name,
-    window: `${window.innerWidth}x${window.innerHeight}`,
-    pixelRatio: window.devicePixelRatio,
-    simulatedLag: lag,
-  }),
+    meter,
+    describe: () => ({
+        renderer: renderer.name,
+        window: `${window.innerWidth}x${window.innerHeight}`,
+        pixelRatio: window.devicePixelRatio,
+        simulatedLag: lag,
+    }),
 };
 
 let session: Session;
 let scene = createScene(content, objectLooks);
 function connect() {
-  const connection = addLag(openWebSocket(identify(server)), lag);
-  session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
-  session.setMenu(menu.isOpen);
-  scene = createScene(content, objectLooks);
-  if (import.meta.env.DEV) window.game = session;
-  connection.onClose(() => setTimeout(connect, RECONNECT_MS));
+    const connection = addLag(openWebSocket(identify(server)), lag);
+    session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
+    session.setMenu(menu.isOpen);
+    scene = createScene(content, objectLooks);
+    if (import.meta.env.DEV) window.game = session;
+    connection.onClose(() => setTimeout(connect, RECONNECT_MS));
 }
 connect();
 
 let focus = { x: 0, y: 0 };
 const advance = createFixedStep(() => {
-  const { player } = session;
-  if (!player) return;
-  if (menu.isOpen) {
-    // Stand still, and keep facing the same way by aiming at our own feet.
-    session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
-    return;
-  }
-  // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
-  // focus keeps that from making the player's facing jitter.
-  const ground = renderer.screenToGround(input.pointer());
-  const aim = {
-    x: player.position.x + ground.x - focus.x,
-    y: player.position.y + ground.y - focus.y,
-  };
-  const skill = input.skill((slot) => {
-    // It counts down before it is checked, so a tick or less is fine.
-    const name = skills[slot];
-    return name !== undefined && (player.cooldowns[name] ?? 0) <= 1;
-  });
-  const before = player.action;
-  session.tick({
-    move: input.move(),
-    aim,
-    ...(skill !== undefined && { skill }),
-    ...(input.interact() && { interact: true }),
-    ...(input.recall() && { recall: true }),
-  });
-  const { action } = player;
-  if (skill !== undefined && action !== before && action?.skill === skills[skill]) {
-    input.used(skill);
-  }
+    const { player } = session;
+    if (!player) return;
+    if (menu.isOpen) {
+        // Stand still, and keep facing the same way by aiming at our own feet.
+        session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
+        return;
+    }
+    // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
+    // focus keeps that from making the player's facing jitter.
+    const ground = renderer.screenToGround(input.pointer());
+    const aim = {
+        x: player.position.x + ground.x - focus.x,
+        y: player.position.y + ground.y - focus.y,
+    };
+    const skill = input.skill((slot) => {
+        // It counts down before it is checked, so a tick or less is fine.
+        const name = skills[slot];
+        return name !== undefined && (player.cooldowns[name] ?? 0) <= 1;
+    });
+    const before = player.action;
+    session.tick({
+        move: input.move(),
+        aim,
+        ...(skill !== undefined && { skill }),
+        ...(input.interact() && { interact: true }),
+        ...(input.recall() && { recall: true }),
+    });
+    const { action } = player;
+    if (skill !== undefined && action !== before && action?.skill === skills[skill]) {
+        input.used(skill);
+    }
 });
 
 let lastTime = performance.now();
 let lastDraw = -Infinity;
 function frame(time: number) {
-  const { paused, player } = session;
-  const gap = Math.max(0, time - lastTime) / 1000;
-  // Don't make up for a stall. The server would have to work through all those late inputs.
-  const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
-  lastTime = time;
-  if (!paused) meter.record('frameMs', gap * 1000);
-  const amount = advance(elapsed);
-  menu.show({ connected: player !== undefined, paused });
+    const { paused, player } = session;
+    const gap = Math.max(0, time - lastTime) / 1000;
+    // Don't make up for a stall. The server would have to work through all those late inputs.
+    const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
+    lastTime = time;
+    if (!paused) meter.record('frameMs', gap * 1000);
+    const amount = advance(elapsed);
+    menu.show({ connected: player !== undefined, paused });
 
-  if (player && (!paused || time - lastDraw >= PAUSED_REDRAW_MS)) {
-    lastDraw = time;
-    const shown = session.frame(elapsed, amount);
-    scene.record(shown.events, shown.time);
-    focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
-    const drawStart = performance.now();
-    const { rift, tick } = session.world;
-    const isInRift = rift !== null && isInside(rift.dungeon, focus);
-    renderer.render({ ...scene.view(shown.actors, focus, shown.time), rift, isInRift });
-    labels.show(
-      shown.actors.flatMap(({ id, kind, position, label }) => {
-        if (label === undefined) return [];
-        const height = getActorDef(content, kind).look?.height ?? 0;
-        return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
-      }),
-    );
-    skillBar.show(player);
-    hud.show({ player, actors: shown.actors, rift, tick });
-    meter.record('drawMs', performance.now() - drawStart);
-    document.body.dataset.ready = 'true';
-  }
-  requestAnimationFrame(frame);
+    if (player && (!paused || time - lastDraw >= PAUSED_REDRAW_MS)) {
+        lastDraw = time;
+        const shown = session.frame(elapsed, amount);
+        scene.record(shown.events, shown.time);
+        focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
+        const drawStart = performance.now();
+        const { rift, tick } = session.world;
+        const isInRift = rift !== null && isInside(rift.dungeon, focus);
+        renderer.render({ ...scene.view(shown.actors, focus, shown.time), rift, isInRift });
+        labels.show(
+            shown.actors.flatMap(({ id, kind, position, label }) => {
+                if (label === undefined) return [];
+                const height = getActorDef(content, kind).look?.height ?? 0;
+                return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
+            }),
+        );
+        skillBar.show(player);
+        hud.show({ player, actors: shown.actors, rift, tick });
+        meter.record('drawMs', performance.now() - drawStart);
+        document.body.dataset.ready = 'true';
+    }
+    requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

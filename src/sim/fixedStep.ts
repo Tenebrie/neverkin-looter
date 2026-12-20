@@ -8,13 +8,13 @@ const MAX_CATCH_UP_SECONDS = 0.25;
  * time since the last call, and returns how far we are into the next tick, from 0 to 1.
  */
 export function createFixedStep(tick: () => void): (elapsedSeconds: number) => number {
-  let pending = 0;
-  return (elapsedSeconds) => {
-    pending = Math.min(pending + elapsedSeconds, MAX_CATCH_UP_SECONDS);
-    while (pending >= SECONDS_PER_TICK) {
-      pending -= SECONDS_PER_TICK;
-      tick();
-    }
-    return pending / SECONDS_PER_TICK;
-  };
+    let pending = 0;
+    return (elapsedSeconds) => {
+        pending = Math.min(pending + elapsedSeconds, MAX_CATCH_UP_SECONDS);
+        while (pending >= SECONDS_PER_TICK) {
+            pending -= SECONDS_PER_TICK;
+            tick();
+        }
+        return pending / SECONDS_PER_TICK;
+    };
 }

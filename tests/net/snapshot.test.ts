@@ -10,160 +10,169 @@ import { strictHost } from '../support/host.ts';
 
 const body = { radius: 0.5, acceleration: 40, maxHealth: 30 };
 const content: Content = {
-  room: { width: 60, height: 60 },
-  actors: {
-    hero: { ...body, maxHealth: 3000, team: 'players', moveSpeed: 7, skills: ['swing'] },
-    grunt: { ...body, team: 'monsters', moveSpeed: 4.5, skills: ['claw'], think: chase },
-  },
-  skills: {
-    swing: {
-      windup: 0.08,
-      recovery: 0.24,
-      cooldown: 0.2,
-      moveFactor: 0.7,
-      area: { range: 3, arc: Math.PI },
-      execute(ctx) {
-        for (const target of ctx.targets()) ctx.damage(target, 7);
-      },
+    room: { width: 60, height: 60 },
+    actors: {
+        hero: { ...body, maxHealth: 3000, team: 'players', moveSpeed: 7, skills: ['swing'] },
+        grunt: { ...body, team: 'monsters', moveSpeed: 4.5, skills: ['claw'], think: chase },
     },
-    claw: {
-      windup: 0.5,
-      recovery: 0.7,
-      moveFactor: 0,
-      area: { range: 1.7, arc: 1 },
-      execute(ctx) {
-        for (const target of ctx.targets()) ctx.damage(target, 3.3);
-      },
+    skills: {
+        swing: {
+            windup: 0.08,
+            recovery: 0.24,
+            cooldown: 0.2,
+            moveFactor: 0.7,
+            area: { range: 3, arc: Math.PI },
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 7);
+            },
+        },
+        claw: {
+            windup: 0.5,
+            recovery: 0.7,
+            moveFactor: 0,
+            area: { range: 1.7, arc: 1 },
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 3.3);
+            },
+        },
     },
-  },
-  spawner: { kind: 'grunt', interval: 0.02, limit: 150, minDistance: 8 },
+    spawner: { kind: 'grunt', interval: 0.02, limit: 150, minDistance: 8 },
 };
 
 /** Fights a swarm, and hands over every snapshot as sent and as received. */
 async function fight(
-  seconds: number,
-  check: (sent: Snapshot, received: Snapshot, bytes: number) => void,
+    seconds: number,
+    check: (sent: Snapshot, received: Snapshot, bytes: number) => void,
 ) {
-  const world = createWorld(1);
-  const simulation = createSimulation(content, world, strictHost);
-  const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-  const encode = createSnapshotEncoder(hero.id);
-  const decode = createSnapshotDecoder();
-  let events: TimedEvent[] = [];
-  for (let i = 1; i <= seconds * 60; i++) {
-    const move = { x: Math.sin(i / 50), y: Math.cos(i / 70) };
-    const aim = { x: hero.position.x + Math.sin(i / 20), y: hero.position.y + Math.cos(i / 20) };
-    for (const event of await simulation.step(new Map([[hero.id, { move, aim, skill: 0 }]]))) {
-      events.push({ tick: world.tick, event });
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const encode = createSnapshotEncoder(hero.id);
+    const decode = createSnapshotDecoder();
+    let events: TimedEvent[] = [];
+    for (let i = 1; i <= seconds * 60; i++) {
+        const move = { x: Math.sin(i / 50), y: Math.cos(i / 70) };
+        const aim = {
+            x: hero.position.x + Math.sin(i / 20),
+            y: hero.position.y + Math.cos(i / 20),
+        };
+        for (const event of await simulation.step(new Map([[hero.id, { move, aim, skill: 0 }]]))) {
+            events.push({ tick: world.tick, event });
+        }
+        if (i % 2 === 1) continue;
+        const sent = { tick: world.tick, paused: false, ack: i, actors: world.actors, events };
+        const bytes = encode(sent);
+        check(sent, decode(bytes), bytes.length);
+        events = [];
     }
-    if (i % 2 === 1) continue;
-    const sent = { tick: world.tick, paused: false, ack: i, actors: world.actors, events };
-    const bytes = encode(sent);
-    check(sent, decode(bytes), bytes.length);
-    events = [];
-  }
 }
 
 const turnBetween = (a: number, b: number) =>
-  Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 it('bytes read back as written', () => {
-  const writer = createWriter();
-  const uints = [0, 1, 127, 128, 300, 2 ** 31, 2 ** 32 - 1];
-  const ints = [0, -1, 1, 63, -64, 64, 5000, -5000, 2 ** 30 - 1, -(2 ** 30)];
-  const floats = [0, -0, 0.1, -1e300, Math.PI];
-  const text = 'höpö '.repeat(100);
-  for (const value of uints) writer.uint(value);
-  for (const value of ints) writer.int(value);
-  for (const value of floats) writer.float(value);
-  writer.text(text);
-  const reader = createReader(writer.finish());
-  expect(uints.map(() => reader.uint())).toEqual(uints);
-  expect(ints.map(() => reader.int())).toEqual(ints);
-  expect(floats.map(() => reader.float())).toEqual(floats);
-  expect(reader.text()).toBe(text);
+    const writer = createWriter();
+    const uints = [0, 1, 127, 128, 300, 2 ** 31, 2 ** 32 - 1];
+    const ints = [0, -1, 1, 63, -64, 64, 5000, -5000, 2 ** 30 - 1, -(2 ** 30)];
+    const floats = [0, -0, 0.1, -1e300, Math.PI];
+    const text = 'höpö '.repeat(100);
+    for (const value of uints) writer.uint(value);
+    for (const value of ints) writer.int(value);
+    for (const value of floats) writer.float(value);
+    writer.text(text);
+    const reader = createReader(writer.finish());
+    expect(uints.map(() => reader.uint())).toEqual(uints);
+    expect(ints.map(() => reader.int())).toEqual(ints);
+    expect(floats.map(() => reader.float())).toEqual(floats);
+    expect(reader.text()).toBe(text);
 });
 
 describe('snapshots', () => {
-  it('keep our own player exact, and others within rounding, without drifting', async () => {
-    const worst = { position: 0, facing: 0, health: 0, elapsed: 0 };
-    let deaths = 0;
-    let most = 0;
-    await fight(30, (sent, received) => {
-      const { tick, ack, paused } = sent;
-      expect(received).toMatchObject({ tick, ack, paused });
-      expect(received.actors[0]).toEqual(sent.actors[0]);
+    it('keep our own player exact, and others within rounding, without drifting', async () => {
+        const worst = { position: 0, facing: 0, health: 0, elapsed: 0 };
+        let deaths = 0;
+        let most = 0;
+        await fight(30, (sent, received) => {
+            const { tick, ack, paused } = sent;
+            expect(received).toMatchObject({ tick, ack, paused });
+            expect(received.actors[0]).toEqual(sent.actors[0]);
 
-      const others = new Map(received.actors.map((actor) => [actor.id, actor]));
-      const discrete = (actors: Snapshot['actors']) =>
-        actors.map(({ id, kind, health, action }) =>
-          [id, kind, health > 0, action?.skill, action?.executed].join(),
-        );
-      expect(discrete(received.actors).sort()).toEqual(discrete(sent.actors).sort());
-      for (const actor of sent.actors) {
-        const other = others.get(actor.id);
-        if (!other) throw new Error('Missing actor');
-        const note = (name: keyof typeof worst, difference: number) =>
-          (worst[name] = Math.max(worst[name], Math.abs(difference)));
-        note('position', other.position.x - actor.position.x);
-        note('position', other.position.y - actor.position.y);
-        note('facing', turnBetween(other.facing, actor.facing));
-        note('health', other.health - actor.health);
-        note('elapsed', (other.action?.elapsed ?? 0) - (actor.action?.elapsed ?? 0));
-      }
-      deaths += received.events.filter(({ event }) => event.type === 'death').length;
-      most = Math.max(most, received.actors.length);
+            const others = new Map(received.actors.map((actor) => [actor.id, actor]));
+            const discrete = (actors: Snapshot['actors']) =>
+                actors.map(({ id, kind, health, action }) =>
+                    [id, kind, health > 0, action?.skill, action?.executed].join(),
+                );
+            expect(discrete(received.actors).sort()).toEqual(discrete(sent.actors).sort());
+            for (const actor of sent.actors) {
+                const other = others.get(actor.id);
+                if (!other) throw new Error('Missing actor');
+                const note = (name: keyof typeof worst, difference: number) =>
+                    (worst[name] = Math.max(worst[name], Math.abs(difference)));
+                note('position', other.position.x - actor.position.x);
+                note('position', other.position.y - actor.position.y);
+                note('facing', turnBetween(other.facing, actor.facing));
+                note('health', other.health - actor.health);
+                note('elapsed', (other.action?.elapsed ?? 0) - (actor.action?.elapsed ?? 0));
+            }
+            deaths += received.events.filter(({ event }) => event.type === 'death').length;
+            most = Math.max(most, received.actors.length);
+        });
+        expect(worst.position).toBeLessThan(0.002);
+        expect(worst.facing).toBeLessThan(0.013);
+        expect(worst.health).toBeLessThan(0.07);
+        expect(worst.elapsed).toBeLessThan(0.04);
+        // Make sure this covered actors coming and going.
+        expect(deaths).toBeGreaterThan(20);
+        expect(most).toBeGreaterThan(100);
+    }, 20_000);
+
+    it('stay small with 150 monsters around', async () => {
+        const sizes: number[] = [];
+        await fight(15, (sent, _received, bytes) => {
+            if (sent.actors.length >= 140) sizes.push(bytes);
+        });
+        expect(sizes.length).toBeGreaterThan(100);
+        // At 30 snapshots per second, this is 60 kB/s.
+        expect(sizes.reduce((sum, size) => sum + size, 0) / sizes.length).toBeLessThan(2000);
+    }, 20_000);
+
+    it('carry labels, our own and those of others, until they are removed', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const grunt = spawnActor(world, content, 'grunt', { x: 1, y: 0 });
+        const encode = createSnapshotEncoder(hero.id);
+        const decode = createSnapshotDecoder();
+        const labels = () => {
+            world.tick++;
+            const { actors } = decode(
+                encode({
+                    tick: world.tick,
+                    paused: false,
+                    ack: 0,
+                    actors: world.actors,
+                    events: [],
+                }),
+            );
+            return actors.map(({ label }) => label);
+        };
+        expect(labels()).toEqual([undefined, undefined]);
+        grunt.label = '12 dps';
+        expect(labels()).toEqual([undefined, '12 dps']);
+        hero.label = 'hö';
+        expect(labels()).toEqual(['hö', '12 dps']);
+        expect(labels()).toEqual(['hö', '12 dps']);
+        delete hero.label;
+        delete grunt.label;
+        expect(labels()).toEqual([undefined, undefined]);
     });
-    expect(worst.position).toBeLessThan(0.002);
-    expect(worst.facing).toBeLessThan(0.013);
-    expect(worst.health).toBeLessThan(0.07);
-    expect(worst.elapsed).toBeLessThan(0.04);
-    // Make sure this covered actors coming and going.
-    expect(deaths).toBeGreaterThan(20);
-    expect(most).toBeGreaterThan(100);
-  }, 20_000);
 
-  it('stay small with 150 monsters around', async () => {
-    const sizes: number[] = [];
-    await fight(15, (sent, _received, bytes) => {
-      if (sent.actors.length >= 140) sizes.push(bytes);
+    it('are next to nothing when nothing happens', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        for (let i = 0; i < 100; i++) spawnActor(world, content, 'grunt', { x: i / 10, y: 3 });
+        const encode = createSnapshotEncoder(hero.id);
+        const snapshot = { tick: 1, paused: false, ack: 1, actors: world.actors, events: [] };
+        encode(snapshot);
+        expect(encode({ ...snapshot, tick: 3 }).length).toBeLessThan(12);
     });
-    expect(sizes.length).toBeGreaterThan(100);
-    // At 30 snapshots per second, this is 60 kB/s.
-    expect(sizes.reduce((sum, size) => sum + size, 0) / sizes.length).toBeLessThan(2000);
-  }, 20_000);
-
-  it('carry labels, our own and those of others, until they are removed', () => {
-    const world = createWorld();
-    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-    const grunt = spawnActor(world, content, 'grunt', { x: 1, y: 0 });
-    const encode = createSnapshotEncoder(hero.id);
-    const decode = createSnapshotDecoder();
-    const labels = () => {
-      world.tick++;
-      const { actors } = decode(
-        encode({ tick: world.tick, paused: false, ack: 0, actors: world.actors, events: [] }),
-      );
-      return actors.map(({ label }) => label);
-    };
-    expect(labels()).toEqual([undefined, undefined]);
-    grunt.label = '12 dps';
-    expect(labels()).toEqual([undefined, '12 dps']);
-    hero.label = 'hö';
-    expect(labels()).toEqual(['hö', '12 dps']);
-    expect(labels()).toEqual(['hö', '12 dps']);
-    delete hero.label;
-    delete grunt.label;
-    expect(labels()).toEqual([undefined, undefined]);
-  });
-
-  it('are next to nothing when nothing happens', () => {
-    const world = createWorld();
-    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-    for (let i = 0; i < 100; i++) spawnActor(world, content, 'grunt', { x: i / 10, y: 3 });
-    const encode = createSnapshotEncoder(hero.id);
-    const snapshot = { tick: 1, paused: false, ack: 1, actors: world.actors, events: [] };
-    encode(snapshot);
-    expect(encode({ ...snapshot, tick: 3 }).length).toBeLessThan(12);
-  });
 });

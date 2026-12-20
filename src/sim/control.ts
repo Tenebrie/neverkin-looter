@@ -11,16 +11,16 @@ import type { Actor, ActorInput } from './world.ts';
  * to predict their own player. `onExecute` is called if a skill takes effect.
  */
 export function controlActor(
-  actor: Actor,
-  input: ActorInput | undefined,
-  content: Content,
-  ground: Ground,
-  onExecute: OnExecute,
+    actor: Actor,
+    input: ActorInput | undefined,
+    content: Content,
+    ground: Ground,
+    onExecute: OnExecute,
 ): void {
-  if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
-  const isWindingUp = actor.action !== null && !actor.action.executed;
-  if (input && !isWindingUp) aimActor(actor, input.aim);
-  updateAction(content, actor, input, onExecute);
-  const speed = actor.action ? getSkillDef(content, actor.action.skill).moveFactor : 1;
-  moveActor(actor, input?.move, getActorDef(content, actor.kind), ground, speed);
+    if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
+    const isWindingUp = actor.action !== null && !actor.action.executed;
+    if (input && !isWindingUp) aimActor(actor, input.aim);
+    updateAction(content, actor, input, onExecute);
+    const speed = actor.action ? getSkillDef(content, actor.action.skill).moveFactor : 1;
+    moveActor(actor, input?.move, getActorDef(content, actor.kind), ground, speed);
 }

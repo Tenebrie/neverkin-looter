@@ -49,36 +49,36 @@ function setup(execute: SkillDef['execute'], skill: Partial<SkillDef> = {}, host
   return { simulation, world, hero, add, run, hits, events };
 }
 
-async function leech(context: SkillContext, target: Actor) {
-  const hit = await context.damage(target, 8);
+async function leech(ctx: SkillContext, target: Actor) {
+  const hit = await ctx.damage(target, 8);
   if (!hit.landed) return;
-  context.heal(context.user, hit.amount / 2);
-  await context.wait(1);
-  await context.explode(target.position, 3, 20);
+  ctx.heal(ctx.user, hit.amount / 2);
+  await ctx.wait(1);
+  await ctx.explode(target.position, 3, 20);
 }
 
-const leechBomb = async (context: SkillContext) => {
-  await Promise.all(context.targets().map((target) => leech(context, target)));
+const leechBomb = async (ctx: SkillContext) => {
+  await Promise.all(ctx.targets().map((target) => leech(ctx, target)));
 };
 
 /** Jumps to the nearest target it hasn't hit yet, getting weaker each time. */
-const chainLightning = async (context: SkillContext) => {
+const chainLightning = async (ctx: SkillContext) => {
   const struck = new Set<number>();
   for (let amount = 16; amount >= 1; amount /= 2) {
-    const target = context.targets().find(({ id }) => !struck.has(id));
+    const target = ctx.targets().find(({ id }) => !struck.has(id));
     if (!target) return;
     struck.add(target.id);
-    await context.damage(target, amount, { direct: true });
-    await context.wait(0.1);
+    await ctx.damage(target, amount, { direct: true });
+    await ctx.wait(0.1);
   }
 };
 
 /** Bounces along a line, with a larger explosion at every landing. */
-const jumpingGrenade = async (context: SkillContext) => {
+const jumpingGrenade = async (ctx: SkillContext) => {
   const spot = { x: 4, y: 0 };
   for (let size = 1; size <= 3; size++) {
-    context.explode(spot, size, size * 10);
-    await context.wait(1);
+    ctx.explode(spot, size, size * 10);
+    await ctx.wait(1);
     spot.x += 8;
   }
 };
@@ -132,8 +132,8 @@ describe('abilities', () => {
 
   it('know where they were aimed when they began', async () => {
     const { simulation, hero } = setup(
-      (context) => {
-        context.explode(context.aim, 1, 1);
+      (ctx) => {
+        ctx.explode(ctx.aim, 1, 1);
       },
       { windup: 10 / TICK_RATE },
     );
@@ -149,11 +149,11 @@ describe('abilities', () => {
   });
 
   it('can warn before they strike, following a target', async () => {
-    const { add, run, events } = setup(async (context) => {
-      const [target] = context.targets();
+    const { add, run, events } = setup(async (ctx) => {
+      const [target] = ctx.targets();
       if (!target) return;
-      await context.telegraph(target, 2, 0.5);
-      context.explode(target.position, 2, 5);
+      await ctx.telegraph(target, 2, 0.5);
+      ctx.explode(target.position, 2, 5);
     });
     const dummy = add(1);
     await run(40);
@@ -165,10 +165,10 @@ describe('abilities', () => {
   });
 
   it('do not lose time to rounding when waiting repeatedly', async () => {
-    const { add, run, hits } = setup(async (context) => {
+    const { add, run, hits } = setup(async (ctx) => {
       // Each wait is one and a half ticks.
-      for (let i = 0; i < 40; i++) await context.wait(0.025);
-      for (const target of context.targets()) await context.damage(target, 1);
+      for (let i = 0; i < 40; i++) await ctx.wait(0.025);
+      for (const target of ctx.targets()) await ctx.damage(target, 1);
     });
     add(1);
     await run(70);
@@ -186,11 +186,11 @@ describe('abilities', () => {
   });
 
   it('stop on death in the middle of their own code', async () => {
-    const { hero, add, run, events } = setup(async (context) => {
-      await context.damage(context.user, 1000, { direct: true });
-      for (const target of context.targets()) context.damage(target, 5);
-      await context.wait(0.1);
-      for (const target of context.targets()) context.damage(target, 5);
+    const { hero, add, run, events } = setup(async (ctx) => {
+      await ctx.damage(ctx.user, 1000, { direct: true });
+      for (const target of ctx.targets()) ctx.damage(target, 5);
+      await ctx.wait(0.1);
+      for (const target of ctx.targets()) ctx.damage(target, 5);
     });
     const dummy = add(1);
     await run(40);
@@ -211,8 +211,8 @@ describe('abilities', () => {
 
   it('play out the same whether the server keeps up or has to catch up', async () => {
     const play = async (between?: () => Promise<unknown>) => {
-      const { add, run, events, world } = setup(async (context) => {
-        await Promise.all([leechBomb(context), chainLightning(context)]);
+      const { add, run, events, world } = setup(async (ctx) => {
+        await Promise.all([leechBomb(ctx), chainLightning(ctx)]);
       });
       for (const x of [1, 1.5, 2, 2.5]) add(x);
       await run(150, between);
@@ -227,10 +227,10 @@ describe('abilities', () => {
   it('are stopped and reported when they await something from outside', async () => {
     const errors: unknown[] = [];
     const host = { ...strictHost, onError: (error: unknown) => errors.push(error) };
-    const outside = async (context: SkillContext) => {
+    const outside = async (ctx: SkillContext) => {
       await setImmediate();
       await setImmediate();
-      for (const target of context.targets()) context.damage(target, 5);
+      for (const target of ctx.targets()) ctx.damage(target, 5);
     };
     const { add, run } = setup(outside, {}, host);
     const dummy = add(1);
@@ -244,8 +244,8 @@ describe('timing', () => {
   /** Counts attacks in 100 seconds. */
   const attacksWith = async (seconds: number) => {
     const { add, run, hits } = setup(
-      (context) => {
-        for (const target of context.targets()) context.damage(target, 0.001);
+      (ctx) => {
+        for (const target of ctx.targets()) ctx.damage(target, 0.001);
       },
       { windup: seconds / 4, recovery: (seconds * 3) / 4 },
     );

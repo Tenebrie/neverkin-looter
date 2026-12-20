@@ -21,6 +21,20 @@ export type OnExecute = (action: Readonly<Action>, ticksLate: number) => void;
 /** Absorbs floating point error, so that 0.1 seconds is never a hair more than 6 ticks. */
 const TINY = 1e-6;
 
+/** Whether a skill has cooled down. */
+export const isReady = (actor: Actor, skill: string): boolean => !(skill in actor.cooldowns);
+
+/** Counts down by one tick, and leaves out what is ready. */
+function coolDown(actor: Actor): void {
+  const cooling = Object.entries(actor.cooldowns);
+  if (cooling.length === 0) return;
+  actor.cooldowns = Object.fromEntries(
+    cooling
+      .map(([skill, ticks]) => [skill, ticks - 1] as const)
+      .filter(([, ticks]) => ticks > TINY),
+  );
+}
+
 /** How far the current wind-up has come, from 0 to 1. Undefined when not winding up. */
 export function windupProgress(actor: Actor, content: Content): number | undefined {
   if (!actor.action) return undefined;
@@ -40,10 +54,11 @@ export function updateAction(
   input: ActorInput | undefined,
   onExecute: OnExecute,
 ): void {
+  coolDown(actor);
   if (!actor.action && input) {
     const { skills, recall } = actorDef(content, actor.kind);
     const skill = input.recall ? recall : skills[input.skill ?? -1];
-    if (skill !== undefined) {
+    if (skill !== undefined && isReady(actor, skill)) {
       const aim = { ...input.aim };
       actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
     }
@@ -62,7 +77,9 @@ export function updateAction(
   }
   if (!action.executed && action.elapsed >= windup - TINY) {
     action.executed = true;
-    onExecute(action, Math.max(0, action.elapsed - windup));
+    const ticksLate = Math.max(0, action.elapsed - windup);
+    if (def.cooldown) actor.cooldowns[action.skill] = def.cooldown * TICK_RATE - ticksLate;
+    onExecute(action, ticksLate);
   }
 }
 

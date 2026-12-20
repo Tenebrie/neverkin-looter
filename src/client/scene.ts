@@ -3,6 +3,7 @@ import type { Content } from '../sim/content.ts';
 import { actorDef, skillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { windupProgress } from '../sim/skills.ts';
+import type { SkillLook } from '../sim/look.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type {
   ActorView,
@@ -11,7 +12,6 @@ import type {
   EffectView,
   Look,
   ObjectLook,
-  SkillLook,
   View,
 } from './render/renderer.ts';
 import { EFFECT_SECONDS } from './render/renderer.ts';
@@ -34,7 +34,6 @@ type Telegraph = Extract<SimEvent, { type: 'telegraph' }> & {
 export function createScene(
   content: Content,
   looks: Readonly<Record<string, Look>>,
-  skillLooks: Readonly<Record<string, SkillLook>> = {},
   objectLooks: Readonly<Record<string, ObjectLook>> = {},
 ) {
   const hits = new Map<number, { start: number; direction: number }>();
@@ -56,7 +55,7 @@ export function createScene(
     };
   };
   const lookOf = (skill: string | undefined, kind: string) =>
-    skillLooks[skill ?? ''] ?? plain(kind);
+    content.skills[skill ?? '']?.look ?? plain(kind);
 
   const play = (
     style: EffectStyle | undefined,

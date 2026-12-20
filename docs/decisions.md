@@ -31,9 +31,18 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   point, not just an angle, so skills can target the ground.
 - **Engine and content are separate.** The simulation never imports content; it is passed in.
   Definitions may contain code. Everything clients can see is plain data in `World`.
-- **Skills are async functions.** `execute(context)` may await what the context returns, and nothing
+- **Skills are async functions.** `execute(ctx)` may await what `ctx` returns, and nothing
   else. The engine owns those promises, so it controls order and can stop a skill when its user
   dies. The price: a fight in progress can't be saved or handed to another host.
+- **A skill is one definition in one file:** rules, numbers, texts, icon, look, and any helper only it
+  needs. Its look is only names and colours, so the server may load it. What an effect looks like is
+  up to the renderer, with one file per effect there.
+- **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
+  differ, and stat modifiers will have one place to change them.
+- **Cooldowns start when a skill takes effect,** so an interrupted one costs nothing. They are plain
+  data on the actor, predicted like movement. Dying clears them.
+- **Skill slots are positions in the player's list of skills.** Which key belongs to which slot is
+  known only to the client, in `bindings.ts`.
 - **Content uses seconds, never ticks.** Skills keep the fraction of a tick they are late by, so
   there are no attack speed breakpoints.
 - **Prefer data, then reusable effects, then custom code** when defining content. Data can be
@@ -41,7 +50,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The renderer is swappable.** A second, flat renderer runs the same browser tests to keep the
   interface honest.
 - **The scene says what happens, the renderer how it looks.** Effects are plain data with a style,
-  colours and progress; each skill's look is data in `looks.ts`. In three.js, particles follow paths
+  colours and progress. In three.js, particles follow paths
   worked out in the shader from how they started, so thousands cost no CPU time.
 - **Effects must work on WebGL 2 as well.** Browsers only allow WebGPU on `localhost` and HTTPS, so
   friends joining over the network get WebGL 2.
@@ -91,5 +100,4 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 ## MVP
 
 Two connected players, and simple shapes. They start in the town, open a rift, fight through a random
-dungeon to its boss, and return. Left click uses the selected skill, and 1-2-3 select one until there
-is a skill bar. Monsters attack with skills, not contact damage. No loot or stat modifiers.
+dungeon to its boss, and return. Skills are on the left mouse button, Q, E, R and 1-4. Monsters attack with skills, not contact damage. No loot or stat modifiers.

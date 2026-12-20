@@ -1,6 +1,6 @@
 import type { ActorDef } from '../sim/api.ts';
 import { chase } from '../sim/api.ts';
-import type { skills } from './skills.ts';
+import type { skills } from './skills/index.ts';
 
 type Skill = keyof typeof skills;
 type Def = ActorDef & { skills: readonly Skill[]; recall?: Skill };

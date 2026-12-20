@@ -1,7 +1,7 @@
 import type { Area } from './area.ts';
 import type { Combat, Hit } from './combat.ts';
 import { TICK_RATE } from './config.ts';
-import type { Content } from './content.ts';
+import type { Content, SkillValues } from './content.ts';
 import { skillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { Action } from './skills.ts';
@@ -11,8 +11,10 @@ import type { Actor, Vec2, World } from './world.ts';
  * What skill code in content can see and do. Skills may only await what this returns. Anything
  * else would continue at an unpredictable moment, so using the context after that throws.
  */
-export interface SkillContext {
+export interface SkillContext<Values extends SkillValues = SkillValues> {
   readonly user: Readonly<Actor>;
+  /** The skill's numbers, see `SkillDef.values`. */
+  readonly values: Values;
   /** The ground position aimed at when the skill began. Can be any distance away. */
   readonly aim: Readonly<Vec2>;
   /**
@@ -116,6 +118,7 @@ export function createAbilities(
 
     return {
       user,
+      values: skillDef(content, skill).values ?? {},
       aim,
       targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
       damage(target, amount, { direct = false } = {}) {
@@ -166,7 +169,8 @@ export function createAbilities(
   return {
     /** Runs a skill up to its first await. Call `finishTurn` before anything else runs. */
     start(user: Actor, { skill, aim }: Readonly<Action>, ticksLate: number): void {
-      const { execute, area, outlivesUser = false } = skillDef(content, skill);
+      const def = skillDef(content, skill);
+      const { area, outlivesUser = false } = def;
       const { id, kind, position, facing } = user;
       emit({ type: 'skill', actor: id, kind, skill, position: { ...position }, facing });
 
@@ -178,7 +182,7 @@ export function createAbilities(
         outlivesUser,
         cancelled: false,
       };
-      const context = createContext(
+      const ctx = createContext(
         ability,
         { ...area, position: { ...position }, facing },
         { ...aim },
@@ -186,7 +190,7 @@ export function createAbilities(
       running.add(ability);
       active = ability;
       const run = async () => {
-        await execute(context);
+        await def.execute(ctx);
       };
       run()
         .catch(onError)

@@ -5,6 +5,7 @@ import { isInside } from '../sim/dungeon.ts';
 import { objectInReach } from '../sim/objects.ts';
 import type { Rift } from '../sim/rift.ts';
 import type { Actor } from '../sim/world.ts';
+import { INTERACT, RECALL } from './bindings.ts';
 
 /** How close someone important must be for their health to show. */
 const BOSS_DISTANCE = 18;
@@ -45,8 +46,8 @@ export function createHud(host: HTMLElement, content: Content): Hud {
       if (value !== undefined && text.textContent !== value) text.textContent = value;
     };
   };
-  const showPrompt = createLine('prompt', 'E');
-  const showHint = createLine('hint', 'T');
+  const showPrompt = createLine('prompt', INTERACT.label);
+  const showHint = createLine('hint', RECALL.label);
   const showNotice = createLine('notice');
   const showBoss = createLine('boss');
   const bar = document.createElement('div');

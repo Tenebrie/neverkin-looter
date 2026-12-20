@@ -9,7 +9,7 @@ export interface Snapshot {
   ack: number;
   /**
    * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
-   * for: their velocity, aim, leftover and respawn time are placeholders.
+   * for: their velocity, aim, leftover, cooldowns and respawn time are placeholders.
    */
   actors: Actor[];
   /** Everything that happened since the previous snapshot. */
@@ -120,9 +120,13 @@ export function createSnapshotEncoder(ownId: number) {
     writer.uint(ack);
 
     const newNames = new Set<string>();
-    for (const { kind, action } of actors) {
+    for (const { id, kind, action, cooldowns } of actors) {
       if (!names.has(kind)) newNames.add(kind);
-      if (action && !names.has(action.skill)) newNames.add(action.skill);
+      const skills = [
+        ...(action ? [action.skill] : []),
+        ...(id === ownId ? Object.keys(cooldowns) : []),
+      ];
+      for (const skill of skills) if (!names.has(skill)) newNames.add(skill);
     }
     writer.uint(newNames.size);
     for (const name of newNames) {
@@ -138,6 +142,12 @@ export function createSnapshotEncoder(ownId: number) {
     writer.byte(own ? 1 : 0);
     writer.uint(changes.reduce((mask, { index }) => mask | (1 << index), 0));
     for (const { value } of changes) writer.float(value);
+    const cooling = Object.entries(own?.cooldowns ?? {});
+    writer.uint(cooling.length);
+    for (const [skill, ticks] of cooling) {
+      writer.uint(nameOf(skill));
+      writer.float(ticks);
+    }
     knownExact = exact;
 
     const others = actors.filter(({ id }) => id !== ownId).sort((a, b) => a.id - b.id);
@@ -197,6 +207,7 @@ export function createSnapshotDecoder() {
   const names: string[] = [];
   const known = new Map<number, Rough>();
   let exact: number[] = [];
+  let cooldowns: Actor['cooldowns'] = {};
   let lastTick = 0;
 
   const nameAt = (index: number) => names[index] ?? '';
@@ -213,6 +224,7 @@ export function createSnapshotDecoder() {
       health: at(7),
       respawnIn: at(8),
       leftover: at(9),
+      cooldowns,
       action:
         skill > 0
           ? {
@@ -236,6 +248,7 @@ export function createSnapshotDecoder() {
       health: rough.health / HEALTH_STEPS,
       respawnIn: 0,
       leftover: 0,
+      cooldowns: {},
       action:
         rough.skill > 0
           ? {
@@ -260,6 +273,11 @@ export function createSnapshotDecoder() {
     if (!hasOwn) exact = [];
     for (let index = 0; mask >> index; index++) {
       if (mask & (1 << index)) exact[index] = reader.float();
+    }
+    cooldowns = {};
+    for (let left = reader.uint(); left > 0; left--) {
+      const skill = nameAt(reader.uint());
+      cooldowns[skill] = reader.float();
     }
 
     for (let left = reader.uint(); left > 0; left--) known.delete(reader.uint());

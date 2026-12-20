@@ -1,6 +1,9 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
+import type { Palette } from '../../sim/look.ts';
 import type { Vec2 } from '../../sim/world.ts';
+
+export type { Palette };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -34,13 +37,6 @@ export interface View {
   actors: readonly ActorView[];
   areas: readonly AreaView[];
   effects: readonly EffectView[];
-}
-
-/** From the brightest part of an effect to the darkest. */
-export interface Palette {
-  hot: number;
-  main: number;
-  deep: number;
 }
 
 /** Every effect, and how many seconds it takes. 0 if it lasts as long as what causes it. */
@@ -107,22 +103,6 @@ export interface AreaView {
   arc: number;
   color: number;
   opacity: number;
-}
-
-/** How a skill looks. Parts that are left out aren't shown. */
-export interface SkillLook {
-  palette: Palette;
-  /** Colour of its warnings, if not the main one. Red is taken by what can hurt us. */
-  warning?: number;
-  /** Outlines the skill's area on the ground while it winds up. */
-  windup?: 'area';
-  charge?: 'charge';
-  cast?: 'slash' | 'claw' | 'throw' | 'nova' | 'slam';
-  explosion?: 'fire' | 'void';
-  /** Shown until a warned spot is hit. */
-  flight?: 'orb';
-  /** Shown while a warning follows someone. */
-  link?: 'leech';
 }
 
 /** Renderer-neutral appearance. Colours are 0xrrggbb. */

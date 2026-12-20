@@ -23,7 +23,7 @@ const hero: ActorDef = {
   ...body,
   team: 'players',
   moveSpeed: SPEED,
-  skills: ['swing', 'grenade', 'mortar', 'toss'],
+  skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse'],
 };
 const content: Content = {
   room: { width: 60, height: 60 },
@@ -40,13 +40,21 @@ const content: Content = {
     },
   },
   skills: {
+    pulse: {
+      windup: 0.1,
+      recovery: 0.1,
+      cooldown: 0.5,
+      moveFactor: 0.5,
+      area: { range: 1, arc: Math.PI },
+      execute() {},
+    },
     toss: {
       windup: 0.1,
       recovery: 5,
       moveFactor: 1,
       area: { range: 1, arc: Math.PI },
-      execute(context) {
-        context.explode(context.aim, 1, 1);
+      execute(ctx) {
+        ctx.explode(ctx.aim, 1, 1);
       },
     },
     mortar: {
@@ -54,9 +62,9 @@ const content: Content = {
       recovery: 5,
       moveFactor: 0,
       area: { range: 1, arc: Math.PI },
-      async execute(context) {
-        await context.telegraph({ x: 5, y: 0 }, 2, 0.5);
-        context.explode({ x: 5, y: 0 }, 2, 1);
+      async execute(ctx) {
+        await ctx.telegraph({ x: 5, y: 0 }, 2, 0.5);
+        ctx.explode({ x: 5, y: 0 }, 2, 1);
       },
     },
     grenade: {
@@ -64,11 +72,11 @@ const content: Content = {
       recovery: 5,
       moveFactor: 0,
       area: { range: 1, arc: Math.PI },
-      async execute(context) {
+      async execute(ctx) {
         const spot = { x: 3, y: 0 };
         for (let size = 1; size <= 3; size++) {
-          context.explode(spot, size, size);
-          await context.wait(0.3);
+          ctx.explode(spot, size, size);
+          await ctx.wait(0.3);
           spot.x += 4;
         }
       },
@@ -78,8 +86,8 @@ const content: Content = {
       recovery: 5,
       moveFactor: 0,
       area: { range: 2, arc: Math.PI * 2 },
-      execute(context) {
-        for (const target of context.targets()) context.damage(target, 10);
+      execute(ctx) {
+        for (const target of ctx.targets()) ctx.damage(target, 10);
       },
     },
     swing: {
@@ -87,8 +95,8 @@ const content: Content = {
       recovery: 0.2,
       moveFactor: 0.5,
       area: { range: 2, arc: Math.PI },
-      execute(context) {
-        for (const target of context.targets()) context.damage(target, 10);
+      execute(ctx) {
+        for (const target of ctx.targets()) ctx.damage(target, 10);
       },
     },
   },
@@ -281,6 +289,21 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
       expect(count(client, 'skill')).toBe(1);
       expect(count(client, 'hit')).toBe(1);
     }
+  });
+
+  it('cools a held skill down equally for everyone, without corrections', async () => {
+    const { join, run, onServer } = setup(lag);
+    const [a, b] = [join(), join()];
+    await run(1);
+    a.input = { ...right, skill: 4 };
+    await run(2);
+    a.input = idle;
+    await run(1.5);
+    const uses = (client: Client) => client.events.filter(({ type }) => type === 'skill').length;
+    // Once every 0.6 seconds: the cooldown, and the wind-up of the next use.
+    expect(uses(a)).toBe(4);
+    expect(uses(b)).toBe(4);
+    expect(lastDrawn(a, idOf(a))?.x).toBeCloseTo(onServer(a).position.x, 5);
   });
 
   it('shows our own hit at once', async () => {

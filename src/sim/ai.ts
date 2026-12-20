@@ -1,7 +1,7 @@
 import type { Content } from './content.ts';
 import { actorDef, skillDef } from './content.ts';
 import type { Ground, Route } from './ground.ts';
-import { opponents } from './skills.ts';
+import { isReady, opponents } from './skills.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
 /** Start attacking a little inside full range, so a target stepping back is still hit. */
@@ -14,8 +14,8 @@ const between = (a: Actor, b: Actor) =>
   Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y);
 
 /**
- * Finds a way to the nearest opponent it can reach. Uses the first of its skills that is in range,
- * so list short ones before long ones.
+ * Finds a way to the nearest opponent it can reach. Uses the first of its skills that is ready and
+ * in range, so list short ones before long ones.
  */
 export function chase(
   world: World,
@@ -42,7 +42,9 @@ export function chase(
     const targetRadius = actorDef(content, target.kind).radius;
     const { distance } = route;
     const skill = skills.findIndex(
-      (name) => distance <= (skillDef(content, name).area.range + targetRadius) * COMFORTABLE_RANGE,
+      (name) =>
+        isReady(actor, name) &&
+        distance <= (skillDef(content, name).area.range + targetRadius) * COMFORTABLE_RANGE,
     );
     // Skills that let their user move are used on the way.
     if (skill >= 0) {

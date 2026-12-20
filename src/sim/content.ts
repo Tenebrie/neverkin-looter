@@ -1,5 +1,6 @@
 import type { SkillContext } from './abilities.ts';
 import type { Ground } from './ground.ts';
+import type { SkillLook } from './look.ts';
 import type { ObjectDef, PlacedObject } from './objects.ts';
 import type { RiftDef } from './rift.ts';
 import type { Actor, ActorInput, World } from './world.ts';
@@ -51,18 +52,35 @@ export interface ActorDef {
   think?: (world: World, content: Content, actor: Actor, ground: Ground) => ActorInput | undefined;
 }
 
-export interface SkillDef {
+/** The numbers of a skill, by name. */
+export type SkillValues = Readonly<Record<string, number>>;
+
+/** Everything about a skill, in one place. The simulation only uses the rules. */
+export interface SkillDef<Values extends SkillValues = SkillValues> {
+  // What players see.
+  name?: string;
+  /** Gets the same numbers as the rules, so the two can't differ. */
+  description?(values: Values): string;
+  /** An SVG path in a square from 0 to 24. */
+  icon?: string;
+  look?: SkillLook;
+
+  // The rules.
   /** Seconds before it takes effect. The user can't turn during this, so it can be dodged. */
   windup: number;
   /** Seconds after it takes effect before the user can act again. */
   recovery: number;
+  /** Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. */
+  cooldown?: number;
   /** Multiplies the user's move speed for the whole skill. */
   moveFactor: number;
   area: SkillArea;
+  /** Available to the code as `ctx.values`. */
+  values?: Values;
   /** Moving or being hit during the wind-up stops it. */
   interruptible?: boolean;
   /** What it does, once the wind-up ends. May be async to act over time. */
-  execute: (context: SkillContext) => void | Promise<void>;
+  execute(ctx: SkillContext<Values>): void | Promise<void>;
   /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */
   outlivesUser?: boolean;
 }

@@ -19,10 +19,11 @@ const content: Content = {
     swing: {
       windup: 0.08,
       recovery: 0.24,
+      cooldown: 0.2,
       moveFactor: 0.7,
       area: { range: 3, arc: Math.PI },
-      execute(context) {
-        for (const target of context.targets()) context.damage(target, 7);
+      execute(ctx) {
+        for (const target of ctx.targets()) ctx.damage(target, 7);
       },
     },
     claw: {
@@ -30,8 +31,8 @@ const content: Content = {
       recovery: 0.7,
       moveFactor: 0,
       area: { range: 1.7, arc: 1 },
-      execute(context) {
-        for (const target of context.targets()) context.damage(target, 3.3);
+      execute(ctx) {
+        for (const target of ctx.targets()) ctx.damage(target, 3.3);
       },
     },
   },

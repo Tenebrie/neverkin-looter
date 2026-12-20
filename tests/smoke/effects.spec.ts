@@ -1,4 +1,5 @@
 import { spawnActor } from '../../src/sim/world.ts';
+import { SLOTS } from '../../src/client/bindings.ts';
 import { content } from '../../src/content/index.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -17,14 +18,15 @@ for (const backend of ['WebGPU if available', 'WebGL 2']) {
     await page.mouse.move(800, 330);
     for (const [index, skill] of content.actors.player.skills.entries()) {
       for (const x of [1.5, 2, 2.5]) spawnActor(game.world, content, 'grunt', { x, y: 0 });
-      await page.keyboard.press(`${index + 1}`);
-      await page.mouse.down();
+      const code = SLOTS[index]?.code ?? '';
+      const isMouse = code === 'Mouse0';
+      await (isMouse ? page.mouse.down() : page.keyboard.down(code));
       await page.waitForFunction((wanted) => {
         const { world, playerId } = window.game ?? {};
         const action = world?.actors.find(({ id }) => id === playerId)?.action;
         return action?.skill === wanted && action.executed;
       }, skill);
-      await page.mouse.up();
+      await (isMouse ? page.mouse.up() : page.keyboard.up(code));
       await page.screenshot({ path: testInfo.outputPath(`${skill}.png`) });
       // The next one can't begin before this has ended.
       await page.waitForFunction(() => {

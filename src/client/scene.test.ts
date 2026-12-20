@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Content } from '../sim/content.ts';
+import type { Content, SkillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
+import type { SkillLook } from '../sim/look.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
-import type { SkillLook } from './render/renderer.ts';
 import { createScene } from './scene.ts';
 
 const body = { radius: 0.5, moveSpeed: 1, acceleration: 1, maxHealth: 10, skills: [] };
@@ -59,14 +59,27 @@ describe('telegraphs', () => {
 
 describe('effects', () => {
   const palette = { hot: 1, main: 2, deep: 3 };
-  const skillLooks: Record<string, SkillLook> = {
-    bounce: { palette, flight: 'orb', explosion: 'fire' },
-    drain: { palette, link: 'leech', explosion: 'void' },
+  const skill = (look: SkillLook): SkillDef => ({
+    look,
+    windup: 1,
+    recovery: 1,
+    moveFactor: 1,
+    area: { range: 3, arc: 1 },
+    execute() {},
+  });
+  const withSkills: Content = {
+    ...content,
+    skills: {
+      bounce: skill({ palette, flight: 'orb', explosion: 'fire' }),
+      drain: skill({ palette, link: 'leech', explosion: 'void' }),
+      shown: skill({ palette, windup: 'area' }),
+      hidden: skill({ palette }),
+    },
   };
   const throwFrom = { x: 1, y: 1 };
 
   it('fly from the thrower to each landing in turn', () => {
-    const scene = createScene(content, {}, skillLooks);
+    const scene = createScene(withSkills, {});
     const world = createWorld();
     const hero = { ...spawnActor(world, content, 'hero', throwFrom), id: 7 };
     const landings = [
@@ -85,7 +98,7 @@ describe('effects', () => {
   });
 
   it('keep several throws of one player apart', () => {
-    const scene = createScene(content, {}, skillLooks);
+    const scene = createScene(withSkills, {});
     const hero = { ...spawnActor(createWorld(), content, 'hero', throwFrom), id: 7 };
     const fly = (ability: number, from: Vec2, position: Vec2): SimEvent => ({
       ...telegraph,
@@ -123,7 +136,7 @@ describe('effects', () => {
   });
 
   it('connect a followed target to whoever marked it, wherever both go', () => {
-    const scene = createScene(content, {}, skillLooks);
+    const scene = createScene(withSkills, {});
     const world = createWorld();
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const target = spawnActor(world, content, 'dummy', { x: 3, y: 0 });
@@ -138,19 +151,7 @@ describe('effects', () => {
   });
 
   it('outline a wind-up only for skills that ask for it', () => {
-    const skill = {
-      windup: 1,
-      recovery: 1,
-      moveFactor: 1,
-      area: { range: 3, arc: 1 },
-      execute() {},
-    };
-    const both: Content = { ...content, skills: { shown: skill, hidden: skill } };
-    const scene = createScene(
-      both,
-      {},
-      { shown: { palette, windup: 'area' }, hidden: { palette } },
-    );
+    const scene = createScene(withSkills, {});
     const hero = spawnActor(createWorld(), content, 'hero', origin);
     const outlines = (name: string) => {
       hero.action = { skill: name, elapsed: 30, executed: false, aim: origin };
@@ -161,7 +162,7 @@ describe('effects', () => {
   });
 
   it('use the look of the skill that exploded, and end by themselves', () => {
-    const scene = createScene(content, {}, skillLooks);
+    const scene = createScene(withSkills, {});
     const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;
     scene.record([{ ...explosion, position: origin, skill: 'drain' }], 0);
     const [effect] = scene.view([], origin, 1).effects;
@@ -171,7 +172,7 @@ describe('effects', () => {
   });
 
   it('show who was hit, even if that killed them', () => {
-    const scene = createScene(content, {}, skillLooks);
+    const scene = createScene(withSkills, {});
     const world = createWorld();
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const target = spawnActor(world, content, 'dummy', { x: 0, y: 2 });

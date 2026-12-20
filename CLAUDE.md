@@ -10,8 +10,13 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 
 ## Structure
 
-- `src/sim`: game rules. Deterministic, no packages, DOM, Node, clock or `Math.random`.
-- `src/client`: rendering, input and audio. Never decides game outcomes.
+Lint enforces these boundaries.
+
+- `src/sim`: game rules. Deterministic; receives content as data.
+- `src/content`: plain data such as stats, sizes and colours. No logic.
+- `src/client`: input, timing and drawing. Never decides game outcomes.
+- `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
+  the top-down debug view.
 
 ## Working rules
 

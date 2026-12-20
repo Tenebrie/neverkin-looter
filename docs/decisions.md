@@ -11,7 +11,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   a local server with one client. Clients predict their own player and are trusted.
 - **WebSockets first, behind an interface.** Simulated lag is on by default in development.
   WebRTC and Electron come later.
-- **WASD movement, mouse aim.**
+- **WASD movement, mouse aim.** Keys go by physical position. Input carries the aimed ground
+  point, not just an angle, so skills can target the ground.
+- **Engine and content are separate.** The simulation never imports content; it is passed in.
+- **The renderer is swappable.** A second, flat renderer runs the same browser tests to keep the
+  interface honest.
+- **60 ticks per second, with drawing interpolated between ticks.** Smooth on fast displays, at
+  the cost of up to one tick (17 ms) of delay.
 - **Mobs and players share one skill system.** Keep it small until more skills exist.
 - **Attrition combat.** Players take steady damage rather than one-shots. Every build has some
   sustain; groups can specialise into active tank and support roles.

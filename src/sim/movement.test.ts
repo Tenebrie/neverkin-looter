@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { TICK_RATE } from './config.ts';
+import type { Content } from './content.ts';
+import type { ActorInput, Vec2 } from './world.ts';
+import { createWorld, spawnActor, step } from './world.ts';
+
+const content: Content = {
+  room: { width: 20, height: 10 },
+  actors: { runner: { radius: 1, moveSpeed: 6, acceleration: 60 } },
+};
+
+const origin: Vec2 = { x: 0, y: 0 };
+
+function setup(position = origin) {
+  const world = createWorld();
+  const actor = spawnActor(world, 'runner', position);
+  const run = (ticks: number, move: Vec2, aim: Vec2 = { x: 100, y: 0 }) => {
+    const inputs = new Map<number, ActorInput>([[actor.id, { move, aim }]]);
+    for (let i = 0; i < ticks; i++) step(world, content, inputs);
+  };
+  return { world, actor, run };
+}
+
+const speedOf = (velocity: Vec2) => Math.hypot(velocity.x, velocity.y);
+
+describe('movement', () => {
+  it('accelerates to its move speed and holds it', () => {
+    const { actor, run } = setup();
+    run(1, { x: 1, y: 0 });
+    expect(speedOf(actor.velocity)).toBeLessThan(6);
+    run(10, { x: 1, y: 0 });
+    expect(speedOf(actor.velocity)).toBeCloseTo(6);
+  });
+
+  it('is no faster diagonally', () => {
+    const { actor, run } = setup();
+    run(20, { x: 1, y: 1 });
+    expect(speedOf(actor.velocity)).toBeCloseTo(6);
+  });
+
+  it('moves slower for a partial input, such as an analogue stick', () => {
+    const { actor, run } = setup();
+    run(20, { x: 0.5, y: 0 });
+    expect(speedOf(actor.velocity)).toBeCloseTo(3);
+  });
+
+  it('comes to a full stop when input ends', () => {
+    const { actor, run } = setup();
+    run(20, { x: 1, y: 0 });
+    run(TICK_RATE / 4, origin);
+    expect(actor.velocity).toEqual(origin);
+  });
+
+  it('stays inside the room and slides along walls', () => {
+    const { actor, run } = setup();
+    run(60, { x: 1, y: 1 });
+    expect(actor.position.y).toBe(4);
+    const { x } = actor.position;
+    run(10, { x: 1, y: 1 });
+    expect(actor.position.y).toBe(4);
+    expect(actor.position.x).toBeGreaterThan(x);
+    run(300, { x: 1, y: 1 });
+    expect(actor.position).toEqual({ x: 9, y: 4 });
+  });
+
+  it('faces the aim point regardless of movement direction', () => {
+    const { actor, run } = setup();
+    run(5, { x: 1, y: 0 }, { x: actor.position.x, y: -1000 });
+    expect(actor.facing).toBeCloseTo(-Math.PI / 2, 2);
+  });
+
+  it('keeps its facing when aiming at itself', () => {
+    const { actor, run } = setup();
+    run(1, origin, { x: -5, y: 0 });
+    const { facing } = actor;
+    run(1, origin, origin);
+    expect(actor.facing).toBe(facing);
+  });
+
+  it('moves several actors independently', () => {
+    const { world, actor, run } = setup();
+    const other = spawnActor(world, 'runner', { x: -3, y: 2 });
+    run(20, { x: 1, y: 0 });
+    expect(actor.position.x).toBeGreaterThan(1);
+    expect(other.position).toEqual({ x: -3, y: 2 });
+  });
+
+  it('continues identically from a serialised world', () => {
+    const { world, actor, run } = setup();
+    run(7, { x: 1, y: -1 });
+    const copy = JSON.parse(JSON.stringify(world)) as typeof world;
+    const inputs = new Map([[actor.id, { move: { x: -1, y: 0.3 }, aim: { x: 2, y: 3 } }]]);
+    for (let i = 0; i < 30; i++) {
+      step(world, content, inputs);
+      step(copy, content, inputs);
+    }
+    expect(copy).toEqual(world);
+  });
+});

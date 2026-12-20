@@ -2,6 +2,10 @@ import type { Vec2 } from '../sim/world.ts';
 
 export { createFixedStep } from '../sim/fixedStep.ts';
 
+/** How far something has come that takes this many ticks. From 0, and 1 or more once it is over. */
+export const getProgress = (startedAt: number, ticks: number, time: number): number =>
+    Math.max(0, (time - startedAt) / ticks);
+
 export interface Pose {
     id: number;
     position: Vec2;

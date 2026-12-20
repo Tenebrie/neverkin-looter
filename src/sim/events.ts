@@ -1,6 +1,9 @@
 import type { Area } from './area.ts';
 import type { Vec2 } from './world.ts';
 
+/** One type of event. */
+export type EventOf<Type extends SimEvent['type']> = Extract<SimEvent, { type: Type }>;
+
 /** Things that happened during a tick. */
 export type SimEvent =
     | { type: 'skill'; actor: number; kind: string; skill: string; position: Vec2; facing: number }

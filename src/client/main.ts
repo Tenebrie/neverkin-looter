@@ -19,11 +19,11 @@ import { createLabels } from './labels.ts';
 import { createMenu } from './menu.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
 import { createThreeRenderer } from './render/three/threeRenderer.ts';
-import { createScene } from './scene.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
+import { createViewBuilder } from './view/viewBuilder.ts';
 import { openWebSocket } from './webSocketClient.ts';
 
 declare global {
@@ -90,12 +90,12 @@ const diagnostics = {
 let session: Session;
 /** Whether this connection knows which class we chose earlier. */
 let askedForClass = false;
-let scene = createScene(content, objectLooks);
+let viewBuilder = createViewBuilder(content, objectLooks);
 function connect() {
     const connection = addLag(openWebSocket(identify(server)), lag);
     session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
     session.setMenu(menu.isOpen);
-    scene = createScene(content, objectLooks);
+    viewBuilder = createViewBuilder(content, objectLooks);
     if (import.meta.env.DEV) window.game = session;
     askedForClass = false;
     connection.onClose(() => setTimeout(connect, RECONNECT_MS));
@@ -174,13 +174,14 @@ function frame(time: number) {
     if (player && (!paused || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
         const shown = session.frame(elapsed, amount);
-        scene.record(shown.events, shown.time, player.id);
+        viewBuilder.record(shown.events, shown.time, player.id);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
         const { rift, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
-        renderer.render({ ...scene.view(shown.actors, focus, shown.time), rift, isInRift });
-        damageNumbers.show(scene.damageNumbers(shown.time));
+        const view = viewBuilder.view(shown.actors, focus, shown.time);
+        renderer.render({ ...view, rift, isInRift });
+        damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(
             shown.actors.flatMap((actor) => {
                 const { id, kind, position, label } = actor;
@@ -199,7 +200,7 @@ function frame(time: number) {
             actors: shown.actors,
             rift,
             tick,
-            healthTrailOf: (id) => scene.healthTrailOf(id),
+            healthTrailOf: (id) => viewBuilder.healthTrailOf(id),
         });
         meter.record('drawMs', performance.now() - drawStart);
         document.body.dataset.ready = 'true';

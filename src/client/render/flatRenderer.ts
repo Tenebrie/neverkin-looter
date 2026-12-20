@@ -6,6 +6,11 @@ const PIXELS_PER_UNIT = 32;
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
+/** Effects on whoever has a buff, all shown as an outline. */
+const MARKS = new Set<EffectView['style']>([
+    ...(['wisps', 'verdict', 'moons', 'pin', 'drops', 'sprouts', 'stars'] as const),
+]);
+
 /** The bare shape of an effect, without any decoration. */
 function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void {
     const { style, palette, position, origin, facing, radius, arc, progress } = effect;
@@ -23,7 +28,7 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
         context.moveTo(position.x, position.y);
         context.lineTo(origin.x, origin.y);
         context.stroke();
-    } else if (style === 'wisps' || style === 'verdict' || style === 'moons') {
+    } else if (MARKS.has(style)) {
         context.globalAlpha = 1;
         context.lineWidth = 0.08;
         context.arc(position.x, position.y, radius + 0.15, 0, Math.PI * 2);
@@ -133,16 +138,20 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                 health = 1,
                 healthTrail = health,
                 flash = 0,
-                roll,
+                pose,
+                lift = 0,
             } of view.actors) {
                 const def = content.actors[kind];
                 const look = def?.look;
                 if (!look) throw new Error(`No look for actor kind: ${kind}`);
-                context.globalAlpha = health <= 0 ? 0.3 : roll === undefined ? 1 : 0.6;
+                const isDodging = pose?.name === 'roll' || pose?.name === 'leap';
+                context.globalAlpha = health <= 0 ? 0.3 : isDodging ? 0.6 : 1;
                 context.fillStyle = context.strokeStyle = flash > 0.3 ? '#ffffff' : css(look.color);
                 context.lineWidth = 0.15;
                 context.beginPath();
-                context.arc(position.x, position.y, def.radius, 0, Math.PI * 2);
+                // Closer to us is larger.
+                const size = def.radius * (1 + lift * 0.4);
+                context.arc(position.x, position.y, size, 0, Math.PI * 2);
                 context.fill();
                 context.beginPath();
                 context.moveTo(position.x, position.y);

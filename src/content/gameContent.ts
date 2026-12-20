@@ -9,7 +9,7 @@ import { town } from './town.ts';
 export const content = {
     room: town,
     actors,
-    classes: ['hexdealer', 'player'] satisfies (keyof typeof actors)[],
+    classes: ['hexdealer', 'briar', 'player'] satisfies (keyof typeof actors)[],
     skills,
     buffs,
     objects,

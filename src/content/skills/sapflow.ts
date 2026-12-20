@@ -1,0 +1,49 @@
+import type { BuffDef } from '../../sim/api.ts';
+import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { limitThrow } from '../limitThrow.ts';
+import { costsSap, SAP_PALETTE } from '../treeSap.ts';
+
+const COST = 40;
+const SECONDS = 6;
+const ICON =
+    'M12 2 C16 8 19 11.5 19 15 A7 7 0 0 1 5 15 C5 11.5 8 8 12 2 Z M11 11 L11 14 L8 14 L8 16 L11 16 L11 19 L13 19 L13 16 L16 16 L16 14 L13 14 L13 11 Z';
+
+/** Using it again adds to what is still to come. */
+export const sapflowing: BuffDef = {
+    name: 'Sapflow',
+    description: 'Regaining health.',
+    icon: ICON,
+    look: { palette: SAP_PALETTE, mark: 'sprouts' },
+    seconds: SECONDS,
+};
+
+/** Heals friends at a distance, and always herself. */
+export const sapflow = definePlayerSkill({
+    name: 'Sapflow',
+    description: ({ healing, now }) =>
+        `Costs ${COST} sap. Heals you, and friends where you aim, for ${healing * now} at once and ${healing * (1 - now)} over ${SECONDS} s. Healing that is still to come adds up.`,
+    icon: ICON,
+    look: { palette: SAP_PALETTE, cast: 'throw', flight: 'orb', explosion: 'bloom' },
+
+    windup: 0.14,
+    recovery: 0.28,
+    cooldown: 1,
+    moveFactor: 0.7,
+    area: { range: 1, arc: toRadians(60) },
+    values: { healing: 40, now: 0.3, radius: 3, maxThrow: 12, flight: 0.3 },
+    outlivesUser: true,
+    ...costsSap(COST),
+    async execute(ctx) {
+        const { healing, now, radius, maxThrow, flight } = ctx.values;
+        const { user } = ctx;
+        const spot = limitThrow(ctx, maxThrow);
+        await ctx.telegraph(spot, radius, flight, { from: { ...user.position } });
+        ctx.show(spot, radius);
+        const others = ctx.friends(spot, radius).filter(({ id }) => id !== user.id);
+        const self = ctx.friends(user.position, 0).filter(({ id }) => id === user.id);
+        for (const friend of [...self, ...others]) {
+            ctx.heal(friend, healing * now);
+            ctx.give(friend, 'sapflowing', { healing: healing * (1 - now) });
+        }
+    },
+});

@@ -1,7 +1,16 @@
 import type * as THREE from 'three/webgpu';
 import type { AreaView, EffectStyle, EffectView, View } from '../renderer.ts';
 import { createAfterimage } from './effects/afterimageEffect.ts';
-import { createMoons, createVerdict, createWisps } from './effects/buffMarks.ts';
+import { createBloom } from './effects/bloomEffect.ts';
+import {
+    createDrops,
+    createMoons,
+    createPin,
+    createSprouts,
+    createStars,
+    createVerdict,
+    createWisps,
+} from './effects/buffMarks.ts';
 import { createCard } from './effects/cardEffect.ts';
 import { createCharge } from './effects/chargeEffect.ts';
 import { createClaw } from './effects/clawEffect.ts';
@@ -16,12 +25,14 @@ import {
 } from './effects/explosionEffect.ts';
 import { createFlourish } from './effects/flourishEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
+import { createHooves, createKick } from './effects/hoovesEffects.ts';
 import { createImpact } from './effects/impactEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
 import { createNova } from './effects/novaEffect.ts';
 import { createOrb } from './effects/orbEffect.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
+import { createSpearThrow, createThrust } from './effects/spearEffects.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
 import { createAreas } from './groundMarks.ts';
@@ -68,6 +79,15 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         wisps: createWisps(stage),
         verdict: createVerdict(stage),
         moons: createMoons(stage),
+        pin: createPin(stage),
+        drops: createDrops(stage),
+        sprouts: createSprouts(stage),
+        stars: createStars(stage),
+        thrust: createThrust(stage),
+        spear: createSpearThrow(stage),
+        kick: createKick(stage),
+        hooves: createHooves(stage),
+        bloom: createBloom(stage),
         leech: createLeech(stage),
         impact: createImpact(stage),
         death: createDeath(stage),

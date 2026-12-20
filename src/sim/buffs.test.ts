@@ -28,7 +28,12 @@ const content: Content = {
         hero: {
             ...body,
             team: 'players',
-            skills: ['poison', 'slow', 'hit', 'mark', 'pull', 'draw', 'spend'],
+            skills: [
+                ...['poison', 'slow', 'hit', 'mark', 'pull', 'draw', 'spend'],
+                ...['shove', 'nudge', 'pin', 'mend', 'dart'],
+            ],
+            onHurt: (ctx) => ctx.give('pain'),
+            onFriendHurt: (ctx) => ctx.give('worry', 2),
         },
         dealer: {
             ...body,
@@ -40,7 +45,18 @@ const content: Content = {
         },
         monster: body,
         walker: { ...body, think: () => ({ move: { x: 1, y: 0 }, aim: { x: 1000, y: 0 } }) },
-        giant: { ...body, heavy: true },
+        slider: { ...body, acceleration: 40 },
+        giant: {
+            ...body,
+            heavy: true,
+            stamina: { amount: 10, regainedPerSecond: 1, broken: 'broken' },
+            think: () => ({ move: { x: 0, y: 1 }, aim: { x: 0, y: 1000 } }),
+        },
+        winder: {
+            ...body,
+            skills: ['slam'],
+            think: () => ({ move: still, aim: still, skill: 0 }),
+        },
     },
     buffs: {
         poison: {
@@ -50,6 +66,11 @@ const content: Content = {
             onHit: (ctx, { source }) => ctx.heal(source, 3),
         },
         slow: { seconds: 1, moveFactor: 0.5 },
+        pinned: { seconds: 5, moveFactor: 0.2, tether: 1 },
+        mending: { seconds: 2 },
+        broken: { seconds: 1, stuns: true, damageTaken: 2 },
+        pain: { maxStacks: 100 },
+        worry: { maxStacks: 100 },
         card: { maxStacks: 5 },
         shuffling: { seconds: 0.5, onEnd: (self) => self.give('card') },
     },
@@ -85,6 +106,40 @@ const content: Content = {
             ...basics,
             execute(ctx) {
                 for (const target of ctx.targets()) ctx.drag(target, ctx.user.position, 0.2);
+            },
+        },
+        shove: {
+            ...basics,
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.push(target, { x: 4, y: 0 }, 0.2);
+            },
+        },
+        nudge: {
+            ...basics,
+            execute(ctx) {
+                for (const target of ctx.targets())
+                    ctx.push(target, { x: 0.5, y: 0 }, 0.1, { interrupts: false });
+            },
+        },
+        pin: {
+            ...basics,
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.give(target, 'pinned');
+            },
+        },
+        mend: {
+            ...basics,
+            execute(ctx) {
+                for (const friend of ctx.friends(ctx.aim, 3))
+                    ctx.give(friend, 'mending', { healing: 20 });
+            },
+        },
+        dart: { ...basics, cooldown: 1, charges: 3 },
+        slam: {
+            ...basics,
+            windup: 0.5,
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 5);
             },
         },
         draw: { ...basics, changeSelf: (self) => self.give('card', 2) },
@@ -225,13 +280,130 @@ describe('skills', () => {
         expect(neighbour.health).toBe(80);
     });
 
-    it('drag others close, unless they are too heavy', async () => {
+    it('drag others close', async () => {
         const { add, run, use } = setup();
-        const [monster, giant] = [add('monster', 3), add('giant', 0, 3)];
+        const monster = add('monster', 3);
         await use('pull');
         await run(0.3);
         expect(monster.position.x).toBeCloseTo(0.6, 1);
         expect(monster).not.toHaveProperty('drag');
-        expect(giant.position).toEqual({ x: 0, y: 3 });
     });
+});
+
+describe('pushes', () => {
+    it('move others, and interrupt what they were about to do', async () => {
+        const { hero, add, run, use } = setup();
+        const winder = add('winder', 2);
+        await run(0.3);
+        expect(winder.action).not.toBeNull();
+        await use('shove');
+        await run(0.1);
+        expect(winder.position.x).toBeCloseTo(6, 1);
+        expect(hero.health).toBe(100);
+    });
+
+    it('end where they should, also for someone who brakes slowly', async () => {
+        const { add, run, use } = setup();
+        const slider = add('slider', 2);
+        await use('shove');
+        await run(0.5);
+        expect(slider.position.x).toBeCloseTo(6);
+    });
+
+    it('can leave attacks alone', async () => {
+        const { hero, add, run, use } = setup();
+        const winder = add('winder', 2);
+        await run(0.3);
+        await use('nudge');
+        expect(winder.position.x).toBeCloseTo(2.5);
+        await run(0.2);
+        expect(hero.health).toBe(95);
+    });
+
+    it('break someone heavy, who then stops and takes more damage', async () => {
+        const { add, run, use } = setup();
+        const giant = add('giant', 2);
+        await use('shove');
+        await use('shove');
+        expect(giant.position.x).toBe(2);
+        expect(giant.buffs).toEqual({});
+        expect(giant.stamina).toBeGreaterThan(2);
+        expect(giant.stamina).toBeLessThan(3);
+
+        await use('shove');
+        expect(giant.buffs).toHaveProperty('broken');
+        expect(giant).not.toHaveProperty('stamina');
+        const { health } = giant;
+        await use('hit');
+        expect(health - giant.health).toBe(2);
+        const { y } = giant.position;
+        await run(0.3);
+        expect(giant.position.y).toBe(y);
+        await run(1);
+        expect(giant.position.y).toBeGreaterThan(y + 1);
+    });
+
+    it('do not break anyone who gets enough rest', async () => {
+        const { add, run, use } = setup();
+        const giant = add('giant', 2);
+        await use('shove');
+        await run(5);
+        expect(giant).not.toHaveProperty('stamina');
+    });
+});
+
+it('a pin holds until its owner gets away from it', async () => {
+    const { add, run, use } = setup();
+    const walker = add('walker', 1);
+    await use('pin');
+    await run(0.3);
+    expect(walker.buffs).toHaveProperty('pinned');
+    await run(1.2);
+    expect(walker.buffs).not.toHaveProperty('pinned');
+    expect(walker.velocity.x).toBeCloseTo(6);
+});
+
+it('healing over time adds to what is still to come', async () => {
+    const { hero, add, run, use } = setup();
+    const friend = add('dealer', 10);
+    const stranger = add('dealer', -10);
+    for (const actor of [hero, friend, stranger]) actor.health = 10;
+    await use('mend');
+    await run(0.9);
+    expect(friend.health).toBeGreaterThan(17);
+    expect(friend.health).toBeLessThan(23);
+    await use('mend');
+    await run(2.5);
+    expect(friend.health).toBeCloseTo(50);
+    expect(stranger.health).toBe(10);
+});
+
+it('charges are used one after another, and come back one by one', async () => {
+    const { hero, run } = setup();
+    const slot = content.actors.hero?.skills.indexOf('dart') ?? -1;
+    let used = 0;
+    const count = async (seconds: number) => {
+        for (let i = 0; i < seconds * TICK_RATE; i++) {
+            const before = hero.luck;
+            await run(1 / TICK_RATE, { skill: slot });
+            if (hero.luck !== before) used++;
+        }
+    };
+    await count(0.8);
+    expect(used).toBe(3);
+    await count(0.5);
+    expect(used).toBe(4);
+    await count(1);
+    expect(used).toBe(5);
+});
+
+it('actors notice when they or a friend are hurt', async () => {
+    const { hero, add, run } = setup();
+    const friend = add('hero', 3);
+    add('winder', -3);
+    await run(0.8);
+    expect(hero.health).toBe(95);
+    expect(hero.buffs.pain?.stacks).toBe(1);
+    expect(hero.buffs).not.toHaveProperty('worry');
+    expect(friend.buffs.worry?.stacks).toBe(2);
 });

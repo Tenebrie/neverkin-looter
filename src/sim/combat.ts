@@ -1,7 +1,8 @@
 import type { TakenHit } from './actorHooks.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
-import { toTicks } from './config.ts';
+import { getDamageTaken, giveBuff } from './buffs.ts';
+import { TICK_RATE, toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -49,6 +50,8 @@ export interface CombatHost {
     /** Someone lost health and lives. */
     onHurt?: (actor: Actor, hit: TakenHit) => void;
     onDeath?: (actor: number) => void;
+    /** Someone's stamina ran out. */
+    onBreak?: (actor: number) => void;
     onDisagreement?: (disagreement: Disagreement) => void;
 }
 
@@ -71,7 +74,7 @@ const SAME_PLACE = 0.001;
 export function createCombat(
     content: Content,
     world: World,
-    { emit, onHit, onHurt, onDeath, onDisagreement }: CombatHost,
+    { emit, onHit, onHurt, onDeath, onBreak, onDisagreement }: CombatHost,
 ) {
     const judges = new Set<number>();
     const trust = createTrust();
@@ -81,9 +84,13 @@ export function createCombat(
 
     const radiusOf = (actor: Actor) => getActorDef(content, actor.kind).radius;
 
-    const apply = ({ source, target, amount, critical = false }: Attack, hitId?: number): Hit => {
+    const apply = (
+        { source, target, amount: baseAmount, critical = false }: Attack,
+        hitId?: number,
+    ): Hit => {
         if (target.health <= 0) return MISS;
         const { invulnerable = false } = getActorDef(content, target.kind);
+        const amount = baseAmount * getDamageTaken(content, target);
         if (!invulnerable) target.health = Math.max(0, target.health - amount);
         emit({
             type: 'hit',
@@ -110,6 +117,7 @@ export function createCombat(
         actor.cooldowns = {};
         actor.buffs = {};
         delete actor.drag;
+        delete actor.stamina;
         actor.velocity = { x: 0, y: 0 };
         actor.respawnIn = toTicks(getActorDef(content, kind).respawnTime ?? 0);
         emit({ type: 'death', actor: id, kind, position: { ...position } });
@@ -183,6 +191,42 @@ export function createCombat(
             pending.push({ hitId, attack, area, expiresAt, onResult });
             emit({ type: 'incoming', hitId, source, target: target.id, amount, area });
             return undefined;
+        },
+
+        /**
+         * Moves someone by this much over time, and stops what they were about to do. If they are too
+         * heavy, it wears down their stamina instead. Returns whether it moves them.
+         */
+        push(target: Actor, by: Vec2, seconds: number, interrupts = true): boolean {
+            if (target.health <= 0) return false;
+            const { heavy, fixed, stamina } = getActorDef(content, target.kind);
+            if (fixed) return false;
+            if (!heavy) {
+                if (interrupts && target.action && !target.action.executed) target.action = null;
+                target.drag = {
+                    velocity: { x: by.x / seconds, y: by.y / seconds },
+                    ticksLeft: Math.max(1, Math.round(seconds * TICK_RATE)),
+                };
+                return true;
+            }
+            // Someone broken can't be broken further.
+            if (!stamina || stamina.broken in target.buffs) return false;
+            target.stamina = (target.stamina ?? stamina.amount) - Math.hypot(by.x, by.y);
+            if (target.stamina > 0) return false;
+            delete target.stamina;
+            target.action = null;
+            giveBuff(content, target, stamina.broken, target.id);
+            onBreak?.(target.id);
+            return false;
+        },
+
+        /** Call once per tick. */
+        regainStamina(actor: Actor): void {
+            if (actor.stamina === undefined) return;
+            const { amount = 0, regainedPerSecond = 0 } =
+                getActorDef(content, actor.kind).stamina ?? {};
+            actor.stamina += regainedPerSecond / TICK_RATE;
+            if (actor.stamina >= amount) delete actor.stamina;
         },
 
         /** Takes health without hitting, so nothing reacts to it as to a blow. */

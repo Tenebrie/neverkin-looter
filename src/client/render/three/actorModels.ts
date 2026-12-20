@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { Vec2 } from '../../../sim/world.ts';
-import type { ActorLook, LightLook } from '../renderer.ts';
+import type { ActorLook, ActorView, LightLook } from '../renderer.ts';
+import { createDryad } from './dryadModel.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
 
@@ -20,6 +21,11 @@ export interface ActorModel {
 
 type Shape = Pick<ActorModel, 'body' | 'materials' | 'sway'>;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
+export type CreateShape = (
+    look: ActorLook,
+    radius: number,
+    createMaterial: CreateMaterial,
+) => Shape;
 
 /** A capsule with a wedge pointing where it faces. */
 function createCapsule(look: ActorLook, radius: number, createMaterial: CreateMaterial): Shape {
@@ -155,7 +161,12 @@ function createWitch(look: ActorLook, radius: number, createMaterial: CreateMate
     return { body, materials: [robe, dark, skin, gold] };
 }
 
-const MODELS = { capsule: createCapsule, dummy: createDummy, witch: createWitch };
+const MODELS = {
+    capsule: createCapsule,
+    dummy: createDummy,
+    witch: createWitch,
+    dryad: createDryad,
+};
 
 /** `glow` is how the fixed lights reach it, shared by all actors. */
 export function createActorModel(
@@ -188,8 +199,37 @@ export function createActorModel(
     return { ...shape, height: look.height, light: look.light, bar, barFill, barChange };
 }
 
-/** Puts the body somewhere. `roll` tumbles it forwards once, from 0 to 1. */
+/** Puts the body somewhere, in the middle of whatever it is doing. */
 export function placeBody(
+    model: ActorModel,
+    position: Vec2,
+    facing: number,
+    radius: number,
+    pose: ActorView['pose'],
+): void {
+    const { name, progress } = pose ?? { name: 'roll', progress: 0 };
+    tumble(model, position, facing, radius, name === 'roll' ? Math.max(0, progress) : 0);
+    const { body } = model;
+    if (name === 'leap') {
+        const part = Math.max(0, progress);
+        body.position.y += Math.sin(part * Math.PI) * 1.1;
+        body.rotation.z = Math.cos(part * Math.PI) * 0.35 * Math.min(1, part * 8);
+    } else if (name === 'kick') {
+        // Her back is turned when it hits, and she faces them again right after.
+        const turned = progress < 0 ? 1 + progress : Math.max(0, 1 - progress * 1.3);
+        const eased = turned * turned * (3 - 2 * turned);
+        body.rotation.y += eased * Math.PI;
+        body.rotation.z = -0.5 * eased;
+        body.position.y += eased * 0.25;
+    } else if (name === 'thrust') {
+        const lunge = progress < 0 ? (1 + progress) * -0.3 : (1 - progress) ** 2 * 0.55;
+        body.position.x += Math.cos(facing) * lunge;
+        body.position.z += Math.sin(facing) * lunge;
+    }
+}
+
+/** Rolls the body forwards once, from 0 to 1. */
+function tumble(
     { body, height }: ActorModel,
     { x, y }: Vec2,
     facing: number,

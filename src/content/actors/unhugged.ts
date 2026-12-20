@@ -19,5 +19,6 @@ export const unhugged = defineActor({
     wakeDistance: 13,
     spreads: true,
     heavy: true,
+    stamina: { amount: 30, regainedPerSecond: 0.5, broken: 'broken' },
     think: chase,
 });

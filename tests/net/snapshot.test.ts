@@ -180,19 +180,23 @@ describe('snapshots', () => {
             world.tick++;
             return decode(encode({ tick, paused: false, ack: 0, actors, events: [] })).actors;
         };
-        giveBuff(buffed, hero, 'cards', hero.id, 3);
-        giveBuff(buffed, grunt, 'cards', hero.id, 2);
+        giveBuff(buffed, hero, 'cards', hero.id, { stacks: 3 });
+        giveBuff(buffed, grunt, 'cards', hero.id, { stacks: 2 });
         giveBuff(buffed, grunt, 'slow', hero.id);
+        grunt.stamina = 12.5;
         for (let i = 0; i < 2; i++) {
             const [own, other] = receive();
             expect(own?.buffs).toEqual(hero.buffs);
             expect(other?.buffs).toMatchObject({ cards: { stacks: 2 }, slow: { stacks: 1 } });
+            expect(other?.stamina).toBe(12.5);
         }
         takeBuff(hero, 'cards', 1);
         takeBuff(grunt, 'cards');
+        delete grunt.stamina;
         const [own, other] = receive();
         expect(own?.buffs).toEqual(hero.buffs);
         expect(Object.keys(other?.buffs ?? {})).toEqual(['slow']);
+        expect(other).not.toHaveProperty('stamina');
     });
 
     it('are next to nothing when nothing happens', () => {

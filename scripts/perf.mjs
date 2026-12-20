@@ -85,7 +85,8 @@ const keepAlive = setInterval(() => {
         // Use skills as often as possible, for the most effects at once.
         actor.cooldowns = {};
         // The largest hand, for whoever has one.
-        if (actor.kind === 'hexdealer') giveBuff(content, actor, 'tower', actor.id, 5);
+        if (actor.kind === 'hexdealer') giveBuff(content, actor, 'tower', actor.id, { stacks: 5 });
+        if (actor.kind === 'briar') giveBuff(content, actor, 'sap', actor.id, { stacks: 100 });
     }
 }, 10);
 

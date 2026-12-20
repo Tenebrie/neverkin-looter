@@ -1,0 +1,257 @@
+import * as THREE from 'three/webgpu';
+import type { CreateShape } from './actorModels.ts';
+
+type Place = readonly [number, number, number];
+
+const FUR = 0xa8683a;
+const CREAM = 0xf2dfbc;
+const BARK = 0x5a3c28;
+const SKIN = 0xc08f62;
+const HOOF = 0x2e2018;
+const TIP = 0xd6ff9a;
+
+/** How far the legs swing, and how much ground a full stride covers. */
+const STRIDE = { angle: 0.75, length: 3.3 };
+/** The most that the deer's body turns away from where she looks. */
+const TWIST = 1.1;
+const HIP = 0.98;
+/** Everything below is in the proportions of a person, and she is larger than that. */
+const SIZE = 1.28;
+
+/** When each leg swings, as a part of the stride: front left and right, then hind left and right. */
+const LEGS = [
+    { x: 0.12, z: -0.15, phase: 0 },
+    { x: 0.12, z: 0.15, phase: 0.12 },
+    { x: -0.78, z: -0.16, phase: 0.55 },
+    { x: -0.78, z: 0.16, phase: 0.67 },
+];
+
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+/** A woman's upper body on that of a deer, with a spear. Her legs follow where she walks. */
+export const createDryad: CreateShape = (look, _radius, createMaterial) => {
+    const body = new THREE.Group();
+    const deer = new THREE.Group();
+    const upper = new THREE.Group();
+    deer.position.x = 0.2;
+    upper.position.set(0.24, 1.08, 0);
+    const figure = new THREE.Group();
+    figure.scale.setScalar(SIZE);
+    figure.add(deer, upper);
+    body.add(figure);
+
+    const fur = createMaterial(FUR);
+    const cream = createMaterial(CREAM);
+    const bark = createMaterial(BARK);
+    const skin = createMaterial(SKIN);
+    const leaf = createMaterial(look.color);
+    const hoof = createMaterial(HOOF);
+    const tip = createMaterial(TIP);
+    const add = (
+        parent: THREE.Object3D,
+        geometry: THREE.BufferGeometry,
+        material: THREE.Material,
+        at: Place,
+        turn: Place = [0, 0, 0],
+        size: Place = [1, 1, 1],
+    ) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(...at);
+        mesh.rotation.set(...turn);
+        mesh.scale.set(...size);
+        parent.add(mesh);
+        return mesh;
+    };
+    const flat = Math.PI / 2;
+
+    // The deer. Slender in the middle, strong at both ends.
+    const barrel = new THREE.CapsuleGeometry(0.23, 0.6, 6, 14);
+    add(deer, barrel, fur, [-0.34, 1.02, 0], [0, 0, flat]);
+    add(
+        deer,
+        new THREE.SphereGeometry(0.29, 14, 10),
+        fur,
+        [0.04, 1.04, 0],
+        [0, 0, 0],
+        [1, 1.1, 0.88],
+    );
+    add(
+        deer,
+        new THREE.SphereGeometry(0.29, 14, 10),
+        fur,
+        [-0.74, 1.06, 0],
+        [0, 0, 0],
+        [1.1, 1, 0.9],
+    );
+    add(deer, new THREE.CapsuleGeometry(0.17, 0.5, 4, 10), cream, [-0.34, 0.92, 0], [0, 0, flat]);
+    const tail = add(
+        deer,
+        new THREE.ConeGeometry(0.09, 0.3, 8),
+        cream,
+        [-1.06, 1.2, 0],
+        [0, 0, 0.7],
+    );
+    for (const [x, side] of [
+        [-0.12, 1],
+        [-0.34, -1],
+        [-0.52, 1],
+        [-0.2, -1],
+        [-0.72, -1],
+        [-0.76, 1],
+    ] as const) {
+        add(deer, new THREE.SphereGeometry(0.045, 6, 5), cream, [x, 1.22, side * 0.11]);
+    }
+    const legs = LEGS.map(({ x, z, phase }) => {
+        const thigh = new THREE.Group();
+        const shin = new THREE.Group();
+        const isHind = x < 0;
+        thigh.position.set(x, HIP, z);
+        shin.position.y = -0.46;
+        thigh.add(shin);
+        deer.add(thigh);
+        const thick = isHind ? 0.115 : 0.085;
+        add(thigh, new THREE.CylinderGeometry(thick, 0.048, 0.5, 8), fur, [0, -0.22, 0]);
+        add(shin, new THREE.CylinderGeometry(0.046, 0.034, 0.44, 7), fur, [0, -0.21, 0]);
+        add(shin, new THREE.CylinderGeometry(0.04, 0.062, 0.1, 7), hoof, [0.01, -0.46, 0]);
+        return { thigh, shin, phase, isHind };
+    });
+
+    // The woman. Bark for armour, leaves for hair.
+    add(upper, new THREE.CylinderGeometry(0.15, 0.22, 0.34, 12), bark, [0, 0.12, 0]);
+    add(
+        upper,
+        new THREE.CylinderGeometry(0.2, 0.14, 0.3, 12),
+        bark,
+        [0, 0.42, 0],
+        [0, 0, 0],
+        [0.8, 1, 1],
+    );
+    add(upper, new THREE.CapsuleGeometry(0.085, 0.3, 4, 10), skin, [0, 0.58, 0], [flat, 0, 0]);
+    add(upper, new THREE.CylinderGeometry(0.06, 0.07, 0.16, 8), skin, [0, 0.7, 0]);
+    const head = new THREE.Group();
+    head.position.y = 0.9;
+    upper.add(head);
+    add(
+        head,
+        new THREE.SphereGeometry(0.165, 16, 12),
+        skin,
+        [0, 0, 0],
+        [0, 0, 0],
+        [0.95, 1.1, 0.9],
+    );
+    add(head, new THREE.SphereGeometry(0.185, 12, 9), leaf, [-0.045, 0.05, 0]);
+    for (const [y, z, length] of [
+        [-0.08, 0, 0.62],
+        [-0.02, -0.12, 0.5],
+        [-0.02, 0.12, 0.5],
+    ] as const) {
+        // Swept back, as if she were always running.
+        const lock = new THREE.ConeGeometry(0.1, length, 6);
+        add(head, lock, leaf, [-0.14 - length * 0.28, y - length * 0.2, z], [0, 0, 2.3]);
+    }
+    for (const side of [-1, 1]) {
+        add(
+            head,
+            new THREE.ConeGeometry(0.045, 0.24, 6),
+            fur,
+            [-0.02, 0.06, side * 0.24],
+            [side * 1.3, 0, 0.2],
+        );
+        // Antlers like young branches, still with leaves on them.
+        const antler = new THREE.Group();
+        antler.position.set(-0.02, 0.16, side * 0.08);
+        antler.rotation.set(side * 0.45, 0, 0.25);
+        head.add(antler);
+        add(antler, new THREE.CylinderGeometry(0.018, 0.03, 0.4, 6), bark, [0, 0.2, 0]);
+        add(
+            antler,
+            new THREE.CylinderGeometry(0.012, 0.02, 0.2, 5),
+            bark,
+            [0.07, 0.22, 0],
+            [0, 0, -0.9],
+        );
+        add(
+            antler,
+            new THREE.CylinderGeometry(0.012, 0.02, 0.18, 5),
+            bark,
+            [-0.05, 0.36, 0],
+            [0, 0, 0.8],
+        );
+        add(antler, new THREE.SphereGeometry(0.05, 6, 5), leaf, [0.15, 0.28, 0]);
+        add(antler, new THREE.SphereGeometry(0.045, 6, 5), leaf, [0, 0.42, 0]);
+    }
+
+    // Both hands on the spear, which points where she aims.
+    const spear = new THREE.Group();
+    spear.position.set(0.35, 0.3, 0.26);
+    spear.rotation.z = 0.06;
+    upper.add(spear);
+    add(spear, new THREE.CylinderGeometry(0.026, 0.03, 2.1, 7), bark, [0, 0, 0], [0, 0, -flat]);
+    add(
+        spear,
+        new THREE.ConeGeometry(0.085, 0.42, 4),
+        tip,
+        [1.24, 0, 0],
+        [0, 0, -flat],
+        [1, 1, 0.5],
+    );
+    add(spear, new THREE.TorusGeometry(0.045, 0.02, 5, 10), leaf, [1, 0, 0], [0, flat, 0]);
+    const arm = (from: Place, to: Place) => {
+        const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
+        const shape = new THREE.CapsuleGeometry(0.048, a.distanceTo(b), 4, 8);
+        const mesh = add(upper, shape, skin, [0, 0, 0]);
+        mesh.position.lerpVectors(a, b, 0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
+    };
+    arm([0, 0.58, 0.22], [-0.04, 0.32, 0.34]);
+    arm([-0.04, 0.32, 0.34], [0.2, 0.3, 0.27]);
+    arm([0, 0.58, -0.22], [0.26, 0.42, -0.14]);
+    arm([0.26, 0.42, -0.14], [0.62, 0.33, 0.24]);
+
+    let last: { x: number; z: number } | undefined;
+    let stride = 0;
+    let pace = 0;
+    let twist = 0;
+    return {
+        body,
+        materials: [fur, cream, bark, skin, leaf, hoof, tip],
+        sway(clock, step, flash) {
+            const { x, z } = body.position;
+            const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];
+            last = { x, z };
+            if (step <= 0) return;
+            const distance = Math.hypot(dx, dz);
+            const speed = distance / step;
+            // Further than anyone can run means that she was put somewhere else.
+            const isWalking = speed > 0.5 && speed < 60;
+            const soften = 1 - Math.exp(-step * 12);
+            let wanted = 0;
+            if (isWalking) {
+                const direction = wrap(Math.atan2(dz, dx) + body.rotation.y);
+                const isBackwards = Math.abs(direction) > Math.PI / 2;
+                wanted = isBackwards ? wrap(direction + Math.PI) : direction;
+                stride += ((isBackwards ? -distance : distance) / STRIDE.length) % 1;
+            }
+            pace += ((isWalking ? Math.min(1, speed / 6) : 0) - pace) * soften;
+            twist += (Math.max(-TWIST, Math.min(TWIST, wanted)) - twist) * soften;
+            deer.rotation.y = -twist;
+            const bounce = Math.sin(stride * Math.PI * 2);
+            deer.position.y = bounce * 0.05 * pace;
+            deer.rotation.z = bounce * 0.05 * pace;
+
+            for (const { thigh, shin, phase, isHind } of legs) {
+                const angle = (stride + phase) * Math.PI * 2;
+                thigh.rotation.z = Math.sin(angle) * STRIDE.angle * pace + (isHind ? 0.16 : 0);
+                // Bent while it swings forwards, and straight while it carries her.
+                const lifted = Math.max(0, Math.cos(angle)) * pace;
+                shin.rotation.z = isHind ? -0.3 - lifted * 0.9 : -lifted * 1.2;
+            }
+            const breath = Math.sin(clock * 2.2);
+            upper.position.y = 1.08 + breath * 0.008 + deer.position.y * 0.7;
+            upper.rotation.z = -0.12 * pace + flash * 0.2;
+            head.rotation.z = breath * 0.02 + 0.08 * pace;
+            // Never quite still.
+            tail.rotation.x = Math.sin(clock * 9) * 0.25 * Math.max(0, Math.sin(clock * 0.9)) ** 4;
+        },
+    };
+};

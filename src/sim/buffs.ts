@@ -4,7 +4,7 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { BuffLook } from './looks.ts';
 import { hashToFloat } from './rng.ts';
-import type { Actor, World } from './world.ts';
+import type { Actor, Vec2, World } from './world.ts';
 
 /** Something that an actor has for a while, good or bad. */
 export interface Buff {
@@ -13,6 +13,10 @@ export interface Buff {
     ticksLeft: number;
     /** The id of whoever gave it. */
     source: number;
+    /** Health it will still give back, spread evenly over the time left. Only the server knows. */
+    healing?: number;
+    /** Where its owner got it, if that matters. Only the server knows. */
+    from?: Vec2;
 }
 
 /** Everything about a kind of buff, in one place. */
@@ -33,6 +37,12 @@ export interface BuffDef {
     moveFactor?: number;
     /** Health lost per second, for every stack. */
     wear?: number;
+    /** Multiplies the damage of hits on whoever has it. */
+    damageTaken?: number;
+    /** Whoever has it can't do anything. */
+    stuns?: boolean;
+    /** Ends once its owner is this far from where they got it. */
+    tether?: number;
     /** Its time has run out. Clients replay this. */
     onEnd?(self: SelfContext): void;
     /** Whoever has it was hit, even if that killed them. */
@@ -58,6 +68,8 @@ export interface BuffContext {
     heal(actor: number, amount: number): void;
 }
 
+/** The part of a slow that works on someone heavy. */
+const HEAVY_SLOW = 0.4;
 /** Absorbs floating point error. */
 const TINY = 1e-6;
 
@@ -72,15 +84,19 @@ export function giveBuff(
     actor: Actor,
     buff: string,
     source: number,
-    stacks = 1,
+    { stacks = 1, healing = 0 }: { stacks?: number | undefined; healing?: number } = {},
 ): void {
-    const { seconds, maxStacks = 1 } = getBuffDef(content, buff);
+    const { seconds, maxStacks = 1, tether } = getBuffDef(content, buff);
+    // What was still to come isn't lost.
+    const healingLeft = (actor.buffs[buff]?.healing ?? 0) + healing;
     actor.buffs = {
         ...actor.buffs,
         [buff]: {
             stacks: Math.min(maxStacks, (actor.buffs[buff]?.stacks ?? 0) + stacks),
             ticksLeft: seconds === undefined ? Infinity : seconds * TICK_RATE,
             source,
+            ...(healingLeft > 0 && { healing: healingLeft }),
+            ...(tether !== undefined && { from: { ...actor.position } }),
         },
     };
 }
@@ -94,7 +110,7 @@ export function takeBuff(actor: Actor, buff: string, stacks = Infinity): void {
 
 export const createSelfContext = (content: Content, actor: Actor): SelfContext => ({
     stacksOf: (buff) => actor.buffs[buff]?.stacks ?? 0,
-    give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, stacks),
+    give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, { stacks }),
     take: (buff, stacks) => takeBuff(actor, buff, stacks),
     random() {
         actor.luck = (actor.luck + 1) | 0;
@@ -124,6 +140,18 @@ export function updateBuffs(content: Content, actor: Actor): void {
 export function getBuffedSpeed(content: Content, actor: Actor): number {
     let factor = 1;
     for (const name in actor.buffs) factor *= getBuffDef(content, name).moveFactor ?? 1;
+    const { heavy = false } = getActorDef(content, actor.kind);
+    return heavy && factor < 1 ? 1 - (1 - factor) * HEAVY_SLOW : factor;
+}
+
+export function isStunned(content: Content, actor: Actor): boolean {
+    for (const name in actor.buffs) if (getBuffDef(content, name).stuns) return true;
+    return false;
+}
+
+export function getDamageTaken(content: Content, actor: Actor): number {
+    let factor = 1;
+    for (const name in actor.buffs) factor *= getBuffDef(content, name).damageTaken ?? 1;
     return factor;
 }
 
@@ -149,10 +177,22 @@ export function createBuffEffects(content: Content, world: World, combat: () => 
                 );
             }
         },
-        /** Call once per tick. Not everyone loses health on the same one. */
-        wear(actor: Actor): void {
+        /** Call once per tick. Not everyone loses or gains health on the same one. */
+        update(actor: Actor): void {
+            for (const [name, { from }] of Object.entries(actor.buffs)) {
+                const { tether } = getBuffDef(content, name);
+                if (!from || tether === undefined) continue;
+                const { x, y } = actor.position;
+                if (Math.hypot(x - from.x, y - from.y) > tether) takeBuff(actor, name);
+            }
             if ((world.tick + actor.id) % WEAR_TICKS !== 0) return;
-            for (const [name, { stacks, source }] of Object.entries(actor.buffs)) {
+            for (const [name, buff] of Object.entries(actor.buffs)) {
+                const { stacks, source, healing = 0, ticksLeft } = buff;
+                if (healing > 0) {
+                    const now = healing * Math.min(1, WEAR_TICKS / ticksLeft);
+                    actor.buffs = { ...actor.buffs, [name]: { ...buff, healing: healing - now } };
+                    combat().heal(actor, now);
+                }
                 const { wear = 0 } = getBuffDef(content, name);
                 if (wear <= 0) continue;
                 combat().wear(actor, (wear * stacks * WEAR_TICKS) / TICK_RATE, source);

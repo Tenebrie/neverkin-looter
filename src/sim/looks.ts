@@ -8,6 +8,8 @@ export interface Palette {
     deep: number;
 }
 
+export type Pose = 'roll' | 'leap' | 'kick' | 'thrust';
+
 /** Effects by name, drawn by the renderer. Parts that are left out aren't shown. */
 export interface SkillLook {
     palette: Palette;
@@ -16,12 +18,12 @@ export interface SkillLook {
     /** Outlines the skill's area on the ground while it winds up. */
     windup?: 'area';
     charge?: 'charge';
-    cast?: 'slash' | 'claw' | 'throw' | 'nova' | 'slam' | 'flourish';
+    cast?: 'slash' | 'claw' | 'throw' | 'nova' | 'slam' | 'flourish' | 'thrust' | 'spear' | 'kick';
     /** Follows the user while attacks miss them, or else until the skill ends. */
-    trail?: 'afterimage';
-    /** What the user's body does after it takes effect. */
-    pose?: 'roll';
-    explosion?: 'fire' | 'void' | 'burst' | 'curse' | 'moonburst';
+    trail?: 'afterimage' | 'hooves';
+    /** What the user's body does while it winds up and recovers. */
+    pose?: Pose;
+    explosion?: 'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom';
     /** Changes for parts of a skill that look different, by the name its code gives them. */
     variants?: Readonly<Record<string, Partial<SkillLook>>>;
     /** Shown until a warned spot is hit. */
@@ -34,14 +36,16 @@ export interface SkillLook {
 export interface BuffLook {
     palette: Palette;
     /** Shown on actors for as long as they have it. */
-    mark?: 'wisps' | 'verdict' | 'moons';
-    /** Every stack is shown as a card of its own. */
-    shape?: 'card';
+    mark?: 'wisps' | 'verdict' | 'moons' | 'pin' | 'drops' | 'sprouts' | 'stars';
+    /** Whoever has it flies up, and lands when it ends. */
+    lifts?: boolean;
+    /** Every stack is shown as a card of its own, or all of them as a bar that fills up. */
+    shape?: 'card' | 'gauge';
 }
 
 export interface ActorLook {
     /** A capsule if left out. */
-    model?: 'capsule' | 'dummy' | 'witch';
+    model?: 'capsule' | 'dummy' | 'witch' | 'dryad';
     color: number;
     height: number;
     light?: LightLook;

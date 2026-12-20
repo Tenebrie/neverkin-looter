@@ -86,6 +86,22 @@
             #boss .bar div:last-child {
                 background: linear-gradient(90deg, #a01244, #ff5c8e);
             }
+            #boss .stamina {
+                height: 5px;
+                margin-top: 4px;
+                border-radius: 3px;
+                overflow: hidden;
+                background: rgb(10 6 20 / 70%);
+            }
+            #boss .stamina div {
+                height: 100%;
+                background: linear-gradient(90deg, #a87420, #ffd76a);
+                transform-origin: left;
+            }
+            #boss .stamina[data-state='broken'] {
+                background: #ffd76a;
+                box-shadow: 0 0 14px #ffc23a;
+            }
             .hud kbd {
                 margin-right: 8px;
                 padding: 2px 8px;
@@ -178,6 +194,14 @@
                 opacity: 0.85;
                 text-shadow: 0 1px 2px #000;
             }
+            .slot .charges {
+                position: absolute;
+                top: 1px;
+                left: 5px;
+                color: var(--hot);
+                font-size: 13px;
+                text-shadow: 0 1px 3px #000;
+            }
             .slot .tooltip {
                 position: absolute;
                 left: 50%;
@@ -268,6 +292,23 @@
             .buff.card svg {
                 inset: 12px 4px;
                 filter: drop-shadow(0 0 4px var(--main));
+            }
+            .buff.gauge {
+                align-self: center;
+                width: 190px;
+                height: 16px;
+                border-radius: 8px;
+                background: linear-gradient(
+                    90deg,
+                    color-mix(in srgb, var(--main) 55%, #0c0a1a),
+                    var(--main) var(--part),
+                    rgb(12 10 26 / 75%) 0
+                );
+            }
+            .buff.gauge .stacks {
+                inset: 0;
+                text-align: center;
+                line-height: 15px;
             }
             .buff .stacks,
             .buff .time {

@@ -27,8 +27,24 @@ const TINY = 1e-6;
 export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =>
     typeof slot === 'number' ? def.skills[slot] : def[slot];
 
+/**
+ * How many more times a skill can be used right now. Its cooldown counts until all charges are back,
+ * so one number is enough. `tolerance` is in ticks.
+ */
+export function getCharges(
+    content: Content,
+    actor: Actor,
+    skill: string,
+    tolerance = TINY,
+): number {
+    const { charges = 1, cooldown = 0 } = getSkillDef(content, skill);
+    const left = (actor.cooldowns[skill] ?? 0) - tolerance;
+    return left <= 0 ? charges : Math.max(0, charges - Math.ceil(left / (cooldown * TICK_RATE)));
+}
+
 /** Whether a skill has cooled down. */
-export const isReady = (actor: Actor, skill: string): boolean => !(skill in actor.cooldowns);
+export const isReady = (content: Content, actor: Actor, skill: string): boolean =>
+    getCharges(content, actor, skill) > 0;
 
 /** Whether a skill's user has what it takes, whatever its cooldown. */
 export function hasNeeds(content: Content, actor: Actor, skill: string): boolean {
@@ -72,7 +88,7 @@ export function isEvading(content: Content, { action }: Actor): boolean {
 
 /** Starts a skill, if the actor can use it now. */
 function startSkill(content: Content, actor: Actor, skill: string, input: ActorInput): void {
-    if (!isReady(actor, skill) || !hasNeeds(content, actor, skill)) return;
+    if (!isReady(content, actor, skill) || !hasNeeds(content, actor, skill)) return;
     const { interrupts, aimBy } = getSkillDef(content, skill);
     if (actor.action && (!interrupts || actor.action.skill === skill)) return;
     const { position } = actor;
@@ -118,7 +134,12 @@ export function updateAction(
         action.executed = true;
         actor.luck = (actor.luck + 1) | 0;
         const ticksLate = Math.max(0, action.elapsed - windup);
-        if (def.cooldown) actor.cooldowns[action.skill] = def.cooldown * TICK_RATE - ticksLate;
+        if (def.cooldown) {
+            // Only a full set of charges starts to come back now. Otherwise one already does.
+            const before = actor.cooldowns[action.skill];
+            const now = def.cooldown * TICK_RATE;
+            actor.cooldowns[action.skill] = before === undefined ? now - ticksLate : before + now;
+        }
         onExecute(action, ticksLate);
         // Afterwards, so that its code still sees what it uses up.
         if (def.changeSelf) def.changeSelf(createSelfContext(content, actor));

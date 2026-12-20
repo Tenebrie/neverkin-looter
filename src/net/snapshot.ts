@@ -25,6 +25,7 @@ export interface TimedEvent {
 // Rounding for everyone but the receiving player, in steps per unit.
 const POSITION_STEPS = 256;
 const HEALTH_STEPS = 16;
+const STAMINA_STEPS = 8;
 const ELAPSED_STEPS = 16;
 /** Steps in a full turn. */
 const FACING_STEPS = 256;
@@ -38,6 +39,7 @@ const HEALTH = 8;
 const ACTION = 16;
 const LABEL = 32;
 const BUFFS = 64;
+const STAMINA = 128;
 
 // What follows about the receiving player.
 const OWN = 1;
@@ -58,6 +60,8 @@ interface Rough {
     label: string;
     /** Pairs of a name's position and its stacks, such as `3:1,8:2`. */
     buffs: string;
+    /** One more than the steps left. 0 means that it is full, or that there is none. */
+    stamina: number;
 }
 
 const UNKNOWN: Rough = {
@@ -71,6 +75,7 @@ const UNKNOWN: Rough = {
     elapsed: 0,
     label: '',
     buffs: '',
+    stamina: 0,
 };
 
 /** Both sides assume that actions progress by one per tick, so only exceptions are sent. */
@@ -119,6 +124,7 @@ export function createSnapshotEncoder(ownId: number) {
         health,
         action,
         buffs,
+        stamina,
         label = '',
     }: Actor): Rough => {
         const turn = Math.round((facing / (Math.PI * 2)) * FACING_STEPS);
@@ -136,6 +142,7 @@ export function createSnapshotEncoder(ownId: number) {
             buffs: Object.entries(buffs)
                 .map(([name, { stacks }]) => `${nameOf(name)}:${stacks}`)
                 .join(),
+            stamina: stamina === undefined ? 0 : Math.ceil(stamina * STAMINA_STEPS) + 1,
         };
     };
 
@@ -204,6 +211,7 @@ export function createSnapshotEncoder(ownId: number) {
                 (now.health !== before.health ? HEALTH : 0) |
                 (now.label !== before.label ? LABEL : 0) |
                 (now.buffs !== before.buffs ? BUFFS : 0) |
+                (now.stamina !== before.stamina ? STAMINA : 0) |
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
                 now.elapsed !== before.elapsed
@@ -231,6 +239,7 @@ export function createSnapshotEncoder(ownId: number) {
                 for (const number of buffs.flatMap((buff) => buff.split(':')))
                     writer.uint(Number(number));
             }
+            if (parts & STAMINA) writer.uint(now.stamina);
             if (parts & ACTION) {
                 writer.uint(now.skill);
                 if (now.skill > 0) {
@@ -314,6 +323,7 @@ export function createSnapshotDecoder() {
             luck: 0,
             cooldowns: {},
             buffs: toBuffs(rough.buffs),
+            ...(rough.stamina > 0 && { stamina: (rough.stamina - 1) / STAMINA_STEPS }),
             ...(rough.label && { label: rough.label }),
             action:
                 rough.skill > 0
@@ -378,6 +388,7 @@ export function createSnapshotDecoder() {
                     pairs.push(`${reader.uint()}:${reader.uint()}`);
                 rough.buffs = pairs.join();
             }
+            if (parts & STAMINA) rough.stamina = reader.uint();
             if (parts & ACTION) {
                 rough.skill = reader.uint();
                 rough.executed = rough.skill > 0 ? reader.byte() : 0;

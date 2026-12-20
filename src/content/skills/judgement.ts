@@ -29,7 +29,7 @@ export const judgement = definePlayerSkill({
     outlivesUser: true,
     async execute(ctx) {
         const { damage, blast, radius, maxThrow, search } = ctx.values;
-        const target = ctx.closestTo(limitThrow(ctx, maxThrow), search);
+        const [target] = ctx.opponents(limitThrow(ctx, maxThrow), search);
         if (!target) return;
         const { landed } = await ctx.damage(target, damage, { direct: true });
         if (!landed) return;

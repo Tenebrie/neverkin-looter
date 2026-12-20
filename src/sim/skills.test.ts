@@ -112,3 +112,28 @@ describe('cooldowns', () => {
         expect(theirs.slice(0, 3)).toEqual(['big', 'small', 'small']);
     });
 });
+
+it('critical hits deal their bonus as often as their chance says', async () => {
+    const criticalContent: Content = {
+        ...content,
+        actors: {
+            hero: { ...body, critical: { chance: 0.25, bonus: 0.5 } },
+            dummy: { ...body, team: 'monsters', maxHealth: 1e6 },
+        },
+    };
+    const world = createWorld(1);
+    const simulation = createSimulation(criticalContent, world, strictHost);
+    const hero = spawnActor(world, criticalContent, 'hero', still);
+    spawnActor(world, criticalContent, 'dummy', { x: 1, y: 0 });
+    const hits: { amount: number; critical: boolean }[] = [];
+    for (let i = 0; i < 12_000; i++) {
+        for (const event of await simulation.step(new Map([[hero.id, use(1)]]))) {
+            if (event.type !== 'hit') continue;
+            hits.push({ amount: event.amount, critical: event.critical ?? false });
+        }
+    }
+    expect(hits.length).toBeGreaterThan(900);
+    for (const { amount, critical } of hits) expect(amount).toBe(critical ? 1.5 : 1);
+    const share = hits.filter(({ critical }) => critical).length / hits.length;
+    expect(Math.abs(share - 0.25)).toBeLessThan(0.05);
+});

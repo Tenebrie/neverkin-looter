@@ -154,6 +154,12 @@ try {
         await page.waitForTimeout(500);
         const frames = await measure();
         if (index > 0 && name !== 'rift') await hold(SLOTS[index - 1].code, false);
+        // They may have started since, and shouldn't be slowed down any longer than necessary.
+        if (!values.anyway && isSomeonePlaying()) {
+            console.error('Someone started playing, so this stopped. Ignore any results above.');
+            process.exitCode = 2;
+            break;
+        }
         const at = (share) => frames[Math.floor(share * (frames.length - 1))];
         const isSlow = at(0.95) > budget;
         if (isSlow) process.exitCode = 1;

@@ -34,11 +34,17 @@ const CASTS_PER_SECOND = 20;
 const still: Vec2 = { x: 0, y: 0 };
 const body = { radius: 0.5, acceleration: 60, maxHealth: 1e6 };
 
-/** Notes for every cast whether it hit the monster, which keeps darting in and out of range. */
-const createContent = (casts: boolean[]): Content => ({
+/** Notes how much damage every cast did to the monster, which keeps darting in and out of range. */
+const createContent = (casts: number[]): Content => ({
     room: { width: 60, height: 60 },
     actors: {
-        hero: { ...body, team: 'players', moveSpeed: 6, skills: ['jab'] },
+        hero: {
+            ...body,
+            team: 'players',
+            moveSpeed: 6,
+            skills: ['jab'],
+            critical: { chance: 0.3, bonus: 0.5 },
+        },
         runner: {
             ...body,
             team: 'monsters',
@@ -55,8 +61,10 @@ const createContent = (casts: boolean[]): Content => ({
             area: { range: 2, arc: Math.PI * 2 },
             execute(ctx) {
                 const targets = ctx.targets();
-                casts.push(targets.length > 0);
-                for (const target of targets) ctx.damage(target, 1);
+                const cast = casts.push(0) - 1;
+                for (const target of targets) {
+                    void ctx.damage(target, 1).then(({ amount }) => (casts[cast] = amount));
+                }
             },
         },
     },
@@ -70,8 +78,8 @@ async function fight({
     speed = 1,
 }: Conditions) {
     let now = 0;
-    const onServer: boolean[] = [];
-    const onScreen: boolean[] = [];
+    const onServer: number[] = [];
+    const onScreen: number[] = [];
 
     const handlers: ((data: Message) => void)[] = [];
     const wires: { to: number; waiting: { at: number; data: Message }[] }[] = [];
@@ -133,8 +141,15 @@ async function fight({
     }
 
     const seen = onScreen.filter(Boolean).length;
-    const wrong = onScreen.filter((hit, cast) => hit !== onServer[cast]).length;
-    return { onScreen: onScreen.length, onServer: onServer.length, seen, wrong: wrong / seen };
+    const wrong = onScreen.filter((amount, cast) => amount !== onServer[cast]).length;
+    const criticals = onScreen.filter((amount) => amount > 1).length;
+    return {
+        onScreen: onScreen.length,
+        onServer: onServer.length,
+        seen,
+        criticals,
+        wrong: wrong / seen,
+    };
 }
 
 const during = (start: number, end: number) => (now: number) => now >= start && now < end;
@@ -167,10 +182,11 @@ describe('in bad conditions, every cast counts and hits what it hit on screen', 
             },
         ],
     ])('%s', async (_name, conditions) => {
-        const { onScreen, onServer, seen, wrong } = await fight(conditions);
+        const { onScreen, onServer, seen, criticals, wrong } = await fight(conditions);
         expect(onScreen).toBeGreaterThan(200);
         expect(onServer).toBe(onScreen);
         expect(seen).toBeGreaterThan(50);
+        expect(criticals).toBeGreaterThan(5);
         expect(wrong).toBeLessThan(0.05);
     });
 });

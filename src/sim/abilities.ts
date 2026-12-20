@@ -2,8 +2,9 @@ import type { Area } from './area.ts';
 import type { Combat, Hit } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
-import { getSkillDef } from './content.ts';
+import { getActorDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
+import { hashToFloat } from './rng.ts';
 import type { Action } from './skills.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -55,6 +56,10 @@ interface Ability {
     now: number;
     outlivesUser: boolean;
     cancelled: boolean;
+    /** The user's, as of this use. */
+    luck: number;
+    /** How often it has attacked each target so far. */
+    attacks: Map<number, number>;
 }
 
 interface Waiting {
@@ -64,6 +69,7 @@ interface Waiting {
 }
 
 const TINY = 1e-6;
+const NO_CRITICAL = { chance: 0, bonus: 0 };
 
 /** A cancelled ability awaits this, and so never continues. */
 const never = <T>() => new Promise<T>(() => {});
@@ -104,10 +110,20 @@ export function createAbilities(
             return !ability.cancelled;
         };
 
-        const attack = (target: Actor, amount: number, area?: Area) =>
+        /** Depends only on what client and server agree on, so that both get the same result. */
+        const isCritical = (target: number, chance: number): boolean => {
+            const count = ability.attacks.get(target) ?? 0;
+            ability.attacks.set(target, count + 1);
+            return hashToFloat(ability.luck, target, count) < chance;
+        };
+
+        const attack = (target: Actor, baseAmount: number, area?: Area) =>
             new Promise<Hit>((resolve) => {
+                const { chance, bonus } = getActorDef(content, user.kind).critical ?? NO_CRITICAL;
+                const critical = isCritical(target.id, chance);
+                const amount = critical ? baseAmount * (1 + bonus) : baseAmount;
                 const result = combat.attack(
-                    { source: user.id, target, amount, ...(area && { area }) },
+                    { source: user.id, target, amount, critical, ...(area && { area }) },
                     (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
                 );
                 if (result) resolve(result);
@@ -186,6 +202,8 @@ export function createAbilities(
                 now: world.tick - ticksLate,
                 outlivesUser,
                 cancelled: false,
+                luck: user.luck,
+                attacks: new Map(),
             };
             const ctx = createContext(
                 ability,

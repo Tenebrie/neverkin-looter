@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ActorLook, LightLook } from '../renderer.ts';
 
-export const HEALTH_BAR_WIDTH = 1.2;
+const HEALTH_BAR_WIDTH = 1.2;
 
 export interface ActorModel {
     body: THREE.Group;
@@ -13,6 +13,8 @@ export interface ActorModel {
     light: LightLook | undefined;
     bar: THREE.Group;
     barFill: THREE.Mesh;
+    /** Behind the fill, for health that is being lost or gained. */
+    barChange: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
 
 type Shape = Pick<ActorModel, 'body' | 'materials' | 'sway'>;
@@ -132,9 +134,16 @@ export function createActorModel(
         return part;
     };
     barPart(0x101018, 1);
-    const barFill = barPart(look.color, 2);
+    const barChange = barPart(0xffffff, 2);
+    const barFill = barPart(look.color, 3);
 
-    return { ...shape, height: look.height, light: look.light, bar, barFill };
+    return { ...shape, height: look.height, light: look.light, bar, barFill, barChange };
+}
+
+/** Fills a part of the health bar from the left. */
+export function fillBar(part: THREE.Object3D, amount: number): void {
+    part.scale.x = Math.max(amount, 0.001);
+    part.position.x = ((amount - 1) * HEALTH_BAR_WIDTH) / 2;
 }
 
 export function disposeActorModel({ body, bar }: ActorModel) {

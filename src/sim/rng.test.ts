@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, getNextFloat } from './rng.ts';
+import { createRng, getNextFloat, hashToFloat } from './rng.ts';
 
 const take = (seed: number, count: number) => {
     const rng = createRng(seed);
@@ -28,4 +28,15 @@ describe('rng', () => {
         const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
         expect(mean).toBeCloseTo(0.5, 1);
     });
+});
+
+it('hashes are spread evenly, and the same for the same numbers', () => {
+    const count = 20_000;
+    const values = Array.from({ length: count }, (_, i) => hashToFloat(i, 7, 0));
+    for (const limit of [0.05, 0.5, 0.95]) {
+        const share = values.filter((value) => value < limit).length / count;
+        expect(Math.abs(share - limit)).toBeLessThan(0.01);
+    }
+    expect(hashToFloat(3, 7, 0)).toBe(values[3]);
+    expect(hashToFloat(3, 7, 1)).not.toBe(values[3]);
 });

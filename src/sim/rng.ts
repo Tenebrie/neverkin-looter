@@ -15,3 +15,18 @@ export function getNextFloat(rng: Rng): number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
 }
+
+/**
+ * A float in [0, 1) that looks random, but is always the same for the same whole numbers. Client and
+ * server can both work it out, in any order.
+ */
+export function hashToFloat(...values: readonly number[]): number {
+    let hash = 0x9e3779b9;
+    for (const value of values) {
+        hash = Math.imul(hash ^ value, 0x85ebca6b);
+        hash ^= hash >>> 13;
+        hash = Math.imul(hash, 0xc2b2ae35);
+        hash ^= hash >>> 16;
+    }
+    return (hash >>> 0) / 2 ** 32;
+}

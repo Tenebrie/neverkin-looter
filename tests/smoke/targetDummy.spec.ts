@@ -22,5 +22,6 @@ for (const renderer of ['three', 'flat']) {
         await page.screenshot({ path: testInfo.outputPath('hitting.png') });
         await page.mouse.up();
         await expect(label).toHaveCount(0, { timeout: 8000 });
+        await page.screenshot({ path: testInfo.outputPath('idle.png') });
     });
 }

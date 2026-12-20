@@ -9,7 +9,7 @@ export interface Snapshot {
     ack: number;
     /**
      * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
-     * for: their velocity, aim, leftover, cooldowns and respawn time are placeholders.
+     * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders.
      */
     actors: Actor[];
     /** Everything that happened since the previous snapshot. */
@@ -103,6 +103,7 @@ export function createSnapshotEncoder(ownId: number) {
             action?.elapsed ?? 0,
             action?.aim.x ?? 0,
             action?.aim.y ?? 0,
+            actor.luck,
         ];
     };
 
@@ -240,6 +241,7 @@ export function createSnapshotDecoder() {
             health: at(7),
             respawnIn: at(8),
             leftover: at(9),
+            luck: at(15),
             cooldowns,
             ...(label && { label }),
             action:
@@ -265,6 +267,7 @@ export function createSnapshotDecoder() {
             health: rough.health / HEALTH_STEPS,
             respawnIn: 0,
             leftover: 0,
+            luck: 0,
             cooldowns: {},
             ...(rough.label && { label: rough.label }),
             action:

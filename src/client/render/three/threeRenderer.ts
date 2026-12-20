@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { materialColor, materialEmissive } from 'three/tsl';
 import type { CreateRenderer } from '../renderer.ts';
+import { layerHealth } from '../../healthTrails.ts';
 import type { ActorModel } from './actorModels.ts';
-import { createActorModel, disposeActorModel, HEALTH_BAR_WIDTH } from './actorModels.ts';
+import { createActorModel, disposeActorModel, fillBar } from './actorModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
@@ -63,7 +64,15 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
             places.show({ rift, isInRift, focus }, clock);
             const lights: PlacedLight[] = [];
             const unused = new Set(models.keys());
-            for (const { id, kind, position, facing, health = 1, flash = 0 } of actors) {
+            for (const {
+                id,
+                kind,
+                position,
+                facing,
+                health = 1,
+                healthTrail = health,
+                flash = 0,
+            } of actors) {
                 unused.delete(id);
                 let model = models.get(id);
                 if (!model) {
@@ -90,11 +99,14 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                         z: position.y,
                     });
 
-                model.bar.visible = health > 0 && health < 1;
+                const { solid, changing, color } = layerHealth(health, healthTrail);
+                model.bar.visible = health > 0 && solid < 1;
                 model.bar.position.set(position.x, model.height + 0.5, position.y);
                 model.bar.quaternion.copy(camera.quaternion);
-                model.barFill.scale.x = Math.max(health, 0.001);
-                model.barFill.position.x = ((health - 1) * HEALTH_BAR_WIDTH) / 2;
+                fillBar(model.barFill, solid);
+                fillBar(model.barChange, changing);
+                model.barChange.visible = changing > solid;
+                model.barChange.material.color.setHex(color);
             }
             for (const id of unused) {
                 const model = models.get(id);

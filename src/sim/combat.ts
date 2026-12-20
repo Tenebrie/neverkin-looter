@@ -35,6 +35,8 @@ export interface Attack {
     source: number;
     target: Actor;
     amount: number;
+    /** Already included in the amount. */
+    critical?: boolean;
     /** Only lands if the target touches this. Without it, it always lands. */
     area?: Area;
 }
@@ -77,12 +79,18 @@ export function createCombat(
 
     const radiusOf = (actor: Actor) => getActorDef(content, actor.kind).radius;
 
-    const apply = ({ source, target, amount }: Attack, hitId?: number): Hit => {
+    const apply = ({ source, target, amount, critical = false }: Attack, hitId?: number): Hit => {
         if (target.health <= 0) return MISS;
         const { invulnerable = false } = getActorDef(content, target.kind);
         if (!invulnerable) target.health = Math.max(0, target.health - amount);
-        const hit = { type: 'hit', source, target: target.id, amount } as const;
-        emit(hitId === undefined ? hit : { ...hit, hitId });
+        emit({
+            type: 'hit',
+            source,
+            target: target.id,
+            amount,
+            ...(critical && { critical }),
+            ...(hitId !== undefined && { hitId }),
+        });
         if (target.health === 0) {
             die(target);
         } else {

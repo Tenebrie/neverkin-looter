@@ -13,7 +13,7 @@ import { createThreeRenderer } from './render/three/index.ts';
 import { createScene } from './scene.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
-import { createSkillBar } from './skill-bar.ts';
+import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
 import { openWebSocket } from './websocket.ts';
 

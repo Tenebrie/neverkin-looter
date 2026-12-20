@@ -3,7 +3,7 @@ import type { Content } from '../sim/content.ts';
 import { actorDef, skillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { windupProgress } from '../sim/skills.ts';
-import type { SkillLook } from '../sim/look.ts';
+import type { SkillLook } from '../sim/looks.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type {
   ActorView,

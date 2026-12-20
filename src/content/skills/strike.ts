@@ -1,4 +1,4 @@
-import { degrees, playerSkill } from './define.ts';
+import { degrees, playerSkill } from '../defineSkill.ts';
 
 export const strike = playerSkill({
   name: 'Strike',

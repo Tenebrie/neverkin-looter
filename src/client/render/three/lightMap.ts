@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { normalWorld, positionWorld, texture, uniform, vec4 } from 'three/tsl';
-import type { PlacedLight } from './light-pool.ts';
+import type { PlacedLight } from './lightPool.ts';
 
 /** Texels per unit. Filtering smooths what is in between. */
 const DETAIL = 2;

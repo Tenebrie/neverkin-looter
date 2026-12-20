@@ -1,6 +1,6 @@
 import type { SkillContext } from './abilities.ts';
 import type { Ground } from './ground.ts';
-import type { SkillLook } from './look.ts';
+import type { SkillLook } from './looks.ts';
 import type { ObjectDef, PlacedObject } from './objects.ts';
 import type { RiftDef } from './rift.ts';
 import type { Actor, ActorInput, World } from './world.ts';

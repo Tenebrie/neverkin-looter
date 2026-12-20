@@ -1,4 +1,4 @@
-import { degrees, monsterSkill } from './define.ts';
+import { degrees, monsterSkill } from '../defineSkill.ts';
 
 export const claw = monsterSkill({
   look: {

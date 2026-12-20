@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { SkillDef } from '../sim/content.ts';
-import { statsOf } from './skill-bar.ts';
+import { statsOf } from './skillBar.ts';
 
 const skill: SkillDef = {
   windup: 0.1,

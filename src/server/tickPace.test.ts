@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { TICK_RATE } from '../sim/config.ts';
-import { createPace } from './pace.ts';
+import { createPace } from './tickPace.ts';
 
 it('makes up for a short delay, but skips what it can not catch up on', () => {
   const pace = createPace();

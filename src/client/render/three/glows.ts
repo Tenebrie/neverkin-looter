@@ -11,7 +11,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { createLayer, four, glowing } from './instances.ts';
-import { ramp } from './ramp.ts';
+import { ramp } from './colorRamp.ts';
 
 /** Soft lights that face the camera. `place` is the centre and size. `look` is colour and rays. */
 export function createGlows(scene: THREE.Scene) {

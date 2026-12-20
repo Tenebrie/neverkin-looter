@@ -1,4 +1,4 @@
-import { degrees, playerSkill } from './define.ts';
+import { degrees, playerSkill } from '../defineSkill.ts';
 
 /** Lands where you aim, then bounces onward, with a larger explosion at every landing. */
 export const jumpingGrenade = playerSkill({

@@ -1,6 +1,6 @@
 import type { Vec2 } from '../sim/world.ts';
 
-export { createFixedStep } from '../sim/fixed-step.ts';
+export { createFixedStep } from '../sim/fixedStep.ts';
 
 export interface Pose {
   id: number;

@@ -9,7 +9,7 @@ import {
 } from 'three/tsl';
 import type { Effect } from '../effects.ts';
 import { createLayer, four, rgb } from '../instances.ts';
-import { ramp } from '../ramp.ts';
+import { ramp } from '../colorRamp.ts';
 import type { Stage } from '../stage.ts';
 import { between, TAU } from '../stage.ts';
 

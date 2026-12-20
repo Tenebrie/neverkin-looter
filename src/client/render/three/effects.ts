@@ -15,7 +15,7 @@ import { createThrow } from './effects/throw.ts';
 import { createWarp } from './effects/warp.ts';
 import { createAreas } from './ground.ts';
 import { rgb } from './instances.ts';
-import type { Wave } from './post.ts';
+import type { Wave } from './postProcessing.ts';
 import { createStage } from './stage.ts';
 
 /** Draws one frame of an effect. `seconds` is how long the frame took. */

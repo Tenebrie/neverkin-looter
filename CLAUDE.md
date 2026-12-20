@@ -57,6 +57,8 @@ Write new rules with the same words, and mostly as what to do rather than what t
 - Reach at least 80% of the screen's refresh rate at native resolution, as a rule of thumb.
   Performance test what is merged into `main`. Feature branches can be more relaxed, and so can
   extreme moments, such as 80 monsters exploding at once.
+- Name files so that they say what is inside, also next to their neighbours: a file in `skills` is a
+  skill. Helpers go elsewhere. Lint checks for camelCase.
 - Turn a rule into a type, lint rule or test where possible, instead of writing it here.
 - Test behaviour with fixed test data rather than live balance values.
 - Keep the workspace tidy: the repository, memories, this file and other instructions. Delete

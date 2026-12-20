@@ -1,4 +1,4 @@
-import { degrees, playerSkill } from './define.ts';
+import { degrees, playerSkill } from '../defineSkill.ts';
 
 /** Takes a player back to town. */
 export const recall = playerSkill({

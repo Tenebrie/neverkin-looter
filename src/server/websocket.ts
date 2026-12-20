@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws';
 import type { Connection } from '../net/connection.ts';
 import { PLAYER_PARAM } from '../net/protocol.ts';
 import type { Game, Monitor } from './game.ts';
-import { createPace } from './pace.ts';
+import { createPace } from './tickPace.ts';
 
 export interface RunningServer {
   port: number;

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { atan, float, mix, mx_noise_float, sin, uniform, uv, vec3 } from 'three/tsl';
 import { glowing, tint } from '../instances.ts';
-import { ramp } from '../ramp.ts';
+import { ramp } from '../colorRamp.ts';
 import type { Part, PropModel } from './parts.ts';
 
 /** It leans back, to face the camera. */

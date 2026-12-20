@@ -1,7 +1,7 @@
 import { content } from '../content/index.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { createGame } from './game.ts';
-import { createStatsLog } from './stats-log.ts';
+import { createStatsLog } from './statsLog.ts';
 import { serve } from './websocket.ts';
 
 // Only this computer can join unless asked otherwise.

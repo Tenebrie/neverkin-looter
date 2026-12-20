@@ -14,7 +14,7 @@ import {
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Four } from '../instances.ts';
 import { createLayer, four, rgb } from '../instances.ts';
-import { ramp } from '../ramp.ts';
+import { ramp } from '../colorRamp.ts';
 import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, SkillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
-import type { SkillLook } from '../sim/look.ts';
+import type { SkillLook } from '../sim/looks.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { createScene } from './scene.ts';

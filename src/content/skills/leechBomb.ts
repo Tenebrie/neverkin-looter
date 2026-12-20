@@ -1,5 +1,5 @@
 import type { Actor, SkillContext } from '../../sim/api.ts';
-import { degrees, playerSkill } from './define.ts';
+import { degrees, playerSkill } from '../defineSkill.ts';
 
 const values = {
   drained: 8,

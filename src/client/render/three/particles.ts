@@ -24,7 +24,7 @@ import {
 } from 'three/tsl';
 import type { Four } from './instances.ts';
 import { createInstances, four } from './instances.ts';
-import { ramp } from './ramp.ts';
+import { ramp } from './colorRamp.ts';
 
 export interface Particle {
   position: readonly [number, number, number];

@@ -32,6 +32,20 @@ const deterministic = {
   ],
 };
 
+const fileNames = {
+  rules: {
+    'camel-case': {
+      create: (context) => ({
+        Program(node) {
+          const name = context.filename.split('/').at(-1);
+          if (/^[a-z][a-zA-Z0-9]*(\.(test|spec))?\.(ts|mjs)$/.test(name)) return;
+          context.report({ node, message: `Name files in camelCase, unlike ${name}.` });
+        },
+      }),
+    },
+  },
+};
+
 export default defineConfig(
   globalIgnores(['logs', 'dist', 'test-results', 'playwright-report']),
   {
@@ -40,6 +54,11 @@ export default defineConfig(
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
+  },
+  {
+    files: ['{src,tests,scripts}/**/*.{ts,mjs}'],
+    plugins: { files: fileNames },
+    rules: { 'files/camel-case': 'error' },
   },
   // For each file, the last matching import rule replaces the earlier ones.
   { files: ['src/**/*.ts'], rules: restrictImports(noThree) },

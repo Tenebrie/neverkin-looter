@@ -5,7 +5,7 @@ import type { Content } from './content.ts';
 import { actorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { interrupt, opponents } from './skills.ts';
-import { createSight } from './sight.ts';
+import { createSight } from './playerSight.ts';
 import { createTrust } from './trust.ts';
 import type { Actor, Vec2, World } from './world.ts';
 

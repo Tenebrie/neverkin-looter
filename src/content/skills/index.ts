@@ -1,8 +1,8 @@
 import type { SkillDef } from '../../sim/api.ts';
 import { claw } from './claw.ts';
 import { eruption } from './eruption.ts';
-import { jumpingGrenade } from './jumping-grenade.ts';
-import { leechBomb } from './leech-bomb.ts';
+import { jumpingGrenade } from './jumpingGrenade.ts';
+import { leechBomb } from './leechBomb.ts';
 import { recall } from './recall.ts';
 import { slam } from './slam.ts';
 import { strike } from './strike.ts';

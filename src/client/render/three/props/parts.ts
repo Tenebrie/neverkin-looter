@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { LightMap } from '../light-map.ts';
+import type { LightMap } from '../lightMap.ts';
 import type { ObjectLook } from '../../renderer.ts';
 
 type Three = readonly [number, number, number];

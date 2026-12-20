@@ -6,7 +6,7 @@ import type { Four } from './instances.ts';
 import { createFlashes } from './lights.ts';
 import type { Particle } from './particles.ts';
 import { createParticles } from './particles.ts';
-import type { Wave } from './post.ts';
+import type { Wave } from './postProcessing.ts';
 
 export const TAU = Math.PI * 2;
 /** The height of most things that happen to someone. */

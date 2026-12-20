@@ -16,8 +16,8 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dungeon } from '../../../sim/dungeon.ts';
 import { tint } from './instances.ts';
-import type { LightMap } from './light-map.ts';
-import { ramp } from './ramp.ts';
+import type { LightMap } from './lightMap.ts';
+import { ramp } from './colorRamp.ts';
 
 const WALL_HEIGHT = 2.3;
 

@@ -17,7 +17,7 @@ import {
   vec3,
 } from 'three/tsl';
 import { createLayer, four, glowing } from './instances.ts';
-import { ramp } from './ramp.ts';
+import { ramp } from './colorRamp.ts';
 
 const TAU = Math.PI * 2;
 

@@ -1,4 +1,4 @@
-import type { SkillDef, SkillValues } from '../../sim/api.ts';
+import type { SkillDef, SkillValues } from '../sim/api.ts';
 
 /** What the skill bar needs, on top of the rules. */
 type PlayerSkillDef<Values extends SkillValues> = SkillDef<Values> &

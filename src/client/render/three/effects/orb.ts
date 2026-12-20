@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { abs, max, mix, uv, vec3 } from 'three/tsl';
 import type { Four } from '../instances.ts';
 import { createLayer, four, glowing, rgb } from '../instances.ts';
-import { ramp } from '../ramp.ts';
+import { ramp } from '../colorRamp.ts';
 import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream } from '../stage.ts';

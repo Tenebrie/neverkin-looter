@@ -1,6 +1,6 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
-import type { Palette } from '../../sim/look.ts';
+import type { Palette } from '../../sim/looks.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
 export type { Palette };

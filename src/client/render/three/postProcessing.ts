@@ -12,7 +12,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
-import { ramp } from './ramp.ts';
+import { ramp } from './colorRamp.ts';
 
 const MAX_WAVES = 4;
 

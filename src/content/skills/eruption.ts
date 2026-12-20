@@ -1,4 +1,4 @@
-import { degrees, monsterSkill } from './define.ts';
+import { degrees, monsterSkill } from '../defineSkill.ts';
 
 /** Blasts the ground under everyone, several times in a row. Keep moving. */
 export const eruption = monsterSkill({

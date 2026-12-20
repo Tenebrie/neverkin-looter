@@ -12,7 +12,7 @@ import {
   vec3,
 } from 'three/tsl';
 import { createLayer, four, glowing } from '../instances.ts';
-import { ramp } from '../ramp.ts';
+import { ramp } from '../colorRamp.ts';
 
 /**
  * Blades of light that sweep along an arc. `place` is x, height, z and facing. `shape` is radius,

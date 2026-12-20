@@ -2,10 +2,10 @@ import * as THREE from 'three/webgpu';
 import { materialColor, materialEmissive } from 'three/tsl';
 import type { CreateRenderer, LightLook, Look } from '../renderer.ts';
 import { createEffects } from './effects.ts';
-import type { PlacedLight } from './light-pool.ts';
-import { createLightPool } from './light-pool.ts';
+import type { PlacedLight } from './lightPool.ts';
+import { createLightPool } from './lightPool.ts';
 import { createPlaces } from './places.ts';
-import { createPost } from './post.ts';
+import { createPost } from './postProcessing.ts';
 
 const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
 const BAR_WIDTH = 1.2;

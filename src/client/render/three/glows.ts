@@ -1,37 +1,43 @@
 import * as THREE from 'three/webgpu';
 import {
-  abs,
-  cameraProjectionMatrix,
-  cameraViewMatrix,
-  max,
-  positionGeometry,
-  uv,
-  vec2,
-  vec3,
-  vec4,
+    abs,
+    cameraProjectionMatrix,
+    cameraViewMatrix,
+    max,
+    positionGeometry,
+    uv,
+    vec2,
+    vec3,
+    vec4,
 } from 'three/tsl';
-import { createLayer, four, glowing } from './instances.ts';
-import { ramp } from './ramp.ts';
+import { createLayer, four, createGlowingMaterial } from './instances.ts';
+import { ramp } from './colorRamp.ts';
 
 /** Soft lights that face the camera. `place` is the centre and size. `look` is colour and rays. */
 export function createGlows(scene: THREE.Scene) {
-  const place = four('place');
-  const look = four('look');
-  const material = glowing();
-  const centre = cameraViewMatrix.mul(vec4(place.xyz, 1)).xyz;
-  const corner = vec3(positionGeometry.xy.mul(2).mul(place.w), 0);
-  material.vertexNode = cameraProjectionMatrix.mul(vec4(centre.add(corner), 1));
-  const point = uv().mul(2).sub(1);
-  const distance = point.length();
-  const soft = ramp(1, 0, distance).pow(3);
-  const diagonal = vec2(point.x.add(point.y), point.x.sub(point.y)).mul(0.707);
-  const ray = (at: THREE.Node<'vec2'>, length: number) =>
-    max(abs(at.x.mul(at.y)).mul(60).oneMinus(), 0)
-      .pow(3)
-      .mul(ramp(length, 0, distance));
-  const rays = ray(point, 1).add(ray(diagonal, 0.6)).mul(look.w);
-  material.colorNode = look.xyz.mul(soft.add(rays));
-  const layer = createLayer(scene, new THREE.PlaneGeometry(1, 1), material, ['place', 'look'], 256);
-  layer.mesh.renderOrder = 7;
-  return layer;
+    const place = four('place');
+    const look = four('look');
+    const material = createGlowingMaterial();
+    const centre = cameraViewMatrix.mul(vec4(place.xyz, 1)).xyz;
+    const corner = vec3(positionGeometry.xy.mul(2).mul(place.w), 0);
+    material.vertexNode = cameraProjectionMatrix.mul(vec4(centre.add(corner), 1));
+    const point = uv().mul(2).sub(1);
+    const distance = point.length();
+    const soft = ramp(1, 0, distance).pow(3);
+    const diagonal = vec2(point.x.add(point.y), point.x.sub(point.y)).mul(0.707);
+    const ray = (at: THREE.Node<'vec2'>, length: number) =>
+        max(abs(at.x.mul(at.y)).mul(60).oneMinus(), 0)
+            .pow(3)
+            .mul(ramp(length, 0, distance));
+    const rays = ray(point, 1).add(ray(diagonal, 0.6)).mul(look.w);
+    material.colorNode = look.xyz.mul(soft.add(rays));
+    const layer = createLayer(
+        scene,
+        new THREE.PlaneGeometry(1, 1),
+        material,
+        ['place', 'look'],
+        256,
+    );
+    layer.mesh.renderOrder = 7;
+    return layer;
 }

@@ -1,9 +1,10 @@
 import { createAbilities } from './abilities.ts';
+import { createActorHooks } from './actorHooks.ts';
 import { wakeMonsters } from './ai.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import type { Content } from './content.ts';
-import { actorDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createGroundSource } from './ground.ts';
@@ -15,29 +16,29 @@ import type { Actor, Inputs, World } from './world.ts';
 
 /** What the simulation needs from whatever runs it. */
 export interface Host {
-  /**
-   * Must resolve only once no promise code is left to run, which takes a fresh turn of the event
-   * loop. The world must not be changed from outside in the meantime.
-   */
-  settle: () => Promise<unknown>;
-  /** Skill code threw. That use of the skill ends, and the game goes on. */
-  onError: (error: unknown) => void;
-  onDisagreement: (disagreement: Disagreement) => void;
+    /**
+     * Must resolve only once no promise code is left to run, which takes a fresh turn of the event
+     * loop. The world must not be changed from outside in the meantime.
+     */
+    settle: () => Promise<unknown>;
+    /** Skill code threw. That use of the skill ends, and the game goes on. */
+    onError: (error: unknown) => void;
+    onDisagreement: (disagreement: Disagreement) => void;
 }
 
 export interface Simulation {
-  readonly world: World;
-  /**
-   * Advances the world by one tick, and finishes once every ability has run as far as it can.
-   * Actors without input or AI come to a stop.
-   */
-  step(inputs: Inputs): Promise<SimEvent[]>;
-  /** Lets an actor decide for itself whether attacks touched it, through its input. */
-  addJudge(id: number): void;
-  /** Returns what is needed to let a player go on later. */
-  removeActor(id: number): Absence | undefined;
-  /** Lets a new actor go on where a player left. */
-  resume(actor: Actor, absence: Absence): void;
+    readonly world: World;
+    /**
+     * Advances the world by one tick, and finishes once every ability has run as far as it can.
+     * Actors without input or AI come to a stop.
+     */
+    step(inputs: Inputs): Promise<SimEvent[]>;
+    /** Lets an actor decide for itself whether attacks touched it, through its input. */
+    addJudge(id: number): void;
+    /** Returns what is needed to let a player go on later. */
+    removeActor(id: number): Absence | undefined;
+    /** Lets a new actor go on where a player left. */
+    resume(actor: Actor, absence: Absence): void;
 }
 
 /**
@@ -45,97 +46,99 @@ export interface Simulation {
  * and live only here. So a world can be copied, but a fight can't be resumed from the copy.
  */
 export function createSimulation(content: Content, world: World, host: Host): Simulation {
-  let events: SimEvent[] = [];
-  let stepping = false;
-  const emit = (event: SimEvent) => events.push(event);
-  const combat = createCombat(
-    content,
-    world,
-    emit,
-    (id) => abilities.cancel(id),
-    host.onDisagreement,
-  );
-  const removeActor = (id: number) => {
-    combat.remove(id);
-    abilities.cancel(id);
-    world.actors = world.actors.filter((actor) => actor.id !== id);
-  };
-  const rifts = createRifts(content, world, combat, emit, removeActor);
-  const abilities = createAbilities(
-    content,
-    world,
-    combat,
-    emit,
-    (user) => rifts.goHome(user),
-    host.onError,
-    host.settle,
-  );
-  const groundFor = createGroundSource(content);
-
-  const runTick = async (inputs: Inputs) => {
-    world.tick++;
-    updateSpawner(world, content);
-    wakeMonsters(world, content, groundFor(world.rift));
-
-    for (const actor of [...world.actors]) {
-      const def = actorDef(content, actor.kind);
-      if (actor.health <= 0) {
-        if (def.respawnTime !== undefined && --actor.respawnIn <= 0) {
-          actor.health = def.maxHealth;
-          actor.position = rifts.respawnPoint(actor);
-        }
-        continue;
-      }
-
-      if (actor.asleep) continue;
-      const ground = groundFor(world.rift);
-      const input = inputs.get(actor.id) ?? def.think?.(world, content, actor, ground);
-      const turns = input === undefined || 'move' in input ? [input] : input;
-      for (const turn of turns) {
-        if (actor.health <= 0) break;
-        if (turn?.saw !== undefined) combat.see(actor.id, turn.saw);
-        controlActor(actor, turn, content, ground, (action, ticksLate) =>
-          abilities.start(actor, action, ticksLate),
-        );
-        await abilities.finishTurn();
-        for (const verdict of turn?.verdicts ?? []) combat.judge(actor, verdict);
-        if (actor.health <= 0 || def.team !== 'players') continue;
-        if (turn?.interact) rifts.interact(actor);
-        rifts.touch(actor);
-      }
-    }
-
-    combat.expire();
-    await abilities.resume();
-    spreadActors(world, content, groundFor(world.rift));
-    rifts.update();
-    world.actors = world.actors.filter(
-      ({ kind, health }) => health > 0 || actorDef(content, kind).respawnTime !== undefined,
+    let events: SimEvent[] = [];
+    let stepping = false;
+    const emit = (event: SimEvent) => events.push(event);
+    const hooks = createActorHooks(content, world);
+    const combat = createCombat(content, world, {
+        emit,
+        onHurt: (actor, hit) => hooks.hurt(actor, hit),
+        onDeath: (id) => abilities.cancel(id),
+        onDisagreement: host.onDisagreement,
+    });
+    const removeActor = (id: number) => {
+        combat.remove(id);
+        abilities.cancel(id);
+        world.actors = world.actors.filter((actor) => actor.id !== id);
+    };
+    const rifts = createRifts(content, world, combat, emit, removeActor);
+    const abilities = createAbilities(
+        content,
+        world,
+        combat,
+        emit,
+        (user) => rifts.goHome(user),
+        host.onError,
+        host.settle,
     );
-    combat.endTick();
-  };
+    const groundFor = createGroundSource(content);
 
-  return {
-    world,
-    async step(inputs) {
-      if (stepping) throw new Error('step() was called before the previous one finished');
-      stepping = true;
-      try {
-        await runTick(inputs);
-      } finally {
-        stepping = false;
-      }
-      const happened = events;
-      events = [];
-      return happened;
-    },
-    addJudge: (id) => combat.addJudge(id),
-    removeActor(id) {
-      const actor = world.actors.find((other) => other.id === id);
-      const absence = actor && rifts.leave(actor);
-      removeActor(id);
-      return absence;
-    },
-    resume: (actor, absence) => rifts.resume(actor, absence),
-  };
+    const runTick = async (inputs: Inputs) => {
+        world.tick++;
+        updateSpawner(world, content);
+        wakeMonsters(world, content, groundFor(world.rift));
+
+        for (const actor of [...world.actors]) {
+            const def = getActorDef(content, actor.kind);
+            if (actor.health <= 0) {
+                if (def.respawnTime !== undefined && --actor.respawnIn <= 0) {
+                    actor.health = def.maxHealth;
+                    actor.position = rifts.respawnPoint(actor);
+                }
+                continue;
+            }
+
+            hooks.update(actor);
+            if (actor.asleep) continue;
+            const ground = groundFor(world.rift);
+            const input = inputs.get(actor.id) ?? def.think?.(world, content, actor, ground);
+            const turns = input === undefined || 'move' in input ? [input] : input;
+            for (const turn of turns) {
+                if (actor.health <= 0) break;
+                if (turn?.saw !== undefined) combat.see(actor.id, turn.saw);
+                controlActor(actor, turn, content, ground, (action, ticksLate) =>
+                    abilities.start(actor, action, ticksLate),
+                );
+                await abilities.finishTurn();
+                for (const verdict of turn?.verdicts ?? []) combat.judge(actor, verdict);
+                if (actor.health <= 0 || def.team !== 'players') continue;
+                if (turn?.interact) rifts.interact(actor);
+                rifts.touch(actor);
+            }
+        }
+
+        combat.expire();
+        await abilities.resume();
+        spreadActors(world, content, groundFor(world.rift));
+        rifts.update();
+        world.actors = world.actors.filter(
+            ({ kind, health }) =>
+                health > 0 || getActorDef(content, kind).respawnTime !== undefined,
+        );
+        combat.endTick();
+    };
+
+    return {
+        world,
+        async step(inputs) {
+            if (stepping) throw new Error('step() was called before the previous one finished');
+            stepping = true;
+            try {
+                await runTick(inputs);
+            } finally {
+                stepping = false;
+            }
+            const happened = events;
+            events = [];
+            return happened;
+        },
+        addJudge: (id) => combat.addJudge(id),
+        removeActor(id) {
+            const actor = world.actors.find((other) => other.id === id);
+            const absence = actor && rifts.leave(actor);
+            removeActor(id);
+            return absence;
+        },
+        resume: (actor, absence) => rifts.resume(actor, absence),
+    };
 }

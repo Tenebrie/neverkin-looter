@@ -1,0 +1,77 @@
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
+import { setImmediate } from 'node:timers/promises';
+import type { WebSocket } from 'ws';
+import { WebSocketServer } from 'ws';
+import type { Connection } from '../net/connection.ts';
+import { PLAYER_PARAM } from '../net/protocol.ts';
+import type { Game, Monitor } from './game.ts';
+import { createPace } from './tickPace.ts';
+
+export interface RunningServer {
+    port: number;
+    close(): Promise<void>;
+}
+
+/** Runs a game in real time and lets players join over WebSockets. Port 0 picks a free one. */
+export async function serve(
+    game: Game,
+    host: string,
+    port: number,
+    monitor?: Monitor,
+): Promise<RunningServer> {
+    const server = new WebSocketServer({ host, port, maxPayload: 16 * 1024 });
+    server.on('connection', (socket, { url = '/' }) => {
+        const key = new URL(url, 'ws://localhost').searchParams.get(PLAYER_PARAM);
+        game.join(toConnection(socket), key?.slice(0, 64));
+    });
+    await once(server, 'listening');
+
+    const pace = createPace();
+    let busy = false;
+    const runDueTicks = async () => {
+        busy = true;
+        monitor?.record('ticksDue', pace.due);
+        while (pace.take()) {
+            const start = performance.now();
+            await game.tick();
+            monitor?.record('tickMs', performance.now() - start);
+            // Let waiting inputs in, so that each tick can use its own.
+            if (pace.due > 0) await setImmediate();
+        }
+        busy = false;
+    };
+    let last = performance.now();
+    const timer = setInterval(() => {
+        const now = performance.now();
+        const skipped = pace.pass((now - last) / 1000);
+        last = now;
+        if (skipped > 0) {
+            game.skip(skipped);
+            monitor?.record('ticksSkipped', skipped);
+        }
+        if (!busy && pace.due > 0) void runDueTicks();
+    }, 4);
+
+    return {
+        port: (server.address() as AddressInfo).port,
+        async close() {
+            clearInterval(timer);
+            for (const socket of server.clients) socket.terminate();
+            server.close();
+            await once(server, 'close');
+        },
+    };
+}
+
+function toConnection(socket: WebSocket): Connection {
+    // Without a handler, a network error would crash the process. A close always follows.
+    socket.on('error', (error) => console.warn('Connection error:', error.message));
+    return {
+        send: (data) => socket.send(data),
+        close: () => socket.close(),
+        onMessage: (handler) =>
+            socket.on('message', (data) => handler((data as Buffer).toString())),
+        onClose: (handler) => socket.on('close', handler),
+    };
+}

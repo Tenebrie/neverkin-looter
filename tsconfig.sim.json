@@ -1,10 +1,10 @@
 {
-  // Game rules, and content code that runs inside them, are checked without DOM or Node types.
-  "extends": "./tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["ES2024"],
-    "types": []
-  },
-  "include": ["src/sim", "src/content"],
-  "exclude": ["**/*.test.ts", "src/content/looks.ts"]
+    // Game rules, and content code that runs inside them, are checked without DOM or Node types.
+    "extends": "./tsconfig.base.json",
+    "compilerOptions": {
+        "lib": ["ES2024"],
+        "types": []
+    },
+    "include": ["src/sim", "src/content"],
+    "exclude": ["**/*.test.ts", "src/content/objectLooks.ts"]
 }

@@ -1,8 +1,8 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
-import { actorDef } from '../sim/content.ts';
+import { getActorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import { objectInReach } from '../sim/objects.ts';
+import { findObjectInReach } from '../sim/objects.ts';
 import type { Rift } from '../sim/rift.ts';
 import type { Actor } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
@@ -11,75 +11,80 @@ import { INTERACT, RECALL } from './bindings.ts';
 const BOSS_DISTANCE = 18;
 
 export interface Hud {
-  /** Cheap to call every frame. */
-  show(state: {
-    player: Actor;
-    actors: readonly Actor[];
-    rift: Rift | null;
-    /** The game's time, as of the last snapshot. */
-    tick: number;
-  }): void;
+    /** Cheap to call every frame. */
+    show(state: {
+        player: Actor;
+        actors: readonly Actor[];
+        rift: Rift | null;
+        /** The game's time, as of the last snapshot. */
+        tick: number;
+    }): void;
 }
 
 /** Text on top of the game: what can be done here, and what is about to happen. */
 export function createHud(host: HTMLElement, content: Content): Hud {
-  const add = (id: string) => {
-    const element = document.createElement('div');
-    element.id = id;
-    element.className = 'hud';
-    element.hidden = true;
-    host.append(element);
-    return element;
-  };
-  /** Shows a text, after the key that does it. Touches the page only if something changed. */
-  const createLine = (id: string, key?: string) => {
-    const element = add(id);
-    const text = document.createElement('span');
-    if (key !== undefined) {
-      const cap = document.createElement('kbd');
-      cap.textContent = key;
-      element.append(cap);
-    }
-    element.append(text);
-    return (value: string | undefined) => {
-      if (element.hidden !== (value === undefined)) element.hidden = value === undefined;
-      if (value !== undefined && text.textContent !== value) text.textContent = value;
+    const add = (id: string) => {
+        const element = document.createElement('div');
+        element.id = id;
+        element.className = 'hud';
+        element.hidden = true;
+        host.append(element);
+        return element;
     };
-  };
-  const showPrompt = createLine('prompt', INTERACT.label);
-  const showHint = createLine('hint', RECALL.label);
-  const showNotice = createLine('notice');
-  const showBoss = createLine('boss');
-  const bar = document.createElement('div');
-  document.getElementById('boss')?.append(bar);
+    /** Shows a text, after the key that does it. Touches the page only if something changed. */
+    const createLine = (id: string, key?: string) => {
+        const element = add(id);
+        const text = document.createElement('span');
+        if (key !== undefined) {
+            const cap = document.createElement('kbd');
+            cap.textContent = key;
+            element.append(cap);
+        }
+        element.append(text);
+        return (value: string | undefined) => {
+            if (element.hidden !== (value === undefined)) element.hidden = value === undefined;
+            if (value !== undefined && text.textContent !== value) text.textContent = value;
+        };
+    };
+    const showPrompt = createLine('prompt', INTERACT.label);
+    const showHint = createLine('hint', RECALL.label);
+    const showNotice = createLine('notice');
+    const showBoss = createLine('boss');
+    const bar = document.createElement('div');
+    document.getElementById('boss')?.append(bar);
 
-  return {
-    show({ player, actors, rift, tick }) {
-      const isAlive = player.health > 0;
-      const object =
-        isAlive &&
-        objectInReach(content, rift, player.position, ({ prompt }) => prompt !== undefined);
-      showPrompt(object ? object.def.prompt?.(rift) : undefined);
+    return {
+        show({ player, actors, rift, tick }) {
+            const isAlive = player.health > 0;
+            const object =
+                isAlive &&
+                findObjectInReach(
+                    content,
+                    rift,
+                    player.position,
+                    ({ prompt }) => prompt !== undefined,
+                );
+            showPrompt(object ? object.def.prompt?.(rift) : undefined);
 
-      const isInRift = rift !== null && isInside(rift.dungeon, player.position);
-      showHint(isInRift && isAlive ? 'Return to town (stand still)' : undefined);
-      showNotice(
-        rift?.closesAt === undefined
-          ? undefined
-          : `The rift closes in ${Math.max(0, Math.ceil((rift.closesAt - tick) / TICK_RATE))}`,
-      );
+            const isInRift = rift !== null && isInside(rift.dungeon, player.position);
+            showHint(isInRift && isAlive ? 'Return to town (stand still)' : undefined);
+            showNotice(
+                rift?.closesAt === undefined
+                    ? undefined
+                    : `The rift closes in ${Math.max(0, Math.ceil((rift.closesAt - tick) / TICK_RATE))}`,
+            );
 
-      const boss = actors.find(({ kind, health, position }) => {
-        if (actorDef(content, kind).title === undefined || health <= 0) return false;
-        const { x, y } = player.position;
-        return Math.hypot(position.x - x, position.y - y) < BOSS_DISTANCE;
-      });
-      const def = boss && actorDef(content, boss.kind);
-      showBoss(def?.title);
-      if (boss && def) {
-        const scale = `scaleX(${(boss.health / def.maxHealth).toFixed(3)})`;
-        if (bar.style.transform !== scale) bar.style.transform = scale;
-      }
-    },
-  };
+            const boss = actors.find(({ kind, health, position }) => {
+                if (getActorDef(content, kind).title === undefined || health <= 0) return false;
+                const { x, y } = player.position;
+                return Math.hypot(position.x - x, position.y - y) < BOSS_DISTANCE;
+            });
+            const def = boss && getActorDef(content, boss.kind);
+            showBoss(def?.title);
+            if (boss && def) {
+                const scale = `scaleX(${(boss.health / def.maxHealth).toFixed(3)})`;
+                if (bar.style.transform !== scale) bar.style.transform = scale;
+            }
+        },
+    };
 }

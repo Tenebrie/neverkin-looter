@@ -10,23 +10,23 @@ const REGAINED_PER_SECOND = 1;
  * server goes by its own view.
  */
 export function createTrust() {
-  const left = new Map<number, number>();
-  return {
-    /** Whether to believe a claim this many units away from the server's view. */
-    spend(id: number, units: number): boolean {
-      const available = left.get(id) ?? FULL;
-      if (units > available) return false;
-      left.set(id, available - units);
-      return true;
-    },
-    /** Call once per tick. */
-    recover(): void {
-      for (const [id, units] of left) {
-        left.set(id, Math.min(FULL, units + REGAINED_PER_SECOND / TICK_RATE));
-      }
-    },
-    forget: (id: number) => left.delete(id),
-  };
+    const left = new Map<number, number>();
+    return {
+        /** Whether to believe a claim this many units away from the server's view. */
+        spend(id: number, units: number): boolean {
+            const available = left.get(id) ?? FULL;
+            if (units > available) return false;
+            left.set(id, available - units);
+            return true;
+        },
+        /** Call once per tick. */
+        recover(): void {
+            for (const [id, units] of left) {
+                left.set(id, Math.min(FULL, units + REGAINED_PER_SECOND / TICK_RATE));
+            }
+        },
+        forget: (id: number) => left.delete(id),
+    };
 }
 
 export type Trust = ReturnType<typeof createTrust>;

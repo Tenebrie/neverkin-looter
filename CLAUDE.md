@@ -22,7 +22,8 @@ Lint enforces these boundaries.
 - `src/content`: definitions of actors, skills and so on, which may contain code. Runs inside the
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
 - `src/content/skills`: one file per skill, with its rules, numbers, texts, icon and look.
-- `src/content/looks.ts`: appearance of actors and objects, kept apart so a server never loads it.
+- `src/content/actors`: one file per player, monster or other character, also with its look.
+- `src/content/objectLooks.ts`: appearance of objects, kept apart so a server never loads it.
 - `src/net`: messages and connections, shared by client and server.
 - `src/server`: runs the simulation and has the final say.
 - `src/client`: input, prediction and drawing. Never decides game outcomes.
@@ -57,6 +58,10 @@ Write new rules with the same words, and mostly as what to do rather than what t
 - Reach at least 80% of the screen's refresh rate at native resolution, as a rule of thumb.
   Performance test what is merged into `main`. Feature branches can be more relaxed, and so can
   extreme moments, such as 80 monsters exploding at once.
+- Name files so that they can be found by name: unique, in camelCase, and saying what is inside, also
+  next to their neighbours. A file in `skills` is a skill, and helpers go elsewhere. No `index` files.
+- Start function names with a verb, such as `defineActor` or `getSkillDef`. Shader helpers and models
+  may be named after what they return.
 - Turn a rule into a type, lint rule or test where possible, instead of writing it here.
 - Test behaviour with fixed test data rather than live balance values.
 - Keep the workspace tidy: the repository, memories, this file and other instructions. Delete

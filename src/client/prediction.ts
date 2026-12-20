@@ -11,41 +11,41 @@ import { createWorld } from '../sim/world.ts';
  * produces events to show. Damage and healing come from the server.
  */
 export function createSkillPrediction(content: Content, show: (event: SimEvent) => void) {
-  const world = createWorld();
-  /** Skill code holds on to actors while it waits, so each one must stay the same object. */
-  const copies = new Map<number, Actor>();
+    const world = createWorld();
+    /** Skill code holds on to actors while it waits, so each one must stay the same object. */
+    const copies = new Map<number, Actor>();
 
-  const showAllButDeaths = (event: SimEvent) => {
-    if (event.type !== 'death') show(event);
-  };
-  const ignore = () => {};
-  const combat = createCombat(content, world, showAllButDeaths, ignore, ignore);
-  const abilities = createAbilities(content, world, combat, showAllButDeaths, ignore, (error) =>
-    console.error('A skill failed:', error),
-  );
+    const showAllButDeaths = (event: SimEvent) => {
+        if (event.type !== 'death') show(event);
+    };
+    const ignore = () => {};
+    const combat = createCombat(content, world, { emit: showAllButDeaths });
+    const abilities = createAbilities(content, world, combat, showAllButDeaths, ignore, (error) =>
+        console.error('A skill failed:', error),
+    );
 
-  const copyOf = (actor: Actor): Actor => {
-    const copy = Object.assign(copies.get(actor.id) ?? {}, structuredClone(actor));
-    copies.set(actor.id, copy);
-    return copy;
-  };
+    const copyOf = (actor: Actor): Actor => {
+        const copy = Object.assign(copies.get(actor.id) ?? {}, structuredClone(actor));
+        copies.set(actor.id, copy);
+        return copy;
+    };
 
-  return {
-    /** Call once per tick, before our player acts. */
-    tick(player: Actor, others: readonly Actor[]): void {
-      world.tick++;
-      world.actors = [player, ...others].map(copyOf);
-      const present = new Set(world.actors.map(({ id }) => id));
-      for (const [id, copy] of copies) {
-        if (present.has(id)) continue;
-        copy.health = 0;
-        copies.delete(id);
-      }
-      if (player.health <= 0) abilities.cancel(player.id);
-      void abilities.resume();
-    },
+    return {
+        /** Call once per tick, before our player acts. */
+        tick(player: Actor, others: readonly Actor[]): void {
+            world.tick++;
+            world.actors = [player, ...others].map(copyOf);
+            const present = new Set(world.actors.map(({ id }) => id));
+            for (const [id, copy] of copies) {
+                if (present.has(id)) continue;
+                copy.health = 0;
+                copies.delete(id);
+            }
+            if (player.health <= 0) abilities.cancel(player.id);
+            void abilities.resume();
+        },
 
-    start: (player: Actor, action: Readonly<Action>, ticksLate: number) =>
-      abilities.start(copyOf(player), action, ticksLate),
-  };
+        start: (player: Actor, action: Readonly<Action>, ticksLate: number) =>
+            abilities.start(copyOf(player), action, ticksLate),
+    };
 }

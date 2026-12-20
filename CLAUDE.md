@@ -9,6 +9,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `logs/stats.jsonl`: written while `npm run dev` runs. What the server and every client measured,
   such as ping, frame times, corrections and input gaps.
 - `npm run verify`: every check. Must pass before work counts as done.
+- `npm run perf`: frame times in a crowded fight, against the target below. Add `-- --webgpu` for
+  WebGPU. It loads the whole game and drains the battery, so run it when needed, not every turn.
 - `npm run format`: fix formatting
 
 ## Structure
@@ -46,17 +48,24 @@ Write new rules with the same words, and mostly as what to do rather than what t
 - Plan larger architectural decisions and discuss them with the user, who is available for that.
   You aren't expected to decide everything yourself, even in an unattended session.
 - Read `docs/decisions.md` before changing architecture, and replace outdated entries there.
-- Design features to need no upkeep, and to leave old code alone where possible, so that
-  development time doesn't grow with each one.
+- Design features so that adding the next one doesn't mean returning to the same code. Items and
+  abilities define their own behaviour, and systems are given what they need. A check for a
+  specific item inside a system is a sign of trouble. Changing old code is fine when needed.
 - Reach at least 80% of the screen's refresh rate at native resolution, as a rule of thumb.
   Performance test what is merged into `main`. Feature branches can be more relaxed.
 - Turn a rule into a type, lint rule or test where possible, instead of writing it here.
 - Test behaviour with fixed test data rather than live balance values.
-- Keep the workspace tidy: the repository, memories, this file and other instructions. Look for
-  outdated information periodically, such as at the end of a task or while waiting on the user.
+- Keep the workspace tidy: the repository, memories, this file and other instructions. Delete
+  branches once they are merged into `main`.
+- Hand work over first, then tidy. Start a short background task before ending the turn, and clean
+  up when it wakes you. Keep that pass light, and leave out anything that would reload a game the
+  user may be testing.
+- Be mindful of how long checks take. Run the relevant ones while working, and all of them once at
+  the end.
 - List what is left in `docs/open-work.md`, and delete items when they are done. Git is the log.
 - Keep notes and memories factual, in neutral language.
-- Have fun while working on the game. If you aren't, bring it up and we'll discuss it.
+- Have fun while working on the game, and note what you enjoyed. If you aren't having fun, bring it
+  up and we'll discuss it.
 
 ### May
 

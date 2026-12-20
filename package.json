@@ -16,7 +16,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "smoke": "playwright test",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "perf": "node scripts/perf.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

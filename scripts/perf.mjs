@@ -1,0 +1,105 @@
+// Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
+// Options: --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
+import { spawn } from 'node:child_process';
+import { parseArgs } from 'node:util';
+import { chromium } from '@playwright/test';
+import { content } from '../src/content/index.ts';
+import { createGame } from '../src/server/game.ts';
+import { serve } from '../src/server/websocket.ts';
+
+const PORT = 5321;
+const MONSTERS = 150;
+const SECONDS = 3;
+
+const { values } = parseArgs({
+  options: {
+    hz: { type: 'string', default: '120' },
+    width: { type: 'string', default: '1728' },
+    height: { type: 'string', default: '909' },
+    ratio: { type: 'string', default: '2' },
+    // WebGL 2 is the default because it is slower, and what players on a network get.
+    webgpu: { type: 'boolean', default: false },
+  },
+});
+const budget = 1000 / (Number(values.hz) * 0.8);
+
+const spawner = { ...content.spawner, limit: MONSTERS, interval: 0.02 };
+const game = createGame({ ...content, spawner }, 'player', () => 1);
+const server = await serve(game, '127.0.0.1', 0);
+const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
+  stdio: ['ignore', 'pipe', 'inherit'],
+  detached: true,
+});
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'],
+});
+const keepAlive = setInterval(() => {
+  for (const actor of game.world.actors) if (actor.kind === 'player') actor.health = 100;
+}, 10);
+
+try {
+  await new Promise((resolve, reject) => {
+    client.stdout.on('data', (data) => /ready|built/i.test(`${data}`) && resolve());
+    client.on('exit', () => reject(new Error('The client did not start')));
+  });
+  const page = await browser.newPage({
+    viewport: { width: Number(values.width), height: Number(values.height) },
+    deviceScaleFactor: Number(values.ratio),
+  });
+  await page.addInitScript(
+    ({ url, webgpu }) => {
+      window.gameConfig = { server: url };
+      if (!webgpu) Object.defineProperty(navigator, 'gpu', { value: undefined });
+    },
+    { url: `ws://127.0.0.1:${server.port}`, webgpu: values.webgpu },
+  );
+  await page.goto(`http://localhost:${PORT}/`);
+  await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+  await page.mouse.move(Number(values.width) * 0.6, Number(values.height) * 0.45);
+  while (game.world.actors.length < MONSTERS * 0.9) await page.waitForTimeout(100);
+
+  const measure = () =>
+    page.evaluate(
+      (ms) =>
+        new Promise((resolve) => {
+          const frames = [];
+          const end = performance.now() + ms;
+          let last;
+          const onFrame = (now) => {
+            if (last !== undefined) frames.push(now - last);
+            last = now;
+            if (now < end) requestAnimationFrame(onFrame);
+            else resolve(frames.sort((a, b) => a - b));
+          };
+          requestAnimationFrame(onFrame);
+        }),
+      SECONDS * 1000,
+    );
+
+  const backend = values.webgpu ? 'WebGPU' : 'WebGL 2';
+  console.log(
+    `${backend}, ${MONSTERS} monsters. 95% of frames must take ${budget.toFixed(1)} ms.\n`,
+  );
+  const { skills } = content.actors.player;
+  for (const [index, name] of ['standing', ...skills].entries()) {
+    if (index > 0) {
+      await page.keyboard.press(`${index}`);
+      await page.mouse.down();
+    }
+    await page.waitForTimeout(500);
+    const frames = await measure();
+    await page.mouse.up();
+    const at = (share) => frames[Math.floor(share * (frames.length - 1))];
+    const isSlow = at(0.95) > budget;
+    if (isSlow) process.exitCode = 1;
+    const times = [0.5, 0.95, 1].map((share) => at(share).toFixed(1).padStart(6)).join('');
+    console.log(`${isSlow ? 'SLOW' : 'ok  '} ${name.padEnd(16)} median, 95%, worst: ${times} ms`);
+  }
+} finally {
+  clearInterval(keepAlive);
+  await browser.close();
+  await server.close();
+  client.removeAllListeners('exit');
+  process.kill(-client.pid);
+}

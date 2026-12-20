@@ -1,5 +1,5 @@
 import type { Content } from '../sim/api.ts';
-import { actors } from './actors.ts';
+import { actors } from './actors/index.ts';
 import { objects } from './objects.ts';
 import { rift } from './rift.ts';
 import { skills } from './skills/index.ts';

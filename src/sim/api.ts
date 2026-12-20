@@ -10,3 +10,4 @@ export type { Rng } from './rng.ts';
 export type { SkillContext } from './abilities.ts';
 export type { Hit } from './combat.ts';
 export type { Actor } from './world.ts';
+export type { ActorContext, TakenHit } from './actorHooks.ts';

@@ -14,13 +14,7 @@ const content: Content = {
 
 function setup() {
   const world = createWorld();
-  const combat = createCombat(
-    content,
-    world,
-    () => {},
-    () => {},
-    () => {},
-  );
+  const combat = createCombat(content, world, { emit() {} });
   const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
   const dummy = spawnActor(world, content, 'dummy', { x: 0, y: 0 });
   combat.addJudge(hero.id);

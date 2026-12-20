@@ -133,6 +133,30 @@ describe('snapshots', () => {
     expect(sizes.reduce((sum, size) => sum + size, 0) / sizes.length).toBeLessThan(2000);
   }, 20_000);
 
+  it('carry labels, our own and those of others, until they are removed', () => {
+    const world = createWorld();
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const grunt = spawnActor(world, content, 'grunt', { x: 1, y: 0 });
+    const encode = createSnapshotEncoder(hero.id);
+    const decode = createSnapshotDecoder();
+    const labels = () => {
+      world.tick++;
+      const { actors } = decode(
+        encode({ tick: world.tick, paused: false, ack: 0, actors: world.actors, events: [] }),
+      );
+      return actors.map(({ label }) => label);
+    };
+    expect(labels()).toEqual([undefined, undefined]);
+    grunt.label = '12 dps';
+    expect(labels()).toEqual([undefined, '12 dps']);
+    hero.label = 'hö';
+    expect(labels()).toEqual(['hö', '12 dps']);
+    expect(labels()).toEqual(['hö', '12 dps']);
+    delete hero.label;
+    delete grunt.label;
+    expect(labels()).toEqual([undefined, undefined]);
+  });
+
   it('are next to nothing when nothing happens', () => {
     const world = createWorld();
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });

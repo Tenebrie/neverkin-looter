@@ -1,10 +1,11 @@
 import type { PlacedObject, RoomDef } from '../sim/api.ts';
+import type { actors } from './actors/index.ts';
 import type { objects } from './objects.ts';
 
-type Spot = readonly [kind: keyof typeof objects, x: number, y: number];
+type Spot<Kinds> = readonly [kind: keyof Kinds, x: number, y: number];
 
 /** Players start in the middle, so that stays empty. North is up, which is towards -y. */
-const spots: readonly Spot[] = [
+const spots: readonly Spot<typeof objects>[] = [
   ['riftstone', 0, -8],
   ['lantern', -3, -8.5],
   ['lantern', 3, -8.5],
@@ -48,8 +49,11 @@ const spots: readonly Spot[] = [
   ['mushrooms', -10.2, 11.2],
 ];
 
+const residents: readonly Spot<typeof actors>[] = [['targetDummy', 7, -6.5]];
+
 export const town = {
   width: 34,
   height: 28,
   objects: spots.map(([kind, x, y]): PlacedObject => ({ kind, position: { x, y } })),
+  actors: residents.map(([kind, x, y]) => ({ kind, position: { x, y } })),
 } satisfies RoomDef;

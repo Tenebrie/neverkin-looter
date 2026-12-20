@@ -46,6 +46,10 @@ export interface Actor {
   leftover: number;
   /** Does nothing until something wakes it. */
   asleep?: boolean;
+  /** Shown above its head. */
+  label?: string;
+  /** See `ActorDef.memory`. Clients don't hear about it. */
+  memory?: object;
 }
 
 /** What one actor wants to do this tick. Players and AI both act through this. */
@@ -93,6 +97,13 @@ export function spawnActor(world: World, content: Content, kind: string, positio
   };
   world.actors.push(actor);
   return actor;
+}
+
+/** Adds everyone who is in the room from the start. */
+export function placeActors(world: World, content: Content): void {
+  for (const { kind, position } of content.room.actors ?? []) {
+    spawnActor(world, content, kind, position);
+  }
 }
 
 /**

@@ -1,9 +1,9 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
-import type { Palette } from '../../sim/looks.ts';
+import type { ActorLook, LightLook, Palette } from '../../sim/looks.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { Palette };
+export type { ActorLook, LightLook, Palette };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -12,14 +12,14 @@ export interface Renderer {
   render(view: View): void;
   /** The ground position under a window position, as of the last rendered view. */
   screenToGround(screen: Vec2): Vec2;
+  /** The window position of a point this high above the ground, as of the last rendered view. */
+  toScreen(ground: Vec2, height: number): Vec2;
 }
 
 export type CreateRenderer = (host: HTMLElement, setup: RenderSetup) => Promise<Renderer>;
 
 export interface RenderSetup {
   content: Content;
-  /** How each actor kind looks, by the same keys as `Content.actors`. */
-  looks: Readonly<Record<string, Look>>;
   /** By the same keys as `Content.objects`. */
   objectLooks: Readonly<Record<string, ObjectLook>>;
 }
@@ -103,21 +103,6 @@ export interface AreaView {
   arc: number;
   color: number;
   opacity: number;
-}
-
-/** Renderer-neutral appearance. Colours are 0xrrggbb. */
-export interface Look {
-  color: number;
-  height: number;
-  light?: LightLook;
-  /** Held out wide. */
-  arms?: boolean;
-}
-
-export interface LightLook {
-  color: number;
-  intensity: number;
-  range: number;
 }
 
 /** How an object looks. */

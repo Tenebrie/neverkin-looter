@@ -1,5 +1,5 @@
-// How skills look, as plain data. The simulation ignores it. It is here so that one definition can
-// describe a whole skill.
+// How skills and actors look, as plain data. The simulation ignores it. It is here so that one
+// definition can describe all of a skill or an actor.
 
 /** From the brightest part of an effect to the darkest. Colours are 0xrrggbb. */
 export interface Palette {
@@ -22,4 +22,20 @@ export interface SkillLook {
   flight?: 'orb';
   /** Shown while a warning follows someone. */
   link?: 'leech';
+}
+
+export interface ActorLook {
+  /** A capsule if left out. */
+  model?: 'capsule' | 'dummy';
+  color: number;
+  height: number;
+  light?: LightLook;
+  /** Held out wide. */
+  arms?: boolean;
+}
+
+export interface LightLook {
+  color: number;
+  intensity: number;
+  range: number;
 }

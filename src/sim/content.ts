@@ -1,9 +1,10 @@
 import type { SkillContext } from './abilities.ts';
+import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { Ground } from './ground.ts';
-import type { SkillLook } from './looks.ts';
+import type { ActorLook, SkillLook } from './looks.ts';
 import type { ObjectDef, PlacedObject } from './objects.ts';
 import type { RiftDef } from './rift.ts';
-import type { Actor, ActorInput, World } from './world.ts';
+import type { Actor, ActorInput, Vec2, World } from './world.ts';
 
 /**
  * The shapes of content the simulation needs. The values live in `src/content`. Definitions may
@@ -24,11 +25,15 @@ export interface RoomDef {
   width: number;
   height: number;
   objects?: readonly PlacedObject[];
+  /** Who is there from the start. */
+  actors?: readonly { kind: string; position: Vec2 }[];
 }
 
 export type Team = 'players' | 'monsters';
 
-export interface ActorDef {
+/** Everything about a kind of actor, in one place. */
+export interface ActorDef<Memory extends object = object> {
+  look?: ActorLook;
   team: Team;
   radius: number;
   /** Units per second. */
@@ -48,6 +53,16 @@ export interface ActorDef {
   respawnTime?: number;
   /** Pushes apart from others that also do this, so groups don't stack up on one spot. */
   spreads?: boolean;
+  /** Stands in one place for good. If the room places it, nobody can walk through it either. */
+  fixed?: boolean;
+  /** Takes hits like anyone else, but never loses health. */
+  invulnerable?: boolean;
+  /** What its hooks remember, with the starting values. Plain values only. */
+  memory?: Memory;
+  /** It took a hit and lives. */
+  onHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
+  /** Called every tick while it lives. */
+  update?(ctx: ActorContext<Memory>): void;
   /** Decides what to do when no input is given. */
   think?: (world: World, content: Content, actor: Actor, ground: Ground) => ActorInput | undefined;
 }

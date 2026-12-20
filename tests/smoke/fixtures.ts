@@ -10,6 +10,7 @@ export { expect } from '@playwright/test';
 /** Few enough monsters to test with, however many the real game has. */
 const calmContent = {
   ...content,
+  room: { ...content.room, actors: [] },
   spawner: { kind: 'grunt', interval: 1.5, limit: 8, minDistance: 8 },
 };
 

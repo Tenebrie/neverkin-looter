@@ -1,3 +1,4 @@
+import type { TakenHit } from './actorHooks.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
 import { toTicks } from './config.ts';
@@ -38,6 +39,15 @@ export interface Attack {
   area?: Area;
 }
 
+/** Who hears about what happens in combat. */
+export interface CombatHost {
+  emit: (event: SimEvent) => void;
+  /** Someone took a hit and lives. */
+  onHurt?: (actor: Actor, hit: TakenHit) => void;
+  onDeath?: (actor: number) => void;
+  onDisagreement?: (disagreement: Disagreement) => void;
+}
+
 interface Pending {
   hitId: number;
   attack: Attack;
@@ -57,9 +67,7 @@ const SAME_PLACE = 0.001;
 export function createCombat(
   content: Content,
   world: World,
-  emit: (event: SimEvent) => void,
-  onDeath: (actor: number) => void,
-  onDisagreement: (disagreement: Disagreement) => void,
+  { emit, onHurt, onDeath, onDisagreement }: CombatHost,
 ) {
   const judges = new Set<number>();
   const trust = createTrust();
@@ -71,11 +79,16 @@ export function createCombat(
 
   const apply = ({ source, target, amount }: Attack, hitId?: number): Hit => {
     if (target.health <= 0) return MISS;
-    target.health = Math.max(0, target.health - amount);
+    const { invulnerable = false } = actorDef(content, target.kind);
+    if (!invulnerable) target.health = Math.max(0, target.health - amount);
     const hit = { type: 'hit', source, target: target.id, amount } as const;
     emit(hitId === undefined ? hit : { ...hit, hitId });
-    if (target.health === 0) die(target);
-    else interrupt(content, target);
+    if (target.health === 0) {
+      die(target);
+    } else {
+      interrupt(content, target);
+      onHurt?.(target, { amount, source });
+    }
     return { landed: true, amount };
   };
 
@@ -88,7 +101,7 @@ export function createCombat(
     actor.respawnIn = toTicks(actorDef(content, kind).respawnTime ?? 0);
     emit({ type: 'death', actor: id, kind, position: { ...position } });
     forget(id);
-    onDeath(id);
+    onDeath?.(id);
   };
 
   /** Everything still on its way to this actor misses. */
@@ -172,7 +185,7 @@ export function createCombat(
         decide(asked, position);
         return;
       }
-      onDisagreement({ tick: world.tick, actor: actor.id, distance });
+      onDisagreement?.({ tick: world.tick, actor: actor.id, distance });
       decide(asked, trust.spend(actor.id, distance) ? position : actor.position);
     },
 

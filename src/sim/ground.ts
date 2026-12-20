@@ -1,4 +1,5 @@
 import type { Content } from './content.ts';
+import { actorDef } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
 import { isInside } from './dungeon.ts';
 import type { Rift } from './rift.ts';
@@ -60,7 +61,11 @@ export function createGround(content: Content, rift: Rift | null): Ground {
       return radius === undefined ? [] : [{ position, radius }];
     });
   const { room } = content;
-  const roomSolids = solidsOf(room.objects);
+  const fixedActors = (room.actors ?? []).flatMap(({ kind, position }): Solid[] => {
+    const { fixed, radius } = actorDef(content, kind);
+    return fixed ? [{ position, radius }] : [];
+  });
+  const roomSolids = [...solidsOf(room.objects), ...fixedActors];
   const dungeon = rift?.dungeon;
   const dungeonSolids = solidsOf(rift?.objects);
   const maze = dungeon && createMaze(dungeon);

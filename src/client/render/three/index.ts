@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { materialColor, materialEmissive } from 'three/tsl';
-import type { CreateRenderer, LightLook, Look } from '../renderer.ts';
+import type { CreateRenderer } from '../renderer.ts';
+import type { ActorModel } from './actorModels.ts';
+import { createActorModel, disposeActorModel, HEALTH_BAR_WIDTH } from './actorModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
@@ -8,15 +10,11 @@ import { createPlaces } from './places.ts';
 import { createPost } from './postProcessing.ts';
 
 const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
-const BAR_WIDTH = 1.2;
 /** The longest step effects take at once, if time jumps or the game was stalled. */
 const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
-export const createThreeRenderer: CreateRenderer = async (
-  host,
-  { content, looks, objectLooks },
-) => {
+export const createThreeRenderer: CreateRenderer = async (host, { content, objectLooks }) => {
   const renderer = new THREE.WebGPURenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
   host.append(renderer.domElement);
@@ -42,7 +40,7 @@ export const createThreeRenderer: CreateRenderer = async (
   resize();
   camera.updateMatrixWorld();
 
-  const models = new Map<number, Model>();
+  const models = new Map<number, ActorModel>();
   const raycaster = new THREE.Raycaster();
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const pointer = new THREE.Vector2();
@@ -59,7 +57,8 @@ export const createThreeRenderer: CreateRenderer = async (
     name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
 
     render({ time, focus, rift, isInRift, actors, areas, effects: shown }) {
-      clock += Math.min(Math.max(time - lastTime, 0), MAX_STEP);
+      const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
+      clock += step;
       lastTime = time;
       places.show({ rift, isInRift, focus }, clock);
       const lights: PlacedLight[] = [];
@@ -68,10 +67,10 @@ export const createThreeRenderer: CreateRenderer = async (
         unused.delete(id);
         let model = models.get(id);
         if (!model) {
-          const look = looks[kind];
           const def = content.actors[kind];
-          if (!look || !def) throw new Error(`No look for actor kind: ${kind}`);
-          model = createModel(look, def.radius, glow);
+          const look = def?.look;
+          if (!look) throw new Error(`No look for actor kind: ${kind}`);
+          model = createActorModel(look, def.radius, glow);
           models.set(id, model);
           scene.add(model.body, model.bar);
         }
@@ -79,7 +78,8 @@ export const createThreeRenderer: CreateRenderer = async (
         model.body.rotation.y = -facing;
         // Flatten the dead.
         model.body.scale.y = health > 0 ? 1 : 0.2;
-        model.material.emissive.setScalar(flash * 0.7);
+        for (const material of model.materials) material.emissive.setScalar(flash * 0.7);
+        model.sway?.(clock, step, flash);
 
         const { light } = model;
         if (light)
@@ -89,11 +89,11 @@ export const createThreeRenderer: CreateRenderer = async (
         model.bar.position.set(position.x, model.height + 0.5, position.y);
         model.bar.quaternion.copy(camera.quaternion);
         model.barFill.scale.x = Math.max(health, 0.001);
-        model.barFill.position.x = ((health - 1) * BAR_WIDTH) / 2;
+        model.barFill.position.x = ((health - 1) * HEALTH_BAR_WIDTH) / 2;
       }
       for (const id of unused) {
         const model = models.get(id);
-        if (model) disposeModel(model);
+        if (model) disposeActorModel(model);
         models.delete(id);
       }
 
@@ -115,6 +115,14 @@ export const createThreeRenderer: CreateRenderer = async (
       camera.updateMatrixWorld();
     },
 
+    toScreen(position, height) {
+      hit.set(position.x, height, position.y).project(camera);
+      return {
+        x: ((hit.x + 1) / 2) * window.innerWidth,
+        y: ((1 - hit.y) / 2) * window.innerHeight,
+      };
+    },
+
     screenToGround({ x, y }) {
       pointer.set((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2);
       raycaster.setFromCamera(pointer, camera);
@@ -123,73 +131,3 @@ export const createThreeRenderer: CreateRenderer = async (
     },
   };
 };
-
-interface Model {
-  body: THREE.Group;
-  material: THREE.MeshStandardNodeMaterial;
-  height: number;
-  light: LightLook | undefined;
-  bar: THREE.Group;
-  barFill: THREE.Mesh;
-}
-
-/** A capsule with a wedge pointing where it faces, and a health bar above it. */
-function createModel(look: Look, radius: number, glow: THREE.Node<'vec3'>): Model {
-  const body = new THREE.Group();
-  const material = new THREE.MeshStandardNodeMaterial({ color: look.color, roughness: 0.6 });
-  material.emissiveNode = glow;
-
-  const capsule = new THREE.Mesh(
-    new THREE.CapsuleGeometry(radius, look.height - radius * 2, 8, 24),
-    material,
-  );
-  capsule.position.y = look.height / 2;
-
-  const pointer = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.5, radius, 4), material);
-  pointer.rotation.z = -Math.PI / 2;
-  pointer.position.set(radius * 1.4, look.height / 2, 0);
-
-  const limbs = [capsule, pointer];
-  if (look.arms) {
-    for (const side of [-1, 1]) {
-      const length = look.height * 0.42;
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(radius * 0.22, length, 4, 10), material);
-      // Reaching forwards and outwards.
-      arm.rotation.set(Math.PI / 2, 0, -side * 0.75);
-      arm.position.set(radius * 0.95, look.height * 0.6, side * radius * 1.15);
-      limbs.push(arm);
-    }
-  }
-  for (const mesh of limbs) {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    body.add(mesh);
-  }
-
-  const bar = new THREE.Group();
-  const barPart = (color: number, renderOrder: number) => {
-    const part = new THREE.Mesh(
-      new THREE.PlaneGeometry(BAR_WIDTH, 0.14),
-      new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }),
-    );
-    part.renderOrder = renderOrder;
-    bar.add(part);
-    return part;
-  };
-  barPart(0x101018, 1);
-  const barFill = barPart(look.color, 2);
-
-  return { body, material, height: look.height, light: look.light, bar, barFill };
-}
-
-function disposeModel({ body, bar }: Model) {
-  for (const root of [body, bar]) {
-    root.removeFromParent();
-    root.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    });
-  }
-}

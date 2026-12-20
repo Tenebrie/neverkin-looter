@@ -24,7 +24,7 @@ const telegraph: SimEvent = {
 };
 
 function setup() {
-  const scene = createScene(content, {});
+  const scene = createScene(content);
   const areasAt = (time: number, shown: Actor[] = []) => scene.view(shown, origin, time).areas;
   return { scene, areasAt };
 }
@@ -79,7 +79,7 @@ describe('effects', () => {
   const throwFrom = { x: 1, y: 1 };
 
   it('fly from the thrower to each landing in turn', () => {
-    const scene = createScene(withSkills, {});
+    const scene = createScene(withSkills);
     const world = createWorld();
     const hero = { ...spawnActor(world, content, 'hero', throwFrom), id: 7 };
     const landings = [
@@ -98,7 +98,7 @@ describe('effects', () => {
   });
 
   it('keep several throws of one player apart', () => {
-    const scene = createScene(withSkills, {});
+    const scene = createScene(withSkills);
     const hero = { ...spawnActor(createWorld(), content, 'hero', throwFrom), id: 7 };
     const fly = (ability: number, from: Vec2, position: Vec2): SimEvent => ({
       ...telegraph,
@@ -136,7 +136,7 @@ describe('effects', () => {
   });
 
   it('connect a followed target to whoever marked it, wherever both go', () => {
-    const scene = createScene(withSkills, {});
+    const scene = createScene(withSkills);
     const world = createWorld();
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const target = spawnActor(world, content, 'dummy', { x: 3, y: 0 });
@@ -151,7 +151,7 @@ describe('effects', () => {
   });
 
   it('outline a wind-up only for skills that ask for it', () => {
-    const scene = createScene(withSkills, {});
+    const scene = createScene(withSkills);
     const hero = spawnActor(createWorld(), content, 'hero', origin);
     const outlines = (name: string) => {
       hero.action = { skill: name, elapsed: 30, executed: false, aim: origin };
@@ -162,7 +162,7 @@ describe('effects', () => {
   });
 
   it('use the look of the skill that exploded, and end by themselves', () => {
-    const scene = createScene(withSkills, {});
+    const scene = createScene(withSkills);
     const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;
     scene.record([{ ...explosion, position: origin, skill: 'drain' }], 0);
     const [effect] = scene.view([], origin, 1).effects;
@@ -172,7 +172,7 @@ describe('effects', () => {
   });
 
   it('show who was hit, even if that killed them', () => {
-    const scene = createScene(withSkills, {});
+    const scene = createScene(withSkills);
     const world = createWorld();
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const target = spawnActor(world, content, 'dummy', { x: 0, y: 2 });

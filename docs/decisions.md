@@ -47,6 +47,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   up to the renderer, with one file per effect there.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
   differ, and stat modifiers will have one place to change them.
+- **An actor is also one definition in one file,** with its look. What makes it special lives in its
+  hooks, such as `onHurt` and `update`, which keep what they remember in `memory`. It is plain data
+  on the actor. The target dummy is an example.
 - **Cooldowns start when a skill takes effect,** so an interrupted one costs nothing. They are plain
   data on the actor, predicted like movement. Dying clears them.
 - **Skill slots are positions in the player's list of skills.** Which key belongs to which slot is

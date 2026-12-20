@@ -1,12 +1,14 @@
 import { content } from '../content/index.ts';
-import { looks, objectLooks } from '../content/looks.ts';
+import { objectLooks } from '../content/objectLooks.ts';
 import { withLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
+import { actorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
+import { createLabels } from './labels.ts';
 import { createMenu } from './menu.ts';
 import { createFlatRenderer } from './render/flat.ts';
 import { createThreeRenderer } from './render/three/index.ts';
@@ -27,6 +29,8 @@ declare global {
 }
 
 const RECONNECT_MS = 500;
+/** How far above a head its label is, in world units. */
+const LABEL_GAP = 0.3;
 /** The picture is frozen while paused, so redraw just often enough to recover from a resize. */
 const PAUSED_REDRAW_MS = 1000;
 /** A longer gap between frames means we were stalled, such as in a hidden tab. */
@@ -37,10 +41,11 @@ const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
-const renderer = await createRenderer(document.body, { content, looks, objectLooks });
+const renderer = await createRenderer(document.body, { content, objectLooks });
 
 const { skills } = content.actors.player;
 const input = createInput();
+const labels = createLabels(document.body);
 const hud = createHud(document.body, content);
 const skillBar = createSkillBar(document.body, content, 'player');
 const menu = createMenu(document.body, (open) => {
@@ -60,12 +65,12 @@ const diagnostics = {
 };
 
 let session: Session;
-let scene = createScene(content, looks, objectLooks);
+let scene = createScene(content, objectLooks);
 function connect() {
   const connection = withLag(openWebSocket(identify(server)), lag);
   session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
   session.setMenu(menu.isOpen);
-  scene = createScene(content, looks, objectLooks);
+  scene = createScene(content, objectLooks);
   if (import.meta.env.DEV) window.game = session;
   connection.onClose(() => setTimeout(connect, RECONNECT_MS));
 }
@@ -127,6 +132,13 @@ function frame(time: number) {
     const { rift, tick } = session.world;
     const isInRift = rift !== null && isInside(rift.dungeon, focus);
     renderer.render({ ...scene.view(shown.actors, focus, shown.time), rift, isInRift });
+    labels.show(
+      shown.actors.flatMap(({ id, kind, position, label }) => {
+        if (label === undefined) return [];
+        const height = actorDef(content, kind).look?.height ?? 0;
+        return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
+      }),
+    );
     skillBar.show(player);
     hud.show({ player, actors: shown.actors, rift, tick });
     meter.record('drawMs', performance.now() - drawStart);

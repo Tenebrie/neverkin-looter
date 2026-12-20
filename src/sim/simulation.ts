@@ -1,4 +1,5 @@
 import { createAbilities } from './abilities.ts';
+import { createActorHooks } from './actorHooks.ts';
 import { wakeMonsters } from './ai.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
@@ -48,13 +49,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
   let events: SimEvent[] = [];
   let stepping = false;
   const emit = (event: SimEvent) => events.push(event);
-  const combat = createCombat(
-    content,
-    world,
+  const hooks = createActorHooks(content, world);
+  const combat = createCombat(content, world, {
     emit,
-    (id) => abilities.cancel(id),
-    host.onDisagreement,
-  );
+    onHurt: (actor, hit) => hooks.hurt(actor, hit),
+    onDeath: (id) => abilities.cancel(id),
+    onDisagreement: host.onDisagreement,
+  });
   const removeActor = (id: number) => {
     combat.remove(id);
     abilities.cancel(id);
@@ -87,6 +88,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         continue;
       }
 
+      hooks.update(actor);
       if (actor.asleep) continue;
       const ground = groundFor(world.rift);
       const input = inputs.get(actor.id) ?? def.think?.(world, content, actor, ground);

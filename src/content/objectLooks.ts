@@ -1,26 +1,10 @@
-import type { Look, ObjectLook } from '../client/render/renderer.ts';
-import type { actors } from './actors.ts';
+import type { ObjectLook } from '../client/render/renderer.ts';
 import type { objects } from './objects.ts';
-
-/** How things look. Separate from the gameplay content, so a server never needs to load it. */
-export const looks: Record<keyof typeof actors, Look> = {
-  player: {
-    color: 0x4fd8ff,
-    height: 1.8,
-    light: { color: 0x9fdcff, intensity: 12, range: 9 },
-  },
-  grunt: { color: 0xff5a4f, height: 1.3 },
-  unhugged: {
-    color: 0xd8306a,
-    height: 3.2,
-    arms: true,
-    light: { color: 0xff3d78, intensity: 40, range: 12 },
-  },
-};
 
 const violet = { hot: 0xf2dcff, main: 0x9a4dff, deep: 0x3a0f9c };
 const pink = { hot: 0xffe6f0, main: 0xff5c9a, deep: 0xa01850 };
 
+/** How objects look. Separate from what they do, so a server never needs to load it. */
 export const objectLooks: Record<keyof typeof objects, ObjectLook> = {
   riftstone: {
     model: 'riftstone',

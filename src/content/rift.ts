@@ -1,6 +1,6 @@
 import type { DungeonPlan, DungeonRoom, Passage, PlacedObject, RiftDef, Rng } from '../sim/api.ts';
 import { carveDungeon, isOpen, nextFloat, randomInt } from '../sim/api.ts';
-import type { actors } from './actors.ts';
+import type { actors } from './actors/index.ts';
 import type { objects } from './objects.ts';
 
 type ObjectKind = keyof typeof objects;

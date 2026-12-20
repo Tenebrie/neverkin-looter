@@ -35,6 +35,11 @@ const POSITION = 2;
 const FACING = 4;
 const HEALTH = 8;
 const ACTION = 16;
+const LABEL = 32;
+
+// What follows about the receiving player.
+const OWN = 1;
+const OWN_LABEL = 2;
 
 /** An actor in whole steps. `kind` and `skill` are positions in the list of names. */
 interface Rough {
@@ -47,6 +52,8 @@ interface Rough {
   skill: number;
   executed: number;
   elapsed: number;
+  /** Empty if there is none. */
+  label: string;
 }
 
 const UNKNOWN: Rough = {
@@ -58,6 +65,7 @@ const UNKNOWN: Rough = {
   skill: 0,
   executed: 0,
   elapsed: 0,
+  label: '',
 };
 
 /** Both sides assume that actions progress by one per tick, so only exceptions are sent. */
@@ -72,6 +80,7 @@ export function createSnapshotEncoder(ownId: number) {
   const names = new Map<string, number>();
   let known = new Map<number, Rough>();
   let knownExact: number[] = [];
+  let knownLabel = '';
   let lastTick = 0;
 
   const nameOf = (name: string) => names.get(name) ?? 0;
@@ -97,7 +106,7 @@ export function createSnapshotEncoder(ownId: number) {
     ];
   };
 
-  const toRough = ({ kind, position, facing, health, action }: Actor): Rough => {
+  const toRough = ({ kind, position, facing, health, action, label = '' }: Actor): Rough => {
     const turn = Math.round((facing / (Math.PI * 2)) * FACING_STEPS);
     return {
       kind: nameOf(kind),
@@ -109,6 +118,7 @@ export function createSnapshotEncoder(ownId: number) {
       skill: action ? nameOf(action.skill) + 1 : 0,
       executed: action?.executed ? 1 : 0,
       elapsed: action ? Math.round(action.elapsed * ELAPSED_STEPS) : 0,
+      label,
     };
   };
 
@@ -139,7 +149,10 @@ export function createSnapshotEncoder(ownId: number) {
     const changes = exact.flatMap((value, index) =>
       Object.is(value, knownExact[index]) ? [] : [{ value, index }],
     );
-    writer.byte(own ? 1 : 0);
+    const label = own?.label ?? '';
+    writer.byte((own ? OWN : 0) | (label !== knownLabel ? OWN_LABEL : 0));
+    if (label !== knownLabel) writer.text(label);
+    knownLabel = label;
     writer.uint(changes.reduce((mask, { index }) => mask | (1 << index), 0));
     for (const { value } of changes) writer.float(value);
     const cooling = Object.entries(own?.cooldowns ?? {});
@@ -163,6 +176,7 @@ export function createSnapshotEncoder(ownId: number) {
         (now.x !== before.x || now.y !== before.y ? POSITION : 0) |
         (now.facing !== before.facing ? FACING : 0) |
         (now.health !== before.health ? HEALTH : 0) |
+        (now.label !== before.label ? LABEL : 0) |
         (now.skill !== before.skill ||
         now.executed !== before.executed ||
         now.elapsed !== before.elapsed
@@ -183,6 +197,7 @@ export function createSnapshotEncoder(ownId: number) {
       }
       if (parts & FACING) writer.byte(now.facing);
       if (parts & HEALTH) writer.uint(now.health);
+      if (parts & LABEL) writer.text(now.label);
       if (parts & ACTION) {
         writer.uint(now.skill);
         if (now.skill > 0) {
@@ -208,6 +223,7 @@ export function createSnapshotDecoder() {
   const known = new Map<number, Rough>();
   let exact: number[] = [];
   let cooldowns: Actor['cooldowns'] = {};
+  let label = '';
   let lastTick = 0;
 
   const nameAt = (index: number) => names[index] ?? '';
@@ -225,6 +241,7 @@ export function createSnapshotDecoder() {
       respawnIn: at(8),
       leftover: at(9),
       cooldowns,
+      ...(label && { label }),
       action:
         skill > 0
           ? {
@@ -249,6 +266,7 @@ export function createSnapshotDecoder() {
       respawnIn: 0,
       leftover: 0,
       cooldowns: {},
+      ...(rough.label && { label: rough.label }),
       action:
         rough.skill > 0
           ? {
@@ -268,7 +286,9 @@ export function createSnapshotDecoder() {
     const ack = reader.uint();
     for (let left = reader.uint(); left > 0; left--) names.push(reader.text());
 
-    const hasOwn = reader.byte() === 1;
+    const ownParts = reader.byte();
+    const hasOwn = (ownParts & OWN) !== 0;
+    if (ownParts & OWN_LABEL) label = reader.text();
     const mask = reader.uint();
     if (!hasOwn) exact = [];
     for (let index = 0; mask >> index; index++) {
@@ -296,6 +316,7 @@ export function createSnapshotDecoder() {
       }
       if (parts & FACING) rough.facing = reader.byte();
       if (parts & HEALTH) rough.health = reader.uint();
+      if (parts & LABEL) rough.label = reader.text();
       if (parts & ACTION) {
         rough.skill = reader.uint();
         rough.executed = rough.skill > 0 ? reader.byte() : 0;

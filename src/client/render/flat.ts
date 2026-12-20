@@ -31,7 +31,7 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
 }
 
 /** Unlit top-down view of exactly what the simulation sees. Open with `?renderer=flat`. */
-export const createFlatRenderer: CreateRenderer = (host, { content, looks, objectLooks }) => {
+export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks }) => {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) throw new Error('2D canvas is not available');
@@ -118,9 +118,9 @@ export const createFlatRenderer: CreateRenderer = (host, { content, looks, objec
       context.globalAlpha = 1;
 
       for (const { kind, position, facing, health = 1, flash = 0 } of view.actors) {
-        const look = looks[kind];
         const def = content.actors[kind];
-        if (!look || !def) throw new Error(`No look for actor kind: ${kind}`);
+        const look = def?.look;
+        if (!look) throw new Error(`No look for actor kind: ${kind}`);
         context.globalAlpha = health > 0 ? 1 : 0.3;
         context.fillStyle = context.strokeStyle = flash > 0.3 ? '#ffffff' : css(look.color);
         context.lineWidth = 0.15;
@@ -145,6 +145,12 @@ export const createFlatRenderer: CreateRenderer = (host, { content, looks, objec
         }
       }
     },
+
+    // From straight above, higher up looks the same, so place it further up the screen instead.
+    toScreen: ({ x, y }, height) => ({
+      x: window.innerWidth / 2 + (x - focus.x) * PIXELS_PER_UNIT,
+      y: window.innerHeight / 2 + (y - focus.y - height / 2) * PIXELS_PER_UNIT,
+    }),
 
     screenToGround({ x, y }) {
       return {

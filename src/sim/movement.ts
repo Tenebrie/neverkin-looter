@@ -19,6 +19,7 @@ export function moveActor(
   ground: Ground,
   speedFactor = 1,
 ): void {
+  if (def.fixed) return;
   const { position, velocity } = actor;
 
   const moveX = move?.x ?? 0;

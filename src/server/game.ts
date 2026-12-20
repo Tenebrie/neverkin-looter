@@ -10,7 +10,7 @@ import type { Absence, Rift } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput, World } from '../sim/world.ts';
-import { createWorld, spawnActor } from '../sim/world.ts';
+import { createWorld, placeActors, spawnActor } from '../sim/world.ts';
 
 const defaultHost: Host = {
   settle: () => setImmediate(),
@@ -115,8 +115,10 @@ export function createGame(
   monitor: Monitor = silent,
 ): Game {
   const players = new Set<Player>();
-  const newSimulation = (): Simulation =>
-    createSimulation(content, createWorld(newSeed()), {
+  const newSimulation = (): Simulation => {
+    const world = createWorld(newSeed());
+    placeActors(world, content);
+    return createSimulation(content, world, {
       ...defaultHost,
       ...host,
       onDisagreement(disagreement) {
@@ -124,6 +126,7 @@ export function createGame(
         (host.onDisagreement ?? defaultHost.onDisagreement)(disagreement);
       },
     });
+  };
   let simulation = newSimulation();
   let events: TimedEvent[] = [];
   /** Set when players must hear something right away, even if the game is paused. */

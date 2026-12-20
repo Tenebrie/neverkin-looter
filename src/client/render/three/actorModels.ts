@@ -1,0 +1,147 @@
+import * as THREE from 'three/webgpu';
+import type { ActorLook, LightLook } from '../renderer.ts';
+
+export const HEALTH_BAR_WIDTH = 1.2;
+
+export interface ActorModel {
+  body: THREE.Group;
+  /** Lit up when it is hit. */
+  materials: readonly THREE.MeshStandardNodeMaterial[];
+  /** Moves by itself, if it does. `step` is the time since the last call. */
+  sway?: (clock: number, step: number, flash: number) => void;
+  height: number;
+  light: LightLook | undefined;
+  bar: THREE.Group;
+  barFill: THREE.Mesh;
+}
+
+type Shape = Pick<ActorModel, 'body' | 'materials' | 'sway'>;
+type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
+
+/** A capsule with a wedge pointing where it faces. */
+function createCapsule(look: ActorLook, radius: number, createMaterial: CreateMaterial): Shape {
+  const body = new THREE.Group();
+  const material = createMaterial(look.color);
+  const capsule = new THREE.Mesh(
+    new THREE.CapsuleGeometry(radius, look.height - radius * 2, 8, 24),
+    material,
+  );
+  capsule.position.y = look.height / 2;
+
+  const pointer = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.5, radius, 4), material);
+  pointer.rotation.z = -Math.PI / 2;
+  pointer.position.set(radius * 1.4, look.height / 2, 0);
+
+  const limbs = [capsule, pointer];
+  if (look.arms) {
+    for (const side of [-1, 1]) {
+      const length = look.height * 0.42;
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(radius * 0.22, length, 4, 10), material);
+      // Reaching forwards and outwards.
+      arm.rotation.set(Math.PI / 2, 0, -side * 0.75);
+      arm.position.set(radius * 0.95, look.height * 0.6, side * radius * 1.15);
+      limbs.push(arm);
+    }
+  }
+  body.add(...limbs);
+  return { body, materials: [material] };
+}
+
+/** A straw figure on a post, with a target on its chest. It wobbles when hit. */
+function createDummy(look: ActorLook, _radius: number, createMaterial: CreateMaterial): Shape {
+  const body = new THREE.Group();
+  const figure = new THREE.Group();
+  const wood = createMaterial(0x6b4630);
+  const straw = createMaterial(look.color);
+  const rope = createMaterial(0x7a4a2a);
+  const red = createMaterial(0xd8343c);
+  const white = createMaterial(0xf4ead8);
+  const add = (
+    parent: THREE.Group,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    ...at: [number, number, number]
+  ) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...at);
+    parent.add(mesh);
+    return mesh;
+  };
+
+  add(body, new THREE.CylinderGeometry(0.5, 0.58, 0.14, 10), wood, 0, 0.07, 0);
+  body.add(figure);
+  add(figure, new THREE.CylinderGeometry(0.1, 0.12, 1, 8), wood, 0, 0.5, 0);
+  add(figure, new THREE.CapsuleGeometry(0.36, 0.5, 6, 14), straw, 0, 1.2, 0);
+  add(figure, new THREE.SphereGeometry(0.28, 14, 10), straw, 0, 2, 0);
+  const beam = add(figure, new THREE.CylinderGeometry(0.08, 0.08, 1.6, 8), wood, 0, 1.5, 0);
+  beam.rotation.x = Math.PI / 2;
+  for (const side of [-1, 1]) {
+    add(figure, new THREE.SphereGeometry(0.17, 10, 8), straw, 0, 1.5, side * 0.78);
+  }
+  for (const [y, size] of [
+    [0.86, 0.33],
+    [1.72, 0.2],
+  ] as const) {
+    const ring = add(figure, new THREE.TorusGeometry(size, 0.045, 6, 18), rope, 0, y, 0);
+    ring.rotation.x = Math.PI / 2;
+  }
+  for (const [index, size] of [0.3, 0.2, 0.1].entries()) {
+    const disc = new THREE.CylinderGeometry(size, size, 0.06, 20);
+    const layer = add(figure, disc, index === 1 ? white : red, 0.34 + index * 0.025, 1.22, 0);
+    layer.rotation.z = Math.PI / 2;
+  }
+
+  let strength = 0;
+  return {
+    body,
+    materials: [wood, straw, rope, red, white],
+    sway(clock, step, flash) {
+      strength = Math.max(flash, strength * Math.exp(-step * 3.5));
+      figure.rotation.z = Math.sin(clock * 17) * strength * 0.13;
+      figure.rotation.x = Math.sin(clock * 13 + 1) * strength * 0.08;
+    },
+  };
+}
+
+/** `glow` is how the fixed lights reach it, shared by all actors. */
+export function createActorModel(
+  look: ActorLook,
+  radius: number,
+  glow: THREE.Node<'vec3'>,
+): ActorModel {
+  const createMaterial = (color: number) => {
+    const material = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
+    material.emissiveNode = glow;
+    return material;
+  };
+  const createShape = look.model === 'dummy' ? createDummy : createCapsule;
+  const shape = createShape(look, radius, createMaterial);
+  shape.body.traverse((child) => (child.castShadow = child.receiveShadow = true));
+
+  const bar = new THREE.Group();
+  const barPart = (color: number, renderOrder: number) => {
+    const part = new THREE.Mesh(
+      new THREE.PlaneGeometry(HEALTH_BAR_WIDTH, 0.14),
+      new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }),
+    );
+    part.renderOrder = renderOrder;
+    bar.add(part);
+    return part;
+  };
+  barPart(0x101018, 1);
+  const barFill = barPart(look.color, 2);
+
+  return { ...shape, height: look.height, light: look.light, bar, barFill };
+}
+
+export function disposeActorModel({ body, bar }: ActorModel) {
+  for (const root of [body, bar]) {
+    root.removeFromParent();
+    root.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    });
+  }
+}

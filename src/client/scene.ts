@@ -10,7 +10,6 @@ import type {
   AreaView,
   EffectStyle,
   EffectView,
-  Look,
   ObjectLook,
   View,
 } from './render/renderer.ts';
@@ -33,7 +32,6 @@ type Telegraph = Extract<SimEvent, { type: 'telegraph' }> & {
 /** Decides what to show, for any renderer. Times are in ticks, and may be between two ticks. */
 export function createScene(
   content: Content,
-  looks: Readonly<Record<string, Look>>,
   objectLooks: Readonly<Record<string, ObjectLook>> = {},
 ) {
   const hits = new Map<number, { start: number; direction: number }>();
@@ -44,7 +42,7 @@ export function createScene(
   const charges = new Map<number, number>();
   let nextEffectId = 1;
 
-  const colorOf = (kind: string) => looks[kind]?.color ?? 0xffffff;
+  const colorOf = (kind: string) => content.actors[kind]?.look?.color ?? 0xffffff;
   const plain = (kind: string): SkillLook => {
     const color = colorOf(kind);
     return {

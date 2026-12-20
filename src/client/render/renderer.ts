@@ -48,11 +48,18 @@ export const EFFECT_SECONDS = {
     claw: 0.3,
     throw: 0.2,
     nova: 0.6,
+    flourish: 0.45,
     // Explosions.
     fire: 0.9,
     void: 0.7,
+    // Smaller ones, for when there are many.
+    burst: 0.7,
+    curse: 0.8,
+    moonburst: 0.6,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */
     orb: 0,
+    /** The same, but it lands early and waits there. */
+    card: 0,
     /** Life flowing from `position` to `origin`. */
     leech: 0,
     // Someone being hit, or dying. `facing` points away from the attacker.
@@ -65,6 +72,10 @@ export const EFFECT_SECONDS = {
     hearts: 1.8,
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
+    // On whoever has a buff. They stay at the same progress.
+    wisps: 0,
+    verdict: 0,
+    moons: 0,
 };
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;
@@ -79,6 +90,8 @@ export interface EffectView {
     origin?: Vec2;
     facing: number;
     radius: number;
+    /** Of whoever it is on, if anyone. */
+    height?: number;
     /** The full angle, in radians. */
     arc: number;
     /** From 0 to 1. */

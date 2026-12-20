@@ -28,7 +28,15 @@ interface Fixtures {
 
 /** Points the page at this test's server, and makes `goto` wait until the player has joined. */
 async function prepare(page: Page, server: string, lag: number): Promise<void> {
-    await page.addInitScript((config) => (window.gameConfig = config), { server, lag });
+    await page.addInitScript(
+        (config) => {
+            window.gameConfig = config;
+            // Without a choice, the game starts by asking for one.
+            if (!localStorage.getItem('entailorment-class'))
+                localStorage.setItem('entailorment-class', 'player');
+        },
+        { server, lag },
+    );
     const goto = page.goto.bind(page);
     page.goto = async (...args) => {
         const response = await goto(...args);

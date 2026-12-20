@@ -109,6 +109,54 @@ function createDummy(look: ActorLook, _radius: number, createMaterial: CreateMat
     };
 }
 
+/** A robe, a hat that has seen better days, and a hand of cards held out in front. */
+function createWitch(look: ActorLook, radius: number, createMaterial: CreateMaterial): Shape {
+    const body = new THREE.Group();
+    const robe = createMaterial(look.color);
+    const dark = createMaterial(0x3a2560);
+    const skin = createMaterial(0xf0c8a8);
+    const gold = createMaterial(0xffc65a);
+    const add = (
+        geometry: THREE.BufferGeometry,
+        material: THREE.Material,
+        ...at: [number, number, number]
+    ) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(...at);
+        body.add(mesh);
+        return mesh;
+    };
+    add(new THREE.CylinderGeometry(radius * 0.42, radius * 1.1, 1.1, 18), robe, 0, 0.55, 0);
+    add(new THREE.TorusGeometry(radius * 0.72, 0.05, 6, 20), gold, 0, 0.62, 0).rotation.x =
+        Math.PI / 2;
+    add(new THREE.SphereGeometry(radius * 0.56, 18, 14), skin, 0, 1.28, 0);
+
+    add(new THREE.CylinderGeometry(radius * 1.25, radius * 1.3, 0.05, 24), dark, 0, 1.46, 0);
+    add(new THREE.CylinderGeometry(radius * 0.6, radius * 0.64, 0.1, 18), gold, 0, 1.53, 0);
+    add(
+        new THREE.CylinderGeometry(radius * 0.3, radius * 0.6, 0.4, 18),
+        dark,
+        -0.03,
+        1.74,
+        0,
+    ).rotation.z = 0.12;
+    add(new THREE.ConeGeometry(radius * 0.3, 0.42, 14), dark, -0.16, 2.04, 0).rotation.z = 0.75;
+
+    for (const side of [-1, 0, 1]) {
+        const card = add(
+            new THREE.BoxGeometry(0.03, 0.36, 0.22),
+            side === 0 ? gold : dark,
+            radius * 1.35,
+            0.98 - Math.abs(side) * 0.03,
+            side * 0.15,
+        );
+        card.rotation.x = side * 0.4;
+    }
+    return { body, materials: [robe, dark, skin, gold] };
+}
+
+const MODELS = { capsule: createCapsule, dummy: createDummy, witch: createWitch };
+
 /** `glow` is how the fixed lights reach it, shared by all actors. */
 export function createActorModel(
     look: ActorLook,
@@ -120,8 +168,7 @@ export function createActorModel(
         material.emissiveNode = glow;
         return material;
     };
-    const createShape = look.model === 'dummy' ? createDummy : createCapsule;
-    const shape = createShape(look, radius, createMaterial);
+    const shape = MODELS[look.model ?? 'capsule'](look, radius, createMaterial);
     shape.body.traverse((child) => (child.castShadow = child.receiveShadow = true));
 
     const bar = new THREE.Group();

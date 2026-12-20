@@ -181,9 +181,10 @@ export function createGame(
         // A second window may have copied the first one's key.
         const key = [...players].some((player) => player.key === wanted) ? undefined : wanted;
         const start = { x: players.size * 1.5, y: 0 };
-        const actor = spawnActor(simulation.world, content, playerKind, start);
-        const { id } = actor;
         const absence = key === undefined ? undefined : absent.get(key);
+        const kind = absence?.kind ?? playerKind;
+        const actor = spawnActor(simulation.world, content, kind, start);
+        const { id } = actor;
         if (key !== undefined) absent.delete(key);
         if (absence) simulation.resume(actor, absence);
         simulation.addJudge(id);
@@ -278,6 +279,14 @@ export function createGame(
                 } else if (message.type === 'menu') {
                     player.inMenu = message.open;
                     changed = true;
+                } else if (message.type === 'class') {
+                    const { id } = player;
+                    const { kind } = message;
+                    if (!content.classes?.includes(kind)) return;
+                    betweenTicks(() => {
+                        simulation.changeKind(id, kind);
+                        changed = true;
+                    });
                 } else if (message.type === 'ping') {
                     sendJson(player, { type: 'pong', at: message.at });
                 } else {

@@ -1,10 +1,20 @@
 import type * as THREE from 'three/webgpu';
 import type { AreaView, EffectStyle, EffectView, View } from '../renderer.ts';
 import { createAfterimage } from './effects/afterimageEffect.ts';
+import { createMoons, createVerdict, createWisps } from './effects/buffMarks.ts';
+import { createCard } from './effects/cardEffect.ts';
 import { createCharge } from './effects/chargeEffect.ts';
 import { createClaw } from './effects/clawEffect.ts';
 import { createDeath } from './effects/deathEffect.ts';
-import { createExplosion, crystal, fire } from './effects/explosionEffect.ts';
+import {
+    burst,
+    createExplosion,
+    crystal,
+    curse,
+    fire,
+    moonburst,
+} from './effects/explosionEffect.ts';
+import { createFlourish } from './effects/flourishEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
 import { createImpact } from './effects/impactEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
@@ -49,7 +59,15 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         nova: createNova(stage),
         fire: createExplosion(stage, fire),
         void: createExplosion(stage, crystal),
+        burst: createExplosion(stage, burst),
+        curse: createExplosion(stage, curse),
+        moonburst: createExplosion(stage, moonburst),
         orb: createOrb(stage),
+        card: createCard(stage),
+        flourish: createFlourish(stage),
+        wisps: createWisps(stage),
+        verdict: createVerdict(stage),
+        moons: createMoons(stage),
         leech: createLeech(stage),
         impact: createImpact(stage),
         death: createDeath(stage),

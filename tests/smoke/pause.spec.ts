@@ -10,7 +10,8 @@ test('escape freezes the game and resumes where it left off', async ({ page }, t
     await page.keyboard.press('Escape');
     await expect(page.getByText('Paused')).toBeVisible();
     const pausedAt = await tick(page);
-    await page.mouse.click(800, 360);
+    // Beside the classes to choose from.
+    await page.mouse.click(60, 360);
     await page.waitForTimeout(600);
     expect(await tick(page)).toBe(pausedAt);
     await page.screenshot({ path: testInfo.outputPath('paused.png') });

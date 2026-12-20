@@ -10,7 +10,7 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   such as ping, frame times, corrections and input gaps.
 - `npm run verify`: every check. Must pass before work counts as done.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. Add `-- --webgpu` for
-  WebGPU, or `-- --only leechBomb` for a single scene. It refuses to run while someone is playing, because both would
+  WebGPU, `-- --only leechBomb` for a single scene, or `-- --class hexdealer` for another class. It refuses to run while someone is playing, because both would
   slow down. It loads the whole game and drains the battery, so run it when needed, not every turn.
 - `npm run format`: fix formatting
 
@@ -23,6 +23,8 @@ Lint enforces these boundaries.
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
 - `src/content/skills`: one file per skill, with its rules, numbers, texts, icon and look.
 - `src/content/actors`: one file per player, monster or other character, also with its look.
+- `src/content/allBuffs.ts`: lists every buff. Each is defined in the file of the skill that gives it, or in
+  a file that several skills share, such as `tarotCards.ts`.
 - `src/content/objectLooks.ts`: appearance of objects, kept apart so a server never loads it.
 - `src/net`: messages and connections, shared by client and server.
 - `src/server`: runs the simulation and has the final say.

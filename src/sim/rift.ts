@@ -44,6 +44,7 @@ export interface RiftDef {
 
 /** What is remembered about a player who left the game. */
 export interface Absence {
+    kind: string;
     position: Vec2;
     facing: number;
     health: number;
@@ -213,6 +214,8 @@ export function createRifts(
             if (world.tick >= rift.closesAt || insiders().length === 0) collapse();
         },
 
+        isInside: (actor: Actor): boolean => isInRift(actor),
+
         /** Call when a player leaves the game. */
         leave(actor: Actor): Absence {
             touching.delete(actor.id);
@@ -220,6 +223,7 @@ export function createRifts(
             world.returnTo = others;
             const isDead = actor.health <= 0;
             return {
+                kind: actor.kind,
                 position: isDead ? respawnPoint(actor) : { ...actor.position },
                 facing: actor.facing,
                 health: isDead ? getActorDef(content, actor.kind).maxHealth : actor.health,

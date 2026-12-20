@@ -30,10 +30,9 @@ export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =
 /** Whether a skill has cooled down. */
 export const isReady = (actor: Actor, skill: string): boolean => !(skill in actor.cooldowns);
 
-/** Whether a skill has cooled down, and its user has what it takes. */
-export function canUse(content: Content, actor: Actor, skill: string): boolean {
+/** Whether a skill's user has what it takes, whatever its cooldown. */
+export function hasNeeds(content: Content, actor: Actor, skill: string): boolean {
     const def = getSkillDef(content, skill);
-    if (!isReady(actor, skill)) return false;
     return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
 }
 
@@ -73,7 +72,7 @@ export function isEvading(content: Content, { action }: Actor): boolean {
 
 /** Starts a skill, if the actor can use it now. */
 function startSkill(content: Content, actor: Actor, skill: string, input: ActorInput): void {
-    if (!canUse(content, actor, skill)) return;
+    if (!isReady(actor, skill) || !hasNeeds(content, actor, skill)) return;
     const { interrupts, aimBy } = getSkillDef(content, skill);
     if (actor.action && (!interrupts || actor.action.skill === skill)) return;
     const { position } = actor;

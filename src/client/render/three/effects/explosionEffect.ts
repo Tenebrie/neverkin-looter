@@ -28,21 +28,26 @@ interface Style {
     /** Defaults to the darkest colour of the palette. */
     smoke?: number;
     shards: 'hot' | 'main';
+    /** How much of everything there is. 1 if left out. */
+    amount?: number;
 }
 
 export const fire: Style = { spikes: 0, gravity: 20, swirl: 0, smoke: 0x9a8884, shards: 'hot' };
 export const crystal: Style = { spikes: 0.75, gravity: 6, swirl: 1.6, shards: 'main' };
+export const burst: Style = { ...fire, amount: 0.4 };
+export const curse: Style = { spikes: 0.2, gravity: -2, swirl: 2, shards: 'main', amount: 0.4 };
+export const moonburst: Style = { ...crystal, spikes: 0.5, amount: 0.4 };
 
 /** A ball that bursts, with a shockwave, sparks, smoke and debris. Scales with its radius. */
 export function createExplosion(stage: Stage, style: Style): Effect {
-    const { spikes, gravity, swirl, smoke, shards } = style;
+    const { spikes, gravity, swirl, smoke, shards, amount = 1 } = style;
     const balls = stage.layer(createFireballs(stage.scene));
 
     return (effect, { seed, share, scale }) => {
         const { palette, radius, position } = effect;
         const { x, y } = position;
         const power = radius / 2;
-        const many = (count: number) => Math.ceil(count * share);
+        const many = (count: number) => Math.ceil(count * share * amount);
         stage.burst('sparks', many(190 * power), effect, {
             speed: [4 * power, 17 * power],
             up: [2, 12 * power],
@@ -89,9 +94,9 @@ export function createExplosion(stage: Stage, style: Style): Effect {
             drag: 0.6,
             gravity: 24,
         });
-        stage.flash(effect, 150 * power * Math.max(share, 0.3), 0.5, 9 + radius * 3);
-        stage.shake(effect, 0.28 * power * share);
-        stage.wave(effect, radius * 1.7);
+        stage.flash(effect, 150 * power * Math.max(share, 0.3) * amount, 0.5, 9 + radius * 3);
+        stage.shake(effect, 0.28 * power * share * amount);
+        if (amount === 1) stage.wave(effect, radius * 1.7);
 
         const [hot, main, deep] = [rgb(palette.hot), rgb(palette.main), rgb(palette.deep)];
         const ball: Four = [x, radius * 0.35, y, radius * 0.8 * scale];

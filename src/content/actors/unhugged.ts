@@ -18,5 +18,6 @@ export const unhugged = defineActor({
     skills: ['slam', 'eruption'],
     wakeDistance: 13,
     spreads: true,
+    heavy: true,
     think: chase,
 });

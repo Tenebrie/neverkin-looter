@@ -1,6 +1,8 @@
 import { defineActor } from '../defineActor.ts';
 
 export const player = defineActor({
+    name: 'Prototype',
+    description: 'The first skills we made, until there are more classes.',
     look: {
         color: 0x4fd8ff,
         height: 1.8,

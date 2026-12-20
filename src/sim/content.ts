@@ -15,6 +15,8 @@ export interface Content {
     /** Where players start. */
     room: RoomDef;
     actors: Readonly<Record<string, ActorDef>>;
+    /** The actors that players can choose to be. */
+    classes?: readonly string[];
     skills: Readonly<Record<string, SkillDef>>;
     buffs?: Readonly<Record<string, BuffDef>>;
     spawner?: SpawnerDef;
@@ -35,7 +37,11 @@ export type Team = 'players' | 'monsters';
 
 /** Everything about a kind of actor, in one place. */
 export interface ActorDef<Memory extends object = object> {
+    // What players see when they choose a class.
+    name?: string;
+    description?: string;
     look?: ActorLook;
+
     team: Team;
     radius: number;
     /** Units per second. */

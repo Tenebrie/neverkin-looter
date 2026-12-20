@@ -26,6 +26,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * only the result of `damage` is certain.
      */
     targets(): Actor[];
+    /** The opponent closest to a point, if any touches the circle around it. */
+    closestTo(point: Vec2, radius: number): Actor | undefined;
     /**
      * Lands if the target touches the skill's area, where it was when the skill took effect. With
      * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
@@ -163,6 +165,18 @@ export function createAbilities(
             values: getSkillDef(content, skill).values ?? {},
             aim,
             targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
+            closestTo(point, radius) {
+                if (!mayAct()) return undefined;
+                const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
+                const distanceTo = (target: Actor) => {
+                    const { x, y } = combat.positionOf(target, user.id);
+                    return Math.hypot(x - point.x, y - point.y);
+                };
+                return combat
+                    .targetsIn(user, area)
+                    .map((target) => ({ target, distance: distanceTo(target) }))
+                    .sort((a, b) => a.distance - b.distance)[0]?.target;
+            },
             damage(target, amount, { direct = false } = {}) {
                 return mayAct() ? attack(target, amount, direct ? undefined : skillArea) : never();
             },

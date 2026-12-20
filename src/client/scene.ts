@@ -54,6 +54,8 @@ export function createScene(
     let seen = new Map<number, Pick<Actor, 'kind' | 'position'>>();
     const healthTrails = createHealthTrails();
     const charges = new Map<number, number>();
+    /** The effect for every mark on an actor, by both their names. */
+    let marks = new Map<string, number>();
     let nextEffectId = 1;
 
     const colorOf = (kind: string) => content.actors[kind]?.look?.color ?? 0xffffff;
@@ -66,8 +68,10 @@ export function createScene(
             explosion: 'fire',
         };
     };
-    const lookOf = (skill: string | undefined, kind: string) =>
-        content.skills[skill ?? '']?.look ?? plain(kind);
+    const lookOf = (skill: string | undefined, kind: string, variant = ''): SkillLook => {
+        const look = content.skills[skill ?? '']?.look ?? plain(kind);
+        return { ...look, ...look.variants?.[variant] };
+    };
 
     const play = (
         style: EffectStyle | undefined,
@@ -98,9 +102,10 @@ export function createScene(
         skill: string | undefined,
         area: Pick<AreaView, 'position' | 'facing' | 'radius' | 'arc'>,
         progress: number,
+        variant?: string,
     ): AreaView[] => {
         const isDanger = getActorDef(content, kind).team === 'monsters';
-        const look = lookOf(skill, kind);
+        const look = lookOf(skill, kind, variant);
         const color = isDanger ? WARNING_COLOR : (look.warning ?? look.palette.main);
         // Our own may overlap a lot, and matter less than what can hurt us.
         const strength = isDanger ? 1 : 1 / Math.sqrt(Math.max(1, telegraphs.length));
@@ -155,7 +160,7 @@ export function createScene(
                         follow: { actor, ticks: toTicks(evades ?? recovery) },
                     });
                 } else if (event.type === 'explosion') {
-                    const { palette, explosion } = lookOf(event.skill, event.kind);
+                    const { palette, explosion } = lookOf(event.skill, event.kind, event.variant);
                     play(explosion, time, {
                         palette,
                         position: event.position,
@@ -230,9 +235,9 @@ export function createScene(
                 const { position } = telegraph;
                 const area = { position, facing: 0, radius, arc: Math.PI * 2 };
                 const progress = 1 - remaining(start, seconds * TICK_RATE);
-                areas.push(...warning(kind, skill, area, progress));
+                areas.push(...warning(kind, skill, area, progress, telegraph.variant));
 
-                const { palette, flight, link } = lookOf(skill, kind);
+                const { palette, flight, link } = lookOf(skill, kind, telegraph.variant);
                 if (follow !== undefined)
                     telegraph.origin = seen.get(source)?.position ?? telegraph.origin;
                 // A flight keeps its start, but life flows to wherever its new owner is now.
@@ -252,6 +257,26 @@ export function createScene(
                 })),
                 time,
             );
+            const nextMarks: typeof marks = new Map();
+            for (const { id, kind, position, buffs, health } of shown) {
+                if (health <= 0) continue;
+                for (const name in buffs) {
+                    const look = content.buffs?.[name]?.look;
+                    if (!look?.mark) continue;
+                    const key = `${id} ${name}`;
+                    const effectId = marks.get(key) ?? nextEffectId++;
+                    nextMarks.set(key, effectId);
+                    const def = getActorDef(content, kind);
+                    effects.push({
+                        ...{ id: effectId, style: look.mark, palette: look.palette, position },
+                        ...{ facing: 0, arc: Math.PI * 2, progress: 0 },
+                        radius: def.radius,
+                        height: def.look?.height ?? 1,
+                    });
+                }
+            }
+            marks = nextMarks;
+
             const actors = shown.map((actor): ActorView => {
                 const { id, kind, position, facing } = actor;
                 const health = healthOf(actor);

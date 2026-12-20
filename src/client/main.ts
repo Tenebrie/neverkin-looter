@@ -5,7 +5,9 @@ import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { getActorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import { getSkillIn } from '../sim/skills.ts';
+import { getSkillIn, hasNeeds } from '../sim/skills.ts';
+import { createBuffBar } from './buffBar.ts';
+import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
@@ -51,10 +53,21 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
 );
 const labels = createLabels(document.body);
 const hud = createHud(document.body, content);
-const skillBar = createSkillBar(document.body, content, 'player');
-const menu = createMenu(document.body, (open) => {
-    session.setMenu(open);
-    if (!open) input.forget();
+const skillBar = createSkillBar(document.body, content);
+const buffBar = createBuffBar(document.body, content);
+/** The class we have last asked for. */
+let wantedClass = getChosenClass();
+const menu = createMenu(document.body, content, {
+    isOpen: wantedClass === undefined,
+    onToggle(open) {
+        session.setMenu(open);
+        if (!open) input.forget();
+    },
+    onChoose(kind) {
+        wantedClass = kind;
+        rememberClass(kind);
+        session.chooseClass(kind);
+    },
 });
 
 const meter = createMeter();
@@ -69,6 +82,8 @@ const diagnostics = {
 };
 
 let session: Session;
+/** Whether this connection knows which class we chose earlier. */
+let askedForClass = false;
 let scene = createScene(content, objectLooks);
 function connect() {
     const connection = addLag(openWebSocket(identify(server)), lag);
@@ -76,6 +91,7 @@ function connect() {
     session.setMenu(menu.isOpen);
     scene = createScene(content, objectLooks);
     if (import.meta.env.DEV) window.game = session;
+    askedForClass = false;
     connection.onClose(() => setTimeout(connect, RECONNECT_MS));
 }
 connect();
@@ -98,8 +114,9 @@ const advance = createFixedStep(() => {
     };
     const skill = input.skill((slot) => {
         // It counts down before it is checked, so a tick or less is fine.
-        const name = getSkillIn(content.actors.player, slot);
-        return name !== undefined && (player.cooldowns[name] ?? 0) <= 1;
+        const name = getSkillIn(getActorDef(content, player.kind), slot);
+        if (name === undefined || (player.cooldowns[name] ?? 0) > 1) return false;
+        return hasNeeds(content, player, name);
     });
     const before = player.action;
     session.tick({
@@ -110,20 +127,32 @@ const advance = createFixedStep(() => {
     });
     const { action } = player;
     if (skill === undefined || action === before) return;
-    if (action?.skill === getSkillIn(content.actors.player, skill)) input.used(skill);
+    if (action?.skill === getSkillIn(getActorDef(content, player.kind), skill)) input.used(skill);
 });
 
 let lastTime = performance.now();
 let lastDraw = -Infinity;
 function frame(time: number) {
     const { paused, player } = session;
+    if (player && !askedForClass) {
+        askedForClass = true;
+        if (wantedClass !== undefined && wantedClass !== player.kind)
+            session.chooseClass(wantedClass);
+    }
     const gap = Math.max(0, time - lastTime) / 1000;
     // Don't make up for a stall. The server would have to work through all those late inputs.
     const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
     const amount = advance(elapsed);
-    menu.show({ connected: player !== undefined, paused });
+    const { rift: openRift } = session.world;
+    const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
+    menu.show({
+        connected: player !== undefined,
+        paused,
+        kind: player?.kind,
+        isInRift: isFarAway,
+    });
 
     if (player && (!paused || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
@@ -143,6 +172,7 @@ function frame(time: number) {
             }),
         );
         skillBar.show(player);
+        buffBar.show(player);
         hud.show({
             player,
             actors: shown.actors,

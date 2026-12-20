@@ -1,0 +1,26 @@
+import { defineActor } from '../defineActor.ts';
+import { shuffleCards } from '../tarotCards.ts';
+
+/** A witch whose spells are gestures, and whose cards are cut from dead screens. */
+export const hexdealer = defineActor({
+    name: 'Hexdealer',
+    description: 'Draw cards, throw them, and walk away before they go off.',
+    look: {
+        model: 'witch',
+        color: 0xa868ff,
+        height: 2,
+        light: { color: 0xc9a4ff, intensity: 12, range: 9 },
+    },
+    team: 'players',
+    radius: 0.5,
+    moveSpeed: 8,
+    acceleration: 120,
+    maxHealth: 100,
+    critical: { chance: 0.05, bonus: 0.5 },
+    skills: ['fabulousDraw', 'wither', 'judgement', 'theDevil'],
+    secondary: 'theSpread',
+    dodge: 'dodgeRoll',
+    recall: 'recall',
+    respawnTime: 2,
+    updateSelf: shuffleCards,
+});

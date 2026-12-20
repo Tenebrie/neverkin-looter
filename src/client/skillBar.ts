@@ -1,9 +1,10 @@
 import { TICK_RATE } from '../sim/config.ts';
-import type { Content, SkillDef } from '../sim/content.ts';
+import type { ActorDef, Content, SkillDef } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
-import { getSkillIn } from '../sim/skills.ts';
+import { getSkillIn, hasNeeds } from '../sim/skills.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
+import { create, createIcon, css } from './elements.ts';
 
 /** Shorter wind-ups feel instant, so the tooltip only mentions the whole cast. */
 const NOTABLE_WINDUP = 0.3;
@@ -11,26 +12,6 @@ const NOTABLE_WINDUP = 0.3;
 export interface SkillBar {
     /** Cheap to call every frame. */
     show(player: Actor): void;
-}
-
-const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
-
-function create(className: string, parent: HTMLElement, text = ''): HTMLElement {
-    const element = document.createElement('div');
-    element.className = className;
-    element.textContent = text;
-    parent.append(element);
-    return element;
-}
-
-function createIcon(path: string): SVGElement {
-    const space = 'http://www.w3.org/2000/svg';
-    const icon = document.createElementNS(space, 'svg');
-    icon.setAttribute('viewBox', '0 0 24 24');
-    const shape = document.createElementNS(space, 'path');
-    shape.setAttribute('d', path);
-    icon.append(shape);
-    return icon;
 }
 
 /** Without floating point noise, so that 0.1 + 0.2 is 0.3. */
@@ -77,39 +58,48 @@ function addTooltip(slot: HTMLElement, name: string, def: SkillDef): void {
     }
 }
 
-/** The skills of one kind of player, with their keys, cooldowns and tooltips. */
-export function createSkillBar(host: HTMLElement, content: Content, kind: string): SkillBar {
+/** Our skills, with their keys, cooldowns and tooltips. */
+export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
     const bar = create('', host);
     bar.id = 'skill-bar';
     // Clicks here aren't attacks.
     bar.addEventListener('pointerdown', (event) => event.stopPropagation());
-    const player = getActorDef(content, kind);
-    const slots = SLOTS.map(({ label, slot: position }) => {
-        const slot = create('slot', bar);
-        slot.dataset.position = `${position}`;
-        const skill = getSkillIn(player, position);
-        const def = skill === undefined ? undefined : getSkillDef(content, skill);
-        if (skill !== undefined && def) {
-            const name = def.name ?? skill;
-            slot.dataset.skill = skill;
-            const { main, hot } = def.look?.palette ?? { main: 0xffffff, hot: 0xffffff };
-            slot.style.setProperty('--main', css(main));
-            slot.style.setProperty('--hot', css(hot));
-            if (def.icon !== undefined) slot.append(createIcon(def.icon));
-            addTooltip(slot, name, def);
-        }
-        const shade = create('shade', slot);
-        const seconds = create('seconds', slot);
-        create('key', slot, label);
-        return { slot, skill, total: (def?.cooldown ?? 0) * TICK_RATE, shade, seconds };
-    });
+    const createSlots = (player: ActorDef) =>
+        SLOTS.map(({ label, slot: position }) => {
+            const slot = create('slot', bar);
+            slot.dataset.position = `${position}`;
+            const skill = getSkillIn(player, position);
+            const def = skill === undefined ? undefined : getSkillDef(content, skill);
+            if (skill !== undefined && def) {
+                const name = def.name ?? skill;
+                slot.dataset.skill = skill;
+                const { main, hot } = def.look?.palette ?? { main: 0xffffff, hot: 0xffffff };
+                slot.style.setProperty('--main', css(main));
+                slot.style.setProperty('--hot', css(hot));
+                if (def.icon !== undefined) slot.append(createIcon(def.icon));
+                addTooltip(slot, name, def);
+            }
+            const shade = create('shade', slot);
+            const seconds = create('seconds', slot);
+            create('key', slot, label);
+            return { slot, skill, total: (def?.cooldown ?? 0) * TICK_RATE, shade, seconds };
+        });
 
+    let kind: string | undefined;
+    let slots: ReturnType<typeof createSlots> = [];
     return {
-        show({ health, action, cooldowns }) {
+        show(player) {
+            const { health, action, cooldowns } = player;
+            if (kind !== player.kind) {
+                ({ kind } = player);
+                bar.replaceChildren();
+                slots = createSlots(getActorDef(content, kind));
+            }
             for (const { slot, skill, total, shade, seconds } of slots) {
                 if (skill === undefined) continue;
                 const left = cooldowns[skill] ?? 0;
-                const state = left > 0 ? 'cooling' : 'ready';
+                const isUsable = hasNeeds(content, player, skill);
+                const state = left > 0 ? 'cooling' : isUsable ? 'ready' : 'lacking';
                 // Changing to ready plays an animation, see index.html.
                 if (slot.dataset.state !== state) slot.dataset.state = state;
                 const isActive = `${health > 0 && action?.skill === skill}`;

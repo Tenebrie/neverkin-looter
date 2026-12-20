@@ -36,6 +36,8 @@ export interface Simulation {
     step(inputs: Inputs): Promise<SimEvent[]>;
     /** Lets an actor decide for itself whether attacks touched it, through its input. */
     addJudge(id: number): void;
+    /** Makes a living player start over as another kind of actor. Only possible in the town. */
+    changeKind(id: number, kind: string): void;
     /** Returns what is needed to let a player go on later. */
     removeActor(id: number): Absence | undefined;
     /** Lets a new actor go on where a player left. */
@@ -137,6 +139,18 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             return happened;
         },
         addJudge: (id) => combat.addJudge(id),
+        changeKind(id, kind) {
+            const actor = world.actors.find((other) => other.id === id);
+            if (!actor || actor.kind === kind || actor.health <= 0 || rifts.isInside(actor)) return;
+            abilities.cancel(id);
+            const { maxHealth } = getActorDef(content, kind);
+            Object.assign(actor, {
+                ...{ kind, health: maxHealth, action: null, leftover: 0 },
+                ...{ cooldowns: {}, buffs: {} },
+            } satisfies Partial<Actor>);
+            delete actor.memory;
+            delete actor.label;
+        },
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);
             const absence = actor && rifts.leave(actor);

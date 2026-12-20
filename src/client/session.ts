@@ -44,6 +44,8 @@ export interface Session {
     /** True while everyone is in a menu. */
     readonly paused: boolean;
     setMenu(open: boolean): void;
+    /** Asks to play as another class. The server refuses outside the town. */
+    chooseClass(kind: string): void;
     /** Acts for one tick. Call at the simulation rate, except while paused. */
     tick(input: ActorInput): void;
     /** What to show now. `amount` is how far we are into the next tick. */
@@ -215,6 +217,8 @@ export function createSession(
             inMenu = open;
             if (playerId !== undefined) send({ type: 'menu', open });
         },
+
+        chooseClass: (kind) => send({ type: 'class', kind }),
 
         tick(input) {
             if (!player || paused) return;

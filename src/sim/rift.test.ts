@@ -8,7 +8,7 @@ import { createGround } from './ground.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
-import { createWorld, spawnActor } from './world.ts';
+import { createWorld, populateRoom, spawnActor } from './world.ts';
 
 const still = { x: 0, y: 0 };
 const ahead = { x: 5000, y: 0 };
@@ -19,7 +19,7 @@ const gate = { x: 8, y: 0 };
 const arrival = { x: 8, y: 4 };
 
 const content: Content = {
-    room: { width: 30, height: 30, objects: [{ kind: 'stone', position: stone }] },
+    room: { width: 30, height: 30, entities: [{ kind: 'stone', position: stone }] },
     actors: {
         hero: {
             ...body,
@@ -59,7 +59,7 @@ const content: Content = {
             execute: (ctx) => ctx.goHome(),
         },
     },
-    objects: {
+    entities: {
         stone: {
             solid: 1,
             reach: 3,
@@ -83,7 +83,7 @@ const content: Content = {
             const end = rooms.find(({ role }) => role === 'end')?.center ?? still;
             return {
                 dungeon,
-                objects: [],
+                props: [],
                 monsters: [{ kind: 'mob', position: middle }],
                 boss: { kind: 'boss', position: end },
             };
@@ -93,6 +93,7 @@ const content: Content = {
 
 function setup(seed = 1) {
     const world = createWorld(seed);
+    populateRoom(world, content);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: -3.5 });
     const run = async (seconds: number, input: Partial<ActorInput> = {}, actor = hero) => {
@@ -128,7 +129,10 @@ describe('a generated dungeon', () => {
             const shaped = rooms.filter((room) => room.shape === shape);
             expect(shaped.length).toBe(rooms.length - 2);
             if (shape === 'hall') expect(pillars.length).toBeGreaterThan(shaped.length * 7);
-            const ground = createGround(content, { dungeon, objects: [] });
+            const ground = createGround(content, {
+                rift: { dungeon, props: [] },
+                plainEntities: [],
+            });
             // Also by someone large, and only straight through the middle.
             for (const { center, width, height } of shaped) {
                 for (const [x, y] of [
@@ -209,7 +213,7 @@ describe('walls', () => {
         rows: ['#######', '#..#..#', '#..#..#', '#.....#', '#######'],
         entrance: { x: 1003, y: 1003 },
     };
-    const ground = createGround(content, { dungeon, objects: [] });
+    const ground = createGround(content, { rift: { dungeon, props: [] }, plainEntities: [] });
 
     it('stop a body, and let it slide along without catching', () => {
         const position = { x: 1003, y: 1003 };
@@ -254,7 +258,9 @@ describe('a rift', () => {
         const { world, use, find } = setup();
         expect(world.rift).toBeNull();
         await use();
-        expect(world.rift?.objects).toContainEqual({ kind: 'gate', position: gate });
+        expect(world.plainEntities).toContainEqual(
+            expect.objectContaining({ kind: 'gate', position: gate }),
+        );
         expect(find('boss').asleep).toBe(true);
     });
 
@@ -322,7 +328,9 @@ describe('a rift', () => {
         boss.health = 5;
         await run(0.5, { skill: 0 });
         expect(world.rift?.completedAt).toBeDefined();
-        expect(world.rift?.objects).toContainEqual({ kind: 'exit', position: den });
+        expect(world.plainEntities).toContainEqual(
+            expect.objectContaining({ kind: 'exit', position: den }),
+        );
         await run(3);
         expect(world.rift).not.toBeNull();
         await run(0.5, { move: { x: 1, y: 0 } });
@@ -370,13 +378,26 @@ describe('a rift', () => {
         expect(world.rift).not.toHaveProperty('closesAt');
     });
 
-    it('closes at once when empty, and takes its monsters along', async () => {
+    it('closes at once when empty, and takes everything in it along', async () => {
         const { world, run, use } = setup();
         await use();
         await run(0.1);
         await use();
         expect(world.rift).toBeNull();
         expect(world.actors.map(({ kind }) => kind)).toEqual(['hero']);
+        expect(world.plainEntities.map(({ kind }) => kind)).toEqual(['stone']);
+    });
+
+    it('keeps its map while it goes on, so that it only has to be sent once', async () => {
+        const { world, run, use, enter, find } = setup();
+        await use();
+        const { dungeon, props } = world.rift ?? {};
+        await enter();
+        find('boss').health = 0;
+        await run(0.1);
+        expect(world.rift?.completedAt).toBeDefined();
+        expect(world.rift?.dungeon).toBe(dungeon);
+        expect(world.rift?.props).toBe(props);
     });
 
     it('warns players inside, then sends them home', async () => {

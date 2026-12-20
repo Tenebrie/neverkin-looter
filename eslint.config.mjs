@@ -104,8 +104,8 @@ export default defineConfig(
     {
         files: ['src/server/**/*.ts'],
         rules: restrictImports(noThree, {
-            regex: '/client/|/objectLooks\\.ts$',
-            message: 'The server never loads client code or visuals.',
+            regex: '/client/',
+            message: 'The server never loads client code.',
         }),
     },
     { files: ['src/client/render/**/*.ts'], rules: restrictImports(noThree, drawOnly) },
@@ -126,19 +126,10 @@ export default defineConfig(
         ignores: ['**/*.test.ts'],
         rules: {
             ...restrictImports(noPackages, {
-                regex: '/(client|server|net)/|/sim/(?!api\\.ts$)|/objectLooks\\.ts$',
-                message:
-                    'Content may only use the engine through src/sim/api.ts, and never visuals.',
+                regex: '/(client|server|net)/|/sim/(?!api\\.ts$)',
+                message: 'Content may only use the engine through src/sim/api.ts.',
             }),
             ...deterministic,
         },
-    },
-    {
-        files: ['src/content/objectLooks.ts'],
-        rules: restrictImports({
-            regex: '.',
-            allowTypeImports: true,
-            message: 'Looks are plain data, so they may only import types.',
-        }),
     },
 );

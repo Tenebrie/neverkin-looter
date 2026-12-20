@@ -1,5 +1,5 @@
+import type { Vec2 } from '../../sim/world.ts';
 import { layerHealth } from '../healthTrails.ts';
-import type { PlacedObject } from '../../sim/objects.ts';
 import type { CreateRenderer, EffectView } from './renderer.ts';
 
 const PIXELS_PER_UNIT = 32;
@@ -43,7 +43,7 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
 }
 
 /** Unlit top-down view of exactly what the simulation sees. Open with `?renderer=flat`. */
-export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks }) => {
+export const createFlatRenderer: CreateRenderer = (host, { content }) => {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     if (!context) throw new Error('2D canvas is not available');
@@ -105,19 +105,25 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                     }
                 }
             }
-            const objects: PlacedObject[] = [
-                ...(room.objects ?? []),
-                ...(view.rift?.objects ?? []),
-            ];
-            for (const { kind, position } of objects) {
-                const look = objectLooks[kind];
-                const def = content.objects?.[kind];
-                if (!look || !def) throw new Error(`No look for object kind: ${kind}`);
-                context.fillStyle = css(look.color);
-                context.globalAlpha = def.solid === undefined ? 0.4 : 1;
+            const drawCircle = (
+                { position }: { position: Readonly<Vec2> },
+                color = 0xffffff,
+                solid?: number,
+                reach = 0.4,
+            ) => {
+                context.fillStyle = css(color);
+                context.globalAlpha = solid === undefined ? 0.4 : 1;
                 context.beginPath();
-                context.arc(position.x, position.y, def.solid ?? def.reach ?? 0.4, 0, Math.PI * 2);
+                context.arc(position.x, position.y, solid ?? reach, 0, Math.PI * 2);
                 context.fill();
+            };
+            for (const prop of [...(room.props ?? []), ...(view.rift?.props ?? [])]) {
+                const { model, solid } = content.props?.[prop.kind] ?? {};
+                drawCircle(prop, model?.color, solid);
+            }
+            for (const entity of view.entities) {
+                const { solid, reach } = content.entities?.[entity.kind] ?? {};
+                drawCircle(entity, entity.model.color, solid, reach);
             }
             context.globalAlpha = 1;
 
@@ -134,6 +140,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
 
             for (const {
                 kind,
+                model,
                 position,
                 facing,
                 health = 1,
@@ -144,10 +151,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                 size: scale = 1,
                 tint,
             } of view.actors) {
-                const def = content.actors[kind];
-                const model = def?.model;
-                const radius = (def?.radius ?? 0) * scale;
-                if (!model) throw new Error(`No model for actor kind: ${kind}`);
+                const radius = (content.actors[kind]?.radius ?? 0) * scale;
                 const isDodging = pose?.name === 'roll' || pose?.name === 'leap';
                 context.globalAlpha = health <= 0 ? 0.3 : isDodging ? 0.6 : 1;
                 context.fillStyle = context.strokeStyle =

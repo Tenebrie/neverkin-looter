@@ -6,17 +6,21 @@ import { getActorDef } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
-import type { PlacedObject } from './objects.ts';
-import { findObjectInReach } from './objects.ts';
+import type { EntityContext, Placement, Prop } from './entities.ts';
+import { findEntityInReach, removeEntities, spawnEntity } from './entities.ts';
 import type { Rng } from './rng.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
 
 /** The one open dungeon. Never changed, only replaced, so it is easy to tell when to send it. */
-export interface Rift {
+export interface Rift extends RiftStatus {
+    // The map, which stays the same for as long as the rift exists.
     readonly dungeon: Dungeon;
-    /** Everything in the dungeon, and what the rift adds to the town. */
-    readonly objects: readonly PlacedObject[];
+    readonly props: readonly Prop[];
+}
+
+/** How far along a rift is. */
+export interface RiftStatus {
     /** The tick at which it was opened. */
     readonly openedAt: number;
     /** The tick at which its boss died. */
@@ -25,12 +29,18 @@ export interface Rift {
     readonly closesAt?: number;
 }
 
-export type PlacedMonster = PlacedObject & Traits;
+export const getRiftStatus = ({ openedAt, completedAt, closesAt }: Rift): RiftStatus => ({
+    openedAt,
+    ...(completedAt !== undefined && { completedAt }),
+    ...(closesAt !== undefined && { closesAt }),
+});
+
+export type PlacedMonster = Placement & Traits;
 
 /** A freshly generated rift. */
 export interface RiftPlan {
     dungeon: Dungeon;
-    objects: PlacedObject[];
+    props: Prop[];
     monsters: PlacedMonster[];
     boss: PlacedMonster;
 }
@@ -38,11 +48,11 @@ export interface RiftPlan {
 export interface RiftDef {
     /** `players` is how many there are, so that it can be harder for more of them. */
     generate: (rng: Rng, players: number) => RiftPlan;
-    /** Stands in the town while the rift is open. */
-    portal: PlacedObject;
+    /** An entity that stands in the town while the rift is open. */
+    portal: Placement;
     /** Where players arrive in the town. */
     arrival: Vec2;
-    /** The kind of object that appears where the boss lived, once it is dead. */
+    /** The kind of entity that appears where the boss lived, once it is dead. */
     exit: string;
     /** What everyone is told once the boss is dead. */
     victory?: string;
@@ -76,27 +86,22 @@ export function createRifts(
     removeActor: (id: number) => void,
 ) {
     let boss: { actor: Actor; home: Vec2 } | undefined;
-    /** What each player is standing in, so a portal only takes those who walk into it. */
-    const touching = new Map<number, string>();
+    let portalId: number | undefined;
+    /** What each player is standing in, by id, so a portal only takes those who walk into it. */
+    const touching = new Map<number, number>();
 
     const isPlayer = ({ kind }: Actor) => getActorDef(content, kind).team === 'players';
     const isInRift = ({ position }: Actor) =>
         world.rift !== null && isInside(world.rift.dungeon, position);
     const insiders = () => world.actors.filter((actor) => isPlayer(actor) && isInRift(actor));
 
-    const touched = ({ position }: Actor) => {
-        const object = findObjectInReach(content, world.rift, position, ({ touch }) =>
-            Boolean(touch),
-        );
-        return (
-            object && { object, key: `${object.kind} ${object.position.x} ${object.position.y}` }
-        );
-    };
-    /** Objects that appear around players, or that players appear in, don't count as walked into. */
+    const findTouched = (actor: Actor) =>
+        findEntityInReach(content, world, actor, ({ touch }) => touch !== undefined);
+    /** Entities that appear around players, or that players appear in, don't count as walked into. */
     const getUsedTo = (actor: Actor) => {
-        const key = touched(actor)?.key;
-        if (key === undefined) touching.delete(actor.id);
-        else touching.set(actor.id, key);
+        const id = findTouched(actor)?.entity.id;
+        if (id === undefined) touching.delete(actor.id);
+        else touching.set(actor.id, id);
     };
 
     const travel = (actor: Actor, to: Vec2) => {
@@ -122,11 +127,8 @@ export function createRifts(
         plan.monsters.forEach(place);
         const actor = place(plan.boss);
         boss = { actor, home: { ...plan.boss.position } };
-        world.rift = {
-            dungeon: plan.dungeon,
-            objects: [...plan.objects, portal],
-            openedAt: world.tick,
-        };
+        portalId = spawnEntity(world, portal).id;
+        world.rift = { dungeon: plan.dungeon, props: plan.props, openedAt: world.tick };
     };
 
     const collapse = () => {
@@ -136,6 +138,10 @@ export function createRifts(
         for (const { id, position } of world.actors) {
             if (isInside(rift.dungeon, position)) removeActor(id);
         }
+        removeEntities(
+            world,
+            ({ id, position }) => id === portalId || isInside(rift.dungeon, position),
+        );
         world.rift = null;
         world.returnTo = {};
         boss = undefined;
@@ -143,10 +149,10 @@ export function createRifts(
 
     const keep = () => {
         if (world.rift?.closesAt === undefined) return;
-        const { dungeon, objects, openedAt, completedAt } = world.rift;
+        const { dungeon, props, openedAt, completedAt } = world.rift;
         world.rift = {
             dungeon,
-            objects,
+            props,
             openedAt,
             ...(completedAt !== undefined && { completedAt }),
         };
@@ -172,7 +178,7 @@ export function createRifts(
         combat.heal(actor, getMaxHealth(content, actor));
     };
 
-    const contextFor = (actor: Actor) => ({
+    const contextFor = (actor: Actor): EntityContext => ({
         rift: world.rift,
         openRift: open,
         closeRift: close,
@@ -188,30 +194,31 @@ export function createRifts(
     return {
         goHome,
 
-        /** Uses the closest object in reach. */
+        /** Uses the closest entity in reach. */
         interact(actor: Actor): void {
-            const object = findObjectInReach(
+            const found = findEntityInReach(
                 content,
-                world.rift,
-                actor.position,
+                world,
+                actor,
                 ({ interact }) => interact !== undefined,
             );
-            if (!object) return;
-            const { kind, position, def } = object;
+            if (!found) return;
+            const { entity, def } = found;
+            const { kind, position } = entity;
             emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
             def.interact?.(contextFor(actor));
         },
 
         /** Call after a player has moved. */
         touch(actor: Actor): void {
-            const now = touched(actor);
-            if (now?.key === touching.get(actor.id)) return;
+            const now = findTouched(actor);
+            if (now?.entity.id === touching.get(actor.id)) return;
             if (!now) {
                 touching.delete(actor.id);
                 return;
             }
-            touching.set(actor.id, now.key);
-            now.object.def.touch?.(contextFor(actor));
+            touching.set(actor.id, now.entity.id);
+            now.def.touch?.(contextFor(actor));
         },
 
         /** Where a dead player returns: the start of the rift they died in, or the town. */
@@ -222,9 +229,9 @@ export function createRifts(
             const { rift } = world;
             if (!rift) return;
             if (rift.completedAt === undefined && boss && boss.actor.health <= 0) {
-                const exit = { kind: content.rift?.exit ?? '', position: boss.home };
-                const objects = [...rift.objects, exit];
-                world.rift = { ...rift, completedAt: world.tick, objects };
+                if (content.rift)
+                    spawnEntity(world, { kind: content.rift.exit, position: boss.home });
+                world.rift = { ...rift, completedAt: world.tick };
                 for (const actor of insiders()) {
                     getUsedTo(actor);
                     // Also gets the dead back up, so that nobody misses the end.

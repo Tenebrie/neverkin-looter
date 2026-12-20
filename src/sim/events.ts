@@ -56,7 +56,7 @@ export type SimEvent =
           radius: number;
           seconds: number;
       }
-    /** A player used an object. */
+    /** A player used an entity. */
     | { type: 'use'; actor: number; kind: string; position: Vec2 }
     /** A player went somewhere far away at once. */
     | { type: 'travel'; actor: number; from: Vec2; to: Vec2 }

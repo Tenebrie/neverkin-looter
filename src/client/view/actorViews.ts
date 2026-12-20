@@ -1,17 +1,20 @@
 import { getMaxHealth, getSize } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
-import { getBuffDef } from '../../sim/content.ts';
+import { getActorDef, getBuffDef } from '../../sim/content.ts';
 import { getRecoveryProgress, getWindupProgress } from '../../sim/skills.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createHealthTrails } from '../healthTrails.ts';
-import type { ActorView } from '../render/renderer.ts';
+import type { ActorModel, ActorView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
 import { getSkillVfx } from './skillVfx.ts';
 
 /** How high someone flies, and how fast they come down if something ends it early. */
 const LIFT = { height: 2.2, fallPerSecond: 9 };
+
+/** For actors that don't have their own. */
+const PLAIN_MODEL: ActorModel = { name: 'capsule', color: 0xffffff, height: 1.8 };
 
 /** The bodies: where everyone is, and what can be seen of their health, skills and buffs. */
 export function createActorViews(content: Content, hits: RecentHits) {
@@ -28,6 +31,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         return {
             id,
             kind,
+            model: getActorDef(content, kind).model ?? PLAIN_MODEL,
             position,
             facing,
             health,

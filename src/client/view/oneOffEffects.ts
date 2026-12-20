@@ -1,7 +1,7 @@
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
-import type { EffectView, ObjectLook } from '../render/renderer.ts';
+import type { EffectView } from '../render/renderer.ts';
 import { EFFECT_SECONDS } from '../render/renderer.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
@@ -15,7 +15,6 @@ type Playing = NewEffect & { id: number; startedAt: number; ticks: number };
 /** Effects that an event sets off, and that then play out by themselves. */
 export function createOneOffEffects(
     content: Content,
-    objectLooks: Readonly<Record<string, ObjectLook>>,
     hits: RecentHits,
     createEffectId: () => number,
 ) {
@@ -29,7 +28,7 @@ export function createOneOffEffects(
 
     return {
         record(event: SimEvent, actors: ActorsById, time: number): void {
-            for (const effect of describeEventEffects(content, objectLooks, event, actors, hits)) {
+            for (const effect of describeEventEffects(content, event, actors, hits)) {
                 const ticks = toTicks(EFFECT_SECONDS[effect.style]);
                 playing.push({ ...effect, id: createEffectId(), startedAt: time, ticks });
             }

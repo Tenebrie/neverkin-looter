@@ -1,10 +1,10 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
-import type { ActorModel, ModelLight } from '../../sim/models.ts';
+import type { ActorModel, ModelLight, StillModel } from '../../sim/models.ts';
 import type { Palette, Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { ActorModel, ModelLight, Palette, Pose };
+export type { ActorModel, ModelLight, Palette, Pose, StillModel };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -21,8 +21,6 @@ export type CreateRenderer = (host: HTMLElement, setup: RenderSetup) => Promise<
 
 export interface RenderSetup {
     content: Content;
-    /** By the same keys as `Content.objects`. */
-    objectLooks: Readonly<Record<string, ObjectLook>>;
 }
 
 /** What to draw this frame. */
@@ -31,10 +29,12 @@ export interface View {
     time: number;
     /** The ground position the camera is centred on. */
     focus: Vec2;
-    /** A new object whenever anything about it changes. */
-    rift: Pick<Rift, 'dungeon' | 'objects'> | null;
+    /** The map of the rift. Both parts stay the same objects until there is another one. */
+    rift: Pick<Rift, 'dungeon' | 'props'> | null;
     /** Whether the focus is in the rift rather than in the town. */
     isInRift: boolean;
+    /** All but the actors. */
+    entities: readonly EntityView[];
     actors: readonly ActorView[];
     areas: readonly AreaView[];
     effects: readonly EffectView[];
@@ -121,9 +121,18 @@ export interface EffectView {
     progress: number;
 }
 
+/** An entity that isn't an actor. */
+export interface EntityView {
+    id: number;
+    kind: string;
+    position: Vec2;
+    model: StillModel;
+}
+
 export interface ActorView {
     id: number;
     kind: string;
+    model: ActorModel;
     position: Vec2;
     facing: number;
     /** From 0 (dead) to 1. */
@@ -151,28 +160,4 @@ export interface AreaView {
     arc: number;
     color: number;
     opacity: number;
-}
-
-/** How an object looks. */
-export interface ObjectLook {
-    model:
-        | 'riftstone'
-        | 'portal'
-        | 'statue'
-        | 'bonfire'
-        | 'torch'
-        | 'log'
-        | 'tent'
-        | 'stall'
-        | 'crate'
-        | 'lantern'
-        | 'tree'
-        | 'mushrooms'
-        | 'pillar'
-        | 'crystal'
-        | 'rubble';
-    color: number;
-    light?: ModelLight;
-    /** Plays when a player uses it. */
-    use?: { style: EffectStyle; palette: Palette; radius: number };
 }

@@ -3,7 +3,7 @@ import type { SimEvent } from '../../sim/events.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { DamageNumber } from '../damageNumbers.ts';
-import type { ObjectLook, View } from '../render/renderer.ts';
+import type { View } from '../render/renderer.ts';
 import { createActorViews } from './actorViews.ts';
 import type { ActorsById } from './actorsById.ts';
 import { createLastingEffects } from './lastingEffects.ts';
@@ -21,17 +21,14 @@ import { createWarnings } from './warnings.ts';
  *
  * All times are in ticks, and may be between two ticks.
  */
-export function createViewBuilder(
-    content: Content,
-    objectLooks: Readonly<Record<string, ObjectLook>> = {},
-) {
+export function createViewBuilder(content: Content) {
     let lastEffectId = 0;
     const createEffectId = () => ++lastEffectId;
 
     const hits = createRecentHits();
     const damage = createRecentDamage(content);
     const warnings = createWarnings(content, createEffectId);
-    const oneOffEffects = createOneOffEffects(content, objectLooks, hits, createEffectId);
+    const oneOffEffects = createOneOffEffects(content, hits, createEffectId);
     const lastingEffects = createLastingEffects(content, createEffectId);
     const actorViews = createActorViews(content, hits);
 
@@ -50,7 +47,11 @@ export function createViewBuilder(
         },
 
         /** Call once per frame, with everyone who is there now. */
-        view(shown: readonly Actor[], focus: Vec2, time: number): Omit<View, 'rift' | 'isInRift'> {
+        view(
+            shown: readonly Actor[],
+            focus: Vec2,
+            time: number,
+        ): Omit<View, 'entities' | 'rift' | 'isInRift'> {
             actors = new Map(shown.map((actor) => [actor.id, actor]));
             hits.forgetOld(time);
             const { areas, flights } = warnings.view(actors, time);

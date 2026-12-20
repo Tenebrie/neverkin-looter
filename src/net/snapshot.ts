@@ -1,3 +1,4 @@
+import type { Entity } from '../sim/entities.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Actor } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
@@ -13,6 +14,8 @@ export interface Snapshot {
      * as is everything about their buffs but the stacks.
      */
     actors: Actor[];
+    /** See `World.plainEntities`. Exact, because players bump into them. */
+    plainEntities: readonly Entity[];
     /** Everything that happened since the previous snapshot. */
     events: TimedEvent[];
 }
@@ -44,6 +47,8 @@ const STAMINA = 128;
 // What follows about the receiving player.
 const OWN = 1;
 const OWN_LABEL = 2;
+/** Also in that byte: whether any of the entities that aren't actors came, went or changed. */
+const ENTITIES = 4;
 
 /** An actor in whole steps. `kind` and `skill` are positions in the list of names. */
 interface Rough {
@@ -91,6 +96,7 @@ export function createSnapshotEncoder(ownId: number) {
     let known = new Map<number, Rough>();
     let knownExact: number[] = [];
     let knownLabel = '';
+    let knownEntities: Snapshot['plainEntities'] = [];
     let lastTick = 0;
 
     const nameOf = (name: string) => names.get(name) ?? 0;
@@ -147,13 +153,14 @@ export function createSnapshotEncoder(ownId: number) {
     };
 
     return (snapshot: Snapshot): Uint8Array<ArrayBuffer> => {
-        const { tick, paused, ack, actors, events } = snapshot;
+        const { tick, paused, ack, actors, plainEntities, events } = snapshot;
         const writer = createWriter();
         writer.uint(tick);
         writer.byte(paused ? 1 : 0);
         writer.uint(ack);
 
         const newNames = new Set<string>();
+        for (const { kind } of plainEntities) if (!names.has(kind)) newNames.add(kind);
         for (const { id, kind, action, cooldowns, buffs } of actors) {
             if (!names.has(kind)) newNames.add(kind);
             const used = [
@@ -175,7 +182,28 @@ export function createSnapshotEncoder(ownId: number) {
             Object.is(value, knownExact[index]) ? [] : [{ value, index }],
         );
         const label = own?.label ?? '';
-        writer.byte((own ? OWN : 0) | (label !== knownLabel ? OWN_LABEL : 0));
+        writer.byte(
+            (own ? OWN : 0) |
+                (label !== knownLabel ? OWN_LABEL : 0) |
+                (plainEntities !== knownEntities ? ENTITIES : 0),
+        );
+        if (plainEntities !== knownEntities) {
+            const staying = new Set(plainEntities.map(({ id }) => id));
+            const gone = knownEntities.filter(({ id }) => !staying.has(id));
+            writer.uint(gone.length);
+            for (const { id } of gone) writer.uint(id);
+            // They are replaced, never changed, so those that are still the same object are known.
+            const before = new Set(knownEntities);
+            const changed = plainEntities.filter((entity) => !before.has(entity));
+            writer.uint(changed.length);
+            for (const { id, kind, position } of changed) {
+                writer.uint(id);
+                writer.uint(nameOf(kind));
+                writer.float(position.x);
+                writer.float(position.y);
+            }
+            knownEntities = plainEntities;
+        }
         if (label !== knownLabel) writer.text(label);
         knownLabel = label;
         writer.uint(changes.reduce((mask, { index }) => mask | (1 << index), 0));
@@ -267,6 +295,7 @@ export function createSnapshotDecoder() {
     let cooldowns: Actor['cooldowns'] = {};
     let ownBuffs: Actor['buffs'] = {};
     let label = '';
+    let plainEntities: Snapshot['plainEntities'] = [];
     let lastTick = 0;
 
     const nameAt = (index: number) => names[index] ?? '';
@@ -346,6 +375,17 @@ export function createSnapshotDecoder() {
 
         const ownParts = reader.byte();
         const hasOwn = (ownParts & OWN) !== 0;
+        // Otherwise it stays the same list, like in the world.
+        if (ownParts & ENTITIES) {
+            const entities = new Map(plainEntities.map((entity) => [entity.id, entity]));
+            for (let left = reader.uint(); left > 0; left--) entities.delete(reader.uint());
+            for (let left = reader.uint(); left > 0; left--) {
+                const [id, kind] = [reader.uint(), nameAt(reader.uint())];
+                const position = { x: reader.float(), y: reader.float() };
+                entities.set(id, { id, kind, position });
+            }
+            plainEntities = [...entities.values()];
+        }
         if (ownParts & OWN_LABEL) label = reader.text();
         const mask = reader.uint();
         if (!hasOwn) exact = [];
@@ -404,6 +444,7 @@ export function createSnapshotDecoder() {
             paused,
             ack,
             actors: hasOwn ? [fromExact(), ...others] : others,
+            plainEntities,
             events: events ? (JSON.parse(events) as TimedEvent[]) : [],
         };
     };

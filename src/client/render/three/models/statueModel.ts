@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { Part, PropModel } from '../propParts.ts';
+import type { Part, BuildModel } from '../modelParts.ts';
 
 function heartShape(): THREE.BufferGeometry {
     const heart = new THREE.Shape();
@@ -17,7 +17,7 @@ function heartShape(): THREE.BufferGeometry {
 }
 
 /** Two heroes who finally found the hug zone. */
-export const statue: PropModel = ({ color }) => {
+export const statue: BuildModel = ({ color }) => {
     const stone = [0xb9aebf, 0xa79cb4] as const;
     const parts: Part[] = [
         { shape: new THREE.CylinderGeometry(1.35, 1.5, 0.4, 10), color: 0x5d5670, at: [0, 0.2, 0] },

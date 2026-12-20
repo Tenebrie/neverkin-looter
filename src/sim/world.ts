@@ -4,6 +4,8 @@ import { giveBuff } from './buffs.ts';
 import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import type { Entity } from './entities.ts';
+import { spawnEntity } from './entities.ts';
 import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { createRng, getNextFloat } from './rng.ts';
@@ -23,17 +25,19 @@ export interface World {
     /** Ticks until the spawner may act again. */
     spawnIn: number;
     actors: Actor[];
+    /**
+     * Every entity that isn't an actor. Replaced, never changed, so it is easy to tell when something
+     * is different.
+     */
+    plainEntities: readonly Entity[];
     /** The open dungeon, if any. */
     rift: Rift | null;
     /** Where players who left the rift return to, by actor id. */
     returnTo: Readonly<Record<number, Vec2>>;
 }
 
-export interface Actor {
-    id: number;
-    /** Key into `Content.actors`. */
-    kind: string;
-    position: Vec2;
+/** An entity that moves, fights or has health: players, monsters and the target dummy. */
+export interface Actor extends Entity {
     velocity: Vec2;
     /** Radians. 0 faces +x, and the angle grows towards +y. */
     facing: number;
@@ -74,7 +78,7 @@ export interface ActorInput {
     aim: Vec2;
     /** The skill to use. */
     skill?: SkillSlot;
-    /** Use the closest object. */
+    /** Use the closest entity that can be used. */
     interact?: boolean;
     /** Which tick was on the player's screen. What they hit is judged by where things were then. */
     saw?: number;
@@ -89,6 +93,7 @@ export function createWorld(seed = 0): World {
         rng: createRng(seed),
         spawnIn: 0,
         actors: [],
+        plainEntities: [],
         rift: null,
         returnTo: {},
     };
@@ -131,9 +136,11 @@ export function spawnActor(
     return actor;
 }
 
-/** Adds everyone who is in the room from the start. */
-export function placeActors(world: World, content: Content): void {
-    for (const { kind, position, facing } of content.room.actors ?? []) {
+/** Adds every entity that is in the room from the start, actors or not. */
+export function populateRoom(world: World, content: Content): void {
+    const { entities = [], actors = [] } = content.room;
+    for (const placement of entities) spawnEntity(world, placement);
+    for (const { kind, position, facing } of actors) {
         const actor = spawnActor(world, content, kind, position);
         actor.facing = facing ?? actor.facing;
     }

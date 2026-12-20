@@ -1,0 +1,112 @@
+import type { Content } from './content.ts';
+import type { Model, StillModel } from './models.ts';
+import type { Rift } from './rift.ts';
+import type { EntityVfx } from './vfx.ts';
+import type { Actor, Vec2, World } from './world.ts';
+
+/**
+ * Anything in the world that can appear or disappear. Players hear about it from the server. Those
+ * that move, fight or have health are actors, which are entities too.
+ */
+export interface Entity {
+    /** Never used again for something else. */
+    readonly id: number;
+    /** Key into `Content.entities`, or into `Content.actors` for an actor. */
+    kind: string;
+    position: Vec2;
+}
+
+/** Static scenery. It is part of the map, so it never changes, and it has no code. */
+export interface Prop {
+    /** Key into `Content.props`. */
+    readonly kind: string;
+    readonly position: Readonly<Vec2>;
+}
+
+/** Where something is going to be. */
+export interface Placement {
+    kind: string;
+    position: Vec2;
+}
+
+/** What using or touching an entity can see and do. */
+export interface EntityContext {
+    readonly rift: Rift | null;
+    openRift(): void;
+    /** Closes it at once if nobody is inside. Otherwise it waits a moment. */
+    closeRift(): void;
+    /** Changes one's mind about closing it. */
+    keepRift(): void;
+    /** Takes the player into the rift, to where they left it. */
+    enterRift(): void;
+    /** Takes the player to the town. */
+    goHome(): void;
+}
+
+/** What any entity can have, whether it is an actor or not. */
+export interface AnyEntityDef {
+    model?: Model;
+    vfx?: EntityVfx;
+    /** How far from its middle a player may be to use or touch it. */
+    reach?: number;
+    /** What pressing the interaction key would do now. Undefined if nothing. */
+    prompt?: (rift: Rift | null) => string | undefined;
+    /** A player pressed the interaction key next to it. */
+    interact?: (ctx: EntityContext) => void;
+    /** A player walked into its reach. */
+    touch?: (ctx: EntityContext) => void;
+}
+
+/** Everything about a kind of entity that isn't an actor. Those have an `ActorDef`. */
+export interface EntityDef extends AnyEntityDef {
+    model?: StillModel;
+    /** The radius of the part that can't be walked through. */
+    solid?: number;
+}
+
+/** Everything about a kind of prop. */
+export interface PropDef {
+    model?: StillModel;
+    /** The radius of the part that can't be walked through. */
+    solid?: number;
+}
+
+/** Works for actors as well. */
+export function getEntityDef(content: Content, kind: string): AnyEntityDef {
+    const def = content.entities?.[kind] ?? content.actors[kind];
+    if (!def) throw new Error(`Unknown entity kind: ${kind}`);
+    return def;
+}
+
+/** Adds an entity that isn't an actor. For those, see `spawnActor`. */
+export function spawnEntity(world: World, { kind, position }: Placement): Entity {
+    const entity: Entity = { id: world.nextId++, kind, position: { ...position } };
+    world.plainEntities = [...world.plainEntities, entity];
+    return entity;
+}
+
+export function removeEntities(world: World, isGone: (entity: Entity) => boolean): void {
+    world.plainEntities = world.plainEntities.filter((entity) => !isGone(entity));
+}
+
+/** The closest entity to a player, within its own reach, that does what is asked for. */
+export function findEntityInReach(
+    content: Content,
+    { plainEntities, actors }: Pick<World, 'plainEntities' | 'actors'>,
+    { id, position: { x, y } }: Pick<Actor, 'id' | 'position'>,
+    isWanted: (def: AnyEntityDef) => boolean,
+): { entity: Entity; def: AnyEntityDef } | undefined {
+    let best: { entity: Entity; def: AnyEntityDef } | undefined;
+    let closest = Infinity;
+    const consider = (entity: Entity) => {
+        const def = getEntityDef(content, entity.kind);
+        if (def.reach === undefined || !isWanted(def)) return;
+        const distance = Math.hypot(entity.position.x - x, entity.position.y - y);
+        if (distance > def.reach || distance >= closest) return;
+        best = { entity, def };
+        closest = distance;
+    };
+    plainEntities.forEach(consider);
+    for (const actor of actors) if (actor.id !== id && actor.health > 0) consider(actor);
+    return best;
+}

@@ -1,5 +1,5 @@
 import type { Verdict } from '../sim/combat.ts';
-import type { Rift } from '../sim/rift.ts';
+import type { Rift, RiftStatus } from '../sim/rift.ts';
 import type { ActorInput, SkillSlot, Vec2 } from '../sim/world.ts';
 import type { Message } from './connection.ts';
 
@@ -28,7 +28,9 @@ export type ServerMessage =
     | { type: 'welcome'; playerId: number }
     | { type: 'pong'; at: number }
     /** Sent before the first snapshot it applies to. */
-    | { type: 'rift'; rift: Rift | null };
+    | { type: 'rift'; rift: Rift | null }
+    /** The same rift as before, but further along. Its map is large, so that is only sent once. */
+    | { type: 'riftStatus'; status: RiftStatus };
 
 /** Returns undefined for anything malformed, so a broken client can't crash the server. */
 export function parseClientMessage(data: Message): ClientMessage | undefined {

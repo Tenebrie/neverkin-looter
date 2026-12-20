@@ -1,4 +1,4 @@
-// What skills, buffs and actors cause on screen, by name and colour. Only the renderer knows what that
+// What skills, buffs and entities cause on screen, by name and colour. Only the renderer knows what that
 // looks like. The simulation ignores it. It is here so that one definition can describe everything.
 
 /** From the brightest part of an effect to the darkest. Colours are 0xrrggbb. */
@@ -73,12 +73,17 @@ export interface BuffVfx {
 
 /** An effect that something sets off once. */
 export interface OneOffVfx {
-    style: 'heartBurst';
+    style: 'nova' | 'hearts' | 'heartBurst';
     palette: Palette;
     radius: number;
 }
 
-export interface ActorVfx {
+export interface EntityVfx {
+    /** Shown when a player uses it. */
+    use?: OneOffVfx;
+}
+
+export interface ActorVfx extends EntityVfx {
     /** What else is seen when it dies, for someone who deserves more than falling to pieces. */
     death?: OneOffVfx;
 }

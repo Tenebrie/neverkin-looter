@@ -1,5 +1,4 @@
 import { content } from '../content/gameContent.ts';
-import { objectLooks } from '../content/objectLooks.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
@@ -23,6 +22,7 @@ import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
+import { describeEntities } from './view/entityViews.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { openWebSocket } from './webSocketClient.ts';
 
@@ -50,7 +50,7 @@ const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
-const renderer = await createRenderer(document.body, { content, objectLooks });
+const renderer = await createRenderer(document.body, { content });
 
 const input = createInput();
 const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
@@ -90,12 +90,12 @@ const diagnostics = {
 let session: Session;
 /** Whether this connection knows which class we chose earlier. */
 let askedForClass = false;
-let viewBuilder = createViewBuilder(content, objectLooks);
+let viewBuilder = createViewBuilder(content);
 function connect() {
     const connection = addLag(openWebSocket(identify(server)), lag);
     session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
     session.setMenu(menu.isOpen);
-    viewBuilder = createViewBuilder(content, objectLooks);
+    viewBuilder = createViewBuilder(content);
     if (import.meta.env.DEV) window.game = session;
     askedForClass = false;
     connection.onClose(() => setTimeout(connect, RECONNECT_MS));
@@ -177,10 +177,11 @@ function frame(time: number) {
         viewBuilder.record(shown.events, shown.time, player.id);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
-        const { rift, tick } = session.world;
+        const { rift, plainEntities } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
         const view = viewBuilder.view(shown.actors, focus, shown.time);
-        renderer.render({ ...view, rift, isInRift });
+        const entities = describeEntities(content, plainEntities);
+        renderer.render({ ...view, entities, rift, isInRift });
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(
             shown.actors.flatMap((actor) => {
@@ -198,8 +199,7 @@ function frame(time: number) {
         hud.show({
             player,
             actors: shown.actors,
-            rift,
-            tick,
+            world: session.world,
             healthTrailOf: (id) => viewBuilder.healthTrailOf(id),
         });
         meter.record('drawMs', performance.now() - drawStart);

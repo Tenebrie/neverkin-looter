@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { materialColor, materialEmissive } from 'three/tsl';
-import type { CreateRenderer } from '../renderer.ts';
+import type { ActorModel, CreateRenderer } from '../renderer.ts';
 import { layerHealth } from '../../healthTrails.ts';
 import type { BuiltActor } from './actorModels.ts';
 import { createActorModel, disposeActorModel, fillBar, placeBody } from './actorModels.ts';
@@ -15,13 +15,13 @@ const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
 const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
-export const createThreeRenderer: CreateRenderer = async (host, { content, objectLooks }) => {
+export const createThreeRenderer: CreateRenderer = async (host, { content }) => {
     const renderer = new THREE.WebGPURenderer({ antialias: true });
     renderer.shadowMap.enabled = true;
     host.append(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const places = createPlaces(scene, content.room, objectLooks);
+    const places = createPlaces(scene, content);
     const lightPool = createLightPool(scene);
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
     const glow = materialColor.mul(places.light.onSurface()).add(materialEmissive);
@@ -41,7 +41,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
     resize();
     camera.updateMatrixWorld();
 
-    const models = new Map<number, BuiltActor & { kind: string }>();
+    const models = new Map<number, BuiltActor & { source: ActorModel }>();
     const raycaster = new THREE.Raycaster();
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const pointer = new THREE.Vector2();
@@ -57,16 +57,17 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
     return {
         name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
 
-        render({ time, focus, rift, isInRift, actors, areas, effects: shown }) {
+        render({ time, focus, rift, isInRift, entities, actors, areas, effects: shown }) {
             const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
             clock += step;
             lastTime = time;
-            places.show({ rift, isInRift, focus }, clock);
+            places.show({ rift, isInRift, entities, focus }, clock);
             const lights: PlacedLight[] = [];
             const unused = new Set(models.keys());
             for (const {
                 id,
                 kind,
+                model: source,
                 position,
                 facing,
                 health = 1,
@@ -78,20 +79,19 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                 tint,
             } of actors) {
                 unused.delete(id);
+                const radius = content.actors[kind]?.radius ?? 0;
                 let model = models.get(id);
                 // Players can change their class.
-                if (model && model.kind !== kind) {
+                if (model && model.source !== source) {
                     disposeActorModel(model);
                     model = undefined;
                 }
                 if (!model) {
-                    const def = content.actors[kind];
-                    if (!def?.model) throw new Error(`No model for actor kind: ${kind}`);
-                    model = { ...createActorModel(def.model, def.radius, glow), kind };
+                    model = { ...createActorModel(source, radius, glow), source };
                     models.set(id, model);
                     scene.add(model.body, model.bar);
                 }
-                placeBody(model, position, facing, content.actors[kind]?.radius ?? 0, pose);
+                placeBody(model, position, facing, radius, pose);
                 model.body.position.y += lift;
                 model.body.scale.set(size, model.body.scale.y * size, size);
                 model.body.rotation.z += lift * 0.35;

@@ -5,7 +5,7 @@ export { getNextFloat } from './rng.ts';
 export type { BuffDef, SelfContext } from './buffs.ts';
 export type { ActorDef, Content, RoomDef, SkillDef, SkillValues } from './content.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
-export type { ObjectDef, PlacedObject } from './objects.ts';
+export type { EntityDef, Placement, Prop, PropDef } from './entities.ts';
 export type { PlacedMonster, RiftDef } from './rift.ts';
 export type { Rng } from './rng.ts';
 export type { SkillContext } from './abilities.ts';

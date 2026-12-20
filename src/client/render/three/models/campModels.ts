@@ -1,12 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { float, mix, mx_noise_float, positionGeometry, uniform, vec3 } from 'three/tsl';
 import { createGlowingMaterial, tint } from '../instances.ts';
-import type { Part, PropModel } from '../propParts.ts';
+import type { Part, BuildModel } from '../modelParts.ts';
 
 const TAU = Math.PI * 2;
 
 /** Stones around burning wood, and flames that lick upwards. */
-export const bonfire: PropModel = ({ color }, random) => {
+export const bonfire: BuildModel = ({ color }, random) => {
     const parts: Part[] = [];
     for (let i = 0; i < 9; i++) {
         const angle = (i / 9) * TAU;
@@ -54,7 +54,7 @@ export const bonfire: PropModel = ({ color }, random) => {
     };
 };
 
-export const log: PropModel = ({ color }, random) => ({
+export const log: BuildModel = ({ color }, random) => ({
     parts: [
         {
             shape: new THREE.CylinderGeometry(0.34, 0.38, 1.9, 8),
@@ -66,7 +66,7 @@ export const log: PropModel = ({ color }, random) => ({
 });
 
 /** With its flat side, and so its door, towards the camera. */
-export const tent: PropModel = ({ color }) => {
+export const tent: BuildModel = ({ color }) => {
     const radius = 2.1;
     const height = 2.5;
     const side = radius * Math.cos(Math.PI / 6);
@@ -108,7 +108,7 @@ export const tent: PropModel = ({ color }) => {
 };
 
 /** Empty for now. Somebody will surely move in. */
-export const stall: PropModel = ({ color }) => {
+export const stall: BuildModel = ({ color }) => {
     const parts: Part[] = [
         { shape: new THREE.BoxGeometry(2.6, 0.9, 1), color: 0x7a5638, at: [0, 0.45, 0.3] },
         { shape: new THREE.BoxGeometry(2.8, 0.12, 1.2), color: 0xa07a50, at: [0, 0.95, 0.3] },
@@ -133,7 +133,7 @@ export const stall: PropModel = ({ color }) => {
     return { parts };
 };
 
-export const crate: PropModel = ({ color }, random) => {
+export const crate: BuildModel = ({ color }, random) => {
     const turn = random() * 1.5;
     return {
         parts: [
@@ -153,7 +153,7 @@ export const crate: PropModel = ({ color }, random) => {
     };
 };
 
-export const lantern: PropModel = ({ color }) => ({
+export const lantern: BuildModel = ({ color }) => ({
     parts: [
         { shape: new THREE.CylinderGeometry(0.07, 0.12, 2, 6), color: 0x3c3848, at: [0, 1, 0] },
         { shape: new THREE.CylinderGeometry(0.26, 0.2, 0.1, 6), color: 0x3c3848, at: [0, 1.98, 0] },
@@ -169,7 +169,7 @@ export const lantern: PropModel = ({ color }) => ({
 });
 
 /** A tall torch. Its colour tells where the way next to it leads. */
-export const torch: PropModel = ({ color }, random) => {
+export const torch: BuildModel = ({ color }, random) => {
     const iron = 0x3a3442;
     const parts: Part[] = [
         { shape: new THREE.CylinderGeometry(0.16, 0.22, 0.16, 6), color: iron, at: [0, 0.08, 0] },

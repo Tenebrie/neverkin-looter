@@ -3,9 +3,8 @@ import { getMaxHealth, getStamina, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import { findObjectInReach } from '../sim/objects.ts';
-import type { Rift } from '../sim/rift.ts';
-import type { Actor } from '../sim/world.ts';
+import { findEntityInReach } from '../sim/entities.ts';
+import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerHealth } from './healthTrails.ts';
 
@@ -22,10 +21,10 @@ export interface Hud {
     /** Cheap to call every frame. */
     show(state: {
         player: Actor;
+        /** Everyone, as shown on screen. */
         actors: readonly Actor[];
-        rift: Rift | null;
-        /** The game's time, as of the last snapshot. */
-        tick: number;
+        /** As of the last snapshot. */
+        world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'rift'>;
         /** See `createHealthTrails`. */
         healthTrailOf: (id: number) => number | undefined;
     }): void;
@@ -87,17 +86,13 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     };
 
     return {
-        show({ player, actors, rift, tick, healthTrailOf }) {
+        show({ player, actors, world, healthTrailOf }) {
+            const { rift, tick } = world;
             const isAlive = player.health > 0;
-            const object =
+            const usable =
                 isAlive &&
-                findObjectInReach(
-                    content,
-                    rift,
-                    player.position,
-                    ({ prompt }) => prompt !== undefined,
-                );
-            showPrompt(object ? object.def.prompt?.(rift) : undefined);
+                findEntityInReach(content, world, player, ({ prompt }) => prompt !== undefined);
+            showPrompt(usable ? usable.def.prompt?.(rift) : undefined);
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
             showHint(isInRift && isAlive ? 'Town portal' : undefined);

@@ -11,10 +11,9 @@ import { getActorDef } from '../sim/content.ts';
 import { controlActor } from '../sim/control.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { createGroundSource } from '../sim/ground.ts';
-import type { Rift } from '../sim/rift.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import { isEvading } from '../sim/skills.ts';
-import type { Actor, ActorInput, Vec2 } from '../sim/world.ts';
+import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
 import { createSkillPrediction } from './prediction.ts';
 import { createTimeline } from './timeline.ts';
 import type { Pose } from './timing.ts';
@@ -40,7 +39,7 @@ export interface Diagnostics {
 
 export interface Session {
     /** The latest known state, with our own player predicted ahead of it. */
-    readonly world: { tick: number; actors: Actor[]; rift: Rift | null };
+    readonly world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'rift'>;
     readonly playerId: number | undefined;
     /** Undefined until we have joined. */
     readonly player: Actor | undefined;
@@ -82,7 +81,7 @@ export function createSession(
     content: Content,
     diagnostics?: Diagnostics,
 ): Session {
-    const world: Session['world'] = { tick: 0, actors: [], rift: null };
+    const world: Session['world'] = { tick: 0, actors: [], plainEntities: [], rift: null };
     const groundFor = createGroundSource(content);
     const decodeSnapshot = createSnapshotDecoder();
     const timeline = createTimeline();
@@ -117,7 +116,7 @@ export function createSession(
 
     const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
         if (actor.health > 0) {
-            controlActor(actor, input, content, groundFor(world.rift), onExecute);
+            controlActor(actor, input, content, groundFor(world), onExecute);
         }
     };
 
@@ -155,6 +154,7 @@ export function createSession(
     const receive = (snapshot: Snapshot) => {
         world.tick = snapshot.tick;
         world.actors = snapshot.actors;
+        world.plainEntities = snapshot.plainEntities;
         paused = snapshot.paused;
         silence = 0;
 
@@ -203,6 +203,12 @@ export function createSession(
         }
         if (message.type === 'rift') {
             world.rift = message.rift;
+            return;
+        }
+        if (message.type === 'riftStatus') {
+            if (!world.rift) return;
+            const { dungeon, props } = world.rift;
+            world.rift = { dungeon, props, ...message.status };
             return;
         }
         ({ playerId } = message);

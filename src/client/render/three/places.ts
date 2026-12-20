@@ -1,15 +1,16 @@
 import * as THREE from 'three/webgpu';
-import type { RoomDef } from '../../../sim/content.ts';
+import type { Content, RoomDef } from '../../../sim/content.ts';
 import type { Dungeon } from '../../../sim/dungeon.ts';
-import type { PlacedObject } from '../../../sim/objects.ts';
-import type { ObjectLook, View } from '../renderer.ts';
+import type { Prop } from '../../../sim/entities.ts';
+import type { Vec2 } from '../../../sim/world.ts';
+import type { EntityView, StillModel, View } from '../renderer.ts';
 import { createDungeonBuilder, createTownFloor, distanceToWall } from './floors.ts';
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
 import type { PlacedLight } from './lightPool.ts';
-import { models } from './propModels.ts';
-import type { Part, Prop } from './propParts.ts';
-import { createSceneryMaterial, mergeParts } from './propParts.ts';
+import type { BuiltModel, Part } from './modelParts.ts';
+import { createPartsMaterial, mergeParts } from './modelParts.ts';
+import { stillModels } from './stillModels.ts';
 
 /** How far the trees go on behind the edge of the town. */
 const FOREST = 9;
@@ -17,14 +18,20 @@ const FOREST = 9;
 /** The smallest dungeon that has a floor and every kind of wall. */
 const SAMPLE = { cell: 2, rows: ['###', '#.#', '###'], entrance: { x: 3, y: 3 } };
 
-interface Scenery {
+interface PlacedModel {
+    model: StillModel;
+    position: Readonly<Vec2>;
+}
+
+/** Models that were built together, and are drawn all at once. */
+interface Group {
     object: THREE.Object3D;
-    moving: NonNullable<Prop['moving']>[];
+    moving: NonNullable<BuiltModel['moving']>[];
     lights: PlacedLight[];
     dispose(): void;
 }
 
-/** Numbers from 0 to 1 that depend only on the position, so scenery never changes. */
+/** Numbers from 0 to 1 that depend only on the position, so nothing ever changes its shape. */
 function randomAt(x: number, y: number): () => number {
     let state = Math.round(x * 73 + y * 1931) * 7919;
     return () => {
@@ -36,8 +43,7 @@ function randomAt(x: number, y: number): () => number {
 /** Draws the town and the rift: their floors, everything that stands around, and the main light. */
 export function createPlaces(
     scene: THREE.Scene,
-    room: RoomDef,
-    looks: Readonly<Record<string, ObjectLook>>,
+    { room, props = {}, entities: entityDefs = {} }: Content,
 ) {
     const edge = FOREST + 2;
     const townLight = createLitArea({
@@ -47,30 +53,28 @@ export function createPlaces(
         depth: room.height + edge * 2,
     });
     const light = createLightMap(townLight);
-    const material = createSceneryMaterial(light);
+    const material = createPartsMaterial(light);
     const buildDungeon = createDungeonBuilder(light);
 
-    const build = (objects: readonly PlacedObject[]): Scenery => {
+    const build = (placed: readonly PlacedModel[]): Group => {
         const group = new THREE.Group();
         const parts: { part: Part; place: THREE.Matrix4 }[] = [];
-        const moving: Scenery['moving'] = [];
-        const lights: Scenery['lights'] = [];
-        for (const { kind, position } of objects) {
-            const look = looks[kind];
-            if (!look) throw new Error(`No look for object kind: ${kind}`);
+        const moving: Group['moving'] = [];
+        const lights: Group['lights'] = [];
+        for (const { model, position } of placed) {
             const { x, y: z } = position;
-            const prop = models[look.model](look, randomAt(x, z));
+            const built = stillModels[model.name](model, randomAt(x, z));
             const place = new THREE.Matrix4().makeTranslation(x, 0, z);
-            for (const part of prop.parts ?? []) parts.push({ part, place });
-            if (prop.moving) {
+            for (const part of built.parts ?? []) parts.push({ part, place });
+            if (built.moving) {
                 const holder = new THREE.Group();
                 holder.position.set(x, 0, z);
-                holder.add(prop.moving.object);
+                holder.add(built.moving.object);
                 group.add(holder);
-                moving.push(prop.moving);
+                moving.push(built.moving);
             }
-            if (look.light) {
-                lights.push({ ...look.light, x, height: prop.lightHeight ?? 1.5, z });
+            if (model.light) {
+                lights.push({ ...model.light, x, height: built.lightHeight ?? 1.5, z });
             }
         }
         if (parts.length > 0) {
@@ -94,8 +98,16 @@ export function createPlaces(
         };
     };
 
+    const buildProps = (placed: readonly Prop[]) =>
+        build(
+            placed.flatMap(({ kind, position }) => {
+                const model = props[kind]?.model;
+                return model ? [{ model, position }] : [];
+            }),
+        );
+
     scene.add(createTownFloor(light));
-    const town = build([...(room.objects ?? []), ...forestAround(room, looks)]);
+    const town = buildProps([...(room.props ?? []), ...forestAround(room, props)]);
 
     const ambient = new THREE.AmbientLight(0x90a0ff, 0.5);
     scene.add(ambient);
@@ -104,15 +116,23 @@ export function createPlaces(
     scene.add(main);
 
     let shown: View['rift'] = null;
-    let rift: Scenery | undefined;
+    let riftProps: Group | undefined;
     let dungeon:
         { plan: Dungeon; built: ReturnType<typeof buildDungeon>; lit: LitArea } | undefined;
+    const entities = new Map<number, Group & PlacedModel>();
 
     /** Work for the next frames, one piece each. All at once, it would be a noticeable pause. */
     let pending: (() => void)[] = [];
 
+    const getLights = () =>
+        [town, ...(riftProps ? [riftProps] : []), ...entities.values()].flatMap(
+            ({ lights }) => lights,
+        );
+    /** Whatever stands still lights up the whole place, which is worked out once. */
+    const relight = [() => townLight.light(getLights()), () => dungeon?.lit.light(getLights())];
+
     const showDungeon = (plan: Dungeon | undefined) => {
-        // Compared by content, because every message brings a new object.
+        // Compared by content, because a new connection brings a new object.
         if (dungeon && plan && JSON.stringify(dungeon.plan) === JSON.stringify(plan)) return;
         dungeon?.built.object.removeFromParent();
         dungeon?.built.dispose();
@@ -132,27 +152,54 @@ export function createPlaces(
         dungeon = { plan, built, lit };
     };
 
-    const update = (next: View['rift']) => {
-        if (shown === next) return;
-        shown = next;
-        const lights = () => [...town.lights, ...(rift?.lights ?? [])];
-        pending = [
-            () => {
-                rift?.dispose();
-                rift = next ? build(next.objects) : undefined;
-            },
-            () => townLight.light(lights()),
-            () => showDungeon(next?.dungeon),
-            () => dungeon?.lit.light(lights()),
-        ];
+    /** Returns whether anything that shines came or went. */
+    const updateEntities = (next: readonly EntityView[]): boolean => {
+        let changed = false;
+        const unused = new Set(entities.keys());
+        const remove = (id: number) => {
+            const old = entities.get(id);
+            changed ||= Boolean(old && old.lights.length > 0);
+            old?.dispose();
+            entities.delete(id);
+        };
+        for (const { id, model, position } of next) {
+            unused.delete(id);
+            const old = entities.get(id);
+            const { x, y } = position;
+            if (old?.model === model && old.position.x === x && old.position.y === y) continue;
+            remove(id);
+            const group = { ...build([{ model, position }]), model, position };
+            entities.set(id, group);
+            changed ||= group.lights.length > 0;
+        }
+        for (const id of unused) remove(id);
+        return changed;
     };
-    townLight.light(town.lights);
+
+    const update = (next: View['rift'], nextEntities: readonly EntityView[]) => {
+        const isRelit = updateEntities(nextEntities);
+        const isOther = shown?.dungeon !== next?.dungeon;
+        shown = next;
+        if (isOther) {
+            pending = [
+                () => {
+                    riftProps?.dispose();
+                    riftProps = next ? buildProps(next.props) : undefined;
+                },
+                () => showDungeon(next?.dungeon),
+            ];
+        }
+        if (isOther || isRelit)
+            pending = [...pending.filter((piece) => !relight.includes(piece)), ...relight];
+    };
 
     // Preparing a shader takes long enough to notice, so draw one of everything while loading. The
     // samples stay around, or the shaders would be thrown away again.
     const samples = new THREE.Group();
     const everything = build(
-        Object.keys(looks).map((kind) => ({ kind, position: { x: 0, y: 0 } })),
+        [...Object.values(props), ...Object.values(entityDefs)].flatMap(({ model }) =>
+            model ? [{ model, position: { x: 0, y: 0 } }] : [],
+        ),
     );
     samples.add(everything.object, buildDungeon({ ...SAMPLE, origin: { x: 0, y: 0 } }).object);
     samples.position.y = -50;
@@ -163,12 +210,17 @@ export function createPlaces(
     return {
         light,
         show(
-            { rift: next, isInRift, focus }: Pick<View, 'rift' | 'isInRift' | 'focus'>,
+            {
+                rift: next,
+                isInRift,
+                entities: nextEntities,
+                focus,
+            }: Pick<View, 'rift' | 'isInRift' | 'entities' | 'focus'>,
             clock: number,
         ): void {
             samples.visible = isFirstFrame;
             isFirstFrame = false;
-            update(next);
+            update(next, nextEntities);
             // Whoever is already inside, such as after a refresh, needs the floor right away.
             do pending.shift()?.();
             while (isInRift && !dungeon && pending.length > 0);
@@ -185,20 +237,17 @@ export function createPlaces(
                 main.intensity = 420;
                 ambient.intensity = 0.55;
             }
-            const scenery = [town, ...(rift ? [rift] : [])];
-            for (const { moving } of scenery) for (const { update: move } of moving) move(clock);
+            const groups = [town, ...(riftProps ? [riftProps] : []), ...entities.values()];
+            for (const { moving } of groups) for (const { update: move } of moving) move(clock);
         },
     };
 }
 
 /** More trees behind the edge, which nobody can reach. */
-function forestAround(
-    { width, height }: RoomDef,
-    looks: Readonly<Record<string, ObjectLook>>,
-): PlacedObject[] {
-    const kind = Object.keys(looks).find((name) => looks[name]?.model === 'tree');
+function forestAround({ width, height }: RoomDef, props: NonNullable<Content['props']>): Prop[] {
+    const kind = Object.keys(props).find((name) => props[name]?.model?.name === 'tree');
     if (kind === undefined) return [];
-    const trees: PlacedObject[] = [];
+    const trees: Prop[] = [];
     const step = 2.7;
     for (let y = -height / 2 - FOREST; y <= height / 2 + FOREST; y += step) {
         for (let x = -width / 2 - FOREST; x <= width / 2 + FOREST; x += step) {

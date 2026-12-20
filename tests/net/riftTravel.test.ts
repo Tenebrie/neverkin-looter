@@ -5,6 +5,7 @@ import { content } from '../../src/content/gameContent.ts';
 import type { Connection, Message } from '../../src/net/connection.ts';
 import { addLag } from '../../src/net/connection.ts';
 import { createMeter } from '../../src/net/meter.ts';
+import type { ServerMessage } from '../../src/net/protocol.ts';
 import { createGame } from '../../src/server/game.ts';
 import { TICK_RATE } from '../../src/sim/config.ts';
 import { isInside } from '../../src/sim/dungeon.ts';
@@ -36,6 +37,8 @@ interface Client {
     meter: ReturnType<typeof createMeter>;
     /** Where each actor was drawn, per frame. */
     drawn: Map<number, Vec2[]>;
+    /** The type of every message that arrived as text. */
+    told: string[];
     leave: () => void;
 }
 
@@ -45,13 +48,24 @@ function setup(lag: number) {
     const join = (key?: string): Client => {
         const [near, far] = createPair();
         const meter = createMeter();
-        const session = createSession(addLag(near, lag), content, { meter, describe: () => ({}) });
+        const told: string[] = [];
+        const connection: Connection = {
+            ...near,
+            onMessage: (handler) =>
+                near.onMessage((data) => {
+                    if (typeof data === 'string')
+                        told.push((JSON.parse(data) as ServerMessage).type);
+                    handler(data);
+                }),
+        };
+        const diagnostics = { meter, describe: () => ({}) };
+        const session = createSession(addLag(connection, lag), content, diagnostics);
         game.join(far, key);
         const leave = () => {
             near.close();
             clients.splice(clients.indexOf(client), 1);
         };
-        const client: Client = { session, input: still, meter, drawn: new Map(), leave };
+        const client: Client = { session, input: still, meter, drawn: new Map(), told, leave };
         clients.push(client);
         return client;
     };
@@ -193,4 +207,36 @@ it('brings a player who left home if their rift has closed', async () => {
     await press(other, { interact: true });
     expect(game.world.rift).not.toBeNull();
     expect(onServer(join('me')).position).toEqual(content.rift.arrival);
+});
+
+it('sends the map of a rift once, and after that only how far along it is', async () => {
+    const { game, join, run, onServer, press } = setup(50);
+    const [a, b] = [join(), join()];
+    await run(0.5);
+    const inTown = ['riftstone', 'hugStatue'];
+    const kinds = ({ session }: Client) => session.world.plainEntities.map(({ kind }) => kind);
+    expect(kinds(a)).toEqual(inTown);
+    onServer(a).position = { x: 0, y: -5.5 };
+    await press(a, { interact: true });
+    await run(0.5);
+    expect(kinds(b)).toEqual([...inTown, 'portal']);
+
+    // Someone is inside, so closing it takes a while, and can be taken back.
+    const { rift } = game.world;
+    if (!rift) throw new Error('No rift');
+    onServer(b).position = { ...rift.dungeon.entrance };
+    for (const isClosing of [true, false]) {
+        await press(a, { interact: true });
+        await run(0.5);
+        expect(game.world.rift?.closesAt !== undefined).toBe(isClosing);
+        for (const { session } of [a, b]) expect(session.world.rift).toEqual(game.world.rift);
+    }
+    const boss = game.world.actors.find(({ kind }) => kind === 'unhugged');
+    if (!boss) throw new Error('No boss');
+    boss.health = 0;
+    await run(0.5);
+    expect(kinds(b)).toEqual([...inTown, 'portal', 'exitPortal']);
+    expect(a.session.world.rift).toEqual(game.world.rift);
+    const aboutRift = b.told.filter((type) => type.startsWith('rift'));
+    expect(aboutRift).toEqual(['rift', 'riftStatus', 'riftStatus', 'riftStatus']);
 });

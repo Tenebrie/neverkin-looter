@@ -5,6 +5,7 @@ import { createSnapshotDecoder, createSnapshotEncoder } from '../../src/net/snap
 import { giveBuff, takeBuff } from '../../src/sim/buffs.ts';
 import { chase } from '../../src/sim/ai.ts';
 import type { Content } from '../../src/sim/content.ts';
+import { removeEntities, spawnEntity } from '../../src/sim/entities.ts';
 import { createSimulation } from '../../src/sim/simulation.ts';
 import { createWorld, spawnActor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
@@ -61,7 +62,8 @@ async function fight(
             events.push({ tick: world.tick, event });
         }
         if (i % 2 === 1) continue;
-        const sent = { tick: world.tick, paused: false, ack: i, actors: world.actors, events };
+        const { tick, actors, plainEntities } = world;
+        const sent = { tick, paused: false, ack: i, actors, plainEntities, events };
         const bytes = encode(sent);
         check(sent, decode(bytes), bytes.length);
         events = [];
@@ -151,6 +153,7 @@ describe('snapshots', () => {
                     paused: false,
                     ack: 0,
                     actors: world.actors,
+                    plainEntities: [],
                     events: [],
                 }),
             );
@@ -178,7 +181,8 @@ describe('snapshots', () => {
         const receive = () => {
             const { tick, actors } = world;
             world.tick++;
-            return decode(encode({ tick, paused: false, ack: 0, actors, events: [] })).actors;
+            const sent = { tick, paused: false, ack: 0, actors, plainEntities: [], events: [] };
+            return decode(encode(sent)).actors;
         };
         giveBuff(buffed, hero, 'cards', hero.id, { stacks: 3 });
         giveBuff(buffed, grunt, 'cards', hero.id, { stacks: 2 });
@@ -199,12 +203,42 @@ describe('snapshots', () => {
         expect(other).not.toHaveProperty('stamina');
     });
 
+    it('carry entities that are not actors exactly, and only when something about them changes', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const encode = createSnapshotEncoder(hero.id);
+        const decode = createSnapshotDecoder();
+        const receive = () => {
+            const { tick, actors, plainEntities } = world;
+            world.tick++;
+            return decode(
+                encode({ tick, paused: false, ack: 0, actors, plainEntities, events: [] }),
+            ).plainEntities;
+        };
+        expect(receive()).toEqual([]);
+        const stone = spawnEntity(world, { kind: 'stone', position: { x: 1 / 3, y: -Math.PI } });
+        spawnEntity(world, { kind: 'portal', position: { x: 5, y: 1000.1 } });
+        const received = receive();
+        expect(received).toEqual(world.plainEntities);
+        // The very same list, so that clients can tell that nothing happened.
+        expect(receive()).toBe(received);
+
+        removeEntities(world, ({ id }) => id === stone.id);
+        spawnEntity(world, { kind: 'stone', position: { x: 2, y: 2 } });
+        expect(receive()).toEqual(world.plainEntities);
+        world.plainEntities = world.plainEntities.map((entity) => ({ ...entity, kind: 'moved' }));
+        expect(receive()).toEqual(world.plainEntities);
+    });
+
     it('are next to nothing when nothing happens', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         for (let i = 0; i < 100; i++) spawnActor(world, content, 'grunt', { x: i / 10, y: 3 });
         const encode = createSnapshotEncoder(hero.id);
-        const snapshot = { tick: 1, paused: false, ack: 1, actors: world.actors, events: [] };
+        for (let i = 0; i < 100; i++)
+            spawnEntity(world, { kind: 'stone', position: { x: i, y: 0 } });
+        const { actors, plainEntities } = world;
+        const snapshot = { tick: 1, paused: false, ack: 1, actors, plainEntities, events: [] };
         encode(snapshot);
         expect(encode({ ...snapshot, tick: 3 }).length).toBeLessThan(12);
     });

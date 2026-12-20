@@ -1,12 +1,12 @@
 import type { SkillContext } from './abilities.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
+import type { AnyEntityDef, EntityDef, Placement, Prop, PropDef } from './entities.ts';
 import type { Ground } from './ground.ts';
 import type { ActorModel } from './models.ts';
-import type { ObjectDef, PlacedObject } from './objects.ts';
 import type { RiftDef } from './rift.ts';
 import type { ActorVfx, SkillVfx } from './vfx.ts';
-import type { Actor, ActorInput, Vec2, World } from './world.ts';
+import type { Actor, ActorInput, World } from './world.ts';
 
 /**
  * The shapes of content the simulation needs. The values live in `src/content`. Definitions may
@@ -21,7 +21,9 @@ export interface Content {
     skills: Readonly<Record<string, SkillDef>>;
     buffs?: Readonly<Record<string, BuffDef>>;
     spawner?: SpawnerDef;
-    objects?: Readonly<Record<string, ObjectDef>>;
+    /** All but the actors. */
+    entities?: Readonly<Record<string, EntityDef>>;
+    props?: Readonly<Record<string, PropDef>>;
     rift?: RiftDef;
 }
 
@@ -29,15 +31,16 @@ export interface Content {
 export interface RoomDef {
     width: number;
     height: number;
-    objects?: readonly PlacedObject[];
-    /** Who is there from the start. */
-    actors?: readonly { kind: string; position: Vec2; facing?: number }[];
+    props?: readonly Prop[];
+    // What and who is there from the start.
+    entities?: readonly Placement[];
+    actors?: readonly (Placement & { facing?: number })[];
 }
 
 export type Team = 'players' | 'monsters';
 
 /** Everything about a kind of actor, in one place. */
-export interface ActorDef<Memory extends object = object> {
+export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     // What players see when they choose a class.
     name?: string;
     description?: string;

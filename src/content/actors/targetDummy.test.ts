@@ -4,7 +4,7 @@ import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import type { ActorInput, Vec2 } from '../../sim/world.ts';
-import { createWorld, placeActors, spawnActor } from '../../sim/world.ts';
+import { createWorld, populateRoom, spawnActor } from '../../sim/world.ts';
 import { targetDummy } from './targetDummy.ts';
 
 const content: Content = {
@@ -40,7 +40,7 @@ const content: Content = {
 
 function setup() {
     const world = createWorld(1);
-    placeActors(world, content);
+    populateRoom(world, content);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const [dummy] = world.actors;

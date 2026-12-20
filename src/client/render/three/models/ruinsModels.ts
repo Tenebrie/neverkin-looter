@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import type { Part, PropModel } from '../propParts.ts';
+import type { Part, BuildModel } from '../modelParts.ts';
 
-export const pillar: PropModel = ({ color }, random) => {
+export const pillar: BuildModel = ({ color }, random) => {
     // Some have broken off.
     const height = random() < 0.3 ? 1.1 + random() * 0.7 : 3;
     const dark = new THREE.Color(color).multiplyScalar(0.6).getHex();
@@ -31,7 +31,7 @@ export const pillar: PropModel = ({ color }, random) => {
     };
 };
 
-export const crystal: PropModel = ({ color }, random) => ({
+export const crystal: BuildModel = ({ color }, random) => ({
     parts: Array.from({ length: 5 }, (_, index): Part => {
         const size = index === 0 ? 1 : 0.35 + random() * 0.35;
         const angle = index * 1.7 + random();
@@ -48,7 +48,7 @@ export const crystal: PropModel = ({ color }, random) => ({
     lightHeight: 1.6,
 });
 
-export const rubble: PropModel = ({ color }, random) => ({
+export const rubble: BuildModel = ({ color }, random) => ({
     parts: Array.from({ length: 6 }, (): Part => {
         const size = 0.1 + random() * 0.2;
         return {

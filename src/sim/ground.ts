@@ -2,8 +2,9 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
 import { isInside } from './dungeon.ts';
+import type { Prop } from './entities.ts';
 import type { Rift } from './rift.ts';
-import type { Vec2 } from './world.ts';
+import type { Vec2, World } from './world.ts';
 
 /** How to get somewhere. */
 export interface Route {
@@ -24,7 +25,7 @@ export interface Ground {
 }
 
 interface Solid {
-    position: Vec2;
+    position: Readonly<Vec2>;
     radius: number;
 }
 
@@ -54,13 +55,22 @@ function straight(from: Vec2, to: Vec2): Route {
     return { direction: { x: x * scale, y: y * scale }, distance, direct: true };
 }
 
+/** What decides where one can walk. */
+type Place = Pick<World, 'plainEntities'> & { rift: Pick<Rift, 'dungeon' | 'props'> | null };
+
+/** `maze` can be passed in to keep the routes it already knows. */
 export function createGround(
     content: Content,
-    rift: Pick<Rift, 'dungeon' | 'objects'> | null,
+    { rift, plainEntities }: Place,
+    maze = rift ? createMaze(rift.dungeon) : undefined,
 ): Ground {
-    const solidsOf = (objects: readonly { kind: string; position: Vec2 }[] = []): Solid[] =>
-        objects.flatMap(({ kind, position }) => {
-            const radius = content.objects?.[kind]?.solid;
+    const dungeon = rift?.dungeon;
+    const solidsOf = (
+        defs: Readonly<Record<string, { solid?: number }>> = {},
+        things: readonly Prop[] = [],
+    ): Solid[] =>
+        things.flatMap(({ kind, position }) => {
+            const radius = defs[kind]?.solid;
             return radius === undefined ? [] : [{ position, radius }];
         });
     const { room } = content;
@@ -68,10 +78,10 @@ export function createGround(
         const { fixed, radius } = getActorDef(content, kind);
         return fixed ? [{ position, radius }] : [];
     });
-    const roomSolids = [...solidsOf(room.objects), ...fixedActors];
-    const dungeon = rift?.dungeon;
-    const dungeonSolids = solidsOf(rift?.objects);
-    const maze = dungeon && createMaze(dungeon);
+    // Those far away do no harm, so there is no need to tell which of the two places they are in.
+    const entitySolids = solidsOf(content.entities, plainEntities);
+    const roomSolids = [...solidsOf(content.props, room.props), ...entitySolids, ...fixedActors];
+    const dungeonSolids = [...solidsOf(content.props, rift?.props), ...entitySolids];
 
     const pushFromSolids = (
         body: { position: Vec2; velocity: Vec2 },
@@ -92,7 +102,7 @@ export function createGround(
 
     return {
         confine(body, radius) {
-            if (maze && isInside(dungeon, body.position)) {
+            if (maze && dungeon && isInside(dungeon, body.position)) {
                 pushFromSolids(body, radius, dungeonSolids);
                 maze.pushFromWalls(body, radius);
                 return;
@@ -120,14 +130,29 @@ export function createGround(
     };
 }
 
-/** Keeps the ground until the rift changes, because working out routes is costly. */
-export function createGroundSource(content: Content): (rift: Rift | null) => Ground {
-    let current: { rift: Rift | null; ground: Ground } | undefined;
-    return (rift) => {
-        if (current?.rift !== rift) current = { rift, ground: createGround(content, rift) };
-        return current.ground;
+/** Keeps the ground until something about it changes, and the routes for as long as the dungeon. */
+export function createGroundSource(
+    content: Content,
+): (world: Pick<World, 'rift' | 'plainEntities'>) => Ground {
+    let dungeon: Dungeon | undefined;
+    let maze: Maze | undefined;
+    let entities: World['plainEntities'] | undefined;
+    let ground: Ground | undefined;
+    return (world) => {
+        const { rift, plainEntities } = world;
+        const isSameDungeon = rift?.dungeon === dungeon;
+        if (ground && isSameDungeon && plainEntities === entities) return ground;
+        if (!isSameDungeon) {
+            dungeon = rift?.dungeon;
+            maze = dungeon && createMaze(dungeon);
+        }
+        entities = plainEntities;
+        ground = createGround(content, world, maze);
+        return ground;
     };
 }
+
+type Maze = ReturnType<typeof createMaze>;
 
 function createMaze({ origin, cell, rows }: Dungeon) {
     const width = rows[0]?.length ?? 0;

@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
-import type { Part, PropModel } from '../propParts.ts';
+import type { Part, BuildModel } from '../modelParts.ts';
 
 const SHARDS = 5;
 
 /** A cracked obelisk with light inside, and shards that circle it. */
-export const riftstone: PropModel = ({ color }) => {
+export const riftstone: BuildModel = ({ color }) => {
     const stone = 0x3a3350;
     const parts: Part[] = [
         { shape: new THREE.CylinderGeometry(1.5, 1.75, 0.3, 8), color: 0x57506c, at: [0, 0.15, 0] },

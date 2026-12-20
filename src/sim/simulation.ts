@@ -100,7 +100,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const runTick = async (inputs: Inputs) => {
         world.tick++;
         updateSpawner(world, content);
-        wakeMonsters(world, content, groundFor(world.rift));
+        wakeMonsters(world, content, groundFor(world));
 
         for (const actor of [...world.actors]) {
             const def = getActorDef(content, actor.kind);
@@ -117,7 +117,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             combat.regainStamina(actor);
             if (actor.asleep) continue;
             if (!isStunned(content, actor)) buffs.cast(actor);
-            const ground = groundFor(world.rift);
+            const ground = groundFor(world);
             const input =
                 inputs.get(actor.id) ??
                 (isStunned(content, actor)
@@ -140,7 +140,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
 
         combat.expire();
         await abilities.resume();
-        spreadActors(world, content, groundFor(world.rift));
+        spreadActors(world, content, groundFor(world));
         rifts.update();
         world.actors = world.actors.filter(
             ({ kind, health }) =>

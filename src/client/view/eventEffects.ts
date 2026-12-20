@@ -2,8 +2,9 @@ import { getRadius } from '../../sim/actorStats.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getSkillDef } from '../../sim/content.ts';
+import { getEntityDef } from '../../sim/entities.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
-import type { EffectStyle, EffectView, ObjectLook } from '../render/renderer.ts';
+import type { EffectStyle, EffectView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
 import { getActorColor, getSkillVfx } from './skillVfx.ts';
@@ -23,7 +24,6 @@ export interface NewEffect extends Pick<EffectView, 'palette' | 'position' | 'ra
 /** What every kind of event looks like. */
 export function describeEventEffects(
     content: Content,
-    objectLooks: Readonly<Record<string, ObjectLook>>,
     event: SimEvent,
     actors: ActorsById,
     hits: RecentHits,
@@ -38,7 +38,7 @@ export function describeEventEffects(
         case 'death':
             return describeDeath(content, event, actors, hits);
         case 'use': {
-            const use = objectLooks[event.kind]?.use;
+            const use = getEntityDef(content, event.kind).vfx?.use;
             return use ? [{ ...use, position: event.position }] : [];
         }
         case 'travel':

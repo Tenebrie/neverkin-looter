@@ -7,15 +7,15 @@ const DUST = 0x9c8a70;
 /** Between two clouds of dust, in world units. */
 const SPACING = 0.9;
 
-/** Both hind legs at once. The whole ground feels it. */
+/** Both hind legs at once. The ring shows what it hits: a circle that begins half its radius ahead. */
 export const createKick =
     (stage: Stage): Effect =>
     (effect, { seed }) => {
         const { palette, radius, position, facing } = effect;
         const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
         const at = {
-            x: position.x + Math.cos(facing) * radius * 0.6,
-            y: position.y + Math.sin(facing) * radius * 0.6,
+            x: position.x + (Math.cos(facing) * radius) / 2,
+            y: position.y + (Math.sin(facing) * radius) / 2,
         };
         stage.flash({ palette, position: at }, 90, 0.25, 11);
         stage.shake(effect, 0.6);
@@ -42,7 +42,7 @@ export const createKick =
             gravity: 14,
         });
         return ({ progress }) => {
-            stage.rings.add([at.x, at.y, radius * 1.3, 0], [progress, seed, 2, 0], hot, main);
+            stage.rings.add([at.x, at.y, radius * 1.05, 0], [progress, seed, 2, 0], hot, main);
             const blink = Math.max(0, 1 - progress * 4);
             if (blink > 0) stage.glows.add([at.x, 1, at.y, radius], rgb(palette.hot, 1.6 * blink));
         };

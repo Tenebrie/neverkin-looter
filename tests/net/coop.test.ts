@@ -23,7 +23,7 @@ const hero: ActorDef = {
     ...body,
     team: 'players',
     moveSpeed: SPEED,
-    skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse', 'draw', 'gallop'],
+    skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse', 'draw', 'gallop', 'lob'],
     secondary: 'play',
     dodge: 'roll',
 };
@@ -66,6 +66,16 @@ const content: Content = {
             changeSelf: (self) => self.take('card'),
             execute(ctx) {
                 ctx.explode(ctx.aim, ctx.stacks.card ?? 0, 1);
+            },
+        },
+        lob: {
+            windup: 0.2,
+            recovery: 0.1,
+            moveFactor: 1,
+            followsAim: true,
+            area: { range: 1, arc: Math.PI },
+            execute(ctx) {
+                ctx.explode(ctx.aim, 1, 1);
             },
         },
         gallop: {
@@ -414,6 +424,20 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
         expect(Math.abs((lastDrawn(a, idOf(a))?.x ?? 0) - (predicted?.x ?? 0))).toBeLessThan(0.5);
         for (const step of steps(a.drawn.get(idOf(a))))
             expect(Math.abs(step)).toBeLessThan((SPEED / TICK_RATE) * 1.01);
+    });
+
+    it('throws to where we aim at the last moment, for everyone', async () => {
+        const { join, run } = setup(lag);
+        const [a, b] = [join(), join()];
+        await run(1);
+        a.input = { ...idle, aim: { x: 5, y: 0 }, skill: 7 };
+        await run(1 / TICK_RATE);
+        a.input = { ...idle, aim: { x: 0, y: 8 } };
+        await run(1.5);
+        const spots = ({ events }: Client) =>
+            events.flatMap((event) => (event.type === 'explosion' ? [event.position] : []));
+        expect(spots(a)).toEqual([{ x: 0, y: 8 }]);
+        expect(spots(b)).toEqual(spots(a));
     });
 
     it('charges for as long as the key is held, and never corrects it', async () => {

@@ -20,7 +20,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly stacks: Readonly<Record<string, number>>;
     /** The skill's numbers, see `SkillDef.values`. */
     readonly values: Values;
-    /** The ground position aimed at when the skill began. Can be any distance away. */
+    /** The ground position aimed at, see `SkillDef.followsAim`. Can be any distance away. */
     readonly aim: Readonly<Vec2>;
     /**
      * Opponents the skill's area may be touching. Players decide for themselves whether it did, so

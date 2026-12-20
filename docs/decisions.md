@@ -93,7 +93,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **60 ticks per second, with drawing interpolated between ticks.** Smooth on fast displays, at
   the cost of up to one tick (17 ms) of delay.
 - **Mobs and players share one skill system.** A skill is a wind-up, an effect and a recovery.
-  The user can't turn during the wind-up, so attacks can be sidestepped. Keep it small until more
+  Monsters can't turn during the wind-up, so attacks can be sidestepped. Those of players follow
+  their mouse until they take effect, see `SkillDef.followsAim`. Keep it small until more
   skills exist.
 - **Players and monsters pass through each other.** Precise body-blocking feels bad with lag.
   Monsters only push each other apart.

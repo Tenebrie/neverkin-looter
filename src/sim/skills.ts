@@ -13,7 +13,7 @@ export interface Action {
     elapsed: number;
     /** Whether the wind-up is over and it has taken effect. */
     executed: boolean;
-    /** The ground position aimed at when it began. Like facing, it can't change after that. */
+    /** The ground position aimed at when it began, or up to now if it still follows the aim. */
     aim: Vec2;
 }
 

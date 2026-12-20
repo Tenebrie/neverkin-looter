@@ -23,8 +23,10 @@ export function controlActor(
     const input = isStunned(content, actor) ? undefined : wanted;
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
     const current = actor.action && getSkillDef(content, actor.action.skill);
-    const canTurn = !actor.action || (actor.action.executed && !current?.dash);
-    if (input && canTurn) aimActor(actor, input.aim);
+    const isWindingUp = actor.action !== null && !actor.action.executed;
+    const canTurn = isWindingUp ? current?.followsAim : !actor.action || !current?.dash;
+    if (input && canTurn && aimActor(actor, input.aim) && isWindingUp && actor.action)
+        actor.action.aim = { ...input.aim };
     updateAction(content, actor, input, onExecute);
 
     const def = getActorDef(content, actor.kind);

@@ -23,7 +23,8 @@ const hero: ActorDef = {
     ...body,
     team: 'players',
     moveSpeed: SPEED,
-    skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse'],
+    skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse', 'draw'],
+    secondary: 'play',
     dodge: 'roll',
 };
 const content: Content = {
@@ -40,7 +41,33 @@ const content: Content = {
             think: (_world, _content, actor) => ({ move: still, aim: actor.position, skill: 0 }),
         },
     },
+    buffs: {
+        card: { maxStacks: 5 },
+        shuffling: { seconds: 0.7, onEnd: (self) => self.give('card') },
+    },
     skills: {
+        draw: {
+            windup: 0.1,
+            recovery: 0.2,
+            moveFactor: 1,
+            area: { range: 1, arc: Math.PI },
+            changeSelf(self) {
+                self.give('card', self.random() < 0.5 ? 1 : 2);
+                if (self.stacksOf('shuffling') === 0) self.give('shuffling');
+            },
+            execute() {},
+        },
+        play: {
+            windup: 0.1,
+            recovery: 0.1,
+            moveFactor: 1,
+            area: { range: 1, arc: Math.PI },
+            canUse: (self) => self.stacksOf('card') > 0,
+            changeSelf: (self) => self.take('card'),
+            execute(ctx) {
+                ctx.explode(ctx.aim, ctx.stacks.card ?? 0, 1);
+            },
+        },
         roll: {
             windup: 0,
             recovery: 0.3,
@@ -323,6 +350,26 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
         expect(uses(a)).toBe(4);
         expect(uses(b)).toBe(4);
         expect(lastDrawn(a, idOf(a))?.x).toBeCloseTo(onServer(a).position.x, 5);
+    });
+
+    it('plays the same cards for everyone, however they were drawn', async () => {
+        const { join, run, onServer } = setup(lag);
+        const [a, b] = [join(), join()];
+        await run(1);
+        for (let i = 0; i < 12; i++) {
+            a.input = { ...idle, skill: 5 };
+            await run(1 / TICK_RATE + (i % 3) * 0.3);
+            a.input = { ...idle, skill: 'secondary' };
+            await run(0.5);
+        }
+        a.input = idle;
+        await run(2);
+        const played = ({ events }: Client) =>
+            events.flatMap((event) => (event.type === 'explosion' ? [event.radius] : []));
+        expect(played(a).length).toBeGreaterThan(4);
+        expect(new Set(played(a)).size).toBeGreaterThan(1);
+        expect(played(a)).toEqual(played(b));
+        expect(a.session.player?.buffs).toEqual(onServer(a).buffs);
     });
 
     it('rolls at once, and never corrects it', async () => {

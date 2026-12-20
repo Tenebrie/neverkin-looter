@@ -1,4 +1,5 @@
 import type { Area } from './area.ts';
+import { giveBuff } from './buffs.ts';
 import type { Combat, Hit } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
@@ -14,6 +15,8 @@ import type { Actor, Vec2, World } from './world.ts';
  */
 export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly user: Readonly<Actor>;
+    /** How many stacks of each buff the user had when the skill took effect, before using them up. */
+    readonly stacks: Readonly<Record<string, number>>;
     /** The skill's numbers, see `SkillDef.values`. */
     readonly values: Values;
     /** The ground position aimed at when the skill began. Can be any distance away. */
@@ -23,13 +26,23 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * only the result of `damage` is certain.
      */
     targets(): Actor[];
+    /** The opponent closest to a point, if any touches the circle around it. */
+    closestTo(point: Vec2, radius: number): Actor | undefined;
     /**
      * Lands if the target touches the skill's area, where it was when the skill took effect. With
      * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
      */
     damage(target: Actor, amount: number, options?: { direct?: boolean }): PromiseLike<Hit>;
-    /** Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. */
-    explode(center: Vec2 | Actor, radius: number, amount: number): PromiseLike<Hit[]>;
+    /**
+     * Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. Here
+     * and in `telegraph`, `variant` picks one of `SkillLook.variants`.
+     */
+    explode(
+        center: Vec2 | Actor,
+        radius: number,
+        amount: number,
+        options?: { variant?: string },
+    ): PromiseLike<(Hit & { target: Actor })[]>;
     heal(target: Actor, amount: number): void;
     /** Takes the user from the rift to the town. They can return to the same spot. */
     goHome(): void;
@@ -41,8 +54,14 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         center: Vec2 | Actor,
         radius: number,
         seconds: number,
-        options?: { from?: Vec2 },
+        options?: { from?: Vec2; variant?: string },
     ): Promise<void>;
+    /** Gives someone a buff, or another stack of it. */
+    give(target: Actor, buff: string, stacks?: number): void;
+    /** Pulls someone towards a point, and lets go just before it. Some are too heavy. */
+    drag(target: Actor, to: Vec2, seconds: number): void;
+    /** Continues when the target dies, or after this many seconds if it doesn't. */
+    untilDeath(target: Actor, seconds: number): Promise<void>;
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
 }
@@ -65,10 +84,14 @@ interface Ability {
 interface Waiting {
     ability: Ability;
     at: number;
+    /** Continues early if this actor dies. */
+    target?: Actor;
     resume: () => void;
 }
 
 const TINY = 1e-6;
+/** How close to its goal someone is dragged, in world units. */
+const DRAG_GAP = 0.6;
 const NO_CRITICAL = { chance: 0, bonus: 0 };
 
 /** A cancelled ability awaits this, and so never continues. */
@@ -136,22 +159,49 @@ export function createAbilities(
 
         return {
             user,
+            stacks: Object.fromEntries(
+                Object.entries(user.buffs).map(([name, buff]) => [name, buff.stacks]),
+            ),
             values: getSkillDef(content, skill).values ?? {},
             aim,
             targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
+            closestTo(point, radius) {
+                if (!mayAct()) return undefined;
+                const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
+                const distanceTo = (target: Actor) => {
+                    const { x, y } = combat.positionOf(target, user.id);
+                    return Math.hypot(x - point.x, y - point.y);
+                };
+                return combat
+                    .targetsIn(user, area)
+                    .map((target) => ({ target, distance: distanceTo(target) }))
+                    .sort((a, b) => a.distance - b.distance)[0]?.target;
+            },
             damage(target, amount, { direct = false } = {}) {
                 return mayAct() ? attack(target, amount, direct ? undefined : skillArea) : never();
             },
-            explode(center, radius, amount) {
+            explode(center, radius, amount, { variant } = {}) {
                 if (!mayAct()) return never();
                 const { id, kind } = user;
                 const isActor = 'id' in center;
                 const shown = { ...(isActor ? center.position : center) };
-                emit({ type: 'explosion', source: id, kind, skill, position: shown, radius });
+                emit({
+                    type: 'explosion',
+                    source: id,
+                    kind,
+                    skill,
+                    ...(variant !== undefined && { variant }),
+                    position: shown,
+                    radius,
+                });
                 const position = { ...(isActor ? combat.positionOf(center, id) : center) };
                 const area = { position, facing: 0, range: radius, arc: Math.PI * 2 };
                 const targets = combat.targetsIn(user, area);
-                return Promise.all(targets.map((target) => attack(target, amount, area)));
+                return Promise.all(
+                    targets.map((target) =>
+                        attack(target, amount, area).then((hit) => ({ ...hit, target })),
+                    ),
+                );
             },
             heal(target, amount) {
                 if (mayAct()) combat.heal(target, amount);
@@ -159,7 +209,7 @@ export function createAbilities(
             goHome() {
                 if (mayAct()) goHome(user);
             },
-            telegraph(center, radius, seconds, { from } = {}) {
+            telegraph(center, radius, seconds, { from, variant } = {}) {
                 if (!mayAct()) return never();
                 const followed = 'id' in center ? center : undefined;
                 emit({
@@ -171,10 +221,37 @@ export function createAbilities(
                     position: { ...(followed ? followed.position : (center as Vec2)) },
                     ...(followed && { follow: followed.id }),
                     ...(from && { from: { ...from } }),
+                    ...(variant !== undefined && { variant }),
                     radius,
                     seconds,
                 });
                 return wait(seconds);
+            },
+            give(target, buff, stacks) {
+                if (mayAct() && target.health > 0) giveBuff(content, target, buff, user.id, stacks);
+            },
+            drag(target, to, seconds) {
+                const { heavy, fixed } = getActorDef(content, target.kind);
+                if (!mayAct() || target.health <= 0 || heavy || fixed) return;
+                const [x, y] = [to.x - target.position.x, to.y - target.position.y];
+                const distance = Math.hypot(x, y);
+                if (distance <= DRAG_GAP) return;
+                const speed = (distance - DRAG_GAP) / seconds / distance;
+                target.drag = {
+                    velocity: { x: x * speed, y: y * speed },
+                    ticksLeft: Math.max(1, Math.round(seconds * TICK_RATE)),
+                };
+            },
+            untilDeath(target, seconds) {
+                if (!mayAct()) return never();
+                return new Promise((resume) => {
+                    waiting.push({
+                        ability,
+                        at: ability.now + seconds * TICK_RATE,
+                        target,
+                        resume,
+                    });
+                });
             },
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
         };
@@ -224,12 +301,14 @@ export function createAbilities(
 
         /** Continues every ability whose time has come, one by one. */
         async resume(): Promise<void> {
-            const due = waiting.filter(({ at }) => at <= world.tick + TINY);
-            waiting = waiting.filter(({ at }) => at > world.tick + TINY);
+            const isDue = ({ at, target }: Waiting) =>
+                at <= world.tick + TINY || (target !== undefined && target.health <= 0);
+            const due = waiting.filter(isDue);
+            waiting = waiting.filter((one) => !isDue(one));
             due.sort((a, b) => a.at - b.at);
             for (const { ability, at, resume } of due) {
                 if (ability.cancelled) continue;
-                ability.now = at;
+                ability.now = Math.min(at, world.tick);
                 active = ability;
                 resume();
                 await finishTurn();

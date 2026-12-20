@@ -41,7 +41,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
     resize();
     camera.updateMatrixWorld();
 
-    const models = new Map<number, ActorModel>();
+    const models = new Map<number, ActorModel & { kind: string }>();
     const raycaster = new THREE.Raycaster();
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const pointer = new THREE.Vector2();
@@ -76,11 +76,16 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
             } of actors) {
                 unused.delete(id);
                 let model = models.get(id);
+                // Players can change their class.
+                if (model && model.kind !== kind) {
+                    disposeActorModel(model);
+                    model = undefined;
+                }
                 if (!model) {
                     const def = content.actors[kind];
                     const look = def?.look;
                     if (!look) throw new Error(`No look for actor kind: ${kind}`);
-                    model = createActorModel(look, def.radius, glow);
+                    model = { ...createActorModel(look, def.radius, glow), kind };
                     models.set(id, model);
                     scene.add(model.body, model.bar);
                 }

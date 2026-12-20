@@ -9,6 +9,8 @@ export interface Binding {
 }
 
 export interface SkillBinding extends Binding {
+    /** Another key for the same, such as for a trackpad without a right click. */
+    otherCode?: string;
     slot: SkillSlot;
     /** Holding it down doesn't use the skill again. */
     once?: boolean;
@@ -17,6 +19,7 @@ export interface SkillBinding extends Binding {
 /** The skill bar. */
 export const SLOTS: readonly SkillBinding[] = [
     { code: 'Mouse0', label: 'LMB', slot: 0 },
+    { code: 'Mouse2', otherCode: 'KeyC', label: 'RMB', slot: 'secondary' },
     { code: 'KeyQ', label: 'Q', slot: 1 },
     { code: 'KeyE', label: 'E', slot: 2 },
     { code: 'KeyR', label: 'R', slot: 3 },

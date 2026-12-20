@@ -1,6 +1,7 @@
 import { createAbilities } from './abilities.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { wakeMonsters } from './ai.ts';
+import { createBuffEffects } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import type { Content } from './content.ts';
@@ -35,6 +36,8 @@ export interface Simulation {
     step(inputs: Inputs): Promise<SimEvent[]>;
     /** Lets an actor decide for itself whether attacks touched it, through its input. */
     addJudge(id: number): void;
+    /** Makes a living player start over as another kind of actor. Only possible in the town. */
+    changeKind(id: number, kind: string): void;
     /** Returns what is needed to let a player go on later. */
     removeActor(id: number): Absence | undefined;
     /** Lets a new actor go on where a player left. */
@@ -52,10 +55,12 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const hooks = createActorHooks(content, world);
     const combat = createCombat(content, world, {
         emit,
+        onHit: (actor, hit) => buffs.hit(actor, hit),
         onHurt: (actor, hit) => hooks.hurt(actor, hit),
         onDeath: (id) => abilities.cancel(id),
         onDisagreement: host.onDisagreement,
     });
+    const buffs = createBuffEffects(content, world, () => combat);
     const removeActor = (id: number) => {
         combat.remove(id);
         abilities.cancel(id);
@@ -89,6 +94,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             }
 
             hooks.update(actor);
+            buffs.wear(actor);
             if (actor.asleep) continue;
             const ground = groundFor(world.rift);
             const input = inputs.get(actor.id) ?? def.think?.(world, content, actor, ground);
@@ -133,6 +139,18 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             return happened;
         },
         addJudge: (id) => combat.addJudge(id),
+        changeKind(id, kind) {
+            const actor = world.actors.find((other) => other.id === id);
+            if (!actor || actor.kind === kind || actor.health <= 0 || rifts.isInside(actor)) return;
+            abilities.cancel(id);
+            const { maxHealth } = getActorDef(content, kind);
+            Object.assign(actor, {
+                ...{ kind, health: maxHealth, action: null, leftover: 0 },
+                ...{ cooldowns: {}, buffs: {} },
+            } satisfies Partial<Actor>);
+            delete actor.memory;
+            delete actor.label;
+        },
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);
             const absence = actor && rifts.leave(actor);

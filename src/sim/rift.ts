@@ -44,10 +44,12 @@ export interface RiftDef {
 
 /** What is remembered about a player who left the game. */
 export interface Absence {
+    kind: string;
     position: Vec2;
     facing: number;
     health: number;
     cooldowns: Actor['cooldowns'];
+    buffs: Actor['buffs'];
     /** The dungeon that was open, if any. Their places in it are lost once it is gone. */
     dungeon: Dungeon | undefined;
     isInside: boolean;
@@ -212,6 +214,8 @@ export function createRifts(
             if (world.tick >= rift.closesAt || insiders().length === 0) collapse();
         },
 
+        isInside: (actor: Actor): boolean => isInRift(actor),
+
         /** Call when a player leaves the game. */
         leave(actor: Actor): Absence {
             touching.delete(actor.id);
@@ -219,10 +223,12 @@ export function createRifts(
             world.returnTo = others;
             const isDead = actor.health <= 0;
             return {
+                kind: actor.kind,
                 position: isDead ? respawnPoint(actor) : { ...actor.position },
                 facing: actor.facing,
                 health: isDead ? getActorDef(content, actor.kind).maxHealth : actor.health,
                 cooldowns: { ...actor.cooldowns },
+                buffs: actor.buffs,
                 dungeon: world.rift?.dungeon,
                 isInside: isInRift(actor),
                 returnTo,
@@ -231,11 +237,12 @@ export function createRifts(
 
         /** Lets a new actor go on where someone left. */
         resume(actor: Actor, absence: Absence): void {
-            const { position, facing, health, cooldowns, returnTo } = absence;
+            const { position, facing, health, cooldowns, buffs, returnTo } = absence;
             const isSameRift =
                 absence.dungeon !== undefined && absence.dungeon === world.rift?.dungeon;
             actor.health = health;
             actor.cooldowns = { ...cooldowns };
+            actor.buffs = buffs;
             actor.facing = facing;
             const isLost = absence.isInside && !isSameRift;
             actor.position = { ...(isLost ? (content.rift?.arrival ?? HOME) : position) };

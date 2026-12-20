@@ -11,7 +11,7 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
     const { style, palette, position, origin, facing, radius, arc, progress } = effect;
     context.fillStyle = context.strokeStyle = css(palette.main);
     context.beginPath();
-    if (style === 'orb' && origin) {
+    if ((style === 'orb' || style === 'card') && origin) {
         const x = origin.x + (position.x - origin.x) * progress;
         const y = origin.y + (position.y - origin.y) * progress;
         context.globalAlpha = 1;
@@ -22,6 +22,11 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
         context.lineWidth = 0.08;
         context.moveTo(position.x, position.y);
         context.lineTo(origin.x, origin.y);
+        context.stroke();
+    } else if (style === 'wisps' || style === 'verdict' || style === 'moons') {
+        context.globalAlpha = 1;
+        context.lineWidth = 0.08;
+        context.arc(position.x, position.y, radius + 0.15, 0, Math.PI * 2);
         context.stroke();
     } else if (style !== 'charge' && style !== 'impact') {
         context.globalAlpha = 0.5 * (1 - progress) ** 2;

@@ -43,7 +43,7 @@ export function createInput(): Input {
     const press = (code: string) => {
         held.add(code);
         pressed.add(code);
-        const binding = SKILL_KEYS.find((other) => other.code === code);
+        const binding = SKILL_KEYS.find((other) => other.code === code || other.otherCode === code);
         if (!binding) return;
         recent = [
             { binding, ticksLeft: MEMORY_TICKS },
@@ -59,6 +59,7 @@ export function createInput(): Input {
     window.addEventListener('keyup', (event) => held.delete(event.code));
     // The window misses keyup while unfocused, which would leave the player running.
     window.addEventListener('blur', () => held.clear());
+    window.addEventListener('contextmenu', (event) => event.preventDefault());
     window.addEventListener('pointerdown', (event) => press(`Mouse${event.button}`));
     window.addEventListener('pointerup', (event) => held.delete(`Mouse${event.button}`));
     window.addEventListener('pointermove', (event) => {
@@ -78,8 +79,9 @@ export function createInput(): Input {
         pointer: () => pointer,
         skill(isReady) {
             const wanted = recent.find(
-                ({ binding: { slot, code, once = false }, ticksLeft }) =>
-                    (ticksLeft > 0 || (!once && held.has(code))) && isReady(slot),
+                ({ binding: { slot, code, otherCode = code, once = false }, ticksLeft }) =>
+                    (ticksLeft > 0 || (!once && (held.has(code) || held.has(otherCode)))) &&
+                    isReady(slot),
             );
             for (const press of recent) press.ticksLeft--;
             return wanted?.binding.slot;

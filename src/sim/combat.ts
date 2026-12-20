@@ -44,7 +44,9 @@ export interface Attack {
 /** Who hears about what happens in combat. */
 export interface CombatHost {
     emit: (event: SimEvent) => void;
-    /** Someone took a hit and lives. */
+    /** Someone took a hit, which may have killed them. */
+    onHit?: (actor: Actor, hit: TakenHit) => void;
+    /** Someone lost health and lives. */
     onHurt?: (actor: Actor, hit: TakenHit) => void;
     onDeath?: (actor: number) => void;
     onDisagreement?: (disagreement: Disagreement) => void;
@@ -69,7 +71,7 @@ const SAME_PLACE = 0.001;
 export function createCombat(
     content: Content,
     world: World,
-    { emit, onHurt, onDeath, onDisagreement }: CombatHost,
+    { emit, onHit, onHurt, onDeath, onDisagreement }: CombatHost,
 ) {
     const judges = new Set<number>();
     const trust = createTrust();
@@ -91,6 +93,7 @@ export function createCombat(
             ...(critical && { critical }),
             ...(hitId !== undefined && { hitId }),
         });
+        onHit?.(target, { amount, source });
         if (target.health === 0) {
             die(target);
         } else {
@@ -105,6 +108,8 @@ export function createCombat(
         actor.action = null;
         actor.leftover = 0;
         actor.cooldowns = {};
+        actor.buffs = {};
+        delete actor.drag;
         actor.velocity = { x: 0, y: 0 };
         actor.respawnIn = toTicks(getActorDef(content, kind).respawnTime ?? 0);
         emit({ type: 'death', actor: id, kind, position: { ...position } });
@@ -178,6 +183,15 @@ export function createCombat(
             pending.push({ hitId, attack, area, expiresAt, onResult });
             emit({ type: 'incoming', hitId, source, target: target.id, amount, area });
             return undefined;
+        },
+
+        /** Takes health without hitting, so nothing reacts to it as to a blow. */
+        wear(target: Actor, amount: number, source: number): void {
+            if (target.health <= 0) return;
+            const { invulnerable = false } = getActorDef(content, target.kind);
+            if (!invulnerable) target.health = Math.max(0, target.health - amount);
+            if (target.health === 0) die(target);
+            else onHurt?.(target, { amount, source });
         },
 
         heal(target: Actor, amount: number): void {

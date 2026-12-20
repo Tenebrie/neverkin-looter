@@ -1,5 +1,6 @@
 import type { SkillContext } from './abilities.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
+import type { BuffDef, SelfContext } from './buffs.ts';
 import type { Ground } from './ground.ts';
 import type { ActorLook, SkillLook } from './looks.ts';
 import type { ObjectDef, PlacedObject } from './objects.ts';
@@ -14,7 +15,10 @@ export interface Content {
     /** Where players start. */
     room: RoomDef;
     actors: Readonly<Record<string, ActorDef>>;
+    /** The actors that players can choose to be. */
+    classes?: readonly string[];
     skills: Readonly<Record<string, SkillDef>>;
+    buffs?: Readonly<Record<string, BuffDef>>;
     spawner?: SpawnerDef;
     objects?: Readonly<Record<string, ObjectDef>>;
     rift?: RiftDef;
@@ -33,7 +37,11 @@ export type Team = 'players' | 'monsters';
 
 /** Everything about a kind of actor, in one place. */
 export interface ActorDef<Memory extends object = object> {
+    // What players see when they choose a class.
+    name?: string;
+    description?: string;
     look?: ActorLook;
+
     team: Team;
     radius: number;
     /** Units per second. */
@@ -46,6 +54,8 @@ export interface ActorDef<Memory extends object = object> {
     /** Keys into `Content.skills`. Input refers to them by position in this list. */
     skills: readonly string[];
     // Skills with a place of their own, also as keys into `Content.skills`.
+    /** The big one that goes with the first. */
+    secondary?: string;
     /** Gets out of trouble. */
     dodge?: string;
     /** Returns to the town. */
@@ -60,6 +70,8 @@ export interface ActorDef<Memory extends object = object> {
     spreads?: boolean;
     /** Stands in one place for good. If the room places it, nobody can walk through it either. */
     fixed?: boolean;
+    /** Can't be dragged around. */
+    heavy?: boolean;
     /** Takes hits like anyone else, but never loses health. */
     invulnerable?: boolean;
     /** What its hooks remember, with the starting values. Plain values only. */
@@ -68,6 +80,8 @@ export interface ActorDef<Memory extends object = object> {
     onHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
     /** Called every tick while it lives. */
     update?(ctx: ActorContext<Memory>): void;
+    /** Called every tick while it lives. Unlike `update`, clients replay it. */
+    updateSelf?(self: SelfContext): void;
     /** Decides what to do when no input is given. */
     think?: (
         world: World,
@@ -120,6 +134,10 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     values?: Values;
     /** Moving or being hit during the wind-up stops it. */
     interruptible?: boolean;
+    /** Whether the user has what it takes, apart from the cooldown. Clients replay it. */
+    canUse?(self: Pick<SelfContext, 'stacksOf'>): boolean;
+    /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
+    changeSelf?(self: SelfContext): void;
     /** What it does, once the wind-up ends. May be async to act over time. */
     execute(ctx: SkillContext<Values>): void | Promise<void>;
     /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */

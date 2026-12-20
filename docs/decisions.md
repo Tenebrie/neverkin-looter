@@ -53,6 +53,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **An actor is also one definition in one file,** with its look. What makes it special lives in its
   hooks, such as `onHurt` and `update`, which keep what they remember in `memory`. It is plain data
   on the actor. The target dummy is an example.
+- **Buffs are plain data on any actor,** with one definition each. Resources are buffs too, such as the
+  Hexdealer's hand of cards. What a buff or skill does to its own user goes through `SelfContext`,
+  which clients replay. What it does to others runs only on the server.
+- **Lasting damage isn't a hit.** Nothing flashes, and nothing that reacts to hits does.
+- **A class is an actor that players can choose.** It can be changed in the town, which starts it over.
+  Each tab remembers its own.
 - **A skill moves its user with `dash`,** a pure function of the time since it took effect. Clients
   replay it with their unconfirmed inputs, which they couldn't do with the code in `execute`.
 - **Whether someone evades an attack follows from the skill they are using.** The server knows that

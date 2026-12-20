@@ -29,6 +29,8 @@ export type SimEvent =
           kind: string;
           /** The skill behind it, so each can have its own look. */
           skill?: string;
+          /** See `SkillLook.variants`. */
+          variant?: string;
           position: Vec2;
           radius: number;
       }
@@ -39,6 +41,8 @@ export type SimEvent =
           kind: string;
           /** The skill behind it, so each can have its own look. */
           skill?: string;
+          /** See `SkillLook.variants`. */
+          variant?: string;
           /** Tells the abilities of one source apart. */
           ability: number;
           position: Vec2;

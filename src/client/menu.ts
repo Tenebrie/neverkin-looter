@@ -1,21 +1,74 @@
-export interface Menu {
-    readonly isOpen: boolean;
-    /** Updates the text on screen. Cheap to call every frame. */
-    show(status: { connected: boolean; paused: boolean }): void;
+import type { Content } from '../sim/content.ts';
+import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getSkillIn } from '../sim/skills.ts';
+import { SLOTS } from './bindings.ts';
+import { create, createIcon, css } from './elements.ts';
+
+interface MenuStatus {
+    connected: boolean;
+    paused: boolean;
+    /** The class we are now. */
+    kind: string | undefined;
+    /** Classes can only be changed in the town. */
+    isInRift: boolean;
 }
 
-/** The fullscreen menu, toggled with Escape. Also shows when there is no connection. */
-export function createMenu(host: HTMLElement, onToggle: (open: boolean) => void): Menu {
-    let isOpen = false;
-    const overlay = document.createElement('div');
+export interface Menu {
+    readonly isOpen: boolean;
+    /** Updates what is on screen. Cheap to call every frame. */
+    show(status: MenuStatus): void;
+}
+
+/**
+ * The fullscreen menu, toggled with Escape, where players also choose their class. Also shows when
+ * there is no connection.
+ */
+export function createMenu(
+    host: HTMLElement,
+    content: Content,
+    {
+        isOpen: startsOpen,
+        onToggle,
+        onChoose,
+    }: { isOpen: boolean; onToggle: (open: boolean) => void; onChoose: (kind: string) => void },
+): Menu {
+    let isOpen = startsOpen;
+    /** Until a class was chosen for the first time, or the menu was closed without. */
+    let isFirst = startsOpen;
+    const overlay = create('', host);
     overlay.id = 'menu';
     overlay.hidden = true;
-    host.append(overlay);
+    const title = create('title', overlay);
+    const classes = create('classes', overlay);
+    const note = create('note', overlay);
 
     const toggle = () => {
         isOpen = !isOpen;
+        isFirst = false;
         onToggle(isOpen);
     };
+
+    const buttons = (content.classes ?? []).map((kind) => {
+        const def = getActorDef(content, kind);
+        const button = document.createElement('button');
+        button.className = 'class';
+        button.style.setProperty('--main', css(def.look?.color ?? 0xffffff));
+        create('name', button, def.name ?? kind);
+        create('description', button, def.description ?? '');
+        const icons = create('icons', button);
+        for (const { slot } of SLOTS) {
+            const skill = getSkillIn(def, slot);
+            const icon = skill === undefined ? undefined : getSkillDef(content, skill).icon;
+            if (icon !== undefined) icons.append(createIcon(icon));
+        }
+        button.addEventListener('click', () => {
+            onChoose(kind);
+            if (isOpen) toggle();
+        });
+        classes.append(button);
+        return { kind, button };
+    });
+
     window.addEventListener('keydown', (event) => {
         if (event.code === 'Escape' && !event.repeat) toggle();
     });
@@ -24,14 +77,24 @@ export function createMenu(host: HTMLElement, onToggle: (open: boolean) => void)
         if (document.hidden && !isOpen) toggle();
     });
 
+    const setText = (element: HTMLElement, text: string) => {
+        if (element.textContent !== text) element.textContent = text;
+    };
     return {
         get isOpen() {
             return isOpen;
         },
-        show({ connected, paused }) {
-            const open = paused ? 'Paused' : 'Menu (others are still playing)';
-            const text = connected ? open : 'Connecting...';
-            if (overlay.textContent !== text) overlay.textContent = text;
+        show({ connected, paused, kind, isInRift }) {
+            const usual = paused ? 'Paused' : 'Menu (others are still playing)';
+            const open = isFirst ? 'Choose your class' : usual;
+            setText(title, connected ? open : 'Connecting...');
+            setText(note, isInRift ? 'You can change your class in the town.' : '');
+            classes.hidden = !connected;
+            for (const { kind: option, button } of buttons) {
+                button.disabled = isInRift;
+                const isCurrent = `${option === kind}`;
+                if (button.dataset.current !== isCurrent) button.dataset.current = isCurrent;
+            }
             overlay.hidden = connected && !isOpen;
         },
     };

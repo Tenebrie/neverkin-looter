@@ -16,6 +16,8 @@ export type ClientMessage =
     | { type: 'input'; seq: number; input: ActorInput }
     /** Whether the player is in a fullscreen menu. The game pauses while everyone is. */
     | { type: 'menu'; open: boolean }
+    /** Asks to play as another class, one of `Content.classes`. */
+    | { type: 'class'; kind: string }
     /** Answered with a `pong` right away. `at` is in the client's own time. */
     | { type: 'ping'; at: number }
     /** Measurements for the server's log. Development only. */
@@ -41,6 +43,9 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
 
     if (message.type === 'menu' && typeof message.open === 'boolean') {
         return { type: 'menu', open: message.open };
+    }
+    if (message.type === 'class' && typeof message.kind === 'string') {
+        return { type: 'class', kind: message.kind };
     }
     if (message.type === 'ping' && typeof message.at === 'number') {
         return { type: 'ping', at: message.at };
@@ -80,7 +85,8 @@ function isCount(value: unknown): value is number {
 }
 
 function isSkillSlot(value: unknown): value is SkillSlot {
-    return typeof value === 'number' || value === 'dodge' || value === 'recall';
+    const named: readonly unknown[] = ['secondary', 'dodge', 'recall'];
+    return typeof value === 'number' || named.includes(value);
 }
 
 function isVec2(value: unknown): value is Vec2 {

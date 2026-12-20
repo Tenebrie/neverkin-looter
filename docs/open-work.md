@@ -11,7 +11,9 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **The town is empty.** It needs people; the stall has no keeper yet.
 - **The boss and side rooms give nothing.** Extra loot belongs there once there is loot.
 - **Finding the way** by torch colour is a first try. See how it plays.
-- **Buffs** don't exist yet. The plan is to define them in the file of the skill that gives them.
+- **Retire the prototype class** once there is a second real one. Its Jumping Grenade and Leech Bomb
+  live on in the Hexdealer's Spread and Judgement.
+- **Reversed cards** are an idea for the Hexdealer: a critical draw gives a card with a twist.
 - **Not started:** sound, loot, stat modifiers, tank and support skills, Electron, WebRTC.
 
 ## To measure

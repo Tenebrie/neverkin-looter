@@ -56,6 +56,19 @@ export function dashActor(
     advance(actor, def, ground);
 }
 
+/** Moves one actor by one tick of being dragged. */
+export function dragActor(
+    actor: Actor,
+    { velocity, ticksLeft }: NonNullable<Actor['drag']>,
+    def: ActorDef,
+    ground: Ground,
+): void {
+    if (ticksLeft > 1) actor.drag = { velocity, ticksLeft: ticksLeft - 1 };
+    else delete actor.drag;
+    actor.velocity = { ...velocity };
+    advance(actor, def, ground);
+}
+
 function advance(actor: Actor, def: ActorDef, ground: Ground): void {
     actor.position.x += actor.velocity.x * SECONDS_PER_TICK;
     actor.position.y += actor.velocity.y * SECONDS_PER_TICK;

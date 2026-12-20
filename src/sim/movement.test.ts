@@ -6,14 +6,24 @@ import { createWorld, spawnActor, step } from './world.ts';
 
 const content: Content = {
   room: { width: 20, height: 10 },
-  actors: { runner: { radius: 1, moveSpeed: 6, acceleration: 60 } },
+  actors: {
+    runner: {
+      team: 'players',
+      radius: 1,
+      moveSpeed: 6,
+      acceleration: 60,
+      maxHealth: 1,
+      skills: [],
+    },
+  },
+  skills: {},
 };
 
 const origin: Vec2 = { x: 0, y: 0 };
 
 function setup(position = origin) {
   const world = createWorld();
-  const actor = spawnActor(world, 'runner', position);
+  const actor = spawnActor(world, content, 'runner', position);
   const run = (ticks: number, move: Vec2, aim: Vec2 = { x: 100, y: 0 }) => {
     const inputs = new Map<number, ActorInput>([[actor.id, { move, aim }]]);
     for (let i = 0; i < ticks; i++) step(world, content, inputs);
@@ -79,7 +89,7 @@ describe('movement', () => {
 
   it('moves several actors independently', () => {
     const { world, actor, run } = setup();
-    const other = spawnActor(world, 'runner', { x: -3, y: 2 });
+    const other = spawnActor(world, content, 'runner', { x: -3, y: 2 });
     run(20, { x: 1, y: 0 });
     expect(actor.position.x).toBeGreaterThan(1);
     expect(other.position).toEqual({ x: -3, y: 2 });

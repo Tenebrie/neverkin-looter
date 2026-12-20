@@ -53,11 +53,22 @@ export const createFlatRenderer: CreateRenderer = (host, { content, looks }) => 
       }
       context.stroke();
 
-      for (const { kind, position, facing } of view.actors) {
+      for (const { position, facing, radius, arc, color, opacity } of view.areas) {
+        context.globalAlpha = opacity;
+        context.fillStyle = css(color);
+        context.beginPath();
+        context.moveTo(position.x, position.y);
+        context.arc(position.x, position.y, radius, facing - arc / 2, facing + arc / 2);
+        context.fill();
+      }
+      context.globalAlpha = 1;
+
+      for (const { kind, position, facing, health = 1, flash = 0 } of view.actors) {
         const look = looks[kind];
         const def = content.actors[kind];
         if (!look || !def) throw new Error(`No look for actor kind: ${kind}`);
-        context.fillStyle = context.strokeStyle = css(look.color);
+        context.globalAlpha = health > 0 ? 1 : 0.3;
+        context.fillStyle = context.strokeStyle = flash > 0.3 ? '#ffffff' : css(look.color);
         context.lineWidth = 0.15;
         context.beginPath();
         context.arc(position.x, position.y, def.radius, 0, Math.PI * 2);
@@ -69,6 +80,15 @@ export const createFlatRenderer: CreateRenderer = (host, { content, looks }) => 
           position.y + Math.sin(facing) * def.radius * 2,
         );
         context.stroke();
+        context.globalAlpha = 1;
+
+        if (health > 0 && health < 1) {
+          const top = position.y - def.radius - 0.4;
+          context.fillStyle = '#101018';
+          context.fillRect(position.x - 0.6, top, 1.2, 0.14);
+          context.fillStyle = css(look.color);
+          context.fillRect(position.x - 0.6, top, 1.2 * health, 0.14);
+        }
       }
     },
 

@@ -1,9 +1,12 @@
-import { content, looks } from '../content/index.ts';
+import { content } from '../content/index.ts';
+import { looks } from '../content/looks.ts';
 import type { World } from '../sim/world.ts';
 import { createWorld, spawnActor, step } from '../sim/world.ts';
 import { createInput } from './input.ts';
+import { createPause } from './pause.ts';
 import { createFlatRenderer } from './render/flat.ts';
 import { createThreeRenderer } from './render/three.ts';
+import { createScene } from './scene.ts';
 import { createFixedStep, interpolate, toViews } from './timing.ts';
 
 declare global {
@@ -18,8 +21,10 @@ const createRenderer = useFlat ? createFlatRenderer : createThreeRenderer;
 const renderer = await createRenderer(document.body, { content, looks });
 
 const input = createInput();
-const world = createWorld();
-const player = spawnActor(world, 'player', { x: 0, y: 0 });
+const isPaused = createPause(document.body, () => input.forgetClick());
+const scene = createScene(content, looks);
+const world = createWorld(Date.now());
+const player = spawnActor(world, content, 'player', { x: 0, y: 0 });
 
 let previous = toViews(world.actors);
 let current = previous;
@@ -33,19 +38,29 @@ const advance = createFixedStep(() => {
     x: player.position.x + ground.x - focus.x,
     y: player.position.y + ground.y - focus.y,
   };
-  step(world, content, new Map([[player.id, { move: input.move(), aim }]]));
+  const skill = input.skill();
+  const wanted = { move: input.move(), aim, ...(skill !== undefined && { skill }) };
+  scene.record(step(world, content, new Map([[player.id, wanted]])), world.tick);
   previous = current;
   current = toViews(world.actors);
 });
 
+/** The picture is frozen while paused, so redraw just often enough to recover from a resize. */
+const PAUSED_REDRAW_MS = 1000;
+
 let lastTime = performance.now();
+let lastDraw = -Infinity;
 function frame(time: number) {
-  const amount = advance(Math.max(0, time - lastTime) / 1000);
+  const paused = isPaused();
+  const amount = advance(paused ? 0 : Math.max(0, time - lastTime) / 1000);
   lastTime = time;
-  const actors = interpolate(previous, current, amount);
-  focus = actors.find(({ id }) => id === player.id)?.position ?? focus;
-  renderer.render({ focus, actors });
-  document.body.dataset.ready = 'true';
+  if (!paused || time - lastDraw >= PAUSED_REDRAW_MS) {
+    lastDraw = time;
+    const actors = interpolate(previous, current, amount);
+    focus = actors.find(({ id }) => id === player.id)?.position ?? focus;
+    renderer.render(scene.view(world, actors, focus, world.tick + amount));
+    document.body.dataset.ready = 'true';
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -14,11 +14,20 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **WASD movement, mouse aim.** Keys go by physical position. Input carries the aimed ground
   point, not just an angle, so skills can target the ground.
 - **Engine and content are separate.** The simulation never imports content; it is passed in.
+  Definitions may contain code. Anything that changes during play is plain data in `World`, so it
+  can be saved and sent.
+- **Prefer data, then reusable effects, then custom code** when defining content. Data can be
+  compared, simulated in bulk and turned into tooltips.
 - **The renderer is swappable.** A second, flat renderer runs the same browser tests to keep the
   interface honest.
 - **60 ticks per second, with drawing interpolated between ticks.** Smooth on fast displays, at
   the cost of up to one tick (17 ms) of delay.
-- **Mobs and players share one skill system.** Keep it small until more skills exist.
+- **Mobs and players share one skill system.** A skill is a wind-up, an effect and a recovery.
+  The user can't turn during the wind-up, so attacks can be sidestepped. Keep it small until more
+  skills exist.
+- **Players and monsters pass through each other.** Precise body-blocking feels bad with lag.
+  Monsters only push each other apart.
+- **The simulation reports events** such as hits and deaths. Visuals and sound react to them.
 - **Attrition combat.** Players take steady damage rather than one-shots. Every build has some
   sustain; groups can specialise into active tank and support roles.
 

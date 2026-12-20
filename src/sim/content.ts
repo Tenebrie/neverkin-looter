@@ -1,7 +1,15 @@
-/** The shapes of content the simulation needs. The values live in `src/content`. */
+import type { SkillContext } from './skills.ts';
+import type { Actor, ActorInput, World } from './world.ts';
+
+/**
+ * The shapes of content the simulation needs. The values live in `src/content`. Definitions may
+ * contain code, but anything that changes during play belongs in `World`, as plain data.
+ */
 export interface Content {
   room: RoomDef;
   actors: Readonly<Record<string, ActorDef>>;
+  skills: Readonly<Record<string, SkillDef>>;
+  spawner?: SpawnerDef;
 }
 
 /** A rectangular room centred on the origin, in world units. */
@@ -10,16 +18,64 @@ export interface RoomDef {
   height: number;
 }
 
+export type Team = 'players' | 'monsters';
+
 export interface ActorDef {
+  team: Team;
   radius: number;
   /** Units per second. */
   moveSpeed: number;
   /** Units per second squared. Also used for stopping and turning. */
   acceleration: number;
+  maxHealth: number;
+  /** Keys into `Content.skills`. Input refers to them by position in this list. */
+  skills: readonly string[];
+  /** Seconds until it returns after dying. Without this, it is removed instead. */
+  respawnTime?: number;
+  /** Pushes apart from others that also do this, so groups don't stack up on one spot. */
+  spreads?: boolean;
+  /** Decides what to do when no input is given. */
+  think?: (world: World, content: Content, actor: Actor) => ActorInput | undefined;
+}
+
+export interface SkillDef {
+  /** Seconds before it takes effect. The user can't turn during this, so it can be dodged. */
+  windup: number;
+  /** Seconds after it takes effect before the user can act again. */
+  recovery: number;
+  /** Multiplies the user's move speed for the whole skill. */
+  moveFactor: number;
+  area: SkillArea;
+  /** Runs when the wind-up ends. */
+  release: (context: SkillContext) => void;
+}
+
+/** A slice of a circle in front of the user. */
+export interface SkillArea {
+  range: number;
+  /** The full angle of the slice, in radians. */
+  arc: number;
+}
+
+/** Keeps adding one kind of actor along the room's edges. */
+export interface SpawnerDef {
+  kind: string;
+  /** Seconds between spawns. */
+  interval: number;
+  /** How many may be alive at once. */
+  limit: number;
+  /** Never spawns closer than this to a player, if the room allows it. */
+  minDistance: number;
 }
 
 export function actorDef(content: Content, kind: string): ActorDef {
   const def = content.actors[kind];
   if (!def) throw new Error(`Unknown actor kind: ${kind}`);
+  return def;
+}
+
+export function skillDef(content: Content, skill: string): SkillDef {
+  const def = content.skills[skill];
+  if (!def) throw new Error(`Unknown skill: ${skill}`);
   return def;
 }

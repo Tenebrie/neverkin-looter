@@ -12,8 +12,10 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 
 Lint enforces these boundaries.
 
-- `src/sim`: game rules. Deterministic; receives content as data.
-- `src/content`: plain data such as stats, sizes and colours. No logic.
+- `src/sim`: game rules. Deterministic, and never knows about specific content.
+- `src/content`: definitions of actors, skills and so on, which may contain code. Runs inside the
+  simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
+- `src/content/looks.ts`: appearance, kept apart so a server never loads it.
 - `src/client`: input, timing and drawing. Never decides game outcomes.
 - `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
   the top-down debug view.

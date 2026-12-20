@@ -8,15 +8,27 @@ const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
   KeyD: { x: 1, y: 0 },
 };
 
+/**
+ * How many ticks a click is remembered, so clicking just before an attack ends still starts the
+ * next one. Must be shorter than any attack, or one click could start two.
+ */
+const CLICK_MEMORY_TICKS = 9;
+
 export interface Input {
   /** The direction held right now. Opposite keys cancel out. */
   move(): Vec2;
   /** The mouse position in the window. */
   pointer(): Vec2;
+  /** The skill slot wanted this tick, if any. Call once per tick. */
+  skill(): number | undefined;
+  /** Drops any remembered click, for clicks that weren't meant for the game. */
+  forgetClick(): void;
 }
 
 export function createInput(): Input {
   const held = new Set<string>();
+  let buttonHeld = false;
+  let clickTicks = 0;
   let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
   window.addEventListener('keydown', (event) => {
@@ -25,7 +37,18 @@ export function createInput(): Input {
   });
   window.addEventListener('keyup', (event) => held.delete(event.code));
   // The window misses keyup while unfocused, which would leave the player running.
-  window.addEventListener('blur', () => held.clear());
+  window.addEventListener('blur', () => {
+    held.clear();
+    buttonHeld = false;
+  });
+  window.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    buttonHeld = true;
+    clickTicks = CLICK_MEMORY_TICKS;
+  });
+  window.addEventListener('pointerup', (event) => {
+    if (event.button === 0) buttonHeld = false;
+  });
   window.addEventListener('pointermove', (event) => {
     pointer = { x: event.clientX, y: event.clientY };
   });
@@ -41,5 +64,13 @@ export function createInput(): Input {
       return move;
     },
     pointer: () => pointer,
+    skill() {
+      const wanted = buttonHeld || clickTicks > 0;
+      if (clickTicks > 0) clickTicks--;
+      return wanted ? 0 : undefined;
+    },
+    forgetClick() {
+      clickTicks = 0;
+    },
   };
 }

@@ -21,6 +21,7 @@ export interface View {
   /** The ground position the camera is centred on. */
   focus: Vec2;
   actors: readonly ActorView[];
+  areas: readonly AreaView[];
 }
 
 export interface ActorView {
@@ -28,6 +29,21 @@ export interface ActorView {
   kind: string;
   position: Vec2;
   facing: number;
+  /** From 0 (dead) to 1. */
+  health?: number;
+  /** How strongly it is lit up by a hit, from 0 to 1. */
+  flash?: number;
+}
+
+/** A glowing slice of a circle on the ground. */
+export interface AreaView {
+  position: Vec2;
+  facing: number;
+  radius: number;
+  /** The full angle, in radians. */
+  arc: number;
+  color: number;
+  opacity: number;
 }
 
 /** Renderer-neutral appearance. Colours are 0xrrggbb. */

@@ -1,7 +1,9 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
 // Options: --only leechBomb (or standing, rift, or any other skill)
+//          --anyway to measure while someone is playing
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
 import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { content } from '../src/content/index.ts';
@@ -23,8 +25,28 @@ const { values } = parseArgs({
     // WebGL 2 is the default because it is slower, and what players on a network get.
     webgpu: { type: 'boolean', default: false },
     only: { type: 'string' },
+    anyway: { type: 'boolean', default: false },
   },
 });
+
+/** Every open game that isn't paused reports every 5 seconds. */
+const STATS = 'logs/stats.jsonl';
+const RECENT_MS = 12_000;
+const isSomeonePlaying = () =>
+  existsSync(STATS) &&
+  readFileSync(STATS, 'utf8')
+    .trimEnd()
+    .split('\n')
+    .slice(-20)
+    .some((line) => {
+      const { at, client } = JSON.parse(line);
+      return client !== undefined && Date.now() - Date.parse(at) < RECENT_MS;
+    });
+if (!values.anyway && isSomeonePlaying()) {
+  console.error('Someone is playing, which would slow down both. Pause the game, or add --anyway.');
+  process.exit(2);
+}
+
 const budget = 1000 / (Number(values.hz) * 0.8);
 
 const spawner = { kind: 'grunt', limit: MONSTERS, interval: 0.02, minDistance: 8 };

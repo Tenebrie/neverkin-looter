@@ -32,9 +32,14 @@ export interface SkillContext {
   goHome(): void;
   /**
    * Warns that something is about to happen in a circle, and continues when it should. Given an
-   * actor, the warning moves along with it.
+   * actor, the warning moves along with it. With `from`, something flies there from that point.
    */
-  telegraph(center: Vec2 | Actor, radius: number, seconds: number): Promise<void>;
+  telegraph(
+    center: Vec2 | Actor,
+    radius: number,
+    seconds: number,
+    options?: { from?: Vec2 },
+  ): Promise<void>;
   /** Continues after this many seconds. Never continues if the user dies first. */
   wait(seconds: number): Promise<void>;
 }
@@ -130,7 +135,7 @@ export function createAbilities(
       goHome() {
         if (mayAct()) goHome(user);
       },
-      telegraph(center, radius, seconds) {
+      telegraph(center, radius, seconds, { from } = {}) {
         if (!mayAct()) return never();
         const followed = 'id' in center ? center : undefined;
         emit({
@@ -141,6 +146,7 @@ export function createAbilities(
           ability: ability.id,
           position: { ...(followed ? followed.position : (center as Vec2)) },
           ...(followed && { follow: followed.id }),
+          ...(from && { from: { ...from } }),
           radius,
           seconds,
         });

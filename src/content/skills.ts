@@ -32,6 +32,7 @@ export const skills = {
       const { aim } = context;
       const { facing } = context.user;
       const start = { ...context.user.position };
+      let from = start;
       let distance = Math.min(maxThrow, Math.hypot(aim.x - start.x, aim.y - start.y));
       for (let landing = 1; landing <= 3; landing++) {
         const spot = {
@@ -39,8 +40,9 @@ export const skills = {
           y: start.y + Math.sin(facing) * distance,
         };
         const radius = 0.75 + landing * 0.75;
-        await context.telegraph(spot, radius, 0.5);
+        await context.telegraph(spot, radius, 0.5, { from });
         context.explode(spot, radius, landing * 8);
+        from = spot;
         distance += bounce;
       }
     },

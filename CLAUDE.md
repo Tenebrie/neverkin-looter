@@ -10,7 +10,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   such as ping, frame times, corrections and input gaps.
 - `npm run verify`: every check. Must pass before work counts as done.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. Add `-- --webgpu` for
-  WebGPU, or `-- --only leechBomb` for a single scene. It loads the whole game and drains the battery, so run it when needed, not every turn.
+  WebGPU, or `-- --only leechBomb` for a single scene. It refuses to run while someone is playing, because both would
+  slow down. It loads the whole game and drains the battery, so run it when needed, not every turn.
 - `npm run format`: fix formatting
 
 ## Structure
@@ -41,7 +42,8 @@ Write new rules with the same words, and mostly as what to do rather than what t
 - Keep earlier features and content working in `main`. Feature branches may break things
   temporarily, until they are merged.
 - Get `npm run verify` to pass before calling work done.
-- Ask before changing the tests of a feature the user has accepted.
+- Change the tests of a feature the user has accepted only when its design or the game changes, never
+  to make a wrong result pass. The user doesn't need to confirm such changes, but tell them.
 
 ### Should
 

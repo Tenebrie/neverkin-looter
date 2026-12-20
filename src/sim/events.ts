@@ -42,6 +42,8 @@ export type SimEvent =
       position: Vec2;
       /** An actor to move along with. */
       follow?: number;
+      /** Where something flies here from. */
+      from?: Vec2;
       radius: number;
       seconds: number;
     }

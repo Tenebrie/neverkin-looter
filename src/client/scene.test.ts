@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Content } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
-import type { Actor } from '../sim/world.ts';
+import type { Actor, Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import type { SkillLook } from './render/renderer.ts';
 import { createScene } from './scene.ts';
@@ -64,23 +64,9 @@ describe('effects', () => {
     drain: { palette, link: 'leech', explosion: 'void' },
   };
   const throwFrom = { x: 1, y: 1 };
-  const cast: SimEvent = {
-    type: 'skill',
-    actor: 7,
-    kind: 'hero',
-    skill: 'bounce',
-    position: throwFrom,
-    facing: 0,
-  };
-  const withSkill: Content = {
-    ...content,
-    skills: {
-      bounce: { windup: 0, recovery: 0, moveFactor: 1, area: { range: 1, arc: 1 }, execute() {} },
-    },
-  };
 
   it('fly from the thrower to each landing in turn', () => {
-    const scene = createScene(withSkill, {}, skillLooks);
+    const scene = createScene(content, {}, skillLooks);
     const world = createWorld();
     const hero = { ...spawnActor(world, content, 'hero', throwFrom), id: 7 };
     const landings = [
@@ -90,12 +76,50 @@ describe('effects', () => {
     const orbAt = (time: number) =>
       scene.view([hero], origin, time).effects.find(({ style }) => style === 'orb');
 
-    scene.record([cast, { ...telegraph, skill: 'bounce', position: landings[0] }], 0);
+    scene.record([{ ...telegraph, skill: 'bounce', from: throwFrom, position: landings[0] }], 0);
     expect(orbAt(15)).toMatchObject({ origin: throwFrom, position: landings[0], progress: 0.25 });
-    scene.record([{ ...telegraph, skill: 'bounce', position: landings[1] }], 60);
+    scene.record([{ ...telegraph, skill: 'bounce', from: landings[0], position: landings[1] }], 60);
     expect(orbAt(90)).toMatchObject({ origin: landings[0], position: landings[1], progress: 0.5 });
     scene.record([{ type: 'cancel', source: 7, ability: 1 }], 91);
     expect(orbAt(92)).toBeUndefined();
+  });
+
+  it('keep several throws of one player apart', () => {
+    const scene = createScene(content, {}, skillLooks);
+    const hero = { ...spawnActor(createWorld(), content, 'hero', throwFrom), id: 7 };
+    const fly = (ability: number, from: Vec2, position: Vec2): SimEvent => ({
+      ...telegraph,
+      skill: 'bounce',
+      ability,
+      from,
+      position,
+    });
+    const flights = (time: number) =>
+      scene
+        .view([hero], origin, time)
+        .effects.filter(({ style }) => style === 'orb')
+        .map(({ origin: from, position }) => [from, position]);
+
+    scene.record([fly(1, throwFrom, { x: 5, y: 0 })], 0);
+    const second = { x: 2, y: 2 };
+    scene.record([fly(2, second, { x: 0, y: 5 })], 30);
+    expect(flights(31)).toEqual([
+      [throwFrom, { x: 5, y: 0 }],
+      [second, { x: 0, y: 5 }],
+    ]);
+    // Each bounces on from its own landing, not from the latest one.
+    scene.record([fly(1, { x: 5, y: 0 }, { x: 8, y: 0 })], 60);
+    scene.record([fly(2, { x: 0, y: 5 }, { x: 0, y: 8 })], 90);
+    expect(flights(91)).toEqual([
+      [
+        { x: 5, y: 0 },
+        { x: 8, y: 0 },
+      ],
+      [
+        { x: 0, y: 5 },
+        { x: 0, y: 8 },
+      ],
+    ]);
   });
 
   it('connect a followed target to whoever marked it, wherever both go', () => {

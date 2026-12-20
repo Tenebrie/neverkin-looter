@@ -56,18 +56,18 @@ export function createLeech(stage: Stage): Effect {
 
 /**
  * Writhing strands that carry something from `from` to `to`. Both are a point, followed by a seed
- * and by the time in seconds. `look` is how far it reaches, width and brightness.
+ * and by the time in seconds. `state` is how far it reaches, width and brightness.
  */
 function createTendrils(scene: THREE.Scene) {
     const from = four('from');
     const to = four('to');
-    const look = four('look');
+    const state = four('state');
     const material = createGlowingMaterial();
     const span = to.xyz.sub(from.xyz);
     const sideways = normalize(vec3(span.z.negate(), 0.0001, span.x));
     material.vertexNode = createRibbon(
         (part) => {
-            const t = part.mul(look.x);
+            const t = part.mul(state.x);
             const loose = sin(t.mul(Math.PI));
             const wave = sin(t.mul(9).add(from.w.mul(20)).sub(to.w.mul(7)))
                 .mul(0.22)
@@ -79,7 +79,7 @@ function createTendrils(scene: THREE.Scene) {
                 .add(sideways.mul(wave.mul(loose)))
                 .add(vec3(0, loose.mul(arch), 0));
         },
-        (part) => look.y.mul(sin(part.mul(Math.PI)).mul(0.5).add(0.5)),
+        (part) => state.y.mul(sin(part.mul(Math.PI)).mul(0.5).add(0.5)),
     );
     const u = uv().x;
     const v = abs(uv().y.mul(2).sub(1));
@@ -90,9 +90,9 @@ function createTendrils(scene: THREE.Scene) {
     const core = ramp(0.35, 0, v);
     const halo = ramp(1, 0, v).pow(2);
     material.colorNode = mix(four('main').xyz, four('hot').xyz, core.mul(pulses.mul(0.6).add(0.4)));
-    material.opacityNode = halo.mul(0.5).add(core).mul(pulses.mul(1.4).add(0.35)).mul(look.z);
+    material.opacityNode = halo.mul(0.5).add(core).mul(pulses.mul(1.4).add(0.35)).mul(state.z);
     const strip = new THREE.PlaneGeometry(1, 1, 40, 1);
-    const layer = createLayer(scene, strip, material, ['from', 'to', 'look', 'hot', 'main'], 256);
+    const layer = createLayer(scene, strip, material, ['from', 'to', 'state', 'hot', 'main'], 256);
     layer.mesh.renderOrder = 5;
     return layer;
 }

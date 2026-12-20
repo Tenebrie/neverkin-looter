@@ -7,7 +7,7 @@ import type { Vec2 } from '../../sim/world.ts';
 import type { AreaView, EffectView } from '../render/renderer.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
-import { FULL_CIRCLE, getSkillLook } from './skillLooks.ts';
+import { FULL_CIRCLE, getSkillVfx } from './skillVfx.ts';
 
 /** Nothing of ours has this colour. */
 const DANGER_COLOR = 0xff3020;
@@ -33,8 +33,8 @@ export function createWarnings(content: Content, createEffectId: () => number) {
         progress: number,
     ): AreaView[] => {
         const isDanger = getActorDef(content, kind).team === 'monsters';
-        const look = getSkillLook(content, skill, kind, variant);
-        const color = isDanger ? DANGER_COLOR : (look.warning ?? look.palette.main);
+        const vfx = getSkillVfx(content, skill, kind, variant);
+        const color = isDanger ? DANGER_COLOR : (vfx.warning ?? vfx.palette.main);
         // Our own may overlap a lot, and matter less than what can hurt us.
         const strength = isDanger ? 1 : 1 / Math.sqrt(Math.max(1, telegraphs.length));
         return [
@@ -53,7 +53,7 @@ export function createWarnings(content: Content, createEffectId: () => number) {
 
     const describeFlight = (telegraph: Telegraph, progress: number): EffectView[] => {
         const { id, kind, skill, variant, position, radius } = telegraph;
-        const { palette, flight, link } = getSkillLook(content, skill, kind, variant);
+        const { palette, flight, link } = getSkillVfx(content, skill, kind, variant);
         // A flight keeps its start, but life flows to wherever its new owner is now.
         const isLink = telegraph.follow !== undefined;
         const style = isLink ? link : flight;
@@ -72,7 +72,7 @@ export function createWarnings(content: Content, createEffectId: () => number) {
             const progress = getWindupProgress(actor, content);
             if (!action || progress === undefined) return [];
             const { skill } = action;
-            if (!getSkillLook(content, skill, kind).windup) return [];
+            if (!getSkillVfx(content, skill, kind).windup) return [];
             const { range: radius, arc } = getSkillDef(content, skill).area;
             return describeArea({ kind, skill }, { position, facing, radius, arc }, progress);
         });

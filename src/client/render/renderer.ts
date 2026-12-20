@@ -1,9 +1,10 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
-import type { ActorLook, LightLook, Palette, Pose } from '../../sim/looks.ts';
+import type { ActorModel, ModelLight } from '../../sim/models.ts';
+import type { Palette, Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { ActorLook, LightLook, Palette, Pose };
+export type { ActorModel, ModelLight, Palette, Pose };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -171,7 +172,7 @@ export interface ObjectLook {
         | 'crystal'
         | 'rubble';
     color: number;
-    light?: LightLook;
+    light?: ModelLight;
     /** Plays when a player uses it. */
     use?: { style: EffectStyle; palette: Palette; radius: number };
 }

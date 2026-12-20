@@ -10,7 +10,7 @@ export const spearLunge = definePlayerSkill({
     name: 'Spear Lunge',
     description: ({ damage }) => `Drive your spear forwards for ${damage} damage.`,
     icon: SPEAR_ICON,
-    look: { palette: LEAF_PALETTE, cast: 'lunge', castFollows: true, pose: 'lunge' },
+    vfx: { palette: LEAF_PALETTE, cast: 'lunge', castFollows: true, pose: 'lunge' },
 
     windup: 0.14,
     recovery: 0.36,

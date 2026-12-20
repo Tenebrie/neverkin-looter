@@ -77,7 +77,7 @@ export function createMenu(
         const def = getActorDef(content, kind);
         const button = document.createElement('button');
         button.className = 'class';
-        button.style.setProperty('--main', css(def.look?.color ?? 0xffffff));
+        button.style.setProperty('--main', css(def.model?.color ?? 0xffffff));
         create('name', button, def.name ?? kind);
         create('description', button, def.description ?? '');
         const icons = create('icons', button);

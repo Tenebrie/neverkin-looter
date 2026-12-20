@@ -5,7 +5,7 @@ import { getWindupProgress } from '../../sim/skills.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { EffectView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
-import { FULL_CIRCLE, getSkillLook } from './skillLooks.ts';
+import { FULL_CIRCLE, getSkillVfx } from './skillVfx.ts';
 
 /** An effect on an actor, and what it is there for. */
 interface Cause {
@@ -47,12 +47,12 @@ const findCauses = (content: Content, actor: Actor): Cause[] => [
 function findBuffs(content: Content, actor: Actor): Cause[] {
     if (actor.health <= 0) return [];
     const { position, kind } = actor;
-    const height = (getActorDef(content, kind).look?.height ?? 1) * getSize(content, actor);
+    const height = (getActorDef(content, kind).model?.height ?? 1) * getSize(content, actor);
     const radius = getRadius(content, actor);
     return Object.keys(actor.buffs).flatMap((buff) => {
-        const { look } = getBuffDef(content, buff);
-        if (!look?.mark) return [];
-        const { mark: style, palette } = look;
+        const { vfx } = getBuffDef(content, buff);
+        if (!vfx?.mark) return [];
+        const { mark: style, palette } = vfx;
         const shape = { position, facing: 0, radius, height, arc: FULL_CIRCLE };
         return [{ name: `buff ${buff}`, effect: { style, palette, ...shape, progress: 0 } }];
     });
@@ -63,7 +63,7 @@ function findCharging(content: Content, actor: Actor): Cause[] {
     const { action, kind, position, facing } = actor;
     const progress = getWindupProgress(actor, content);
     if (!action || progress === undefined) return [];
-    const { charge: style, palette } = getSkillLook(content, action.skill, kind);
+    const { charge: style, palette } = getSkillVfx(content, action.skill, kind);
     if (!style) return [];
     const { range: radius, arc } = getSkillDef(content, action.skill).area;
     return [
@@ -74,7 +74,7 @@ function findCharging(content: Content, actor: Actor): Cause[] {
 /** While a channel is kept up. */
 function findChannel(content: Content, { action, kind, position, facing }: Actor): Cause[] {
     if (!action?.executed || !getSkillDef(content, action.skill).channel) return [];
-    const { trail: style, palette } = getSkillLook(content, action.skill, kind);
+    const { trail: style, palette } = getSkillVfx(content, action.skill, kind);
     if (!style) return [];
     const shape = { position, facing, radius: 1, arc: FULL_CIRCLE };
     return [{ name: 'channel', effect: { style, palette, ...shape, progress: 0 } }];

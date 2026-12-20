@@ -1,12 +1,13 @@
 import * as THREE from 'three/webgpu';
 import type { Vec2 } from '../../../sim/world.ts';
-import type { ActorLook, ActorView, LightLook } from '../renderer.ts';
+import type { ActorModel, ActorView, ModelLight } from '../renderer.ts';
 import { createDryad } from './dryadModel.ts';
 import { createBrute, createMender, createSpitter } from './monsterModels.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
 
-export interface ActorModel {
+/** An actor as it stands in the scene. */
+export interface BuiltActor {
     body: THREE.Group;
     /** Lit up when it is hit. */
     materials: readonly THREE.MeshStandardNodeMaterial[];
@@ -14,46 +15,46 @@ export interface ActorModel {
     sway?: (clock: number, step: number, flash: number, pose: ActorView['pose']) => void;
     height: number;
     color: number;
-    light: LightLook | undefined;
+    light: ModelLight | undefined;
     bar: THREE.Group;
     barFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
     /** Behind the fill, for health that is being lost or gained. */
     barChange: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
 
-type Shape = Pick<ActorModel, 'body' | 'materials' | 'sway'>;
+type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway'>;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
 export type CreateShape = (
-    look: ActorLook,
+    model: ActorModel,
     radius: number,
     createMaterial: CreateMaterial,
 ) => Shape;
 
 /** A capsule with a wedge pointing where it faces. */
-function createCapsule(look: ActorLook, radius: number, createMaterial: CreateMaterial): Shape {
+function createCapsule(model: ActorModel, radius: number, createMaterial: CreateMaterial): Shape {
     const body = new THREE.Group();
-    const material = createMaterial(look.color);
+    const material = createMaterial(model.color);
     const capsule = new THREE.Mesh(
-        new THREE.CapsuleGeometry(radius, look.height - radius * 2, 8, 24),
+        new THREE.CapsuleGeometry(radius, model.height - radius * 2, 8, 24),
         material,
     );
-    capsule.position.y = look.height / 2;
+    capsule.position.y = model.height / 2;
 
     const pointer = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.5, radius, 4), material);
     pointer.rotation.z = -Math.PI / 2;
-    pointer.position.set(radius * 1.4, look.height / 2, 0);
+    pointer.position.set(radius * 1.4, model.height / 2, 0);
 
     const limbs = [capsule, pointer];
-    if (look.arms) {
+    if (model.arms) {
         for (const side of [-1, 1]) {
-            const length = look.height * 0.42;
+            const length = model.height * 0.42;
             const arm = new THREE.Mesh(
                 new THREE.CapsuleGeometry(radius * 0.22, length, 4, 10),
                 material,
             );
             // Reaching forwards and outwards.
             arm.rotation.set(Math.PI / 2, 0, -side * 0.75);
-            arm.position.set(radius * 0.95, look.height * 0.6, side * radius * 1.15);
+            arm.position.set(radius * 0.95, model.height * 0.6, side * radius * 1.15);
             limbs.push(arm);
         }
     }
@@ -62,11 +63,11 @@ function createCapsule(look: ActorLook, radius: number, createMaterial: CreateMa
 }
 
 /** A straw figure on a post, with a target on its chest. It wobbles when hit. */
-function createDummy(look: ActorLook, _radius: number, createMaterial: CreateMaterial): Shape {
+function createDummy(model: ActorModel, _radius: number, createMaterial: CreateMaterial): Shape {
     const body = new THREE.Group();
     const figure = new THREE.Group();
     const wood = createMaterial(0x6b4630);
-    const straw = createMaterial(look.color);
+    const straw = createMaterial(model.color);
     const rope = createMaterial(0x7a4a2a);
     const red = createMaterial(0xd8343c);
     const white = createMaterial(0xf4ead8);
@@ -118,9 +119,9 @@ function createDummy(look: ActorLook, _radius: number, createMaterial: CreateMat
 }
 
 /** A robe, a hat that has seen better days, and a hand of cards held out in front. */
-function createWitch(look: ActorLook, radius: number, createMaterial: CreateMaterial): Shape {
+function createWitch(model: ActorModel, radius: number, createMaterial: CreateMaterial): Shape {
     const body = new THREE.Group();
-    const robe = createMaterial(look.color);
+    const robe = createMaterial(model.color);
     const dark = createMaterial(0x3a2560);
     const skin = createMaterial(0xf0c8a8);
     const gold = createMaterial(0xffc65a);
@@ -175,16 +176,16 @@ const MODELS = {
 
 /** `glow` is how the fixed lights reach it, shared by all actors. */
 export function createActorModel(
-    look: ActorLook,
+    model: ActorModel,
     radius: number,
     glow: THREE.Node<'vec3'>,
-): ActorModel {
+): BuiltActor {
     const createMaterial = (color: number) => {
         const material = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
         material.emissiveNode = glow;
         return material;
     };
-    const shape = MODELS[look.model ?? 'capsule'](look, radius, createMaterial);
+    const shape = MODELS[model.name](model, radius, createMaterial);
     shape.body.traverse((child) => (child.castShadow = child.receiveShadow = true));
 
     const bar = new THREE.Group();
@@ -199,15 +200,15 @@ export function createActorModel(
     };
     barPart(0x101018, 1);
     const barChange = barPart(0xffffff, 2);
-    const barFill = barPart(look.color, 3);
+    const barFill = barPart(model.color, 3);
 
-    const { height, color, light } = look;
+    const { height, color, light } = model;
     return { ...shape, height, color, light, bar, barFill, barChange };
 }
 
 /** Puts the body somewhere, in the middle of whatever it is doing. */
 export function placeBody(
-    model: ActorModel,
+    model: BuiltActor,
     position: Vec2,
     facing: number,
     radius: number,
@@ -234,7 +235,7 @@ export function placeBody(
 
 /** Rolls the body forwards once, from 0 to 1. */
 function tumble(
-    { body, height }: ActorModel,
+    { body, height }: BuiltActor,
     { x, y }: Vec2,
     facing: number,
     radius: number,
@@ -263,7 +264,7 @@ export function fillBar(part: THREE.Object3D, amount: number): void {
     part.position.x = ((amount - 1) * HEALTH_BAR_WIDTH) / 2;
 }
 
-export function disposeActorModel({ body, bar }: ActorModel) {
+export function disposeActorModel({ body, bar }: BuiltActor) {
     for (const root of [body, bar]) {
         root.removeFromParent();
         root.traverse((child) => {

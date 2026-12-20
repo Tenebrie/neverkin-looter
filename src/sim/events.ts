@@ -30,9 +30,9 @@ export type SimEvent =
           type: 'explosion';
           source: number;
           kind: string;
-          /** The skill behind it, so each can have its own look. */
+          /** The skill behind it, so each can have its own vfx. */
           skill?: string;
-          /** See `SkillLook.variants`. */
+          /** See `SkillVfx.variants`. */
           variant?: string;
           position: Vec2;
           radius: number;
@@ -42,9 +42,9 @@ export type SimEvent =
           type: 'telegraph';
           source: number;
           kind: string;
-          /** The skill behind it, so each can have its own look. */
+          /** The skill behind it, so each can have its own vfx. */
           skill?: string;
-          /** See `SkillLook.variants`. */
+          /** See `SkillVfx.variants`. */
           variant?: string;
           /** Tells the abilities of one source apart. */
           ability: number;

@@ -12,7 +12,7 @@ const BLEED = { wear: 3, seconds: 7 };
 export const pinned: BuffDef = {
     name: 'Pinned',
     description: 'Held by a spear. Getting away from it is slow.',
-    look: { palette: LEAF_PALETTE, mark: 'pin' },
+    vfx: { palette: LEAF_PALETTE, mark: 'pin' },
     seconds: PIN_SECONDS,
     moveFactor: 0.15,
     tether: 2.5,
@@ -21,7 +21,7 @@ export const pinned: BuffDef = {
 export const impaled: BuffDef = {
     name: 'Impaled',
     description: 'Nailed to the ground.',
-    look: { palette: LEAF_PALETTE, mark: 'pin' },
+    vfx: { palette: LEAF_PALETTE, mark: 'pin' },
     seconds: IMPALE_SECONDS,
     moveFactor: 0,
 };
@@ -29,7 +29,7 @@ export const impaled: BuffDef = {
 export const bleeding: BuffDef = {
     name: 'Bleeding',
     description: 'Losing health.',
-    look: { palette: { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 }, mark: 'drops' },
+    vfx: { palette: { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 }, mark: 'drops' },
     seconds: BLEED.seconds,
     wear: BLEED.wear,
     maxStacks: 3,
@@ -59,7 +59,7 @@ export const pinningSpear = definePlayerSkill({
     description: ({ damage }) =>
         `Throw a magic spear through everyone in a line for ${damage} damage. It pins them down for up to ${PIN_SECONDS} s, until they struggle free, and they bleed for ${BLEED.wear * BLEED.seconds} over ${BLEED.seconds} s. Enemies in the air are carried away, and can't move at all for ${IMPALE_SECONDS} s.`,
     icon: 'M11 1 L15 8 L12.7 8 L12.7 17 L9.3 17 L9.3 8 L7 8 Z M4 18 L18 18 L21 22 L1 22 Z',
-    look: { palette: LEAF_PALETTE, cast: 'spear', pose: 'toss' },
+    vfx: { palette: LEAF_PALETTE, cast: 'spear', pose: 'toss' },
 
     windup: 0.22,
     recovery: 0.3,

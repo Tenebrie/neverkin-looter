@@ -35,7 +35,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     damage(target: Actor, amount: number, options?: { direct?: boolean }): PromiseLike<Hit>;
     /**
      * Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. Here
-     * and in `telegraph`, `variant` picks one of `SkillLook.variants`.
+     * and in `telegraph`, `variant` picks one of `SkillVfx.variants`.
      */
     explode(
         center: Vec2 | Actor,
@@ -230,9 +230,9 @@ export function createAbilities(
             show(center, radius, { variant } = {}) {
                 if (!mayAct()) return;
                 const { id, kind } = user;
-                const look = variant !== undefined && { variant };
+                const part = variant !== undefined && { variant };
                 const position = { ...center };
-                emit({ type: 'explosion', source: id, kind, skill, ...look, position, radius });
+                emit({ type: 'explosion', source: id, kind, skill, ...part, position, radius });
             },
             damage(target, amount, { direct = false } = {}) {
                 return mayAct() ? attack(target, amount, direct ? undefined : skillArea) : never();

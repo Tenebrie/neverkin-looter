@@ -89,18 +89,18 @@ export const createAreas = (scene: THREE.Scene) =>
     );
 
 /**
- * Shockwaves. `look` is progress, a seed and brightness. Many may overlap, so only the glowing band
+ * Shockwaves. `state` is progress, a seed and brightness. Many may overlap, so only the glowing band
  * is drawn, and its noise is worked out at the corners of its triangles instead of at every pixel.
  */
 export function createRings(scene: THREE.Scene) {
     const place = four('place');
-    const look = four('look');
+    const state = four('state');
     const material = createGlowingMaterial();
 
     const turn = positionGeometry.x.add(0.5).mul(TAU);
     const direction = vec2(cos(turn), sin(turn));
-    const front = look.x.oneMinus().pow(3).oneMinus().mul(0.95);
-    const uneven = mx_noise_float(vec3(direction.mul(5), look.y.add(front.mul(2)))).mul(0.06);
+    const front = state.x.oneMinus().pow(3).oneMinus().mul(0.95);
+    const uneven = mx_noise_float(vec3(direction.mul(5), state.y.add(front.mul(2)))).mul(0.06);
     const outside = front.add(uneven);
     const distance = max(outside.sub(mix(0.32, -0.03, positionGeometry.y.add(0.5))), 0);
     const at = direction.mul(distance).mul(place.z);
@@ -108,22 +108,25 @@ export function createRings(scene: THREE.Scene) {
 
     const behind = varying(outside.sub(distance));
     const streaks = varying(
-        mx_noise_float(vec3(direction.mul(16), look.y))
+        mx_noise_float(vec3(direction.mul(16), state.y))
             .mul(0.5)
             .add(0.6),
     );
     const band = ramp(-0.03, 0.01, behind).mul(ramp(0.32, 0, behind));
     material.colorNode = mix(four('main').xyz, four('hot').xyz, band.pow(4));
-    material.opacityNode = band.mul(band.add(streaks)).mul(look.x.oneMinus().pow(1.5)).mul(look.z);
+    material.opacityNode = band
+        .mul(band.add(streaks))
+        .mul(state.x.oneMinus().pow(1.5))
+        .mul(state.z);
 
     const strip = new THREE.PlaneGeometry(1, 1, 256, 1);
-    return createLayer(scene, strip, material, ['place', 'look', 'hot', 'main'], 256);
+    return createLayer(scene, strip, material, ['place', 'state', 'hot', 'main'], 256);
 }
 
-/** Magic circles. `look` is how far it is drawn, rotation and brightness. */
+/** Magic circles. `state` is how far it is drawn, rotation and brightness. */
 export const createSigils = (scene: THREE.Scene) =>
-    createGroundLayer(scene, 0.05, ['look', 'hot', 'main'], 128, (point) => {
-        const look = four('look');
+    createGroundLayer(scene, 0.05, ['state', 'hot', 'main'], 128, (point) => {
+        const state = four('state');
         const distance = point.length();
         const line = (off: THREE.Node<'float'>, width: number) =>
             ramp(width, width * 0.25, abs(off));
@@ -137,22 +140,22 @@ export const createSigils = (scene: THREE.Scene) =>
                 .sub(third / 2);
             return line(cos(folded).mul(distance).sub(size), 0.025);
         };
-        const runes = ramp(0.1, 0.3, sin(angle.add(look.y.mul(1.5)).mul(14)))
-            .mul(ramp(0, 0.4, sin(angle.sub(look.y).mul(5)).add(0.6)))
+        const runes = ramp(0.1, 0.3, sin(angle.add(state.y.mul(1.5)).mul(14)))
+            .mul(ramp(0, 0.4, sin(angle.sub(state.y).mul(5)).add(0.6)))
             .mul(line(distance.sub(0.83), 0.07));
         const lines = line(distance.sub(0.95), 0.03)
             .add(line(distance.sub(0.71), 0.02))
-            .add(triangle(look.y, 0.35))
-            .add(triangle(look.y.negate().add(Math.PI / 3), 0.35))
+            .add(triangle(state.y, 0.35))
+            .add(triangle(state.y.negate().add(Math.PI / 3), 0.35))
             .add(runes);
-        const drawn = ramp(0, 0.05, look.x.mul(TAU * 1.05).sub(angle.add(Math.PI)));
+        const drawn = ramp(0, 0.05, state.x.mul(TAU * 1.05).sub(angle.add(Math.PI)));
         const haze = ramp(1, 0.2, distance).mul(0.12);
         return {
             color: mix(four('main').xyz, four('hot').xyz, lines.clamp(0, 1).mul(0.5)),
             opacity: lines
                 .mul(drawn)
                 .add(haze)
-                .mul(look.z)
+                .mul(state.z)
                 .mul(ramp(1, 0.98, distance)),
         };
     });

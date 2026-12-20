@@ -6,14 +6,14 @@ const palette = { hot: 0xe4fff8, main: 0x3fe0c0, deep: 0x0a5a50 };
 export const shielded: BuffDef = {
     name: 'Shielded',
     description: 'Takes less damage.',
-    look: { palette, mark: 'bubble' },
+    vfx: { palette, mark: 'bubble' },
     seconds: 3.5,
     damageTaken: 0.4,
 };
 
 /** Covers a few friends for a while, and leaves gaps in between to strike in. */
 export const shieldFriends = defineMonsterSkill({
-    look: { palette, explosion: 'bloom', pose: 'spit' },
+    vfx: { palette, explosion: 'bloom', pose: 'spit' },
 
     windup: 0.6,
     recovery: 0.4,

@@ -11,7 +11,7 @@ const PALETTE = { hot: 0xfff4dc, main: 0xd9a566, deep: 0x5a3818 };
 export const airborne: BuffDef = {
     name: 'Airborne',
     description: 'In the air.',
-    look: { palette: PALETTE, lifts: true },
+    vfx: { palette: PALETTE, lifts: true },
     seconds: AIR_SECONDS,
     stuns: true,
 };
@@ -22,7 +22,7 @@ export const hindKick = definePlayerSkill({
     description: ({ damage, tear }) =>
         `Kick everyone around your hooves into the air for ${damage} damage, and interrupt their attacks. Kicking someone off a spear deals ${tear} more. Heavy enemies stay on the ground and move half as far, but lose stamina, and break when it runs out.`,
     icon: 'M4 3 L10 3 L11 11 L17 15 L21 14 L22 20 L14 21 L5 14 Z M15 5 L21 3 L21.6 5 L15.6 7 Z M15.5 9 L21 9 L21 11 L15.5 11 Z',
-    look: { palette: PALETTE, cast: 'kick', pose: 'kick' },
+    vfx: { palette: PALETTE, cast: 'kick', pose: 'kick' },
 
     windup: 0.3,
     recovery: 0.32,

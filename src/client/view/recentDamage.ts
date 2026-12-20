@@ -43,7 +43,7 @@ export function createRecentDamage(content: Content) {
                 amount: event.amount,
                 kind: isOurs ? 'taken' : event.source === self ? 'own' : 'friend',
                 position: { ...target.position },
-                height: getActorDef(content, target.kind).look?.height ?? 1,
+                height: getActorDef(content, target.kind).model?.height ?? 1,
                 startedAt: time,
             });
         },

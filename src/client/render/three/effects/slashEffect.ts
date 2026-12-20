@@ -43,9 +43,9 @@ export function createSlash(stage: Stage): Effect {
 
         const [hot, main] = [rgb(palette.hot, 1.5), rgb(palette.main, 1.3)];
         return ({ progress }) => {
-            const look = (brightness: number): Four => [progress, seed, brightness, turn];
-            blades.add([x, 1.55, y, facing], [radius, arc * 1.15, 0.5, 1], look(2.8), hot, main);
-            blades.add([x, 1.35, y, facing], [radius * 0.82, arc, -0.4, 1], look(0.8), main, main);
+            const state = (brightness: number): Four => [progress, seed, brightness, turn];
+            blades.add([x, 1.55, y, facing], [radius, arc * 1.15, 0.5, 1], state(2.8), hot, main);
+            blades.add([x, 1.35, y, facing], [radius * 0.82, arc, -0.4, 1], state(0.8), main, main);
         };
     };
 }

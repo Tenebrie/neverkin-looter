@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, SkillDef } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
-import type { SkillLook } from '../../sim/looks.ts';
+import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { createViewBuilder } from './viewBuilder.ts';
@@ -59,8 +59,8 @@ describe('telegraphs', () => {
 
 describe('effects', () => {
     const palette = { hot: 1, main: 2, deep: 3 };
-    const skill = (look: SkillLook): SkillDef => ({
-        look,
+    const skill = (vfx: SkillVfx): SkillDef => ({
+        vfx,
         windup: 1,
         recovery: 1,
         moveFactor: 1,
@@ -175,7 +175,7 @@ describe('effects', () => {
         expect(outlines('hidden')).toEqual([]);
     });
 
-    it('use the look of the skill that exploded, and end by themselves', () => {
+    it('use the vfx of the skill that exploded, and end by themselves', () => {
         const builder = createViewBuilder(withSkills);
         const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;
         builder.record([{ ...explosion, position: origin, skill: 'drain' }], 0);

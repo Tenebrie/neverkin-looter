@@ -168,10 +168,10 @@ function createRocks(scene: THREE.Scene) {
     return createLayer(scene, rock, material, ['place', 'turn', 'main'], 128);
 }
 
-/** Only their edges show. `place` is the centre and size. `look` is the colour and brightness. */
+/** Only their edges show. `place` is the centre and size. `shine` is the colour and brightness. */
 function createBubbles(scene: THREE.Scene) {
     const place = four('place');
-    const look = four('look');
+    const shine = four('shine');
     const material = new THREE.MeshBasicNodeMaterial({
         transparent: true,
         depthWrite: false,
@@ -179,12 +179,12 @@ function createBubbles(scene: THREE.Scene) {
     });
     material.positionNode = positionGeometry.mul(place.w).add(place.xyz);
     const edge = abs(normalView.z).oneMinus();
-    material.colorNode = look.xyz.mul(edge.pow(2.5).mul(1.2).add(0.05)).mul(look.w);
+    material.colorNode = shine.xyz.mul(edge.pow(2.5).mul(1.2).add(0.05)).mul(shine.w);
     const layer = createLayer(
         scene,
         new THREE.IcosahedronGeometry(1, 4),
         material,
-        ['place', 'look'],
+        ['place', 'shine'],
         128,
     );
     layer.mesh.renderOrder = 5;

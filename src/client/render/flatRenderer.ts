@@ -145,12 +145,13 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                 tint,
             } of view.actors) {
                 const def = content.actors[kind];
-                const look = def?.look;
+                const model = def?.model;
                 const radius = (def?.radius ?? 0) * scale;
-                if (!look) throw new Error(`No look for actor kind: ${kind}`);
+                if (!model) throw new Error(`No model for actor kind: ${kind}`);
                 const isDodging = pose?.name === 'roll' || pose?.name === 'leap';
                 context.globalAlpha = health <= 0 ? 0.3 : isDodging ? 0.6 : 1;
-                context.fillStyle = context.strokeStyle = flash > 0.3 ? '#ffffff' : css(look.color);
+                context.fillStyle = context.strokeStyle =
+                    flash > 0.3 ? '#ffffff' : css(model.color);
                 context.lineWidth = 0.15;
                 context.beginPath();
                 // Closer to us is larger.
@@ -173,7 +174,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                     context.fillRect(position.x - 0.6, top, 1.2, 0.14);
                     context.fillStyle = css(color);
                     context.fillRect(position.x - 0.6, top, 1.2 * changing, 0.14);
-                    context.fillStyle = css(tint ?? look.color);
+                    context.fillStyle = css(tint ?? model.color);
                     context.fillRect(position.x - 0.6, top, 1.2 * solid, 0.14);
                 }
             }

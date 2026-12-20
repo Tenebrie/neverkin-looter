@@ -72,14 +72,14 @@ export const CARD_PALETTES = {
     moon: { hot: 0xf4f8ff, main: 0x8fb4ff, deep: 0x2a3a90 },
 } as const;
 
-/** How every card looks when it goes off, see `SkillLook.variants`. */
+/** The vfx of every card when it goes off, see `SkillVfx.variants`. */
 export const CARD_VARIANTS = {
     tower: { palette: CARD_PALETTES.tower, explosion: 'burst' },
     death: { palette: CARD_PALETTES.death, explosion: 'curse' },
     moon: { palette: CARD_PALETTES.moon, explosion: 'moonburst' },
 } as const;
 
-/** Colours a skill by the card that comes next, see `SkillLook.withBuff`. */
+/** Colours a skill by the card that comes next, see `SkillVfx.withBuff`. */
 export const NEXT_CARD_COLORS = {
     [NEXT.tower]: { palette: CARD_PALETTES.tower },
     [NEXT.death]: { palette: CARD_PALETTES.death },
@@ -91,29 +91,32 @@ const cards = {
         name: 'The Tower',
         description: 'Explodes.',
         icon: 'M8 21 L9 9 L7 9 L7 5 L9 5 L9 7 L11 7 L11 5 L13 5 L13 7 L15 7 L15 5 L17 5 L17 9 L15 9 L16 21 Z',
-        look: { palette: CARD_PALETTES.tower, shape: 'card' },
+        vfx: { palette: CARD_PALETTES.tower },
+        tile: 'card',
         maxStacks: HAND_SIZE,
     },
     death: {
         name: 'Death',
         description: 'Withers whoever it hits.',
         icon: 'M12 3 A8 8 0 0 0 6 16 L8 17 L8 21 L16 21 L16 17 L18 16 A8 8 0 0 0 12 3 Z M9 13 A2 2 0 1 1 9.1 13 Z M15 13 A2 2 0 1 1 15.1 13 Z',
-        look: { palette: CARD_PALETTES.death, shape: 'card' },
+        vfx: { palette: CARD_PALETTES.death },
+        tile: 'card',
         maxStacks: HAND_SIZE,
     },
     moon: {
         name: 'The Moon',
         description: 'Slows whoever it hits.',
         icon: 'M15 3 A9.5 9.5 0 1 0 20 17 A8 8 0 0 1 15 3 Z',
-        look: { palette: CARD_PALETTES.moon, shape: 'card' },
+        vfx: { palette: CARD_PALETTES.moon },
+        tile: 'card',
         maxStacks: HAND_SIZE,
     },
 } satisfies Record<Card, BuffDef>;
 
-const asNext = (def: BuffDef & Required<Pick<BuffDef, 'name' | 'look'>>): BuffDef => ({
+const asNext = (def: BuffDef & Required<Pick<BuffDef, 'name'>>): BuffDef => ({
     ...def,
     name: `Next: ${def.name}`,
-    look: { ...def.look, shape: 'nextCard' },
+    tile: 'nextCard',
     maxStacks: 1,
 });
 
@@ -128,7 +131,7 @@ export const tarotBuffs = {
     moonstruck: {
         name: 'Moonstruck',
         description: 'Slowed.',
-        look: { palette: CARD_PALETTES.moon, mark: 'moons' },
+        vfx: { palette: CARD_PALETTES.moon, mark: 'moons' },
         seconds: 3,
         moveFactor: 0.45,
     },

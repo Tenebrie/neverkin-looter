@@ -8,7 +8,7 @@ import type { ActorsById } from './actorsById.ts';
 import type { NewEffect } from './eventEffects.ts';
 import { describeEventEffects } from './eventEffects.ts';
 import type { RecentHits } from './recentHits.ts';
-import { FULL_CIRCLE } from './skillLooks.ts';
+import { FULL_CIRCLE } from './skillVfx.ts';
 
 type Playing = NewEffect & { id: number; startedAt: number; ticks: number };
 

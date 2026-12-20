@@ -15,7 +15,7 @@ export const stampede = definePlayerSkill({
     description: ({ damage }) =>
         `Costs ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second. Charge towards the cursor, deal ${damage} damage to everyone in your way, and push them along in front of you.`,
     icon: 'M2 6 L9 12 L2 18 L2 14 L4.5 12 L2 10 Z M9 6 L16 12 L9 18 L9 14 L11.5 12 L9 10 Z M16 6 L23 12 L16 18 L16 14 L18.5 12 L16 10 Z',
-    look: { palette: SAP_PALETTE, trail: 'hooves' },
+    vfx: { palette: SAP_PALETTE, trail: 'hooves' },
 
     windup: 0.08,
     // The shortest she can run.

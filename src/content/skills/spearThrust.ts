@@ -15,7 +15,7 @@ export const spearThrust = definePlayerSkill({
     description: ({ damage }) =>
         `Jab with your spear for ${damage} damage. After ${JABS} jabs in a row, the next is a lunge that deals ${LUNGE_DAMAGE} and shoves enemies back.`,
     icon: SPEAR_ICON,
-    look: { palette: LEAF_PALETTE, cast: 'thrust', castFollows: true, pose: 'jab' },
+    vfx: { palette: LEAF_PALETTE, cast: 'thrust', castFollows: true, pose: 'jab' },
 
     windup: 0.05,
     recovery: 0.24,

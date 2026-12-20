@@ -39,7 +39,8 @@ export const sapBuffs = {
     sap: {
         name: 'Tree Sap',
         description: 'Spent on Sapflow and Stampede.',
-        look: { palette: SAP_PALETTE, shape: 'gauge' },
+        vfx: { palette: SAP_PALETTE },
+        tile: 'gauge',
         maxStacks: SAP_LIMIT,
     },
     rising: { seconds: RISE.seconds, onEnd: (self) => self.give('sap', RISE.amount) },

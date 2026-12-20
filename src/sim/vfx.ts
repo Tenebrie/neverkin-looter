@@ -1,5 +1,5 @@
-// How skills and actors look, as plain data. The simulation ignores it. It is here so that one
-// definition can describe all of a skill or an actor.
+// What skills, buffs and actors cause on screen, by name and colour. Only the renderer knows what that
+// looks like. The simulation ignores it. It is here so that one definition can describe everything.
 
 /** From the brightest part of an effect to the darkest. Colours are 0xrrggbb. */
 export interface Palette {
@@ -10,8 +10,8 @@ export interface Palette {
 
 export type Pose = 'roll' | 'leap' | 'kick' | 'jab' | 'lunge' | 'toss' | 'spit' | 'smash';
 
-/** Effects by name, drawn by the renderer. Parts that are left out aren't shown. */
-export interface SkillLook {
+/** What using a skill causes on screen. Parts that are left out aren't shown. */
+export interface SkillVfx {
     palette: Palette;
     /** Colour of its warnings, if not the main one. Red is taken by what can hurt us. */
     warning?: number;
@@ -36,18 +36,18 @@ export interface SkillLook {
     /** What the user's body does while it winds up and recovers. */
     pose?: Pose;
     explosion?: 'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom' | 'lightning';
-    /** Changes for parts of a skill that look different, by the name its code gives them. */
-    variants?: Readonly<Record<string, Partial<SkillLook>>>;
+    /** Changes for parts of a skill with other vfx, by the name its code gives them. */
+    variants?: Readonly<Record<string, Partial<SkillVfx>>>;
     /** Changes to its cast while the user has a buff, by the name of the buff. */
-    withBuff?: Readonly<Record<string, Partial<SkillLook>>>;
+    withBuff?: Readonly<Record<string, Partial<SkillVfx>>>;
     /** Shown until a warned spot is hit. */
     flight?: 'orb' | 'card';
     /** Shown while a warning follows someone. */
     link?: 'leech';
 }
 
-/** How a buff looks on whoever has it, and in the list of our own. */
-export interface BuffLook {
+/** What a buff causes on screen, on whoever has it. */
+export interface BuffVfx {
     palette: Palette;
     /** Shown on actors for as long as they have it. */
     mark?:
@@ -69,27 +69,16 @@ export interface BuffLook {
     tint?: number;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
-    /**
-     * Every stack is shown as a card of its own, or all of them as a bar that fills up. The next card
-     * isn't in the hand yet, and lies beside it.
-     */
-    shape?: 'card' | 'nextCard' | 'gauge';
 }
 
-export interface ActorLook {
-    /** A capsule if left out. */
-    model?: 'capsule' | 'dummy' | 'witch' | 'dryad' | 'spitter' | 'brute' | 'mender';
-    color: number;
-    height: number;
-    light?: LightLook;
-    /** Held out wide. */
-    arms?: boolean;
+/** An effect that something sets off once. */
+export interface OneOffVfx {
+    style: 'heartBurst';
+    palette: Palette;
+    radius: number;
+}
+
+export interface ActorVfx {
     /** What else is seen when it dies, for someone who deserves more than falling to pieces. */
-    farewell?: { effect: 'heartBurst'; palette: Palette; radius: number };
-}
-
-export interface LightLook {
-    color: number;
-    intensity: number;
-    range: number;
+    death?: OneOffVfx;
 }

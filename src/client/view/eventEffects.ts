@@ -6,7 +6,7 @@ import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView, ObjectLook } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
-import { getActorColor, getSkillLook } from './skillLooks.ts';
+import { getActorColor, getSkillVfx } from './skillVfx.ts';
 
 const HIT_PALETTE = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
 const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
@@ -63,22 +63,22 @@ function describeSkill(
     actors: ActorsById,
 ): NewEffect[] {
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
-    const usual = getSkillLook(content, skill, kind);
+    const usual = getSkillVfx(content, skill, kind);
     const buffs = Object.keys(actors.get(actor)?.buffs ?? {});
     const changedBy = buffs.find((buff) => usual.withBuff?.[buff]) ?? '';
-    const look = { ...usual, ...usual.withBuff?.[changedBy] };
+    const vfx = { ...usual, ...usual.withBuff?.[changedBy] };
 
-    const { palette } = look;
+    const { palette } = vfx;
     const shared = { palette, position, facing, radius: area.range, arc: area.arc };
     const effects: NewEffect[] = [];
-    if (look.cast) {
+    if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery) };
-        effects.push({ ...shared, style: look.cast, ...(look.castFollows && { follow }) });
+        effects.push({ ...shared, style: vfx.cast, ...(vfx.castFollows && { follow }) });
     }
     // That of a channel lasts for as long as it does, see `lastingEffects.ts`.
-    if (look.trail && !channel) {
+    if (vfx.trail && !channel) {
         const follow = { actor, ticks: toTicks(evades ?? recovery) };
-        effects.push({ ...shared, style: look.trail, follow });
+        effects.push({ ...shared, style: vfx.trail, follow });
     }
     return effects;
 }
@@ -99,7 +99,7 @@ function describeExplosion(
     content: Content,
     { skill, kind, variant, position, radius }: EventOf<'explosion'>,
 ): NewEffect[] {
-    const { palette, explosion } = getSkillLook(content, skill, kind, variant);
+    const { palette, explosion } = getSkillVfx(content, skill, kind, variant);
     return explosion ? [{ style: explosion, palette, position, radius }] : [];
 }
 
@@ -117,8 +117,6 @@ function describeDeath(
         facing: hits.directionOf(actor),
         radius: getRadius(content, { kind, buffs: actors.get(actor)?.buffs ?? {} }),
     };
-    const farewell = content.actors[kind]?.look?.farewell;
-    if (!farewell) return [falling];
-    const { effect: style, palette, radius } = farewell;
-    return [{ style, palette, radius, position }, falling];
+    const special = content.actors[kind]?.vfx?.death;
+    return special ? [{ ...special, position }, falling] : [falling];
 }

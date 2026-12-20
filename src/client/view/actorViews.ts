@@ -8,7 +8,7 @@ import { createHealthTrails } from '../healthTrails.ts';
 import type { ActorView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
-import { getSkillLook } from './skillLooks.ts';
+import { getSkillVfx } from './skillVfx.ts';
 
 /** How high someone flies, and how fast they come down if something ends it early. */
 const LIFT = { height: 2.2, fallPerSecond: 9 };
@@ -60,7 +60,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
 /** What the skill in use makes the body do. */
 function getPose(content: Content, actor: Actor): ActorView['pose'] {
     if (!actor.action) return undefined;
-    const name = getSkillLook(content, actor.action.skill, actor.kind).pose;
+    const name = getSkillVfx(content, actor.action.skill, actor.kind).pose;
     const windup = getWindupProgress(actor, content);
     const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
     return name && progress !== undefined ? { name, progress } : undefined;
@@ -69,7 +69,7 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
 /** The first colour that a buff gives. */
 function getTint(content: Content, { buffs }: Actor): number | undefined {
     for (const buff in buffs) {
-        const tint = getBuffDef(content, buff).look?.tint;
+        const tint = getBuffDef(content, buff).vfx?.tint;
         if (tint !== undefined) return tint;
     }
     return undefined;
@@ -82,7 +82,7 @@ function createLifts(content: Content) {
         /** Call once per frame for everyone. Returns the height above the ground. */
         update({ id, buffs }: Actor, time: number): number {
             const lift = lifts.get(id) ?? { startedAt: time, height: 0, updatedAt: time };
-            const buff = Object.keys(buffs).find((name) => getBuffDef(content, name).look?.lifts);
+            const buff = Object.keys(buffs).find((name) => getBuffDef(content, name).vfx?.lifts);
             if (buff === undefined) {
                 // Back down, if it isn't there yet.
                 const fallen = ((time - lift.updatedAt) / TICK_RATE) * LIFT.fallPerSecond;

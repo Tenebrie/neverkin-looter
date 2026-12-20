@@ -3,7 +3,7 @@ import { defineActor } from '../defineActor.ts';
 
 /** Slow, large, and hardly impressed by being pushed. */
 export const brute = defineActor({
-    look: { model: 'brute', color: 0xb5503c, height: 2.4 },
+    model: { name: 'brute', color: 0xb5503c, height: 2.4 },
     team: 'monsters',
     radius: 0.85,
     moveSpeed: 3.3,

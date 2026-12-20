@@ -112,43 +112,43 @@ export function createExplosion(stage: Stage, style: Style): Effect {
 }
 
 /**
- * Balls of fire that burn away from the outside. `place` is the centre and radius. `look` is
+ * Balls of fire that burn away from the outside. `place` is the centre and radius. `state` is
  * progress, seed, spikiness and brightness.
  */
 function createFireballs(scene: THREE.Scene) {
     const place = four('place');
-    const look = four('look');
+    const state = four('state');
     const material = new THREE.MeshBasicNodeMaterial();
 
     const direction = positionGeometry.normalize();
-    const seeded = direction.mul(1.5).add(vec3(look.y, look.x.mul(-1.6), look.y.mul(1.7)));
+    const seeded = direction.mul(1.5).add(vec3(state.y, state.x.mul(-1.6), state.y.mul(1.7)));
     const lumps = mx_fractal_noise_float(seeded, 3);
-    const spikes = abs(mx_noise_float(direction.mul(3.2).add(look.y)))
+    const spikes = abs(mx_noise_float(direction.mul(3.2).add(state.y)))
         .oneMinus()
         .pow(5);
-    const swell = look.x.oneMinus().pow(4).oneMinus();
-    const radius = place.w.mul(swell).mul(lumps.mul(0.55).add(0.85).add(spikes.mul(look.z)));
-    const rise = look.x.mul(look.x).mul(place.w).mul(0.5);
+    const swell = state.x.oneMinus().pow(4).oneMinus();
+    const radius = place.w.mul(swell).mul(lumps.mul(0.55).add(0.85).add(spikes.mul(state.z)));
+    const rise = state.x.mul(state.x).mul(place.w).mul(0.5);
     material.positionNode = place.xyz
         .add(direction.mul(radius).mul(vec3(1, 0.85, 1)))
         .add(vec3(0, rise, 0));
 
     const way = varying(direction);
     material.colorNode = Fn(() => {
-        const flow = vec3(look.y.mul(3), look.x.mul(-2.5), look.y);
+        const flow = vec3(state.y.mul(3), state.x.mul(-2.5), state.y);
         const fine = mx_fractal_noise_float(way.mul(3.4).add(flow), 4);
-        Discard(fine.mul(0.5).add(0.5).lessThan(look.x.mul(1.5).sub(0.38)));
+        Discard(fine.mul(0.5).add(0.5).lessThan(state.x.mul(1.5).sub(0.38)));
         const facing = normalView.z.abs();
-        const heat = look.x.oneMinus().mul(1.25).add(fine.mul(0.7)).add(facing.mul(0.35)).sub(0.6);
+        const heat = state.x.oneMinus().mul(1.25).add(fine.mul(0.7)).add(facing.mul(0.35)).sub(0.6);
         const deep = four('deep').xyz.mul(0.12);
         const warm = mix(deep, four('main').xyz, ramp(0.05, 0.4, heat));
         const hottest = mix(warm, four('hot').xyz, ramp(0.5, 1.15, heat));
-        return hottest.mul(heat.clamp(0, 1.2).pow(2).mul(look.w).add(0.5));
+        return hottest.mul(heat.clamp(0, 1.2).pow(2).mul(state.w).add(0.5));
     })();
 
     // Triangles share their corners, so that the noise is worked out once for each instead of six times.
     const ball = new THREE.IcosahedronGeometry(1, 7);
     ball.deleteAttribute('uv');
     const shape = mergeVertices(ball);
-    return createLayer(scene, shape, material, ['place', 'look', 'hot', 'main', 'deep'], 128);
+    return createLayer(scene, shape, material, ['place', 'state', 'hot', 'main', 'deep'], 128);
 }

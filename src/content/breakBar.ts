@@ -4,7 +4,7 @@ import type { BuffDef } from '../sim/api.ts';
 export const broken: BuffDef = {
     name: 'Broken',
     description: 'Does nothing, and takes more damage.',
-    look: { palette: { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 }, mark: 'stars' },
+    vfx: { palette: { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 }, mark: 'stars' },
     seconds: 4,
     stuns: true,
     damageTaken: 1.5,

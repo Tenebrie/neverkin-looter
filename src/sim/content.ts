@@ -2,9 +2,10 @@ import type { SkillContext } from './abilities.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
 import type { Ground } from './ground.ts';
-import type { ActorLook, SkillLook } from './looks.ts';
+import type { ActorModel } from './models.ts';
 import type { ObjectDef, PlacedObject } from './objects.ts';
 import type { RiftDef } from './rift.ts';
+import type { ActorVfx, SkillVfx } from './vfx.ts';
 import type { Actor, ActorInput, Vec2, World } from './world.ts';
 
 /**
@@ -40,7 +41,8 @@ export interface ActorDef<Memory extends object = object> {
     // What players see when they choose a class.
     name?: string;
     description?: string;
-    look?: ActorLook;
+    model?: ActorModel;
+    vfx?: ActorVfx;
 
     team: Team;
     radius: number;
@@ -118,7 +120,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     description?(values: Values): string;
     /** An SVG path in a square from 0 to 24. */
     icon?: string;
-    look?: SkillLook;
+    vfx?: SkillVfx;
 
     // The rules.
     /**

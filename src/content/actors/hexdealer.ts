@@ -5,8 +5,8 @@ import { shuffleCards } from '../tarotCards.ts';
 export const hexdealer = defineActor({
     name: 'Hexdealer',
     description: 'Draw cards, throw them, and walk away before they go off.',
-    look: {
-        model: 'witch',
+    model: {
+        name: 'witch',
         color: 0xa868ff,
         height: 2,
         light: { color: 0xc9a4ff, intensity: 12, range: 9 },

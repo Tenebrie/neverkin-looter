@@ -188,7 +188,7 @@ function frame(time: number) {
                 // Those with a title have it at the top of the screen.
                 if (label === undefined || getTitle(content, actor) !== undefined) return [];
                 const height =
-                    (getActorDef(content, kind).look?.height ?? 0) * getSize(content, actor);
+                    (getActorDef(content, kind).model?.height ?? 0) * getSize(content, actor);
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
         );

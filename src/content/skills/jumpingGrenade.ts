@@ -11,7 +11,7 @@ export const jumpingGrenade = definePlayerSkill({
         'M9 9 A6 6 0 1 0 9.1 9 Z M11 8 L13 5 L15 6.5 L13.2 9.2 Z ' +
         'M16 2 L17 4.4 L19.5 4 L18 6 L19.5 8 L17 7.4 L16 9 L15.6 6.6 L14 5 L16 4.6 Z ' +
         'M17 19 A1.2 1.2 0 1 0 17.1 19 Z M20.5 16 A1 1 0 1 0 20.6 16 Z',
-    look: {
+    vfx: {
         palette: { hot: 0xffe9a0, main: 0xff7a14, deep: 0x8a1604 },
         warning: 0xffdf8a,
         cast: 'throw',

@@ -1,5 +1,5 @@
 import { content } from '../content/index.ts';
-import { looks } from '../content/looks.ts';
+import { looks, skillLooks } from '../content/looks.ts';
 import { withLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
@@ -7,7 +7,7 @@ import { createDebugLog } from './debug-log.ts';
 import { createInput } from './input.ts';
 import { createMenu } from './menu.ts';
 import { createFlatRenderer } from './render/flat.ts';
-import { createThreeRenderer } from './render/three.ts';
+import { createThreeRenderer } from './render/three/index.ts';
 import { createScene } from './scene.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
@@ -59,12 +59,12 @@ const diagnostics = {
 };
 
 let session: Session;
-let scene = createScene(content, looks);
+let scene = createScene(content, looks, skillLooks);
 function connect() {
   const connection = withLag(openWebSocket(server), lag);
   session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
   session.setMenu(menu.isOpen);
-  scene = createScene(content, looks);
+  scene = createScene(content, looks, skillLooks);
   if (import.meta.env.DEV) window.game = session;
   connection.onClose(() => setTimeout(connect, RECONNECT_MS));
 }

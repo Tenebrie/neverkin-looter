@@ -3,6 +3,7 @@ import type { Content } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Actor } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
+import type { SkillLook } from './render/renderer.ts';
 import { createScene } from './scene.ts';
 
 const body = { radius: 0.5, moveSpeed: 1, acceleration: 1, maxHealth: 10, skills: [] };
@@ -53,5 +54,91 @@ describe('telegraphs', () => {
     expect(areasAt(2)).toHaveLength(2);
     scene.record([{ type: 'cancel', source: 7, ability: 1 }], 3);
     expect(areasAt(4)).toEqual([]);
+  });
+});
+
+describe('effects', () => {
+  const palette = { hot: 1, main: 2, deep: 3 };
+  const skillLooks: Record<string, SkillLook> = {
+    bounce: { palette, flight: 'orb', explosion: 'fire' },
+    drain: { palette, link: 'leech', explosion: 'void' },
+  };
+  const throwFrom = { x: 1, y: 1 };
+  const cast: SimEvent = {
+    type: 'skill',
+    actor: 7,
+    kind: 'hero',
+    skill: 'bounce',
+    position: throwFrom,
+    facing: 0,
+  };
+  const withSkill: Content = {
+    ...content,
+    skills: {
+      bounce: { windup: 0, recovery: 0, moveFactor: 1, area: { range: 1, arc: 1 }, execute() {} },
+    },
+  };
+
+  it('fly from the thrower to each landing in turn', () => {
+    const scene = createScene(withSkill, {}, skillLooks);
+    const world = createWorld();
+    const hero = { ...spawnActor(world, content, 'hero', throwFrom), id: 7 };
+    const landings = [
+      { x: 5, y: 1 },
+      { x: 8, y: 1 },
+    ] as const;
+    const orbAt = (time: number) =>
+      scene.view([hero], origin, time).effects.find(({ style }) => style === 'orb');
+
+    scene.record([cast, { ...telegraph, skill: 'bounce', position: landings[0] }], 0);
+    expect(orbAt(15)).toMatchObject({ origin: throwFrom, position: landings[0], progress: 0.25 });
+    scene.record([{ ...telegraph, skill: 'bounce', position: landings[1] }], 60);
+    expect(orbAt(90)).toMatchObject({ origin: landings[0], position: landings[1], progress: 0.5 });
+    scene.record([{ type: 'cancel', source: 7, ability: 1 }], 91);
+    expect(orbAt(92)).toBeUndefined();
+  });
+
+  it('connect a followed target to whoever marked it, wherever both go', () => {
+    const scene = createScene(content, {}, skillLooks);
+    const world = createWorld();
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const target = spawnActor(world, content, 'dummy', { x: 3, y: 0 });
+    scene.record([{ ...telegraph, skill: 'drain', source: hero.id, follow: target.id }], 0);
+    for (const x of [1, 2]) {
+      hero.position = { x, y: 0 };
+      target.position = { x: 4, y: x };
+      expect(scene.view([hero, target], origin, x * 10).effects).toMatchObject([
+        { style: 'leech', origin: hero.position, position: target.position },
+      ]);
+    }
+  });
+
+  it('use the look of the skill that exploded, and end by themselves', () => {
+    const scene = createScene(content, {}, skillLooks);
+    const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;
+    scene.record([{ ...explosion, position: origin, skill: 'drain' }], 0);
+    const [effect] = scene.view([], origin, 1).effects;
+    expect(effect).toMatchObject({ style: 'void', palette, radius: 2 });
+    expect(scene.view([], origin, 2).effects[0]?.id).toBe(effect?.id);
+    expect(scene.view([], origin, 300).effects).toEqual([]);
+  });
+
+  it('show who was hit, even if that killed them', () => {
+    const scene = createScene(content, {}, skillLooks);
+    const world = createWorld();
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const target = spawnActor(world, content, 'dummy', { x: 0, y: 2 });
+    scene.view([hero, target], origin, 0);
+    scene.record(
+      [
+        { type: 'hit', source: hero.id, target: target.id, amount: 1 },
+        { type: 'death', actor: target.id, kind: 'dummy', position: target.position },
+      ],
+      1,
+    );
+    expect(scene.view([hero], origin, 2).effects).toMatchObject([
+      { style: 'impact', position: target.position, facing: Math.PI / 2 },
+      { style: 'death', position: target.position, facing: Math.PI / 2 },
+    ]);
   });
 });

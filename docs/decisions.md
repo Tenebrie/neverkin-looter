@@ -41,6 +41,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   compared, simulated in bulk and turned into tooltips.
 - **The renderer is swappable.** A second, flat renderer runs the same browser tests to keep the
   interface honest.
+- **The scene says what happens, the renderer how it looks.** Effects are plain data with a style,
+  colours and progress; each skill's look is data in `looks.ts`. In three.js, particles follow paths
+  worked out in the shader from how they started, so thousands cost no CPU time.
+- **Effects must work on WebGL 2 as well.** Browsers only allow WebGPU on `localhost` and HTTPS, so
+  friends joining over the network get WebGL 2.
+- **Red warnings can hurt us.** Our own skills never use red for theirs.
 - **60 ticks per second, with drawing interpolated between ticks.** Smooth on fast displays, at
   the cost of up to one tick (17 ms) of delay.
 - **Mobs and players share one skill system.** A skill is a wind-up, an effect and a recovery.

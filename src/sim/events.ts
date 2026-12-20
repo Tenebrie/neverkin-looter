@@ -25,6 +25,8 @@ export type SimEvent =
       type: 'explosion';
       source: number;
       kind: string;
+      /** The skill behind it, so each can have its own look. */
+      skill?: string;
       position: Vec2;
       radius: number;
     }
@@ -33,6 +35,8 @@ export type SimEvent =
       type: 'telegraph';
       source: number;
       kind: string;
+      /** The skill behind it, so each can have its own look. */
+      skill?: string;
       /** Tells the abilities of one source apart. */
       ability: number;
       position: Vec2;

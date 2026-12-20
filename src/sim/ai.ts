@@ -43,7 +43,7 @@ export function chase(
         const { distance } = route;
         const skill = skills.findIndex(
             (name) =>
-                isReady(actor, name) &&
+                isReady(content, actor, name) &&
                 distance <=
                     (getSkillDef(content, name).area.range + targetRadius) * COMFORTABLE_RANGE,
         );

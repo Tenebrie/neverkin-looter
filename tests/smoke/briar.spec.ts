@@ -1,0 +1,92 @@
+import { content } from '../../src/content/gameContent.ts';
+import { giveBuff } from '../../src/sim/buffs.ts';
+import type { Vec2 } from '../../src/sim/world.ts';
+import { spawnActor } from '../../src/sim/world.ts';
+import { expect, test } from './fixtures.ts';
+
+test.use({ spawns: false });
+
+for (const renderer of ['three', 'flat']) {
+    test(`fight and heal as Briar with the ${renderer} renderer`, async ({
+        page,
+        game,
+    }, testInfo) => {
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('console', (message) => {
+            if (message.type() === 'error') errors.push(message.text());
+        });
+        const photograph = (name: string) =>
+            page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
+        await page.goto(`/?renderer=${renderer}`);
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Briar' }).click();
+        await expect(page.locator('.slot[data-skill="sapflow"]')).toBeVisible();
+        await expect(page.locator('.buff.gauge')).toBeVisible();
+        const briar = game.world.actors.find(({ kind }) => kind === 'briar');
+        if (!briar) throw new Error('No Briar');
+        /** Someone sturdy, at a distance from where she is now. */
+        const add = (kind: string, x: number, y = 0) => {
+            const at: Vec2 = { x: briar.position.x + x, y: briar.position.y + y };
+            const actor = spawnActor(game.world, content, kind, at);
+            actor.health = Math.max(actor.health, 400);
+            return actor;
+        };
+        await page.mouse.move(900, 350);
+
+        // A spear catches whoever was kicked into the air.
+        const grunt = add('grunt', 1.8);
+        const { x: start } = grunt.position;
+        await page.keyboard.press('KeyE');
+        await expect.poll(() => 'airborne' in grunt.buffs, { intervals: [10] }).toBe(true);
+        await page.waitForTimeout(150);
+        await page.keyboard.press('KeyC');
+        await expect.poll(() => 'impaled' in grunt.buffs, { intervals: [10] }).toBe(true);
+        expect(grunt.buffs).not.toHaveProperty('airborne');
+        await page.waitForTimeout(350);
+        await photograph('impaled');
+        expect(grunt.position.x - start).toBeGreaterThan(6);
+        await expect(page.locator('.slot[data-skill="pinningSpear"] .charges')).toHaveText('2');
+
+        // Healing others doesn't leave her out.
+        briar.health = 40;
+        giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
+        await page.keyboard.press('KeyQ');
+        await expect.poll(() => 'sapflowing' in briar.buffs).toBe(true);
+        await photograph('sapflow');
+        await expect.poll(() => briar.health, { timeout: 8000 }).toBeGreaterThan(60);
+
+        // Everyone in the way ends up in a heap.
+        const crowd = [-1.2, 0, 1.2].map((y) => add('grunt', 2.5, y));
+        const from = briar.position.x;
+        await page.keyboard.down('KeyR');
+        await expect.poll(() => briar.position.x - from, { intervals: [10] }).toBeGreaterThan(4);
+        await photograph('stampede');
+        await expect.poll(() => briar.position.x - from).toBeGreaterThan(7);
+        await page.keyboard.up('KeyR');
+        for (const { position } of crowd) expect(position.x - from).toBeGreaterThan(7);
+
+        // Those who can't be pushed break instead. Back in the open, where nothing is in the way.
+        briar.position = { x: 0, y: 0 };
+        const boss = add('unhugged', 3);
+        boss.stamina = 1;
+        await page.mouse.down();
+        // Every third hit is a lunge.
+        const isLunging = () => briar.action?.skill === 'spearLunge' && briar.action.executed;
+        await expect.poll(isLunging, { intervals: [10] }).toBe(true);
+        await photograph('lunge');
+        await expect.poll(() => 'broken' in boss.buffs, { timeout: 8000 }).toBe(true);
+        await page.waitForTimeout(150);
+        await photograph('broken');
+        await page.mouse.up();
+        await page.waitForTimeout(400);
+        await page.keyboard.press('KeyE');
+        const isKicking = () => briar.action?.skill === 'hindKick' && briar.action.executed;
+        await expect.poll(isKicking, { intervals: [10] }).toBe(true);
+        await photograph('kick');
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(80);
+        await photograph('leap');
+        expect(errors).toEqual([]);
+    });
+}

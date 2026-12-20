@@ -1,7 +1,11 @@
+import { giveBuff } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Actor, World } from './world.ts';
+
+/** How far away actors notice what happens to their friends. About as far as players can see. */
+const FRIEND_DISTANCE = 20;
 
 /** What the hooks in an actor's definition can see and do. */
 export interface ActorContext<Memory extends object = object> {
@@ -12,6 +16,8 @@ export interface ActorContext<Memory extends object = object> {
     readonly memory: Memory;
     /** Shows a text above its head to everyone, until it is changed. Undefined removes it. */
     readonly setLabel: (text: string | undefined) => void;
+    /** Gives it a buff, or more stacks of one. */
+    readonly give: (buff: string, stacks?: number) => void;
 }
 
 /** A hit that an actor took. */
@@ -31,11 +37,23 @@ export function createActorHooks(content: Content, world: World) {
             if (text === undefined) delete self.label;
             else self.label = text;
         },
+        give: (buff, stacks) => giveBuff(content, self, buff, self.id, { stacks }),
     });
     return {
         hurt(actor: Actor, hit: TakenHit): void {
             const def = getActorDef(content, actor.kind);
             if (def.onHurt) def.onHurt(contextOf(actor), hit);
+            for (const friend of world.actors) {
+                const friendDef = getActorDef(content, friend.kind);
+                if (!friendDef.onFriendHurt || friendDef.team !== def.team) continue;
+                if (friend === actor || friend.health <= 0) continue;
+                const [x, y] = [
+                    friend.position.x - actor.position.x,
+                    friend.position.y - actor.position.y,
+                ];
+                if (Math.hypot(x, y) <= FRIEND_DISTANCE)
+                    friendDef.onFriendHurt(contextOf(friend), hit);
+            }
         },
         update(actor: Actor): void {
             const def = getActorDef(content, actor.kind);

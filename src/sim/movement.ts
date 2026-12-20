@@ -11,6 +11,17 @@ export function aimActor(actor: Actor, aim: Vec2): void {
     if (Math.hypot(x, y) > 0.01) actor.facing = Math.atan2(y, x);
 }
 
+/** Turns towards a point for one tick, at most this many radians per second. */
+export function turnActor(actor: Actor, { x, y }: Vec2, speed: number): void {
+    const [toX, toY] = [x - actor.position.x, y - actor.position.y];
+    if (Math.hypot(toX, toY) <= 0.01) return;
+    const turn = Math.atan2(toY, toX) - actor.facing;
+    const shortest = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const most = speed * SECONDS_PER_TICK;
+    const facing = actor.facing + Math.max(-most, Math.min(most, shortest));
+    actor.facing = Math.atan2(Math.sin(facing), Math.cos(facing));
+}
+
 /** Moves one actor by one tick. */
 export function moveActor(
     actor: Actor,
@@ -56,7 +67,7 @@ export function dashActor(
     advance(actor, def, ground);
 }
 
-/** Moves one actor by one tick of being dragged. */
+/** Moves one actor by one tick of being dragged. It stops where the drag ends, without sliding on. */
 export function dragActor(
     actor: Actor,
     { velocity, ticksLeft }: NonNullable<Actor['drag']>,
@@ -67,6 +78,7 @@ export function dragActor(
     else delete actor.drag;
     actor.velocity = { ...velocity };
     advance(actor, def, ground);
+    if (!actor.drag) actor.velocity = { x: 0, y: 0 };
 }
 
 function advance(actor: Actor, def: ActorDef, ground: Ground): void {

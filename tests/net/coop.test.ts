@@ -23,7 +23,7 @@ const hero: ActorDef = {
     ...body,
     team: 'players',
     moveSpeed: SPEED,
-    skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse', 'draw'],
+    skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse', 'draw', 'gallop'],
     secondary: 'play',
     dodge: 'roll',
 };
@@ -67,6 +67,24 @@ const content: Content = {
             execute(ctx) {
                 ctx.explode(ctx.aim, ctx.stacks.card ?? 0, 1);
             },
+        },
+        gallop: {
+            windup: 0.05,
+            recovery: 0.2,
+            moveFactor: 1,
+            area: { range: 1, arc: Math.PI },
+            dash: () => SPEED,
+            steering: 2,
+            steerBy: 'aim',
+            channel: {
+                every: 0.1,
+                pay(self) {
+                    const canPay = self.stacksOf('card') > 0;
+                    self.take('card', 1);
+                    return canPay;
+                },
+            },
+            execute() {},
         },
         roll: {
             windup: 0,
@@ -394,6 +412,40 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
         expect(a.session.player?.position).toEqual(onServer(a).position);
         // It only moved on by as much as it takes to stop.
         expect(Math.abs((lastDrawn(a, idOf(a))?.x ?? 0) - (predicted?.x ?? 0))).toBeLessThan(0.5);
+        for (const step of steps(a.drawn.get(idOf(a))))
+            expect(Math.abs(step)).toBeLessThan((SPEED / TICK_RATE) * 1.01);
+    });
+
+    it('charges for as long as the key is held, and never corrects it', async () => {
+        const { join, run, onServer } = setup(lag);
+        const a = join();
+        await run(1);
+        a.input = { ...idle, skill: 5 };
+        await run(1.5);
+        a.input = idle;
+        await run(1);
+        a.drawn.clear();
+        const gallop = { ...idle, aim: { x: 0, y: 100 }, skill: 6 };
+        for (const [seconds, least] of [
+            [0.4, 0.35],
+            [3, 0.4],
+        ] as const) {
+            const cards = a.session.player?.buffs.card?.stacks ?? 0;
+            expect(cards).toBeGreaterThan(1);
+            a.input = gallop;
+            let used = 0;
+            for (let i = 0; i < seconds * TICK_RATE; i++) {
+                await run(1 / TICK_RATE);
+                if (a.session.player?.action?.skill === 'gallop') used++;
+            }
+            expect(used / TICK_RATE).toBeGreaterThan(least);
+            a.input = { ...idle, skill: 5 };
+            await run(1.5);
+        }
+        a.input = idle;
+        await run(1.5);
+        expect(a.session.player?.position).toEqual(onServer(a).position);
+        expect(a.session.player?.buffs).toEqual(onServer(a).buffs);
         for (const step of steps(a.drawn.get(idOf(a))))
             expect(Math.abs(step)).toBeLessThan((SPEED / TICK_RATE) * 1.01);
     });

@@ -57,7 +57,11 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     bar.className = 'bar';
     const [change, fill] = [document.createElement('div'), document.createElement('div')];
     bar.append(change, fill);
-    document.getElementById('boss')?.append(bar);
+    const stamina = document.createElement('div');
+    stamina.className = 'stamina';
+    const staminaFill = document.createElement('div');
+    stamina.append(staminaFill);
+    document.getElementById('boss')?.append(bar, stamina);
     const setStyle = (
         element: HTMLElement,
         name: 'transform' | 'backgroundColor',
@@ -82,7 +86,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showPrompt(object ? object.def.prompt?.(rift) : undefined);
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
-            showHint(isInRift && isAlive ? 'Return to town (stand still)' : undefined);
+            showHint(isInRift && isAlive ? 'Town portal' : undefined);
             showNotice(
                 rift?.closesAt === undefined
                     ? undefined
@@ -103,6 +107,15 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                 setStyle(change, 'transform', `scaleX(${layers.changing.toFixed(4)})`);
                 const color = `#${layers.color.toString(16).padStart(6, '0')}`;
                 setStyle(change, 'backgroundColor', color);
+                if (stamina.hidden !== !def.stamina) stamina.hidden = !def.stamina;
+                if (def.stamina) {
+                    const { amount, broken } = def.stamina;
+                    const isBroken = broken in boss.buffs;
+                    const part = isBroken ? 0 : (boss.stamina ?? amount) / amount;
+                    setStyle(staminaFill, 'transform', `scaleX(${part.toFixed(3)})`);
+                    const state = isBroken ? 'broken' : 'whole';
+                    if (stamina.dataset.state !== state) stamina.dataset.state = state;
+                }
             }
         },
     };

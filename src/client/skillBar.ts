@@ -1,7 +1,7 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { ActorDef, Content, SkillDef } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
-import { getSkillIn, hasNeeds } from '../sim/skills.ts';
+import { getCharges, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
@@ -23,6 +23,7 @@ export function getSkillStats({
     recovery,
     moveFactor,
     cooldown,
+    charges = 1,
 }: SkillDef): [string, string][] {
     return [
         ['Cast time', inSeconds(windup + recovery)],
@@ -33,6 +34,7 @@ export function getSkillStats({
             ? [['Move speed during cast', `${Math.round(moveFactor * 100)}%`] as [string, string]]
             : []),
         ...(cooldown ? [['Cooldown', inSeconds(cooldown)] as [string, string]] : []),
+        ...(charges > 1 ? [['Charges', `${charges}`] as [string, string]] : []),
     ];
 }
 
@@ -82,27 +84,34 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
             const shade = create('shade', slot);
             const seconds = create('seconds', slot);
             create('key', slot, label);
-            return { slot, skill, total: (def?.cooldown ?? 0) * TICK_RATE, shade, seconds };
+            const hasCharges = (def?.charges ?? 1) > 1;
+            const count = hasCharges ? create('charges', slot) : undefined;
+            const total = (def?.cooldown ?? 0) * TICK_RATE;
+            return { slot, skill, total, shade, seconds, count };
         });
 
     let kind: string | undefined;
     let slots: ReturnType<typeof createSlots> = [];
     return {
         show(player) {
-            const { health, action, cooldowns } = player;
+            const { health, cooldowns } = player;
             if (kind !== player.kind) {
                 ({ kind } = player);
                 bar.replaceChildren();
                 slots = createSlots(getActorDef(content, kind));
             }
-            for (const { slot, skill, total, shade, seconds } of slots) {
+            for (const { slot, skill, total, shade, seconds, count } of slots) {
                 if (skill === undefined) continue;
-                const left = cooldowns[skill] ?? 0;
+                const charges = getCharges(content, player, skill);
+                // Until the next charge is back.
+                const all = cooldowns[skill] ?? 0;
+                const left = charges > 0 ? 0 : all % total || total;
+                if (count && count.textContent !== `${charges}`) count.textContent = `${charges}`;
                 const isUsable = hasNeeds(content, player, skill);
                 const state = left > 0 ? 'cooling' : isUsable ? 'ready' : 'lacking';
                 // Changing to ready plays an animation, see index.html.
                 if (slot.dataset.state !== state) slot.dataset.state = state;
-                const isActive = `${health > 0 && action?.skill === skill}`;
+                const isActive = `${health > 0 && isInUse(content, player, skill)}`;
                 if (slot.dataset.active !== isActive) slot.dataset.active = isActive;
                 const remaining = left / TICK_RATE;
                 const text =

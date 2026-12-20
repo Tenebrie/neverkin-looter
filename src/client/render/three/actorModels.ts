@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { Vec2 } from '../../../sim/world.ts';
-import type { ActorLook, LightLook } from '../renderer.ts';
+import type { ActorLook, ActorView, LightLook } from '../renderer.ts';
+import { createDryad } from './dryadModel.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
 
@@ -8,8 +9,8 @@ export interface ActorModel {
     body: THREE.Group;
     /** Lit up when it is hit. */
     materials: readonly THREE.MeshStandardNodeMaterial[];
-    /** Moves by itself, if it does. `step` is the time since the last call. */
-    sway?: (clock: number, step: number, flash: number) => void;
+    /** Moves parts of the body, if they can. `step` is the time since the last call. */
+    sway?: (clock: number, step: number, flash: number, pose: ActorView['pose']) => void;
     height: number;
     light: LightLook | undefined;
     bar: THREE.Group;
@@ -20,6 +21,11 @@ export interface ActorModel {
 
 type Shape = Pick<ActorModel, 'body' | 'materials' | 'sway'>;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
+export type CreateShape = (
+    look: ActorLook,
+    radius: number,
+    createMaterial: CreateMaterial,
+) => Shape;
 
 /** A capsule with a wedge pointing where it faces. */
 function createCapsule(look: ActorLook, radius: number, createMaterial: CreateMaterial): Shape {
@@ -155,7 +161,12 @@ function createWitch(look: ActorLook, radius: number, createMaterial: CreateMate
     return { body, materials: [robe, dark, skin, gold] };
 }
 
-const MODELS = { capsule: createCapsule, dummy: createDummy, witch: createWitch };
+const MODELS = {
+    capsule: createCapsule,
+    dummy: createDummy,
+    witch: createWitch,
+    dryad: createDryad,
+};
 
 /** `glow` is how the fixed lights reach it, shared by all actors. */
 export function createActorModel(
@@ -188,8 +199,35 @@ export function createActorModel(
     return { ...shape, height: look.height, light: look.light, bar, barFill, barChange };
 }
 
-/** Puts the body somewhere. `roll` tumbles it forwards once, from 0 to 1. */
+/** Puts the body somewhere, in the middle of whatever it is doing. */
 export function placeBody(
+    model: ActorModel,
+    position: Vec2,
+    facing: number,
+    radius: number,
+    pose: ActorView['pose'],
+): void {
+    const { name, progress } = pose ?? { name: 'roll', progress: 0 };
+    tumble(model, position, facing, radius, name === 'roll' ? Math.max(0, progress) : 0);
+    const { body } = model;
+    if (name === 'leap') {
+        const part = Math.max(0, progress);
+        body.position.y += Math.sin(part * Math.PI) * 1.1;
+        body.rotation.z = Math.cos(part * Math.PI) * 0.35 * Math.min(1, part * 8);
+    } else if (name === 'kick') {
+        // She turns around, gathers herself, and then strikes all at once.
+        const part = 1 + Math.min(0, progress);
+        const back = Math.max(0, (progress - 0.4) / 0.6);
+        const turned = Math.min(1, part / 0.7) * (1 - back);
+        const struck = Math.max(0, (part - 0.7) / 0.3) * (1 - back);
+        body.rotation.y += turned * turned * (3 - 2 * turned) * Math.PI;
+        body.rotation.z = turned * 0.12 - struck * 0.65;
+        body.position.y += struck * 0.35;
+    }
+}
+
+/** Rolls the body forwards once, from 0 to 1. */
+function tumble(
     { body, height }: ActorModel,
     { x, y }: Vec2,
     facing: number,

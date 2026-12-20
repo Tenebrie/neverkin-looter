@@ -56,3 +56,89 @@ export const createMoons =
             }
         };
     };
+
+/** A spear stuck in whoever is held by it, leaning the way it came from. */
+export const createPin =
+    (stage: Stage): Effect =>
+    ({ palette }, { seed }) => {
+        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+        const length = 2;
+        const pitch = -1.05;
+        const [x, z] = [Math.cos(seed), Math.sin(seed)];
+        return ({ position }) => {
+            // Its tip is in the ground below them.
+            const back = (Math.cos(pitch) * length) / 2;
+            const height = 0.05 - (Math.sin(pitch) * length) / 2;
+            stage.spears.add(
+                [position.x - x * back, height, position.y - z * back, length],
+                [seed, pitch, 0.13, 1],
+                hot,
+                main,
+            );
+        };
+    };
+
+/** Drops that fall from whoever bleeds. */
+export const createDrops =
+    (stage: Stage): Effect =>
+    ({ palette }) => {
+        const drops = createStream(6);
+        return ({ position, radius, height = 1 }, seconds) => {
+            for (let i = drops(seconds); i > 0; i--) {
+                const angle = Math.random() * TAU;
+                stage.particles.emit('shards', {
+                    position: [
+                        position.x + Math.cos(angle) * radius,
+                        between(0.4, 0.7) * height,
+                        position.y + Math.sin(angle) * radius,
+                    ],
+                    velocity: [Math.cos(angle) * 0.6, between(0.2, 1), Math.sin(angle) * 0.6],
+                    life: between(0.3, 0.5),
+                    size: between(0.05, 0.09),
+                    color: rgb(palette.main, 0.8),
+                    gravity: 10,
+                });
+            }
+        };
+    };
+
+/** Small lights that climb up whoever is healing. */
+export const createSprouts =
+    (stage: Stage): Effect =>
+    ({ palette }, { seed }) => {
+        const sprouts = createStream(9);
+        return ({ position, radius }, seconds) => {
+            for (let i = sprouts(seconds); i > 0; i--) {
+                const angle = stage.clock * 3 + seed + (i % 2) * Math.PI;
+                stage.particles.emit('sparks', {
+                    position: [
+                        position.x + Math.cos(angle) * (radius + 0.15),
+                        0.15,
+                        position.y + Math.sin(angle) * (radius + 0.15),
+                    ],
+                    velocity: [0, between(1.4, 2.2), 0],
+                    life: between(0.6, 1),
+                    size: between(0.05, 0.08),
+                    color: rgb(palette.main, between(0.9, 1.7)),
+                    swirl: 0.4,
+                });
+            }
+        };
+    };
+
+/** What anyone sees after being hit on the head hard enough. */
+export const createStars =
+    (stage: Stage): Effect =>
+    ({ palette }, { seed }) => {
+        const main = rgb(palette.main, 2.2);
+        return ({ position: { x, y }, radius, height = 1 }) => {
+            for (let i = 0; i < 4; i++) {
+                const angle = stage.clock * 3.5 + seed + (i * TAU) / 4;
+                const up = height + 0.35 + Math.sin(angle * 2) * 0.12;
+                stage.glows.add(
+                    [x + Math.cos(angle) * radius, up, y + Math.sin(angle) * radius, 0.3],
+                    main,
+                );
+            }
+        };
+    };

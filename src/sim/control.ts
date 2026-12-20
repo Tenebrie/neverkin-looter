@@ -1,9 +1,9 @@
-import { getBuffedSpeed, updateBuffs } from './buffs.ts';
+import { getBuffedSpeed, isStunned, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground } from './ground.ts';
-import { aimActor, dashActor, dragActor, moveActor } from './movement.ts';
+import { aimActor, dashActor, dragActor, moveActor, turnActor } from './movement.ts';
 import type { OnExecute } from './skills.ts';
 import { interrupt, updateAction } from './skills.ts';
 import type { Actor, ActorInput } from './world.ts';
@@ -14,12 +14,13 @@ import type { Actor, ActorInput } from './world.ts';
  */
 export function controlActor(
     actor: Actor,
-    input: ActorInput | undefined,
+    wanted: ActorInput | undefined,
     content: Content,
     ground: Ground,
     onExecute: OnExecute,
 ): void {
     updateBuffs(content, actor);
+    const input = isStunned(content, actor) ? undefined : wanted;
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
     const current = actor.action && getSkillDef(content, actor.action.skill);
     const canTurn = !actor.action || (actor.action.executed && !current?.dash);
@@ -36,7 +37,10 @@ export function controlActor(
         // The speed in the middle of this tick is closest to its average.
         const seconds = (actor.action.elapsed - 0.5) / TICK_RATE - skill.windup;
         const speed = skill.dash(Math.max(0, seconds), skill.values ?? {});
-        dashActor(actor, input?.move, { speed, steering: skill.steering }, def, ground);
+        const { steering, steerBy } = skill;
+        if (steerBy === 'aim' && input) turnActor(actor, input.aim, steering ?? 0);
+        const move = steerBy === 'aim' ? undefined : input?.move;
+        dashActor(actor, move, { speed, steering }, def, ground);
     } else {
         const speed = (skill?.moveFactor ?? 1) * getBuffedSpeed(content, actor);
         moveActor(actor, input?.move, def, ground, speed);

@@ -1,0 +1,63 @@
+import type { Actor } from '../../sim/api.ts';
+import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { toVector } from '../direction.ts';
+import { costsSap, paySap, SAP_PALETTE } from '../treeSap.ts';
+
+const SPEED = 16;
+/** Between two looks at who is in the way. */
+const STEP = 0.05;
+const COST = 25;
+const UPKEEP = { sap: 5, every: 0.1 };
+
+/** Runs for as long as there is sap, and sweeps up everyone in her way. */
+export const stampede = definePlayerSkill({
+    name: 'Stampede',
+    description: ({ damage }) =>
+        `Costs ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second. Charge towards the cursor, deal ${damage} damage to everyone in your way, and push them along in front of you.`,
+    icon: 'M2 6 L9 12 L2 18 L2 14 L4.5 12 L2 10 Z M9 6 L16 12 L9 18 L9 14 L11.5 12 L9 10 Z M16 6 L23 12 L16 18 L16 14 L18.5 12 L16 10 Z',
+    look: { palette: SAP_PALETTE, trail: 'hooves' },
+
+    windup: 0.08,
+    // The shortest she can run.
+    recovery: 0.35,
+    cooldown: 1,
+    moveFactor: 1,
+    area: { range: 1.7, arc: toRadians(360) },
+    values: { damage: 16, width: 1.7, gap: 1.7, shove: 8, toss: 2.5 },
+    ...costsSap(COST),
+    channel: { every: UPKEEP.every, pay: paySap(UPKEEP.sap) },
+    dash: () => SPEED,
+    // Wide turns only. Once she runs, she mostly runs straight.
+    steering: 1.6,
+    steerBy: 'aim',
+    async execute(ctx) {
+        const { damage, width, gap, shove, toss } = ctx.values;
+        const { user } = ctx;
+        const met = new Set<number>();
+        /** Everyone she pushes along, and how far from the middle of her path. */
+        const carried: { target: Actor; aside: number }[] = [];
+        do {
+            const { position, facing } = user;
+            const [ahead, side] = [toVector(facing, 1), toVector(facing + Math.PI / 2, 1)];
+            for (const target of ctx.opponents(position, width)) {
+                if (met.has(target.id)) continue;
+                met.add(target.id);
+                void ctx.damage(target, damage, { direct: true });
+                // Those who are too heavy only feel the first one.
+                if (!ctx.push(target, toVector(facing, shove), STEP)) continue;
+                const [x, y] = [target.position.x - position.x, target.position.y - position.y];
+                carried.push({ target, aside: (x * side.x + y * side.y) * 0.5 });
+            }
+            for (const { target, aside } of carried) {
+                const front = gap + SPEED * STEP;
+                const x = position.x + ahead.x * front + side.x * aside - target.position.x;
+                const y = position.y + ahead.y * front + side.y * aside - target.position.y;
+                // Faster than she is, but nobody should seem to teleport.
+                const part = Math.min(1, (SPEED * STEP * 2) / Math.max(0.01, Math.hypot(x, y)));
+                ctx.push(target, { x: x * part, y: y * part }, STEP);
+            }
+            await ctx.wait(STEP);
+        } while (ctx.isInUse());
+        for (const { target } of carried) ctx.push(target, toVector(user.facing, toss), 0.2);
+    },
+});

@@ -70,14 +70,18 @@ export interface ActorDef<Memory extends object = object> {
     spreads?: boolean;
     /** Stands in one place for good. If the room places it, nobody can walk through it either. */
     fixed?: boolean;
-    /** Can't be dragged around. */
+    /** Can't be pushed or dragged around, and is slowed less. */
     heavy?: boolean;
+    /** What pushes wear down instead, for someone heavy. */
+    stamina?: StaminaDef;
     /** Takes hits like anyone else, but never loses health. */
     invulnerable?: boolean;
     /** What its hooks remember, with the starting values. Plain values only. */
     memory?: Memory;
     /** It took a hit and lives. */
     onHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
+    /** Someone else on its team, and not far away, lost health and lives. */
+    onFriendHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
     /** Called every tick while it lives. */
     update?(ctx: ActorContext<Memory>): void;
     /** Called every tick while it lives. Unlike `update`, clients replay it. */
@@ -89,6 +93,14 @@ export interface ActorDef<Memory extends object = object> {
         actor: Actor,
         ground: Ground,
     ) => ActorInput | undefined;
+}
+
+export interface StaminaDef {
+    /** How far it has to be pushed in total, in world units, before it breaks. */
+    amount: number;
+    regainedPerSecond: number;
+    /** Key into `Content.buffs`, for what it gets when it breaks. It also stops what it is doing. */
+    broken: string;
 }
 
 /** The numbers of a skill, by name. */
@@ -111,6 +123,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     recovery: number;
     /** Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. */
     cooldown?: number;
+    /** How often it can be used before it has to cool down. They come back one by one. */
+    charges?: number;
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
@@ -126,8 +140,15 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * angles, and nothing straight back.
      */
     steering?: number;
+    /** Turns a dash towards the aim instead, as quickly at any angle. */
+    steerBy?: 'aim';
     /** Attacks on an area miss the user for this many seconds after it takes effect. */
     evades?: number;
+    /**
+     * Goes on after the recovery for as long as its key is held and `pay` agrees, which is asked
+     * first thing and then every so many seconds. Clients replay it.
+     */
+    channel?: { every: number; pay(self: SelfContext): boolean };
     /** Can start in the middle of another skill, and ends that one. */
     interrupts?: boolean;
     /** Available to the code as `ctx.values`. */
@@ -138,6 +159,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     canUse?(self: Pick<SelfContext, 'stacksOf'>): boolean;
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
+    /** Used instead of this one, from the same slot, while the user has this many stacks of a buff. */
+    followUp?: { skill: string; buff: string; stacks: number };
     /** What it does, once the wind-up ends. May be async to act over time. */
     execute(ctx: SkillContext<Values>): void | Promise<void>;
     /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */

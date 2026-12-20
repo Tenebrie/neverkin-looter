@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
 import { createFlyingCards } from './flyingCards.ts';
+import { createFlyingSpears } from './flyingSpears.ts';
 import { createGlows } from './glows.ts';
 import { createRings, createSigils } from './groundMarks.ts';
 import type { Four } from './instances.ts';
@@ -121,6 +122,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         rings: layer(createRings(scene)),
         glows: layer(createGlows(scene)),
         cards: layer(createFlyingCards(scene)),
+        spears: layer(createFlyingSpears(scene)),
         /** Seconds, without jumps. */
         get clock() {
             return clock;

@@ -1,5 +1,6 @@
 import { TICK_RATE, toTicks } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
+import { getBuffDef } from '../sim/buffs.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { getRecoveryProgress, getWindupProgress } from '../sim/skills.ts';
@@ -23,6 +24,8 @@ const NUMBER_TICKS = toTicks(0.8);
 const LANE_TICKS = toTicks(0.4);
 /** More at once couldn't be read anyway. */
 const MAX_NUMBERS = 150;
+/** How high someone flies, and how fast they come down if something ends it early. */
+const LIFT = { height: 2.2, fallPerSecond: 9 };
 const WARNING_COLOR = 0xff3020;
 const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
@@ -54,8 +57,12 @@ export function createScene(
     let seen = new Map<number, Pick<Actor, 'kind' | 'position'>>();
     const healthTrails = createHealthTrails();
     const charges = new Map<number, number>();
+    /** The trail of everyone who keeps using a skill. */
+    const trails = new Map<number, number>();
     /** The effect for every mark on an actor, by both their names. */
     let marks = new Map<string, number>();
+    /** Everyone above the ground. */
+    const lifts = new Map<number, { start: number; height: number; at: number }>();
     let nextEffectId = 1;
 
     const colorOf = (kind: string) => content.actors[kind]?.look?.color ?? 0xffffff;
@@ -94,6 +101,22 @@ export function createScene(
         let lane = 0;
         while (taken.has(lane)) lane++;
         return lane;
+    };
+
+    /** How high an actor is. Buffs of others come without their time, so it is measured here. */
+    const getLift = ({ id, buffs }: Actor, time: number): number => {
+        const before = lifts.get(id);
+        const buff = Object.keys(buffs).find((name) => getBuffDef(content, name).look?.lifts);
+        if (buff === undefined && !before) return 0;
+        const { start, height: last, at } = before ?? { start: time, height: 0, at: time };
+        const ticks = toTicks(buff === undefined ? 1 : (getBuffDef(content, buff).seconds ?? 1));
+        const height =
+            buff === undefined
+                ? last - ((time - at) / TICK_RATE) * LIFT.fallPerSecond
+                : Math.sin(Math.PI * Math.min(1, (time - start) / ticks)) * LIFT.height;
+        if (height <= 0 && buff === undefined) lifts.delete(id);
+        else lifts.set(id, { start, height, at: time });
+        return Math.max(0, height);
     };
 
     /** Fills up as the attack comes closer. Red means it can hurt us. */
@@ -149,13 +172,17 @@ export function createScene(
                         radius: critical ? 0.9 : 0.5,
                     });
                 } else if (event.type === 'skill') {
-                    const { area, recovery, evades } = getSkillDef(content, event.skill);
+                    const { area, recovery, evades, channel } = getSkillDef(content, event.skill);
                     const { range, arc } = area;
-                    const { palette, cast, trail } = lookOf(event.skill, event.kind);
+                    const { palette, cast, castFollows, trail } = lookOf(event.skill, event.kind);
                     const { position, facing, actor } = event;
                     const effect = { palette, position, facing, radius: range, arc };
-                    play(cast, time, effect);
-                    play(trail, time, {
+                    play(cast, time, {
+                        ...effect,
+                        ...(castFollows && { follow: { actor, ticks: toTicks(recovery) } }),
+                    });
+                    // That of a channel lasts for as long as it does, see `view`.
+                    play(channel ? undefined : trail, time, {
                         ...effect,
                         follow: { actor, ticks: toTicks(evades ?? recovery) },
                     });
@@ -276,6 +303,8 @@ export function createScene(
                 }
             }
             marks = nextMarks;
+            const ids = new Set(shown.map(({ id }) => id));
+            for (const id of lifts.keys()) if (!ids.has(id)) lifts.delete(id);
 
             const actors = shown.map((actor): ActorView => {
                 const { id, kind, position, facing } = actor;
@@ -296,16 +325,28 @@ export function createScene(
                     charges.delete(id);
                 }
 
+                const used = actor.action?.executed ? actor.action.skill : undefined;
+                const { trail, palette } = lookOf(used, kind);
+                if (used !== undefined && trail && getSkillDef(content, used).channel) {
+                    const effectId = trails.get(id) ?? nextEffectId++;
+                    trails.set(id, effectId);
+                    const area = { position, facing, radius: 1, arc: Math.PI * 2 };
+                    effects.push({ ...area, id: effectId, style: trail, palette, progress: 0 });
+                } else {
+                    trails.delete(id);
+                }
+
                 const hit = hits.get(id);
                 const flash = hit === undefined ? 0 : remaining(hit.start, FLASH_TICKS);
                 const healthTrail = healthTrails.of(id) ?? health;
-                const roll =
-                    actor.action && lookOf(actor.action.skill, kind).pose === 'roll'
-                        ? getRecoveryProgress(actor, content)
-                        : undefined;
+                const name = actor.action && lookOf(actor.action.skill, kind).pose;
+                const done =
+                    progress === undefined ? getRecoveryProgress(actor, content) : progress - 1;
+                const lift = getLift(actor, time);
                 return {
                     ...{ id, kind, position, facing, health, healthTrail, flash },
-                    ...(roll !== undefined && { roll }),
+                    ...(name && done !== undefined && { pose: { name, progress: done } }),
+                    ...(lift > 0 && { lift }),
                 };
             });
             return { time: time / TICK_RATE, focus, actors, areas, effects };

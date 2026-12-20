@@ -56,6 +56,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Buffs are plain data on any actor,** with one definition each. Resources are buffs too, such as the
   Hexdealer's hand of cards. What a buff or skill does to its own user goes through `SelfContext`,
   which clients replay. What it does to others runs only on the server.
+- **Pushes are measured in distance.** Someone too heavy to be moved loses that much stamina instead,
+  and breaks when it runs out, see `ActorDef.stamina`. So every skill that pushes or drags wears a boss
+  down without knowing about it.
+- **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
+  stacks, see `SkillDef.followUp`. Both are ordinary skills.
+- **A channel is kept up by asking for the same skill again every tick,** so holding a key needs no
+  message of its own. What it costs goes through `SelfContext`, like any other resource.
+- **A cooldown counts until all charges are back.** One number is then enough for skills with charges.
 - **Lasting damage isn't a hit.** Nothing flashes, and nothing that reacts to hits does.
 - **A class is an actor that players can choose.** It can be changed in the town, which starts it over.
   Each tab remembers its own.

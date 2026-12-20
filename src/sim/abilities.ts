@@ -1,5 +1,6 @@
 import type { Area } from './area.ts';
-import { giveBuff } from './buffs.ts';
+import { touches } from './area.ts';
+import { giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, Hit } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
@@ -26,8 +27,6 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * only the result of `damage` is certain.
      */
     targets(): Actor[];
-    /** The opponent closest to a point, if any touches the circle around it. */
-    closestTo(point: Vec2, radius: number): Actor | undefined;
     /**
      * Lands if the target touches the skill's area, where it was when the skill took effect. With
      * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
@@ -56,12 +55,29 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         seconds: number,
         options?: { from?: Vec2; variant?: string },
     ): Promise<void>;
-    /** Gives someone a buff, or another stack of it. */
-    give(target: Actor, buff: string, stacks?: number): void;
-    /** Pulls someone towards a point, and lets go just before it. Some are too heavy. */
+    /** Everyone on the user's team who touches a circle, also the user. */
+    friends(point: Vec2, radius: number): Actor[];
+    /** Opponents touching a circle, where the user saw them. The closest come first. */
+    opponents(point: Vec2, radius: number): Actor[];
+    /** Looks like an explosion, but does nothing. */
+    show(center: Vec2, radius: number, options?: { variant?: string }): void;
+    /**
+     * Gives someone a buff, or another stack of it. `healing` is given back over the time it lasts,
+     * on top of what is still to come.
+     */
+    give(target: Actor, buff: string, options?: { stacks?: number; healing?: number }): void;
+    takeFrom(target: Actor, buff: string): void;
+    /**
+     * Pushes someone by this much. It interrupts what they were about to do, unless told not to. If
+     * they are too heavy, it wears down their stamina. Returns whether it moves them.
+     */
+    push(target: Actor, by: Vec2, seconds: number, options?: { interrupts?: boolean }): boolean;
+    /** Pulls someone towards a point, and lets go just before it. Otherwise the same as `push`. */
     drag(target: Actor, to: Vec2, seconds: number): void;
     /** Continues when the target dies, or after this many seconds if it doesn't. */
     untilDeath(target: Actor, seconds: number): Promise<void>;
+    /** Whether the user is still in the middle of this use of the skill. */
+    isInUse(): boolean;
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
 }
@@ -165,8 +181,17 @@ export function createAbilities(
             values: getSkillDef(content, skill).values ?? {},
             aim,
             targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
-            closestTo(point, radius) {
-                if (!mayAct()) return undefined;
+            friends(point, radius) {
+                if (!mayAct()) return [];
+                const { team } = getActorDef(content, user.kind);
+                const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
+                return world.actors.filter(({ kind, health, position }) => {
+                    const def = getActorDef(content, kind);
+                    return health > 0 && def.team === team && touches(area, position, def.radius);
+                });
+            },
+            opponents(point, radius) {
+                if (!mayAct()) return [];
                 const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
                 const distanceTo = (target: Actor) => {
                     const { x, y } = combat.positionOf(target, user.id);
@@ -175,7 +200,15 @@ export function createAbilities(
                 return combat
                     .targetsIn(user, area)
                     .map((target) => ({ target, distance: distanceTo(target) }))
-                    .sort((a, b) => a.distance - b.distance)[0]?.target;
+                    .sort((a, b) => a.distance - b.distance)
+                    .map(({ target }) => target);
+            },
+            show(center, radius, { variant } = {}) {
+                if (!mayAct()) return;
+                const { id, kind } = user;
+                const look = variant !== undefined && { variant };
+                const position = { ...center };
+                emit({ type: 'explosion', source: id, kind, skill, ...look, position, radius });
             },
             damage(target, amount, { direct = false } = {}) {
                 return mayAct() ? attack(target, amount, direct ? undefined : skillArea) : never();
@@ -227,20 +260,22 @@ export function createAbilities(
                 });
                 return wait(seconds);
             },
-            give(target, buff, stacks) {
-                if (mayAct() && target.health > 0) giveBuff(content, target, buff, user.id, stacks);
+            give(target, buff, options) {
+                if (mayAct() && target.health > 0)
+                    giveBuff(content, target, buff, user.id, options);
             },
+            takeFrom(target, buff) {
+                if (mayAct()) takeBuff(target, buff);
+            },
+            push: (target, by, seconds, { interrupts } = {}) =>
+                mayAct() && combat.push(target, by, seconds, interrupts),
             drag(target, to, seconds) {
-                const { heavy, fixed } = getActorDef(content, target.kind);
-                if (!mayAct() || target.health <= 0 || heavy || fixed) return;
+                if (!mayAct()) return;
                 const [x, y] = [to.x - target.position.x, to.y - target.position.y];
                 const distance = Math.hypot(x, y);
                 if (distance <= DRAG_GAP) return;
-                const speed = (distance - DRAG_GAP) / seconds / distance;
-                target.drag = {
-                    velocity: { x: x * speed, y: y * speed },
-                    ticksLeft: Math.max(1, Math.round(seconds * TICK_RATE)),
-                };
+                const part = (distance - DRAG_GAP) / distance;
+                combat.push(target, { x: x * part, y: y * part }, seconds);
             },
             untilDeath(target, seconds) {
                 if (!mayAct()) return never();
@@ -253,6 +288,7 @@ export function createAbilities(
                     });
                 });
             },
+            isInUse: () => mayAct() && user.action?.skill === skill && user.luck === ability.luck,
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
         };
     };

@@ -3,9 +3,9 @@ import { objectLooks } from '../content/objectLooks.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
-import { getActorDef } from '../sim/content.ts';
+import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import { getSkillIn, hasNeeds } from '../sim/skills.ts';
+import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
 import { createBuffBar } from './buffBar.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
@@ -114,8 +114,12 @@ const advance = createFixedStep(() => {
     };
     const skill = input.skill((slot) => {
         // It counts down before it is checked, so a tick or less is fine.
-        const name = getSkillIn(getActorDef(content, player.kind), slot);
-        if (name === undefined || (player.cooldowns[name] ?? 0) > 1) return false;
+        const own = getSkillIn(getActorDef(content, player.kind), slot);
+        const isHeld = own !== undefined && isInUse(content, player, own);
+        // Asking for it again is what keeps it going.
+        if (isHeld && getSkillDef(content, own).channel) return true;
+        const name = getNextSkill(content, player, slot);
+        if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
         return hasNeeds(content, player, name);
     });
     const before = player.action;
@@ -127,7 +131,8 @@ const advance = createFixedStep(() => {
     });
     const { action } = player;
     if (skill === undefined || action === before) return;
-    if (action?.skill === getSkillIn(getActorDef(content, player.kind), skill)) input.used(skill);
+    const used = getSkillIn(getActorDef(content, player.kind), skill);
+    if (used !== undefined && isInUse(content, player, used)) input.used(skill);
 });
 
 let lastTime = performance.now();

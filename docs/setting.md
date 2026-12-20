@@ -17,3 +17,7 @@ Self-sufficient, each with something that helps the group, rather than strict ro
 
 - **Hexdealer.** A human witch with a tarot theme, for a player who likes to fire and forget. Drawing a
   card is the gesture that casts, and the cards are cut from dead screens.
+- **Briar.** A dryad with the lower body of a deer, from the deep forests of Poland. Europe is an
+  overgrown rainforest, where her people have fought humans for survival. Slender, but all of it
+  muscle. She heals from the front line: she has little to soften blows, and heals what they do. Her
+  attacks push enemies around, and magic comes naturally but second.

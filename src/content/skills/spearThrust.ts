@@ -1,0 +1,37 @@
+import type { BuffDef } from '../../sim/api.ts';
+import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { toVector } from '../direction.ts';
+import { LEAF_PALETTE } from '../treeSap.ts';
+import { LUNGE_DAMAGE, SPEAR_ICON } from './spearLunge.ts';
+
+const JABS = 2;
+
+/** How many jabs she has made in a row. Hidden, as her spear already shows it. */
+export const rhythm: BuffDef = { seconds: 1, maxStacks: JABS };
+
+/** Quick and narrow. Every third one is a lunge. */
+export const spearThrust = definePlayerSkill({
+    name: 'Spear Thrust',
+    description: ({ damage }) =>
+        `Jab with your spear for ${damage} damage. After ${JABS} jabs in a row, the next is a lunge that deals ${LUNGE_DAMAGE} and shoves enemies back.`,
+    icon: SPEAR_ICON,
+    look: { palette: LEAF_PALETTE, cast: 'thrust', castFollows: true, pose: 'jab' },
+
+    windup: 0.05,
+    recovery: 0.24,
+    moveFactor: 0.8,
+    area: { range: 4.4, arc: toRadians(26) },
+    values: { damage: 9, push: 0.3, seconds: 0.08 },
+    followUp: { skill: 'spearLunge', buff: 'rhythm', stacks: JABS },
+    changeSelf: (self) => self.give('rhythm'),
+    async execute(ctx) {
+        const { damage, push, seconds } = ctx.values;
+        const by = toVector(ctx.user.facing, push);
+        await Promise.all(
+            ctx.targets().map(async (target) => {
+                const { landed } = await ctx.damage(target, damage);
+                if (landed) ctx.push(target, by, seconds, { interrupts: false });
+            }),
+        );
+    },
+});

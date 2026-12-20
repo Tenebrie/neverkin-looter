@@ -1,9 +1,9 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
-import type { ActorLook, LightLook, Palette } from '../../sim/looks.ts';
+import type { ActorLook, LightLook, Palette, Pose } from '../../sim/looks.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { ActorLook, LightLook, Palette };
+export type { ActorLook, LightLook, Palette, Pose };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -49,6 +49,11 @@ export const EFFECT_SECONDS = {
     throw: 0.2,
     nova: 0.6,
     flourish: 0.45,
+    thrust: 0.2,
+    lunge: 0.34,
+    /** Flies for the first 0.35 s. */
+    spear: 0.44,
+    kick: 0.4,
     // Explosions.
     fire: 0.9,
     void: 0.7,
@@ -56,6 +61,8 @@ export const EFFECT_SECONDS = {
     burst: 0.7,
     curse: 0.8,
     moonburst: 0.6,
+    /** Heals rather than hurts. */
+    bloom: 1.2,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */
     orb: 0,
     /** The same, but it lands early and waits there. */
@@ -72,10 +79,15 @@ export const EFFECT_SECONDS = {
     hearts: 1.8,
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
+    hooves: 0.55,
     // On whoever has a buff. They stay at the same progress.
     wisps: 0,
     verdict: 0,
     moons: 0,
+    pin: 0,
+    drops: 0,
+    sprouts: 0,
+    stars: 0,
 };
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;
@@ -109,8 +121,10 @@ export interface ActorView {
     healthTrail?: number;
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;
-    /** How far it has come in rolling forwards once, from 0 to 1. */
-    roll?: number;
+    /** What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. */
+    pose?: { name: Pose; progress: number };
+    /** How high it is above the ground, in world units. */
+    lift?: number;
 }
 
 /** A glowing slice of a circle on the ground. */

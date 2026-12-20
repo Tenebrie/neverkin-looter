@@ -4,6 +4,8 @@ import { INTERACT, RECALL, SLOTS } from './bindings.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
 
+const codesOf = ({ code, otherCodes = [] }: SkillBinding) => [code, ...otherCodes];
+
 const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
     KeyW: { x: 0, y: -1 },
     KeyA: { x: -1, y: 0 },
@@ -43,7 +45,7 @@ export function createInput(): Input {
     const press = (code: string) => {
         held.add(code);
         pressed.add(code);
-        const binding = SKILL_KEYS.find((other) => other.code === code || other.otherCode === code);
+        const binding = SKILL_KEYS.find((other) => codesOf(other).includes(code));
         if (!binding) return;
         recent = [
             { binding, ticksLeft: MEMORY_TICKS },
@@ -79,9 +81,10 @@ export function createInput(): Input {
         pointer: () => pointer,
         skill(isReady) {
             const wanted = recent.find(
-                ({ binding: { slot, code, otherCode = code, once = false }, ticksLeft }) =>
-                    (ticksLeft > 0 || (!once && (held.has(code) || held.has(otherCode)))) &&
-                    isReady(slot),
+                ({ binding, ticksLeft }) =>
+                    (ticksLeft > 0 ||
+                        (!binding.once && codesOf(binding).some((code) => held.has(code)))) &&
+                    isReady(binding.slot),
             );
             for (const press of recent) press.ticksLeft--;
             return wanted?.binding.slot;

@@ -1,7 +1,7 @@
 import { createAbilities } from './abilities.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { wakeMonsters } from './ai.ts';
-import { createBuffEffects } from './buffs.ts';
+import { createBuffEffects, isStunned } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import type { Content } from './content.ts';
@@ -58,6 +58,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         onHit: (actor, hit) => buffs.hit(actor, hit),
         onHurt: (actor, hit) => hooks.hurt(actor, hit),
         onDeath: (id) => abilities.cancel(id),
+        onBreak: (id) => abilities.cancel(id),
         onDisagreement: host.onDisagreement,
     });
     const buffs = createBuffEffects(content, world, () => combat);
@@ -94,10 +95,15 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             }
 
             hooks.update(actor);
-            buffs.wear(actor);
+            buffs.update(actor);
+            combat.regainStamina(actor);
             if (actor.asleep) continue;
             const ground = groundFor(world.rift);
-            const input = inputs.get(actor.id) ?? def.think?.(world, content, actor, ground);
+            const input =
+                inputs.get(actor.id) ??
+                (isStunned(content, actor)
+                    ? undefined
+                    : def.think?.(world, content, actor, ground));
             const turns = input === undefined || 'move' in input ? [input] : input;
             for (const turn of turns) {
                 if (actor.health <= 0) break;

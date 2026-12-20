@@ -45,6 +45,8 @@ export interface Actor {
     cooldowns: Record<string, number>;
     /** By key into `Content.buffs`. Replaced, never changed. Others only hear about the stacks. */
     buffs: Readonly<Record<string, Buff>>;
+    /** How much further it can be pushed before it breaks, see `ActorDef.stamina`. Full if missing. */
+    stamina?: number;
     /** Being moved by someone else, in units per second, for this many more ticks. */
     drag?: { velocity: Vec2; ticksLeft: number };
     /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */

@@ -9,17 +9,25 @@ export interface Binding {
 }
 
 export interface SkillBinding extends Binding {
-    /** Another key for the same, such as for a trackpad without a right click. */
-    otherCode?: string;
+    /** More keys for the same, such as for a trackpad without a right click. */
+    otherCodes?: readonly string[];
     slot: SkillSlot;
     /** Holding it down doesn't use the skill again. */
     once?: boolean;
 }
 
+/** Many Macs are played with a trackpad, where Shift is easier. Only the label differs. */
+const isMac = /Mac/.test(navigator.userAgent);
+
 /** The skill bar. */
 export const SLOTS: readonly SkillBinding[] = [
     { code: 'Mouse0', label: 'LMB', slot: 0 },
-    { code: 'Mouse2', otherCode: 'KeyC', label: 'RMB', slot: 'secondary' },
+    {
+        code: 'Mouse2',
+        otherCodes: ['ShiftLeft', 'KeyC'],
+        label: isMac ? 'Shift' : 'RMB',
+        slot: 'secondary',
+    },
     { code: 'KeyQ', label: 'Q', slot: 1 },
     { code: 'KeyE', label: 'E', slot: 2 },
     { code: 'KeyR', label: 'R', slot: 3 },

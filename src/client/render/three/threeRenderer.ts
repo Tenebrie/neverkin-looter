@@ -72,7 +72,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                 health = 1,
                 healthTrail = health,
                 flash = 0,
-                roll = 0,
+                pose,
+                lift = 0,
             } of actors) {
                 unused.delete(id);
                 let model = models.get(id);
@@ -89,11 +90,13 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                     models.set(id, model);
                     scene.add(model.body, model.bar);
                 }
-                placeBody(model, position, facing, content.actors[kind]?.radius ?? 0, roll);
+                placeBody(model, position, facing, content.actors[kind]?.radius ?? 0, pose);
+                model.body.position.y += lift;
+                model.body.rotation.z += lift * 0.35;
                 // Flatten the dead.
                 if (health <= 0) model.body.scale.y = 0.2;
                 for (const material of model.materials) material.emissive.setScalar(flash * 0.7);
-                model.sway?.(clock, step, flash);
+                model.sway?.(clock, step, flash, pose);
 
                 const { light } = model;
                 if (light)
@@ -106,7 +109,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
 
                 const { solid, changing, color } = layerHealth(health, healthTrail);
                 model.bar.visible = health > 0 && solid < 1;
-                model.bar.position.set(position.x, model.height + 0.5, position.y);
+                model.bar.position.set(position.x, model.height + 0.5 + lift, position.y);
                 model.bar.quaternion.copy(camera.quaternion);
                 fillBar(model.barFill, solid);
                 fillBar(model.barChange, changing);

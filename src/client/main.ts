@@ -164,9 +164,13 @@ function frame(time: number) {
     const amount = advance(elapsed);
     const { rift: openRift } = session.world;
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
+    // Alone, nobody has to be asked, so it says so before the server does.
+    const isAlone = session.world.actors.every(
+        ({ id, kind }) => id === player?.id || getActorDef(content, kind).team !== 'players',
+    );
     menu.show({
         connected: player !== undefined && !session.isWaiting,
-        paused,
+        paused: paused || (menu.isOpen && isAlone),
         kind: player?.kind,
         isInRift: isFarAway,
     });

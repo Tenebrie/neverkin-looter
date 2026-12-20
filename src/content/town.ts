@@ -1,6 +1,6 @@
 import type { PlacedObject, RoomDef } from '../sim/api.ts';
-import type { actors } from './actors/index.ts';
-import type { objects } from './objects.ts';
+import type { actors } from './allActors.ts';
+import type { objects } from './allObjects.ts';
 
 type Spot<Kinds> = readonly [kind: keyof Kinds, x: number, y: number];
 

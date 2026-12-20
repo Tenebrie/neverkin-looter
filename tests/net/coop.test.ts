@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Frame, Session } from '../../src/client/session.ts';
 import { createSession } from '../../src/client/session.ts';
 import type { Connection, Message } from '../../src/net/connection.ts';
-import { withLag } from '../../src/net/connection.ts';
+import { addLag } from '../../src/net/connection.ts';
 import type { Summary } from '../../src/net/meter.ts';
 import { createMeter } from '../../src/net/meter.ts';
 import { createSnapshotDecoder } from '../../src/net/snapshot.ts';
@@ -12,7 +12,7 @@ import { TICK_RATE } from '../../src/sim/config.ts';
 import type { ActorDef, Content } from '../../src/sim/content.ts';
 import type { SimEvent } from '../../src/sim/events.ts';
 import type { ActorInput, Vec2 } from '../../src/sim/world.ts';
-import { createRng, nextFloat } from '../../src/sim/rng.ts';
+import { createRng, getNextFloat } from '../../src/sim/rng.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
 
@@ -148,7 +148,7 @@ function setup(lag: number) {
   const join = (): Client => {
     const [near, far] = createPair();
     // Create the session first, so it is listening when the server says welcome.
-    const session = createSession(withLag(near, lag), content);
+    const session = createSession(addLag(near, lag), content);
     game.join(far);
     const client: Client = {
       session,
@@ -204,7 +204,7 @@ const steps = (positions: Vec2[] = []) =>
 /** Makes the uneven lag repeat exactly. */
 function seedLag(seed: number) {
   const rng = createRng(seed);
-  vi.spyOn(Math, 'random').mockImplementation(() => nextFloat(rng));
+  vi.spyOn(Math, 'random').mockImplementation(() => getNextFloat(rng));
 }
 
 beforeEach(() => {
@@ -552,7 +552,7 @@ describe('joining and leaving', () => {
     const game = createGame(content, 'hero', () => 1, strictHost, monitor);
     const [near, far] = createPair();
     const diagnostics = { meter: createMeter(), describe: () => ({ renderer: 'none' }) };
-    const session = createSession(withLag(near, 100), content, diagnostics);
+    const session = createSession(addLag(near, 100), content, diagnostics);
     game.join(far);
     for (let frame = 0; frame < 360; frame++) {
       if (!session.paused) session.tick(idle);

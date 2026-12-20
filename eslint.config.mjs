@@ -34,6 +34,14 @@ const deterministic = {
 
 const fileNames = {
   rules: {
+    'no-index': {
+      create: (context) => ({
+        Program(node) {
+          if (!/(^|\/)index\.\w+$/.test(context.filename)) return;
+          context.report({ node, message: 'Name files after what is inside, not index.' });
+        },
+      }),
+    },
     'camel-case': {
       create: (context) => ({
         Program(node) {
@@ -45,6 +53,12 @@ const fileNames = {
     },
   },
 };
+
+// Editors keep one ESLint process running, which never hears about files that were added or renamed
+// outside of it. It then takes everything imported from them for an error. `npm run lint` starts
+// afresh, so these rules still count there.
+const isEditor = process.argv.some((argument) => argument.includes('eslintServer'));
+const needsFreshTypes = ['argument', 'assignment', 'call', 'member-access', 'return'];
 
 export default defineConfig(
   globalIgnores(['logs', 'dist', 'test-results', 'playwright-report']),
@@ -58,7 +72,15 @@ export default defineConfig(
   {
     files: ['{src,tests,scripts}/**/*.{ts,mjs}'],
     plugins: { files: fileNames },
-    rules: { 'files/camel-case': 'error' },
+    rules: { 'files/camel-case': 'error', 'files/no-index': 'error' },
+  },
+  {
+    files: ['**/*.ts'],
+    rules: isEditor
+      ? Object.fromEntries(
+          needsFreshTypes.map((name) => [`@typescript-eslint/no-unsafe-${name}`, 'off']),
+        )
+      : {},
   },
   // For each file, the last matching import rule replaces the earlier ones.
   { files: ['src/**/*.ts'], rules: restrictImports(noThree) },

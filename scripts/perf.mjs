@@ -7,9 +7,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { INTERACT, SLOTS } from '../src/client/bindings.ts';
-import { content } from '../src/content/index.ts';
+import { content } from '../src/content/gameContent.ts';
 import { createGame } from '../src/server/game.ts';
-import { serve } from '../src/server/websocket.ts';
+import { serve } from '../src/server/webSocketServer.ts';
 
 const PORT = 5321;
 const MONSTERS = 150;

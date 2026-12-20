@@ -1,8 +1,8 @@
 import { TICK_RATE, toTicks } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
-import { actorDef, skillDef } from '../sim/content.ts';
+import { getActorDef, getSkillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
-import { windupProgress } from '../sim/skills.ts';
+import { getWindupProgress } from '../sim/skills.ts';
 import type { SkillLook } from '../sim/looks.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type {
@@ -73,7 +73,7 @@ export function createScene(
     area: Pick<AreaView, 'position' | 'facing' | 'radius' | 'arc'>,
     progress: number,
   ): AreaView[] => {
-    const isDanger = actorDef(content, kind).team === 'monsters';
+    const isDanger = getActorDef(content, kind).team === 'monsters';
     const look = lookOf(skill, kind);
     const color = isDanger ? WARNING_COLOR : (look.warning ?? look.palette.main);
     // Our own may overlap a lot, and matter less than what can hurt us.
@@ -97,7 +97,7 @@ export function createScene(
           const palette = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
           play('impact', time, { palette, position, facing: direction, radius: 0.5 });
         } else if (event.type === 'skill') {
-          const { range, arc } = skillDef(content, event.skill).area;
+          const { range, arc } = getSkillDef(content, event.skill).area;
           const { palette, cast } = lookOf(event.skill, event.kind);
           const { position, facing } = event;
           play(cast, time, { palette, position, facing, radius: range, arc });
@@ -123,7 +123,7 @@ export function createScene(
             palette: { hot: 0xffffff, main: color, deep: color },
             position: event.position,
             facing: hits.get(event.actor)?.direction ?? 0,
-            radius: actorDef(content, event.kind).radius,
+            radius: getActorDef(content, event.kind).radius,
           });
         }
       }
@@ -166,11 +166,11 @@ export function createScene(
 
       const actors = shown.map((actor): ActorView => {
         const { id, kind, position, facing, health } = actor;
-        const def = actorDef(content, kind);
+        const def = getActorDef(content, kind);
 
-        const progress = windupProgress(actor, content);
+        const progress = getWindupProgress(actor, content);
         if (actor.action && progress !== undefined) {
-          const { range, arc } = skillDef(content, actor.action.skill).area;
+          const { range, arc } = getSkillDef(content, actor.action.skill).area;
           const area = { position, facing, radius: range, arc };
           const { palette, windup, charge } = lookOf(actor.action.skill, kind);
           if (windup) areas.push(...warning(kind, actor.action.skill, area, progress));

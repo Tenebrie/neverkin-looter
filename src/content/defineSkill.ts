@@ -5,9 +5,9 @@ type PlayerSkillDef<Values extends SkillValues> = SkillDef<Values> &
   Required<Pick<SkillDef<Values>, 'name' | 'description' | 'icon' | 'look'>>;
 
 /** Defines a skill. `execute` and `description` know the names in `values`. */
-export const playerSkill = <Values extends SkillValues>(def: PlayerSkillDef<Values>) => def;
+export const definePlayerSkill = <Values extends SkillValues>(def: PlayerSkillDef<Values>) => def;
 
 /** The same for skills that nobody sees in a skill bar. */
-export const monsterSkill = <Values extends SkillValues>(def: SkillDef<Values>) => def;
+export const defineMonsterSkill = <Values extends SkillValues>(def: SkillDef<Values>) => def;
 
-export const degrees = (value: number) => (value * Math.PI) / 180;
+export const toRadians = (value: number) => (value * Math.PI) / 180;

@@ -97,7 +97,7 @@ export function tint(hex: number): THREE.Node<'vec3'> {
 }
 
 /** Adds light to whatever is behind it. */
-export const glowing = () =>
+export const createGlowingMaterial = () =>
   new THREE.MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,

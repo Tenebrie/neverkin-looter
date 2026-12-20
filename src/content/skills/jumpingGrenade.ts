@@ -1,7 +1,7 @@
-import { degrees, playerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 
 /** Lands where you aim, then bounces onward, with a larger explosion at every landing. */
-export const jumpingGrenade = playerSkill({
+export const jumpingGrenade = definePlayerSkill({
   name: 'Jumping Grenade',
   description: ({ damage, landings }) => {
     const amounts = Array.from({ length: landings }, (_, i) => damage * (i + 1));
@@ -23,7 +23,7 @@ export const jumpingGrenade = playerSkill({
   recovery: 0.45,
   cooldown: 3,
   moveFactor: 0.5,
-  area: { range: 1, arc: degrees(60) },
+  area: { range: 1, arc: toRadians(60) },
   values: {
     /** Of the first explosion. The second does twice as much, and so on. */
     damage: 8,

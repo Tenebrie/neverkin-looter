@@ -11,7 +11,7 @@ import {
 } from 'three/tsl';
 
 /** A band that faces the camera, along a path through space. Both are functions of 0 to 1. */
-export function ribbon(
+export function createRibbon(
   pathAt: (part: THREE.Node<'float'>) => THREE.Node<'vec3'>,
   widthAt: (part: THREE.Node<'float'>) => THREE.Node<'float'>,
 ) {

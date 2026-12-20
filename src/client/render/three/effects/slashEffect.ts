@@ -3,7 +3,7 @@ import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
-import { createBlades } from './blades.ts';
+import { createBlades } from '../blades.ts';
 
 /** A blade of light that swings the other way every time, with sparks along its edge. */
 export function createSlash(stage: Stage): Effect {

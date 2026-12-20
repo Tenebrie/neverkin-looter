@@ -36,14 +36,14 @@ export interface ObjectDef {
   touch?: (ctx: ObjectContext) => void;
 }
 
-export function objectDef(content: Content, kind: string): ObjectDef {
+export function getObjectDef(content: Content, kind: string): ObjectDef {
   const def = content.objects?.[kind];
   if (!def) throw new Error(`Unknown object kind: ${kind}`);
   return def;
 }
 
 /** The closest object within its own reach that does what is asked for. */
-export function objectInReach(
+export function findObjectInReach(
   content: Content,
   rift: Rift | null,
   { x, y }: Vec2,
@@ -52,7 +52,7 @@ export function objectInReach(
   let best: (PlacedObject & { def: ObjectDef }) | undefined;
   let closest = Infinity;
   for (const object of [...(content.room.objects ?? []), ...(rift?.objects ?? [])]) {
-    const def = objectDef(content, object.kind);
+    const def = getObjectDef(content, object.kind);
     if (def.reach === undefined || !isWanted(def)) continue;
     const distance = Math.hypot(object.position.x - x, object.position.y - y);
     if (distance > def.reach || distance >= closest) continue;

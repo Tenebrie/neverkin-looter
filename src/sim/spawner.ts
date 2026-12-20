@@ -1,8 +1,8 @@
 import { toTicks } from './config.ts';
 import type { Content, RoomDef } from './content.ts';
-import { actorDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import type { Rng } from './rng.ts';
-import { nextFloat } from './rng.ts';
+import { getNextFloat } from './rng.ts';
 import type { Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
 
@@ -15,8 +15,8 @@ export function updateSpawner(world: World, content: Content): void {
   if (world.spawnIn > 0) return;
   if (world.actors.filter(({ kind }) => kind === spawner.kind).length >= spawner.limit) return;
 
-  const players = world.actors.filter(({ kind }) => actorDef(content, kind).team === 'players');
-  const { radius } = actorDef(content, spawner.kind);
+  const players = world.actors.filter(({ kind }) => getActorDef(content, kind).team === 'players');
+  const { radius } = getActorDef(content, spawner.kind);
   const isClear = (point: Vec2) =>
     players.every(
       ({ position }) =>
@@ -34,7 +34,7 @@ export function updateSpawner(world: World, content: Content): void {
 function pointOnEdge(rng: Rng, room: RoomDef, inset: number): Vec2 {
   const x = room.width / 2 - inset;
   const y = room.height / 2 - inset;
-  const side = nextFloat(rng) < 0.5 ? -1 : 1;
-  const along = nextFloat(rng) * 2 - 1;
-  return nextFloat(rng) < 0.5 ? { x: side * x, y: along * y } : { x: along * x, y: side * y };
+  const side = getNextFloat(rng) < 0.5 ? -1 : 1;
+  const along = getNextFloat(rng) * 2 - 1;
+  return getNextFloat(rng) < 0.5 ? { x: side * x, y: along * y } : { x: along * x, y: side * y };
 }

@@ -1,7 +1,7 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
-import { createBlades } from './blades.ts';
+import { createBlades } from '../blades.ts';
 
 /** Three parallel cuts. */
 export function createClaw(stage: Stage): Effect {

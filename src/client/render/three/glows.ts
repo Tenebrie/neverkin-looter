@@ -10,14 +10,14 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { createLayer, four, glowing } from './instances.ts';
+import { createLayer, four, createGlowingMaterial } from './instances.ts';
 import { ramp } from './colorRamp.ts';
 
 /** Soft lights that face the camera. `place` is the centre and size. `look` is colour and rays. */
 export function createGlows(scene: THREE.Scene) {
   const place = four('place');
   const look = four('look');
-  const material = glowing();
+  const material = createGlowingMaterial();
   const centre = cameraViewMatrix.mul(vec4(place.xyz, 1)).xyz;
   const corner = vec3(positionGeometry.xy.mul(2).mul(place.w), 0);
   material.vertexNode = cameraProjectionMatrix.mul(vec4(centre.add(corner), 1));

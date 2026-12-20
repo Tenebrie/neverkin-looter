@@ -4,7 +4,7 @@ import { wakeMonsters } from './ai.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import type { Content } from './content.ts';
-import { actorDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createGroundSource } from './ground.ts';
@@ -79,7 +79,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     wakeMonsters(world, content, groundFor(world.rift));
 
     for (const actor of [...world.actors]) {
-      const def = actorDef(content, actor.kind);
+      const def = getActorDef(content, actor.kind);
       if (actor.health <= 0) {
         if (def.respawnTime !== undefined && --actor.respawnIn <= 0) {
           actor.health = def.maxHealth;
@@ -112,7 +112,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     spreadActors(world, content, groundFor(world.rift));
     rifts.update();
     world.actors = world.actors.filter(
-      ({ kind, health }) => health > 0 || actorDef(content, kind).respawnTime !== undefined,
+      ({ kind, health }) => health > 0 || getActorDef(content, kind).respawnTime !== undefined,
     );
     combat.endTick();
   };

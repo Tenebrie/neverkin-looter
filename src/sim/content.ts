@@ -118,13 +118,13 @@ export interface SpawnerDef {
   minDistance: number;
 }
 
-export function actorDef(content: Content, kind: string): ActorDef {
+export function getActorDef(content: Content, kind: string): ActorDef {
   const def = content.actors[kind];
   if (!def) throw new Error(`Unknown actor kind: ${kind}`);
   return def;
 }
 
-export function skillDef(content: Content, skill: string): SkillDef {
+export function getSkillDef(content: Content, skill: string): SkillDef {
   const def = content.skills[skill];
   if (!def) throw new Error(`Unknown skill: ${skill}`);
   return def;

@@ -1,6 +1,6 @@
 import { SECONDS_PER_TICK } from './config.ts';
 import type { ActorDef, Content } from './content.ts';
-import { actorDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import type { Ground } from './ground.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -41,7 +41,7 @@ export function moveActor(
 /** Pushes overlapping actors apart, for those whose definition asks for it. */
 export function spreadActors(world: World, content: Content, ground: Ground): void {
   const crowd = world.actors
-    .map((actor) => ({ actor, def: actorDef(content, actor.kind) }))
+    .map((actor) => ({ actor, def: getActorDef(content, actor.kind) }))
     .filter(({ actor, def }) => def.spreads && actor.health > 0);
 
   for (const [index, a] of crowd.entries()) {

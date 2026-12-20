@@ -1,8 +1,8 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
-import { actorDef } from '../sim/content.ts';
+import { getActorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import { objectInReach } from '../sim/objects.ts';
+import { findObjectInReach } from '../sim/objects.ts';
 import type { Rift } from '../sim/rift.ts';
 import type { Actor } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
@@ -58,7 +58,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
       const isAlive = player.health > 0;
       const object =
         isAlive &&
-        objectInReach(content, rift, player.position, ({ prompt }) => prompt !== undefined);
+        findObjectInReach(content, rift, player.position, ({ prompt }) => prompt !== undefined);
       showPrompt(object ? object.def.prompt?.(rift) : undefined);
 
       const isInRift = rift !== null && isInside(rift.dungeon, player.position);
@@ -70,11 +70,11 @@ export function createHud(host: HTMLElement, content: Content): Hud {
       );
 
       const boss = actors.find(({ kind, health, position }) => {
-        if (actorDef(content, kind).title === undefined || health <= 0) return false;
+        if (getActorDef(content, kind).title === undefined || health <= 0) return false;
         const { x, y } = player.position;
         return Math.hypot(position.x - x, position.y - y) < BOSS_DISTANCE;
       });
-      const def = boss && actorDef(content, boss.kind);
+      const def = boss && getActorDef(content, boss.kind);
       showBoss(def?.title);
       if (boss && def) {
         const scale = `scaleX(${(boss.health / def.maxHealth).toFixed(3)})`;

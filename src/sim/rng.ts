@@ -8,7 +8,7 @@ export function createRng(seed: number): Rng {
 }
 
 /** Advances the generator and returns a float in [0, 1). Algorithm: mulberry32. */
-export function nextFloat(rng: Rng): number {
+export function getNextFloat(rng: Rng): number {
   rng.state = (rng.state + 0x6d2b79f5) >>> 0;
   let t = rng.state;
   t = Math.imul(t ^ (t >>> 15), t | 1);

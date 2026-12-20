@@ -10,7 +10,7 @@ export interface Connection {
 }
 
 /** Delays messages both ways, unevenly but in order, to play as if over the internet. */
-export function withLag(connection: Connection, roundTripMs: number): Connection {
+export function addLag(connection: Connection, roundTripMs: number): Connection {
   if (roundTripMs <= 0) return connection;
   const sendLater = createDelay(roundTripMs / 2, (data) => connection.send(data));
   return {

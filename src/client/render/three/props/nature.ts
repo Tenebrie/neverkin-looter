@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { Part, PropModel } from './parts.ts';
+import type { Part, PropModel } from '../propParts.ts';
 
 export const tree: PropModel = ({ color }, random) => {
   const size = 0.85 + random() * 0.5;

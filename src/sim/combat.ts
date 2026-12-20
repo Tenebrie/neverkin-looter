@@ -3,9 +3,9 @@ import type { Area } from './area.ts';
 import { touches } from './area.ts';
 import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
-import { actorDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
-import { interrupt, opponents } from './skills.ts';
+import { interrupt, findOpponents } from './skills.ts';
 import { createSight } from './playerSight.ts';
 import { createTrust } from './trust.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -75,11 +75,11 @@ export function createCombat(
   let pending: Pending[] = [];
   let nextHitId = 1;
 
-  const radiusOf = (actor: Actor) => actorDef(content, actor.kind).radius;
+  const radiusOf = (actor: Actor) => getActorDef(content, actor.kind).radius;
 
   const apply = ({ source, target, amount }: Attack, hitId?: number): Hit => {
     if (target.health <= 0) return MISS;
-    const { invulnerable = false } = actorDef(content, target.kind);
+    const { invulnerable = false } = getActorDef(content, target.kind);
     if (!invulnerable) target.health = Math.max(0, target.health - amount);
     const hit = { type: 'hit', source, target: target.id, amount } as const;
     emit(hitId === undefined ? hit : { ...hit, hitId });
@@ -98,7 +98,7 @@ export function createCombat(
     actor.leftover = 0;
     actor.cooldowns = {};
     actor.velocity = { x: 0, y: 0 };
-    actor.respawnIn = toTicks(actorDef(content, kind).respawnTime ?? 0);
+    actor.respawnIn = toTicks(getActorDef(content, kind).respawnTime ?? 0);
     emit({ type: 'death', actor: id, kind, position: { ...position } });
     forget(id);
     onDeath?.(id);
@@ -147,9 +147,9 @@ export function createCombat(
 
     /** Opponents touching the area, and players close enough that they might be. */
     targetsIn(user: Actor, area: Area): Actor[] {
-      return opponents(world, content, user).filter((target) => {
+      return findOpponents(world, content, user).filter((target) => {
         if (!judges.has(target.id)) return isTouching(area, target, user.id);
-        const reach = actorDef(content, target.kind).moveSpeed * VERDICT_SECONDS;
+        const reach = getActorDef(content, target.kind).moveSpeed * VERDICT_SECONDS;
         const wide = { ...area, range: area.range + reach, arc: Math.PI * 2 };
         return touches(wide, target.position, radiusOf(target));
       });
@@ -172,7 +172,7 @@ export function createCombat(
 
     heal(target: Actor, amount: number): void {
       if (target.health <= 0) return;
-      const { maxHealth } = actorDef(content, target.kind);
+      const { maxHealth } = getActorDef(content, target.kind);
       target.health = Math.min(maxHealth, target.health + amount);
     },
 

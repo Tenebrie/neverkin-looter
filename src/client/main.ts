@@ -1,23 +1,23 @@
-import { content } from '../content/index.ts';
+import { content } from '../content/gameContent.ts';
 import { objectLooks } from '../content/objectLooks.ts';
-import { withLag } from '../net/connection.ts';
+import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
-import { actorDef } from '../sim/content.ts';
+import { getActorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
 import { createLabels } from './labels.ts';
 import { createMenu } from './menu.ts';
-import { createFlatRenderer } from './render/flat.ts';
-import { createThreeRenderer } from './render/three/index.ts';
+import { createFlatRenderer } from './render/flatRenderer.ts';
+import { createThreeRenderer } from './render/three/threeRenderer.ts';
 import { createScene } from './scene.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
-import { openWebSocket } from './websocket.ts';
+import { openWebSocket } from './webSocketClient.ts';
 
 declare global {
   interface Window {
@@ -67,7 +67,7 @@ const diagnostics = {
 let session: Session;
 let scene = createScene(content, objectLooks);
 function connect() {
-  const connection = withLag(openWebSocket(identify(server)), lag);
+  const connection = addLag(openWebSocket(identify(server)), lag);
   session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
   session.setMenu(menu.isOpen);
   scene = createScene(content, objectLooks);
@@ -135,7 +135,7 @@ function frame(time: number) {
     labels.show(
       shown.actors.flatMap(({ id, kind, position, label }) => {
         if (label === undefined) return [];
-        const height = actorDef(content, kind).look?.height ?? 0;
+        const height = getActorDef(content, kind).look?.height ?? 0;
         return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
       }),
     );

@@ -1,6 +1,6 @@
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
-import { actorDef, skillDef } from './content.ts';
+import { getActorDef, getSkillDef } from './content.ts';
 import type { Actor, ActorInput, Vec2, World } from './world.ts';
 
 /** A skill in use. */
@@ -36,9 +36,9 @@ function coolDown(actor: Actor): void {
 }
 
 /** How far the current wind-up has come, from 0 to 1. Undefined when not winding up. */
-export function windupProgress(actor: Actor, content: Content): number | undefined {
+export function getWindupProgress(actor: Actor, content: Content): number | undefined {
   if (!actor.action) return undefined;
-  const { windup } = skillDef(content, actor.action.skill);
+  const { windup } = getSkillDef(content, actor.action.skill);
   const progress = actor.action.elapsed / (windup * TICK_RATE);
   return progress < 1 ? progress : undefined;
 }
@@ -56,7 +56,7 @@ export function updateAction(
 ): void {
   coolDown(actor);
   if (!actor.action && input) {
-    const { skills, recall } = actorDef(content, actor.kind);
+    const { skills, recall } = getActorDef(content, actor.kind);
     const skill = input.recall ? recall : skills[input.skill ?? -1];
     if (skill !== undefined && isReady(actor, skill)) {
       const aim = { ...input.aim };
@@ -67,7 +67,7 @@ export function updateAction(
   const { action } = actor;
   if (!action) return;
 
-  const def = skillDef(content, action.skill);
+  const def = getSkillDef(content, action.skill);
   const windup = def.windup * TICK_RATE;
   const end = windup + def.recovery * TICK_RATE;
   action.elapsed++;
@@ -86,15 +86,15 @@ export function updateAction(
 /** Stops a skill that can't take being disturbed. */
 export function interrupt(content: Content, actor: Actor): void {
   const { action } = actor;
-  if (action && !action.executed && skillDef(content, action.skill).interruptible) {
+  if (action && !action.executed && getSkillDef(content, action.skill).interruptible) {
     actor.action = null;
   }
 }
 
 /** Living actors on another team. */
-export function opponents(world: World, content: Content, actor: Actor): Actor[] {
-  const { team } = actorDef(content, actor.kind);
+export function findOpponents(world: World, content: Content, actor: Actor): Actor[] {
+  const { team } = getActorDef(content, actor.kind);
   return world.actors.filter(
-    (other) => other.health > 0 && actorDef(content, other.kind).team !== team,
+    (other) => other.health > 0 && getActorDef(content, other.kind).team !== team,
   );
 }

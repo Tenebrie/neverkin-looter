@@ -1,6 +1,6 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content, SkillDef } from '../sim/content.ts';
-import { actorDef, skillDef } from '../sim/content.ts';
+import { getActorDef, getSkillDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 
@@ -36,7 +36,12 @@ function createIcon(path: string): SVGElement {
 const inSeconds = (seconds: number) => `${Number(seconds.toFixed(2))} s`;
 
 /** What sets a skill's pace. Leaves out what doesn't apply to it. */
-export function statsOf({ windup, recovery, moveFactor, cooldown }: SkillDef): [string, string][] {
+export function getSkillStats({
+  windup,
+  recovery,
+  moveFactor,
+  cooldown,
+}: SkillDef): [string, string][] {
   return [
     ['Cast time', inSeconds(windup + recovery)],
     ...(windup >= NOTABLE_WINDUP
@@ -65,7 +70,7 @@ function addTooltip(slot: HTMLElement, name: string, def: SkillDef): void {
     description.append(number);
   }
   const stats = create('stats', tooltip);
-  for (const [label, value] of statsOf(def)) {
+  for (const [label, value] of getSkillStats(def)) {
     create('label', stats, label);
     create('value', stats, value);
   }
@@ -77,11 +82,11 @@ export function createSkillBar(host: HTMLElement, content: Content, kind: string
   bar.id = 'skill-bar';
   // Clicks here aren't attacks.
   bar.addEventListener('pointerdown', (event) => event.stopPropagation());
-  const { skills } = actorDef(content, kind);
+  const { skills } = getActorDef(content, kind);
   const slots = SLOTS.map(({ label }, index) => {
     const slot = create('slot', bar);
     const skill = skills[index];
-    const def = skill === undefined ? undefined : skillDef(content, skill);
+    const def = skill === undefined ? undefined : getSkillDef(content, skill);
     if (skill !== undefined && def) {
       const name = def.name ?? skill;
       slot.dataset.skill = skill;

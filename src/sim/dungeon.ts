@@ -1,5 +1,5 @@
 import type { Rng } from './rng.ts';
-import { nextFloat } from './rng.ts';
+import { getNextFloat } from './rng.ts';
 import type { Vec2 } from './world.ts';
 
 /** A floor plan made of square cells. Plain data, so it can be sent to clients. */
@@ -72,8 +72,8 @@ interface Slot {
 }
 
 /** A whole number from `low` to `high`, both included. */
-export function randomInt(rng: Rng, low: number, high: number): number {
-  return low + Math.floor(nextFloat(rng) * (high - low + 1));
+export function getRandomInt(rng: Rng, low: number, high: number): number {
+  return low + Math.floor(getNextFloat(rng) * (high - low + 1));
 }
 
 /**
@@ -88,9 +88,9 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
   const slots: Slot[] = [];
 
   const add = (x: number, y: number, role: Slot['role'], from?: Slot): Slot => {
-    const side = () => (role === 'end' ? end : randomInt(rng, room[0], room[1]));
+    const side = () => (role === 'end' ? end : getRandomInt(rng, room[0], room[1]));
     const [width, height] = [side(), side()];
-    const shift = () => (role === 'end' ? 0 : randomInt(rng, -1, 1));
+    const shift = () => (role === 'end' ? 0 : getRandomInt(rng, -1, 1));
     const slot = { x, y, role, width, height, cx: x * pitch + shift(), cy: y * pitch + shift() };
     const added = from ? { ...slot, from } : slot;
     taken.add(`${x},${y}`);
@@ -101,7 +101,8 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
     sides
       .map(([dx, dy]) => [x + dx, y + dy] as const)
       .filter(([nextX, nextY]) => !taken.has(`${nextX},${nextY}`));
-  const pick = <T>(list: readonly T[]): T | undefined => list[randomInt(rng, 0, list.length - 1)];
+  const pick = <T>(list: readonly T[]): T | undefined =>
+    list[getRandomInt(rng, 0, list.length - 1)];
 
   // Never going left means it can't get stuck.
   const onward = [
@@ -188,14 +189,14 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
     const x1 = cx - Math.floor(width / 2);
     const y1 = cy - Math.floor(height / 2);
     // Cut corners make rooms look less like boxes.
-    const cut = randomInt(rng, 0, 2);
+    const cut = getRandomInt(rng, 0, 2);
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const toCorner = Math.min(x, width - 1 - x) + Math.min(y, height - 1 - y);
         if (toCorner >= cut) set(x1 + x, y1 + y, '.');
       }
     }
-    if (role === 'start' || Math.min(width, height) < 7 || nextFloat(rng) < 0.35) continue;
+    if (role === 'start' || Math.min(width, height) < 7 || getNextFloat(rng) < 0.35) continue;
     const away = role === 'end' ? 3 : 2;
     for (const [x, y] of [
       [cx - away - 1, cy - away - 1],

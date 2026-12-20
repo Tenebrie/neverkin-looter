@@ -1,6 +1,6 @@
 import { spawnActor } from '../../src/sim/world.ts';
 import { SLOTS } from '../../src/client/bindings.ts';
-import { content } from '../../src/content/index.ts';
+import { content } from '../../src/content/gameContent.ts';
 import { expect, test } from './fixtures.ts';
 
 // Browsers only offer WebGPU on localhost and HTTPS, so players on a network get WebGL 2.

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
 import { createGlows } from './glows.ts';
-import { createRings, createSigils } from './ground.ts';
+import { createRings, createSigils } from './groundMarks.ts';
 import type { Four } from './instances.ts';
 import { createFlashes } from './lights.ts';
 import type { Particle } from './particles.ts';

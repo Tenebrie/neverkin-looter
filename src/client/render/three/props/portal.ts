@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { atan, float, mix, mx_noise_float, sin, uniform, uv, vec3 } from 'three/tsl';
-import { glowing, tint } from '../instances.ts';
+import { createGlowingMaterial, tint } from '../instances.ts';
 import { ramp } from '../colorRamp.ts';
-import type { Part, PropModel } from './parts.ts';
+import type { Part, PropModel } from '../propParts.ts';
 
 /** It leans back, to face the camera. */
 const LEAN = -0.6;
@@ -27,7 +27,7 @@ function createSwirl(color: number) {
     .mul(0.5)
     .add(0.5);
   const heart = ramp(0.55, 0, distance);
-  const material = glowing();
+  const material = createGlowingMaterial();
   material.colorNode = mix(tint(color), vec3(1, 1, 1), heart.mul(0.6).add(arms.pow(6).mul(0.35)));
   material.opacityNode = arms
     .mul(0.8)

@@ -7,9 +7,9 @@ import { createDungeonBuilder, createTownFloor, distanceToWall } from './floors.
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
 import type { PlacedLight } from './lightPool.ts';
-import { models } from './props/index.ts';
-import type { Part, Prop } from './props/parts.ts';
-import { createSceneryMaterial, mergeParts } from './props/parts.ts';
+import { models } from './propModels.ts';
+import type { Part, Prop } from './propParts.ts';
+import { createSceneryMaterial, mergeParts } from './propParts.ts';
 
 /** How far the trees go on behind the edge of the town. */
 const FOREST = 9;

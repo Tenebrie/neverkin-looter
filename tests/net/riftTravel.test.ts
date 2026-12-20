@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Session } from '../../src/client/session.ts';
 import { createSession } from '../../src/client/session.ts';
-import { content } from '../../src/content/index.ts';
+import { content } from '../../src/content/gameContent.ts';
 import type { Connection, Message } from '../../src/net/connection.ts';
-import { withLag } from '../../src/net/connection.ts';
+import { addLag } from '../../src/net/connection.ts';
 import { createMeter } from '../../src/net/meter.ts';
 import { createGame } from '../../src/server/game.ts';
 import { TICK_RATE } from '../../src/sim/config.ts';
 import { isInside } from '../../src/sim/dungeon.ts';
-import { createRng, nextFloat } from '../../src/sim/rng.ts';
+import { createRng, getNextFloat } from '../../src/sim/rng.ts';
 import type { ActorInput, Vec2 } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
 
@@ -45,7 +45,7 @@ function setup(lag: number) {
   const join = (key?: string): Client => {
     const [near, far] = createPair();
     const meter = createMeter();
-    const session = createSession(withLag(near, lag), content, { meter, describe: () => ({}) });
+    const session = createSession(addLag(near, lag), content, { meter, describe: () => ({}) });
     game.join(far, key);
     const leave = () => {
       near.close();
@@ -85,7 +85,7 @@ function setup(lag: number) {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
   const rng = createRng(1);
-  vi.spyOn(Math, 'random').mockImplementation(() => nextFloat(rng));
+  vi.spyOn(Math, 'random').mockImplementation(() => getNextFloat(rng));
 });
 afterEach(() => {
   vi.useRealTimers();

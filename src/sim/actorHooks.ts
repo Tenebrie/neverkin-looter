@@ -1,6 +1,6 @@
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
-import { actorDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import type { Actor, World } from './world.ts';
 
 /** What the hooks in an actor's definition can see and do. */
@@ -26,7 +26,7 @@ export function createActorHooks(content: Content, world: World) {
   const contextOf = (self: Actor): ActorContext => ({
     self,
     now: world.tick / TICK_RATE,
-    memory: (self.memory ??= { ...actorDef(content, self.kind).memory }),
+    memory: (self.memory ??= { ...getActorDef(content, self.kind).memory }),
     setLabel(text) {
       if (text === undefined) delete self.label;
       else self.label = text;
@@ -34,11 +34,11 @@ export function createActorHooks(content: Content, world: World) {
   });
   return {
     hurt(actor: Actor, hit: TakenHit): void {
-      const def = actorDef(content, actor.kind);
+      const def = getActorDef(content, actor.kind);
       if (def.onHurt) def.onHurt(contextOf(actor), hit);
     },
     update(actor: Actor): void {
-      const def = actorDef(content, actor.kind);
+      const def = getActorDef(content, actor.kind);
       if (def.update) def.update(contextOf(actor));
     },
   };

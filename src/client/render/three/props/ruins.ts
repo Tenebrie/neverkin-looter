@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { Part, PropModel } from './parts.ts';
+import type { Part, PropModel } from '../propParts.ts';
 
 export const pillar: PropModel = ({ color }, random) => {
   // Some have broken off.

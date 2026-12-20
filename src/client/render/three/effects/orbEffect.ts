@@ -1,12 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { abs, max, mix, uv, vec3 } from 'three/tsl';
 import type { Four } from '../instances.ts';
-import { createLayer, four, glowing, rgb } from '../instances.ts';
+import { createLayer, four, createGlowingMaterial, rgb } from '../instances.ts';
 import { ramp } from '../colorRamp.ts';
 import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream } from '../stage.ts';
-import { ribbon } from './ribbon.ts';
+import { createRibbon } from '../ribbon.ts';
 
 /** How high it flies above the straight line to its landing. */
 const ARC = { base: 1.2, perUnit: 0.22 };
@@ -58,8 +58,8 @@ export function createOrb(stage: Stage): Effect {
 function createTrails(scene: THREE.Scene) {
   const from = four('from');
   const to = four('to');
-  const material = glowing();
-  material.vertexNode = ribbon(
+  const material = createGlowingMaterial();
+  material.vertexNode = createRibbon(
     (part) => {
       const t = max(from.w.sub(part.oneMinus().mul(to.w)), 0);
       const height = from.y.mul(t.oneMinus()).add(to.z.mul(4).mul(t).mul(t.oneMinus()));

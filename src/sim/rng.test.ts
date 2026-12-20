@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, nextFloat } from './rng.ts';
+import { createRng, getNextFloat } from './rng.ts';
 
 const take = (seed: number, count: number) => {
   const rng = createRng(seed);
-  return Array.from({ length: count }, () => nextFloat(rng));
+  return Array.from({ length: count }, () => getNextFloat(rng));
 };
 
 describe('rng', () => {
@@ -17,9 +17,9 @@ describe('rng', () => {
 
   it('continues identically from copied state', () => {
     const rng = createRng(7);
-    nextFloat(rng);
+    getNextFloat(rng);
     const copy = { ...rng };
-    expect(nextFloat(copy)).toBe(nextFloat(rng));
+    expect(getNextFloat(copy)).toBe(getNextFloat(rng));
   });
 
   it('stays in [0, 1) and is roughly uniform', () => {

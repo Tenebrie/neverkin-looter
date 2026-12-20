@@ -61,7 +61,7 @@ function setup(heroAt: Vec2 = still) {
 }
 
 describe('attacking', () => {
-  it('hits opponents in front, but not behind, out of range or on the same team', async () => {
+  it('hits findOpponents in front, but not behind, out of range or on the same team', async () => {
     const { add, run } = setup();
     const front = add('dummy', 1.5, 0);
     const alsoFront = add('dummy', 1.5, 1);

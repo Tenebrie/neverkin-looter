@@ -1,7 +1,7 @@
 import type { Content } from './content.ts';
-import { actorDef, skillDef } from './content.ts';
+import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground, Route } from './ground.ts';
-import { isReady, opponents } from './skills.ts';
+import { isReady, findOpponents } from './skills.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
 /** Start attacking a little inside full range, so a target stepping back is still hit. */
@@ -23,8 +23,8 @@ export function chase(
   actor: Actor,
   ground: Ground,
 ): ActorInput | undefined {
-  const { radius, skills } = actorDef(content, actor.kind);
-  const nearest = opponents(world, content, actor)
+  const { radius, skills } = getActorDef(content, actor.kind);
+  const nearest = findOpponents(world, content, actor)
     .map((target) => ({ target, distance: between(actor, target) }))
     .sort((a, b) => a.distance - b.distance);
   let target: Actor | undefined;
@@ -39,16 +39,16 @@ export function chase(
 
   const aim = { ...target.position };
   if (route.direct) {
-    const targetRadius = actorDef(content, target.kind).radius;
+    const targetRadius = getActorDef(content, target.kind).radius;
     const { distance } = route;
     const skill = skills.findIndex(
       (name) =>
         isReady(actor, name) &&
-        distance <= (skillDef(content, name).area.range + targetRadius) * COMFORTABLE_RANGE,
+        distance <= (getSkillDef(content, name).area.range + targetRadius) * COMFORTABLE_RANGE,
     );
     // Skills that let their user move are used on the way.
     if (skill >= 0) {
-      const reach = skillDef(content, skills[0] ?? '').area.range + targetRadius;
+      const reach = getSkillDef(content, skills[0] ?? '').area.range + targetRadius;
       const isClose = distance <= reach * COMFORTABLE_RANGE;
       return { move: isClose ? { x: 0, y: 0 } : route.direction, aim, skill };
     }
@@ -67,9 +67,9 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): vo
   const sleeping = world.actors.filter(({ asleep }) => asleep);
   if (sleeping.length === 0) return;
   const woken = sleeping.filter((actor) => {
-    const { maxHealth, radius, wakeDistance = WAKE_DISTANCE } = actorDef(content, actor.kind);
+    const { maxHealth, radius, wakeDistance = WAKE_DISTANCE } = getActorDef(content, actor.kind);
     if (actor.health < maxHealth) return true;
-    return opponents(world, content, actor).some((other) => {
+    return findOpponents(world, content, actor).some((other) => {
       if (between(actor, other) > wakeDistance) return false;
       // Not through walls.
       const route = ground.route(actor.position, other.position, radius);

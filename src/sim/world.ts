@@ -1,6 +1,6 @@
 import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
-import { actorDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { createRng } from './rng.ts';
@@ -89,7 +89,7 @@ export function spawnActor(world: World, content: Content, kind: string, positio
     position: { ...position },
     velocity: { x: 0, y: 0 },
     facing: Math.PI / 2,
-    health: actorDef(content, kind).maxHealth,
+    health: getActorDef(content, kind).maxHealth,
     respawnIn: 0,
     action: null,
     cooldowns: {},

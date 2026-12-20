@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { attribute } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { LightMap } from '../lightMap.ts';
-import type { ObjectLook } from '../../renderer.ts';
+import type { LightMap } from './lightMap.ts';
+import type { ObjectLook } from '../renderer.ts';
 
 type Three = readonly [number, number, number];
 
@@ -37,7 +37,7 @@ export function createSceneryMaterial(light: LightMap): THREE.Material {
   return material;
 }
 
-export function matrixOf({
+export function createMatrix({
   at = [0, 0, 0],
   turn = [0, 0, 0],
   scale = 1,
@@ -61,7 +61,7 @@ export function mergeParts(
     const shape = part.shape.index ? part.shape.toNonIndexed() : part.shape.clone();
     shape.deleteAttribute('uv');
     shape.deleteAttribute('normal');
-    shape.applyMatrix4(matrixOf(part).premultiply(place));
+    shape.applyMatrix4(createMatrix(part).premultiply(place));
     shape.computeVertexNormals();
     const count = shape.getAttribute('position').count;
     color.set(part.color);

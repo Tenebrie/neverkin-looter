@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { float, mix, mx_noise_float, positionGeometry, uniform, vec3 } from 'three/tsl';
-import { glowing, tint } from '../instances.ts';
-import type { Part, PropModel } from './parts.ts';
+import { createGlowingMaterial, tint } from '../instances.ts';
+import type { Part, PropModel } from '../propParts.ts';
 
 const TAU = Math.PI * 2;
 
@@ -35,7 +35,7 @@ export const bonfire: PropModel = ({ color }, random) => {
     [0.4, 1.35, 1.3, 0xffc060],
     [0.2, 0.8, 2, 0xfff0c0],
   ] as const) {
-    const material = glowing();
+    const material = createGlowingMaterial();
     const up = positionGeometry.y.div(height).add(0.5);
     const at = positionGeometry.mul(vec3(1.6, 1.3, 1.6)).sub(vec3(0, time.mul(3.2), 0));
     const lick = mx_noise_float(at).mul(up).mul(0.55);

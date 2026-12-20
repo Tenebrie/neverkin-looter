@@ -5,7 +5,7 @@ import { createGame } from '../../src/server/game.ts';
 import { createPace } from '../../src/server/tickPace.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { createFixedStep } from '../../src/sim/fixedStep.ts';
-import { createRng, nextFloat } from '../../src/sim/rng.ts';
+import { createRng, getNextFloat } from '../../src/sim/rng.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
@@ -140,7 +140,7 @@ async function fight({
 const during = (start: number, end: number) => (now: number) => now >= start && now < end;
 const uneven = () => {
   const rng = createRng(1);
-  return () => 50 + nextFloat(rng) * 150;
+  return () => 50 + getNextFloat(rng) * 150;
 };
 /** A frame or tick around this time takes a second. */
 const freeze = (usual: number) => (now: number) => (during(6000, 6018)(now) ? 1000 : usual);

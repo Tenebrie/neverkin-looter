@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { isOpen } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
-import { rift } from './rift.ts';
+import { rift } from './riftContent.ts';
 
 it.each(Array.from({ length: 40 }, (_, seed) => seed))(
   'puts everything in a rift on open floor (seed %i)',

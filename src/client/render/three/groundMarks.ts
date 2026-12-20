@@ -16,7 +16,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { createLayer, four, glowing } from './instances.ts';
+import { createLayer, four, createGlowingMaterial } from './instances.ts';
 import { ramp } from './colorRamp.ts';
 
 const TAU = Math.PI * 2;
@@ -95,7 +95,7 @@ export const createAreas = (scene: THREE.Scene) =>
 export function createRings(scene: THREE.Scene) {
   const place = four('place');
   const look = four('look');
-  const material = glowing();
+  const material = createGlowingMaterial();
 
   const turn = positionGeometry.x.add(0.5).mul(TAU);
   const direction = vec2(cos(turn), sin(turn));

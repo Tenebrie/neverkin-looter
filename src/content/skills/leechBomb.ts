@@ -1,5 +1,5 @@
 import type { Actor, SkillContext } from '../../sim/api.ts';
-import { degrees, playerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 
 const values = {
   drained: 8,
@@ -21,7 +21,7 @@ async function leech(ctx: SkillContext<typeof values>, target: Actor) {
 }
 
 /** Drains everything around, then blows up whatever it drained. */
-export const leechBomb = playerSkill({
+export const leechBomb = definePlayerSkill({
   name: 'Leech Bomb',
   description: ({ drained, healing, damage, delay }) =>
     `Drain ${drained} health from everyone around you, and heal for ${healing * 100}% of it. After ${delay} s, each of them explodes for ${damage} damage.`,
@@ -41,7 +41,7 @@ export const leechBomb = playerSkill({
   recovery: 0.4,
   cooldown: 8,
   moveFactor: 0.5,
-  area: { range: 3, arc: degrees(360) },
+  area: { range: 3, arc: toRadians(360) },
   values,
   async execute(ctx) {
     await Promise.all(ctx.targets().map((target) => leech(ctx, target)));

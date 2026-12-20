@@ -1,7 +1,7 @@
 import type { DungeonPlan, DungeonRoom, Passage, PlacedObject, RiftDef, Rng } from '../sim/api.ts';
-import { carveDungeon, isOpen, nextFloat, randomInt } from '../sim/api.ts';
-import type { actors } from './actors/index.ts';
-import type { objects } from './objects.ts';
+import { carveDungeon, isOpen, getNextFloat, getRandomInt } from '../sim/api.ts';
+import type { actors } from './allActors.ts';
+import type { objects } from './allObjects.ts';
 
 type ObjectKind = keyof typeof objects;
 type Monster = keyof typeof actors;
@@ -27,8 +27,8 @@ function populate(
   { center, width, height }: DungeonRoom,
 ): PlacedObject[] {
   const within = (middle: Spot, x: number, y: number): Spot => ({
-    x: middle.x + (nextFloat(rng) - 0.5) * x,
-    y: middle.y + (nextFloat(rng) - 0.5) * y,
+    x: middle.x + (getNextFloat(rng) - 0.5) * x,
+    y: middle.y + (getNextFloat(rng) - 0.5) * y,
   });
   const taken: Spot[] = [];
   return sizes.flatMap((size) => {
@@ -59,9 +59,9 @@ function straggle(
   { points }: Passage,
 ): PlacedObject[] {
   const spots = points.filter((point) => distance(point, dungeon.entrance) > PEACE);
-  return Array.from({ length: randomInt(rng, 1, 2) }, () => {
-    const spot = spots[randomInt(rng, 0, spots.length - 1)];
-    const aside = () => (nextFloat(rng) - 0.5) * 2;
+  return Array.from({ length: getRandomInt(rng, 1, 2) }, () => {
+    const spot = spots[getRandomInt(rng, 0, spots.length - 1)];
+    const aside = () => (getNextFloat(rng) - 0.5) * 2;
     return spot ? [place(kind, spot.x + aside(), spot.y + aside())] : [];
   }).flat();
 }
@@ -92,7 +92,7 @@ function decorate(
     [-1, 1],
     [1, 1],
   ] as const) {
-    const roll = nextFloat(rng);
+    const roll = getNextFloat(rng);
     if (roll < 0.25) continue;
     const spot = place<ObjectKind>(
       roll < 0.65 ? 'crystal' : 'rubble',
@@ -120,7 +120,7 @@ export const rift: RiftDef = {
     });
     const { dungeon, rooms, passages, pillars } = plan;
     const end = rooms.find(({ role }) => role === 'end') ?? { center: dungeon.entrance };
-    const few = (low: number, high: number) => randomInt(rng, low, high);
+    const few = (low: number, high: number) => getRandomInt(rng, low, high);
     const inRooms = rooms.flatMap((room) => {
       if (room.role === 'path') {
         return populate(rng, plan, 'grunt', [few(3, 4), few(1, 3), few(1, 2), 1], room);

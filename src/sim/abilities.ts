@@ -2,7 +2,7 @@ import type { Area } from './area.ts';
 import type { Combat, Hit } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
-import { skillDef } from './content.ts';
+import { getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { Action } from './skills.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -118,7 +118,7 @@ export function createAbilities(
 
     return {
       user,
-      values: skillDef(content, skill).values ?? {},
+      values: getSkillDef(content, skill).values ?? {},
       aim,
       targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
       damage(target, amount, { direct = false } = {}) {
@@ -172,7 +172,7 @@ export function createAbilities(
   return {
     /** Runs a skill up to its first await. Call `finishTurn` before anything else runs. */
     start(user: Actor, { skill, aim }: Readonly<Action>, ticksLate: number): void {
-      const def = skillDef(content, skill);
+      const def = getSkillDef(content, skill);
       const { area, outlivesUser = false } = def;
       const { id, kind, position, facing } = user;
       emit({ type: 'skill', actor: id, kind, skill, position: { ...position }, facing });

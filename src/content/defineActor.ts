@@ -1,5 +1,5 @@
 import type { ActorDef } from '../sim/api.ts';
-import type { skills } from './skills/index.ts';
+import type { skills } from './allSkills.ts';
 
 type Skill = keyof typeof skills;
 

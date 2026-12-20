@@ -11,8 +11,8 @@ import {
   uv,
   vec3,
 } from 'three/tsl';
-import { createLayer, four, glowing } from '../instances.ts';
-import { ramp } from '../colorRamp.ts';
+import { createLayer, four, createGlowingMaterial } from './instances.ts';
+import { ramp } from './colorRamp.ts';
 
 /**
  * Blades of light that sweep along an arc. `place` is x, height, z and facing. `shape` is radius,
@@ -23,7 +23,7 @@ export function createBlades(scene: THREE.Scene) {
   const place = four('place');
   const shape = four('shape');
   const look = four('look');
-  const material = glowing();
+  const material = createGlowingMaterial();
 
   const along = positionGeometry.x.add(0.5);
   const across = positionGeometry.y.add(0.5);

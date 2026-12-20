@@ -7,7 +7,7 @@ import type { Snapshot } from '../net/snapshot.ts';
 import { createSnapshotDecoder } from '../net/snapshot.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
-import { actorDef } from '../sim/content.ts';
+import { getActorDef } from '../sim/content.ts';
 import { controlActor } from '../sim/control.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { createGroundSource } from '../sim/ground.ts';
@@ -117,7 +117,7 @@ export function createSession(
     incoming = [];
     if (actor.health <= 0) return [];
     return judged.map(({ hitId, source, target, amount, area }) => {
-      if (touches(area, actor.position, actorDef(content, actor.kind).radius)) {
+      if (touches(area, actor.position, getActorDef(content, actor.kind).radius)) {
         shownHits.add(hitId);
         ownEvents.push({ type: 'hit', source, target, amount, hitId });
       }

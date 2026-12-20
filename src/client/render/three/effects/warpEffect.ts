@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { abs, mix, mx_noise_float, positionGeometry, uv, vec3 } from 'three/tsl';
 import type { Effect } from '../effects.ts';
-import { createLayer, four, glowing, rgb } from '../instances.ts';
+import { createLayer, four, createGlowingMaterial, rgb } from '../instances.ts';
 import { ramp } from '../colorRamp.ts';
 import type { Stage } from '../stage.ts';
 import { between, TAU } from '../stage.ts';
@@ -46,7 +46,7 @@ export function createWarp(stage: Stage): Effect {
 function createColumns(scene: THREE.Scene) {
   const place = four('place');
   const look = four('look');
-  const material = glowing();
+  const material = createGlowingMaterial();
   const up = uv().y;
   material.positionNode = vec3(
     place.x.add(positionGeometry.x.mul(place.z)),

@@ -1,7 +1,7 @@
-import { degrees, playerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 
 /** Takes a player back to town. */
-export const recall = playerSkill({
+export const recall = definePlayerSkill({
   name: 'Return to Town',
   description: () =>
     'Leave the rift. Moving or being hit interrupts it. The portal leads back to the same spot.',
@@ -15,7 +15,7 @@ export const recall = playerSkill({
   windup: 1.8,
   recovery: 0.3,
   moveFactor: 1,
-  area: { range: 1.4, arc: degrees(360) },
+  area: { range: 1.4, arc: toRadians(360) },
   interruptible: true,
   execute: (ctx) => ctx.goHome(),
 });

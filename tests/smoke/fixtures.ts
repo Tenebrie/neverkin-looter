@@ -1,9 +1,9 @@
 import type { Browser, Page } from '@playwright/test';
 import { expect, test as base } from '@playwright/test';
-import { content } from '../../src/content/index.ts';
+import { content } from '../../src/content/gameContent.ts';
 import type { Game } from '../../src/server/game.ts';
 import { createGame } from '../../src/server/game.ts';
-import { serve } from '../../src/server/websocket.ts';
+import { serve } from '../../src/server/webSocketServer.ts';
 
 export { expect } from '@playwright/test';
 

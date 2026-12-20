@@ -1,7 +1,7 @@
-import { degrees, monsterSkill } from '../defineSkill.ts';
+import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** Hits everything around, after a long warning. */
-export const slam = monsterSkill({
+export const slam = defineMonsterSkill({
   look: {
     palette: { hot: 0xffd0dc, main: 0xff3468, deep: 0x7a0a2c },
     windup: 'area',
@@ -11,7 +11,7 @@ export const slam = monsterSkill({
   windup: 0.9,
   recovery: 0.8,
   moveFactor: 0,
-  area: { range: 3.6, arc: degrees(360) },
+  area: { range: 3.6, arc: toRadians(360) },
   values: { damage: 22 },
   execute(ctx) {
     for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

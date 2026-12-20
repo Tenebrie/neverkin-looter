@@ -1,5 +1,5 @@
 import type { ObjectLook } from '../client/render/renderer.ts';
-import type { objects } from './objects.ts';
+import type { objects } from './allObjects.ts';
 
 const violet = { hot: 0xf2dcff, main: 0x9a4dff, deep: 0x3a0f9c };
 const pink = { hot: 0xffe6f0, main: 0xff5c9a, deep: 0xa01850 };

@@ -1,8 +1,8 @@
-import { content } from '../content/index.ts';
+import { content } from '../content/gameContent.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { createGame } from './game.ts';
 import { createStatsLog } from './statsLog.ts';
-import { serve } from './websocket.ts';
+import { serve } from './webSocketServer.ts';
 
 // Only this computer can join unless asked otherwise.
 const host = process.argv.includes('--host') ? '0.0.0.0' : 'localhost';

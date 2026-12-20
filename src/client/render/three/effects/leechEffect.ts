@@ -1,12 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { abs, mix, normalize, sin, uv, vec3 } from 'three/tsl';
 import type { Four } from '../instances.ts';
-import { createLayer, four, glowing, rgb } from '../instances.ts';
+import { createLayer, four, createGlowingMaterial, rgb } from '../instances.ts';
 import { ramp } from '../colorRamp.ts';
 import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST, createStream, TAU } from '../stage.ts';
-import { ribbon } from './ribbon.ts';
+import { createRibbon } from '../ribbon.ts';
 
 const STRANDS = 3;
 
@@ -62,10 +62,10 @@ function createTendrils(scene: THREE.Scene) {
   const from = four('from');
   const to = four('to');
   const look = four('look');
-  const material = glowing();
+  const material = createGlowingMaterial();
   const span = to.xyz.sub(from.xyz);
   const sideways = normalize(vec3(span.z.negate(), 0.0001, span.x));
-  material.vertexNode = ribbon(
+  material.vertexNode = createRibbon(
     (part) => {
       const t = part.mul(look.x);
       const loose = sin(t.mul(Math.PI));

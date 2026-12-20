@@ -1,7 +1,7 @@
-import { degrees, monsterSkill } from '../defineSkill.ts';
+import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** Blasts the ground under everyone, several times in a row. Keep moving. */
-export const eruption = monsterSkill({
+export const eruption = defineMonsterSkill({
   look: {
     palette: { hot: 0xffe0c0, main: 0xff4a2a, deep: 0x7a1408 },
     explosion: 'fire',
@@ -10,7 +10,7 @@ export const eruption = monsterSkill({
   windup: 0.6,
   recovery: 2.4,
   moveFactor: 0.6,
-  area: { range: 14, arc: degrees(360) },
+  area: { range: 14, arc: toRadians(360) },
   values: { damage: 12, waves: 3, radius: 2, delay: 0.8 },
   async execute(ctx) {
     const { damage, waves, radius, delay } = ctx.values;

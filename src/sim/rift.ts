@@ -1,12 +1,12 @@
 import type { Combat } from './combat.ts';
 import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
-import { actorDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { PlacedObject } from './objects.ts';
-import { objectInReach } from './objects.ts';
+import { findObjectInReach } from './objects.ts';
 import type { Rng } from './rng.ts';
 import type { Actor, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
@@ -69,13 +69,13 @@ export function createRifts(
   /** What each player is standing in, so a portal only takes those who walk into it. */
   const touching = new Map<number, string>();
 
-  const isPlayer = ({ kind }: Actor) => actorDef(content, kind).team === 'players';
+  const isPlayer = ({ kind }: Actor) => getActorDef(content, kind).team === 'players';
   const isInRift = ({ position }: Actor) =>
     world.rift !== null && isInside(world.rift.dungeon, position);
   const insiders = () => world.actors.filter((actor) => isPlayer(actor) && isInRift(actor));
 
   const touched = ({ position }: Actor) => {
-    const object = objectInReach(content, world.rift, position, ({ touch }) => Boolean(touch));
+    const object = findObjectInReach(content, world.rift, position, ({ touch }) => Boolean(touch));
     return object && { object, key: `${object.kind} ${object.position.x} ${object.position.y}` };
   };
   /** Objects that appear around players, or that players appear in, don't count as walked into. */
@@ -147,7 +147,7 @@ export function createRifts(
     if (!isInRift(actor)) return;
     world.returnTo = { ...world.returnTo, [actor.id]: { ...actor.position } };
     travel(actor, content.rift?.arrival ?? HOME);
-    combat.heal(actor, actorDef(content, actor.kind).maxHealth);
+    combat.heal(actor, getActorDef(content, actor.kind).maxHealth);
   };
 
   const contextFor = (actor: Actor) => ({
@@ -168,7 +168,7 @@ export function createRifts(
 
     /** Uses the closest object in reach. */
     interact(actor: Actor): void {
-      const object = objectInReach(
+      const object = findObjectInReach(
         content,
         world.rift,
         actor.position,
@@ -217,7 +217,7 @@ export function createRifts(
       return {
         position: isDead ? respawnPoint(actor) : { ...actor.position },
         facing: actor.facing,
-        health: isDead ? actorDef(content, actor.kind).maxHealth : actor.health,
+        health: isDead ? getActorDef(content, actor.kind).maxHealth : actor.health,
         cooldowns: { ...actor.cooldowns },
         dungeon: world.rift?.dungeon,
         isInside: isInRift(actor),

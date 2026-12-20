@@ -1,5 +1,5 @@
 import type { Content } from './content.ts';
-import { actorDef, skillDef } from './content.ts';
+import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground } from './ground.ts';
 import { aimActor, moveActor } from './movement.ts';
 import type { OnExecute } from './skills.ts';
@@ -21,6 +21,6 @@ export function controlActor(
   const isWindingUp = actor.action !== null && !actor.action.executed;
   if (input && !isWindingUp) aimActor(actor, input.aim);
   updateAction(content, actor, input, onExecute);
-  const speed = actor.action ? skillDef(content, actor.action.skill).moveFactor : 1;
-  moveActor(actor, input?.move, actorDef(content, actor.kind), ground, speed);
+  const speed = actor.action ? getSkillDef(content, actor.action.skill).moveFactor : 1;
+  moveActor(actor, input?.move, getActorDef(content, actor.kind), ground, speed);
 }

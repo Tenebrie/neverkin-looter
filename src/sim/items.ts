@@ -85,7 +85,7 @@ export function getCells(shape: readonly string[], turns: Turns = 0): readonly C
     let rows = height;
     for (let turn = 0; turn < turns; turn++) {
         cells = cells.map(([x, y]): Cell => [rows - 1 - y, x]);
-        rows = getSize(cells).width;
+        rows = getSize(cells).height;
     }
     cellsCache.set(key, cells);
     return cells;

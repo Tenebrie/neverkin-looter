@@ -1,9 +1,13 @@
 import * as THREE from 'three/webgpu';
-import type { RoomDef } from '../../sim/content.ts';
-import type { AreaView, CreateRenderer, Look } from './renderer.ts';
+import type { RoomDef } from '../../../sim/content.ts';
+import type { CreateRenderer, Look } from '../renderer.ts';
+import { createEffects } from './effects.ts';
+import { createPost } from './post.ts';
 
 const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
 const BAR_WIDTH = 1.2;
+/** The longest step effects take at once, if time jumps or the game was stalled. */
+const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
 export const createThreeRenderer: CreateRenderer = async (host, { content, looks }) => {
@@ -17,6 +21,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
   camera.position.copy(CAMERA_OFFSET);
   camera.lookAt(0, 0, 0);
+  const straight = camera.quaternion.clone();
 
   const resize = () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -29,19 +34,24 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
   camera.updateMatrixWorld();
 
   const models = new Map<number, Model>();
-  const drawAreas = createAreaPool(scene);
   const raycaster = new THREE.Raycaster();
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const pointer = new THREE.Vector2();
   const hit = new THREE.Vector3();
 
   await renderer.init();
+  const effects = createEffects(scene, camera);
+  const post = createPost(renderer, scene, camera);
+  let lastTime = 0;
+  let clock = 0;
   const usesWebGpu = renderer.backend instanceof THREE.WebGPUBackend;
 
   return {
     name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
 
-    render({ focus, actors, areas }) {
+    render({ time, focus, actors, areas, effects: shown }) {
+      clock += Math.min(Math.max(time - lastTime, 0), MAX_STEP);
+      lastTime = time;
       const unused = new Set(models.keys());
       for (const { id, kind, position, facing, health = 1, flash = 0 } of actors) {
         unused.delete(id);
@@ -59,7 +69,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
         // Flatten the dead instead of hiding them. Hiding a model that carries a light changes the
         // number of lights, which makes three.js rebuild every lit material.
         model.body.scale.y = health > 0 ? 1 : 0.2;
-        model.material.emissive.setScalar(flash);
+        model.material.emissive.setScalar(flash * 0.7);
 
         model.bar.visible = health > 0 && health < 1;
         model.bar.position.set(position.x, model.height + 0.5, position.y);
@@ -72,11 +82,21 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, looks
         if (model) disposeModel(model);
         models.delete(id);
       }
-      drawAreas(areas);
 
       camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
       camera.updateMatrixWorld();
-      renderer.render(scene, camera);
+      const { shake, waves } = effects.show(clock, { focus, areas, effects: shown });
+
+      // Aiming uses the camera too, so put it back right after drawing.
+      const sway = (speed: number) => Math.sin(clock * speed) + Math.sin(clock * speed * 1.7 + 2);
+      camera.position.x += sway(47) * shake * 0.35;
+      camera.position.z += sway(53) * shake * 0.35;
+      camera.rotateZ(sway(41) * shake * 0.012);
+      camera.updateMatrixWorld();
+      post.render(waves, shake);
+      camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
+      camera.quaternion.copy(straight);
+      camera.updateMatrixWorld();
     },
 
     screenToGround({ x, y }) {
@@ -150,43 +170,6 @@ function disposeModel({ body, bar }: Model) {
       mesh.material.dispose();
     });
   }
-}
-
-/** Reuses meshes between frames, since areas come and go constantly. */
-function createAreaPool(scene: THREE.Scene): (areas: readonly AreaView[]) => void {
-  const pool: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
-  const slices = new Map<number, THREE.BufferGeometry>();
-
-  const sliceOf = (arc: number) => {
-    let slice = slices.get(arc);
-    if (!slice) {
-      slice = new THREE.CircleGeometry(1, 32, -arc / 2, arc).rotateX(-Math.PI / 2);
-      slices.set(arc, slice);
-    }
-    return slice;
-  };
-
-  return (areas) => {
-    for (const [index, area] of areas.entries()) {
-      let mesh = pool[index];
-      if (!mesh) {
-        mesh = new THREE.Mesh(
-          sliceOf(area.arc),
-          new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
-        );
-        pool.push(mesh);
-        scene.add(mesh);
-      }
-      mesh.visible = true;
-      mesh.geometry = sliceOf(area.arc);
-      mesh.position.set(area.position.x, 0.03, area.position.y);
-      mesh.rotation.y = -area.facing;
-      mesh.scale.set(area.radius, 1, area.radius);
-      mesh.material.color.set(area.color);
-      mesh.material.opacity = area.opacity;
-    }
-    for (const mesh of pool.slice(areas.length)) mesh.visible = false;
-  };
 }
 
 function createRoom({ width, height }: RoomDef): THREE.Object3D {

@@ -40,6 +40,7 @@ export interface SkillContext {
 /** One use of a skill, from taking effect until its code has finished. */
 interface Ability {
   id: number;
+  skill: string;
   user: Actor;
   /** The exact time its code has reached, in ticks. Waiting counts from here. */
   now: number;
@@ -81,7 +82,7 @@ export function createAbilities(
   let active: Ability | undefined;
 
   const createContext = (ability: Ability, skillArea: Area, aim: Vec2): SkillContext => {
-    const { user } = ability;
+    const { user, skill } = ability;
 
     /** False if the ability was cancelled while its code was still running. */
     const mayAct = () => {
@@ -115,7 +116,7 @@ export function createAbilities(
       explode(center, radius, amount) {
         if (!mayAct()) return never();
         const { id, kind } = user;
-        emit({ type: 'explosion', source: id, kind, position: { ...center }, radius });
+        emit({ type: 'explosion', source: id, kind, skill, position: { ...center }, radius });
         const area = { position: { ...center }, facing: 0, range: radius, arc: Math.PI * 2 };
         const targets = combat.targetsIn(user, area);
         return Promise.all(targets.map((target) => attack(target, amount, area)));
@@ -130,6 +131,7 @@ export function createAbilities(
           type: 'telegraph',
           source: user.id,
           kind: user.kind,
+          skill,
           ability: ability.id,
           position: { ...(followed ? followed.position : (center as Vec2)) },
           ...(followed && { follow: followed.id }),
@@ -158,6 +160,7 @@ export function createAbilities(
 
       const ability: Ability = {
         id: nextId++,
+        skill,
         user,
         now: world.tick - ticksLate,
         outlivesUser,

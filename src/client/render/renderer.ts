@@ -20,10 +20,59 @@ export interface RenderSetup {
 
 /** What to draw this frame. */
 export interface View {
+  /** Game time in seconds. Stands still while paused, and may jump. */
+  time: number;
   /** The ground position the camera is centred on. */
   focus: Vec2;
   actors: readonly ActorView[];
   areas: readonly AreaView[];
+  effects: readonly EffectView[];
+}
+
+/** From the brightest part of an effect to the darkest. */
+export interface Palette {
+  hot: number;
+  main: number;
+  deep: number;
+}
+
+/** Every effect, and how many seconds it takes. 0 if it lasts as long as what causes it. */
+export const EFFECT_SECONDS = {
+  /** Gathering power during a wind-up. */
+  charge: 0,
+  // Skills taking effect.
+  slash: 0.3,
+  claw: 0.3,
+  throw: 0.2,
+  nova: 0.6,
+  // Explosions.
+  fire: 0.9,
+  void: 0.7,
+  /** Something flying from `origin` to `position`, where it lands when the effect ends. */
+  orb: 0,
+  /** Life flowing from `position` to `origin`. */
+  leech: 0,
+  // Someone being hit, or dying. `facing` points away from the attacker.
+  impact: 0.25,
+  death: 0.6,
+};
+
+export type EffectStyle = keyof typeof EFFECT_SECONDS;
+
+/** Something that happens over a moment. How it looks is up to the renderer. */
+export interface EffectView {
+  /** The same from frame to frame, and never reused. */
+  id: number;
+  style: EffectStyle;
+  palette: Palette;
+  position: Vec2;
+  origin?: Vec2;
+  facing: number;
+  radius: number;
+  /** The full angle, in radians. */
+  arc: number;
+  /** From 0 to 1. */
+  progress: number;
 }
 
 export interface ActorView {
@@ -46,6 +95,22 @@ export interface AreaView {
   arc: number;
   color: number;
   opacity: number;
+}
+
+/** How a skill looks. Parts that are left out aren't shown. */
+export interface SkillLook {
+  palette: Palette;
+  /** Colour of its warnings, if not the main one. Red is taken by what can hurt us. */
+  warning?: number;
+  /** Outlines the skill's area on the ground while it winds up. */
+  windup?: 'area';
+  charge?: 'charge';
+  cast?: 'slash' | 'claw' | 'throw' | 'nova';
+  explosion?: 'fire' | 'void';
+  /** Shown until a warned spot is hit. */
+  flight?: 'orb';
+  /** Shown while a warning follows someone. */
+  link?: 'leech';
 }
 
 /** Renderer-neutral appearance. Colours are 0xrrggbb. */

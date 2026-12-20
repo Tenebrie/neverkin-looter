@@ -9,7 +9,7 @@ const restrictImports = (...patterns) => ({
 
 const noThree = {
   regex: '^three(/|$)',
-  message: 'Only src/client/render/three.ts may use three.js, so the renderer stays swappable.',
+  message: 'Only src/client/render/three/ may use three.js, so the renderer stays swappable.',
 };
 const drawOnly = {
   regex: '/(sim|content|net|server)/',
@@ -65,7 +65,7 @@ export default defineConfig(
     }),
   },
   { files: ['src/client/render/**/*.ts'], rules: restrictImports(noThree, drawOnly) },
-  { files: ['src/client/render/three.ts'], rules: restrictImports(drawOnly) },
+  { files: ['src/client/render/three/**/*.ts'], rules: restrictImports(drawOnly) },
   {
     files: ['src/sim/**/*.ts'],
     ignores: ['**/*.test.ts'],

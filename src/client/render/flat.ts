@@ -1,8 +1,33 @@
-import type { CreateRenderer } from './renderer.ts';
+import type { CreateRenderer, EffectView } from './renderer.ts';
 
 const PIXELS_PER_UNIT = 32;
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
+
+/** The bare shape of an effect, without any decoration. */
+function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void {
+  const { style, palette, position, origin, facing, radius, arc, progress } = effect;
+  context.fillStyle = context.strokeStyle = css(palette.main);
+  context.beginPath();
+  if (style === 'orb' && origin) {
+    const x = origin.x + (position.x - origin.x) * progress;
+    const y = origin.y + (position.y - origin.y) * progress;
+    context.globalAlpha = 1;
+    context.arc(x, y, 0.2, 0, Math.PI * 2);
+    context.fill();
+  } else if (style === 'leech' && origin) {
+    context.globalAlpha = 1 - progress;
+    context.lineWidth = 0.08;
+    context.moveTo(position.x, position.y);
+    context.lineTo(origin.x, origin.y);
+    context.stroke();
+  } else if (style !== 'charge' && style !== 'impact') {
+    context.globalAlpha = 0.5 * (1 - progress) ** 2;
+    context.moveTo(position.x, position.y);
+    context.arc(position.x, position.y, radius, facing - arc / 2, facing + arc / 2);
+    context.fill();
+  }
+}
 
 /** Unlit top-down view of exactly what the simulation sees. Open with `?renderer=flat`. */
 export const createFlatRenderer: CreateRenderer = (host, { content, looks }) => {
@@ -63,6 +88,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content, looks }) => 
         context.arc(position.x, position.y, radius, facing - arc / 2, facing + arc / 2);
         context.fill();
       }
+      for (const effect of view.effects) drawEffect(context, effect);
       context.globalAlpha = 1;
 
       for (const { kind, position, facing, health = 1, flash = 0 } of view.actors) {

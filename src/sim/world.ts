@@ -101,8 +101,9 @@ export function spawnActor(world: World, content: Content, kind: string, positio
 
 /** Adds everyone who is in the room from the start. */
 export function placeActors(world: World, content: Content): void {
-    for (const { kind, position } of content.room.actors ?? []) {
-        spawnActor(world, content, kind, position);
+    for (const { kind, position, facing } of content.room.actors ?? []) {
+        const actor = spawnActor(world, content, kind, position);
+        actor.facing = facing ?? actor.facing;
     }
 }
 

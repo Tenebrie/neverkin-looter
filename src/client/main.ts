@@ -5,6 +5,7 @@ import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { getActorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
+import { createDamageNumbers } from './damageNumbers.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
@@ -45,6 +46,9 @@ const renderer = await createRenderer(document.body, { content, objectLooks });
 
 const { skills } = content.actors.player;
 const input = createInput();
+const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
+    renderer.toScreen(ground, height),
+);
 const labels = createLabels(document.body);
 const hud = createHud(document.body, content);
 const skillBar = createSkillBar(document.body, content, 'player');
@@ -126,12 +130,13 @@ function frame(time: number) {
     if (player && (!paused || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
         const shown = session.frame(elapsed, amount);
-        scene.record(shown.events, shown.time);
+        scene.record(shown.events, shown.time, player.id);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
         const { rift, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
         renderer.render({ ...scene.view(shown.actors, focus, shown.time), rift, isInRift });
+        damageNumbers.show(scene.damageNumbers(shown.time));
         labels.show(
             shown.actors.flatMap(({ id, kind, position, label }) => {
                 if (label === undefined) return [];

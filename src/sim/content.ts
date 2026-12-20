@@ -26,7 +26,7 @@ export interface RoomDef {
     height: number;
     objects?: readonly PlacedObject[];
     /** Who is there from the start. */
-    actors?: readonly { kind: string; position: Vec2 }[];
+    actors?: readonly { kind: string; position: Vec2; facing?: number }[];
 }
 
 export type Team = 'players' | 'monsters';

@@ -5,6 +5,7 @@ import type { SimEvent } from '../sim/events.ts';
 import { getWindupProgress } from '../sim/skills.ts';
 import type { SkillLook } from '../sim/looks.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
+import type { DamageNumber } from './damageNumbers.ts';
 import type {
     ActorView,
     AreaView,
@@ -16,6 +17,11 @@ import type {
 import { EFFECT_SECONDS } from './render/renderer.ts';
 
 const FLASH_TICKS = toTicks(0.12);
+const NUMBER_TICKS = toTicks(0.8);
+/** How long a damage number keeps others out of its lane. */
+const LANE_TICKS = toTicks(0.4);
+/** More at once couldn't be read anyway. */
+const MAX_NUMBERS = 150;
 const WARNING_COLOR = 0xff3020;
 const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
@@ -36,9 +42,10 @@ export function createScene(
 ) {
     const hits = new Map<number, { start: number; direction: number }>();
     let moments: Moment[] = [];
+    let numbers: (Omit<DamageNumber, 'progress'> & { start: number; target: number })[] = [];
     let telegraphs: Telegraph[] = [];
     /** Everyone's position when last shown. Events about them may come after they are gone. */
-    let seen = new Map<number, Vec2>();
+    let seen = new Map<number, Pick<Actor, 'kind' | 'position'>>();
     const charges = new Map<number, number>();
     let nextEffectId = 1;
 
@@ -66,6 +73,18 @@ export function createScene(
         moments.push({ facing: 0, arc: Math.PI * 2, ...effect, id, style, start, duration });
     };
 
+    /** The first lane without a recent damage number on the same target. */
+    const freeLane = (target: number, time: number): number => {
+        const taken = new Set(
+            numbers
+                .filter((other) => other.target === target && time - other.start < LANE_TICKS)
+                .map(({ lane }) => lane),
+        );
+        let lane = 0;
+        while (taken.has(lane)) lane++;
+        return lane;
+    };
+
     /** Fills up as the attack comes closer. Red means it can hurt us. */
     const warning = (
         kind: string,
@@ -85,15 +104,28 @@ export function createScene(
     };
 
     return {
-        record(events: readonly SimEvent[], time: number): void {
+        /** `self` is our own player. */
+        record(events: readonly SimEvent[], time: number, self?: number): void {
             for (const event of events) {
                 if (event.type === 'hit') {
-                    const position = seen.get(event.target);
-                    const from = seen.get(event.source) ?? position;
+                    const target = seen.get(event.target);
+                    const position = target?.position;
+                    const from = seen.get(event.source)?.position ?? position;
                     const direction =
                         position && from ? Math.atan2(position.y - from.y, position.x - from.x) : 0;
                     hits.set(event.target, { start: time, direction });
                     if (!position) continue;
+                    const { team, look } = getActorDef(content, target.kind);
+                    const dealt = event.source === self ? 'own' : 'friend';
+                    numbers.push({
+                        target: event.target,
+                        lane: freeLane(event.target, time),
+                        amount: event.amount,
+                        kind: team === 'players' ? 'taken' : dealt,
+                        position: { ...position },
+                        height: look?.height ?? 1,
+                        start: time,
+                    });
                     const palette = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
                     play('impact', time, { palette, position, facing: direction, radius: 0.5 });
                 } else if (event.type === 'skill') {
@@ -134,11 +166,21 @@ export function createScene(
             }
         },
 
+        damageNumbers(time: number): DamageNumber[] {
+            numbers = numbers
+                .filter(({ start }) => time - start < NUMBER_TICKS)
+                .slice(-MAX_NUMBERS);
+            return numbers.map((number) => ({
+                ...number,
+                progress: Math.max(0, (time - number.start) / NUMBER_TICKS),
+            }));
+        },
+
         view(shown: readonly Actor[], focus: Vec2, time: number): Omit<View, 'rift' | 'isInRift'> {
             const remaining = (start: number, duration: number) =>
                 Math.min(1, 1 - (time - start) / duration);
 
-            seen = new Map(shown.map(({ id, position }) => [id, position]));
+            seen = new Map(shown.map((actor) => [actor.id, actor]));
             for (const [id, { start }] of hits) {
                 if (remaining(start, FLASH_TICKS) <= 0) hits.delete(id);
             }
@@ -156,14 +198,15 @@ export function createScene(
             for (const telegraph of telegraphs) {
                 const { id, source, kind, skill, follow, from, radius, start, seconds } = telegraph;
                 // If the actor is gone, stay where it was last seen.
-                telegraph.position = seen.get(follow ?? -1) ?? telegraph.position;
+                telegraph.position = seen.get(follow ?? -1)?.position ?? telegraph.position;
                 const { position } = telegraph;
                 const area = { position, facing: 0, radius, arc: Math.PI * 2 };
                 const progress = 1 - remaining(start, seconds * TICK_RATE);
                 areas.push(...warning(kind, skill, area, progress));
 
                 const { palette, flight, link } = lookOf(skill, kind);
-                if (follow !== undefined) telegraph.origin = seen.get(source) ?? telegraph.origin;
+                if (follow !== undefined)
+                    telegraph.origin = seen.get(source)?.position ?? telegraph.origin;
                 // A flight keeps its start, but life flows to wherever its new owner is now.
                 const [style, origin] =
                     follow === undefined ? [flight, from] : [link, telegraph.origin];

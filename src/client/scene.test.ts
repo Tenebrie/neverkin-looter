@@ -204,3 +204,28 @@ describe('effects', () => {
         ]);
     });
 });
+
+it('damage numbers show who dealt it, where it happened, and then go away', () => {
+    const scene = createScene(content);
+    const world = createWorld();
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const friend = spawnActor(world, content, 'hero', { x: 1, y: 0 });
+    const target = spawnActor(world, content, 'dummy', { x: 0, y: 2 });
+    scene.view([hero, friend, target], origin, 0);
+    const hit = (source: Actor, victim: Actor, amount: number): SimEvent => ({
+        type: 'hit',
+        source: source.id,
+        target: victim.id,
+        amount,
+    });
+    const hits = [hit(hero, target, 12), hit(friend, target, 8), hit(target, hero, 5)];
+    scene.record(hits, 10, hero.id);
+    // It stays where the hit was.
+    target.position = { x: 9, y: 9 };
+    expect(scene.damageNumbers(22)).toMatchObject([
+        { kind: 'own', amount: 12, lane: 0, position: { x: 0, y: 2 }, progress: 0.25 },
+        { kind: 'friend', amount: 8, lane: 1, position: { x: 0, y: 2 } },
+        { kind: 'taken', amount: 5, lane: 0, position: { x: 0, y: 0 } },
+    ]);
+    expect(scene.damageNumbers(100)).toEqual([]);
+});

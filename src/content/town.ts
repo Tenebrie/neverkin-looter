@@ -49,11 +49,16 @@ const spots: readonly Spot<typeof objects>[] = [
     ['mushrooms', -10.2, 11.2],
 ];
 
-const residents: readonly Spot<typeof actors>[] = [['targetDummy', 7, -6.5]];
+const residents: readonly Spot<typeof actors>[] = [['targetDummy', 9.6, -5]];
 
 export const town = {
     width: 34,
     height: 28,
     objects: spots.map(([kind, x, y]): PlacedObject => ({ kind, position: { x, y } })),
-    actors: residents.map(([kind, x, y]) => ({ kind, position: { x, y } })),
+    // Everyone faces the middle.
+    actors: residents.map(([kind, x, y]) => ({
+        kind,
+        position: { x, y },
+        facing: Math.atan2(-y, -x),
+    })),
 } satisfies RoomDef;

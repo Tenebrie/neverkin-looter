@@ -30,6 +30,8 @@ const FIGHT_START = 2000;
 const FIGHT_END = 14_000;
 const END = 18_000;
 const CASTS_PER_SECOND = 20;
+/** After an outage, what has piled up takes a moment to get through. */
+const MESSAGES_PER_MS = 20;
 
 const still: Vec2 = { x: 0, y: 0 };
 const body = { radius: 0.5, acceleration: 60, maxHealth: 1e6 };
@@ -101,7 +103,7 @@ async function fight({
     const deliver = () => {
         if (stuck(now)) return;
         for (const { to, waiting } of wires) {
-            while (waiting[0] && waiting[0].at <= now) {
+            for (let i = 0; i < MESSAGES_PER_MS && waiting[0] && waiting[0].at <= now; i++) {
                 const message = waiting.shift();
                 if (message) handlers[to]?.(message.data);
             }
@@ -109,7 +111,14 @@ async function fight({
     };
 
     const serverContent = createContent(onServer);
-    const game = createGame(serverContent, 'hero', () => 1, strictHost);
+    /** Inputs waiting on the server, as of its last tick. */
+    let backlog = 0;
+    const game = createGame(serverContent, 'hero', () => 1, strictHost, {
+        record(name, value) {
+            if (name.startsWith('backlog')) backlog = value;
+        },
+        report() {},
+    });
     const session = createSession(createEnd(0), createContent(onScreen));
     game.join(createEnd(1));
     spawnActor(game.world, serverContent, 'runner', { x: 1, y: 0 });
@@ -120,6 +129,7 @@ async function fight({
         const fighting = now >= FIGHT_START && now < FIGHT_END;
         session.tick({ move: still, aim: { x: 9, y: 0 }, ...(fighting && { skill: 0 }) });
     });
+    let hasWaited = false;
     let lastFrame = 0;
     let nextFrame = 0;
     for (; now < END; now++) {
@@ -127,7 +137,7 @@ async function fight({
         const skipped = pace.pass(1 / 1000);
         if (skipped > 0) game.skip(skipped);
         while (serverFreeAt <= now && pace.take()) {
-            await game.tick();
+            await game.tick(pace.due);
             serverFreeAt = Math.max(serverFreeAt, now) + tickMs(now);
         }
         if (now < nextFrame) continue;
@@ -137,6 +147,7 @@ async function fight({
         // The same as in main.ts.
         const elapsed = session.paused || gap > 0.25 ? 0 : gap;
         const amount = act(elapsed);
+        hasWaited ||= session.isWaiting;
         if (session.player) session.frame(elapsed, amount);
     }
 
@@ -144,6 +155,9 @@ async function fight({
     const wrong = onScreen.filter((amount, cast) => amount !== onServer[cast]).length;
     const criticals = onScreen.filter((amount) => amount > 1).length;
     return {
+        backlog,
+        hasWaited,
+        isWaiting: session.isWaiting,
         onScreen: onScreen.length,
         onServer: onServer.length,
         seen,
@@ -191,8 +205,29 @@ describe('in bad conditions, every cast counts and hits what it hit on screen', 
     });
 });
 
+it.each<[string, Conditions]>([
+    ['the connection is gone', { delay: () => 25, stuck: during(3000, 13_000) }],
+    [
+        'the server sleeps',
+        {
+            delay: () => 25,
+            stuck: during(3000, 13_000),
+            tickMs: (now) => (during(3000, 3018)(now) ? 8000 : 0.5),
+        },
+    ],
+])('goes on without a delay after %s for a long time', async (_name, conditions) => {
+    const { backlog, hasWaited, isWaiting, onScreen, onServer } = await fight(conditions);
+    expect(backlog).toBeLessThan(5);
+    expect({ hasWaited, isWaiting }).toEqual({ hasWaited: true, isWaiting: false });
+    // She stood still for most of it, and nothing from before or after that is lost.
+    expect(onScreen).toBeLessThan(100);
+    expect(onScreen).toBeGreaterThan(50);
+    expect(onServer).toBe(onScreen);
+});
+
 it('a client that runs too fast gets no more time than has passed', async () => {
-    const { onScreen, onServer } = await fight({ delay: () => 25, speed: 2 });
+    const { backlog, onScreen, onServer } = await fight({ delay: () => 25, speed: 2 });
+    expect(backlog).toBeLessThan(10);
     expect(onScreen).toBeGreaterThan(400);
     expect(onServer).toBeLessThanOrEqual(((END - FIGHT_START / 2) / 1000) * CASTS_PER_SECOND);
 });

@@ -165,7 +165,7 @@ function frame(time: number) {
     const { rift: openRift } = session.world;
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
     menu.show({
-        connected: player !== undefined,
+        connected: player !== undefined && !session.isWaiting,
         paused,
         kind: player?.kind,
         isInRift: isFarAway,

@@ -12,8 +12,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Clients predict their own player.** The server advances a player once per input received, not
   per tick, so no lag, gap or overload ever loses a skill. Whatever decides whether a skill can be
   used must therefore be something the client can predict, never an answer it waits for.
-- **A player never gets more ticks than have passed on the server.** Late ones are made up for, and
-  those of a client that runs too fast are dropped.
+- **A player never gets more ticks than have passed on the server.** Late ones are made up for, up to
+  5 seconds. Inputs there is no time for, after a longer outage or from a client that runs too fast,
+  are dropped. If they waited, everything after them would be late for good.
+- **A client that hears nothing for 2 seconds stands still** until the server answers, because most of
+  what it did would be lost.
 - **An overloaded server catches up tick by tick,** each with the player's next input. Beyond a
   second it skips ticks, because it would never catch up.
 - **Everything else is shown slightly in the past,** by a delay that adapts to the connection.

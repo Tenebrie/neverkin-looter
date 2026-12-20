@@ -25,6 +25,9 @@ const CORRECTION_SECONDS = 0.1;
 /** Larger differences are teleports, such as respawning, and are shown at once. */
 const TELEPORT_DISTANCE = 3;
 
+/** After this long without a word from the server, what we do would most likely be lost. */
+const MAX_SILENCE_TICKS = 2 * TICK_RATE;
+
 const PING_TICKS = 60;
 const REPORT_TICKS = 300;
 
@@ -43,6 +46,8 @@ export interface Session {
     readonly player: Actor | undefined;
     /** True while everyone is in a menu. */
     readonly paused: boolean;
+    /** True while the server doesn't answer. Our player stands still until it does. */
+    readonly isWaiting: boolean;
     setMenu(open: boolean): void;
     /** Asks to play as another class. The server refuses outside the town. */
     chooseClass(kind: string): void;
@@ -90,6 +95,8 @@ export function createSession(
     let player: Actor | undefined;
     let previousPose: Pose | undefined;
     let paused = true;
+    /** Ticks since the last snapshot. */
+    let silence = 0;
     let inMenu = false;
     let seq = 0;
     /** Inputs the server hasn't confirmed yet. */
@@ -149,6 +156,7 @@ export function createSession(
         world.tick = snapshot.tick;
         world.actors = snapshot.actors;
         paused = snapshot.paused;
+        silence = 0;
 
         const isOwn = (id: number) => id === playerId;
         timeline.add(
@@ -212,6 +220,9 @@ export function createSession(
         get paused() {
             return paused;
         },
+        get isWaiting() {
+            return silence > MAX_SILENCE_TICKS;
+        },
 
         setMenu(open) {
             inMenu = open;
@@ -222,6 +233,13 @@ export function createSession(
 
         tick(input) {
             if (!player || paused) return;
+            silence++;
+            if (silence > MAX_SILENCE_TICKS) {
+                // Only by sending something do we find out that a connection is gone.
+                if (silence % PING_TICKS === 0) send({ type: 'ping', at: performance.now() });
+                previousPose = poseOf(player);
+                return;
+            }
             const actor = player;
             previousPose = poseOf(actor);
             prediction.tick(actor, shownOthers);

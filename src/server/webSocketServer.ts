@@ -34,7 +34,7 @@ export async function serve(
         monitor?.record('ticksDue', pace.due);
         while (pace.take()) {
             const start = performance.now();
-            await game.tick();
+            await game.tick(pace.due);
             monitor?.record('tickMs', performance.now() - start);
             // Let waiting inputs in, so that each tick can use its own.
             if (pace.due > 0) await setImmediate();

@@ -2,7 +2,7 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getSkillIn } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
-import { INTERACT, RECALL, SLOTS } from './bindings.ts';
+import { INTERACT, INVENTORY, RECALL, SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
 
 const labelOf = (wanted: SkillSlot) => SLOTS.find(({ slot }) => slot === wanted)?.label ?? '';
@@ -13,7 +13,8 @@ const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
     [['Mouse'], 'Aim'],
     [([0, 'secondary', 1, 2, 3] as const).map(labelOf), 'Skills'],
     [[labelOf('dodge')], 'Dodge'],
-    [[INTERACT.label], 'Use'],
+    [[INTERACT.label], 'Use, pick up'],
+    [[INVENTORY.label], 'Inventory'],
     [[RECALL.label], 'Town portal'],
     [['Esc'], 'Menu'],
 ];

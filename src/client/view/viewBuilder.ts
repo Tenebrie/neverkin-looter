@@ -51,7 +51,7 @@ export function createViewBuilder(content: Content) {
             shown: readonly Actor[],
             focus: Vec2,
             time: number,
-        ): Omit<View, 'entities' | 'rift' | 'isInRift'> {
+        ): Omit<View, 'entities' | 'drops' | 'rift' | 'isInRift'> {
             actors = new Map(shown.map((actor) => [actor.id, actor]));
             hits.forgetOld(time);
             const { areas, flights } = warnings.view(actors, time);

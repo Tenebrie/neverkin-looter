@@ -1,6 +1,6 @@
 import type { SkillSlot, Vec2 } from '../sim/world.ts';
 import type { SkillBinding } from './bindings.ts';
-import { INTERACT, RECALL, SLOTS } from './bindings.ts';
+import { INTERACT, INVENTORY, RECALL, SLOTS } from './bindings.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
 
@@ -30,6 +30,8 @@ export interface Input {
     used(slot: SkillSlot): void;
     /** Whether the key for using objects was just pressed. Call once per tick. */
     interact(): boolean;
+    /** Whether the key for the inventory was just pressed. Call once per frame. */
+    inventory(): boolean;
     /** Drops anything remembered, for presses that were meant for a menu. */
     forget(): void;
 }
@@ -41,12 +43,16 @@ export function createInput(): Input {
     /** Skills by when their keys were last pressed, the latest first. */
     let recent: { binding: SkillBinding; ticksLeft: number }[] = [];
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    /** Pointing at a panel or label, keys only move, so Shift-clicks and such use no skills. */
+    let isOverUi = false;
+    const isUi = (target: EventTarget | null) =>
+        target instanceof Element && target.closest('[data-ui]') !== null;
 
     const press = (code: string) => {
         held.add(code);
         pressed.add(code);
         const binding = SKILL_KEYS.find((other) => codesOf(other).includes(code));
-        if (!binding) return;
+        if (!binding || isOverUi) return;
         recent = [
             { binding, ticksLeft: MEMORY_TICKS },
             ...recent.filter((other) => other.binding !== binding),
@@ -62,10 +68,14 @@ export function createInput(): Input {
     // The window misses keyup while unfocused, which would leave the player running.
     window.addEventListener('blur', () => held.clear());
     window.addEventListener('contextmenu', (event) => event.preventDefault());
-    window.addEventListener('pointerdown', (event) => press(`Mouse${event.button}`));
+    window.addEventListener('pointerdown', (event) => {
+        // Panels and labels on top of the game handle their own clicks.
+        if (!isUi(event.target)) press(`Mouse${event.button}`);
+    });
     window.addEventListener('pointerup', (event) => held.delete(`Mouse${event.button}`));
     window.addEventListener('pointermove', (event) => {
         pointer = { x: event.clientX, y: event.clientY };
+        isOverUi = isUi(event.target);
     });
 
     return {
@@ -80,12 +90,14 @@ export function createInput(): Input {
         },
         pointer: () => pointer,
         skill(isReady) {
-            const wanted = recent.find(
-                ({ binding, ticksLeft }) =>
-                    (ticksLeft > 0 ||
-                        (!binding.once && codesOf(binding).some((code) => held.has(code)))) &&
-                    isReady(binding.slot),
-            );
+            const wanted = isOverUi
+                ? undefined
+                : recent.find(
+                      ({ binding, ticksLeft }) =>
+                          (ticksLeft > 0 ||
+                              (!binding.once && codesOf(binding).some((code) => held.has(code)))) &&
+                          isReady(binding.slot),
+                  );
             for (const press of recent) press.ticksLeft--;
             return wanted?.binding.slot;
         },
@@ -93,6 +105,7 @@ export function createInput(): Input {
             for (const press of recent) if (press.binding.slot === slot) press.ticksLeft = 0;
         },
         interact: () => pressed.delete(INTERACT.code),
+        inventory: () => pressed.delete(INVENTORY.code),
         forget() {
             recent = [];
             pressed.clear();

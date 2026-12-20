@@ -1,0 +1,92 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+
+test.use({ spawns: false, lag: 150 });
+
+const readPlayer = (page: Page) =>
+    page.evaluate(() => {
+        const { world, playerId } = window.game ?? {};
+        const player = world?.actors.find(({ id }) => id === playerId);
+        if (!player) throw new Error('No player');
+        return player;
+    });
+
+for (const renderer of ['three', 'flat']) {
+    test(`opens the chest, picks up, wears and drops with the ${renderer} renderer, despite lag`, async ({
+        page,
+        game,
+    }, testInfo) => {
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('console', (message) => {
+            if (message.type() === 'error') errors.push(message.text());
+        });
+        await page.goto(`/?renderer=${renderer}`);
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Hexdealer' }).click();
+        const witch = () => game.world.actors.find(({ kind }) => kind === 'hexdealer');
+        await expect.poll(() => witch()?.inventory?.worn.head?.kind).toBe('pointedHat');
+        const chest = game.world.plainEntities.find(({ kind }) => kind === 'fancyChest');
+        if (!chest) throw new Error('No chest');
+        Object.assign(witch() ?? {}, {
+            position: { x: chest.position.x, y: chest.position.y + 1.6 },
+        });
+        await expect
+            .poll(async () => (await readPlayer(page)).position.y)
+            .toBeGreaterThan(chest.position.y);
+
+        await page.keyboard.press('KeyF');
+        await expect.poll(() => game.world.drops.length).toBeGreaterThan(5);
+        const dropped = game.world.drops.length;
+        await expect(page.locator('.drop-label')).toHaveCount(dropped);
+        // Picked up at once on screen, although the server hears of it later.
+        await page.locator('.drop-label', { hasText: 'Patchwork Skirt' }).click();
+        await page.keyboard.press('KeyI');
+        await expect(page.locator('#inventory .item')).toHaveCount(1);
+        await expect.poll(() => witch()?.inventory?.bag.length).toBe(1);
+        // F picks up the closest, so step next to each first.
+        for (let taken = 2; taken <= dropped; taken++) {
+            // The server hears of each pickup later than the screen shows it.
+            await expect.poll(() => game.world.drops.length).toBe(dropped - taken + 1);
+            const [next] = game.world.drops;
+            if (!next) break;
+            const spot = { x: next.position.x, y: next.position.y + 1 };
+            Object.assign(witch() ?? {}, { position: spot });
+            // Bumping into the chest may push her a little, which the screen catches up on.
+            await expect
+                .poll(async () => {
+                    const { position } = await readPlayer(page);
+                    const server = witch()?.position ?? spot;
+                    return Math.hypot(position.x - server.x, position.y - server.y);
+                })
+                .toBeLessThan(0.1);
+            await page.keyboard.press('KeyF');
+            await expect(page.locator('#inventory .item')).toHaveCount(taken);
+        }
+        await expect.poll(() => game.world.drops.length).toBe(0);
+        await page.screenshot({ path: testInfo.outputPath('bag.png') });
+
+        // Shift-click wears it, without using the skill on Shift.
+        const skirt = witch()?.inventory?.bag.find(({ item }) => item.kind === 'patchworkSkirt');
+        const bag = await page.locator('#inventory .bag').boundingBox();
+        if (!skirt || !bag) throw new Error('No skirt');
+        const cell = bag.width / 10;
+        await page.keyboard.down('Shift');
+        await page.mouse.click(bag.x + (skirt.x + 0.5) * cell, bag.y + (skirt.y + 0.5) * cell);
+        await page.keyboard.up('Shift');
+        await expect.poll(() => witch()?.inventory?.worn.legs?.kind).toBe('patchworkSkirt');
+        expect(witch()?.action).toBeNull();
+
+        // The hat goes into the hand, then onto the ground.
+        const hat = page.locator('#inventory .slot[data-slot="head"]');
+        await hat.click();
+        await expect(page.locator('#held-item')).toBeVisible();
+        await page.mouse.click(300, 600);
+        await expect
+            .poll(() => game.world.drops.map(({ item }) => item.kind))
+            .toEqual(['pointedHat']);
+        expect(witch()?.inventory?.worn.head).toBeUndefined();
+        await page.screenshot({ path: testInfo.outputPath('dropped.png') });
+        expect(errors).toEqual([]);
+    });
+}

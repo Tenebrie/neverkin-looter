@@ -1,6 +1,7 @@
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
+import type { Inventory } from './inventory.ts';
 import type { Rifts } from './rift.ts';
 import { HOME } from './rift.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -18,6 +19,7 @@ export interface Absence {
     isInside: boolean;
     /** Where the portal would have taken them. */
     returnTo: Vec2 | undefined;
+    inventory: Inventory | undefined;
 }
 
 /** Call as a player leaves. The world forgets about them, apart from what this returns. */
@@ -40,6 +42,7 @@ export function recordAbsence(
         dungeon: world.rift?.dungeon,
         isInside: rifts.isInside(actor),
         returnTo,
+        inventory: actor.inventory,
     };
 }
 
@@ -50,7 +53,8 @@ export function resumeAbsence(
     actor: Actor,
     absence: Absence,
 ): void {
-    const { position, facing, health, cooldowns, buffs, returnTo } = absence;
+    const { position, facing, health, cooldowns, buffs, returnTo, inventory } = absence;
+    if (inventory) actor.inventory = inventory;
     const isSameRift = absence.dungeon !== undefined && absence.dungeon === world.rift?.dungeon;
     actor.health = health;
     actor.cooldowns = { ...cooldowns };

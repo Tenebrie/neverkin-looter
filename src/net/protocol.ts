@@ -1,4 +1,5 @@
 import type { Verdict } from '../sim/combat.ts';
+import type { ItemAction } from '../sim/inventory.ts';
 import type { Rift, RiftStatus } from '../sim/rift.ts';
 import type { ActorInput, SkillSlot, Vec2 } from '../sim/world.ts';
 import type { Message } from './connection.ts';
@@ -56,8 +57,10 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'stats', stats: message.stats };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-        const { move, aim, skill, interact, saw, verdicts } = message.input;
+        const { move, aim, skill, interact, item, saw, verdicts } = message.input;
         if (!isVec2(move) || !isVec2(aim)) return undefined;
+        const action = item === undefined ? undefined : toItemAction(item);
+        if (item !== undefined && !action) return undefined;
         if (skill !== undefined && !isSkillSlot(skill)) return undefined;
         if (saw !== undefined && !Number.isFinite(saw)) return undefined;
         if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
@@ -69,6 +72,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
                 aim,
                 ...(skill !== undefined && { skill }),
                 ...(interact === true && { interact }),
+                ...(action && { item: action }),
                 ...(saw !== undefined && { saw: saw as number }),
                 ...(verdicts && { verdicts }),
             },
@@ -93,6 +97,23 @@ function isSkillSlot(value: unknown): value is SkillSlot {
 
 function isVec2(value: unknown): value is Vec2 {
     return isRecord(value) && Number.isFinite(value.x) && Number.isFinite(value.y);
+}
+
+/** A copy with nothing but what belongs in the action. */
+function toItemAction(value: unknown): ItemAction | undefined {
+    if (!isRecord(value)) return undefined;
+    const { type } = value;
+    if (type === 'pickUp') return isCount(value.drop) ? { type, drop: value.drop } : undefined;
+    if (type === 'take' || type === 'equip')
+        return isCount(value.item) ? { type, item: value.item } : undefined;
+    if (type === 'wear' || type === 'unequip')
+        return typeof value.slot === 'string' ? { type, slot: value.slot } : undefined;
+    if (type === 'drop' || type === 'stow') return { type };
+    if (type !== 'put' || !isRecord(value.spot)) return undefined;
+    const { x, y, turns } = value.spot;
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return undefined;
+    if (turns !== 0 && turns !== 1 && turns !== 2 && turns !== 3) return undefined;
+    return { type, spot: { x: x as number, y: y as number, turns } };
 }
 
 function isVerdicts(value: unknown): value is Verdict[] {

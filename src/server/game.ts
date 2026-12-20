@@ -254,7 +254,7 @@ export function createGame(
 
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
-        const { tick, rift, plainEntities } = world;
+        const { tick, rift, plainEntities, drops } = world;
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
             if (player.rift !== rift) {
@@ -287,6 +287,7 @@ export function createGame(
                     ack: player.ack,
                     actors,
                     plainEntities,
+                    drops,
                     events: relevant,
                 }),
             );

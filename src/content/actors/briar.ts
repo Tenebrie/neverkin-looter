@@ -1,3 +1,4 @@
+import { cervitaurBody } from '../bodies/cervitaurBody.ts';
 import { defineActor } from '../defineActor.ts';
 import { gainSapForFriend, gainSapWhenHurt, raiseSap } from '../treeSap.ts';
 
@@ -12,6 +13,7 @@ export const briar = defineActor({
         light: { color: 0xd8ffa0, intensity: 12, range: 9 },
     },
     team: 'players',
+    body: cervitaurBody,
     radius: 0.6,
     moveSpeed: 8,
     acceleration: 120,

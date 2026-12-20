@@ -537,6 +537,218 @@
                 width: 24px;
                 fill: color-mix(in srgb, var(--main) 60%, #fff);
             }
+
+            /* Items. A cell of the bag, also used for the body and for what is held. */
+            :root {
+                --cell: clamp(22px, calc((100vh - 150px) / 16), 34px);
+            }
+            #message {
+                bottom: max(28%, 190px);
+                color: #ffd2a0;
+            }
+            #inventory {
+                position: fixed;
+                top: 50%;
+                right: 24px;
+                z-index: 1;
+                padding: 12px 16px;
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: 12px;
+                background: rgb(12 10 26 / 92%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+                color: #dfe6ff;
+                font: 500 13px system-ui;
+                transform: translateY(-50%);
+                user-select: none;
+            }
+            #inventory[hidden],
+            #item-catcher[hidden],
+            #held-item[hidden],
+            #item-tooltip[hidden] {
+                display: none;
+            }
+            #inventory .title {
+                margin-bottom: 8px;
+                font: 600 17px system-ui;
+                letter-spacing: 0.08em;
+                text-align: center;
+            }
+            #inventory .doll,
+            #inventory .bag {
+                position: relative;
+                width: calc(var(--width) * var(--cell));
+                height: calc(var(--height) * var(--cell));
+            }
+            #inventory .doll {
+                margin-bottom: 12px;
+            }
+            #inventory .outline {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                fill: rgb(190 200 255 / 7%);
+                stroke: rgb(190 200 255 / 16%);
+                stroke-width: 1.5;
+            }
+            #inventory .slot {
+                position: absolute;
+                left: calc(var(--x) * var(--cell));
+                top: calc(var(--y) * var(--cell));
+                display: grid;
+                place-items: center;
+                box-sizing: border-box;
+                width: calc(var(--w) * var(--cell));
+                height: calc(var(--h) * var(--cell));
+                border: 1px solid rgb(160 170 220 / 30%);
+                border-radius: 8px;
+                background: rgb(30 28 50 / 75%);
+            }
+            #inventory .slot .label {
+                position: absolute;
+                inset: auto 2px 3px;
+                color: #8f97bd;
+                font-size: 10px;
+                line-height: 1.1;
+                text-align: center;
+            }
+            #inventory .slot:not([data-state='empty']) .label {
+                display: none;
+            }
+            #inventory .slot svg {
+                width: 84%;
+                height: 84%;
+            }
+            #inventory .slot[data-state='echo'] svg {
+                opacity: 0.3;
+            }
+            #inventory .slot[data-drop='free'],
+            .preview[data-state='free'] {
+                border-color: #7dffb0;
+                background: rgb(60 200 120 / 28%);
+            }
+            .preview[data-state='swap'] {
+                background: rgb(230 190 70 / 30%);
+            }
+            #inventory .slot[data-drop='blocked'],
+            .preview[data-state='blocked'] {
+                border-color: #ff7d7d;
+                background: rgb(200 60 60 / 26%);
+            }
+            #inventory .bag {
+                border-radius: 4px;
+                outline: 1px solid rgb(160 170 220 / 30%);
+                background-color: rgb(30 28 50 / 75%);
+                background-image:
+                    linear-gradient(to right, rgb(160 170 220 / 14%) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgb(160 170 220 / 14%) 1px, transparent 1px);
+                background-size: var(--cell) var(--cell);
+            }
+            #inventory .item,
+            #inventory .preview {
+                position: absolute;
+                left: calc(var(--x) * var(--cell));
+                top: calc(var(--y) * var(--cell));
+                pointer-events: none;
+            }
+            #inventory .item,
+            #held-item {
+                width: calc(var(--w) * var(--cell));
+                height: calc(var(--h) * var(--cell));
+            }
+            #inventory .preview {
+                width: var(--cell);
+                height: var(--cell);
+            }
+            #inventory .item svg,
+            #held-item svg {
+                display: block;
+                width: 100%;
+                height: 100%;
+            }
+            #inventory svg .cell,
+            #held-item svg .cell {
+                fill: rgb(242 240 234 / 9%);
+                stroke: rgb(242 240 234 / 22%);
+            }
+            #inventory svg .art,
+            #held-item svg .art {
+                fill: #f2f0ea;
+            }
+            #inventory .help {
+                margin-top: 8px;
+                color: #8f97bd;
+                font-size: 11px;
+                text-align: center;
+            }
+            #item-catcher {
+                position: fixed;
+                inset: 0;
+                z-index: 1;
+            }
+            #held-item {
+                position: fixed;
+                z-index: 3;
+                filter: drop-shadow(0 4px 10px #000);
+                pointer-events: none;
+            }
+            #item-tooltip {
+                position: fixed;
+                z-index: 4;
+                min-width: 170px;
+                max-width: 260px;
+                padding: 10px 13px;
+                border: 1px solid rgb(242 240 234 / 40%);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 96%);
+                box-shadow: 0 6px 24px rgb(0 0 0 / 60%);
+                color: #cdd3ee;
+                font: 14px/1.45 system-ui;
+                pointer-events: none;
+            }
+            #item-tooltip .name {
+                color: #f2f0ea;
+            }
+            #item-tooltip .fit {
+                margin: 1px 0 6px;
+                color: #aab2d8;
+                font-size: 13px;
+            }
+            #item-tooltip .unfit {
+                color: #ff9a8a;
+            }
+            #item-tooltip .hint {
+                margin-top: 6px;
+                color: #8f97bd;
+                font-size: 12px;
+            }
+            #drop-labels {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+            }
+            .drop-label {
+                position: absolute;
+                top: 0;
+                left: 0;
+                padding: 2px 8px;
+                border: 1px solid rgb(242 240 234 / 35%);
+                border-radius: 4px;
+                background: rgb(10 8 20 / 80%);
+                color: #f2f0ea;
+                font: 600 13px system-ui;
+                white-space: nowrap;
+                cursor: pointer;
+                pointer-events: auto;
+            }
+            .drop-label:hover {
+                border-color: #fff;
+                background: rgb(44 40 74 / 92%);
+            }
+            .drop-label[data-state='reserved'] {
+                border-style: dashed;
+                color: #9a968c;
+            }
         </style>
     </head>
     <body></body>

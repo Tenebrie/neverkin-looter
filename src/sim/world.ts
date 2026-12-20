@@ -6,6 +6,9 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Entity } from './entities.ts';
 import { spawnEntity } from './entities.ts';
+import type { Inventory, ItemAction } from './inventory.ts';
+import { dress, EMPTY_INVENTORY } from './inventory.ts';
+import type { ItemDrop } from './loot.ts';
 import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { createRng, getNextFloat } from './rng.ts';
@@ -30,6 +33,8 @@ export interface World {
      * is different.
      */
     plainEntities: readonly Entity[];
+    /** Items on the ground. Replaced, never changed, like `plainEntities`. */
+    drops: readonly ItemDrop[];
     /** The open dungeon, if any. */
     rift: Rift | null;
     /** Where players who left the rift return to, by actor id. */
@@ -63,6 +68,8 @@ export interface Actor extends Entity {
     asleep?: boolean;
     /** Shown above its head. */
     label?: string;
+    /** What it carries, if it has a body. Others only hear about what it wears. */
+    inventory?: Inventory;
     /** See `ActorDef.memory`. Clients don't hear about it. */
     memory?: object;
 }
@@ -80,6 +87,8 @@ export interface ActorInput {
     skill?: SkillSlot;
     /** Use the closest entity that can be used. */
     interact?: boolean;
+    /** Something done with items. */
+    item?: ItemAction;
     /** Which tick was on the player's screen. What they hit is judged by where things were then. */
     saw?: number;
     /** Answers to `incoming` events. The position is the one after this input. */
@@ -94,6 +103,7 @@ export function createWorld(seed = 0): World {
         spawnIn: 0,
         actors: [],
         plainEntities: [],
+        drops: [],
         rift: null,
         returnTo: {},
     };
@@ -113,7 +123,7 @@ export function spawnActor(
     position: Vec2,
     { buffs = {}, label }: Traits = {},
 ): Actor {
-    const { critical } = getActorDef(content, kind);
+    const { critical, body, wears = [] } = getActorDef(content, kind);
     const actor: Actor = {
         id: world.nextId++,
         kind,
@@ -131,6 +141,7 @@ export function spawnActor(
     };
     for (const [buff, stacks] of Object.entries(buffs))
         if (stacks > 0) giveBuff(content, actor, buff, actor.id, { stacks });
+    if (body) actor.inventory = dress(content, body, EMPTY_INVENTORY, wears, () => world.nextId++);
     actor.health = getMaxHealth(content, actor);
     world.actors.push(actor);
     return actor;

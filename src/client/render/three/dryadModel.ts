@@ -185,6 +185,14 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     const head = new THREE.Group();
     head.position.y = 0.9;
     upper.add(head);
+    // A hat rests on her hair, between the antlers. Hats are made for a larger head.
+    const hatPlace = new THREE.Group();
+    hatPlace.position.set(-0.03, 0.2, 0);
+    hatPlace.scale.setScalar(0.62);
+    head.add(hatPlace);
+    const back = new THREE.Group();
+    back.position.set(-0.34, 1.24, 0);
+    deer.add(back);
     add(
         head,
         new THREE.SphereGeometry(0.165, 16, 12),
@@ -322,6 +330,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     return {
         body,
         materials: [fur, cream, bark, skin, leaf, hoof, tip],
+        anchors: { head: hatPlace, back },
         sway(clock, step, flash, pose) {
             const { x, z } = body.position;
             const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];

@@ -11,6 +11,7 @@ import { getActorDef } from '../sim/content.ts';
 import { controlActor } from '../sim/control.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { createGroundSource } from '../sim/ground.ts';
+import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import { isEvading } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
@@ -39,7 +40,7 @@ export interface Diagnostics {
 
 export interface Session {
     /** The latest known state, with our own player predicted ahead of it. */
-    readonly world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'rift'>;
+    readonly world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift'>;
     readonly playerId: number | undefined;
     /** Undefined until we have joined. */
     readonly player: Actor | undefined;
@@ -81,7 +82,13 @@ export function createSession(
     content: Content,
     diagnostics?: Diagnostics,
 ): Session {
-    const world: Session['world'] = { tick: 0, actors: [], plainEntities: [], rift: null };
+    const world: Session['world'] = {
+        tick: 0,
+        actors: [],
+        plainEntities: [],
+        drops: [],
+        rift: null,
+    };
     const groundFor = createGroundSource(content);
     const decodeSnapshot = createSnapshotDecoder();
     const timeline = createTimeline();
@@ -115,9 +122,14 @@ export function createSession(
     const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
     const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
-        if (actor.health > 0) {
-            controlActor(actor, input, content, groundFor(world), onExecute);
-        }
+        if (actor.health <= 0) return;
+        controlActor(actor, input, content, groundFor(world), onExecute);
+        // As on the server, after moving.
+        const plan = input.item && planItemAction(content, world, actor, input.item);
+        if (!plan) return;
+        actor.inventory = plan.inventory;
+        const { pickedUp } = plan;
+        if (pickedUp !== undefined) world.drops = world.drops.filter(({ id }) => id !== pickedUp);
     };
 
     /** Says where we were when we saw attacks land, and shows those that touched us. */
@@ -155,6 +167,7 @@ export function createSession(
         world.tick = snapshot.tick;
         world.actors = snapshot.actors;
         world.plainEntities = snapshot.plainEntities;
+        world.drops = snapshot.drops;
         paused = snapshot.paused;
         silence = 0;
 

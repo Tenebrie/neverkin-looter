@@ -3,6 +3,7 @@ import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
 import type { AnyEntityDef, EntityDef, Placement, Prop, PropDef } from './entities.ts';
 import type { Ground } from './ground.ts';
+import type { BodyDef, ItemDef } from './items.ts';
 import type { ActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
 import type { Theme } from './theme.ts';
@@ -25,6 +26,7 @@ export interface Content {
     /** All but the actors. */
     entities?: Readonly<Record<string, EntityDef>>;
     props?: Readonly<Record<string, PropDef>>;
+    items?: Readonly<Record<string, ItemDef>>;
     rift?: RiftDef;
 }
 
@@ -49,6 +51,10 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     vfx?: ActorVfx;
 
     team: Team;
+    /** What it can wear. Those without one carry nothing. */
+    body?: BodyDef;
+    /** What it wears from the start, as keys into `Content.items`. */
+    wears?: readonly string[];
     radius: number;
     /** Units per second. */
     moveSpeed: number;

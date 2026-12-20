@@ -6,14 +6,19 @@ import { getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
+import type { ItemAction } from '../sim/inventory.ts';
+import { getItemDef } from '../sim/items.ts';
+import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import type { Vec2 } from '../sim/world.ts';
 import { createBuffBar } from './buffBar.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
+import { createDropLabels } from './dropLabels.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
+import { createInventoryPanel } from './inventoryPanel.ts';
 import { createLabels } from './labels.ts';
 import { createMenu } from './menu.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
@@ -22,6 +27,7 @@ import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
+import { createDropViews } from './view/dropViews.ts';
 import { describeEntities } from './view/entityViews.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { openWebSocket } from './webSocketClient.ts';
@@ -38,6 +44,8 @@ declare global {
 const RECONNECT_MS = 500;
 /** How far above a head its label is, in world units. */
 const LABEL_GAP = 0.3;
+/** How high above the ground the names of items are. */
+const DROP_LABEL_HEIGHT = 0.5;
 /** Further away than this is never on screen. */
 const SIGHT = 30;
 /** The picture is frozen while paused, so redraw just often enough to recover from a resize. */
@@ -61,6 +69,26 @@ const hud = createHud(document.body, content);
 const skillBar = createSkillBar(document.body, content);
 const buffBar = createBuffBar(document.body, content);
 const friendBars = createFriendBars(document.body);
+/** What to do with items, one per tick, in order. */
+const itemActions: ItemAction[] = [];
+const inventory = createInventoryPanel(document.body, content, (action) =>
+    itemActions.push(action),
+);
+/** Picks something up if it can, or says why not. */
+const pickUp = (id: number) => {
+    const { player, world } = session;
+    const drop = world.drops.find((other) => other.id === id);
+    if (!player || !drop || player.health <= 0) return;
+    const { x, y } = drop.position;
+    const isFar = Math.hypot(x - player.position.x, y - player.position.y) > PICK_UP_REACH;
+    const action = { type: 'pickUp', drop: id } as const;
+    if (isFar) hud.say('Too far away');
+    else if (!canPickUp(drop, player, world.tick)) hud.say('It dropped for someone else');
+    else if (!planItemAction(content, world, player, action)) hud.say('No room in the bag');
+    else itemActions.push(action);
+};
+const dropLabels = createDropLabels(document.body, pickUp);
+const describeDrops = createDropViews();
 /** The class we have last asked for. */
 let wantedClass = getChosenClass();
 const menu = createMenu(document.body, content, {
@@ -107,6 +135,7 @@ const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
     if (menu.isOpen) {
+        itemActions.length = 0;
         // Stand still, and keep facing the same way by aiming at our own feet.
         session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
         return;
@@ -129,11 +158,20 @@ const advance = createFixedStep(() => {
         return hasNeeds(content, player, name);
     });
     const before = player.action;
+    // Picking up is up to the client, so it can be seen at once.
+    let interact = input.interact();
+    const drop = interact && findDropInReach(session.world.drops, player, session.world.tick);
+    if (drop) {
+        pickUp(drop.id);
+        interact = false;
+    }
+    const item = itemActions.shift();
     session.tick({
         move: input.move(),
         aim,
         ...(skill !== undefined && { skill }),
-        ...(input.interact() && { interact: true }),
+        ...(interact && { interact: true }),
+        ...(item && { item }),
     });
     const { action } = player;
     if (skill === undefined || action === before) return;
@@ -161,6 +199,7 @@ function frame(time: number) {
     const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
+    if (input.inventory() && !menu.isOpen) inventory.toggle();
     const amount = advance(elapsed);
     const { rift: openRift } = session.world;
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
@@ -181,11 +220,26 @@ function frame(time: number) {
         viewBuilder.record(shown.events, shown.time, player.id);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
-        const { rift, plainEntities } = session.world;
+        const { rift, plainEntities, drops, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
         const view = viewBuilder.view(shown.actors, focus, shown.time);
         const entities = describeEntities(content, plainEntities);
-        renderer.render({ ...view, entities, rift, isInRift });
+        const dropViews = describeDrops(drops, tick, view.time);
+        renderer.render({ ...view, entities, drops: dropViews, rift, isInRift });
+        dropLabels.show(
+            drops.flatMap((drop) =>
+                isInSight(drop.position)
+                    ? [
+                          {
+                              id: drop.id,
+                              text: getItemDef(content, drop.item.kind).name,
+                              at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),
+                              isReserved: !canPickUp(drop, player, tick),
+                          },
+                      ]
+                    : [],
+            ),
+        );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(
             shown.actors.flatMap((actor) => {
@@ -197,6 +251,7 @@ function frame(time: number) {
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
         );
+        inventory.show(player);
         skillBar.show(player);
         buffBar.show(player);
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));

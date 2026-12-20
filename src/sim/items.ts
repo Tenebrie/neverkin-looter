@@ -1,0 +1,96 @@
+import type { Content } from './content.ts';
+import type { WornModel } from './models.ts';
+import type { Vec2 } from './world.ts';
+
+/**
+ * One item. Plain data, always in exactly one place: on the ground, in a bag, worn, or held while it
+ * is being moved.
+ */
+export interface Item {
+    /** Never used for another item, and kept wherever it goes. */
+    readonly id: number;
+    /** Key into `Content.items`. */
+    readonly kind: string;
+}
+
+/** Everything about a kind of item. */
+export interface ItemDef {
+    // What players see.
+    name: string;
+    /** An SVG path over its shape, in a box 24 wide and tall for each cell. */
+    icon: string;
+    /** What it looks like on whoever wears it. */
+    wornModel?: WornModel;
+
+    // The rules.
+    /** Which slots take it, as in `SlotDef.takes`. */
+    wornOn: string;
+    /** How many slots of that kind it fills at once, such as both hands. 1 if missing. */
+    fills?: number;
+    /** The cells it covers in a bag, as rows of `#` for covered and `.` for free. */
+    shape: readonly string[];
+    /** Doesn't do anything yet. */
+    armor?: number;
+    /** Doesn't do anything yet. */
+    damage?: { min: number; max: number };
+}
+
+/** A place on a body where something can be worn. */
+export interface SlotDef {
+    /** Unique within its body. */
+    name: string;
+    /** What players see. */
+    label: string;
+    /** What it takes, as in `ItemDef.wornOn`. Several slots can take the same. */
+    takes: string;
+    // Where it is drawn on the body's picture, in bag cells.
+    at: Vec2;
+    size: { width: number; height: number };
+}
+
+/** The shape of someone who wears things. It decides what they can wear, and how many. */
+export interface BodyDef {
+    slots: readonly SlotDef[];
+    /** An SVG path of its outline, in a box 24 wide and tall for each cell of `size`. */
+    icon: string;
+    size: { width: number; height: number };
+}
+
+export function getItemDef(content: Content, kind: string): ItemDef {
+    const def = content.items?.[kind];
+    if (!def) throw new Error(`Unknown item kind: ${kind}`);
+    return def;
+}
+
+export type Cell = readonly [x: number, y: number];
+
+/** Quarter turns clockwise. */
+export type Turns = 0 | 1 | 2 | 3;
+
+const cellsCache = new Map<string, Cell[]>();
+
+/** The cells a shape covers, turned clockwise, with the top left of its box at 0, 0. */
+export function getCells(shape: readonly string[], turns: Turns = 0): readonly Cell[] {
+    const key = `${shape.join('/')}@${turns}`;
+    const known = cellsCache.get(key);
+    if (known) return known;
+    const height = shape.length;
+    let cells: Cell[] = shape.flatMap((row, y) =>
+        [...row].flatMap((cell, x): Cell[] => (cell === '#' ? [[x, y]] : [])),
+    );
+    let rows = height;
+    for (let turn = 0; turn < turns; turn++) {
+        cells = cells.map(([x, y]): Cell => [rows - 1 - y, x]);
+        rows = getSize(cells).width;
+    }
+    cellsCache.set(key, cells);
+    return cells;
+}
+
+/** The box around some cells that start at 0, 0. */
+export function getSize(cells: readonly Cell[]): { width: number; height: number } {
+    return {
+        width: Math.max(0, ...cells.map(([x]) => x + 1)),
+        height: Math.max(0, ...cells.map(([, y]) => y + 1)),
+    };
+}

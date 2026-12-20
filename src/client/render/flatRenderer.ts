@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../sim/world.ts';
 import { layerBar } from '../barGhosts.ts';
 import type { CreateRenderer, EffectView } from './renderer.ts';
+import { DROP_SECONDS } from './renderer.ts';
 
 const PIXELS_PER_UNIT = 32;
 
@@ -126,6 +127,20 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 drawCircle(entity, entity.model.color, solid, reach);
             }
             context.globalAlpha = 1;
+            // Items on the ground, as small diamonds that grow while they fly in.
+            for (const { position, from, age, color } of view.drops) {
+                const part = Math.min(1, age / DROP_SECONDS);
+                const x = from.x + (position.x - from.x) * part;
+                const y = from.y + (position.y - from.y) * part;
+                const size = 0.18 + 0.1 * part;
+                context.fillStyle = css(color);
+                context.beginPath();
+                context.moveTo(x, y - size);
+                context.lineTo(x + size, y);
+                context.lineTo(x, y + size);
+                context.lineTo(x - size, y);
+                context.fill();
+            }
 
             for (const { position, facing, radius, arc, color, opacity } of view.areas) {
                 context.globalAlpha = opacity;

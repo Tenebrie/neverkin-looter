@@ -4,11 +4,14 @@ import { getActorDef } from './content.ts';
 import type { Ground } from './ground.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
-export function aimActor(actor: Actor, aim: Vec2): void {
+/** Returns whether there was anywhere to turn to. */
+export function aimActor(actor: Actor, aim: Vec2): boolean {
     const x = aim.x - actor.position.x;
     const y = aim.y - actor.position.y;
     // Aiming at your own feet has no direction, so keep the current one.
-    if (Math.hypot(x, y) > 0.01) actor.facing = Math.atan2(y, x);
+    if (Math.hypot(x, y) <= 0.01) return false;
+    actor.facing = Math.atan2(y, x);
+    return true;
 }
 
 /** Turns towards a point for one tick, at most this many radians per second. */

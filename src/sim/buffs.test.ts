@@ -31,7 +31,7 @@ const content: Content = {
             team: 'players',
             skills: [
                 ...['poison', 'slow', 'hit', 'mark', 'pull', 'draw', 'spend'],
-                ...['shove', 'nudge', 'pin', 'mend', 'dart', 'jab', 'gallop'],
+                ...['shove', 'nudge', 'pin', 'mend', 'dart', 'jab', 'gallop', 'locked', 'follower'],
             ],
             onHurt: (ctx) => ctx.give('pain'),
             onFriendHurt: (ctx) => ctx.give('worry', 2),
@@ -156,6 +156,8 @@ const content: Content = {
                 },
             },
         },
+        locked: { ...basics, windup: 0.2 },
+        follower: { ...basics, windup: 0.2, followsAim: true },
         finisher: { ...basics, changeSelf: (self) => self.take('beat') },
         slam: {
             ...basics,
@@ -434,6 +436,24 @@ it('a skill turns into its follow-up when that is due', async () => {
     // Too slow, so it starts over.
     await run(0.6);
     expect(await jab()).toBe('jab');
+});
+
+it.each([
+    { skill: 'locked', facing: 0 },
+    { skill: 'follower', facing: Math.PI / 2 },
+])('$skill: only some skills follow the aim until they take effect', async ({ skill, facing }) => {
+    const { hero, run } = setup();
+    const slot = content.actors.hero?.skills.indexOf(skill) ?? -1;
+    await run(1 / TICK_RATE, { skill: slot });
+    const up = { x: 0, y: 10 };
+    await run(0.1, { aim: up });
+    expect(hero.action?.executed).toBe(false);
+    expect(hero.facing).toBeCloseTo(facing);
+    expect(hero.action?.aim).toEqual(facing === 0 ? { x: 10, y: 0 } : up);
+    // Aiming at her own feet, as in a menu, has no direction.
+    await run(1 / TICK_RATE, { aim: { ...hero.position } });
+    expect(hero.facing).toBeCloseTo(facing);
+    expect(hero.action?.aim).not.toEqual(hero.position);
 });
 
 describe('channels', () => {

@@ -117,8 +117,13 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     look?: SkillLook;
 
     // The rules.
-    /** Seconds before it takes effect. The user can't turn during this, so it can be dodged. */
+    /**
+     * Seconds before it takes effect. The user can't turn during this, so it can be dodged, unless
+     * it follows their aim.
+     */
     windup: number;
+    /** Goes by where the user aims when it takes effect, rather than when it began. */
+    followsAim?: boolean;
     /** Seconds after it takes effect before the user can act again. */
     recovery: number;
     /** Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. */

@@ -103,7 +103,10 @@ function isVec2(value: unknown): value is Vec2 {
 function toItemAction(value: unknown): ItemAction | undefined {
     if (!isRecord(value)) return undefined;
     const { type } = value;
-    if (type === 'pickUp') return isCount(value.drop) ? { type, drop: value.drop } : undefined;
+    if (type === 'pickUp') {
+        if (!isCount(value.drop)) return undefined;
+        return { type, drop: value.drop, ...(value.toHand === true && { toHand: true }) };
+    }
     if (type === 'take' || type === 'equip')
         return isCount(value.item) ? { type, item: value.item } : undefined;
     if (type === 'wear' || type === 'unequip')

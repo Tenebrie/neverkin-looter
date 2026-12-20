@@ -14,7 +14,7 @@ const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
     [([0, 'secondary', 1, 2, 3] as const).map(labelOf), 'Skills'],
     [[labelOf('dodge')], 'Dodge'],
     [[INTERACT.label], 'Use, pick up'],
-    [[INVENTORY.label], 'Inventory'],
+    [INVENTORY.map(({ label }) => label), 'Inventory'],
     [[RECALL.label], 'Town portal'],
     [['Esc'], 'Menu'],
 ];

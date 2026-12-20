@@ -51,9 +51,13 @@ export interface SlotDef {
 /** The shape of someone who wears things. It decides what they can wear, and how many. */
 export interface BodyDef {
     slots: readonly SlotDef[];
-    /** An SVG path of its outline, in a box 24 wide and tall for each cell of `size`. */
-    icon: string;
+    /** The whole picture of the body and its slots, in bag cells. */
     size: { width: number; height: number };
+    /**
+     * Where its model is drawn in the picture, and how it is turned, the same as `Actor.facing`.
+     * The slots go around it.
+     */
+    portrait: { at: Vec2; size: { width: number; height: number }; facing: number };
 }
 
 export function getItemDef(content: Content, kind: string): ItemDef {

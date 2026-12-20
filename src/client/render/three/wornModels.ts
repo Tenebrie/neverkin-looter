@@ -62,3 +62,35 @@ export const wornModels: Record<WornModel['name'], { anchor: Anchor; build: Buil
     pointedHat: { anchor: 'head', build: pointedHat },
     saddlebags: { anchor: 'back', build: saddlebags },
 };
+
+/** An actor that can be dressed: what it wears, and every material that lights up with it. */
+export interface Dressed {
+    anchors?: Partial<Record<Anchor, THREE.Object3D>>;
+    materials: readonly THREE.MeshStandardNodeMaterial[];
+    worn: BuiltWorn[];
+    lit: readonly THREE.MeshStandardNodeMaterial[];
+}
+
+/** Puts on what is worn, after taking off what was. */
+export function dressActor(
+    model: Dressed,
+    worn: readonly WornModel[],
+    createMaterial: CreateMaterial,
+): void {
+    for (const { object } of model.worn) {
+        object.removeFromParent();
+        object.traverse((child) => {
+            if (child instanceof THREE.Mesh) (child.geometry as THREE.BufferGeometry).dispose();
+        });
+    }
+    model.worn = worn.flatMap((wornModel) => {
+        const { anchor, build } = wornModels[wornModel.name];
+        const place = model.anchors?.[anchor];
+        if (!place) return [];
+        const built = build(wornModel, createMaterial);
+        built.object.traverse((child) => (child.castShadow = child.receiveShadow = true));
+        place.add(built.object);
+        return [built];
+    });
+    model.lit = [...model.materials, ...model.worn.flatMap(({ materials }) => materials)];
+}

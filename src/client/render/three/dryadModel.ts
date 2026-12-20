@@ -65,6 +65,8 @@ function getKick(pose: Pose | undefined): number {
 }
 
 const HIP = 0.98;
+/** Where her upper body joins the deer, as seen from the deer. */
+const WAIST = new THREE.Vector3(0.04, 1.08, 0);
 /** Everything below is in the proportions of a person, and she is larger than that. */
 const SIZE = 1.28;
 
@@ -82,7 +84,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     const deer = new THREE.Group();
     const upper = new THREE.Group();
     deer.position.x = 0.2;
-    upper.position.set(0.24, 1.08, 0);
+    upper.position.copy(WAIST).add(deer.position);
     const figure = new THREE.Group();
     figure.scale.setScalar(SIZE);
     /** Lifts her front legs off the ground, while she stands on the others. */
@@ -383,7 +385,11 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
                 }
             }
             const breath = Math.sin(clock * 2.2);
-            upper.position.y = 1.08 + breath * 0.008 + deer.position.y * 0.7;
+            // The waist sits on the withers, wherever the deer's bounce and sway take them.
+            deer.updateMatrix();
+            upper.position.copy(WAIST).applyMatrix4(deer.matrix);
+            upper.position.y += breath * 0.008;
+            upper.rotation.x = deer.rotation.x * 0.6;
             if (pose?.name === 'jab' || pose?.name === 'lunge') {
                 if (pose.progress < lastProgress) side = -side;
                 lastProgress = pose.progress;

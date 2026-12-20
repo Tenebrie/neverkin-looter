@@ -27,8 +27,11 @@ export interface Inventory {
 
 /** What a player does with their items. Done in the order given, one at a time. */
 export type ItemAction =
-    /** Puts something from the ground in the bag. */
-    | { type: 'pickUp'; drop: number }
+    /**
+     * Picks up something from the ground: into the hand if asked to, or else into the bag. If the
+     * bag is full, into the hand after all.
+     */
+    | { type: 'pickUp'; drop: number; toHand?: boolean }
     /** Picks up something from the bag or the body, by its id. */
     | { type: 'take'; item: number }
     /** Puts what is held in the bag. If one item is in the way, that is held instead. */

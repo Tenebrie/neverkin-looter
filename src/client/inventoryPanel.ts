@@ -10,8 +10,10 @@ import { INVENTORY } from './bindings.ts';
 const SVG = 'http://www.w3.org/2000/svg';
 /** The size of a cell in icons, see `ItemDef.icon`. */
 const ICON_CELL = 24;
-/** Turns what is held, while the inventory is open. */
-const TURN_KEY = 'KeyR';
+/** The gap around an item's shape, in icon units, so that neighbours stay apart. */
+const INSET = 1.5;
+/** Turn what is held, while the inventory is open, by quarter turns clockwise. */
+const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: 3, KeyE: 1 };
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
@@ -19,6 +21,9 @@ const TURN_MS = 160;
 export interface InventoryPanel {
     readonly isOpen: boolean;
     toggle(): void;
+    open(): void;
+    /** Where to draw the player, behind the slots. Empty while the inventory is closed. */
+    readonly portrait: HTMLElement;
     /** Cheap to call every frame. */
     show(player: Actor): void;
 }
@@ -42,18 +47,29 @@ export function createItemIcon(def: ItemDef, turns: Turns = 0): SVGSVGElement {
     const group = document.createElementNS(SVG, 'g');
     const transforms = ['', `translate(${h} 0) rotate(90)`, `translate(${w} ${h}) rotate(180)`];
     group.setAttribute('transform', transforms[turns] ?? `translate(0 ${w}) rotate(270)`);
+    // One shape: the cells touch inside it, and only its outer edges are drawn, a little inside.
+    const has = (x: number, y: number) => cells.some(([cx, cy]) => cx === x && cy === y);
+    let fill = '';
+    let edges = '';
     for (const [x, y] of cells) {
-        const rect = document.createElementNS(SVG, 'rect');
-        rect.setAttribute('class', 'cell');
-        for (const [name, value] of [
-            ['x', x * ICON_CELL + 1.5],
-            ['y', y * ICON_CELL + 1.5],
-            ['width', ICON_CELL - 3],
-            ['height', ICON_CELL - 3],
-            ['rx', 4],
-        ] as const)
-            rect.setAttribute(name, `${value}`);
-        group.append(rect);
+        const left = x * ICON_CELL + (has(x - 1, y) ? 0 : INSET);
+        const right = (x + 1) * ICON_CELL - (has(x + 1, y) ? 0 : INSET);
+        const top = y * ICON_CELL + (has(x, y - 1) ? 0 : INSET);
+        const bottom = (y + 1) * ICON_CELL - (has(x, y + 1) ? 0 : INSET);
+        fill += `M${left} ${top}H${right}V${bottom}H${left}Z`;
+        if (!has(x - 1, y)) edges += `M${left} ${top}V${bottom}`;
+        if (!has(x + 1, y)) edges += `M${right} ${top}V${bottom}`;
+        if (!has(x, y - 1)) edges += `M${left} ${top}H${right}`;
+        if (!has(x, y + 1)) edges += `M${left} ${bottom}H${right}`;
+    }
+    for (const [className, d] of [
+        ['cells', fill],
+        ['edges', edges],
+    ] as const) {
+        const path = document.createElementNS(SVG, 'path');
+        path.setAttribute('class', className);
+        path.setAttribute('d', d);
+        group.append(path);
     }
     const art = document.createElementNS(SVG, 'path');
     art.setAttribute('class', 'art');
@@ -74,7 +90,7 @@ function getMiddleCell(def: ItemDef): Cell {
 }
 
 /** What it is, where it goes on this body, and its numbers. */
-function describeItem(content: Content, body: BodyDef, item: Item, isWorn: boolean): HTMLElement {
+function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement {
     const def = getItemDef(content, item.kind);
     const tooltip = document.createElement('div');
     const line = (className: string, text: string) => {
@@ -102,8 +118,6 @@ function describeItem(content: Content, body: BodyDef, item: Item, isWorn: boole
     if (def.armor !== undefined) stat('Armor', `${def.armor}`);
     if (def.damage) stat('Damage', `${def.damage.min}–${def.damage.max}`);
     if (stats.childElementCount > 0) tooltip.append(stats);
-    if (slots.length >= fills)
-        line('hint', isWorn ? 'Shift-click to take off' : 'Shift-click to wear');
     return tooltip;
 }
 
@@ -138,11 +152,14 @@ export function createInventoryPanel(
     const title = create('div', 'title', panel);
     title.textContent = 'Inventory';
     const doll = create('div', 'doll', panel);
+    /** Where the renderer draws the player. */
+    const portrait = document.createElement('div');
+    portrait.className = 'portrait';
     const bag = create('div', 'bag', panel);
     bag.style.setProperty('--width', `${BAG.width}`);
     bag.style.setProperty('--height', `${BAG.height}`);
     const help = create('div', 'help', panel);
-    help.textContent = `Scroll or R to turn what you hold · Shift-click to wear · ${INVENTORY.label} to close`;
+    help.textContent = `Q and E or scroll to turn what you hold · ${INVENTORY.map(({ label }) => label).join(' or ')} to close`;
     const heldIcon = create('div', '', host);
     heldIcon.id = 'held-item';
     heldIcon.hidden = true;
@@ -223,14 +240,12 @@ export function createInventoryPanel(
         if (!body) return;
         doll.style.setProperty('--width', `${body.size.width}`);
         doll.style.setProperty('--height', `${body.size.height}`);
-        const svg = document.createElementNS(SVG, 'svg');
-        svg.setAttribute('class', 'outline');
-        const [w, h] = [body.size.width * ICON_CELL, body.size.height * ICON_CELL];
-        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-        const path = document.createElementNS(SVG, 'path');
-        path.setAttribute('d', body.icon);
-        svg.append(path);
-        doll.append(svg);
+        const { at, size } = body.portrait;
+        portrait.style.setProperty('--x', `${at.x}`);
+        portrait.style.setProperty('--y', `${at.y}`);
+        portrait.style.setProperty('--w', `${size.width}`);
+        portrait.style.setProperty('--h', `${size.height}`);
+        doll.append(portrait);
         for (const slot of body.slots) {
             const element = create('div', 'slot', doll);
             element.dataset.slot = slot.name;
@@ -304,8 +319,7 @@ export function createInventoryPanel(
         if (key !== tooltipFor) {
             tooltipFor = key;
             tooltip.hidden = !hovered;
-            if (hovered && body)
-                tooltip.replaceChildren(describeItem(content, body, hovered, !cell));
+            if (hovered && body) tooltip.replaceChildren(describeItem(content, body, hovered));
         }
         if (hovered) {
             const { width, height } = tooltip.getBoundingClientRect();
@@ -315,7 +329,12 @@ export function createInventoryPanel(
         }
     };
 
-    const rotate = () => {
+    /** Turns what is held clockwise, by quarter turns. */
+    const rotate = (by = 1) => {
+        for (let turn = 0; turn < by; turn++) rotateOnce();
+    };
+
+    const rotateOnce = () => {
         if (!grip) return;
         const held = inventory?.held;
         if (!held) return;
@@ -410,15 +429,15 @@ export function createInventoryPanel(
             tooltipFor = undefined;
         }
     };
-    // Escape closes the inventory before it opens the menu, and R turns what is held rather than
-    // using a skill.
+    // Escape closes the inventory before it opens the menu, and Q and E turn what is held rather
+    // than using skills.
     window.addEventListener(
         'keydown',
         (event) => {
             if (!isOpen) return;
             if (event.code === 'Escape') setOpen(false);
-            else if (event.code === TURN_KEY && inventory?.held) {
-                if (!event.repeat) rotate();
+            else if (event.code in TURN_KEYS && inventory?.held) {
+                if (!event.repeat) rotate(TURN_KEYS[event.code]);
             } else return;
             event.stopImmediatePropagation();
         },
@@ -430,6 +449,8 @@ export function createInventoryPanel(
             return isOpen;
         },
         toggle: () => setOpen(!isOpen),
+        open: () => setOpen(true),
+        portrait,
         show(shown) {
             player = shown;
             body = getActorDef(content, player.kind).body;

@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { materialColor, materialEmissive } from 'three/tsl';
-import type { ActorModel, CreateRenderer, WornModel } from '../renderer.ts';
+import type { ActorModel, CreateRenderer } from '../renderer.ts';
 import { layerBar } from '../../barGhosts.ts';
 import type { BuiltActor } from './actorModels.ts';
 import { createActorModel, disposeActorModel, fillBar, placeBody } from './actorModels.ts';
@@ -9,9 +9,10 @@ import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
 import { createPlaces } from './places.ts';
+import { createPortrait } from './portrait.ts';
 import { createPost } from './postProcessing.ts';
 import type { BuiltWorn } from './wornModels.ts';
-import { wornModels } from './wornModels.ts';
+import { dressActor } from './wornModels.ts';
 
 const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
 /** The longest step effects take at once, if time jumps or the game was stalled. */
@@ -59,28 +60,6 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
         const material = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
         material.emissiveNode = glow;
         return material;
-    };
-    /** Puts on what is worn, after taking off what was. */
-    const dress = (
-        model: BuiltActor & { worn: BuiltWorn[]; lit: readonly THREE.MeshStandardNodeMaterial[] },
-        worn: readonly WornModel[],
-    ) => {
-        for (const { object } of model.worn) {
-            object.removeFromParent();
-            object.traverse((child) => {
-                if (child instanceof THREE.Mesh) (child.geometry as THREE.BufferGeometry).dispose();
-            });
-        }
-        model.worn = worn.flatMap((wornModel) => {
-            const { anchor, build } = wornModels[wornModel.name];
-            const place = model.anchors?.[anchor];
-            if (!place) return [];
-            const built = build(wornModel, createMaterial);
-            built.object.traverse((child) => (child.castShadow = child.receiveShadow = true));
-            place.add(built.object);
-            return [built];
-        });
-        model.lit = [...model.materials, ...model.worn.flatMap(({ materials }) => materials)];
     };
     const drops = createDropModels(scene, glow);
     const raycaster = new THREE.Raycaster();
@@ -153,7 +132,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                 const wearing = worn.map(({ name, color }) => `${name}:${color}`).join();
                 if (wearing !== model.wearing || model.lit.length === 0) {
                     model.wearing = wearing;
-                    dress(model, worn);
+                    dressActor(model, worn, createMaterial);
                 }
                 placeBody(model, position, facing, radius, pose);
                 model.body.position.y += lift;
@@ -216,6 +195,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
             camera.quaternion.copy(straight);
             camera.updateMatrixWorld();
         },
+
+        createPortrait: (portraitHost) => createPortrait(portraitHost, content, usesWebGpu),
 
         toScreen(position, height) {
             hit.set(position.x, height, position.y).project(camera);

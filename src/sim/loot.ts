@@ -79,7 +79,10 @@ export function planItemAction(
         if (!drop || !canPickUp(drop, actor, tick)) return undefined;
         const { x, y } = drop.position;
         const distance = Math.hypot(x - actor.position.x, y - actor.position.y);
-        const changed = distance <= PICK_UP_REACH && addToBag(content, inventory, drop.item);
+        if (distance > PICK_UP_REACH) return undefined;
+        const inHand = !inventory.held && { ...inventory, held: drop.item };
+        const changed =
+            (action.toHand && inHand) || addToBag(content, inventory, drop.item) || inHand;
         return changed ? { inventory: changed, pickedUp: drop.id } : undefined;
     }
     if (action.type === 'drop' || action.type === 'stow') {

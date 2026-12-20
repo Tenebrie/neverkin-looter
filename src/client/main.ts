@@ -75,19 +75,27 @@ const inventory = createInventoryPanel(document.body, content, (action) =>
     itemActions.push(action),
 );
 /** Picks something up if it can, or says why not. */
-const pickUp = (id: number) => {
+const pickUp = (id: number, toHand = false) => {
     const { player, world } = session;
     const drop = world.drops.find((other) => other.id === id);
     if (!player || !drop || player.health <= 0) return;
     const { x, y } = drop.position;
     const isFar = Math.hypot(x - player.position.x, y - player.position.y) > PICK_UP_REACH;
-    const action = { type: 'pickUp', drop: id } as const;
+    const action = { type: 'pickUp', drop: id, toHand } as const;
+    const plan = !isFar && planItemAction(content, world, player, action);
     if (isFar) hud.say('Too far away');
     else if (!canPickUp(drop, player, world.tick)) hud.say('It dropped for someone else');
-    else if (!planItemAction(content, world, player, action)) hud.say('No room in the bag');
-    else itemActions.push(action);
+    else if (!plan) hud.say('No room in the bag, and your hand is full');
+    else {
+        itemActions.push(action);
+        // Without room in the bag, it is in the hand, which needs the inventory open.
+        if (plan.inventory.held?.id === drop.item.id) inventory.open();
+    }
 };
-const dropLabels = createDropLabels(document.body, pickUp);
+// Clicked with the inventory open, it goes in the hand, to be put where it belongs. F is for
+// gathering quickly, into the bag.
+const dropLabels = createDropLabels(document.body, (id) => pickUp(id, inventory.isOpen));
+const portrait = renderer.createPortrait(inventory.portrait);
 const describeDrops = createDropViews();
 /** The class we have last asked for. */
 let wantedClass = getChosenClass();
@@ -226,6 +234,9 @@ function frame(time: number) {
         const entities = describeEntities(content, plainEntities);
         const dropViews = describeDrops(drops, tick, view.time);
         renderer.render({ ...view, entities, drops: dropViews, rift, isInRift });
+        const body = player && getActorDef(content, player.kind).body;
+        const own = inventory.isOpen && body && view.actors.find(({ id }) => id === player.id);
+        portrait.show(own ? { ...own, facing: body.portrait.facing } : undefined, view.time);
         dropLabels.show(
             drops.flatMap((drop) =>
                 isInSight(drop.position)

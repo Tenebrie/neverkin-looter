@@ -43,8 +43,8 @@ const body: BodyDef = {
         slot('main', 'hand'),
         slot('off', 'hand'),
     ],
-    icon: '',
     size: { width: 10, height: 9 },
+    portrait: { at: { x: 2, y: 0 }, size: { width: 6, height: 9 }, facing: 0 },
 };
 const smallBody: BodyDef = { ...body, slots: [slot('head', 'head'), slot('feet', 'feet')] };
 

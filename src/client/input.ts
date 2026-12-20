@@ -105,7 +105,8 @@ export function createInput(): Input {
             for (const press of recent) if (press.binding.slot === slot) press.ticksLeft = 0;
         },
         interact: () => pressed.delete(INTERACT.code),
-        inventory: () => pressed.delete(INVENTORY.code),
+        // Both are forgotten, so pressing both at once toggles only once.
+        inventory: () => INVENTORY.filter(({ code }) => pressed.delete(code)).length > 0,
         forget() {
             recent = [];
             pressed.clear();

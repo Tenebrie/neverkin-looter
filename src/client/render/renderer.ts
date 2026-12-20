@@ -16,6 +16,16 @@ export interface Renderer {
     screenToGround(screen: Vec2): Vec2;
     /** The window position of a point this high above the ground, as of the last rendered view. */
     toScreen(ground: Vec2, height: number): Vec2;
+    /** A picture of one actor alone, such as the player in the inventory. */
+    createPortrait(host: HTMLElement): Portrait;
+}
+
+export interface Portrait {
+    /**
+     * Call every frame while it is seen, with nothing to stop drawing. `time` is in seconds. It stands
+     * still, whatever its pose and position.
+     */
+    show(actor: ActorView | undefined, time: number): void;
 }
 
 export type CreateRenderer = (host: HTMLElement, setup: RenderSetup) => Promise<Renderer>;

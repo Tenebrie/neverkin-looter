@@ -18,8 +18,8 @@ const slot = (name: string, takes: string) => ({
 });
 const shape = (slots: BodyDef['slots']): BodyDef => ({
     slots,
-    icon: '',
     size: { width: 10, height: 9 },
+    portrait: { at: { x: 2, y: 0 }, size: { width: 6, height: 9 }, facing: 0 },
 });
 const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
 const look = { icon: '' };
@@ -51,6 +51,13 @@ const content: Content = {
         cap: { ...look, name: 'Cap', wornOn: 'head', shape: ['##'] },
         pack: { ...look, name: 'Pack', wornOn: 'back', shape: ['###', '#.#'] },
         shoe: { ...look, name: 'Shoe', wornOn: 'feet', shape: ['#'] },
+        // Fills the whole bag.
+        crate: {
+            ...look,
+            name: 'Crate',
+            wornOn: 'back',
+            shape: Array<string>(6).fill('#'.repeat(10)),
+        },
     },
     skills: {},
     classes: ['hero', 'ghost'],
@@ -170,4 +177,36 @@ it('packs or drops what a new body can’t wear, and gives what it starts with o
     simulation.changeKind(hero.id, 'ghost');
     expect(hero.inventory?.worn).toEqual({ head: cap });
     expect(hero.inventory?.bag.map(({ item }) => item)).toEqual([pack?.item, shoe]);
+});
+
+it('picks up into the hand when asked, or when the bag is full', async () => {
+    const { world, hero, act } = setup();
+    await act(hero, { interact: true });
+    const [first, second] = world.drops;
+    await act(hero, { item: { type: 'pickUp', drop: first?.id ?? 0, toHand: true } });
+    expect(hero.inventory?.held).toBe(first?.item);
+    expect(hero.inventory?.bag).toEqual([]);
+    await act(hero, { item: { type: 'drop' } });
+
+    const crate = { id: 900, kind: 'crate' };
+    if (hero.inventory)
+        hero.inventory = { ...hero.inventory, bag: [{ item: crate, x: 0, y: 0, turns: 0 }] };
+    await act(hero, { item: { type: 'pickUp', drop: second?.id ?? 0 } });
+    expect(hero.inventory?.held).toBe(second?.item);
+    // With the hand full too, it stays on the ground.
+    const again = world.drops.find(({ item }) => item.id === first?.item.id);
+    await act(hero, { item: { type: 'pickUp', drop: again?.id ?? 0 } });
+    expect(world.drops.map(({ item }) => item)).toEqual([first?.item]);
+});
+
+it('drops what is held at the feet of someone who leaves with a full bag', async () => {
+    const { world, simulation, hero, act } = setup();
+    await act(hero, { item: { type: 'take', item: hero.inventory?.worn.head?.id ?? 0 } });
+    const cap = hero.inventory?.held;
+    const crate = { id: 900, kind: 'crate' };
+    if (hero.inventory)
+        hero.inventory = { ...hero.inventory, bag: [{ item: crate, x: 0, y: 0, turns: 0 }] };
+    const absence = simulation.removeActor(hero.id);
+    expect(absence?.inventory?.held).toBeUndefined();
+    expect(world.drops.map(({ item }) => item)).toEqual([cap]);
 });

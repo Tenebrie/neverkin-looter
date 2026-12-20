@@ -53,10 +53,12 @@
                 white-space: nowrap;
             }
             #prompt {
-                bottom: 22%;
+                /* Above the hint, also in a small window. */
+                bottom: max(22%, 180px);
             }
             #hint {
-                bottom: 92px;
+                /* Above the buff bar, where cards are the tallest. */
+                bottom: 144px;
                 font-size: 14px;
                 opacity: 0.7;
             }

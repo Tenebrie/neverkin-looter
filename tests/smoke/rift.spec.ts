@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { content } from '../../src/content/gameContent.ts';
+import { giveBuff } from '../../src/sim/buffs.ts';
 import { expect, test } from './fixtures.ts';
 
 const positionOf = (page: Page) =>
@@ -39,6 +41,15 @@ for (const renderer of ['three', 'flat']) {
         await expect(page.getByText('Return to town')).toBeVisible();
         await page.keyboard.up('KeyW');
         expect((await positionOf(page)).x).toBeGreaterThan(900);
+
+        // The hint stays readable above the tallest things in the buff bar.
+        giveBuff(content, player, 'sap', player.id, { stacks: 70 });
+        giveBuff(content, player, 'tower', player.id, { stacks: 5 });
+        await expect(page.locator('.buff.card')).toHaveCount(5);
+        const hint = await page.locator('#hint').boundingBox();
+        const buffs = await page.locator('#buff-bar').boundingBox();
+        if (!hint || !buffs) throw new Error('Nothing to compare');
+        expect(hint.y + hint.height).toBeLessThanOrEqual(buffs.y);
         await page.screenshot({ path: testInfo.outputPath('inside.png') });
 
         // A refresh continues the same game.

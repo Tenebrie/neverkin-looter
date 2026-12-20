@@ -538,9 +538,13 @@
                 fill: color-mix(in srgb, var(--main) 60%, #fff);
             }
 
-            /* Items. A cell of the bag, also used for the body and for what is held. */
+            /*
+             * Items. A cell of the bag, also used for the body and for what is held. The inventory is
+             * 15 cells tall and a few cells more around them, and takes most of the window's height,
+             * but leaves the left half of the window to the game.
+             */
             :root {
-                --cell: clamp(22px, calc((100vh - 150px) / 16), 34px);
+                --cell: max(22px, min(calc((88vh - 40px) / 17.5), calc((50vw - 48px) / 10.7)));
             }
             #message {
                 bottom: max(28%, 190px);
@@ -551,13 +555,13 @@
                 top: 50%;
                 right: 24px;
                 z-index: 1;
-                padding: 12px 16px;
+                padding: calc(var(--cell) * 0.35) calc(var(--cell) * 0.45);
                 border: 1px solid rgb(160 170 220 / 25%);
-                border-radius: 12px;
+                border-radius: calc(var(--cell) * 0.35);
                 background: rgb(12 10 26 / 92%);
                 box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
                 color: #dfe6ff;
-                font: 500 13px system-ui;
+                font: 500 calc(var(--cell) * 0.38) system-ui;
                 transform: translateY(-50%);
                 user-select: none;
             }
@@ -568,8 +572,8 @@
                 display: none;
             }
             #inventory .title {
-                margin-bottom: 8px;
-                font: 600 17px system-ui;
+                margin-bottom: calc(var(--cell) * 0.25);
+                font: 600 calc(var(--cell) * 0.5) system-ui;
                 letter-spacing: 0.08em;
                 text-align: center;
             }
@@ -580,7 +584,7 @@
                 height: calc(var(--height) * var(--cell));
             }
             #inventory .doll {
-                margin-bottom: 12px;
+                margin-bottom: calc(var(--cell) * 0.35);
             }
             #inventory .portrait {
                 position: absolute;
@@ -617,7 +621,7 @@
                 position: absolute;
                 inset: auto 2px 3px;
                 color: #8f97bd;
-                font-size: 10px;
+                font-size: calc(var(--cell) * 0.3);
                 line-height: 1.1;
                 text-align: center;
             }
@@ -690,9 +694,9 @@
                 fill: #f2f0ea;
             }
             #inventory .help {
-                margin-top: 8px;
+                margin-top: calc(var(--cell) * 0.25);
                 color: #8f97bd;
-                font-size: 11px;
+                font-size: calc(var(--cell) * 0.32);
                 text-align: center;
             }
             #item-catcher {
@@ -709,15 +713,16 @@
             #item-tooltip {
                 position: fixed;
                 z-index: 4;
-                min-width: 170px;
-                max-width: 260px;
-                padding: 10px 13px;
+                --text: max(14px, calc(var(--cell) * 0.36));
+                min-width: calc(var(--text) * 12);
+                max-width: calc(var(--text) * 18.5);
+                padding: calc(var(--text) * 0.7) calc(var(--text) * 0.93);
                 border: 1px solid rgb(242 240 234 / 40%);
                 border-radius: 10px;
                 background: rgb(12 10 26 / 96%);
                 box-shadow: 0 6px 24px rgb(0 0 0 / 60%);
                 color: #cdd3ee;
-                font: 14px/1.45 system-ui;
+                font: var(--text) / 1.45 system-ui;
                 pointer-events: none;
             }
             #item-tooltip .name {
@@ -726,7 +731,7 @@
             #item-tooltip .fit {
                 margin: 1px 0 6px;
                 color: #aab2d8;
-                font-size: 13px;
+                font-size: 0.93em;
             }
             #item-tooltip .unfit {
                 color: #ff9a8a;
@@ -734,7 +739,7 @@
             #item-tooltip .hint {
                 margin-top: 6px;
                 color: #8f97bd;
-                font-size: 12px;
+                font-size: 0.86em;
             }
             #drop-labels {
                 position: fixed;

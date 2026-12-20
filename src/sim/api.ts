@@ -1,12 +1,12 @@
 /** The part of the engine that content may use. Keep it small: everything here is a promise. */
-export { chase } from './ai.ts';
+export { chase, hideBehindFriends, keepDistance } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { getNextFloat } from './rng.ts';
 export type { BuffDef, SelfContext } from './buffs.ts';
 export type { ActorDef, Content, RoomDef, SkillDef, SkillValues } from './content.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type { ObjectDef, PlacedObject } from './objects.ts';
-export type { RiftDef } from './rift.ts';
+export type { PlacedMonster, RiftDef } from './rift.ts';
 export type { Rng } from './rng.ts';
 export type { SkillContext } from './abilities.ts';
 export type { Hit } from './combat.ts';

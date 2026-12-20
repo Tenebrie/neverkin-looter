@@ -1,6 +1,6 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
-import { getBuffDef } from '../sim/buffs.ts';
+import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, createIcon, css } from './elements.ts';
 

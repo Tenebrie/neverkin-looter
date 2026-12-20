@@ -1,3 +1,4 @@
+import { getRadius } from './actorStats.ts';
 import { SECONDS_PER_TICK } from './config.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -93,15 +94,15 @@ function advance(actor: Actor, def: ActorDef, ground: Ground): void {
 /** Pushes overlapping actors apart, for those whose definition asks for it. */
 export function spreadActors(world: World, content: Content, ground: Ground): void {
     const crowd = world.actors
-        .map((actor) => ({ actor, def: getActorDef(content, actor.kind) }))
-        .filter(({ actor, def }) => def.spreads && actor.health > 0);
+        .filter(({ kind, health }) => health > 0 && getActorDef(content, kind).spreads)
+        .map((actor) => ({ actor, radius: getRadius(content, actor) }));
 
     for (const [index, a] of crowd.entries()) {
         for (const b of crowd.slice(index + 1)) {
             const x = b.actor.position.x - a.actor.position.x;
             const y = b.actor.position.y - a.actor.position.y;
             const distance = Math.hypot(x, y);
-            const overlap = a.def.radius + b.def.radius - distance;
+            const overlap = a.radius + b.radius - distance;
             if (overlap <= 0) continue;
             // Actors on exactly the same spot have no direction to part in, so pick one.
             const pushX = (distance > 0 ? x / distance : 1) * (overlap / 2);
@@ -112,5 +113,5 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
             b.actor.position.y += pushY;
         }
     }
-    for (const { actor, def } of crowd) ground.confine(actor, def.radius);
+    for (const { actor, radius } of crowd) ground.confine(actor, radius);
 }

@@ -49,6 +49,8 @@ export interface BuffLook {
     palette: Palette;
     /** Shown on actors for as long as they have it. */
     mark?: 'wisps' | 'verdict' | 'moons' | 'pin' | 'drops' | 'sprouts' | 'stars';
+    /** Colours the health bar of whoever has it, and makes them glow a little. */
+    tint?: number;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
     /** Every stack is shown as a card of its own, or all of them as a bar that fills up. */

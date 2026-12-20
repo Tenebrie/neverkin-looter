@@ -1,5 +1,6 @@
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
+import { getDamageDealt, getRadius } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, Hit } from './combat.ts';
 import { TICK_RATE } from './config.ts';
@@ -8,7 +9,7 @@ import { getActorDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { hashToFloat } from './rng.ts';
 import type { Action } from './skills.ts';
-import type { Actor, Vec2, World } from './world.ts';
+import type { Actor, Traits, Vec2, World } from './world.ts';
 
 /**
  * What skill code in content can see and do. Skills may only await what this returns. Anything
@@ -43,6 +44,10 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         options?: { variant?: string },
     ): PromiseLike<(Hit & { target: Actor })[]>;
     heal(target: Actor, amount: number): void;
+    /** Adds an actor, who is awake right away. */
+    summon(kind: string, position: Vec2, traits?: Traits): void;
+    /** From 0 to 1. Goes by what client and server agree on. */
+    random(): number;
     /** Takes the user from the rift to the town. They can return to the same spot. */
     goHome(): void;
     /**
@@ -95,6 +100,14 @@ interface Ability {
     luck: number;
     /** How often it has attacked each target so far. */
     attacks: Map<number, number>;
+    /** How many random numbers it has used. */
+    rolls: number;
+}
+
+/** What skill code can do to the world, apart from combat. */
+interface Doors {
+    goHome: (user: Actor) => void;
+    summon: (kind: string, position: Vec2, traits?: Traits) => void;
 }
 
 interface Waiting {
@@ -122,7 +135,7 @@ export function createAbilities(
     world: World,
     combat: Combat,
     emit: (event: SimEvent) => void,
-    goHome: (user: Actor) => void,
+    { goHome, summon }: Doors,
     onError: (error: unknown) => void,
     /**
      * Must resolve only after all code that can continue has done so. Leave it out to merely predict
@@ -132,11 +145,18 @@ export function createAbilities(
 ) {
     const running = new Set<Ability>();
     let waiting: Waiting[] = [];
+    /** Skills set off by something else than their user, for as soon as it is safe to run them. */
+    let queued: { user: Actor; skill: string; buffs: Actor['buffs'] }[] = [];
     let nextId = 1;
     /** The only ability whose code may be running. */
     let active: Ability | undefined;
 
-    const createContext = (ability: Ability, skillArea: Area, aim: Vec2): SkillContext => {
+    const createContext = (
+        ability: Ability,
+        skillArea: Area,
+        aim: Vec2,
+        buffs: Actor['buffs'],
+    ): SkillContext => {
         const { user, skill } = ability;
 
         /** False if the ability was cancelled while its code was still running. */
@@ -160,7 +180,8 @@ export function createAbilities(
             new Promise<Hit>((resolve) => {
                 const { chance, bonus } = getActorDef(content, user.kind).critical ?? NO_CRITICAL;
                 const critical = isCritical(target.id, chance);
-                const amount = critical ? baseAmount * (1 + bonus) : baseAmount;
+                const amount =
+                    baseAmount * getDamageDealt(content, user) * (critical ? 1 + bonus : 1);
                 const result = combat.attack(
                     { source: user.id, target, amount, critical, ...(area && { area }) },
                     (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
@@ -176,7 +197,7 @@ export function createAbilities(
         return {
             user,
             stacks: Object.fromEntries(
-                Object.entries(user.buffs).map(([name, buff]) => [name, buff.stacks]),
+                Object.entries(buffs).map(([name, buff]) => [name, buff.stacks]),
             ),
             values: getSkillDef(content, skill).values ?? {},
             aim,
@@ -185,10 +206,12 @@ export function createAbilities(
                 if (!mayAct()) return [];
                 const { team } = getActorDef(content, user.kind);
                 const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
-                return world.actors.filter(({ kind, health, position }) => {
-                    const def = getActorDef(content, kind);
-                    return health > 0 && def.team === team && touches(area, position, def.radius);
-                });
+                return world.actors.filter(
+                    (actor) =>
+                        actor.health > 0 &&
+                        getActorDef(content, actor.kind).team === team &&
+                        touches(area, actor.position, getRadius(content, actor)),
+                );
             },
             opponents(point, radius) {
                 if (!mayAct()) return [];
@@ -242,6 +265,10 @@ export function createAbilities(
             goHome() {
                 if (mayAct()) goHome(user);
             },
+            summon(kind, position, traits) {
+                if (mayAct()) summon(kind, position, traits);
+            },
+            random: () => hashToFloat(ability.luck, user.id, -1, ability.rolls++),
             telegraph(center, radius, seconds, { from, variant } = {}) {
                 if (!mayAct()) return never();
                 const followed = 'id' in center ? center : undefined;
@@ -300,37 +327,52 @@ export function createAbilities(
         active = undefined;
     };
 
+    const begin = (
+        user: Actor,
+        { skill, aim }: Pick<Action, 'skill' | 'aim'>,
+        { luck, buffs, ticksLate }: Pick<Actor, 'luck' | 'buffs'> & { ticksLate: number },
+    ) => {
+        const def = getSkillDef(content, skill);
+        const { area, outlivesUser = false } = def;
+        const { id, kind, position, facing } = user;
+        emit({ type: 'skill', actor: id, kind, skill, position: { ...position }, facing });
+
+        const ability: Ability = {
+            id: nextId++,
+            skill,
+            user,
+            now: world.tick - ticksLate,
+            outlivesUser,
+            cancelled: false,
+            luck,
+            attacks: new Map(),
+            rolls: 0,
+        };
+        const placed = { ...area, position: { ...position }, facing };
+        const ctx = createContext(ability, placed, { ...aim }, buffs);
+        running.add(ability);
+        active = ability;
+        const run = async () => {
+            await def.execute(ctx);
+        };
+        run()
+            .catch(onError)
+            .finally(() => running.delete(ability));
+    };
+
     return {
         /** Runs a skill up to its first await. Call `finishTurn` before anything else runs. */
-        start(user: Actor, { skill, aim }: Readonly<Action>, ticksLate: number): void {
-            const def = getSkillDef(content, skill);
-            const { area, outlivesUser = false } = def;
-            const { id, kind, position, facing } = user;
-            emit({ type: 'skill', actor: id, kind, skill, position: { ...position }, facing });
+        start(user: Actor, action: Readonly<Action>, ticksLate: number): void {
+            const { luck, buffs } = user;
+            begin(user, action, { luck, buffs, ticksLate });
+        },
 
-            const ability: Ability = {
-                id: nextId++,
-                skill,
-                user,
-                now: world.tick - ticksLate,
-                outlivesUser,
-                cancelled: false,
-                luck: user.luck,
-                attacks: new Map(),
-            };
-            const ctx = createContext(
-                ability,
-                { ...area, position: { ...position }, facing },
-                { ...aim },
-            );
-            running.add(ability);
-            active = ability;
-            const run = async () => {
-                await def.execute(ctx);
-            };
-            run()
-                .catch(onError)
-                .finally(() => running.delete(ability));
+        /**
+         * Uses a skill on top of what its user is doing, the next time that abilities continue. Safe
+         * to call at any moment, also in the middle of another ability.
+         */
+        cast(user: Actor, skill: string, buffs: Actor['buffs']): void {
+            queued.push({ user, skill, buffs });
         },
 
         finishTurn,
@@ -349,6 +391,14 @@ export function createAbilities(
                 resume();
                 await finishTurn();
             }
+            // What one sets off may set off more.
+            for (let next = queued.shift(); next; next = queued.shift()) {
+                const { user, skill, buffs } = next;
+                // Their own luck is for the skills that clients predict.
+                const aim = { ...user.position };
+                begin(user, { skill, aim }, { luck: world.tick, buffs, ticksLate: 0 });
+                await finishTurn();
+            }
         },
 
         /** Stops what a dead or departed actor was doing. */
@@ -360,6 +410,9 @@ export function createAbilities(
                 emit({ type: 'cancel', source: user, ability: ability.id });
             }
             waiting = waiting.filter(({ ability }) => !ability.cancelled);
+            queued = queued.filter(
+                (one) => one.user.id !== user || getSkillDef(content, one.skill).outlivesUser,
+            );
         },
     };
 }

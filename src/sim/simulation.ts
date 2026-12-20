@@ -1,7 +1,8 @@
 import { createAbilities } from './abilities.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { wakeMonsters } from './ai.ts';
-import { createBuffEffects, isStunned } from './buffs.ts';
+import { getMaxHealth, isStunned } from './actorStats.ts';
+import { createBuffEffects } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import type { Content } from './content.ts';
@@ -14,6 +15,7 @@ import type { Absence } from './rift.ts';
 import { createRifts } from './rift.ts';
 import { updateSpawner } from './spawner.ts';
 import type { Actor, Inputs, World } from './world.ts';
+import { spawnActor } from './world.ts';
 
 /** What the simulation needs from whatever runs it. */
 export interface Host {
@@ -57,11 +59,19 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         emit,
         onHit: (actor, hit) => buffs.hit(actor, hit),
         onHurt: (actor, hit) => hooks.hurt(actor, hit),
-        onDeath: (id) => abilities.cancel(id),
+        onDeath(actor, had) {
+            abilities.cancel(actor.id);
+            buffs.died(actor, had);
+        },
         onBreak: (id) => abilities.cancel(id),
         onDisagreement: host.onDisagreement,
     });
-    const buffs = createBuffEffects(content, world, () => combat);
+    const buffs = createBuffEffects(
+        content,
+        world,
+        () => combat,
+        (user, skill, had) => abilities.cast(user, skill, had),
+    );
     const removeActor = (id: number) => {
         combat.remove(id);
         abilities.cancel(id);
@@ -73,7 +83,12 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         world,
         combat,
         emit,
-        (user) => rifts.goHome(user),
+        {
+            goHome: (user) => rifts.goHome(user),
+            summon: (kind, position, traits) => {
+                spawnActor(world, content, kind, position, traits);
+            },
+        },
         host.onError,
         host.settle,
     );
@@ -88,7 +103,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const def = getActorDef(content, actor.kind);
             if (actor.health <= 0) {
                 if (def.respawnTime !== undefined && --actor.respawnIn <= 0) {
-                    actor.health = def.maxHealth;
+                    actor.health = getMaxHealth(content, actor);
                     actor.position = rifts.respawnPoint(actor);
                 }
                 continue;
@@ -98,6 +113,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             buffs.update(actor);
             combat.regainStamina(actor);
             if (actor.asleep) continue;
+            if (!isStunned(content, actor)) buffs.cast(actor);
             const ground = groundFor(world.rift);
             const input =
                 inputs.get(actor.id) ??

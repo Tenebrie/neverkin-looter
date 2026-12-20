@@ -1,3 +1,4 @@
+import { getMaxHealth } from './actorStats.ts';
 import type { Combat } from './combat.ts';
 import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
@@ -8,7 +9,7 @@ import type { SimEvent } from './events.ts';
 import type { PlacedObject } from './objects.ts';
 import { findObjectInReach } from './objects.ts';
 import type { Rng } from './rng.ts';
-import type { Actor, Vec2, World } from './world.ts';
+import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
 
 /** The one open dungeon. Never changed, only replaced, so it is easy to tell when to send it. */
@@ -22,16 +23,19 @@ export interface Rift {
     readonly closesAt?: number;
 }
 
+export type PlacedMonster = PlacedObject & Traits;
+
 /** A freshly generated rift. */
 export interface RiftPlan {
     dungeon: Dungeon;
     objects: PlacedObject[];
-    monsters: PlacedObject[];
-    boss: PlacedObject;
+    monsters: PlacedMonster[];
+    boss: PlacedMonster;
 }
 
 export interface RiftDef {
-    generate: (rng: Rng) => RiftPlan;
+    /** `players` is how many there are, so that it can be harder for more of them. */
+    generate: (rng: Rng, players: number) => RiftPlan;
     /** Stands in the town while the rift is open. */
     portal: PlacedObject;
     /** Where players arrive in the town. */
@@ -104,12 +108,15 @@ export function createRifts(
     const open = () => {
         if (world.rift || !content.rift) return;
         const { generate, portal } = content.rift;
-        const plan = generate(world.rng);
-        for (const { kind, position } of plan.monsters) {
-            spawnActor(world, content, kind, position).asleep = true;
-        }
-        const actor = spawnActor(world, content, plan.boss.kind, plan.boss.position);
-        actor.asleep = true;
+        const plan = generate(world.rng, world.actors.filter(isPlayer).length);
+        const place = (monster: PlacedMonster) => {
+            const { kind, position } = monster;
+            const actor = spawnActor(world, content, kind, position, monster);
+            actor.asleep = true;
+            return actor;
+        };
+        plan.monsters.forEach(place);
+        const actor = place(plan.boss);
         boss = { actor, home: { ...plan.boss.position } };
         world.rift = {
             dungeon: plan.dungeon,
@@ -153,7 +160,7 @@ export function createRifts(
         if (!isInRift(actor)) return;
         world.returnTo = { ...world.returnTo, [actor.id]: { ...actor.position } };
         travel(actor, content.rift?.arrival ?? HOME);
-        combat.heal(actor, getActorDef(content, actor.kind).maxHealth);
+        combat.heal(actor, getMaxHealth(content, actor));
     };
 
     const contextFor = (actor: Actor) => ({

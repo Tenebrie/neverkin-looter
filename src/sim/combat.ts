@@ -1,7 +1,8 @@
 import type { TakenHit } from './actorHooks.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
-import { getDamageTaken, giveBuff } from './buffs.ts';
+import { getDamageTaken, getMaxHealth, getRadius, getStamina, isHeavy } from './actorStats.ts';
+import { giveBuff } from './buffs.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -49,7 +50,8 @@ export interface CombatHost {
     onHit?: (actor: Actor, hit: TakenHit) => void;
     /** Someone lost health and lives. */
     onHurt?: (actor: Actor, hit: TakenHit) => void;
-    onDeath?: (actor: number) => void;
+    /** Someone died, who had these buffs. */
+    onDeath?: (actor: Actor, had: Actor['buffs']) => void;
     /** Someone's stamina ran out. */
     onBreak?: (actor: number) => void;
     onDisagreement?: (disagreement: Disagreement) => void;
@@ -82,7 +84,7 @@ export function createCombat(
     let pending: Pending[] = [];
     let nextHitId = 1;
 
-    const radiusOf = (actor: Actor) => getActorDef(content, actor.kind).radius;
+    const radiusOf = (actor: Actor) => getRadius(content, actor);
 
     const apply = (
         { source, target, amount: baseAmount, critical = false }: Attack,
@@ -111,7 +113,7 @@ export function createCombat(
     };
 
     const die = (actor: Actor) => {
-        const { id, kind, position } = actor;
+        const { id, kind, position, buffs } = actor;
         actor.action = null;
         actor.leftover = 0;
         actor.cooldowns = {};
@@ -122,7 +124,7 @@ export function createCombat(
         actor.respawnIn = toTicks(getActorDef(content, kind).respawnTime ?? 0);
         emit({ type: 'death', actor: id, kind, position: { ...position } });
         forget(id);
-        onDeath?.(id);
+        onDeath?.(actor, buffs);
     };
 
     /** Everything still on its way to this actor misses. */
@@ -199,9 +201,8 @@ export function createCombat(
          */
         push(target: Actor, by: Vec2, seconds: number, interrupts = true): boolean {
             if (target.health <= 0) return false;
-            const { heavy, fixed, stamina } = getActorDef(content, target.kind);
-            if (fixed) return false;
-            if (!heavy) {
+            if (getActorDef(content, target.kind).fixed) return false;
+            if (!isHeavy(content, target)) {
                 if (interrupts && target.action && !target.action.executed) target.action = null;
                 target.drag = {
                     velocity: { x: by.x / seconds, y: by.y / seconds },
@@ -209,6 +210,7 @@ export function createCombat(
                 };
                 return true;
             }
+            const stamina = getStamina(content, target);
             // Someone broken can't be broken further.
             if (!stamina || stamina.broken in target.buffs) return false;
             target.stamina = (target.stamina ?? stamina.amount) - Math.hypot(by.x, by.y);
@@ -223,8 +225,7 @@ export function createCombat(
         /** Call once per tick. */
         regainStamina(actor: Actor): void {
             if (actor.stamina === undefined) return;
-            const { amount = 0, regainedPerSecond = 0 } =
-                getActorDef(content, actor.kind).stamina ?? {};
+            const { amount = 0, regainedPerSecond = 0 } = getStamina(content, actor) ?? {};
             actor.stamina += regainedPerSecond / TICK_RATE;
             if (actor.stamina >= amount) delete actor.stamina;
         },
@@ -240,8 +241,7 @@ export function createCombat(
 
         heal(target: Actor, amount: number): void {
             if (target.health <= 0) return;
-            const { maxHealth } = getActorDef(content, target.kind);
-            target.health = Math.min(maxHealth, target.health + amount);
+            target.health = Math.min(getMaxHealth(content, target), target.health + amount);
         },
 
         judge(actor: Actor, { hitId, position }: Verdict): void {

@@ -125,6 +125,10 @@ export interface ActorView {
     pose?: { name: Pose; progress: number };
     /** How high it is above the ground, in world units. */
     lift?: number;
+    /** Compared with others of its kind. */
+    size?: number;
+    /** A colour that sets it apart from others of its kind. */
+    tint?: number;
 }
 
 /** A glowing slice of a circle on the ground. */

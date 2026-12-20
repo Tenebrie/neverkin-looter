@@ -3,6 +3,7 @@ import { objectLooks } from '../content/objectLooks.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
+import { getSize } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
@@ -170,9 +171,11 @@ function frame(time: number) {
         renderer.render({ ...scene.view(shown.actors, focus, shown.time), rift, isInRift });
         damageNumbers.show(scene.damageNumbers(shown.time));
         labels.show(
-            shown.actors.flatMap(({ id, kind, position, label }) => {
+            shown.actors.flatMap((actor) => {
+                const { id, kind, position, label } = actor;
                 if (label === undefined) return [];
-                const height = getActorDef(content, kind).look?.height ?? 0;
+                const height =
+                    (getActorDef(content, kind).look?.height ?? 0) * getSize(content, actor);
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
         );

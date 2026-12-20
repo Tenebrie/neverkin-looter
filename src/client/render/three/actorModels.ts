@@ -12,9 +12,10 @@ export interface ActorModel {
     /** Moves parts of the body, if they can. `step` is the time since the last call. */
     sway?: (clock: number, step: number, flash: number, pose: ActorView['pose']) => void;
     height: number;
+    color: number;
     light: LightLook | undefined;
     bar: THREE.Group;
-    barFill: THREE.Mesh;
+    barFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
     /** Behind the fill, for health that is being lost or gained. */
     barChange: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
@@ -196,7 +197,8 @@ export function createActorModel(
     const barChange = barPart(0xffffff, 2);
     const barFill = barPart(look.color, 3);
 
-    return { ...shape, height: look.height, light: look.light, bar, barFill, barChange };
+    const { height, color, light } = look;
+    return { ...shape, height, color, light, bar, barFill, barChange };
 }
 
 /** Puts the body somewhere, in the middle of whatever it is doing. */

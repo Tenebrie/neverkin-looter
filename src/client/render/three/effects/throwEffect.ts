@@ -10,7 +10,7 @@ export const createThrow =
         stage.burst('sparks', 14, effect, {
             speed: [4, 10],
             up: [1, 4],
-            color: () => rgb(effect.palette.main, between(1.5, 4)),
+            color: () => rgb(effect.theme.main, between(1.5, 4)),
             life: [0.15, 0.4],
             size: [0.03, 0.06],
             spread: 0.9,

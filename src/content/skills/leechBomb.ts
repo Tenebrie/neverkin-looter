@@ -28,14 +28,8 @@ export const leechBomb = definePlayerSkill({
     icon:
         'M12 2 C15 7 18 10 18 14 A6 6 0 0 1 6 14 C6 10 9 7 12 2 Z ' +
         'M3 5 L6 7 L4.6 8.4 Z M21 5 L18 7 L19.4 8.4 Z M2 20 L5.6 18 L6.6 19.8 Z M22 20 L18.4 18 L17.4 19.8 Z',
-    look: {
-        palette: { hot: 0xff9af0, main: 0xb41cff, deep: 0x4208a0 },
-        windup: 'area',
-        charge: 'charge',
-        cast: 'nova',
-        link: 'leech',
-        explosion: 'void',
-    },
+    theme: { hot: 0xff9af0, main: 0xb41cff, deep: 0x4208a0 },
+    vfx: { windup: 'area', charge: 'charge', cast: 'nova', link: 'leech', explosion: 'void' },
 
     windup: 0.4,
     recovery: 0.4,

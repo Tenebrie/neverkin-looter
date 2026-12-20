@@ -3,7 +3,7 @@ import { defineActor } from '../defineActor.ts';
 
 /** Stays out of reach and spits at your feet. Harmless once someone gets to it. */
 export const spitter = defineActor({
-    look: { model: 'spitter', color: 0x8fc93a, height: 1.5 },
+    model: { name: 'spitter', color: 0x8fc93a, height: 1.5 },
     team: 'monsters',
     radius: 0.5,
     moveSpeed: 3.8,

@@ -11,7 +11,8 @@ import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createGroundSource } from './ground.ts';
 import { spreadActors } from './movement.ts';
-import type { Absence } from './rift.ts';
+import type { Absence } from './absence.ts';
+import { recordAbsence, resumeAbsence } from './absence.ts';
 import { createRifts } from './rift.ts';
 import { updateSpawner } from './spawner.ts';
 import type { Actor, Inputs, World } from './world.ts';
@@ -100,7 +101,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const runTick = async (inputs: Inputs) => {
         world.tick++;
         updateSpawner(world, content);
-        wakeMonsters(world, content, groundFor(world.rift));
+        wakeMonsters(world, content, groundFor(world));
 
         for (const actor of [...world.actors]) {
             const def = getActorDef(content, actor.kind);
@@ -117,7 +118,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             combat.regainStamina(actor);
             if (actor.asleep) continue;
             if (!isStunned(content, actor)) buffs.cast(actor);
-            const ground = groundFor(world.rift);
+            const ground = groundFor(world);
             const input =
                 inputs.get(actor.id) ??
                 (isStunned(content, actor)
@@ -140,7 +141,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
 
         combat.expire();
         await abilities.resume();
-        spreadActors(world, content, groundFor(world.rift));
+        spreadActors(world, content, groundFor(world));
         rifts.update();
         world.actors = world.actors.filter(
             ({ kind, health }) =>
@@ -178,10 +179,15 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);
-            const absence = actor && rifts.leave(actor);
+            if (!actor) return undefined;
+            const absence = recordAbsence(content, world, actor, rifts);
+            rifts.forget(actor);
             removeActor(id);
             return absence;
         },
-        resume: (actor, absence) => rifts.resume(actor, absence),
+        resume(actor, absence) {
+            resumeAbsence(content, world, actor, absence);
+            rifts.arrive(actor);
+        },
     };
 }

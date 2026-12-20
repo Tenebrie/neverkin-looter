@@ -12,12 +12,12 @@ export function createLightning(stage: Stage): Effect {
     const bolts = stage.layer(createBolts(stage.scene));
 
     return (effect, { seed, share }) => {
-        const { position, radius, palette } = effect;
+        const { position, radius, theme } = effect;
         const { x, y } = position;
         stage.burst('sparks', Math.ceil(46 * share), effect, {
             speed: [3, 12],
             up: [2, 9],
-            color: () => rgb(Math.random() < 0.5 ? palette.hot : palette.main, between(2, 5)),
+            color: () => rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(2, 5)),
             life: [0.2, 0.6],
             size: [0.035, 0.08],
             drag: 2.5,
@@ -26,14 +26,14 @@ export function createLightning(stage: Stage): Effect {
         });
         stage.flash(effect, 110 * share, 0.3, 11);
         stage.shake(effect, 0.1 * share);
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         return ({ progress }) => {
             const flicker = progress < 0.35 ? 1 : progress < 0.5 ? 0.15 : 0.7;
             const bright = flicker * (1 - progress) ** 1.5;
             const shape = seed + (progress < 0.5 ? 0 : 5);
             bolts.add([x, y, shape, bright], hot, main);
             stage.rings.add([x, y, radius * 1.1, 0], [progress, seed, 1.5 * share, 0], hot, main);
-            stage.glows.add([x, 0.4, y, radius * 1.1], rgb(palette.main, bright * 1.6, 1));
+            stage.glows.add([x, 0.4, y, radius * 1.1], rgb(theme.main, bright * 1.6, 1));
         };
     };
 }

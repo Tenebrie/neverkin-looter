@@ -29,14 +29,14 @@ function getEffort(pose: ActorView['pose']): number {
 }
 
 /** A bloated thing that is mostly a mouth. It swells before it spits. */
-export const createSpitter: CreateShape = (look, radius, createMaterial) => {
+export const createSpitter: CreateShape = (model, radius, createMaterial) => {
     const body = new THREE.Group();
     const figure = new THREE.Group();
     body.add(figure);
-    const skin = createMaterial(look.color);
+    const skin = createMaterial(model.color);
     const dark = createMaterial(0x3c5a1e);
     const pale = createMaterial(0xf2ffd0);
-    const h = look.height;
+    const h = model.height;
     figure.add(
         join(
             skin,
@@ -72,14 +72,14 @@ export const createSpitter: CreateShape = (look, radius, createMaterial) => {
 const ARM = { rest: 0.3, raised: 2.75, down: 0.95 };
 
 /** All shoulders, with fists to match. */
-export const createBrute: CreateShape = (look, radius, createMaterial) => {
+export const createBrute: CreateShape = (model, radius, createMaterial) => {
     const body = new THREE.Group();
     const figure = new THREE.Group();
     body.add(figure);
-    const skin = createMaterial(look.color);
+    const skin = createMaterial(model.color);
     const dark = createMaterial(0x4a2a2a);
     const bone = createMaterial(0xe8d8b8);
-    const h = look.height;
+    const h = model.height;
     const shoulder = h * 0.66;
     figure.add(
         join(
@@ -157,14 +157,14 @@ export const createBrute: CreateShape = (look, radius, createMaterial) => {
 };
 
 /** An empty robe with a halo it probably didn't earn. */
-export const createMender: CreateShape = (look, radius, createMaterial) => {
+export const createMender: CreateShape = (model, radius, createMaterial) => {
     const body = new THREE.Group();
     const figure = new THREE.Group();
     body.add(figure);
-    const robe = createMaterial(look.color);
+    const robe = createMaterial(model.color);
     const dark = createMaterial(0x0c2a2a);
     const light = createMaterial(0xa8fff0);
-    const h = look.height;
+    const h = model.height;
     figure.add(
         join(
             robe,

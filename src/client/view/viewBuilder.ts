@@ -1,0 +1,77 @@
+import type { Content } from '../../sim/content.ts';
+import type { SimEvent } from '../../sim/events.ts';
+import type { Actor, Vec2 } from '../../sim/world.ts';
+import { TICK_RATE } from '../../sim/config.ts';
+import type { DamageNumber } from '../damageNumbers.ts';
+import type { View } from '../render/renderer.ts';
+import { createActorViews } from './actorViews.ts';
+import type { ActorsById } from './actorsById.ts';
+import { createLastingEffects } from './lastingEffects.ts';
+import { createOneOffEffects } from './oneOffEffects.ts';
+import { createRecentDamage } from './recentDamage.ts';
+import { createRecentHits } from './recentHits.ts';
+import { createWarnings } from './warnings.ts';
+
+/**
+ * Turns the game into pictures: which bodies, warnings and effects there are in every frame. How they
+ * are drawn is up to the renderer, which gets the result as a `View`.
+ *
+ * Two things go in. Actors show how things are now, and events tell what has just happened. An event
+ * is over at once, but what it looks like takes a moment, so each part remembers what it still needs.
+ *
+ * All times are in ticks, and may be between two ticks.
+ */
+export function createViewBuilder(content: Content) {
+    let lastEffectId = 0;
+    const createEffectId = () => ++lastEffectId;
+
+    const hits = createRecentHits();
+    const damage = createRecentDamage(content);
+    const warnings = createWarnings(content, createEffectId);
+    const oneOffEffects = createOneOffEffects(content, hits, createEffectId);
+    const lastingEffects = createLastingEffects(content, createEffectId);
+    const actorViews = createActorViews(content, hits);
+
+    /** As last shown. Events about someone may come after they are gone. */
+    let actors: ActorsById = new Map();
+
+    return {
+        /** Call with what has happened, before `view`. `self` is our own player. */
+        record(events: readonly SimEvent[], time: number, self?: number): void {
+            for (const event of events) {
+                hits.record(event, actors, time);
+                damage.record(event, actors, time, self);
+                warnings.record(event, time);
+                oneOffEffects.record(event, actors, time);
+            }
+        },
+
+        /** Call once per frame, with everyone who is there now. */
+        view(
+            shown: readonly Actor[],
+            focus: Vec2,
+            time: number,
+        ): Omit<View, 'entities' | 'rift' | 'isInRift'> {
+            actors = new Map(shown.map((actor) => [actor.id, actor]));
+            hits.forgetOld(time);
+            const { areas, flights } = warnings.view(actors, time);
+            return {
+                time: time / TICK_RATE,
+                focus,
+                actors: actorViews.view(actors, time),
+                areas,
+                effects: [
+                    ...oneOffEffects.view(actors, time),
+                    ...flights,
+                    ...lastingEffects.view(actors),
+                ],
+            };
+        },
+
+        /** Drawn on top of the picture. */
+        damageNumbers: (time: number): DamageNumber[] => damage.view(time),
+
+        /** The ghost of their health bar, see `createBarGhosts`. As of the last view. */
+        healthGhostOf: (id: number): number | undefined => actorViews.healthGhostOf(id),
+    };
+}

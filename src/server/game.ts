@@ -6,11 +6,13 @@ import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
 import { TICK_RATE } from '../sim/config.ts';
-import type { Absence, Rift } from '../sim/rift.ts';
+import type { Absence } from '../sim/absence.ts';
+import type { Rift } from '../sim/rift.ts';
+import { getRiftStatus } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput, World } from '../sim/world.ts';
-import { createWorld, placeActors, spawnActor } from '../sim/world.ts';
+import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 
 const defaultHost: Host = {
     settle: () => setImmediate(),
@@ -131,7 +133,7 @@ export function createGame(
     const players = new Set<Player>();
     const newSimulation = (): Simulation => {
         const world = createWorld(newSeed());
-        placeActors(world, content);
+        populateRoom(world, content);
         return createSimulation(content, world, {
             ...defaultHost,
             ...host,
@@ -252,12 +254,18 @@ export function createGame(
 
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
-        const { tick, rift } = world;
+        const { tick, rift, plainEntities } = world;
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
             if (player.rift !== rift) {
+                const isKnown = rift !== null && player.rift?.dungeon === rift.dungeon;
                 player.rift = rift;
-                sendJson(player, { type: 'rift', rift });
+                sendJson(
+                    player,
+                    isKnown
+                        ? { type: 'riftStatus', status: getRiftStatus(rift) }
+                        : { type: 'rift', rift },
+                );
             }
             const own = world.actors.find(({ id }) => id === player.id);
             const actors = world.actors.filter(
@@ -273,7 +281,14 @@ export function createGame(
             );
             send(
                 player,
-                player.encodeSnapshot({ tick, paused, ack: player.ack, actors, events: relevant }),
+                player.encodeSnapshot({
+                    tick,
+                    paused,
+                    ack: player.ack,
+                    actors,
+                    plainEntities,
+                    events: relevant,
+                }),
             );
         }
         events = [];

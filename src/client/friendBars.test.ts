@@ -20,7 +20,7 @@ const rift: Rift = {
         rows: ['####', '#..#', '####'],
         entrance: { x: 1003, y: 1003 },
     },
-    objects: [],
+    props: [],
     openedAt: 0,
 };
 

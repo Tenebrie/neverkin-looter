@@ -1,9 +1,11 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
-import type { ActorLook, LightLook, Palette, Pose } from '../../sim/looks.ts';
+import type { ActorModel, ModelLight, StillModel } from '../../sim/models.ts';
+import type { Theme } from '../../sim/theme.ts';
+import type { Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { ActorLook, LightLook, Palette, Pose };
+export type { ActorModel, ModelLight, Pose, StillModel, Theme };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -20,8 +22,6 @@ export type CreateRenderer = (host: HTMLElement, setup: RenderSetup) => Promise<
 
 export interface RenderSetup {
     content: Content;
-    /** By the same keys as `Content.objects`. */
-    objectLooks: Readonly<Record<string, ObjectLook>>;
 }
 
 /** What to draw this frame. */
@@ -30,10 +30,12 @@ export interface View {
     time: number;
     /** The ground position the camera is centred on. */
     focus: Vec2;
-    /** A new object whenever anything about it changes. */
-    rift: Pick<Rift, 'dungeon' | 'objects'> | null;
+    /** The map of the rift. Both parts stay the same objects until there is another one. */
+    rift: Pick<Rift, 'dungeon' | 'props'> | null;
     /** Whether the focus is in the rift rather than in the town. */
     isInRift: boolean;
+    /** All but the actors. */
+    entities: readonly EntityView[];
     actors: readonly ActorView[];
     areas: readonly AreaView[];
     effects: readonly EffectView[];
@@ -107,7 +109,7 @@ export interface EffectView {
     /** The same from frame to frame, and never reused. */
     id: number;
     style: EffectStyle;
-    palette: Palette;
+    theme: Theme;
     position: Vec2;
     origin?: Vec2;
     facing: number;
@@ -120,15 +122,24 @@ export interface EffectView {
     progress: number;
 }
 
+/** An entity that isn't an actor. */
+export interface EntityView {
+    id: number;
+    kind: string;
+    position: Vec2;
+    model: StillModel;
+}
+
 export interface ActorView {
     id: number;
     kind: string;
+    model: ActorModel;
     position: Vec2;
     facing: number;
     /** From 0 (dead) to 1. */
     health?: number;
     /** Follows the health slowly, to show what changed. The same as the health by default. */
-    healthTrail?: number;
+    healthGhost?: number;
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;
     /** What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. */
@@ -150,28 +161,4 @@ export interface AreaView {
     arc: number;
     color: number;
     opacity: number;
-}
-
-/** How an object looks. */
-export interface ObjectLook {
-    model:
-        | 'riftstone'
-        | 'portal'
-        | 'statue'
-        | 'bonfire'
-        | 'torch'
-        | 'log'
-        | 'tent'
-        | 'stall'
-        | 'crate'
-        | 'lantern'
-        | 'tree'
-        | 'mushrooms'
-        | 'pillar'
-        | 'crystal'
-        | 'rubble';
-    color: number;
-    light?: LightLook;
-    /** Plays when a player uses it. */
-    use?: { style: EffectStyle; palette: Palette; radius: number };
 }

@@ -1,16 +1,21 @@
-import type { PlacedObject, RoomDef } from '../sim/api.ts';
+import type { Placement, RoomDef } from '../sim/api.ts';
 import type { actors } from './allActors.ts';
-import type { objects } from './allObjects.ts';
+import type { entities } from './allEntities.ts';
+import type { props } from './allProps.ts';
 
-type Spot<Kinds> = readonly [kind: keyof Kinds, x: number, y: number];
+type Spot<Kind extends string> = readonly [kind: Kind, x: number, y: number];
 
-/** Players start in the middle, so that stays empty. North is up, which is towards -y. */
-const spots: readonly Spot<typeof objects>[] = [
+// Players start in the middle, so that stays empty. North is up, which is towards -y.
+
+const landmarks: readonly Spot<keyof typeof entities>[] = [
     ['riftstone', 0, -8],
+    ['hugStatue', -8.5, -6],
+];
+
+const scenery: readonly Spot<keyof typeof props>[] = [
     ['lantern', -3, -8.5],
     ['lantern', 3, -8.5],
 
-    ['hugStatue', -8.5, -6],
     ['mushrooms', -10.4, -5],
     ['mushrooms', -7, -8],
 
@@ -49,16 +54,15 @@ const spots: readonly Spot<typeof objects>[] = [
     ['mushrooms', -10.2, 11.2],
 ];
 
-const residents: readonly Spot<typeof actors>[] = [['targetDummy', 9.6, -5]];
+const place = ([kind, x, y]: Spot<string>): Placement => ({ kind, position: { x, y } });
+
+const residents: readonly Spot<keyof typeof actors>[] = [['targetDummy', 9.6, -5]];
 
 export const town = {
     width: 34,
     height: 28,
-    objects: spots.map(([kind, x, y]): PlacedObject => ({ kind, position: { x, y } })),
+    props: scenery.map(place),
+    entities: landmarks.map(place),
     // Everyone faces the middle.
-    actors: residents.map(([kind, x, y]) => ({
-        kind,
-        position: { x, y },
-        facing: Math.atan2(-y, -x),
-    })),
+    actors: residents.map((spot) => ({ ...place(spot), facing: Math.atan2(-spot[2], -spot[1]) })),
 } satisfies RoomDef;

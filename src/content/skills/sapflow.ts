@@ -1,7 +1,7 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
-import { costsSap, SAP_PALETTE } from '../treeSap.ts';
+import { costsSap, SAP_THEME } from '../treeSap.ts';
 
 const COST = 40;
 const SECONDS = 6;
@@ -13,7 +13,8 @@ export const sapflowing: BuffDef = {
     name: 'Sapflow',
     description: 'Regaining health.',
     icon: ICON,
-    look: { palette: SAP_PALETTE, mark: 'sprouts' },
+    theme: SAP_THEME,
+    vfx: { mark: 'sprouts' },
     seconds: SECONDS,
 };
 
@@ -23,7 +24,8 @@ export const sapflow = definePlayerSkill({
     description: ({ healing, now }) =>
         `Costs ${COST} sap. Heals you, and friends where you aim, for ${healing * now} at once and ${healing * (1 - now)} over ${SECONDS} s. Healing that is still to come adds up.`,
     icon: ICON,
-    look: { palette: SAP_PALETTE, cast: 'throw', flight: 'orb', explosion: 'bloom' },
+    theme: SAP_THEME,
+    vfx: { cast: 'throw', flight: 'orb', explosion: 'bloom' },
 
     windup: 0.14,
     recovery: 0.28,

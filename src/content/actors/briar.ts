@@ -5,8 +5,8 @@ import { gainSapForFriend, gainSapWhenHurt, raiseSap } from '../treeSap.ts';
 export const briar = defineActor({
     name: 'Briar',
     description: 'Hold the front, throw enemies around, and heal what they do to you.',
-    look: {
-        model: 'dryad',
+    model: {
+        name: 'dryad',
         color: 0x6fca4f,
         height: 3.1,
         light: { color: 0xd8ffa0, intensity: 12, range: 9 },

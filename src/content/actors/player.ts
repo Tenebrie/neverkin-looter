@@ -2,7 +2,8 @@ import { defineActor } from '../defineActor.ts';
 
 export const player = defineActor({
     name: 'Prototype',
-    look: {
+    model: {
+        name: 'capsule',
         color: 0x4fd8ff,
         height: 1.8,
         light: { color: 0x9fdcff, intensity: 12, range: 9 },

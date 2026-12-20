@@ -35,14 +35,14 @@ export function describeFriends(
         .sort((a, b) => a.id - b.id)
         .map((friend) => {
             const { id, kind, position } = friend;
-            const { name = kind, look } = getActorDef(content, kind);
+            const { name = kind, model } = getActorDef(content, kind);
             const health = Math.max(0, friend.health) / getMaxHealth(content, friend);
             const isTogether = isInRift(friend) === isInRift(player);
             const place = isInRift(friend) ? 'In the rift' : 'In the town';
             return {
                 id,
                 name,
-                color: look?.color ?? 0xffffff,
+                color: model?.color ?? 0xffffff,
                 health,
                 note: health === 0 ? 'Fallen' : isTogether ? '' : place,
                 direction:

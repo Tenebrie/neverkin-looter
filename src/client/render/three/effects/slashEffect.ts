@@ -11,7 +11,7 @@ export function createSlash(stage: Stage): Effect {
     let nextTurn = 1;
 
     return (effect, { seed }) => {
-        const { position, facing, arc, radius, palette } = effect;
+        const { position, facing, arc, radius, theme } = effect;
         const { x, y } = position;
         const turn = nextTurn;
         nextTurn = -turn;
@@ -32,7 +32,7 @@ export function createSlash(stage: Stage): Effect {
                 ],
                 life: between(0.15, 0.5),
                 size: between(0.025, 0.06),
-                color: rgb(Math.random() < 0.5 ? palette.hot : palette.main, between(1.6, 4.5)),
+                color: rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(1.6, 4.5)),
                 drag: 4,
                 gravity: 8,
                 stretch: 0.04,
@@ -41,11 +41,11 @@ export function createSlash(stage: Stage): Effect {
         }
         stage.flash(effect, 30, 0.2, 9);
 
-        const [hot, main] = [rgb(palette.hot, 1.5), rgb(palette.main, 1.3)];
+        const [hot, main] = [rgb(theme.hot, 1.5), rgb(theme.main, 1.3)];
         return ({ progress }) => {
-            const look = (brightness: number): Four => [progress, seed, brightness, turn];
-            blades.add([x, 1.55, y, facing], [radius, arc * 1.15, 0.5, 1], look(2.8), hot, main);
-            blades.add([x, 1.35, y, facing], [radius * 0.82, arc, -0.4, 1], look(0.8), main, main);
+            const state = (brightness: number): Four => [progress, seed, brightness, turn];
+            blades.add([x, 1.55, y, facing], [radius, arc * 1.15, 0.5, 1], state(2.8), hot, main);
+            blades.add([x, 1.35, y, facing], [radius * 0.82, arc, -0.4, 1], state(0.8), main, main);
         };
     };
 }

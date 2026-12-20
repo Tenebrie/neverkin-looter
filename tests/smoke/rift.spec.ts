@@ -34,7 +34,7 @@ for (const renderer of ['three', 'flat']) {
         await page.screenshot({ path: testInfo.outputPath('opened.png') });
 
         const player = game.world.actors.find(({ kind }) => kind === 'player');
-        const portal = game.world.rift?.objects.find(({ kind }) => kind === 'portal');
+        const portal = game.world.plainEntities.find(({ kind }) => kind === 'portal');
         if (!player || !portal) throw new Error('Nothing to enter');
         player.position = { x: portal.position.x, y: portal.position.y + 3 };
         await page.keyboard.down('KeyW');

@@ -16,8 +16,8 @@ const HAND = 0.6;
 export function createOrb(stage: Stage): Effect {
     const trails = stage.layer(createTrails(stage.scene));
 
-    return ({ palette }) => {
-        const [hot, main] = [rgb(palette.hot, 1.4), rgb(palette.main, 1.4)];
+    return ({ theme }) => {
+        const [hot, main] = [rgb(theme.hot, 1.4), rgb(theme.main, 1.4)];
         const embers = createStream(150);
 
         return (effect, seconds) => {
@@ -31,9 +31,9 @@ export function createOrb(stage: Stage): Effect {
             const from: Four = [origin.x, HAND, origin.y, progress];
             trails.add(from, [position.x, position.y, top, 0.4], hot, main);
             const pulse = 1 + Math.sin(stage.clock * 45) * 0.15;
-            stage.glows.add([x, height, z, 0.95 * pulse], rgb(palette.main, 1.5, 1.2));
-            stage.glows.add([x, height, z, 0.34], rgb(palette.hot, 5));
-            stage.flash({ palette, position: { x, y: z } }, 25, 0, 9, height);
+            stage.glows.add([x, height, z, 0.95 * pulse], rgb(theme.main, 1.5, 1.2));
+            stage.glows.add([x, height, z, 0.34], rgb(theme.hot, 5));
+            stage.flash({ theme, position: { x, y: z } }, 25, 0, 9, height);
 
             for (let i = embers(seconds); i > 0; i--) {
                 stage.particles.emit('sparks', {
@@ -41,7 +41,7 @@ export function createOrb(stage: Stage): Effect {
                     velocity: [between(-1.5, 1.5), between(-1, 1.5), between(-1.5, 1.5)],
                     life: between(0.25, 0.8),
                     size: between(0.03, 0.08),
-                    color: rgb(Math.random() < 0.3 ? palette.hot : palette.main, between(1.6, 4.5)),
+                    color: rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(1.6, 4.5)),
                     drag: 1.5,
                     gravity: 5,
                     swirl: 0.5,

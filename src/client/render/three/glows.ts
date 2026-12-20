@@ -13,10 +13,10 @@ import {
 import { createLayer, four, createGlowingMaterial } from './instances.ts';
 import { ramp } from './colorRamp.ts';
 
-/** Soft lights that face the camera. `place` is the centre and size. `look` is colour and rays. */
+/** Soft lights that face the camera. `place` is the centre and size. `shine` is colour and rays. */
 export function createGlows(scene: THREE.Scene) {
     const place = four('place');
-    const look = four('look');
+    const shine = four('shine');
     const material = createGlowingMaterial();
     const centre = cameraViewMatrix.mul(vec4(place.xyz, 1)).xyz;
     const corner = vec3(positionGeometry.xy.mul(2).mul(place.w), 0);
@@ -29,13 +29,13 @@ export function createGlows(scene: THREE.Scene) {
         max(abs(at.x.mul(at.y)).mul(60).oneMinus(), 0)
             .pow(3)
             .mul(ramp(length, 0, distance));
-    const rays = ray(point, 1).add(ray(diagonal, 0.6)).mul(look.w);
-    material.colorNode = look.xyz.mul(soft.add(rays));
+    const rays = ray(point, 1).add(ray(diagonal, 0.6)).mul(shine.w);
+    material.colorNode = shine.xyz.mul(soft.add(rays));
     const layer = createLayer(
         scene,
         new THREE.PlaneGeometry(1, 1),
         material,
-        ['place', 'look'],
+        ['place', 'shine'],
         256,
     );
     layer.mesh.renderOrder = 7;

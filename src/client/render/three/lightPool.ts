@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { LightLook } from '../renderer.ts';
+import type { ModelLight } from '../renderer.ts';
 
 /** Changing the number of lights makes three.js rebuild every lit material, so it stays the same. */
 const COUNT = 5;
@@ -7,7 +7,7 @@ const COUNT = 5;
 const FAR = 36;
 const NEAR = 28;
 
-export interface PlacedLight extends LightLook {
+export interface PlacedLight extends ModelLight {
     x: number;
     height: number;
     z: number;
@@ -23,19 +23,22 @@ export function createLightPool(scene: THREE.Scene) {
     return {
         show(wanted: readonly PlacedLight[], focus: { x: number; y: number }): void {
             const closest = wanted
-                .map((look) => ({ look, distance: Math.hypot(look.x - focus.x, look.z - focus.y) }))
+                .map((place) => ({
+                    place,
+                    distance: Math.hypot(place.x - focus.x, place.z - focus.y),
+                }))
                 .filter(({ distance }) => distance < FAR)
                 .sort((a, b) => a.distance - b.distance);
             for (const [i, light] of lights.entries()) {
                 const next = closest[i];
                 light.intensity = 0;
                 if (!next) continue;
-                const { look, distance } = next;
+                const { place, distance } = next;
                 const fade = Math.min(1, (FAR - distance) / (FAR - NEAR));
-                light.intensity = look.intensity * fade;
-                light.position.set(look.x, look.height, look.z);
-                light.color.set(look.color);
-                light.distance = look.range;
+                light.intensity = place.intensity * fade;
+                light.position.set(place.x, place.height, place.z);
+                light.color.set(place.color);
+                light.distance = place.range;
             }
         },
     };

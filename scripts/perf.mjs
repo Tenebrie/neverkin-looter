@@ -148,7 +148,7 @@ try {
     };
     const enterRift = async () => {
         const player = game.world.actors.find(({ kind }) => kind === values.class);
-        const stone = content.room.objects.find(({ kind }) => kind === 'riftstone');
+        const stone = content.room.entities.find(({ kind }) => kind === 'riftstone');
         player.position = { x: stone.position.x, y: stone.position.y + 2 };
         while (!game.world.rift) {
             await page.keyboard.press(INTERACT.code);

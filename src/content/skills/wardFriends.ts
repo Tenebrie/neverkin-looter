@@ -1,12 +1,13 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
-const palette = { hot: 0xfff4d0, main: 0xffc83a, deep: 0x7a5008 };
+const theme = { hot: 0xfff4d0, main: 0xffc83a, deep: 0x7a5008 };
 
 export const warded: BuffDef = {
     name: 'Warded',
     description: 'Takes less damage while its leader is close and alive.',
-    look: { palette, mark: 'bubble' },
+    theme,
+    vfx: { mark: 'bubble' },
     // A little longer than it takes to be given again.
     seconds: 0.8,
     damageTaken: 0.5,
@@ -14,7 +15,8 @@ export const warded: BuffDef = {
 
 /** Keeps the pack covered, but not itself. */
 export const wardFriends = defineMonsterSkill({
-    look: { palette },
+    theme,
+    vfx: {},
 
     windup: 0,
     recovery: 0,

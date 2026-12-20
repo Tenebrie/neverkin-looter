@@ -3,12 +3,14 @@ import type {
     DungeonRoom,
     Passage,
     PlacedMonster,
-    PlacedObject,
+    Placement,
+    Prop,
     RiftDef,
     Rng,
 } from '../sim/api.ts';
 import { carveDungeon, isOpen, getNextFloat, getRandomInt } from '../sim/api.ts';
-import type { objects } from './allObjects.ts';
+import type { entities } from './allEntities.ts';
+import type { props } from './allProps.ts';
 import type { Monster, Pack } from './monsterPacks.ts';
 import {
     createEasyPack,
@@ -19,14 +21,15 @@ import {
     shuffle,
 } from './monsterPacks.ts';
 
-type ObjectKind = keyof typeof objects;
+type EntityKind = keyof typeof entities;
+type PropKind = keyof typeof props;
 
-const place = <Kind extends string>(kind: Kind, x: number, y: number): PlacedObject => ({
+const place = <Kind extends string>(kind: Kind, x: number, y: number): Placement => ({
     kind,
     position: { x, y },
 });
 
-type Spot = PlacedObject['position'];
+type Spot = Placement['position'];
 
 const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -104,7 +107,7 @@ function straggle(
     { dungeon }: DungeonPlan,
     kind: Monster,
     { points }: Passage,
-): PlacedObject[] {
+): PlacedMonster[] {
     const spots = points.filter((point) => distance(point, dungeon.entrance) > PEACE);
     return Array.from({ length: getRandomInt(rng, 1, 2) }, () => {
         const spot = spots[getRandomInt(rng, 0, spots.length - 1)];
@@ -114,8 +117,8 @@ function straggle(
 }
 
 /** Two torches just inside a passage, one on each side. */
-function signpost({ role, mouth, direction }: Passage): PlacedObject[] {
-    const kind: ObjectKind = role === 'path' ? 'wayTorch' : 'sideTorch';
+function signpost({ role, mouth, direction }: Passage): Prop[] {
+    const kind: PropKind = role === 'path' ? 'wayTorch' : 'sideTorch';
     return [-1.65, 1.65].map((side) =>
         place(
             kind,
@@ -130,8 +133,8 @@ function decorate(
     rng: Rng,
     { dungeon, pillars }: DungeonPlan,
     { shape, center, width, height }: DungeonRoom,
-): PlacedObject[] {
-    const decorations: PlacedObject[] = [];
+): Prop[] {
+    const decorations: Prop[] = [];
     const inset = shape === 'round' ? 5 : 2.6;
     for (const [x, y] of [
         [-1, -1],
@@ -141,7 +144,7 @@ function decorate(
     ] as const) {
         const roll = getNextFloat(rng);
         if (roll < 0.25) continue;
-        const spot = place<ObjectKind>(
+        const spot = place<PropKind>(
             roll < 0.65 ? 'crystal' : 'rubble',
             center.x + x * (width / 2 - inset),
             center.y + y * (height / 2 - inset),
@@ -153,9 +156,9 @@ function decorate(
 }
 
 export const rift: RiftDef = {
-    portal: place<ObjectKind>('portal', 5.5, -8),
+    portal: place<EntityKind>('portal', 5.5, -8),
     arrival: { x: 5.5, y: -4.5 },
-    exit: 'exitPortal' satisfies ObjectKind,
+    exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
     victory: 'The Unhugged has finally been hugged',
 
@@ -178,8 +181,8 @@ export const rift: RiftDef = {
         const crowd = { crowded: players - 1 };
         return {
             dungeon,
-            objects: [
-                ...pillars.map(({ x, y }) => place<ObjectKind>('pillar', x, y)),
+            props: [
+                ...pillars.map(({ x, y }) => place<PropKind>('pillar', x, y)),
                 ...passages.flatMap(signpost),
                 ...rooms.flatMap((room) => decorate(rng, plan, room)),
             ],

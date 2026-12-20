@@ -26,6 +26,7 @@ describe('interpolate', () => {
     const view = (x: number, facing: number): ActorView => ({
         id: 1,
         kind: 'any',
+        model: { name: 'capsule', color: 0, height: 1 },
         position: { x, y: 0 },
         facing,
     });

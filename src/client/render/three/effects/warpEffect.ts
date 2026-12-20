@@ -13,7 +13,7 @@ export function createWarp(stage: Stage): Effect {
     const columns = stage.layer(createColumns(stage.scene));
 
     return (effect, { seed, share }) => {
-        const { position, radius, palette } = effect;
+        const { position, radius, theme } = effect;
         const { x, y } = position;
         for (let i = 0; i < 70; i++) {
             const angle = Math.random() * TAU;
@@ -23,7 +23,7 @@ export function createWarp(stage: Stage): Effect {
                 velocity: [-Math.sin(angle) * 2, between(3, 11), Math.cos(angle) * 2],
                 life: between(0.4, 1),
                 size: between(0.03, 0.07),
-                color: rgb(Math.random() < 0.4 ? palette.hot : palette.main, between(1.6, 4)),
+                color: rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(1.6, 4)),
                 drag: 1.6,
                 stretch: 0.05,
                 swirl: 0.8,
@@ -33,7 +33,7 @@ export function createWarp(stage: Stage): Effect {
         stage.flash(effect, 110 * share, 0.6, 12);
         stage.wave(effect, 2.5);
 
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         return ({ progress }) => {
             const width = radius * (1 - progress) ** 1.5;
             columns.add([x, y, width, seed], [progress, 1.6 * share, 0, 0], hot, main);
@@ -42,10 +42,10 @@ export function createWarp(stage: Stage): Effect {
     };
 }
 
-/** `place` is x, z, radius and a seed. `look` is progress and brightness. */
+/** `place` is x, z, radius and a seed. `state` is progress and brightness. */
 function createColumns(scene: THREE.Scene) {
     const place = four('place');
-    const look = four('look');
+    const state = four('state');
     const material = createGlowingMaterial();
     const up = uv().y;
     material.positionNode = vec3(
@@ -53,16 +53,16 @@ function createColumns(scene: THREE.Scene) {
         positionGeometry.y.add(0.5).mul(HEIGHT),
         place.y.add(positionGeometry.z.mul(place.z)),
     );
-    const streaks = mx_noise_float(vec3(uv().x.mul(18), up.mul(2).sub(look.x.mul(5)), place.w));
+    const streaks = mx_noise_float(vec3(uv().x.mul(18), up.mul(2).sub(state.x.mul(5)), place.w));
     material.colorNode = mix(four('main').xyz, four('hot').xyz, ramp(0.6, 0, up));
     material.opacityNode = abs(streaks)
         .mul(1.4)
         .add(0.35)
         .mul(ramp(1, 0.1, up))
-        .mul(look.x.oneMinus())
-        .mul(look.y);
+        .mul(state.x.oneMinus())
+        .mul(state.y);
     const shape = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true);
-    const layer = createLayer(scene, shape, material, ['place', 'look', 'hot', 'main'], 16);
+    const layer = createLayer(scene, shape, material, ['place', 'state', 'hot', 'main'], 16);
     layer.mesh.renderOrder = 5;
     return layer;
 }

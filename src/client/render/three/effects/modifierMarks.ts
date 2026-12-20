@@ -11,13 +11,13 @@ import { between, createStream, TAU } from '../stage.ts';
 /** Something is burning inside, and it beats faster than a heart should. */
 export const createEmbers =
     (stage: Stage): Effect =>
-    ({ palette }, { seed }) => {
+    ({ theme }, { seed }) => {
         const embers = createStream(14);
         return ({ position: { x, y }, radius, height = 1 }, seconds) => {
             const beat = Math.max(0, Math.sin(stage.clock * 7 + seed)) ** 3;
             stage.glows.add(
                 [x, height * 0.6, y, radius * (1.5 + beat * 0.8)],
-                rgb(palette.main, 0.5 + beat * 1.1),
+                rgb(theme.main, 0.5 + beat * 1.1),
             );
             for (let i = embers(seconds); i > 0; i--) {
                 const angle = Math.random() * TAU;
@@ -30,7 +30,7 @@ export const createEmbers =
                     velocity: [between(-0.6, 0.6), between(1.2, 2.6), between(-0.6, 0.6)],
                     life: between(0.4, 0.9),
                     size: between(0.04, 0.08),
-                    color: rgb(Math.random() < 0.4 ? palette.hot : palette.main, between(2, 4)),
+                    color: rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(2, 4)),
                     swirl: 0.8,
                 });
             }
@@ -40,7 +40,7 @@ export const createEmbers =
 /** Steam from someone who is very angry. */
 export const createFumes =
     (stage: Stage): Effect =>
-    ({ palette }) => {
+    ({ theme }) => {
         const fumes = createStream(20);
         return ({ position: { x, y }, radius, height = 1 }, seconds) => {
             for (let i = fumes(seconds); i > 0; i--) {
@@ -50,7 +50,7 @@ export const createFumes =
                     velocity: [side * between(1.5, 3), between(1, 2.2), between(-0.8, 0.8)],
                     life: between(0.25, 0.5),
                     size: between(0.05, 0.1),
-                    color: rgb(palette.main, between(1.5, 3)),
+                    color: rgb(theme.main, between(1.5, 3)),
                     drag: 3,
                     stretch: 0.07,
                 });
@@ -61,8 +61,8 @@ export const createFumes =
 /** The parts of it that can't wait to be on their own. */
 export const createTwins =
     (stage: Stage): Effect =>
-    ({ palette }, { seed }) => {
-        const main = rgb(palette.main, 1.8);
+    ({ theme }, { seed }) => {
+        const main = rgb(theme.main, 1.8);
         return ({ position: { x, y }, radius, height = 1 }) => {
             for (let i = 0; i < 3; i++) {
                 const angle = stage.clock * 1.6 + seed + (i * TAU) / 3;
@@ -78,7 +78,7 @@ export const createTwins =
 /** Small sparks that jump all over it. */
 export const createStatic =
     (stage: Stage): Effect =>
-    ({ palette }) => {
+    ({ theme }) => {
         const sparks = createStream(26);
         return ({ position: { x, y }, radius, height = 1 }, seconds) => {
             for (let i = sparks(seconds); i > 0; i--) {
@@ -89,7 +89,7 @@ export const createStatic =
                     velocity: [between(-5, 5), between(-4, 4), between(-5, 5)],
                     life: between(0.06, 0.16),
                     size: between(0.04, 0.07),
-                    color: rgb(Math.random() < 0.5 ? palette.hot : palette.main, between(3, 6)),
+                    color: rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(3, 6)),
                     stretch: 0.05,
                 });
             }
@@ -99,8 +99,8 @@ export const createStatic =
 /** A crown of light. Whoever wears it is the one to kill first. */
 export const createHalo =
     (stage: Stage): Effect =>
-    ({ palette }, { seed }) => {
-        const main = rgb(palette.main, 1.9);
+    ({ theme }, { seed }) => {
+        const main = rgb(theme.main, 1.9);
         return ({ position: { x, y }, radius, height = 1 }) => {
             const points = 8;
             for (let i = 0; i < points; i++) {
@@ -118,8 +118,8 @@ export const createHalo =
 /** Rocks that circle whoever won't be moved. */
 export function createStones(stage: Stage): Effect {
     const stones = stage.layer(createRocks(stage.scene));
-    return ({ palette }, { seed }) => {
-        const main = rgb(palette.main);
+    return ({ theme }, { seed }) => {
+        const main = rgb(theme.main);
         return ({ position: { x, y }, radius, height = 1 }) => {
             for (let i = 0; i < 4; i++) {
                 const angle = stage.clock * 0.8 + seed + (i * TAU) / 4;
@@ -138,8 +138,8 @@ export function createStones(stage: Stage): Effect {
 /** Covers whoever takes less damage. */
 export function createBubble(stage: Stage): Effect {
     const bubbles = stage.layer(createBubbles(stage.scene));
-    return ({ palette }) => {
-        const main = rgb(palette.main);
+    return ({ theme }) => {
+        const main = rgb(theme.main);
         const start = stage.clock;
         return ({ position: { x, y }, radius, height = 1 }) => {
             const grown = Math.min(1, (stage.clock - start) / 0.18);
@@ -168,10 +168,10 @@ function createRocks(scene: THREE.Scene) {
     return createLayer(scene, rock, material, ['place', 'turn', 'main'], 128);
 }
 
-/** Only their edges show. `place` is the centre and size. `look` is the colour and brightness. */
+/** Only their edges show. `place` is the centre and size. `shine` is the colour and brightness. */
 function createBubbles(scene: THREE.Scene) {
     const place = four('place');
-    const look = four('look');
+    const shine = four('shine');
     const material = new THREE.MeshBasicNodeMaterial({
         transparent: true,
         depthWrite: false,
@@ -179,12 +179,12 @@ function createBubbles(scene: THREE.Scene) {
     });
     material.positionNode = positionGeometry.mul(place.w).add(place.xyz);
     const edge = abs(normalView.z).oneMinus();
-    material.colorNode = look.xyz.mul(edge.pow(2.5).mul(1.2).add(0.05)).mul(look.w);
+    material.colorNode = shine.xyz.mul(edge.pow(2.5).mul(1.2).add(0.05)).mul(shine.w);
     const layer = createLayer(
         scene,
         new THREE.IcosahedronGeometry(1, 4),
         material,
-        ['place', 'look'],
+        ['place', 'shine'],
         128,
     );
     layer.mesh.renderOrder = 5;

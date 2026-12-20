@@ -3,7 +3,8 @@ import { TICK_RATE } from './config.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
-import type { BuffLook } from './looks.ts';
+import type { Theme } from './theme.ts';
+import type { BuffVfx } from './vfx.ts';
 import { hashToFloat } from './rng.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -27,7 +28,13 @@ export interface BuffDef {
     description?: string;
     /** An SVG path in a square from 0 to 24. */
     icon?: string;
-    look?: BuffLook;
+    theme?: Theme;
+    vfx?: BuffVfx;
+    /**
+     * Its place in the list of our own buffs. Every stack is a card of its own, or all of them are a
+     * bar that fills up. The next card isn't in the hand yet, and lies beside it.
+     */
+    tile?: 'card' | 'nextCard' | 'gauge';
 
     // The rules.
     /** How long it lasts, starting over when it is given again. Without this, it stays. */

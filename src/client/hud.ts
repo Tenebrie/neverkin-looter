@@ -3,11 +3,10 @@ import { getMaxHealth, getStamina, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import { findObjectInReach } from '../sim/objects.ts';
-import type { Rift } from '../sim/rift.ts';
-import type { Actor } from '../sim/world.ts';
+import { findEntityInReach } from '../sim/entities.ts';
+import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
-import { layerHealth } from './healthTrails.ts';
+import { layerBar } from './barGhosts.ts';
 
 /** How close someone important must be for their health to show. */
 const BOSS_DISTANCE = 18;
@@ -22,12 +21,12 @@ export interface Hud {
     /** Cheap to call every frame. */
     show(state: {
         player: Actor;
+        /** Everyone, as shown on screen. */
         actors: readonly Actor[];
-        rift: Rift | null;
-        /** The game's time, as of the last snapshot. */
-        tick: number;
-        /** See `createHealthTrails`. */
-        healthTrailOf: (id: number) => number | undefined;
+        /** As of the last snapshot. */
+        world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'rift'>;
+        /** The ghost of their health bar, see `createBarGhosts`. */
+        healthGhostOf: (id: number) => number | undefined;
     }): void;
 }
 
@@ -87,17 +86,13 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     };
 
     return {
-        show({ player, actors, rift, tick, healthTrailOf }) {
+        show({ player, actors, world, healthGhostOf }) {
+            const { rift, tick } = world;
             const isAlive = player.health > 0;
-            const object =
+            const usable =
                 isAlive &&
-                findObjectInReach(
-                    content,
-                    rift,
-                    player.position,
-                    ({ prompt }) => prompt !== undefined,
-                );
-            showPrompt(object ? object.def.prompt?.(rift) : undefined);
+                findEntityInReach(content, world, player, ({ prompt }) => prompt !== undefined);
+            showPrompt(usable ? usable.def.prompt?.(rift) : undefined);
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
@@ -135,7 +130,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                     .flatMap(({ name }) => name ?? []);
                 const line = names.join(' · ');
                 if (modifiers.textContent !== line) modifiers.textContent = line;
-                const layers = layerHealth(health, healthTrailOf(boss.id) ?? health);
+                const layers = layerBar(health, healthGhostOf(boss.id) ?? health);
                 setStyle(fill, 'transform', `scaleX(${layers.solid.toFixed(4)})`);
                 setStyle(change, 'transform', `scaleX(${layers.changing.toFixed(4)})`);
                 const color = `#${layers.color.toString(16).padStart(6, '0')}`;

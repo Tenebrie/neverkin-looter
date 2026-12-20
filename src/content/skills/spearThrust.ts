@@ -1,7 +1,7 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { LEAF_PALETTE } from '../treeSap.ts';
+import { LEAF_THEME } from '../treeSap.ts';
 import { LUNGE_DAMAGE, SPEAR_ICON } from './spearLunge.ts';
 
 const JABS = 2;
@@ -15,7 +15,8 @@ export const spearThrust = definePlayerSkill({
     description: ({ damage }) =>
         `Jab with your spear for ${damage} damage. After ${JABS} jabs in a row, the next is a lunge that deals ${LUNGE_DAMAGE} and shoves enemies back.`,
     icon: SPEAR_ICON,
-    look: { palette: LEAF_PALETTE, cast: 'thrust', castFollows: true, pose: 'jab' },
+    theme: LEAF_THEME,
+    vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
 
     windup: 0.05,
     recovery: 0.24,

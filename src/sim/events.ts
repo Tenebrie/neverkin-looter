@@ -1,6 +1,9 @@
 import type { Area } from './area.ts';
 import type { Vec2 } from './world.ts';
 
+/** One type of event. */
+export type EventOf<Type extends SimEvent['type']> = Extract<SimEvent, { type: Type }>;
+
 /** Things that happened during a tick. */
 export type SimEvent =
     | { type: 'skill'; actor: number; kind: string; skill: string; position: Vec2; facing: number }
@@ -27,9 +30,9 @@ export type SimEvent =
           type: 'explosion';
           source: number;
           kind: string;
-          /** The skill behind it, so each can have its own look. */
+          /** The skill behind it, so each can have its own vfx. */
           skill?: string;
-          /** See `SkillLook.variants`. */
+          /** See `SkillVfx.variants`. */
           variant?: string;
           position: Vec2;
           radius: number;
@@ -39,9 +42,9 @@ export type SimEvent =
           type: 'telegraph';
           source: number;
           kind: string;
-          /** The skill behind it, so each can have its own look. */
+          /** The skill behind it, so each can have its own vfx. */
           skill?: string;
-          /** See `SkillLook.variants`. */
+          /** See `SkillVfx.variants`. */
           variant?: string;
           /** Tells the abilities of one source apart. */
           ability: number;
@@ -53,7 +56,7 @@ export type SimEvent =
           radius: number;
           seconds: number;
       }
-    /** A player used an object. */
+    /** A player used an entity. */
     | { type: 'use'; actor: number; kind: string; position: Vec2 }
     /** A player went somewhere far away at once. */
     | { type: 'travel'; actor: number; from: Vec2; to: Vec2 }

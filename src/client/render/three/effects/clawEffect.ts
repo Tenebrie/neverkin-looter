@@ -7,9 +7,9 @@ import { createBlades } from '../blades.ts';
 export function createClaw(stage: Stage): Effect {
     const blades = stage.layer(createBlades(stage.scene));
 
-    return ({ position, facing, radius, arc, palette }, { seed }) => {
+    return ({ position, facing, radius, arc, theme }, { seed }) => {
         const turn = Math.random() < 0.5 ? 1 : -1;
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         return ({ progress }) =>
             blades.add(
                 [position.x, 1.3, position.y, facing],

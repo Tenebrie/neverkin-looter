@@ -6,7 +6,7 @@ import { between, createStream, TAU } from '../stage.ts';
 /** Something sickly that rises from whoever withers. */
 export const createWisps =
     (stage: Stage): Effect =>
-    ({ palette }) => {
+    ({ theme }) => {
         const wisps = createStream(11);
         return ({ position, radius, height = 1 }, seconds) => {
             for (let i = wisps(seconds); i > 0; i--) {
@@ -20,7 +20,7 @@ export const createWisps =
                     velocity: [0, between(0.6, 1.4), 0],
                     life: between(0.5, 0.9),
                     size: between(0.05, 0.1),
-                    color: rgb(palette.main, between(0.9, 1.8)),
+                    color: rgb(theme.main, between(0.9, 1.8)),
                     swirl: 0.5,
                 });
             }
@@ -30,21 +30,21 @@ export const createWisps =
 /** A card that hangs over whoever is judged. */
 export const createVerdict =
     (stage: Stage): Effect =>
-    ({ palette }, { seed }) => {
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+    ({ theme }, { seed }) => {
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         return ({ position: { x, y }, height = 1 }) => {
             const at = height + 1.25 + Math.sin(stage.clock * 3 + seed) * 0.08;
             const turn = Math.sin(stage.clock * 2 + seed) * 0.7;
             stage.cards.add([x, at, y, 0.8], [-0.5, turn, 0, 1.5], hot, main);
-            stage.glows.add([x, at, y, 0.8], rgb(palette.main, 0.4));
+            stage.glows.add([x, at, y, 0.8], rgb(theme.main, 0.4));
         };
     };
 
 /** Small moons that circle whoever is slowed. */
 export const createMoons =
     (stage: Stage): Effect =>
-    ({ palette }, { seed }) => {
-        const main = rgb(palette.main, 1.6);
+    ({ theme }, { seed }) => {
+        const main = rgb(theme.main, 1.6);
         return ({ position: { x, y }, radius, height = 1 }) => {
             for (const side of [0, Math.PI]) {
                 const angle = stage.clock * 2.2 + seed + side;
@@ -60,8 +60,8 @@ export const createMoons =
 /** A spear stuck in whoever is held by it, leaning the way it came from. */
 export const createPin =
     (stage: Stage): Effect =>
-    ({ palette }, { seed }) => {
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+    ({ theme }, { seed }) => {
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const length = 2;
         const pitch = -1.05;
         const [x, z] = [Math.cos(seed), Math.sin(seed)];
@@ -81,7 +81,7 @@ export const createPin =
 /** Drops that fall from whoever bleeds. */
 export const createDrops =
     (stage: Stage): Effect =>
-    ({ palette }) => {
+    ({ theme }) => {
         const drops = createStream(6);
         return ({ position, radius, height = 1 }, seconds) => {
             for (let i = drops(seconds); i > 0; i--) {
@@ -95,7 +95,7 @@ export const createDrops =
                     velocity: [Math.cos(angle) * 0.6, between(0.2, 1), Math.sin(angle) * 0.6],
                     life: between(0.3, 0.5),
                     size: between(0.05, 0.09),
-                    color: rgb(palette.main, 0.8),
+                    color: rgb(theme.main, 0.8),
                     gravity: 10,
                 });
             }
@@ -105,7 +105,7 @@ export const createDrops =
 /** Small lights that climb up whoever is healing. */
 export const createSprouts =
     (stage: Stage): Effect =>
-    ({ palette }, { seed }) => {
+    ({ theme }, { seed }) => {
         const sprouts = createStream(9);
         return ({ position, radius }, seconds) => {
             for (let i = sprouts(seconds); i > 0; i--) {
@@ -119,7 +119,7 @@ export const createSprouts =
                     velocity: [0, between(1.4, 2.2), 0],
                     life: between(0.6, 1),
                     size: between(0.05, 0.08),
-                    color: rgb(palette.main, between(0.9, 1.7)),
+                    color: rgb(theme.main, between(0.9, 1.7)),
                     swirl: 0.4,
                 });
             }
@@ -129,8 +129,8 @@ export const createSprouts =
 /** What anyone sees after being hit on the head hard enough. */
 export const createStars =
     (stage: Stage): Effect =>
-    ({ palette }, { seed }) => {
-        const main = rgb(palette.main, 2.2);
+    ({ theme }, { seed }) => {
+        const main = rgb(theme.main, 2.2);
         return ({ position: { x, y }, radius, height = 1 }) => {
             for (let i = 0; i < 4; i++) {
                 const angle = stage.clock * 3.5 + seed + (i * TAU) / 4;

@@ -2,11 +2,11 @@ import * as THREE from 'three/webgpu';
 import { attribute } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LightMap } from './lightMap.ts';
-import type { ObjectLook } from '../renderer.ts';
+import type { StillModel } from '../renderer.ts';
 
 type Three = readonly [number, number, number];
 
-/** A coloured shape. Fixed scenery consists of these, merged so that it is drawn all at once. */
+/** A coloured shape. Whatever stands still consists of these, merged so that it is drawn all at once. */
 export interface Part {
     shape: THREE.BufferGeometry;
     color: number;
@@ -17,8 +17,8 @@ export interface Part {
     scale?: number | Three;
 }
 
-/** An object's model. */
-export interface Prop {
+/** A model of something that stands still, ready to be put somewhere. */
+export interface BuiltModel {
     parts?: Part[];
     /** What moves, if anything. */
     moving?: { object: THREE.Object3D; update: (clock: number) => void };
@@ -27,10 +27,10 @@ export interface Prop {
 }
 
 /** `random` returns numbers from 0 to 1, the same ones for the same place. */
-export type PropModel = (look: ObjectLook, random: () => number) => Prop;
+export type BuildModel = (model: StillModel, random: () => number) => BuiltModel;
 
-/** For all merged scenery, so there is only one shader to prepare. */
-export function createSceneryMaterial(light: LightMap): THREE.Material {
+/** For everything that is merged, so there is only one shader to prepare. */
+export function createPartsMaterial(light: LightMap): THREE.Material {
     const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 });
     const color = attribute<'vec3'>('color', 'vec3');
     material.emissiveNode = color.mul(attribute<'float'>('glow', 'float').add(light.onSurface()));

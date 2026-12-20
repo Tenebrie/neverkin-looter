@@ -15,7 +15,7 @@ export function createAfterimage(stage: Stage): Effect {
     const ghosts = stage.layer(createGhosts(stage.scene));
 
     return (effect) => {
-        const { palette } = effect;
+        const { theme } = effect;
         const behind = { position: effect.position, facing: effect.facing + Math.PI };
         stage.burst('smoke', 8, behind, {
             speed: [1, 4.5],
@@ -30,7 +30,7 @@ export function createAfterimage(stage: Stage): Effect {
         stage.burst('sparks', 14, behind, {
             speed: [2, 7],
             up: [0.5, 3],
-            color: () => rgb(palette.main, between(1.2, 3)),
+            color: () => rgb(theme.main, between(1.2, 3)),
             life: [0.15, 0.4],
             size: [0.025, 0.05],
             spread: 1.2,
@@ -39,7 +39,7 @@ export function createAfterimage(stage: Stage): Effect {
             stretch: 0.04,
         });
 
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const left: { x: number; y: number; start: number }[] = [];
         return ({ position: { x, y } }) => {
             const last = left.at(-1);

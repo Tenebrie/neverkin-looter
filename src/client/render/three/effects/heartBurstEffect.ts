@@ -14,13 +14,13 @@ export function createHeartBurst(stage: Stage): Effect {
     const hearts = stage.layer(createFlyingHearts(stage.scene));
 
     return (effect, { seed }) => {
-        const { position, radius, palette } = effect;
+        const { position, radius, theme } = effect;
         const { x, y } = position;
         const sparkle = (count: number, speed: number) =>
             stage.burst('sparks', count, effect, {
                 speed: [1, speed],
                 up: [1, speed],
-                color: () => rgb(palette.main, between(1.5, 4)),
+                color: () => rgb(theme.main, between(1.5, 4)),
                 life: [0.6, 1.8],
                 size: [0.04, 0.11],
                 height: HEIGHT,
@@ -38,7 +38,7 @@ export function createHeartBurst(stage: Stage): Effect {
             size: between(0.16, 0.5),
             sway: between(2, 5),
             lasts: between(0.7, 1),
-            color: rgb(Math.random() < 0.3 ? palette.hot : palette.main, between(1, 1.8)),
+            color: rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(1, 1.8)),
         }));
         let hasBurst = false;
         return ({ progress }) => {
@@ -46,7 +46,7 @@ export function createHeartBurst(stage: Stage): Effect {
                 const t = progress / BEATING;
                 const beat = Math.max(0, Math.sin(t * TAU * 2 - 1)) ** 4;
                 const size = easeOut(Math.min(1, t * 4)) * (1.25 + 0.35 * beat + 0.3 * t);
-                hearts.add([x, HEIGHT + 0.4 * t, y, size], rgb(palette.main, 1.2 + 0.8 * beat));
+                hearts.add([x, HEIGHT + 0.4 * t, y, size], rgb(theme.main, 1.2 + 0.8 * beat));
                 return;
             }
             if (!hasBurst) {
@@ -57,7 +57,7 @@ export function createHeartBurst(stage: Stage): Effect {
                 sparkle(110, 13);
             }
             const t = (progress - BEATING) / (1 - BEATING);
-            const [hot, main] = [rgb(palette.hot, 1.2), rgb(palette.main)];
+            const [hot, main] = [rgb(theme.hot, 1.2), rgb(theme.main)];
             stage.rings.add(
                 [x, y, radius * 1.1, 0],
                 [Math.min(1, t * 2.2), seed, 1.2, 0],

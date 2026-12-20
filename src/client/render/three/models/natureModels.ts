@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import type { Part, PropModel } from '../propParts.ts';
+import type { Part, BuildModel } from '../modelParts.ts';
 
-export const tree: PropModel = ({ color }, random) => {
+export const tree: BuildModel = ({ color }, random) => {
     const size = 0.85 + random() * 0.5;
     const shade = new THREE.Color(color).offsetHSL(
         random() * 0.07 - 0.035,
@@ -30,7 +30,7 @@ export const tree: PropModel = ({ color }, random) => {
 };
 
 /** Small and glowing. */
-export const mushrooms: PropModel = ({ color }, random) => ({
+export const mushrooms: BuildModel = ({ color }, random) => ({
     parts: Array.from({ length: 5 }, (_, index): Part[] => {
         const angle = index * 2.4 + random();
         const out = 0.15 + index * 0.13;

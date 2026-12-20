@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Content, SkillDef } from '../sim/content.ts';
-import type { SimEvent } from '../sim/events.ts';
-import type { SkillLook } from '../sim/looks.ts';
-import type { Actor, Vec2 } from '../sim/world.ts';
-import { createWorld, spawnActor } from '../sim/world.ts';
-import { createScene } from './scene.ts';
+import type { Content, SkillDef } from '../../sim/content.ts';
+import type { SimEvent } from '../../sim/events.ts';
+import type { SkillVfx } from '../../sim/vfx.ts';
+import type { Actor, Vec2 } from '../../sim/world.ts';
+import { createWorld, spawnActor } from '../../sim/world.ts';
+import { createViewBuilder } from './viewBuilder.ts';
 
 const body = { radius: 0.5, moveSpeed: 1, acceleration: 1, maxHealth: 10, skills: [] };
 const content: Content = {
@@ -24,43 +24,44 @@ const telegraph: SimEvent = {
 };
 
 function setup() {
-    const scene = createScene(content);
-    const areasAt = (time: number, shown: Actor[] = []) => scene.view(shown, origin, time).areas;
-    return { scene, areasAt };
+    const builder = createViewBuilder(content);
+    const areasAt = (time: number, shown: Actor[] = []) => builder.view(shown, origin, time).areas;
+    return { builder, areasAt };
 }
 
 describe('telegraphs', () => {
     it('fill up and then disappear', () => {
-        const { scene, areasAt } = setup();
-        scene.record([telegraph], 100);
+        const { builder, areasAt } = setup();
+        builder.record([telegraph], 100);
         expect(areasAt(115).map(({ radius }) => radius)).toEqual([2, 0.5]);
         expect(areasAt(145).map(({ radius }) => radius)).toEqual([2, 1.5]);
         expect(areasAt(160)).toEqual([]);
     });
 
     it('follow their target, and stay where it was last seen', () => {
-        const { scene, areasAt } = setup();
+        const { builder, areasAt } = setup();
         const target = spawnActor(createWorld(), content, 'dummy', { x: 3, y: 4 });
-        scene.record([{ ...telegraph, follow: target.id }], 0);
+        builder.record([{ ...telegraph, follow: target.id }], 0);
         expect(areasAt(10, [target])[0]?.position).toEqual({ x: 3, y: 4 });
         expect(areasAt(20)[0]?.position).toEqual({ x: 3, y: 4 });
     });
 
     it('disappear only when their own ability is cancelled', () => {
-        const { scene, areasAt } = setup();
-        scene.record([telegraph], 0);
-        scene.record([{ type: 'cancel', source: 7, ability: 2 }], 1);
-        scene.record([{ type: 'cancel', source: 8, ability: 1 }], 1);
+        const { builder, areasAt } = setup();
+        builder.record([telegraph], 0);
+        builder.record([{ type: 'cancel', source: 7, ability: 2 }], 1);
+        builder.record([{ type: 'cancel', source: 8, ability: 1 }], 1);
         expect(areasAt(2)).toHaveLength(2);
-        scene.record([{ type: 'cancel', source: 7, ability: 1 }], 3);
+        builder.record([{ type: 'cancel', source: 7, ability: 1 }], 3);
         expect(areasAt(4)).toEqual([]);
     });
 });
 
 describe('effects', () => {
-    const palette = { hot: 1, main: 2, deep: 3 };
-    const skill = (look: SkillLook): SkillDef => ({
-        look,
+    const theme = { hot: 1, main: 2, deep: 3 };
+    const skill = (vfx: SkillVfx): SkillDef => ({
+        theme,
+        vfx,
         windup: 1,
         recovery: 1,
         moveFactor: 1,
@@ -70,16 +71,16 @@ describe('effects', () => {
     const withSkills: Content = {
         ...content,
         skills: {
-            bounce: skill({ palette, flight: 'orb', explosion: 'fire' }),
-            drain: skill({ palette, link: 'leech', explosion: 'void' }),
-            shown: skill({ palette, windup: 'area' }),
-            hidden: skill({ palette }),
+            bounce: skill({ flight: 'orb', explosion: 'fire' }),
+            drain: skill({ link: 'leech', explosion: 'void' }),
+            shown: skill({ windup: 'area' }),
+            hidden: skill({}),
         },
     };
     const throwFrom = { x: 1, y: 1 };
 
     it('fly from the thrower to each landing in turn', () => {
-        const scene = createScene(withSkills);
+        const builder = createViewBuilder(withSkills);
         const world = createWorld();
         const hero = { ...spawnActor(world, content, 'hero', throwFrom), id: 7 };
         const landings = [
@@ -87,9 +88,9 @@ describe('effects', () => {
             { x: 8, y: 1 },
         ] as const;
         const orbAt = (time: number) =>
-            scene.view([hero], origin, time).effects.find(({ style }) => style === 'orb');
+            builder.view([hero], origin, time).effects.find(({ style }) => style === 'orb');
 
-        scene.record(
+        builder.record(
             [{ ...telegraph, skill: 'bounce', from: throwFrom, position: landings[0] }],
             0,
         );
@@ -98,7 +99,7 @@ describe('effects', () => {
             position: landings[0],
             progress: 0.25,
         });
-        scene.record(
+        builder.record(
             [{ ...telegraph, skill: 'bounce', from: landings[0], position: landings[1] }],
             60,
         );
@@ -107,12 +108,12 @@ describe('effects', () => {
             position: landings[1],
             progress: 0.5,
         });
-        scene.record([{ type: 'cancel', source: 7, ability: 1 }], 91);
+        builder.record([{ type: 'cancel', source: 7, ability: 1 }], 91);
         expect(orbAt(92)).toBeUndefined();
     });
 
     it('keep several throws of one player apart', () => {
-        const scene = createScene(withSkills);
+        const builder = createViewBuilder(withSkills);
         const hero = { ...spawnActor(createWorld(), content, 'hero', throwFrom), id: 7 };
         const fly = (ability: number, from: Vec2, position: Vec2): SimEvent => ({
             ...telegraph,
@@ -122,21 +123,21 @@ describe('effects', () => {
             position,
         });
         const flights = (time: number) =>
-            scene
+            builder
                 .view([hero], origin, time)
                 .effects.filter(({ style }) => style === 'orb')
                 .map(({ origin: from, position }) => [from, position]);
 
-        scene.record([fly(1, throwFrom, { x: 5, y: 0 })], 0);
+        builder.record([fly(1, throwFrom, { x: 5, y: 0 })], 0);
         const second = { x: 2, y: 2 };
-        scene.record([fly(2, second, { x: 0, y: 5 })], 30);
+        builder.record([fly(2, second, { x: 0, y: 5 })], 30);
         expect(flights(31)).toEqual([
             [throwFrom, { x: 5, y: 0 }],
             [second, { x: 0, y: 5 }],
         ]);
         // Each bounces on from its own landing, not from the latest one.
-        scene.record([fly(1, { x: 5, y: 0 }, { x: 8, y: 0 })], 60);
-        scene.record([fly(2, { x: 0, y: 5 }, { x: 0, y: 8 })], 90);
+        builder.record([fly(1, { x: 5, y: 0 }, { x: 8, y: 0 })], 60);
+        builder.record([fly(2, { x: 0, y: 5 }, { x: 0, y: 8 })], 90);
         expect(flights(91)).toEqual([
             [
                 { x: 5, y: 0 },
@@ -150,55 +151,68 @@ describe('effects', () => {
     });
 
     it('connect a followed target to whoever marked it, wherever both go', () => {
-        const scene = createScene(withSkills);
+        const builder = createViewBuilder(withSkills);
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         const target = spawnActor(world, content, 'dummy', { x: 3, y: 0 });
-        scene.record([{ ...telegraph, skill: 'drain', source: hero.id, follow: target.id }], 0);
+        builder.record([{ ...telegraph, skill: 'drain', source: hero.id, follow: target.id }], 0);
         for (const x of [1, 2]) {
             hero.position = { x, y: 0 };
             target.position = { x: 4, y: x };
-            expect(scene.view([hero, target], origin, x * 10).effects).toMatchObject([
+            expect(builder.view([hero, target], origin, x * 10).effects).toMatchObject([
                 { style: 'leech', origin: hero.position, position: target.position },
             ]);
         }
     });
 
     it('outline a wind-up only for skills that ask for it', () => {
-        const scene = createScene(withSkills);
+        const builder = createViewBuilder(withSkills);
         const hero = spawnActor(createWorld(), content, 'hero', origin);
         const outlines = (name: string) => {
             hero.action = { skill: name, elapsed: 30, executed: false, aim: origin };
-            return scene.view([hero], origin, 0).areas.map(({ radius }) => radius);
+            return builder.view([hero], origin, 0).areas.map(({ radius }) => radius);
         };
         expect(outlines('shown')).toEqual([3, 1.5]);
         expect(outlines('hidden')).toEqual([]);
     });
 
-    it('use the look of the skill that exploded, and end by themselves', () => {
-        const scene = createScene(withSkills);
+    it('use the vfx of the skill that exploded, and end by themselves', () => {
+        const builder = createViewBuilder(withSkills);
         const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;
-        scene.record([{ ...explosion, position: origin, skill: 'drain' }], 0);
-        const [effect] = scene.view([], origin, 1).effects;
-        expect(effect).toMatchObject({ style: 'void', palette, radius: 2 });
-        expect(scene.view([], origin, 2).effects[0]?.id).toBe(effect?.id);
-        expect(scene.view([], origin, 300).effects).toEqual([]);
+        builder.record([{ ...explosion, position: origin, skill: 'drain' }], 0);
+        const [effect] = builder.view([], origin, 1).effects;
+        expect(effect).toMatchObject({ style: 'void', theme, radius: 2 });
+        expect(builder.view([], origin, 2).effects[0]?.id).toBe(effect?.id);
+        expect(builder.view([], origin, 300).effects).toEqual([]);
+    });
+
+    it('take the theme from the part of a skill that went off, or else from the skill', () => {
+        const other = { hot: 4, main: 5, deep: 6 };
+        const card = skill({ explosion: 'fire', variants: { moon: { theme: other } } });
+        const builder = createViewBuilder({ ...content, skills: { card } });
+        const explosion = { type: 'explosion', source: 7, kind: 'hero', radius: 2 } as const;
+        const shared = { ...explosion, position: origin, skill: 'card' };
+        builder.record([shared, { ...shared, variant: 'moon' }], 0);
+        expect(builder.view([], origin, 1).effects).toMatchObject([
+            { style: 'fire', theme },
+            { style: 'fire', theme: other },
+        ]);
     });
 
     it('show who was hit, even if that killed them', () => {
-        const scene = createScene(withSkills);
+        const builder = createViewBuilder(withSkills);
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         const target = spawnActor(world, content, 'dummy', { x: 0, y: 2 });
-        scene.view([hero, target], origin, 0);
-        scene.record(
+        builder.view([hero, target], origin, 0);
+        builder.record(
             [
                 { type: 'hit', source: hero.id, target: target.id, amount: 1 },
                 { type: 'death', actor: target.id, kind: 'dummy', position: target.position },
             ],
             1,
         );
-        expect(scene.view([hero], origin, 2).effects).toMatchObject([
+        expect(builder.view([hero], origin, 2).effects).toMatchObject([
             { style: 'impact', position: target.position, facing: Math.PI / 2 },
             { style: 'death', position: target.position, facing: Math.PI / 2 },
         ]);
@@ -206,12 +220,12 @@ describe('effects', () => {
 });
 
 it('damage numbers show critical hits and what we take, and then go away', () => {
-    const scene = createScene(content);
+    const builder = createViewBuilder(content);
     const world = createWorld();
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const friend = spawnActor(world, content, 'hero', { x: 1, y: 0 });
     const target = spawnActor(world, content, 'dummy', { x: 0, y: 2 });
-    scene.view([hero, friend, target], origin, 0);
+    builder.view([hero, friend, target], origin, 0);
     const hit = (source: Actor, victim: Actor, amount: number, critical = false): SimEvent => ({
         type: 'hit',
         source: source.id,
@@ -226,13 +240,13 @@ it('damage numbers show critical hits and what we take, and then go away', () =>
         hit(target, hero, 5),
         hit(target, friend, 5),
     ];
-    scene.record(hits, 10, hero.id);
+    builder.record(hits, 10, hero.id);
     // It stays where the hit was.
     target.position = { x: 9, y: 9 };
-    expect(scene.damageNumbers(22)).toMatchObject([
+    expect(builder.damageNumbers(22)).toMatchObject([
         { kind: 'own', amount: 18, lane: 0, position: { x: 0, y: 2 }, progress: 0.25 },
         { kind: 'friend', amount: 9, lane: 1, position: { x: 0, y: 2 } },
         { kind: 'taken', amount: 5, lane: 0, position: { x: 0, y: 0 } },
     ]);
-    expect(scene.damageNumbers(100)).toEqual([]);
+    expect(builder.damageNumbers(100)).toEqual([]);
 });

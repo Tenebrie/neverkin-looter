@@ -77,7 +77,7 @@ const LEGS = [
 ];
 
 /** A woman's upper body on that of a deer, with a spear. Her legs follow where she walks. */
-export const createDryad: CreateShape = (look, _radius, createMaterial) => {
+export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     const body = new THREE.Group();
     const deer = new THREE.Group();
     const upper = new THREE.Group();
@@ -98,7 +98,7 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
     const cream = createMaterial(CREAM);
     const bark = createMaterial(BARK);
     const skin = createMaterial(SKIN);
-    const leaf = createMaterial(look.color);
+    const leaf = createMaterial(model.color);
     const hoof = createMaterial(HOOF);
     const tip = createMaterial(TIP);
     const add = (

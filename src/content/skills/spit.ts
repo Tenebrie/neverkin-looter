@@ -2,12 +2,8 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** Lobs something nasty at where its target stood. Slow enough to walk away from. */
 export const spit = defineMonsterSkill({
-    look: {
-        palette: { hot: 0xf4ffb0, main: 0x9be22a, deep: 0x2c5a08 },
-        flight: 'orb',
-        explosion: 'burst',
-        pose: 'spit',
-    },
+    theme: { hot: 0xf4ffb0, main: 0x9be22a, deep: 0x2c5a08 },
+    vfx: { flight: 'orb', explosion: 'burst', pose: 'spit' },
 
     windup: 0.5,
     recovery: 0.5,

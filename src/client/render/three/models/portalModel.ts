@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { atan, float, mix, mx_noise_float, sin, uniform, uv, vec3 } from 'three/tsl';
 import { createGlowingMaterial, tint } from '../instances.ts';
 import { ramp } from '../colorRamp.ts';
-import type { Part, PropModel } from '../propParts.ts';
+import type { Part, BuildModel } from '../modelParts.ts';
 
 /** It leans back, to face the camera. */
 const LEAN = -0.6;
@@ -38,7 +38,7 @@ function createSwirl(color: number) {
 }
 
 /** A swirl of light in a ring of broken stones. */
-export const portal: PropModel = ({ color }, random) => {
+export const portal: BuildModel = ({ color }, random) => {
     const parts: Part[] = [
         {
             shape: new THREE.CylinderGeometry(1.5, 1.7, 0.16, 10),

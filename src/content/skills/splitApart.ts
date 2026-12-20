@@ -2,7 +2,8 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 /** Smaller ones of the same kind take its place. They don't split any further. */
 export const splitApart = defineMonsterSkill({
-    look: { palette: { hot: 0xffe0ff, main: 0xe25cff, deep: 0x5a0a78 }, explosion: 'curse' },
+    theme: { hot: 0xffe0ff, main: 0xe25cff, deep: 0x5a0a78 },
+    vfx: { explosion: 'curse' },
 
     windup: 0,
     recovery: 0,

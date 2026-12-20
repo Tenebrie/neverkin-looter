@@ -1,0 +1,110 @@
+import { getMaxHealth, getSize } from '../../sim/actorStats.ts';
+import { TICK_RATE, toTicks } from '../../sim/config.ts';
+import type { Content } from '../../sim/content.ts';
+import { getActorDef, getBuffDef } from '../../sim/content.ts';
+import { getRecoveryProgress, getWindupProgress } from '../../sim/skills.ts';
+import type { Actor } from '../../sim/world.ts';
+import { createBarGhosts } from '../barGhosts.ts';
+import type { ActorModel, ActorView } from '../render/renderer.ts';
+import type { ActorsById } from './actorsById.ts';
+import type { RecentHits } from './recentHits.ts';
+import { getSkillVfx } from './skillVfx.ts';
+
+/** How high someone flies, and how fast they come down if something ends it early. */
+const LIFT = { height: 2.2, fallPerSecond: 9 };
+
+/** For actors that don't have their own. */
+const PLAIN_MODEL: ActorModel = { name: 'capsule', color: 0xffffff, height: 1.8 };
+
+/** The bodies: where everyone is, and what can be seen of their health, skills and buffs. */
+export function createActorViews(content: Content, hits: RecentHits) {
+    const healthGhosts = createBarGhosts();
+    const lifts = createLifts(content);
+
+    const describeActor = (actor: Actor, time: number): ActorView => {
+        const { id, kind, position, facing } = actor;
+        const health = actor.health / getMaxHealth(content, actor);
+        const pose = getPose(content, actor);
+        const lift = lifts.update(actor, time);
+        const size = getSize(content, actor);
+        const tint = getTint(content, actor);
+        return {
+            id,
+            kind,
+            model: getActorDef(content, kind).model ?? PLAIN_MODEL,
+            position,
+            facing,
+            health,
+            healthGhost: healthGhosts.of(id) ?? health,
+            flash: hits.flashOf(id, time),
+            ...(pose && { pose }),
+            ...(lift > 0 && { lift }),
+            ...(size !== 1 && { size }),
+            ...(tint !== undefined && { tint }),
+        };
+    };
+
+    return {
+        view(actors: ActorsById, time: number): ActorView[] {
+            const all = [...actors.values()];
+            const healths = all.map((actor) => {
+                const maxHealth = getMaxHealth(content, actor);
+                return { id: actor.id, value: actor.health / maxHealth, full: maxHealth };
+            });
+            healthGhosts.update(healths, time);
+            lifts.forgetMissing(actors);
+            return all.map((actor) => describeActor(actor, time));
+        },
+
+        /** The ghost of their health bar, see `createBarGhosts`. As of the last view. */
+        healthGhostOf: (id: number): number | undefined => healthGhosts.of(id),
+    };
+}
+
+/** What the skill in use makes the body do. */
+function getPose(content: Content, actor: Actor): ActorView['pose'] {
+    if (!actor.action) return undefined;
+    const name = getSkillVfx(content, actor.action.skill, actor.kind).pose;
+    const windup = getWindupProgress(actor, content);
+    const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
+    return name && progress !== undefined ? { name, progress } : undefined;
+}
+
+/** The colour of the first buff that gives one. */
+function getTint(content: Content, { buffs }: Actor): number | undefined {
+    for (const buff in buffs) {
+        const { vfx, theme } = getBuffDef(content, buff);
+        if (vfx?.tints && theme) return theme.main;
+    }
+    return undefined;
+}
+
+/** How high everyone is. Buffs of others come without their time, so it is measured here. */
+function createLifts(content: Content) {
+    const lifts = new Map<number, { startedAt: number; height: number; updatedAt: number }>();
+    return {
+        /** Call once per frame for everyone. Returns the height above the ground. */
+        update({ id, buffs }: Actor, time: number): number {
+            const lift = lifts.get(id) ?? { startedAt: time, height: 0, updatedAt: time };
+            const buff = Object.keys(buffs).find((name) => getBuffDef(content, name).vfx?.lifts);
+            if (buff === undefined) {
+                // Back down, if it isn't there yet.
+                const fallen = ((time - lift.updatedAt) / TICK_RATE) * LIFT.fallPerSecond;
+                const height = lift.height - fallen;
+                if (height > 0) lifts.set(id, { ...lift, height, updatedAt: time });
+                else lifts.delete(id);
+                return Math.max(0, height);
+            }
+            // Up and down again, for as long as the buff lasts.
+            const ticks = toTicks(getBuffDef(content, buff).seconds ?? 1);
+            const progress = Math.min(1, (time - lift.startedAt) / ticks);
+            const height = Math.sin(Math.PI * progress) * LIFT.height;
+            lifts.set(id, { ...lift, height, updatedAt: time });
+            return Math.max(0, height);
+        },
+
+        forgetMissing(actors: ActorsById): void {
+            for (const id of lifts.keys()) if (!actors.has(id)) lifts.delete(id);
+        },
+    };
+}

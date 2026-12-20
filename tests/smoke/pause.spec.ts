@@ -38,6 +38,25 @@ test('escape freezes the game and resumes where it left off', async ({ page }, t
     expect(resumed.attacked).toBe(false);
 });
 
+test.describe('with a slow connection', () => {
+    test.use({ lag: 400 });
+
+    test('says at once that the game is paused, if nobody else plays', async ({ page }) => {
+        await page.goto('/?renderer=flat');
+        await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
+        // Two frames are far too short for the server to answer.
+        const shown = await page.evaluate(async () => {
+            const nextFrame = () => new Promise(requestAnimationFrame);
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+            await nextFrame();
+            await nextFrame();
+            return document.body.innerText;
+        });
+        expect(shown).toContain('Paused');
+        expect(shown).not.toContain('others are still playing');
+    });
+});
+
 test('barely draws while paused', async ({ page }) => {
     // The flat renderer clears its canvas once per drawn frame, so count that.
     await page.addInitScript(() => {

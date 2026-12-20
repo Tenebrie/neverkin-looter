@@ -10,14 +10,14 @@ import { rift } from './riftContent.ts';
 const seeds = Array.from({ length: 40 }, (_, seed) => seed);
 
 it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
-    const { dungeon, objects, monsters, boss } = rift.generate(createRng(seed), 1);
-    const misplaced = [...objects, ...monsters, boss].filter(
+    const { dungeon, props, monsters, boss } = rift.generate(createRng(seed), 1);
+    const misplaced = [...props, ...monsters, boss].filter(
         ({ kind, position }) => kind !== 'pillar' && !isOpen(dungeon, position),
     );
     expect(misplaced).toEqual([]);
-    expect(objects.some(({ kind }) => kind === 'wayTorch')).toBe(true);
+    expect(props.some(({ kind }) => kind === 'wayTorch')).toBe(true);
     // Two for every side room.
-    const sideRooms = objects.filter(({ kind }) => kind === 'sideTorch').length / 2;
+    const sideRooms = props.filter(({ kind }) => kind === 'sideTorch').length / 2;
     expect(sideRooms).toBeGreaterThanOrEqual(3);
     expect(sideRooms).toBeLessThanOrEqual(6);
 });

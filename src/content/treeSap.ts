@@ -6,8 +6,8 @@ const RISE = { amount: 2, seconds: 0.4 };
 /** Sap for every point of damage. */
 const PER_DAMAGE = { own: 0.2, friend: 0.7 };
 
-export const SAP_PALETTE = { hot: 0xfff2b0, main: 0xf0a830, deep: 0x6a3a08 } as const;
-export const LEAF_PALETTE = { hot: 0xf0ffc0, main: 0x7ed957, deep: 0x1f5a24 } as const;
+export const SAP_THEME = { hot: 0xfff2b0, main: 0xf0a830, deep: 0x6a3a08 } as const;
+export const LEAF_THEME = { hot: 0xf0ffc0, main: 0x7ed957, deep: 0x1f5a24 } as const;
 
 /** Keeps it rising until there is no room for more. */
 export function raiseSap(self: SelfContext): void {
@@ -39,7 +39,8 @@ export const sapBuffs = {
     sap: {
         name: 'Tree Sap',
         description: 'Spent on Sapflow and Stampede.',
-        look: { palette: SAP_PALETTE, shape: 'gauge' },
+        theme: SAP_THEME,
+        tile: 'gauge',
         maxStacks: SAP_LIMIT,
     },
     rising: { seconds: RISE.seconds, onEnd: (self) => self.give('sap', RISE.amount) },

@@ -20,12 +20,12 @@ export const createSlam =
                 y: blow.position.y + Math.sin(blow.facing) * out,
             },
         };
-        const { position, radius, palette } = effect;
+        const { position, radius, theme } = effect;
         const { x, y } = position;
         stage.burst('shards', 34, effect, {
             speed: [3, 9],
             up: [4, 11],
-            color: () => rgb(Math.random() < 0.3 ? palette.main : 0x6a6088, between(0.5, 1.2)),
+            color: () => rgb(Math.random() < 0.3 ? theme.main : 0x6a6088, between(0.5, 1.2)),
             life: [0.7, 1.4],
             size: [0.08, 0.22],
             from: radius * 0.8,
@@ -44,7 +44,7 @@ export const createSlam =
         stage.burst('sparks', 80, effect, {
             speed: [6, 18],
             up: [1, 6],
-            color: () => rgb(Math.random() < 0.4 ? palette.hot : palette.main, between(2, 5)),
+            color: () => rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(2, 5)),
             life: [0.2, 0.6],
             size: [0.04, 0.08],
             drag: 3,
@@ -55,12 +55,12 @@ export const createSlam =
         stage.shake(effect, isAhead ? 0.3 : 0.5);
         stage.wave(effect, radius * 1.5);
 
-        const [hot, main] = [rgb(palette.hot), rgb(palette.main)];
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         return ({ progress }) => {
             stage.rings.add([x, y, radius * 1.1, 0], [progress, seed, 2.2, 0], hot, main);
             stage.glows.add(
                 [x, 0.6, y, radius * (1 - progress)],
-                rgb(palette.main, (1 - progress) ** 3),
+                rgb(theme.main, (1 - progress) ** 3),
             );
         };
     };

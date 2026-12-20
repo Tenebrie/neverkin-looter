@@ -13,20 +13,10 @@ import type {
   SkillLook,
   View,
 } from './render/renderer.ts';
+import { EFFECT_SECONDS } from './render/renderer.ts';
 
 const FLASH_TICKS = toTicks(0.12);
 const WARNING_COLOR = 0xff3020;
-/** Effects that last as long as what causes them aren't listed. */
-const EFFECT_SECONDS: Partial<Record<EffectStyle, number>> = {
-  slash: 0.3,
-  claw: 0.3,
-  throw: 0.2,
-  nova: 0.6,
-  fire: 0.9,
-  void: 0.7,
-  impact: 0.25,
-  death: 0.6,
-};
 
 /** An effect that plays out by itself. */
 type Moment = Omit<EffectView, 'progress'> & { start: number; duration: number };
@@ -73,7 +63,7 @@ export function createScene(
     effect: Pick<EffectView, 'palette' | 'position' | 'radius'> & Partial<EffectView>,
   ) => {
     if (!style) return;
-    const duration = toTicks(EFFECT_SECONDS[style] ?? 0);
+    const duration = toTicks(EFFECT_SECONDS[style]);
     const id = nextEffectId++;
     moments.push({ facing: 0, arc: Math.PI * 2, ...effect, id, style, start, duration });
   };

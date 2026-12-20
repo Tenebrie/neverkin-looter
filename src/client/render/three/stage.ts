@@ -1,0 +1,166 @@
+import * as THREE from 'three/webgpu';
+import type { EffectView } from '../renderer.ts';
+import { createGlows } from './glows.ts';
+import { createRings, createSigils } from './ground.ts';
+import type { Four } from './instances.ts';
+import { createFlashes } from './lights.ts';
+import type { Particle } from './particles.ts';
+import { createParticles } from './particles.ts';
+import type { Wave } from './post.ts';
+
+export const TAU = Math.PI * 2;
+/** The height of most things that happen to someone. */
+export const CHEST = 0.9;
+const WAVE_SECONDS = 0.45;
+/** Events further away than this don't shake the camera. */
+const SHAKE_DISTANCE = 16;
+
+export const between = (low: number, high: number) => low + Math.random() * (high - low);
+export const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+/** How many particles to add each frame for a steady stream, whatever the frame rate. */
+export function createStream(perSecond: number): (seconds: number) => number {
+  let owed = 0;
+  return (seconds) => {
+    owed += seconds * perSecond;
+    const whole = Math.floor(owed);
+    owed -= whole;
+    return whole;
+  };
+}
+
+interface Shock {
+  x: number;
+  z: number;
+  radius: number;
+  start: number;
+}
+
+/** What effects share: light, particles, common shapes and the camera's reaction. */
+export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+  const particles = createParticles(scene);
+  const flashes = createFlashes(scene);
+  const layers: { flush(): void }[] = [];
+  /** Draws a layer every frame, with what was added to it during that frame. */
+  const layer = <Layer extends { flush(): void }>(added: Layer): Layer => {
+    layers.push(added);
+    return added;
+  };
+
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let shocks: Shock[] = [];
+  let trauma = 0;
+  let clock = 0;
+  let focus = { x: 0, y: 0 };
+
+  /** Throws particles in all directions, or within `spread` around `facing`. */
+  const burst = (
+    kind: 'sparks' | 'smoke' | 'shards',
+    count: number,
+    effect: Pick<EffectView, 'position' | 'facing'>,
+    options: {
+      speed: readonly [number, number];
+      up: readonly [number, number];
+      color: () => Four;
+      life: readonly [number, number];
+      size: readonly [number, number];
+      from?: number;
+      height?: number;
+      spread?: number;
+    } & Pick<Particle, 'drag' | 'gravity' | 'stretch' | 'swirl'>,
+  ) => {
+    const { speed, up, color, life, size, from = 0, height = 0.4, spread = TAU } = options;
+    const { drag, gravity, stretch, swirl } = options;
+    for (let i = 0; i < count; i++) {
+      const angle = effect.facing + (Math.random() - 0.5) * spread;
+      const fast = between(...speed);
+      const [x, z] = [Math.cos(angle), Math.sin(angle)];
+      const out = from * Math.sqrt(Math.random());
+      particles.emit(kind, {
+        position: [effect.position.x + x * out, height, effect.position.y + z * out],
+        velocity: [x * fast, between(...up), z * fast],
+        life: between(...life),
+        size: between(...size),
+        color: color(),
+        ...(drag !== undefined && { drag }),
+        ...(gravity !== undefined && { gravity }),
+        ...(stretch !== undefined && { stretch }),
+        ...(swirl !== undefined && { swirl }),
+      });
+    }
+  };
+
+  const point = new THREE.Vector3();
+  const findWaves = (): Wave[] => {
+    shocks = shocks.filter(({ start }) => clock - start < WAVE_SECONDS);
+    if (calm.matches) return [];
+    const visibleHeight = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    return shocks
+      .toSorted((a, b) => b.radius - a.radius)
+      .map(({ x, z, radius, start }) => {
+        const progress = (clock - start) / WAVE_SECONDS;
+        point.set(x, 0.5, z);
+        const distance = point.distanceTo(camera.position);
+        point.project(camera);
+        return {
+          x: (point.x + 1) / 2,
+          y: (1 - point.y) / 2,
+          radius: (radius * easeOut(progress)) / (distance * visibleHeight),
+          strength: 0.022 * (1 - progress) ** 2,
+        };
+      });
+  };
+
+  return {
+    scene,
+    particles,
+    layer,
+    burst,
+    sigils: layer(createSigils(scene)),
+    rings: layer(createRings(scene)),
+    glows: layer(createGlows(scene)),
+    /** Seconds, without jumps. */
+    get clock() {
+      return clock;
+    },
+    /** Lights up the surroundings, fading over `life` seconds. With 0, it lasts for one frame. */
+    flash(
+      { position, palette }: Pick<EffectView, 'position' | 'palette'>,
+      intensity: number,
+      life: number,
+      range: number,
+      height = 3,
+    ): void {
+      const { x, y: z } = position;
+      const color = palette.main;
+      flashes.add({ x, y: height, z, color, intensity, range, start: clock, life });
+    },
+    /** Shakes the camera, less so if it happens far away. */
+    shake({ position }: Pick<EffectView, 'position'>, amount: number): void {
+      const distance = Math.hypot(position.x - focus.x, position.y - focus.y);
+      trauma = Math.min(1, trauma + amount * Math.max(0, 1 - distance / SHAKE_DISTANCE));
+    },
+    /** Sends out a wave that bends the picture. */
+    wave({ position }: Pick<EffectView, 'position'>, radius: number): void {
+      shocks.push({ x: position.x, z: position.y, radius, start: clock });
+    },
+
+    /** Returns the seconds since the last frame. */
+    beginFrame(now: number, newFocus: typeof focus): number {
+      const seconds = now - clock;
+      clock = now;
+      focus = newFocus;
+      trauma = Math.max(0, trauma - seconds * 1.7);
+      return seconds;
+    },
+    /** Returns how strongly the picture shakes, from 0 to 1, and the waves that run through it. */
+    endFrame(): { shake: number; waves: Wave[] } {
+      particles.advance(clock);
+      flashes.advance(clock);
+      for (const added of layers) added.flush();
+      return { shake: calm.matches ? 0 : trauma ** 2, waves: findWaves() };
+    },
+  };
+}
+
+export type Stage = ReturnType<typeof createStage>;

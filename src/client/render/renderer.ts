@@ -36,24 +36,28 @@ export interface Palette {
   deep: number;
 }
 
-export type EffectStyle =
+/** Every effect, and how many seconds it takes. 0 if it lasts as long as what causes it. */
+export const EFFECT_SECONDS = {
   /** Gathering power during a wind-up. */
-  | 'charge'
-  /** Skills taking effect. */
-  | 'slash'
-  | 'claw'
-  | 'throw'
-  | 'nova'
-  /** Explosions. */
-  | 'fire'
-  | 'void'
+  charge: 0,
+  // Skills taking effect.
+  slash: 0.3,
+  claw: 0.3,
+  throw: 0.2,
+  nova: 0.6,
+  // Explosions.
+  fire: 0.9,
+  void: 0.7,
   /** Something flying from `origin` to `position`, where it lands when the effect ends. */
-  | 'orb'
+  orb: 0,
   /** Life flowing from `position` to `origin`. */
-  | 'leech'
-  /** Someone being hit, or dying. `facing` points away from the attacker. */
-  | 'impact'
-  | 'death';
+  leech: 0,
+  // Someone being hit, or dying. `facing` points away from the attacker.
+  impact: 0.25,
+  death: 0.6,
+};
+
+export type EffectStyle = keyof typeof EFFECT_SECONDS;
 
 /** Something that happens over a moment. How it looks is up to the renderer. */
 export interface EffectView {

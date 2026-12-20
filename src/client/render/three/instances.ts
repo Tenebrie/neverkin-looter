@@ -89,3 +89,12 @@ export function rgb(hex: number, brightness = 1, extra = 0): Four {
   }
   return [color.r * brightness, color.g * brightness, color.b * brightness, extra];
 }
+
+/** Adds light to whatever is behind it. */
+export const glowing = () =>
+  new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });

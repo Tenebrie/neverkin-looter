@@ -1,3 +1,4 @@
+import type { PlacedObject } from '../../sim/objects.ts';
 import type { CreateRenderer, EffectView } from './renderer.ts';
 
 const PIXELS_PER_UNIT = 32;
@@ -30,7 +31,7 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
 }
 
 /** Unlit top-down view of exactly what the simulation sees. Open with `?renderer=flat`. */
-export const createFlatRenderer: CreateRenderer = (host, { content, looks }) => {
+export const createFlatRenderer: CreateRenderer = (host, { content, looks, objectLooks }) => {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) throw new Error('2D canvas is not available');
@@ -79,6 +80,31 @@ export const createFlatRenderer: CreateRenderer = (host, { content, looks }) => 
         context.lineTo(room.width / 2, y);
       }
       context.stroke();
+
+      if (view.rift) {
+        const { origin, cell, rows } = view.rift.dungeon;
+        context.fillStyle = '#2b2638';
+        for (const [row, line] of rows.entries()) {
+          for (let column = 0; column < line.length; column++) {
+            if (line[column] === '#') continue;
+            // A little overlap hides the seams.
+            const [x, y] = [origin.x + column * cell, origin.y + row * cell];
+            context.fillRect(x, y, cell + 0.02, cell + 0.02);
+          }
+        }
+      }
+      const objects: PlacedObject[] = [...(room.objects ?? []), ...(view.rift?.objects ?? [])];
+      for (const { kind, position } of objects) {
+        const look = objectLooks[kind];
+        const def = content.objects?.[kind];
+        if (!look || !def) throw new Error(`No look for object kind: ${kind}`);
+        context.fillStyle = css(look.color);
+        context.globalAlpha = def.solid === undefined ? 0.4 : 1;
+        context.beginPath();
+        context.arc(position.x, position.y, def.solid ?? def.reach ?? 0.4, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.globalAlpha = 1;
 
       for (const { position, facing, radius, arc, color, opacity } of view.areas) {
         context.globalAlpha = opacity;

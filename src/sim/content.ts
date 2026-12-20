@@ -1,4 +1,7 @@
 import type { SkillContext } from './abilities.ts';
+import type { Ground } from './ground.ts';
+import type { ObjectDef, PlacedObject } from './objects.ts';
+import type { RiftDef } from './rift.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
 /**
@@ -6,16 +9,20 @@ import type { Actor, ActorInput, World } from './world.ts';
  * contain code, but anything that changes during play belongs in `World`, as plain data.
  */
 export interface Content {
+  /** Where players start. */
   room: RoomDef;
   actors: Readonly<Record<string, ActorDef>>;
   skills: Readonly<Record<string, SkillDef>>;
   spawner?: SpawnerDef;
+  objects?: Readonly<Record<string, ObjectDef>>;
+  rift?: RiftDef;
 }
 
 /** A rectangular room centred on the origin, in world units. */
 export interface RoomDef {
   width: number;
   height: number;
+  objects?: readonly PlacedObject[];
 }
 
 export type Team = 'players' | 'monsters';
@@ -30,12 +37,18 @@ export interface ActorDef {
   maxHealth: number;
   /** Keys into `Content.skills`. Input refers to them by position in this list. */
   skills: readonly string[];
+  /** Key into `Content.skills`, for the skill that returns to the town. It has its own key. */
+  recall?: string;
+  /** How close a player must come to wake it, if it starts out asleep. */
+  wakeDistance?: number;
+  /** Important enough to show its name and health to everyone nearby. */
+  title?: string;
   /** Seconds until it returns after dying. Without this, it is removed instead. */
   respawnTime?: number;
   /** Pushes apart from others that also do this, so groups don't stack up on one spot. */
   spreads?: boolean;
   /** Decides what to do when no input is given. */
-  think?: (world: World, content: Content, actor: Actor) => ActorInput | undefined;
+  think?: (world: World, content: Content, actor: Actor, ground: Ground) => ActorInput | undefined;
 }
 
 export interface SkillDef {
@@ -46,6 +59,8 @@ export interface SkillDef {
   /** Multiplies the user's move speed for the whole skill. */
   moveFactor: number;
   area: SkillArea;
+  /** Moving or being hit during the wind-up stops it. */
+  interruptible?: boolean;
   /** What it does, once the wind-up ends. May be async to act over time. */
   execute: (context: SkillContext) => void | Promise<void>;
   /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */

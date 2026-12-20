@@ -12,6 +12,8 @@ What is left to do or find out. Delete items when they are done; git keeps the h
   is connected, so the file grows for nothing and looks like someone is playing.
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%
   of frames take up to 13.3 ms in `npm run perf`, and the target is 10.4.
+- **The town is empty.** It needs people; the stall has no keeper yet.
+- **The boss drops nothing.** Extra loot belongs there once there is loot.
 - **Not started:** sound, loot, stat modifiers, tank and support skills, Electron, WebRTC.
 
 ## To measure

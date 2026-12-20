@@ -1,0 +1,201 @@
+import type { Combat } from './combat.ts';
+import { toTicks } from './config.ts';
+import type { Content } from './content.ts';
+import { actorDef } from './content.ts';
+import type { Dungeon } from './dungeon.ts';
+import { isInside } from './dungeon.ts';
+import type { SimEvent } from './events.ts';
+import type { PlacedObject } from './objects.ts';
+import { objectInReach } from './objects.ts';
+import type { Rng } from './rng.ts';
+import type { Actor, Vec2, World } from './world.ts';
+import { spawnActor } from './world.ts';
+
+/** The one open dungeon. Never changed, only replaced, so it is easy to tell when to send it. */
+export interface Rift {
+  readonly dungeon: Dungeon;
+  /** Everything in the dungeon, and what the rift adds to the town. */
+  readonly objects: readonly PlacedObject[];
+  /** Set once its boss is dead. */
+  readonly completed: boolean;
+  /** The tick at which it closes, if someone has asked for that. */
+  readonly closesAt?: number;
+}
+
+/** A freshly generated rift. */
+export interface RiftPlan {
+  dungeon: Dungeon;
+  objects: PlacedObject[];
+  monsters: PlacedObject[];
+  boss: PlacedObject;
+}
+
+export interface RiftDef {
+  generate: (rng: Rng) => RiftPlan;
+  /** Stands in the town while the rift is open. */
+  portal: PlacedObject;
+  /** Where players arrive in the town. */
+  arrival: Vec2;
+  /** The kind of object that appears where the boss lived, once it is dead. */
+  exit: string;
+  /** Seconds that players inside have left when someone closes it. */
+  closeDelay: number;
+}
+
+const HOME: Readonly<Vec2> = { x: 0, y: 0 };
+
+/** Opens and closes the rift, and moves players in and out of it. */
+export function createRifts(
+  content: Content,
+  world: World,
+  combat: Pick<Combat, 'forget' | 'heal'>,
+  emit: (event: SimEvent) => void,
+  removeActor: (id: number) => void,
+) {
+  let boss: { actor: Actor; home: Vec2 } | undefined;
+  /** What each player is standing in, so a portal only takes those who walk into it. */
+  const touching = new Map<number, string>();
+
+  const isPlayer = ({ kind }: Actor) => actorDef(content, kind).team === 'players';
+  const isInRift = ({ position }: Actor) =>
+    world.rift !== null && isInside(world.rift.dungeon, position);
+  const insiders = () => world.actors.filter((actor) => isPlayer(actor) && isInRift(actor));
+
+  const touched = ({ position }: Actor) => {
+    const object = objectInReach(content, world.rift, position, ({ touch }) => Boolean(touch));
+    return object && { object, key: `${object.kind} ${object.position.x} ${object.position.y}` };
+  };
+  /** Objects that appear around players, or that players appear in, don't count as walked into. */
+  const getUsedTo = (actor: Actor) => {
+    const key = touched(actor)?.key;
+    if (key === undefined) touching.delete(actor.id);
+    else touching.set(actor.id, key);
+  };
+
+  const travel = (actor: Actor, to: Vec2) => {
+    const from = { ...actor.position };
+    // Whatever was about to hit them is far away now.
+    combat.forget(actor.id);
+    actor.position = { ...to };
+    actor.velocity = { x: 0, y: 0 };
+    getUsedTo(actor);
+    emit({ type: 'travel', actor: actor.id, from, to: { ...to } });
+  };
+
+  const open = () => {
+    if (world.rift || !content.rift) return;
+    const { generate, portal } = content.rift;
+    const plan = generate(world.rng);
+    for (const { kind, position } of plan.monsters) {
+      spawnActor(world, content, kind, position).asleep = true;
+    }
+    const actor = spawnActor(world, content, plan.boss.kind, plan.boss.position);
+    actor.asleep = true;
+    boss = { actor, home: { ...plan.boss.position } };
+    world.rift = {
+      dungeon: plan.dungeon,
+      objects: [...plan.objects, portal],
+      completed: false,
+    };
+  };
+
+  const collapse = () => {
+    const { rift } = world;
+    if (!rift) return;
+    for (const actor of insiders()) travel(actor, content.rift?.arrival ?? HOME);
+    for (const { id, position } of world.actors) {
+      if (isInside(rift.dungeon, position)) removeActor(id);
+    }
+    world.rift = null;
+    world.returnTo = {};
+    boss = undefined;
+  };
+
+  const keep = () => {
+    if (world.rift?.closesAt === undefined) return;
+    const { dungeon, objects, completed } = world.rift;
+    world.rift = { dungeon, objects, completed };
+  };
+
+  const close = () => {
+    if (!world.rift || world.rift.closesAt !== undefined) return;
+    const delay = insiders().length > 0 ? toTicks(content.rift?.closeDelay ?? 0) : 0;
+    world.rift = { ...world.rift, closesAt: world.tick + delay };
+  };
+
+  const enter = (actor: Actor) => {
+    if (!world.rift || isInRift(actor)) return;
+    const { [actor.id]: spot = world.rift.dungeon.entrance, ...others } = world.returnTo;
+    world.returnTo = others;
+    travel(actor, spot);
+  };
+
+  const goHome = (actor: Actor) => {
+    if (!isInRift(actor)) return;
+    world.returnTo = { ...world.returnTo, [actor.id]: { ...actor.position } };
+    travel(actor, content.rift?.arrival ?? HOME);
+    combat.heal(actor, actorDef(content, actor.kind).maxHealth);
+  };
+
+  const contextFor = (actor: Actor) => ({
+    rift: world.rift,
+    openRift: open,
+    closeRift: close,
+    keepRift: keep,
+    enterRift: () => enter(actor),
+    goHome: () => goHome(actor),
+  });
+
+  return {
+    goHome,
+
+    /** Uses the closest object in reach. */
+    interact(actor: Actor): void {
+      const object = objectInReach(
+        content,
+        world.rift,
+        actor.position,
+        ({ interact }) => interact !== undefined,
+      );
+      if (!object) return;
+      const { kind, position, def } = object;
+      emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
+      def.interact?.(contextFor(actor));
+    },
+
+    /** Call after a player has moved. */
+    touch(actor: Actor): void {
+      const now = touched(actor);
+      if (now?.key === touching.get(actor.id)) return;
+      if (!now) {
+        touching.delete(actor.id);
+        return;
+      }
+      touching.set(actor.id, now.key);
+      now.object.def.touch?.(contextFor(actor));
+    },
+
+    /** Where a dead player returns: the start of the rift they died in, or the town. */
+    respawnPoint: (actor: Actor): Vec2 => ({
+      ...(world.rift && isInRift(actor) ? world.rift.dungeon.entrance : HOME),
+    }),
+
+    /** Call once per tick, before the dead are removed. */
+    update(): void {
+      const { rift } = world;
+      if (!rift) return;
+      if (!rift.completed && boss && boss.actor.health <= 0) {
+        const exit = { kind: content.rift?.exit ?? '', position: boss.home };
+        world.rift = { ...rift, completed: true, objects: [...rift.objects, exit] };
+        for (const actor of insiders()) getUsedTo(actor);
+      }
+      if (rift.closesAt === undefined) return;
+      if (world.tick >= rift.closesAt || insiders().length === 0) collapse();
+    },
+
+    /** Call when a player leaves the game. */
+    forget(id: number): void {
+      touching.delete(id);
+    },
+  };
+}

@@ -1,4 +1,5 @@
 import type { Verdict } from '../sim/combat.ts';
+import type { Rift } from '../sim/rift.ts';
 import type { ActorInput, Vec2 } from '../sim/world.ts';
 import type { Message } from './connection.ts';
 
@@ -19,7 +20,11 @@ export type ClientMessage =
   | { type: 'stats'; stats: Record<string, unknown> };
 
 /** Sent as JSON. Snapshots are binary instead, see `snapshot.ts`. */
-export type ServerMessage = { type: 'welcome'; playerId: number } | { type: 'pong'; at: number };
+export type ServerMessage =
+  | { type: 'welcome'; playerId: number }
+  | { type: 'pong'; at: number }
+  /** Sent before the first snapshot it applies to. */
+  | { type: 'rift'; rift: Rift | null };
 
 /** Returns undefined for anything malformed, so a broken client can't crash the server. */
 export function parseClientMessage(data: Message): ClientMessage | undefined {
@@ -42,14 +47,21 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     return { type: 'stats', stats: message.stats };
   }
   if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-    const { move, aim, skill, verdicts } = message.input;
+    const { move, aim, skill, recall, interact, verdicts } = message.input;
     if (!isVec2(move) || !isVec2(aim)) return undefined;
     if (skill !== undefined && typeof skill !== 'number') return undefined;
     if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
     return {
       type: 'input',
       seq: message.seq,
-      input: { move, aim, ...(skill !== undefined && { skill }), ...(verdicts && { verdicts }) },
+      input: {
+        move,
+        aim,
+        ...(skill !== undefined && { skill }),
+        ...(recall === true && { recall }),
+        ...(interact === true && { interact }),
+        ...(verdicts && { verdicts }),
+      },
     };
   }
   return undefined;

@@ -9,8 +9,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `logs/stats.jsonl`: written while `npm run dev` runs. What the server and every client measured,
   such as ping, frame times, corrections and input gaps.
 - `npm run verify`: every check. Must pass before work counts as done.
-- `npm run perf`: frame times in a crowded fight, against the target below. Add `-- --webgpu` for
-  WebGPU, or `-- --only leechBomb` for a single skill. It loads the whole game and drains the battery, so run it when needed, not every turn.
+- `npm run perf`: frame times in crowded fights and in a rift, against the target below. Add `-- --webgpu` for
+  WebGPU, or `-- --only leechBomb` for a single scene. It loads the whole game and drains the battery, so run it when needed, not every turn.
 - `npm run format`: fix formatting
 
 ## Structure

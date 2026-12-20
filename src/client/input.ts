@@ -8,6 +8,9 @@ const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
   KeyD: { x: 1, y: 0 },
 };
 
+const INTERACT_KEY = 'KeyE';
+const RECALL_KEY = 'KeyT';
+
 /**
  * How many ticks a click is remembered, so clicking just before an attack ends still starts the
  * next one. Must be shorter than any attack, or one click could start two.
@@ -21,6 +24,10 @@ export interface Input {
   pointer(): Vec2;
   /** The skill slot wanted this tick, if any. Call once per tick. */
   skill(): number | undefined;
+  /** Whether the key for using objects was just pressed. Call once per tick. */
+  interact(): boolean;
+  /** Whether the key for returning to the town was just pressed. Call once per tick. */
+  recall(): boolean;
   /** Drops any remembered click, for clicks that were meant for a menu. */
   forgetClick(): void;
 }
@@ -31,6 +38,7 @@ export interface Input {
  */
 export function createInput(skillCount: number, onSelect: (slot: number) => void): Input {
   const held = new Set<string>();
+  const pressed = new Set<string>();
   let selected = 0;
   let buttonHeld = false;
   let clickTicks = 0;
@@ -40,6 +48,7 @@ export function createInput(skillCount: number, onSelect: (slot: number) => void
     // Leave shortcuts alone. macOS also never reports keyup for keys held with Cmd.
     if (event.metaKey || event.ctrlKey) return;
     held.add(event.code);
+    if (!event.repeat) pressed.add(event.code);
     const slot = Number(/^Digit([1-9])$/.exec(event.code)?.[1] ?? 0) - 1;
     if (slot < 0 || slot >= skillCount || event.repeat) return;
     selected = slot;
@@ -79,8 +88,11 @@ export function createInput(skillCount: number, onSelect: (slot: number) => void
       if (clickTicks > 0) clickTicks--;
       return wanted ? selected : undefined;
     },
+    interact: () => pressed.delete(INTERACT_KEY),
+    recall: () => pressed.delete(RECALL_KEY),
     forgetClick() {
       clickTicks = 0;
+      pressed.clear();
     },
   };
 }

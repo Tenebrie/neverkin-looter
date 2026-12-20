@@ -64,4 +64,38 @@ export const skills = {
       for (const target of context.targets()) context.damage(target, 8);
     },
   },
+  /** Hits everything around, after a long warning. */
+  slam: {
+    windup: 0.9,
+    recovery: 0.8,
+    moveFactor: 0,
+    area: { range: 3.6, arc: degrees(360) },
+    execute(context) {
+      for (const target of context.targets()) context.damage(target, 22);
+    },
+  },
+  /** Blasts the ground under everyone, three times in a row. Keep moving. */
+  eruption: {
+    windup: 0.6,
+    recovery: 2.4,
+    moveFactor: 0.6,
+    area: { range: 14, arc: degrees(360) },
+    async execute(context) {
+      for (let wave = 0; wave < 3; wave++) {
+        const spots = context.targets().map(({ position }) => ({ ...position }));
+        if (spots.length === 0) return;
+        await Promise.all(spots.map((spot) => context.telegraph(spot, 2, 0.8)));
+        for (const spot of spots) context.explode(spot, 2, 12);
+      }
+    },
+  },
+  /** Takes a player back to town. */
+  recall: {
+    windup: 1.8,
+    recovery: 0.3,
+    moveFactor: 1,
+    area: { range: 1.4, arc: degrees(360) },
+    interruptible: true,
+    execute: (context) => context.goHome(),
+  },
 } satisfies Record<string, SkillDef>;

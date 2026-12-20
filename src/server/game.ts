@@ -5,6 +5,7 @@ import { MAX_PLAYERS, parseClientMessage, SNAPSHOT_TICKS } from '../net/protocol
 import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
+import type { Rift } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput, World } from '../sim/world.ts';
@@ -39,6 +40,9 @@ export interface Monitor {
 
 const silent: Monitor = { record() {}, report() {} };
 
+/** Players only hear about actors this close to them, which is a little more than they can see. */
+const VIEW_DISTANCE = 32;
+
 /** Attacks not judged after this many ticks are counted as unanswered. */
 const UNANSWERED_TICKS = 30;
 
@@ -50,6 +54,8 @@ interface Player {
   inbox: ActorInput[];
   lastSeq: number;
   inMenu: boolean;
+  /** As last sent. */
+  rift: Rift | null;
   /** The smallest backlog during the current window, and how many ticks of it remain. */
   lowestBacklog: number;
   windowLeft: number;
@@ -151,6 +157,7 @@ export function createGame(
       inbox: [],
       lastSeq: 0,
       inMenu: false,
+      rift: null,
       lowestBacklog: Infinity,
       windowLeft: BACKLOG_WINDOW,
       excess: 0,
@@ -185,8 +192,18 @@ export function createGame(
 
     if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
     changed = false;
-    const { tick, actors } = world;
+    const { tick, rift } = world;
     for (const player of players) {
+      if (player.rift !== rift) {
+        player.rift = rift;
+        sendJson(player, { type: 'rift', rift });
+      }
+      const own = world.actors.find(({ id }) => id === player.id);
+      const actors = world.actors.filter(
+        ({ position }) =>
+          own &&
+          Math.hypot(position.x - own.position.x, position.y - own.position.y) <= VIEW_DISTANCE,
+      );
       // Inputs still in the inbox haven't been used yet.
       const ack = player.lastSeq - player.inbox.length;
       // Only the target has to judge an incoming attack.

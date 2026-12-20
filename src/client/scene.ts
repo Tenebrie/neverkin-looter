@@ -10,6 +10,7 @@ import type {
   EffectStyle,
   EffectView,
   Look,
+  ObjectLook,
   SkillLook,
   View,
 } from './render/renderer.ts';
@@ -17,6 +18,7 @@ import { EFFECT_SECONDS } from './render/renderer.ts';
 
 const FLASH_TICKS = toTicks(0.12);
 const WARNING_COLOR = 0xff3020;
+const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that plays out by itself. */
 type Moment = Omit<EffectView, 'progress'> & { start: number; duration: number };
@@ -33,6 +35,7 @@ export function createScene(
   content: Content,
   looks: Readonly<Record<string, Look>>,
   skillLooks: Readonly<Record<string, SkillLook>> = {},
+  objectLooks: Readonly<Record<string, ObjectLook>> = {},
 ) {
   const hits = new Map<number, { start: number; direction: number }>();
   let moments: Moment[] = [];
@@ -115,6 +118,13 @@ export function createScene(
           telegraphs = telegraphs.filter(
             ({ source, ability }) => source !== event.source || ability !== event.ability,
           );
+        } else if (event.type === 'travel') {
+          for (const position of [event.from, event.to]) {
+            play('warp', time, { palette: TRAVEL_PALETTE, position, radius: 0.9 });
+          }
+        } else if (event.type === 'use') {
+          const use = objectLooks[event.kind]?.use;
+          if (use) play(use.style, time, { ...use, position: event.position });
         } else if (event.type === 'death') {
           const color = colorOf(event.kind);
           play('death', time, {
@@ -127,7 +137,7 @@ export function createScene(
       }
     },
 
-    view(shown: readonly Actor[], focus: Vec2, time: number): View {
+    view(shown: readonly Actor[], focus: Vec2, time: number): Omit<View, 'rift' | 'isInRift'> {
       const remaining = (start: number, duration: number) =>
         Math.min(1, 1 - (time - start) / duration);
 

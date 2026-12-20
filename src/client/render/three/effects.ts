@@ -4,12 +4,15 @@ import { createCharge } from './effects/charge.ts';
 import { createClaw } from './effects/claw.ts';
 import { createDeath } from './effects/death.ts';
 import { createExplosion, crystal, fire } from './effects/explosion.ts';
+import { createHearts } from './effects/hearts.ts';
 import { createImpact } from './effects/impact.ts';
 import { createLeech } from './effects/leech.ts';
 import { createNova } from './effects/nova.ts';
 import { createOrb } from './effects/orb.ts';
+import { createSlam } from './effects/slam.ts';
 import { createSlash } from './effects/slash.ts';
 import { createThrow } from './effects/throw.ts';
+import { createWarp } from './effects/warp.ts';
 import { createAreas } from './ground.ts';
 import { rgb } from './instances.ts';
 import type { Wave } from './post.ts';
@@ -49,6 +52,9 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     leech: createLeech(stage),
     impact: createImpact(stage),
     death: createDeath(stage),
+    slam: createSlam(stage),
+    warp: createWarp(stage),
+    hearts: createHearts(stage),
   };
   let running = new Map<number, Draw | undefined>();
 

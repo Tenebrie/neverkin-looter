@@ -94,6 +94,8 @@ export function createSession(
   let ownEvents: SimEvent[] = [];
   /** Everyone else, as last shown. */
   let shownOthers: Actor[] = [];
+  /** The tick they were shown at. */
+  let saw: number | undefined;
   /** Attacks we have just seen land near us, and still have to judge. */
   let incoming: Incoming[] = [];
   /** Hits on us that we already showed, because we judged them ourselves. */
@@ -221,7 +223,12 @@ export function createSession(
       const verdicts = judgeIncoming(actor);
       seq++;
       unconfirmed.push({ seq, input, sentAt: performance.now() });
-      send({ type: 'input', seq, input: verdicts.length > 0 ? { ...input, verdicts } : input });
+      const report = {
+        ...input,
+        ...(saw !== undefined && { saw }),
+        ...(verdicts.length > 0 && { verdicts }),
+      };
+      send({ type: 'input', seq, input: report });
 
       if (!diagnostics) return;
       measure('delayTicks', timeline.delay);
@@ -234,6 +241,7 @@ export function createSession(
     frame(elapsedSeconds, amount) {
       const time = timeline.advance(elapsedSeconds * TICK_RATE);
       shownOthers = timeline.actorsAt(time);
+      saw = timeline.seenAt(time);
       const actors = [...shownOthers];
       const events = [...ownEvents];
       for (const event of timeline.takeEvents(time)) {

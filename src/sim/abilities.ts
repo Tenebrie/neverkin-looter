@@ -27,8 +27,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
    * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
    */
   damage(target: Actor, amount: number, options?: { direct?: boolean }): PromiseLike<Hit>;
-  /** Damages every opponent touching a circle, and lets everyone see it. */
-  explode(center: Vec2, radius: number, amount: number): PromiseLike<Hit[]>;
+  /** Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. */
+  explode(center: Vec2 | Actor, radius: number, amount: number): PromiseLike<Hit[]>;
   heal(target: Actor, amount: number): void;
   /** Takes the user from the rift to the town. They can return to the same spot. */
   goHome(): void;
@@ -127,8 +127,11 @@ export function createAbilities(
       explode(center, radius, amount) {
         if (!mayAct()) return never();
         const { id, kind } = user;
-        emit({ type: 'explosion', source: id, kind, skill, position: { ...center }, radius });
-        const area = { position: { ...center }, facing: 0, range: radius, arc: Math.PI * 2 };
+        const isActor = 'id' in center;
+        const shown = { ...(isActor ? center.position : center) };
+        emit({ type: 'explosion', source: id, kind, skill, position: shown, radius });
+        const position = { ...(isActor ? combat.positionOf(center, id) : center) };
+        const area = { position, facing: 0, range: radius, arc: Math.PI * 2 };
         const targets = combat.targetsIn(user, area);
         return Promise.all(targets.map((target) => attack(target, amount, area)));
       },

@@ -5,6 +5,8 @@ import type { Content } from './content.ts';
 import { actorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { interrupt, opponents } from './skills.ts';
+import { createSight } from './sight.ts';
+import { createTrust } from './trust.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 /** How long a player may take to answer before the server decides for them. */
@@ -21,7 +23,7 @@ export interface Verdict {
   position: Vec2;
 }
 
-/** A player claimed to be somewhere else than the simulation had them. The claim still counts. */
+/** A player claimed to be somewhere else than the simulation had them. */
 export interface Disagreement {
   tick: number;
   actor: number;
@@ -60,6 +62,8 @@ export function createCombat(
   onDisagreement: (disagreement: Disagreement) => void,
 ) {
   const judges = new Set<number>();
+  const trust = createTrust();
+  const sight = createSight(world, trust);
   let pending: Pending[] = [];
   let nextHitId = 1;
 
@@ -94,6 +98,10 @@ export function createCombat(
     for (const { onResult } of theirs) onResult(MISS);
   };
 
+  /** Whether a target touches an area, where its attacker sees it. */
+  const isTouching = (area: Area, target: Actor, attacker: number) =>
+    touches(area, sight.positionOf(target, attacker), radiusOf(target));
+
   const decide = ({ attack, area, hitId, onResult }: Pending, position: Vec2) => {
     const landed = touches(area, position, radiusOf(attack.target));
     onResult(landed ? apply(attack, hitId) : MISS);
@@ -108,13 +116,26 @@ export function createCombat(
     /** Call when an actor leaves the world. */
     remove(id: number): void {
       judges.delete(id);
+      trust.forget(id);
+      sight.forget(id);
       forget(id);
+    },
+
+    /** A player says which tick was on their screen. */
+    see: (player: number, tick: number) => sight.see(player, tick),
+    /** Where an actor was on a player's screen. */
+    positionOf: (actor: Actor, viewer: number) => sight.positionOf(actor, viewer),
+
+    /** Call at the end of every tick. */
+    endTick(): void {
+      sight.record();
+      trust.recover();
     },
 
     /** Opponents touching the area, and players close enough that they might be. */
     targetsIn(user: Actor, area: Area): Actor[] {
       return opponents(world, content, user).filter((target) => {
-        if (!judges.has(target.id)) return touches(area, target.position, radiusOf(target));
+        if (!judges.has(target.id)) return isTouching(area, target, user.id);
         const reach = actorDef(content, target.kind).moveSpeed * VERDICT_SECONDS;
         const wide = { ...area, range: area.range + reach, arc: Math.PI * 2 };
         return touches(wide, target.position, radiusOf(target));
@@ -127,7 +148,7 @@ export function createCombat(
       if (target.health <= 0 || !world.actors.includes(target)) return MISS;
       if (!area) return apply(attack);
       if (!judges.has(target.id)) {
-        return touches(area, target.position, radiusOf(target)) ? apply(attack) : MISS;
+        return isTouching(area, target, source) ? apply(attack) : MISS;
       }
       const hitId = nextHitId++;
       const expiresAt = world.tick + toTicks(VERDICT_SECONDS);
@@ -147,8 +168,12 @@ export function createCombat(
       if (!asked) return;
       pending = pending.filter((hit) => hit !== asked);
       const distance = Math.hypot(position.x - actor.position.x, position.y - actor.position.y);
-      if (distance > SAME_PLACE) onDisagreement({ tick: world.tick, actor: actor.id, distance });
-      decide(asked, position);
+      if (distance <= SAME_PLACE) {
+        decide(asked, position);
+        return;
+      }
+      onDisagreement({ tick: world.tick, actor: actor.id, distance });
+      decide(asked, trust.spend(actor.id, distance) ? position : actor.position);
     },
 
     /** Decides for players who took too long. Not answering is not a way to dodge. */

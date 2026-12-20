@@ -49,9 +49,10 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     return { type: 'stats', stats: message.stats };
   }
   if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-    const { move, aim, skill, recall, interact, verdicts } = message.input;
+    const { move, aim, skill, recall, interact, saw, verdicts } = message.input;
     if (!isVec2(move) || !isVec2(aim)) return undefined;
     if (skill !== undefined && typeof skill !== 'number') return undefined;
+    if (saw !== undefined && !Number.isFinite(saw)) return undefined;
     if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
     return {
       type: 'input',
@@ -62,6 +63,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         ...(skill !== undefined && { skill }),
         ...(recall === true && { recall }),
         ...(interact === true && { interact }),
+        ...(saw !== undefined && { saw: saw as number }),
         ...(verdicts && { verdicts }),
       },
     };

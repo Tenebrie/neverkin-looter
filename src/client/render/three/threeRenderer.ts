@@ -104,7 +104,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                     else
                         emissive
                             .setHex(tint)
-                            .multiplyScalar(0.14)
+                            .multiplyScalar(0.3)
                             .addScalar(flash * 0.7);
                 }
                 model.sway?.(clock, step, flash, pose);

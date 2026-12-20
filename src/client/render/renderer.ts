@@ -61,6 +61,7 @@ export const EFFECT_SECONDS = {
     burst: 0.7,
     curse: 0.8,
     moonburst: 0.6,
+    lightning: 0.45,
     /** Heals rather than hurts. */
     bloom: 1.2,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */
@@ -88,6 +89,13 @@ export const EFFECT_SECONDS = {
     drops: 0,
     sprouts: 0,
     stars: 0,
+    embers: 0,
+    fumes: 0,
+    twins: 0,
+    static: 0,
+    halo: 0,
+    stones: 0,
+    bubble: 0,
 };
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;

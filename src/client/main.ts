@@ -3,7 +3,7 @@ import { objectLooks } from '../content/objectLooks.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
-import { getSize } from '../sim/actorStats.ts';
+import { getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
@@ -173,7 +173,8 @@ function frame(time: number) {
         labels.show(
             shown.actors.flatMap((actor) => {
                 const { id, kind, position, label } = actor;
-                if (label === undefined) return [];
+                // Those with a title have it at the top of the screen.
+                if (label === undefined || getTitle(content, actor) !== undefined) return [];
                 const height =
                     (getActorDef(content, kind).look?.height ?? 0) * getSize(content, actor);
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];

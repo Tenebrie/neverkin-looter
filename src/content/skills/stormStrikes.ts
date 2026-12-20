@@ -1,0 +1,26 @@
+import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
+
+/** Lightning strikes in a few places around whoever the storm follows. */
+export const stormStrikes = defineMonsterSkill({
+    look: { palette: { hot: 0xf0f8ff, main: 0x5ab4ff, deep: 0x1030a0 }, explosion: 'lightning' },
+
+    windup: 0,
+    recovery: 0,
+    moveFactor: 1,
+    area: { range: 14, arc: toRadians(360) },
+    values: { damage: 11, strikes: 3, radius: 1.5, delay: 0.9, near: 1.5, far: 5.5 },
+    async execute(ctx) {
+        const { damage, strikes, radius, delay, near, far } = ctx.values;
+        if (ctx.targets().length === 0) return;
+        const { x, y } = ctx.user.position;
+        const turn = ctx.random() * Math.PI * 2;
+        const strike = async (index: number) => {
+            const angle = turn + ((index + ctx.random() * 0.6) / strikes) * Math.PI * 2;
+            const out = near + ctx.random() * (far - near);
+            const spot = { x: x + Math.cos(angle) * out, y: y + Math.sin(angle) * out };
+            await ctx.telegraph(spot, radius, delay + index * 0.15);
+            ctx.explode(spot, radius, damage);
+        };
+        await Promise.all(Array.from({ length: strikes }, (_, index) => strike(index)));
+    },
+});

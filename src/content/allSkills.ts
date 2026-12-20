@@ -10,14 +10,22 @@ import { leap } from './skills/leap.ts';
 import { leechBomb } from './skills/leechBomb.ts';
 import { pinningSpear } from './skills/pinningSpear.ts';
 import { recall } from './skills/recall.ts';
+import { relief } from './skills/relief.ts';
 import { sapflow } from './skills/sapflow.ts';
+import { shieldFriends } from './skills/shieldFriends.ts';
 import { slam } from './skills/slam.ts';
+import { smash } from './skills/smash.ts';
 import { spearLunge } from './skills/spearLunge.ts';
 import { spearThrust } from './skills/spearThrust.ts';
+import { spit } from './skills/spit.ts';
+import { splitApart } from './skills/splitApart.ts';
 import { stampede } from './skills/stampede.ts';
+import { stormStrikes } from './skills/stormStrikes.ts';
 import { strike } from './skills/strike.ts';
 import { theDevil } from './skills/theDevil.ts';
 import { theSpread } from './skills/theSpread.ts';
+import { volatileBurst } from './skills/volatileBurst.ts';
+import { wardFriends } from './skills/wardFriends.ts';
 import { wither } from './skills/wither.ts';
 
 export const skills = {
@@ -41,4 +49,12 @@ export const skills = {
     claw,
     slam,
     eruption,
+    spit,
+    smash,
+    shieldFriends,
+    volatileBurst,
+    splitApart,
+    stormStrikes,
+    wardFriends,
+    relief,
 } satisfies Record<string, SkillDef>;

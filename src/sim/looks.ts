@@ -8,7 +8,7 @@ export interface Palette {
     deep: number;
 }
 
-export type Pose = 'roll' | 'leap' | 'kick' | 'jab' | 'lunge' | 'toss';
+export type Pose = 'roll' | 'leap' | 'kick' | 'jab' | 'lunge' | 'toss' | 'spit' | 'smash';
 
 /** Effects by name, drawn by the renderer. Parts that are left out aren't shown. */
 export interface SkillLook {
@@ -35,7 +35,7 @@ export interface SkillLook {
     trail?: 'afterimage' | 'hooves';
     /** What the user's body does while it winds up and recovers. */
     pose?: Pose;
-    explosion?: 'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom';
+    explosion?: 'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom' | 'lightning';
     /** Changes for parts of a skill that look different, by the name its code gives them. */
     variants?: Readonly<Record<string, Partial<SkillLook>>>;
     /** Shown until a warned spot is hit. */
@@ -48,7 +48,21 @@ export interface SkillLook {
 export interface BuffLook {
     palette: Palette;
     /** Shown on actors for as long as they have it. */
-    mark?: 'wisps' | 'verdict' | 'moons' | 'pin' | 'drops' | 'sprouts' | 'stars';
+    mark?:
+        | 'wisps'
+        | 'verdict'
+        | 'moons'
+        | 'pin'
+        | 'drops'
+        | 'sprouts'
+        | 'stars'
+        | 'embers'
+        | 'fumes'
+        | 'twins'
+        | 'static'
+        | 'halo'
+        | 'stones'
+        | 'bubble';
     /** Colours the health bar of whoever has it, and makes them glow a little. */
     tint?: number;
     /** Whoever has it flies up, and lands when it ends. */
@@ -59,7 +73,7 @@ export interface BuffLook {
 
 export interface ActorLook {
     /** A capsule if left out. */
-    model?: 'capsule' | 'dummy' | 'witch' | 'dryad';
+    model?: 'capsule' | 'dummy' | 'witch' | 'dryad' | 'spitter' | 'brute' | 'mender';
     color: number;
     height: number;
     light?: LightLook;

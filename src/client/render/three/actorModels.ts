@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorLook, ActorView, LightLook } from '../renderer.ts';
 import { createDryad } from './dryadModel.ts';
+import { createBrute, createMender, createSpitter } from './monsterModels.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
 
@@ -167,6 +168,9 @@ const MODELS = {
     dummy: createDummy,
     witch: createWitch,
     dryad: createDryad,
+    spitter: createSpitter,
+    brute: createBrute,
+    mender: createMender,
 };
 
 /** `glow` is how the fixed lights reach it, shared by all actors. */

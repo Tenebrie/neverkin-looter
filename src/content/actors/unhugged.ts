@@ -14,7 +14,7 @@ export const unhugged = defineActor({
     radius: 1.2,
     moveSpeed: 3.4,
     acceleration: 25,
-    maxHealth: 800,
+    maxHealth: 1400,
     skills: ['slam', 'eruption'],
     wakeDistance: 13,
     spreads: true,

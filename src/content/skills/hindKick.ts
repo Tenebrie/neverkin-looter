@@ -3,6 +3,8 @@ import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 
 const AIR_SECONDS = 1.2;
+/** It hits a circle of this radius, whose middle is half as far ahead of her. So does its effect. */
+const RADIUS = 3.4;
 const PALETTE = { hot: 0xfff4dc, main: 0xd9a566, deep: 0x5a3818 };
 
 /** Helpless until it lands. */
@@ -18,7 +20,7 @@ export const airborne: BuffDef = {
 export const hindKick = definePlayerSkill({
     name: 'Hind Kick',
     description: ({ damage, tear }) =>
-        `Kick everyone in front of you into the air for ${damage} damage, and interrupt their attacks. Kicking someone off a spear deals ${tear} more. Enemies that are too heavy lose stamina instead, and break when it runs out.`,
+        `Kick everyone around your hooves into the air for ${damage} damage, and interrupt their attacks. Kicking someone off a spear deals ${tear} more. Enemies that are too heavy lose stamina instead, and break when it runs out.`,
     icon: 'M4 3 L10 3 L11 11 L17 15 L21 14 L22 20 L14 21 L5 14 Z M15 5 L21 3 L21.6 5 L15.6 7 Z M15.5 9 L21 9 L21 11 L15.5 11 Z',
     look: { palette: PALETTE, cast: 'kick', pose: 'kick' },
 
@@ -26,15 +28,20 @@ export const hindKick = definePlayerSkill({
     recovery: 0.32,
     cooldown: 4,
     moveFactor: 0.4,
-    area: { range: 2.8, arc: toRadians(110) },
+    area: { range: RADIUS, arc: toRadians(110) },
     values: { damage: 18, push: 7, seconds: 0.5, tear: 20 },
     async execute(ctx) {
         const { damage, push, seconds, tear } = ctx.values;
-        const by = toVector(ctx.user.facing, push);
+        const { position, facing } = ctx.user;
+        const by = toVector(facing, push);
+        const middle = toVector(facing, RADIUS / 2);
+        const spot = { x: position.x + middle.x, y: position.y + middle.y };
         await Promise.all(
-            ctx.targets().map(async (target) => {
+            ctx.opponents(spot, RADIUS).map(async (target) => {
                 const isHeld = 'pinned' in target.buffs || 'impaled' in target.buffs;
-                const { landed } = await ctx.damage(target, damage + (isHeld ? tear : 0));
+                const { landed } = await ctx.damage(target, damage + (isHeld ? tear : 0), {
+                    direct: true,
+                });
                 if (!landed) return;
                 for (const buff of ['pinned', 'impaled']) ctx.takeFrom(target, buff);
                 if (ctx.push(target, by, seconds)) ctx.give(target, 'airborne');

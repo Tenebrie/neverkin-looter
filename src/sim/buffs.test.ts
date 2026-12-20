@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { giveBuff } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { createSimulation } from './simulation.ts';
@@ -30,7 +31,7 @@ const content: Content = {
             team: 'players',
             skills: [
                 ...['poison', 'slow', 'hit', 'mark', 'pull', 'draw', 'spend'],
-                ...['shove', 'nudge', 'pin', 'mend', 'dart', 'jab'],
+                ...['shove', 'nudge', 'pin', 'mend', 'dart', 'jab', 'gallop'],
             ],
             onHurt: (ctx) => ctx.give('pain'),
             onFriendHurt: (ctx) => ctx.give('worry', 2),
@@ -140,6 +141,20 @@ const content: Content = {
             ...basics,
             followUp: { skill: 'finisher', buff: 'beat', stacks: 2 },
             changeSelf: (self) => self.give('beat'),
+        },
+        gallop: {
+            ...basics,
+            dash: () => 10,
+            steering: 100,
+            steerBy: 'aim',
+            channel: {
+                every: 0.1,
+                pay(self) {
+                    const canPay = self.stacksOf('card') > 0;
+                    self.take('card', 1);
+                    return canPay;
+                },
+            },
         },
         finisher: { ...basics, changeSelf: (self) => self.take('beat') },
         slam: {
@@ -419,6 +434,48 @@ it('a skill turns into its follow-up when that is due', async () => {
     // Too slow, so it starts over.
     await run(0.6);
     expect(await jab()).toBe('jab');
+});
+
+describe('channels', () => {
+    const slot = content.actors.hero?.skills.indexOf('gallop') ?? -1;
+    /** Holds on for this long, and returns for how many seconds it was in use. */
+    const hold = async (seconds: number, cards: number) => {
+        const { hero, run } = setup();
+        if (cards > 0) giveBuff(content, hero, 'card', hero.id, { stacks: cards });
+        let ticks = 0;
+        await run(1 / TICK_RATE, { skill: slot });
+        while (hero.action && ticks < 600) {
+            ticks++;
+            await run(1 / TICK_RATE, ticks < seconds * TICK_RATE ? { skill: slot } : {});
+        }
+        return { used: ticks / TICK_RATE, left: hero.buffs.card?.stacks ?? 0, hero };
+    };
+
+    it('last for at least their recovery, which costs nothing extra', async () => {
+        const { used, left } = await hold(0, 5);
+        expect(used).toBeCloseTo(0.1, 1);
+        expect(left).toBe(5);
+    });
+
+    it('go on while they are held', async () => {
+        const { used, left } = await hold(0.35, 5);
+        expect(used).toBeCloseTo(0.35, 1);
+        expect(left).toBe(2);
+    });
+
+    it('end when their user can no longer pay', async () => {
+        const { used, left } = await hold(5, 4);
+        expect(used).toBeCloseTo(0.5, 1);
+        expect(left).toBe(0);
+    });
+
+    it('can follow the aim', async () => {
+        const { hero, run } = setup();
+        giveBuff(content, hero, 'card', hero.id, { stacks: 5 });
+        await run(0.1, { skill: slot });
+        await run(0.3, { skill: slot, aim: { x: hero.position.x, y: 1000 } });
+        expect(hero.position.y).toBeGreaterThan(2);
+    });
 });
 
 it('actors notice when they or a friend are hurt', async () => {

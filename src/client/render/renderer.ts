@@ -51,7 +51,8 @@ export const EFFECT_SECONDS = {
     flourish: 0.45,
     thrust: 0.2,
     lunge: 0.34,
-    spear: 0.3,
+    /** Flies for the first 0.35 s. */
+    spear: 0.44,
     kick: 0.4,
     // Explosions.
     fire: 0.9,
@@ -61,7 +62,7 @@ export const EFFECT_SECONDS = {
     curse: 0.8,
     moonburst: 0.6,
     /** Heals rather than hurts. */
-    bloom: 0.8,
+    bloom: 1.2,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */
     orb: 0,
     /** The same, but it lands early and waits there. */

@@ -1,6 +1,6 @@
 import { TICK_RATE } from './config.ts';
 import { createSelfContext } from './buffs.ts';
-import type { ActorDef, Content } from './content.ts';
+import type { ActorDef, Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { aimActor } from './movement.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
@@ -64,6 +64,22 @@ export const isReady = (content: Content, actor: Actor, skill: string): boolean 
 export function hasNeeds(content: Content, actor: Actor, skill: string): boolean {
     const def = getSkillDef(content, skill);
     return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
+}
+
+/** Whether a skill whose time is up goes on, because its user holds on to it and can pay for it. */
+function isSustained(
+    content: Content,
+    actor: Actor,
+    { channel }: SkillDef,
+    ticksOver: number,
+    slot: SkillSlot | undefined,
+): boolean {
+    if (!channel || slot === undefined) return false;
+    const held = getSkillIn(getActorDef(content, actor.kind), slot);
+    if (held === undefined || !isInUse(content, actor, held)) return false;
+    const payments = (ticks: number) => Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
+    if (payments(ticksOver) === payments(ticksOver - 1)) return true;
+    return channel.pay(createSelfContext(content, actor));
 }
 
 /** Counts down by one tick, and leaves out what is ready. */
@@ -140,9 +156,10 @@ export function updateAction(
     const windup = def.windup * TICK_RATE;
     const end = windup + def.recovery * TICK_RATE;
     action.elapsed++;
-    if (action.elapsed >= end - TINY) {
+    const over = action.elapsed - end;
+    if (over >= -TINY && !isSustained(content, actor, def, over, input?.skill)) {
         actor.action = null;
-        actor.leftover = Math.min(1, Math.max(0, action.elapsed - end));
+        actor.leftover = def.channel ? 0 : Math.min(1, Math.max(0, over));
     }
     if (!action.executed && action.elapsed >= windup - TINY) {
         action.executed = true;

@@ -47,6 +47,23 @@ function getReach({ name, progress }: Pose): number {
     return 1 - back * back * (3 - 2 * back);
 }
 
+/** How far she rears up for a throw. It is the highest right before. */
+function getRear(pose: Pose | undefined): number {
+    if (pose?.name !== 'toss') return 0;
+    const { progress } = pose;
+    const part = progress < 0 ? 1 + progress : Math.max(0, 1 - progress / 0.55);
+    return 0.45 * part * part * (3 - 2 * part);
+}
+
+/** What her hind legs do in a kick: -1 is pulled up, and 1 is stretched out behind her. */
+function getKick(pose: Pose | undefined): number {
+    if (pose?.name !== 'kick') return 0;
+    const { progress } = pose;
+    if (progress >= 0) return Math.min(1, (1 - progress) / 0.6);
+    const part = 1 + progress;
+    return part < 0.7 ? -part / 0.7 : -1 + ((part - 0.7) / 0.3) * 2;
+}
+
 const HIP = 0.98;
 /** Everything below is in the proportions of a person, and she is larger than that. */
 const SIZE = 1.28;
@@ -68,6 +85,12 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
     upper.position.set(0.24, 1.08, 0);
     const figure = new THREE.Group();
     figure.scale.setScalar(SIZE);
+    /** Lifts her front legs off the ground, while she stands on the others. */
+    const rearUp = (angle: number) => {
+        const hooves = -0.58 * SIZE;
+        figure.rotation.z = angle;
+        figure.position.set(hooves * (1 - Math.cos(angle)), -hooves * Math.sin(angle), 0);
+    };
     figure.add(deer, upper);
     body.add(figure);
 
@@ -252,9 +275,30 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
         );
         // Her shoulders turn, but the point stays on the target.
         spear.rotation.set(0, -upper.rotation.y, 0.06 - isHigh * 0.07 + lean * Math.max(0, reach));
+        spear.scale.setScalar(1);
+        moveArms(0.6 + 0.15 * reach);
+    };
+    /** Raises the spear over her shoulder and throws it. Then a new one grows in her hands. */
+    const tossSpear = (progress: number, rear: number) => {
+        const raised = progress < 0 ? Math.min(1, (1 + progress) * 1.3) : 0;
+        const followed = progress < 0 ? 0 : Math.max(0, 1 - progress / 0.5);
+        upper.rotation.y = -0.45 * raised + 0.5 * followed;
+        head.rotation.y = -upper.rotation.y;
+        spear.position.set(
+            0.35 - 0.4 * raised + 0.3 * followed,
+            0.3 + 0.55 * raised + 0.2 * followed,
+            0.26 + 0.06 * raised,
+        );
+        spear.rotation.set(0, -upper.rotation.y, 0.06 - rear * 0.6);
+        const grown = Math.min(1, Math.max(0, (progress - 0.3) / 0.5));
+        spear.scale.setScalar(progress < 0 ? 1 : Math.max(0.001, grown));
+        moveArms(0.6);
+    };
+    /** Puts both hands where the spear is. `front` is how far ahead of her the first one is. */
+    const moveArms = (front: number) => {
         for (const { shoulder, bend, grip, limbs } of arms) {
             // The front hand guides the shaft as it slides through, and the other one pushes.
-            const at = grip ?? 0.6 + 0.15 * reach - spear.position.x;
+            const at = grip ?? front - spear.position.x;
             hand.set(at, 0, 0).applyEuler(spear.rotation).add(spear.position);
             const half = shoulder.distanceTo(hand) / 2;
             const out = Math.sqrt(Math.max(0.001, LIMB ** 2 - half ** 2));
@@ -305,6 +349,9 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
             deer.position.y = bounce * 0.05 * pace;
             deer.rotation.z = bounce * 0.05 * ahead;
 
+            const rear = getRear(pose);
+            rearUp(rear);
+            const kick = getKick(pose);
             for (const { thigh, shin, phase, isHind } of legs) {
                 const angle = (stride + phase) * Math.PI * 2;
                 const swing = Math.sin(angle);
@@ -316,6 +363,15 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
                 const knee = lifted * 0.6 * Math.abs(aside);
                 thigh.rotation.z = swing * STRIDE.ahead.angle * ahead + knee + (isHind ? 0.16 : 0);
                 shin.rotation.z = -bend;
+                if (!isHind) {
+                    thigh.rotation.z += rear * 2.4;
+                    shin.rotation.z -= rear * 3.2;
+                } else if (kick !== 0) {
+                    const [hip, hock] = kick > 0 ? [-1.5, 0] : [0.5, -1.5];
+                    const part = Math.abs(kick);
+                    thigh.rotation.z += (hip - thigh.rotation.z) * part;
+                    shin.rotation.z += (hock - shin.rotation.z) * part;
+                }
             }
             const breath = Math.sin(clock * 2.2);
             upper.position.y = 1.08 + breath * 0.008 + deer.position.y * 0.7;
@@ -328,9 +384,10 @@ export const createDryad: CreateShape = (look, _radius, createMaterial) => {
                 lastProgress = 1;
                 reach *= Math.exp(-step * 18);
             }
-            holdSpear(reach, isLunge, side);
+            if (pose?.name === 'toss') tossSpear(pose.progress, rear);
+            else holdSpear(reach, isLunge, side);
             const lean = (isLunge ? LUNGE : JAB).lean * Math.max(0, reach);
-            upper.rotation.z = -0.12 * pace + flash * 0.2 - lean;
+            upper.rotation.z = -0.12 * pace + flash * 0.2 - lean - rear * 0.4;
             head.rotation.z = breath * 0.02 + 0.08 * pace;
             // Never quite still.
             tail.rotation.x = Math.sin(clock * 9) * 0.25 * Math.max(0, Math.sin(clock * 0.9)) ** 4;

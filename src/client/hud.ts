@@ -86,7 +86,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showPrompt(object ? object.def.prompt?.(rift) : undefined);
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
-            showHint(isInRift && isAlive ? 'Return to town (stand still)' : undefined);
+            showHint(isInRift && isAlive ? 'Town portal' : undefined);
             showNotice(
                 rift?.closesAt === undefined
                     ? undefined

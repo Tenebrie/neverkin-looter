@@ -76,6 +76,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     drag(target: Actor, to: Vec2, seconds: number): void;
     /** Continues when the target dies, or after this many seconds if it doesn't. */
     untilDeath(target: Actor, seconds: number): Promise<void>;
+    /** Whether the user is still in the middle of this use of the skill. */
+    isInUse(): boolean;
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
 }
@@ -286,6 +288,7 @@ export function createAbilities(
                     });
                 });
             },
+            isInUse: () => mayAct() && user.action?.skill === skill && user.luck === ability.luck,
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
         };
     };

@@ -215,12 +215,14 @@ export function placeBody(
         body.position.y += Math.sin(part * Math.PI) * 1.1;
         body.rotation.z = Math.cos(part * Math.PI) * 0.35 * Math.min(1, part * 8);
     } else if (name === 'kick') {
-        // Her back is turned when it hits, and she faces them again right after.
-        const turned = progress < 0 ? 1 + progress : Math.max(0, 1 - progress * 1.3);
-        const eased = turned * turned * (3 - 2 * turned);
-        body.rotation.y += eased * Math.PI;
-        body.rotation.z = -0.5 * eased;
-        body.position.y += eased * 0.25;
+        // She turns around, gathers herself, and then strikes all at once.
+        const part = 1 + Math.min(0, progress);
+        const back = Math.max(0, (progress - 0.4) / 0.6);
+        const turned = Math.min(1, part / 0.7) * (1 - back);
+        const struck = Math.max(0, (part - 0.7) / 0.3) * (1 - back);
+        body.rotation.y += turned * turned * (3 - 2 * turned) * Math.PI;
+        body.rotation.z = turned * 0.12 - struck * 0.65;
+        body.position.y += struck * 0.35;
     }
 }
 

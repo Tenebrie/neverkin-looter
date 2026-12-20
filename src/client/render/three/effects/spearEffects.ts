@@ -68,9 +68,9 @@ export const createSpearThrow =
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         const leaves = createStream(130);
         return ({ progress }, seconds) => {
-            const flown = Math.min(1, progress / 0.6);
-            const fading = Math.max(0, (progress - 0.6) / 0.4);
-            const middle = 0.8 + (radius - 1.6) * flown;
+            const flown = Math.min(1, progress / 0.8);
+            const fading = Math.max(0, (progress - 0.8) / 0.2);
+            const middle = 0.4 + (radius - 1.2) * flown;
             const at = [position.x + x * middle, HEIGHT, position.y + z * middle] as const;
             stage.spears.add([...at, LENGTH], [facing, 0, 0.2 * (1 - fading), 1.5], hot, main);
             stage.glows.add([...at, 1], rgb(palette.main, 0.8 * (1 - fading)));

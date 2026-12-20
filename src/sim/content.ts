@@ -140,8 +140,15 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * angles, and nothing straight back.
      */
     steering?: number;
+    /** Turns a dash towards the aim instead, as quickly at any angle. */
+    steerBy?: 'aim';
     /** Attacks on an area miss the user for this many seconds after it takes effect. */
     evades?: number;
+    /**
+     * Goes on after the recovery for as long as its key is held and `pay` agrees, which is asked
+     * first thing and then every so many seconds. Clients replay it.
+     */
+    channel?: { every: number; pay(self: SelfContext): boolean };
     /** Can start in the middle of another skill, and ends that one. */
     interrupts?: boolean;
     /** Available to the code as `ctx.values`. */

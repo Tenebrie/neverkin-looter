@@ -21,6 +21,9 @@ it('keeps everyone in front of her until she stops, and closer together than bef
     const input = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 } };
     await simulation.step(new Map([[briar.id, { ...input, skill: slot }]]));
     expect(briar.action?.skill).toBe('stampede');
+    // Held for a while, then let go.
+    for (let i = 0; i < 36; i++)
+        await simulation.step(new Map([[briar.id, { ...input, skill: slot }]]));
     while (briar.action) await simulation.step(new Map([[briar.id, input]]));
 
     expect(briar.position.x).toBeGreaterThan(2);

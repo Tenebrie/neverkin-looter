@@ -42,6 +42,7 @@ export const sapflow = definePlayerSkill({
         const others = ctx.friends(spot, radius).filter(({ id }) => id !== user.id);
         const self = ctx.friends(user.position, 0).filter(({ id }) => id === user.id);
         for (const friend of [...self, ...others]) {
+            ctx.show(friend.position, 1.3);
             ctx.heal(friend, healing * now);
             ctx.give(friend, 'sapflowing', { healing: healing * (1 - now) });
         }

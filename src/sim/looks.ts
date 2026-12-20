@@ -8,7 +8,7 @@ export interface Palette {
     deep: number;
 }
 
-export type Pose = 'roll' | 'leap' | 'kick' | 'jab' | 'lunge';
+export type Pose = 'roll' | 'leap' | 'kick' | 'jab' | 'lunge' | 'toss';
 
 /** Effects by name, drawn by the renderer. Parts that are left out aren't shown. */
 export interface SkillLook {

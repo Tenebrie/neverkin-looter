@@ -26,6 +26,15 @@ export const costsSap = (sap: number) => ({
     changeSelf: (self: SelfContext) => self.take('sap', sap),
 });
 
+/** For a skill that goes on for as long as there is sap. */
+export const paySap =
+    (sap: number) =>
+    (self: SelfContext): boolean => {
+        if (self.stacksOf('sap') < sap) return false;
+        self.take('sap', sap);
+        return true;
+    };
+
 export const sapBuffs = {
     sap: {
         name: 'Tree Sap',

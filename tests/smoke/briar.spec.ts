@@ -59,13 +59,15 @@ for (const renderer of ['three', 'flat']) {
         // Everyone in the way ends up in a heap.
         const crowd = [-1.2, 0, 1.2].map((y) => add('grunt', 2.5, y));
         const from = briar.position.x;
-        await page.keyboard.press('KeyR');
-        await page.waitForTimeout(250);
+        await page.keyboard.down('KeyR');
+        await expect.poll(() => briar.position.x - from, { intervals: [10] }).toBeGreaterThan(4);
         await photograph('stampede');
         await expect.poll(() => briar.position.x - from).toBeGreaterThan(7);
+        await page.keyboard.up('KeyR');
         for (const { position } of crowd) expect(position.x - from).toBeGreaterThan(7);
 
-        // Those who can't be pushed break instead.
+        // Those who can't be pushed break instead. Back in the open, where nothing is in the way.
+        briar.position = { x: 0, y: 0 };
         const boss = add('unhugged', 3);
         boss.stamina = 1;
         await page.mouse.down();
@@ -79,7 +81,8 @@ for (const renderer of ['three', 'flat']) {
         await page.mouse.up();
         await page.waitForTimeout(400);
         await page.keyboard.press('KeyE');
-        await page.waitForTimeout(120);
+        const isKicking = () => briar.action?.skill === 'hindKick' && briar.action.executed;
+        await expect.poll(isKicking, { intervals: [10] }).toBe(true);
         await photograph('kick');
         await page.keyboard.press('Space');
         await page.waitForTimeout(80);

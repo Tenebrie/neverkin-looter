@@ -25,7 +25,7 @@ const LANE_TICKS = toTicks(0.4);
 /** More at once couldn't be read anyway. */
 const MAX_NUMBERS = 150;
 /** How high someone flies, and how fast they come down if something ends it early. */
-const LIFT = { height: 1.5, fallPerSecond: 9 };
+const LIFT = { height: 2.2, fallPerSecond: 9 };
 const WARNING_COLOR = 0xff3020;
 const TRAVEL_PALETTE = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
@@ -57,6 +57,8 @@ export function createScene(
     let seen = new Map<number, Pick<Actor, 'kind' | 'position'>>();
     const healthTrails = createHealthTrails();
     const charges = new Map<number, number>();
+    /** The trail of everyone who keeps using a skill. */
+    const trails = new Map<number, number>();
     /** The effect for every mark on an actor, by both their names. */
     let marks = new Map<string, number>();
     /** Everyone above the ground. */
@@ -170,7 +172,7 @@ export function createScene(
                         radius: critical ? 0.9 : 0.5,
                     });
                 } else if (event.type === 'skill') {
-                    const { area, recovery, evades } = getSkillDef(content, event.skill);
+                    const { area, recovery, evades, channel } = getSkillDef(content, event.skill);
                     const { range, arc } = area;
                     const { palette, cast, castFollows, trail } = lookOf(event.skill, event.kind);
                     const { position, facing, actor } = event;
@@ -179,7 +181,8 @@ export function createScene(
                         ...effect,
                         ...(castFollows && { follow: { actor, ticks: toTicks(recovery) } }),
                     });
-                    play(trail, time, {
+                    // That of a channel lasts for as long as it does, see `view`.
+                    play(channel ? undefined : trail, time, {
                         ...effect,
                         follow: { actor, ticks: toTicks(evades ?? recovery) },
                     });
@@ -320,6 +323,17 @@ export function createScene(
                     }
                 } else {
                     charges.delete(id);
+                }
+
+                const used = actor.action?.executed ? actor.action.skill : undefined;
+                const { trail, palette } = lookOf(used, kind);
+                if (used !== undefined && trail && getSkillDef(content, used).channel) {
+                    const effectId = trails.get(id) ?? nextEffectId++;
+                    trails.set(id, effectId);
+                    const area = { position, facing, radius: 1, arc: Math.PI * 2 };
+                    effects.push({ ...area, id: effectId, style: trail, palette, progress: 0 });
+                } else {
+                    trails.delete(id);
                 }
 
                 const hit = hits.get(id);

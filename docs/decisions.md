@@ -61,6 +61,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   down without knowing about it.
 - **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
   stacks, see `SkillDef.followUp`. Both are ordinary skills.
+- **A channel is kept up by asking for the same skill again every tick,** so holding a key needs no
+  message of its own. What it costs goes through `SelfContext`, like any other resource.
 - **A cooldown counts until all charges are back.** One number is then enough for skills with charges.
 - **Lasting damage isn't a hit.** Nothing flashes, and nothing that reacts to hits does.
 - **A class is an actor that players can choose.** It can be changed in the town, which starts it over.

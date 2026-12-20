@@ -1,7 +1,7 @@
 import { TICK_RATE, toTicks } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
-import { getBuffDef } from '../sim/buffs.ts';
-import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getMaxHealth, getRadius, getSize } from '../sim/actorStats.ts';
+import { getActorDef, getBuffDef, getSkillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { getRecoveryProgress, getWindupProgress } from '../sim/skills.ts';
 import type { SkillLook } from '../sim/looks.ts';
@@ -54,7 +54,7 @@ export function createScene(
     let numbers: (Omit<DamageNumber, 'progress'> & { start: number; target: number })[] = [];
     let telegraphs: Telegraph[] = [];
     /** Everyone's position when last shown. Events about them may come after they are gone. */
-    let seen = new Map<number, Pick<Actor, 'kind' | 'position'>>();
+    let seen = new Map<number, Pick<Actor, 'kind' | 'position' | 'buffs'>>();
     const healthTrails = createHealthTrails();
     const charges = new Map<number, number>();
     /** The trail of everyone who keeps using a skill. */
@@ -117,6 +117,14 @@ export function createScene(
         if (height <= 0 && buff === undefined) lifts.delete(id);
         else lifts.set(id, { start, height, at: time });
         return Math.max(0, height);
+    };
+
+    const getTint = ({ buffs }: Actor): number | undefined => {
+        for (const name in buffs) {
+            const tint = content.buffs?.[name]?.look?.tint;
+            if (tint !== undefined) return tint;
+        }
+        return undefined;
     };
 
     /** Fills up as the attack comes closer. Red means it can hurt us. */
@@ -213,7 +221,10 @@ export function createScene(
                         palette: { hot: 0xffffff, main: color, deep: color },
                         position: event.position,
                         facing: hits.get(event.actor)?.direction ?? 0,
-                        radius: getActorDef(content, event.kind).radius,
+                        radius: getRadius(content, {
+                            kind: event.kind,
+                            buffs: seen.get(event.actor)?.buffs ?? {},
+                        }),
                     });
                 }
             }
@@ -274,18 +285,18 @@ export function createScene(
                     effects.push({ ...area, id, style, palette, origin, progress });
             }
 
-            const healthOf = ({ kind, health }: Actor) =>
-                health / getActorDef(content, kind).maxHealth;
+            const healthOf = (actor: Actor) => actor.health / getMaxHealth(content, actor);
             healthTrails.update(
                 shown.map((actor) => ({
                     id: actor.id,
                     health: healthOf(actor),
-                    maxHealth: getActorDef(content, actor.kind).maxHealth,
+                    maxHealth: getMaxHealth(content, actor),
                 })),
                 time,
             );
             const nextMarks: typeof marks = new Map();
-            for (const { id, kind, position, buffs, health } of shown) {
+            for (const actor of shown) {
+                const { id, kind, position, buffs, health } = actor;
                 if (health <= 0) continue;
                 for (const name in buffs) {
                     const look = content.buffs?.[name]?.look;
@@ -293,12 +304,12 @@ export function createScene(
                     const key = `${id} ${name}`;
                     const effectId = marks.get(key) ?? nextEffectId++;
                     nextMarks.set(key, effectId);
-                    const def = getActorDef(content, kind);
+                    const { look: body } = getActorDef(content, kind);
                     effects.push({
                         ...{ id: effectId, style: look.mark, palette: look.palette, position },
                         ...{ facing: 0, arc: Math.PI * 2, progress: 0 },
-                        radius: def.radius,
-                        height: def.look?.height ?? 1,
+                        radius: getRadius(content, actor),
+                        height: (body?.height ?? 1) * getSize(content, actor),
                     });
                 }
             }
@@ -343,10 +354,14 @@ export function createScene(
                 const done =
                     progress === undefined ? getRecoveryProgress(actor, content) : progress - 1;
                 const lift = getLift(actor, time);
+                const size = getSize(content, actor);
+                const tint = getTint(actor);
                 return {
                     ...{ id, kind, position, facing, health, healthTrail, flash },
                     ...(name && done !== undefined && { pose: { name, progress: done } }),
                     ...(lift > 0 && { lift }),
+                    ...(size !== 1 && { size }),
+                    ...(tint !== undefined && { tint }),
                 };
             });
             return { time: time / TICK_RATE, focus, actors, areas, effects };

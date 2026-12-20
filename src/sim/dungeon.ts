@@ -26,10 +26,16 @@ export interface DungeonOptions {
     room: readonly [number, number];
     /** The side of the last room, in cells. */
     end: number;
+    /** Which shapes rooms may have, apart from the first and last. Listed twice is twice as likely. */
+    shapes?: readonly RoomShape[];
 }
+
+/** A hall is long, with a row of pillars along both sides. */
+export type RoomShape = 'box' | 'round' | 'hall';
 
 export interface DungeonRoom {
     role: 'start' | 'path' | 'branch' | 'end';
+    shape: RoomShape;
     center: Vec2;
     width: number;
     height: number;
@@ -57,11 +63,15 @@ export interface DungeonPlan {
 
 const CORRIDOR = 2;
 const MARGIN = 2;
+/** In cells. Even, so that corridors meet them in the middle. */
+const HALL = { length: 12, width: 8 };
+const ROUND = 10;
 
 interface Slot {
     x: number;
     y: number;
     role: DungeonRoom['role'];
+    shape: RoomShape;
     /** The room it was reached from. */
     from?: Slot;
     width: number;
@@ -81,20 +91,34 @@ export function getRandomInt(rng: Rng, low: number, high: number): number {
  * joins each one to the room it was reached from, so everything can be reached.
  */
 export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
-    const { cell, path, branches, room, end } = options;
+    const { cell, path, branches, room, end, shapes = ['box'] } = options;
+    const longest = shapes.map((shape) =>
+        shape === 'hall' ? HALL.length : shape === 'round' ? ROUND : 0,
+    );
     // Leaves at least a few solid cells between neighbours.
-    const pitch = Math.max(room[1], end) + 4;
+    const pitch = Math.max(room[1], end, ...longest) + 4;
     const taken = new Set<string>();
     const slots: Slot[] = [];
 
+    const pick = <T>(list: readonly T[]): T | undefined =>
+        list[getRandomInt(rng, 0, list.length - 1)];
     const add = (x: number, y: number, role: Slot['role'], from?: Slot): Slot => {
+        const isPlain = role === 'start' || role === 'end';
+        const shape = (isPlain ? undefined : pick(shapes)) ?? 'box';
         const side = () => (role === 'end' ? end : getRandomInt(rng, room[0], room[1]));
-        const [width, height] = [side(), side()];
+        const getSides = (): [number, number] => {
+            if (shape === 'round') return [ROUND, ROUND];
+            if (shape === 'box') return [side(), side()];
+            const { length, width } = HALL;
+            return getNextFloat(rng) < 0.5 ? [length, width] : [width, length];
+        };
+        const [width, height] = getSides();
         const shift = () => (role === 'end' ? 0 : getRandomInt(rng, -1, 1));
         const slot = {
             x,
             y,
             role,
+            shape,
             width,
             height,
             cx: x * pitch + shift(),
@@ -109,8 +133,6 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
         sides
             .map(([dx, dy]) => [x + dx, y + dy] as const)
             .filter(([nextX, nextY]) => !taken.has(`${nextX},${nextY}`));
-    const pick = <T>(list: readonly T[]): T | undefined =>
-        list[getRandomInt(rng, 0, list.length - 1)];
 
     // Never going left means it can't get stuck.
     const onward = [
@@ -194,7 +216,14 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
         y: DUNGEON_ORIGIN.y + (y - top) * cell,
     });
     const pillars: Vec2[] = [];
-    for (const { role, cx, cy, width, height } of slots) {
+    const addPillars = (places: readonly (readonly [number, number])[]) => {
+        for (const [x, y] of places) {
+            if (grid[y - top]?.[x - left] !== '.') continue;
+            set(x, y, 'o');
+            pillars.push(toWorld(x + 0.5, y + 0.5));
+        }
+    };
+    for (const { role, shape, cx, cy, width, height } of slots) {
         const x1 = cx - Math.floor(width / 2);
         const y1 = cy - Math.floor(height / 2);
         // Cut corners make rooms look less like boxes.
@@ -202,21 +231,34 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
                 const toCorner = Math.min(x, width - 1 - x) + Math.min(y, height - 1 - y);
-                if (toCorner >= cut) set(x1 + x, y1 + y, '.');
+                const toMiddle = Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2);
+                const isFloor = shape === 'round' ? toMiddle <= width / 2 : toCorner >= cut;
+                if (isFloor) set(x1 + x, y1 + y, '.');
             }
+        }
+        if (shape === 'hall') {
+            // Corridors are two cells wide and come in at the middle, so leave that open.
+            const both = (near: number) => [-near - 1, near];
+            const places = both(1).concat(both(3));
+            addPillars(
+                places.flatMap((along) =>
+                    both(2).map((aside) =>
+                        width > height
+                            ? ([cx + along, cy + aside] as const)
+                            : ([cx + aside, cy + along] as const),
+                    ),
+                ),
+            );
+            continue;
         }
         if (role === 'start' || Math.min(width, height) < 7 || getNextFloat(rng) < 0.35) continue;
         const away = role === 'end' ? 3 : 2;
-        for (const [x, y] of [
+        addPillars([
             [cx - away - 1, cy - away - 1],
             [cx + away, cy - away - 1],
             [cx - away - 1, cy + away],
             [cx + away, cy + away],
-        ] as const) {
-            if (grid[y - top]?.[x - left] !== '.') continue;
-            set(x, y, 'o');
-            pillars.push(toWorld(x + 0.5, y + 0.5));
-        }
+        ]);
     }
 
     const isInRoom = (x: number, y: number) =>
@@ -252,8 +294,9 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
         };
     });
 
-    const rooms = slots.map(({ role, cx, cy, width, height }) => ({
+    const rooms = slots.map(({ role, shape, cx, cy, width, height }) => ({
         role,
+        shape,
         center: toWorld(
             cx - Math.floor(width / 2) + width / 2,
             cy - Math.floor(height / 2) + height / 2,

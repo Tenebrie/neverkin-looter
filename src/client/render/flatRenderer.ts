@@ -9,6 +9,7 @@ const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 /** Effects on whoever has a buff, all shown as an outline. */
 const MARKS = new Set<EffectView['style']>([
     ...(['wisps', 'verdict', 'moons', 'pin', 'drops', 'sprouts', 'stars'] as const),
+    ...(['embers', 'fumes', 'twins', 'static', 'halo', 'stones', 'bubble'] as const),
 ]);
 
 /** The bare shape of an effect, without any decoration. */
@@ -140,9 +141,12 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                 flash = 0,
                 pose,
                 lift = 0,
+                size: scale = 1,
+                tint,
             } of view.actors) {
                 const def = content.actors[kind];
                 const look = def?.look;
+                const radius = (def?.radius ?? 0) * scale;
                 if (!look) throw new Error(`No look for actor kind: ${kind}`);
                 const isDodging = pose?.name === 'roll' || pose?.name === 'leap';
                 context.globalAlpha = health <= 0 ? 0.3 : isDodging ? 0.6 : 1;
@@ -150,26 +154,26 @@ export const createFlatRenderer: CreateRenderer = (host, { content, objectLooks 
                 context.lineWidth = 0.15;
                 context.beginPath();
                 // Closer to us is larger.
-                const size = def.radius * (1 + lift * 0.4);
+                const size = radius * (1 + lift * 0.4);
                 context.arc(position.x, position.y, size, 0, Math.PI * 2);
                 context.fill();
                 context.beginPath();
                 context.moveTo(position.x, position.y);
                 context.lineTo(
-                    position.x + Math.cos(facing) * def.radius * 2,
-                    position.y + Math.sin(facing) * def.radius * 2,
+                    position.x + Math.cos(facing) * radius * 2,
+                    position.y + Math.sin(facing) * radius * 2,
                 );
                 context.stroke();
                 context.globalAlpha = 1;
 
                 const { solid, changing, color } = layerHealth(health, healthTrail);
                 if (health > 0 && solid < 1) {
-                    const top = position.y - def.radius - 0.4;
+                    const top = position.y - radius - 0.4;
                     context.fillStyle = '#101018';
                     context.fillRect(position.x - 0.6, top, 1.2, 0.14);
                     context.fillStyle = css(color);
                     context.fillRect(position.x - 0.6, top, 1.2 * changing, 0.14);
-                    context.fillStyle = css(look.color);
+                    context.fillStyle = css(tint ?? look.color);
                     context.fillRect(position.x - 0.6, top, 1.2 * solid, 0.14);
                 }
             }

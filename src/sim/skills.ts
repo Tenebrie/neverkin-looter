@@ -1,4 +1,5 @@
 import { TICK_RATE } from './config.ts';
+import { getSkillSpeed } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -71,14 +72,14 @@ function isSustained(
     content: Content,
     actor: Actor,
     { channel }: SkillDef,
-    ticksOver: number,
+    { ticksOver, pace }: { ticksOver: number; pace: number },
     slot: SkillSlot | undefined,
 ): boolean {
     if (!channel || slot === undefined) return false;
     const held = getSkillIn(getActorDef(content, actor.kind), slot);
     if (held === undefined || !isInUse(content, actor, held)) return false;
     const payments = (ticks: number) => Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
-    if (payments(ticksOver) === payments(ticksOver - 1)) return true;
+    if (payments(ticksOver) === payments(ticksOver - pace)) return true;
     return channel.pay(createSelfContext(content, actor));
 }
 
@@ -155,16 +156,18 @@ export function updateAction(
     const def = getSkillDef(content, action.skill);
     const windup = def.windup * TICK_RATE;
     const end = windup + def.recovery * TICK_RATE;
-    action.elapsed++;
-    const over = action.elapsed - end;
-    if (over >= -TINY && !isSustained(content, actor, def, over, input?.skill)) {
+    const pace = getSkillSpeed(content, actor);
+    action.elapsed += pace;
+    const ticksOver = action.elapsed - end;
+    const isOver = ticksOver >= -TINY;
+    if (isOver && !isSustained(content, actor, def, { ticksOver, pace }, input?.skill)) {
         actor.action = null;
-        actor.leftover = def.channel ? 0 : Math.min(1, Math.max(0, over));
+        actor.leftover = def.channel ? 0 : Math.min(1, Math.max(0, ticksOver));
     }
     if (!action.executed && action.elapsed >= windup - TINY) {
         action.executed = true;
         actor.luck = (actor.luck + 1) | 0;
-        const ticksLate = Math.max(0, action.elapsed - windup);
+        const ticksLate = Math.max(0, action.elapsed - windup) / pace;
         if (def.cooldown) {
             // Only a full set of charges starts to come back now. Otherwise one already does.
             const before = actor.cooldowns[action.skill];

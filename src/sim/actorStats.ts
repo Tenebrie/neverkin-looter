@@ -1,0 +1,82 @@
+import type { BuffDef } from './buffs.ts';
+import type { Content, StaminaDef } from './content.ts';
+import { getActorDef, getBuffDef } from './content.ts';
+import type { Actor } from './world.ts';
+
+// What an actor's numbers come to, with everything its buffs change.
+
+/** The part of a slow that works on someone heavy. */
+const HEAVY_SLOW = 0.4;
+
+/** Multiplies what its buffs say, once for every stack. */
+function multiply(
+    content: Content,
+    { buffs }: Pick<Actor, 'buffs'>,
+    factorOf: (def: BuffDef) => number | undefined,
+): number {
+    let product = 1;
+    for (const name in buffs) {
+        const factor = factorOf(getBuffDef(content, name));
+        if (factor !== undefined) product *= factor ** (buffs[name]?.stacks ?? 1);
+    }
+    return product;
+}
+
+export function getMaxHealth(content: Content, actor: Pick<Actor, 'kind' | 'buffs'>): number {
+    let { maxHealth } = getActorDef(content, actor.kind);
+    for (const name in actor.buffs) maxHealth += getBuffDef(content, name).healthAdded ?? 0;
+    return maxHealth * multiply(content, actor, (def) => def.healthFactor);
+}
+
+/** How large it is, compared with others of its kind. */
+export const getSize = (content: Content, actor: Pick<Actor, 'buffs'>): number =>
+    multiply(content, actor, (def) => def.size);
+
+export const getRadius = (content: Content, actor: Pick<Actor, 'kind' | 'buffs'>): number =>
+    getActorDef(content, actor.kind).radius * getSize(content, actor);
+
+/** Whether it can't be pushed. */
+export function isHeavy(content: Content, actor: Actor): boolean {
+    if (getActorDef(content, actor.kind).heavy) return true;
+    for (const name in actor.buffs) if (getBuffDef(content, name).heavy) return true;
+    return false;
+}
+
+/** The largest there is, if several things give it stamina. */
+export function getStamina(content: Content, actor: Actor): StaminaDef | undefined {
+    let { stamina } = getActorDef(content, actor.kind);
+    for (const name in actor.buffs) {
+        const other = getBuffDef(content, name).stamina;
+        if (other && other.amount > (stamina?.amount ?? 0)) stamina = other;
+    }
+    return stamina;
+}
+
+/** How much faster or slower its buffs make it move. */
+export function getMoveFactor(content: Content, actor: Actor): number {
+    const factor = multiply(content, actor, (def) => def.moveFactor);
+    return factor < 1 && isHeavy(content, actor) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
+}
+
+/** How fast it uses skills. */
+export const getSkillSpeed = (content: Content, actor: Actor): number =>
+    multiply(content, actor, (def) => def.skillSpeed);
+
+export const getDamageTaken = (content: Content, actor: Actor): number =>
+    multiply(content, actor, (def) => def.damageTaken);
+
+export const getDamageDealt = (content: Content, actor: Actor): number =>
+    multiply(content, actor, (def) => def.damageDealt);
+
+export function isStunned(content: Content, actor: Actor): boolean {
+    for (const name in actor.buffs) if (getBuffDef(content, name).stuns) return true;
+    return false;
+}
+
+/** The name of someone important enough to show it to everyone nearby. */
+export function getTitle(content: Content, { kind, buffs, label }: Actor): string | undefined {
+    const { title } = getActorDef(content, kind);
+    if (title !== undefined) return title;
+    for (const name in buffs) if (getBuffDef(content, name).titled) return label;
+    return undefined;
+}

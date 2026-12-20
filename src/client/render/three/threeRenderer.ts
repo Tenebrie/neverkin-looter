@@ -74,6 +74,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                 flash = 0,
                 pose,
                 lift = 0,
+                size = 1,
+                tint,
             } of actors) {
                 unused.delete(id);
                 let model = models.get(id);
@@ -92,10 +94,19 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                 }
                 placeBody(model, position, facing, content.actors[kind]?.radius ?? 0, pose);
                 model.body.position.y += lift;
+                model.body.scale.set(size, model.body.scale.y * size, size);
                 model.body.rotation.z += lift * 0.35;
                 // Flatten the dead.
-                if (health <= 0) model.body.scale.y = 0.2;
-                for (const material of model.materials) material.emissive.setScalar(flash * 0.7);
+                if (health <= 0) model.body.scale.y = 0.2 * size;
+                for (const { emissive } of model.materials) {
+                    // The same colour as its health bar, but only a hint of it.
+                    if (tint === undefined) emissive.setScalar(flash * 0.7);
+                    else
+                        emissive
+                            .setHex(tint)
+                            .multiplyScalar(0.3)
+                            .addScalar(flash * 0.7);
+                }
                 model.sway?.(clock, step, flash, pose);
 
                 const { light } = model;
@@ -103,13 +114,15 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, objec
                     lights.push({
                         ...light,
                         x: position.x,
-                        height: model.height + 1.5,
+                        height: model.height * size + 1.5,
                         z: position.y,
                     });
 
                 const { solid, changing, color } = layerHealth(health, healthTrail);
                 model.bar.visible = health > 0 && solid < 1;
-                model.bar.position.set(position.x, model.height + 0.5 + lift, position.y);
+                model.bar.position.set(position.x, model.height * size + 0.5 + lift, position.y);
+                model.bar.scale.setScalar(Math.sqrt(size));
+                model.barFill.material.color.setHex(tint ?? model.color);
                 model.bar.quaternion.copy(camera.quaternion);
                 fillBar(model.barFill, solid);
                 fillBar(model.barChange, changing);

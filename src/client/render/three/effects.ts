@@ -28,6 +28,16 @@ import { createHearts } from './effects/heartsEffect.ts';
 import { createHooves, createKick } from './effects/hoovesEffects.ts';
 import { createImpact } from './effects/impactEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
+import { createLightning } from './effects/lightningEffect.ts';
+import {
+    createBubble,
+    createEmbers,
+    createFumes,
+    createHalo,
+    createStatic,
+    createStones,
+    createTwins,
+} from './effects/modifierMarks.ts';
 import { createNova } from './effects/novaEffect.ts';
 import { createOrb } from './effects/orbEffect.ts';
 import { createSlam } from './effects/slamEffect.ts';
@@ -83,6 +93,14 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         drops: createDrops(stage),
         sprouts: createSprouts(stage),
         stars: createStars(stage),
+        embers: createEmbers(stage),
+        fumes: createFumes(stage),
+        twins: createTwins(stage),
+        static: createStatic(stage),
+        halo: createHalo(stage),
+        stones: createStones(stage),
+        bubble: createBubble(stage),
+        lightning: createLightning(stage),
         thrust: createThrust(stage, jab),
         lunge: createThrust(stage, lunge),
         spear: createSpearThrow(stage),

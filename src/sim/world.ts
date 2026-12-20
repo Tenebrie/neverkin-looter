@@ -1,4 +1,6 @@
+import { getMaxHealth } from './actorStats.ts';
 import type { Buff } from './buffs.ts';
+import { giveBuff } from './buffs.ts';
 import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -92,22 +94,39 @@ export function createWorld(seed = 0): World {
     };
 }
 
-export function spawnActor(world: World, content: Content, kind: string, position: Vec2): Actor {
-    const { maxHealth, critical } = getActorDef(content, kind);
+/** What sets an actor apart from others of its kind. */
+export interface Traits {
+    /** How many stacks of each buff it starts with. */
+    buffs?: Readonly<Record<string, number>>;
+    label?: string;
+}
+
+export function spawnActor(
+    world: World,
+    content: Content,
+    kind: string,
+    position: Vec2,
+    { buffs = {}, label }: Traits = {},
+): Actor {
+    const { critical } = getActorDef(content, kind);
     const actor: Actor = {
         id: world.nextId++,
         kind,
         position: { ...position },
         velocity: { x: 0, y: 0 },
         facing: Math.PI / 2,
-        health: maxHealth,
+        health: 0,
         respawnIn: 0,
         action: null,
         cooldowns: {},
         buffs: {},
         leftover: 0,
         luck: critical ? Math.floor(getNextFloat(world.rng) * 2 ** 31) : 0,
+        ...(label !== undefined && { label }),
     };
+    for (const [buff, stacks] of Object.entries(buffs))
+        if (stacks > 0) giveBuff(content, actor, buff, actor.id, { stacks });
+    actor.health = getMaxHealth(content, actor);
     world.actors.push(actor);
     return actor;
 }

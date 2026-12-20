@@ -119,6 +119,30 @@ function setup(seed = 1) {
 }
 
 describe('a generated dungeon', () => {
+    it.each(['round', 'hall'] as const)('can have %s rooms that can be walked through', (shape) => {
+        for (let seed = 0; seed < 40; seed++) {
+            const { dungeon, rooms, pillars } = carveDungeon(createRng(seed), {
+                ...options,
+                shapes: [shape],
+            });
+            const shaped = rooms.filter((room) => room.shape === shape);
+            expect(shaped.length).toBe(rooms.length - 2);
+            if (shape === 'hall') expect(pillars.length).toBeGreaterThan(shaped.length * 7);
+            const ground = createGround(content, { dungeon, objects: [], completed: false });
+            // Also by someone large, and only straight through the middle.
+            for (const { center, width, height } of shaped) {
+                for (const [x, y] of [
+                    [width / 2 - 2, 0],
+                    [0, height / 2 - 2],
+                ] as const) {
+                    const from = { x: center.x - x, y: center.y - y };
+                    const to = { x: center.x + x, y: center.y + y };
+                    expect(ground.route(from, to, 1.3)?.direct).toBe(true);
+                }
+            }
+        }
+    });
+
     it.each(Array.from({ length: 60 }, (_, seed) => seed))(
         'can be walked through completely (seed %i)',
         (seed) => {

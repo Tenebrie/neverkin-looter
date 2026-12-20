@@ -1,10 +1,25 @@
-import type { DungeonPlan, DungeonRoom, Passage, PlacedObject, RiftDef, Rng } from '../sim/api.ts';
+import type {
+    DungeonPlan,
+    DungeonRoom,
+    Passage,
+    PlacedMonster,
+    PlacedObject,
+    RiftDef,
+    Rng,
+} from '../sim/api.ts';
 import { carveDungeon, isOpen, getNextFloat, getRandomInt } from '../sim/api.ts';
-import type { actors } from './allActors.ts';
 import type { objects } from './allObjects.ts';
+import type { Monster, Pack } from './monsterPacks.ts';
+import {
+    createEasyPack,
+    createMagicPack,
+    createMixedPack,
+    createRarePack,
+    createSwarm,
+    shuffle,
+} from './monsterPacks.ts';
 
 type ObjectKind = keyof typeof objects;
-type Monster = keyof typeof actors;
 
 const place = <Kind extends string>(kind: Kind, x: number, y: number): PlacedObject => ({
     kind,
@@ -18,21 +33,20 @@ const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Monsters this close to the entrance would be upon players as they arrive. */
 const PEACE = 15;
 
-/** Groups of different sizes all over a room, some of only one. */
+/** Spreads packs all over a room. */
 function populate(
     rng: Rng,
     { dungeon }: DungeonPlan,
-    kind: Monster,
-    sizes: readonly number[],
+    packs: readonly Pack[],
     { center, width, height }: DungeonRoom,
-): PlacedObject[] {
+): PlacedMonster[] {
     const within = (middle: Spot, x: number, y: number): Spot => ({
         x: middle.x + (getNextFloat(rng) - 0.5) * x,
         y: middle.y + (getNextFloat(rng) - 0.5) * y,
     });
     const taken: Spot[] = [];
-    return sizes.flatMap((size) => {
-        // Of a few random places, take the one furthest from the other groups.
+    return packs.flatMap((pack) => {
+        // Of a few random places, take the one furthest from the other packs.
         let best = -1;
         let chosen = center;
         for (let i = 0; i < 6; i++) {
@@ -43,12 +57,45 @@ function populate(
             chosen = spot;
         }
         taken.push(chosen);
-        const spread = 1.5 + size;
-        return Array.from({ length: size }, () => {
+        const spread = 1.5 + pack.length;
+        return pack.map((monster) => {
             const near = within(chosen, spread, spread);
-            return { kind, position: isOpen(dungeon, near) ? near : chosen };
+            return { ...monster, position: isOpen(dungeon, near) ? near : chosen };
         });
     });
+}
+
+/** Who lives in every room. A few of them hold something special, spread over the whole way. */
+function settle(rng: Rng, plan: DungeonPlan): PlacedMonster[] {
+    const [first, ...path] = plan.rooms.filter(({ role }) => role === 'path');
+    const branches = plan.rooms.filter(({ role }) => role === 'branch');
+    const packs = new Map<DungeonRoom, Pack[]>();
+    const add = (room: DungeonRoom | undefined, ...added: Pack[]) => {
+        if (room) packs.set(room, [...(packs.get(room) ?? []), ...added]);
+    };
+    // Something easy to begin with.
+    add(first, createEasyPack(rng), createEasyPack(rng));
+
+    // Round rooms are arenas, so their owners come first.
+    const isArena = ({ shape }: DungeonRoom) => Number(shape === 'round');
+    const order = shuffle(rng, path).sort((a, b) => isArena(b) - isArena(a));
+    for (const [index, room] of order.entries()) {
+        if (index < 2) add(room, createRarePack(rng), createEasyPack(rng));
+        else if (index < 5) add(room, createMagicPack(rng), createMixedPack(rng));
+        else if (index === 5) add(room, createSwarm(rng), createSwarm(rng), createEasyPack(rng));
+        else add(room, createMixedPack(rng), createMixedPack(rng));
+    }
+    // Side rooms are optional, so make them worth a fight.
+    for (const [index, room] of shuffle(rng, branches).entries()) {
+        if (index === 0) add(room, createRarePack(rng), createMixedPack(rng));
+        else
+            add(
+                room,
+                index % 2 === 1 ? createMagicPack(rng) : createMixedPack(rng),
+                createEasyPack(rng),
+            );
+    }
+    return [...packs].flatMap(([room, living]) => populate(rng, plan, living, room));
 }
 
 /** One or two who wandered off into a passage. */
@@ -81,11 +128,11 @@ function signpost({ role, mouth, direction }: Passage): PlacedObject[] {
 /** Puts something in most corners, unless a pillar is already there. */
 function decorate(
     rng: Rng,
-    { center, width, height }: DungeonRoom,
-    pillars: readonly Spot[],
+    { dungeon, pillars }: DungeonPlan,
+    { shape, center, width, height }: DungeonRoom,
 ): PlacedObject[] {
     const decorations: PlacedObject[] = [];
-    const inset = 2.6;
+    const inset = shape === 'round' ? 5 : 2.6;
     for (const [x, y] of [
         [-1, -1],
         [1, -1],
@@ -99,8 +146,8 @@ function decorate(
             center.x + x * (width / 2 - inset),
             center.y + y * (height / 2 - inset),
         );
-        if (pillars.every((pillar) => distance(pillar, spot.position) > 2.5))
-            decorations.push(spot);
+        const isFree = pillars.every((pillar) => distance(pillar, spot.position) > 2.5);
+        if (isFree && isOpen(dungeon, spot.position)) decorations.push(spot);
     }
     return decorations;
 }
@@ -111,39 +158,35 @@ export const rift: RiftDef = {
     exit: 'exitPortal' satisfies ObjectKind,
     closeDelay: 10,
 
-    generate(rng) {
+    generate(rng, players) {
         const plan = carveDungeon(rng, {
             cell: 2,
-            path: 7,
-            branches: 3,
+            path: 10,
+            branches: getRandomInt(rng, 3, 6),
             room: [6, 9],
             end: 11,
+            shapes: ['box', 'box', 'round', 'hall'],
         });
         const { dungeon, rooms, passages, pillars } = plan;
         const end = rooms.find(({ role }) => role === 'end') ?? { center: dungeon.entrance };
-        const few = (low: number, high: number) => getRandomInt(rng, low, high);
-        const inRooms = rooms.flatMap((room) => {
-            if (room.role === 'path') {
-                return populate(rng, plan, 'grunt', [few(3, 4), few(1, 3), few(1, 2), 1], room);
-            }
-            // Side rooms are optional, so make them worth a fight.
-            return room.role === 'branch'
-                ? populate(rng, plan, 'grunt', [few(4, 5), few(1, 2), 1], room)
-                : [];
-        });
-        const monsters = [
-            ...inRooms,
+        const monsters: PlacedMonster[] = [
+            ...settle(rng, plan),
             ...passages.flatMap((passage) => straggle(rng, plan, 'grunt', passage)),
         ];
+        // More players have more to do, and it stays the same fight.
+        const crowd = { crowded: players - 1 };
         return {
             dungeon,
             objects: [
                 ...pillars.map(({ x, y }) => place<ObjectKind>('pillar', x, y)),
                 ...passages.flatMap(signpost),
-                ...rooms.flatMap((room) => decorate(rng, room, pillars)),
+                ...rooms.flatMap((room) => decorate(rng, plan, room)),
             ],
-            monsters,
-            boss: place<Monster>('unhugged', end.center.x, end.center.y),
+            monsters: monsters.map((monster) => ({
+                ...monster,
+                buffs: { ...monster.buffs, ...crowd },
+            })),
+            boss: { ...place<Monster>('unhugged', end.center.x, end.center.y), buffs: crowd },
         };
     },
 };

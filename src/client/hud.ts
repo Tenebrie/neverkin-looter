@@ -1,6 +1,7 @@
 import { TICK_RATE } from '../sim/config.ts';
+import { getMaxHealth, getStamina, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
-import { getActorDef } from '../sim/content.ts';
+import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findObjectInReach } from '../sim/objects.ts';
 import type { Rift } from '../sim/rift.ts';
@@ -61,7 +62,9 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     stamina.className = 'stamina';
     const staminaFill = document.createElement('div');
     stamina.append(staminaFill);
-    document.getElementById('boss')?.append(bar, stamina);
+    const modifiers = document.createElement('div');
+    modifiers.className = 'modifiers';
+    document.getElementById('boss')?.append(bar, stamina, modifiers);
     const setStyle = (
         element: HTMLElement,
         name: 'transform' | 'backgroundColor',
@@ -93,23 +96,34 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                     : `The rift closes in ${Math.max(0, Math.ceil((rift.closesAt - tick) / TICK_RATE))}`,
             );
 
-            const boss = actors.find(({ kind, health, position }) => {
-                if (getActorDef(content, kind).title === undefined || health <= 0) return false;
-                const { x, y } = player.position;
-                return Math.hypot(position.x - x, position.y - y) < BOSS_DISTANCE;
-            });
-            const def = boss && getActorDef(content, boss.kind);
-            showBoss(def?.title);
-            if (boss && def) {
-                const health = boss.health / def.maxHealth;
+            let boss: Actor | undefined;
+            let closest = BOSS_DISTANCE;
+            for (const actor of actors) {
+                const { x, y } = actor.position;
+                const distance = Math.hypot(x - player.position.x, y - player.position.y);
+                if (distance >= closest || actor.health <= 0) continue;
+                if (getTitle(content, actor) === undefined) continue;
+                [boss, closest] = [actor, distance];
+            }
+            showBoss(boss && getTitle(content, boss));
+            if (boss) {
+                const health = boss.health / getMaxHealth(content, boss);
+                // Those that stay are what makes it special.
+                const names = Object.keys(boss.buffs)
+                    .map((name) => getBuffDef(content, name))
+                    .filter(({ seconds }) => seconds === undefined)
+                    .flatMap(({ name }) => name ?? []);
+                const line = names.join(' · ');
+                if (modifiers.textContent !== line) modifiers.textContent = line;
                 const layers = layerHealth(health, healthTrailOf(boss.id) ?? health);
                 setStyle(fill, 'transform', `scaleX(${layers.solid.toFixed(4)})`);
                 setStyle(change, 'transform', `scaleX(${layers.changing.toFixed(4)})`);
                 const color = `#${layers.color.toString(16).padStart(6, '0')}`;
                 setStyle(change, 'backgroundColor', color);
-                if (stamina.hidden !== !def.stamina) stamina.hidden = !def.stamina;
-                if (def.stamina) {
-                    const { amount, broken } = def.stamina;
+                const def = getStamina(content, boss);
+                if (stamina.hidden !== !def) stamina.hidden = !def;
+                if (def) {
+                    const { amount, broken } = def;
                     const isBroken = broken in boss.buffs;
                     const part = isBroken ? 0 : (boss.stamina ?? amount) / amount;
                     setStyle(staminaFill, 'transform', `scaleX(${part.toFixed(3)})`);

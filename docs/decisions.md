@@ -115,7 +115,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Returning to town is a skill** with its own key. Its wind-up is interrupted by moving or being
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
-  their pack.
+  their pack, whatever kinds are in it.
+- **What makes a monster special is a buff.** Rank, modifiers and extra health for more players all
+  are, so any monster can have any of them and clients already know. Buffs change numbers such as
+  health and size, and can set off skills regularly or on death. `actorStats.ts` adds it all up.
+- **Every modifier asks for a different answer** and shows on the monster. New ones go into
+  `eliteModifiers.ts`, and packs into `monsterPacks.ts`.
+- **Nothing takes more than 40% of a full health bar at once,** which a test checks. Standing still in
+  a pack is what kills. Longer fights come from health, not from larger hits.
 - **The world lives as long as the server,** and waits while nobody is connected. Each browser tab
   has a key, so whoever refreshes or reconnects goes on where they were. The server remembers the
   last 32 who left. Without anyone to come back, the world starts over.

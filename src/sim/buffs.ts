@@ -1,7 +1,8 @@
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
-import type { Content } from './content.ts';
-import { getActorDef } from './content.ts';
+import { getMaxHealth } from './actorStats.ts';
+import type { Content, StaminaDef } from './content.ts';
+import { getActorDef, getBuffDef } from './content.ts';
 import type { BuffLook } from './looks.ts';
 import { hashToFloat } from './rng.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -33,12 +34,31 @@ export interface BuffDef {
     seconds?: number;
     /** 1 if left out. */
     maxStacks?: number;
-    /** Multiplies the move speed of whoever has it. */
-    moveFactor?: number;
     /** Health lost per second, for every stack. */
     wear?: number;
-    /** Multiplies the damage of hits on whoever has it. */
+    // These multiply something about whoever has it, once for every stack.
+    moveFactor?: number;
+    /** How fast they use skills. */
+    skillSpeed?: number;
+    /** The damage of hits on them. */
     damageTaken?: number;
+    /** The damage of their own hits. */
+    damageDealt?: number;
+    healthFactor?: number;
+    /** How large they are. */
+    size?: number;
+    /** Added to their maximum health before it is multiplied. */
+    healthAdded?: number;
+    /** Makes them heavy, see `ActorDef.heavy`. */
+    heavy?: boolean;
+    /** What pushes then wear down, if it is more than what they have. */
+    stamina?: StaminaDef;
+    /** Shows their label and health to everyone nearby, like the title of a boss. */
+    titled?: boolean;
+    /** Uses a skill every so many seconds, on top of what they are doing. */
+    casts?: { skill: string; every: number };
+    /** A skill used when they die, with the buffs they had. It needs `outlivesUser`. */
+    castsOnDeath?: string;
     /** Whoever has it can't do anything. */
     stuns?: boolean;
     /** Ends once its owner is this far from where they got it. */
@@ -65,19 +85,15 @@ export interface SelfContext {
 /** What else a buff can do. Runs only on the server. */
 export interface BuffContext {
     readonly self: Readonly<Actor>;
+    /** The part of its health that is left, from 0 to 1. */
+    readonly healthLeft: number;
     heal(actor: number, amount: number): void;
+    /** Gives its owner a buff, or more stacks of one. */
+    give(buff: string, stacks?: number): void;
 }
 
-/** The part of a slow that works on someone heavy. */
-const HEAVY_SLOW = 0.4;
 /** Absorbs floating point error. */
 const TINY = 1e-6;
-
-export function getBuffDef(content: Content, buff: string): BuffDef {
-    const def = content.buffs?.[buff];
-    if (!def) throw new Error(`Unknown buff: ${buff}`);
-    return def;
-}
 
 export function giveBuff(
     content: Content,
@@ -136,31 +152,34 @@ export function updateBuffs(content: Content, actor: Actor): void {
     if (def.updateSelf) def.updateSelf(createSelfContext(content, actor));
 }
 
-/** How much faster or slower its buffs make an actor. */
-export function getBuffedSpeed(content: Content, actor: Actor): number {
-    let factor = 1;
-    for (const name in actor.buffs) factor *= getBuffDef(content, name).moveFactor ?? 1;
-    const { heavy = false } = getActorDef(content, actor.kind);
-    return heavy && factor < 1 ? 1 - (1 - factor) * HEAVY_SLOW : factor;
-}
-
-export function isStunned(content: Content, actor: Actor): boolean {
-    for (const name in actor.buffs) if (getBuffDef(content, name).stuns) return true;
-    return false;
-}
-
-export function getDamageTaken(content: Content, actor: Actor): number {
-    let factor = 1;
-    for (const name in actor.buffs) factor *= getBuffDef(content, name).damageTaken ?? 1;
-    return factor;
-}
-
 /** How often lasting damage is dealt. */
 const WEAR_TICKS = TICK_RATE / 4;
 
 /** What buffs do to others, or with the help of others. Only the server decides about that. */
-export function createBuffEffects(content: Content, world: World, combat: () => Combat) {
+export function createBuffEffects(
+    content: Content,
+    world: World,
+    combat: () => Combat,
+    /** Uses a skill on top of what its user is doing, with the buffs that it should know of. */
+    cast: (user: Actor, skill: string, buffs: Actor['buffs']) => void,
+) {
     return {
+        /** Call once per tick for those who can act. Not everyone does it on the same one. */
+        cast(actor: Actor): void {
+            for (const name in actor.buffs) {
+                const { casts } = getBuffDef(content, name);
+                if (!casts) continue;
+                if ((world.tick + actor.id * 7) % Math.round(casts.every * TICK_RATE) === 0)
+                    cast(actor, casts.skill, actor.buffs);
+            }
+        },
+        /** Someone died, who had these buffs. */
+        died(actor: Actor, had: Actor['buffs']): void {
+            for (const name in had) {
+                const { castsOnDeath } = getBuffDef(content, name);
+                if (castsOnDeath !== undefined) cast(actor, castsOnDeath, had);
+            }
+        },
         hit(actor: Actor, hit: { amount: number; source: number }): void {
             for (const name of Object.keys(actor.buffs)) {
                 const def = getBuffDef(content, name);
@@ -168,6 +187,9 @@ export function createBuffEffects(content: Content, world: World, combat: () => 
                 def.onHit(
                     {
                         self: actor,
+                        healthLeft: actor.health / getMaxHealth(content, actor),
+                        give: (buff, stacks) =>
+                            giveBuff(content, actor, buff, actor.id, { stacks }),
                         heal(id, amount) {
                             const target = world.actors.find((other) => other.id === id);
                             if (target) combat().heal(target, amount);

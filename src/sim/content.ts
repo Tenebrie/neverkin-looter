@@ -87,13 +87,15 @@ export interface ActorDef<Memory extends object = object> {
     /** Called every tick while it lives. Unlike `update`, clients replay it. */
     updateSelf?(self: SelfContext): void;
     /** Decides what to do when no input is given. */
-    think?: (
-        world: World,
-        content: Content,
-        actor: Actor,
-        ground: Ground,
-    ) => ActorInput | undefined;
+    think?: Think;
 }
+
+export type Think = (
+    world: World,
+    content: Content,
+    actor: Actor,
+    ground: Ground,
+) => ActorInput | undefined;
 
 export interface StaminaDef {
     /** How far it has to be pushed in total, in world units, before it breaks. */
@@ -193,6 +195,12 @@ export interface SpawnerDef {
 export function getActorDef(content: Content, kind: string): ActorDef {
     const def = content.actors[kind];
     if (!def) throw new Error(`Unknown actor kind: ${kind}`);
+    return def;
+}
+
+export function getBuffDef(content: Content, buff: string): BuffDef {
+    const def = content.buffs?.[buff];
+    if (!def) throw new Error(`Unknown buff: ${buff}`);
     return def;
 }
 

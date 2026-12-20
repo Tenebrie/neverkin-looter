@@ -20,8 +20,13 @@ export function createSkillPrediction(content: Content, show: (event: SimEvent) 
     };
     const ignore = () => {};
     const combat = createCombat(content, world, { emit: showAllButDeaths });
-    const abilities = createAbilities(content, world, combat, showAllButDeaths, ignore, (error) =>
-        console.error('A skill failed:', error),
+    const abilities = createAbilities(
+        content,
+        world,
+        combat,
+        showAllButDeaths,
+        { goHome: ignore, summon: ignore },
+        (error) => console.error('A skill failed:', error),
     );
 
     const copyOf = (actor: Actor): Actor => {

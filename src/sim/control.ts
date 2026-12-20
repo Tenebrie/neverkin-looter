@@ -1,4 +1,5 @@
-import { getBuffedSpeed, isStunned, updateBuffs } from './buffs.ts';
+import { getMoveFactor, getSkillSpeed, isStunned } from './actorStats.ts';
+import { updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -37,14 +38,15 @@ export function controlActor(
     const skill = actor.action && getSkillDef(content, actor.action.skill);
     if (actor.action?.executed && skill?.dash) {
         // The speed in the middle of this tick is closest to its average.
-        const seconds = (actor.action.elapsed - 0.5) / TICK_RATE - skill.windup;
-        const speed = skill.dash(Math.max(0, seconds), skill.values ?? {});
+        const pace = getSkillSpeed(content, actor);
+        const seconds = (actor.action.elapsed - pace / 2) / TICK_RATE - skill.windup;
+        const speed = pace * skill.dash(Math.max(0, seconds), skill.values ?? {});
         const { steering, steerBy } = skill;
         if (steerBy === 'aim' && input) turnActor(actor, input.aim, steering ?? 0);
         const move = steerBy === 'aim' ? undefined : input?.move;
         dashActor(actor, move, { speed, steering }, def, ground);
     } else {
-        const speed = (skill?.moveFactor ?? 1) * getBuffedSpeed(content, actor);
+        const speed = (skill?.moveFactor ?? 1) * getMoveFactor(content, actor);
         moveActor(actor, input?.move, def, ground, speed);
     }
 }

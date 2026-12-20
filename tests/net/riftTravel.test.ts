@@ -134,6 +134,10 @@ it.each([0, 100, 250])('goes through a rift and back with %i ms of lag', async (
     expect(b.session.player?.id).toBe(idOfB);
     expect(a.session.world.actors.some(({ id }) => id === idOfB)).toBe(false);
 
+    // Being attacked would interrupt this.
+    game.world.actors = game.world.actors.filter(
+        ({ asleep, position, id }) => asleep || position.x < 900 || id === a.session.playerId,
+    );
     await press(a, { skill: 'recall' });
     await run(3);
     expect(onServer(a).position).toEqual(content.rift.arrival);

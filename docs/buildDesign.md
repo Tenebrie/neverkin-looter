@@ -53,9 +53,8 @@ Proposals that came with it, still to discuss:
   its numbers with every stat counted.
 - **Effects set off by effects stop there.** When items react to mechanics that items cause, they can
   set each other off without end, such as an explosion that burns, and burning that explodes. Running
-  out of enemies stops it too, but not soon enough. A rule
-  like the static strike's, whose hits leave no further effects, or a limit of one step, keeps that
-  in check.
+  out of enemies stops it too, but not soon enough. A rule like the static strike's, whose hits leave
+  no further effects, or a limit of one step, keeps that in check.
 - **In code,** skills declare their mechanics as data, and the engine announces when one happens
   (something was burned, a cursed enemy died). Talents and items listen and react, each defining its
   own behaviour, the way `DamageTypeDef.onHit` and buff hooks already do.

@@ -2,9 +2,11 @@
 
 What is left to do or find out. Delete items when they are done; git keeps the history.
 
+While the board in `backlog/` is on trial, the board is kept current and this list is not.
+
 ## MVP-2
 
-The scope the user set on 2026-12-21. The game becomes a looter: what drops is worth looking at.
+The scope the user set. The game becomes a looter: what drops is worth looking at.
 
 1. **Base items for levels 1–10:** the six outfits, in play rather than only in the test wardrobe.
 2. **Enemies drop loot:** base items of the area's level, at the rarities of `itemDesign.md`. This
@@ -12,17 +14,19 @@ The scope the user set on 2026-12-21. The game becomes a looter: what drops is w
 3. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with a legendary
    effect. The curios' effects are the first legendary effects. A unique the player hasn't seen
    before drops unidentified, and its effect is revealed once, with a flourish the party sees;
-   after that, that unique is known and drops identified (the user, 2026-12-21). Discovery is
+   after that, that unique is known and drops identified. Discovery is
    shared: a reveal counts for everyone in the party, since partners share drops. Ordinary items
    are never unidentified. Rolls are stored, not derived from a seed, so balance changes don't
    rewrite items players own.
-4. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`.
+4. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`. Meshy suits large
+   composite pieces (its stall fits once shaded our way; its bollards don't, see
+   `npm run models:sheet`), and the game's prop material would need textures for them.
 5. **The drowned harbour:** one improved tileset for the rift.
 6. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
 
 ## To build
 
-- **Shock, as the user designed it (2026-12-21),** the first status with two halves (see
+- **Shock, as the user designed it,** the first status with two halves (see
   `statDraft.md`). Every lightning hit adds static build-up, a base amount plus more from attack
   damage, so attack speed fills it faster. The first fill gives Shock, which does no damage: while
   shocked, static builds twice as fast. Every fill while shocked strikes the target and those near
@@ -71,10 +75,6 @@ The scope the user set on 2026-12-21. The game becomes a looter: what drops is w
   game tests and the default of `npm run perf` still use it, and so does everyone who hasn't
   chosen a class yet.
 - **Reversed cards** are an idea for the Hexdealer: a critical draw gives a card with a twist.
-- **Slackwater Row and the drowned harbour,** see `barges.md`: the hub as a town of barges with
-  Innsmouth, its bar, and the first memory of the Bloom. Meshy suits large composite pieces (its stall
-  fits once shaded our way; its bollards don't, see `npm run models:sheet`), and the game's prop
-  material would need textures for them.
 - **Not started:** sound, Electron, WebRTC.
 
 ## To measure

@@ -35,7 +35,7 @@ What is left to do or find out. Delete items when they are done; git keeps the h
   opened.
 - **Finding the way** by torch colour is a first try. See how it plays.
 - **Retire the prototype class,** if the user agrees. Players can't choose it any more, but most
-  browser tests and the default of `npm run perf` still use it, and so does everyone who hasn't
+  game tests and the default of `npm run perf` still use it, and so does everyone who hasn't
   chosen a class yet.
 - **Reversed cards** are an idea for the Hexdealer: a critical draw gives a card with a twist.
 - **Not started:** sound, Electron, WebRTC.

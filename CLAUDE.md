@@ -14,8 +14,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `npm run check`: every fast check (types, lint, formatting, unit tests, build). Run it while
   working, as often as needed.
 - `npm run verify`: `check` plus the game tests in `tests/game`, about a minute. Run it once before
-  handing work over, and again after a fix. Must pass before work counts as done. Both warn when a
-  step or test file gets much slower than usual.
+  handing work over, and again after a fix. Both warn when a step or test file gets much slower
+  than usual.
 - `npm run check:times`: how long each step of `check` and `verify` usually takes, now and before.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. Add `-- --webgpu` for
   WebGPU, `-- --only leechBomb` for a single scene, or `-- --class hexdealer` for another class. It refuses to run while someone is playing, because both would

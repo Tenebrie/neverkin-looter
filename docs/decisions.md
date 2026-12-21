@@ -123,7 +123,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   there are no attack speed breakpoints.
 - **Prefer data, then reusable effects, then custom code** when defining content. Data can be
   compared, simulated in bulk and turned into tooltips.
-- **The renderer is swappable.** A second, flat renderer runs the same browser tests to keep the
+- **The renderer is swappable.** A second, flat renderer runs the same game tests to keep the
   interface honest.
 - **The view says what happens, the renderer how it looks.** `viewBuilder.ts` makes one for every frame. Effects are plain data with a style,
   colours and progress. In three.js, particles follow paths

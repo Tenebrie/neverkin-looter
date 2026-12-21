@@ -1,11 +1,15 @@
 """Generates the images of a run that scripts/itemImages.mjs planned, with the model loaded once.
 
-    .venv/bin/python scripts/itemImageWorker.py logs/images/<run>/run.json [--sheet]
+    .venv/bin/python scripts/itemImageWorker.py logs/images/<run>/run.json [--sheet | --refinish]
 
 For each job it writes the raw PNG, and a cut-out WebP: the background removed, trimmed to the
-object, and fitted with a little margin to the aspect of the item's shape. Then sheet.png, with
-every cut-out on the bag's colours, labelled with its item and seed. With --sheet, it only draws
-the sheet again from the cut-outs that are there.
+object with a little margin, and lifted when it is dark. Then sheet.png, with every cut-out on the
+bag's colours, labelled with its item and seed. With --sheet, it only draws the sheet again from
+the cut-outs that are there.
+
+With --refinish, it loads no model: each job names a cut-out made before as its `source`, which it
+trims and lifts as new cut-outs are, into the job's `cutout`. Then sheet-before.png of the pictures
+in before/, and sheet.png of the finished ones, wrapped into rows.
 
 An image that comes out black, as the model's NaN pixels do, gets no cut-out: the item is drawn
 again with the next of its spare jobs, which have the seeds after those planned. After each image,
@@ -32,6 +36,7 @@ os.environ.setdefault("HF_HOME", str(ROOT / "models" / "huggingface"))
 os.environ.setdefault("HF_TOKEN_PATH", str(Path("~/.cache/huggingface/token").expanduser()))
 os.environ.setdefault("U2NET_HOME", str(ROOT / "models" / "rembg"))
 
+import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 # What MLX keeps of freed buffers for reuse, in GB, as mflux's own low memory mode does. Without a
@@ -42,10 +47,24 @@ WATCH_MLX = 0.2
 WATCH_MACHINE = 1.0
 # The background remover. BRIA RMBG 2.0 keeps thin parts such as wires and straps.
 CUTTER = "bria-rmbg"
-# Alpha above this counts as the object when trimming, so that faint haze doesn't.
+# Alpha above this counts as the object when trimming, so that faint haze doesn't. The kept
+# pictures have no haze or shadow that widens the box: at 64 or 128 their boxes are a pixel smaller.
 SOLID = 24
-# Space around the trimmed object, as a share of its longer side.
-MARGIN = 0.06
+# Space around the trimmed object, as a share of its longer side. The game fits a picture into its
+# cells or slot as it is, so this only keeps the soft edge off the cells' edges.
+MARGIN = 0.03
+# A picture whose opaque pixels are darker than this on average, as the luma of their sRGB values
+# from 0 to 1, is lifted until they are not. The Gala and Bartender pieces were 0.06 to 0.09, and
+# most others 0.18 to 0.35. Within one step of 255 counts as there, so that finishing a finished
+# picture changes nothing.
+LIFT_FLOOR = 0.15
+# The most a picture is lifted, as the strength of the curve in lift_values. Above 3 the curve would
+# turn some values down.
+LIFT_MOST = 3.0
+# Rec. 709 weights of red, green and blue in luma.
+LUMA = (0.2126, 0.7152, 0.0722)
+# Pictures in a row of a sheet that wraps, as the refinished ones do.
+WRAP = 10
 # An image is black when at least this share of its pixels has one brightness, that dark or darker.
 # The NaN pixels of a broken image turn to 0 when cast.
 BLACK_SHARE = 0.95
@@ -239,32 +258,112 @@ def watch_memory(limit, floor):
     threading.Thread(target=watch, daemon=True).start()
 
 
-def cut_out(image, session, cells):
-    """The object alone on transparency, trimmed, with a margin, in the aspect of its cells."""
-    from rembg import remove
+def find_object_box(cut):
+    """The box of the object in a cut-out, as its pixels with alpha above SOLID, or None if none."""
+    return cut.getchannel("A").point(lambda alpha: 255 if alpha > SOLID else 0).getbbox()
 
-    cut = remove(image, session=session).convert("RGBA")
-    box = cut.getchannel("A").point(lambda alpha: 255 if alpha > SOLID else 0).getbbox()
+
+def trim(cut):
+    """The object alone, with MARGIN of transparency around it, or the whole cut-out if it has none."""
+    box = find_object_box(cut)
     if box is None:
         print("    Found no object to cut out, so kept the whole image.")
-        box = (0, 0, cut.width, cut.height)
+        return cut
     cut = cut.crop(box)
     margin = round(max(cut.size) * MARGIN)
-    width, height = cut.width + 2 * margin, cut.height + 2 * margin
-    aspect = cells["width"] / cells["height"]
-    if width / height < aspect:
-        width = round(height * aspect)
-    else:
-        height = round(width / aspect)
-    fitted = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    fitted.paste(cut, ((width - cut.width) // 2, (height - cut.height) // 2))
-    return fitted
+    framed = Image.new("RGBA", (cut.width + 2 * margin, cut.height + 2 * margin), (0, 0, 0, 0))
+    framed.paste(cut, (margin, margin))
+    return framed
 
 
-def draw_sheet(run, out):
-    """Every cut-out on a patch of bag as large as its item, one row per item with its pictures side
-    by side, and none of the black ones. With one picture an item, the items go in a single row, so
-    that sheets stack into one row per style."""
+def measure_brightness(pixels):
+    """How bright the opaque pixels of an RGBA array of 0 to 1 are on average, as the luma of their
+    sRGB values, each counted by its alpha. 1 when it has none, so that it isn't lifted."""
+    alpha = pixels[..., 3]
+    if alpha.sum() == 0:
+        return 1.0
+    return float((pixels[..., :3] @ LUMA * alpha).sum() / alpha.sum())
+
+
+def lift_values(values, strength):
+    """The curve that lifts a picture: each value v from 0 to 1 times 1 + strength * (1 - v)^2. Black
+    stays black and white stays white, and the darker a value, the more it is multiplied, up to
+    1 + strength. It rises everywhere while the strength is at most 3."""
+    return values * (1 + strength * (1 - values) ** 2)
+
+
+def lift(pixels, strength):
+    """An RGBA array of 0 to 1 lifted: the brightest channel of each pixel follows the curve and the
+    others keep their share of it, so that hue and saturation stay as they were. Alpha stays too."""
+    value = pixels[..., :3].max(axis=-1)
+    scale = np.where(value > 0, lift_values(value, strength) / np.maximum(value, 1e-9), 1.0)
+    lifted = pixels.copy()
+    lifted[..., :3] *= scale[..., None]
+    return lifted
+
+
+def find_lift(pixels):
+    """How strongly to lift an RGBA array of 0 to 1: 0 when it is bright enough, else the strength
+    that brings its brightness to LIFT_FLOOR, at most LIFT_MOST."""
+    if measure_brightness(pixels) >= LIFT_FLOOR - 1 / 255:
+        return 0.0
+    if measure_brightness(lift(pixels, LIFT_MOST)) < LIFT_FLOOR:
+        return LIFT_MOST
+    low, high = 0.0, LIFT_MOST
+    while high - low > 0.005:
+        middle = (low + high) / 2
+        if measure_brightness(lift(pixels, middle)) < LIFT_FLOOR:
+            low = middle
+        else:
+            high = middle
+    return high
+
+
+def finish(cut):
+    """A cut-out trimmed and, when dark, lifted. Also how: its brightness before, and the strength
+    it was lifted with, 0 if it wasn't."""
+    trimmed = trim(cut.convert("RGBA"))
+    pixels = np.asarray(trimmed, dtype=np.float64) / 255
+    strength = find_lift(pixels)
+    finished = trimmed
+    if strength > 0:
+        lifted = np.rint(np.clip(lift(pixels, strength), 0, 1) * 255).astype(np.uint8)
+        finished = Image.fromarray(lifted, "RGBA")
+    return finished, {"brightness": round(measure_brightness(pixels), 3), "lift": round(strength, 2)}
+
+
+def cut_out(image, session):
+    """The object alone on transparency, finished: trimmed, and lifted when it is dark."""
+    from rembg import remove
+
+    return finish(remove(image, session=session))
+
+
+def describe_finish(finish):
+    """How a cut-out was finished, for the log and the sheet, or nothing if it was only trimmed."""
+    if not finish or not finish["lift"]:
+        return ""
+    return f"lifted {finish['lift']:.2f} from {finish['brightness']:.2f}"
+
+
+def refinish(run_file, run, out):
+    """Finishes each job's `source` again into its `cutout`, and draws the sheets before and after."""
+    for job in run["jobs"]:
+        finished, how = finish(Image.open(job["source"]))
+        finished.save(out / job["cutout"], quality=90, method=6)
+        job["finish"] = how
+        print(f"{job['kind']}: {describe_finish(how) or 'trimmed'}", flush=True)
+    save_run(run_file, run, run["jobs"], [])
+    before = [{**job, "finish": None} for job in run["jobs"]]
+    draw_sheet({**run, "jobs": before}, out / "before", "before refinishing", WRAP, out / "sheet-before.png")
+    draw_sheet(run, out, "refinished: trimmed, and lifted when dark", WRAP)
+
+
+def draw_sheet(run, out, title=None, wrap=None, to=None):
+    """Every cut-out in `out` on a patch of bag as large as its item, one row per item with its
+    pictures side by side, and none of the black ones. With one picture an item, the items go in a
+    single row, so that sheets stack into one row per style, or in rows of `wrap`. Into `to`, or
+    else sheet.png in `out`, titled with the run's model unless given a title."""
     jobs = [job for job in run["jobs"] if not job.get("black")]
     if not jobs:
         print("No picture came out, so there is no sheet.")
@@ -274,14 +373,17 @@ def draw_sheet(run, out):
     single = all(len(of_kind) == 1 for of_kind in pictures.values())
     # Where each job goes, as its row and column.
     places = [(0, kinds.index(j["kind"])) if single else (j["kind"], pictures[j["kind"]].index(j)) for j in jobs]
+    if single and wrap:
+        places = [divmod(column, wrap) for _, column in places]
     rows = list(dict.fromkeys(row for row, _ in places))
     columns = max(column for _, column in places) + 1
     title_font = ImageFont.load_default(size=22)
     font = ImageFont.load_default(size=16)
-    lora = f", LoRA {Path(run['lora']['path']).stem} at {run['lora']['scale']}" if run["lora"] else ""
-    title = f"{run['style']}: {run['model']}{lora}, {run['steps']} steps"
+    if title is None:
+        lora = f", LoRA {Path(run['lora']['path']).stem} at {run['lora']['scale']}" if run["lora"] else ""
+        title = f"{run['style']}: {run['model']}{lora}, {run['steps']} steps"
     # Wide enough for two cells and for every label, so that one-cell items keep theirs readable.
-    labels = [f"{job['name']}, seed {job['seed']}" for job in jobs]
+    labels = [", ".join(filter(None, (job["name"], f"seed {job['seed']}", describe_finish(job.get("finish"))))) for job in jobs]
     measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     column_width = max(
         2 * CELL,
@@ -313,7 +415,7 @@ def draw_sheet(run, out):
             label_left = column + (column_width - draw.textlength(label, font=font)) / 2
             draw.text((label_left, top + h + 6), label, font=font, fill=TEXT)
         top += heights[row] + LABEL + GAP
-    sheet.save(out / "sheet.png")
+    sheet.save(to or out / "sheet.png")
 
 
 def main():
@@ -322,6 +424,9 @@ def main():
     out = Path(run["out"])
     if "--sheet" in sys.argv[2:]:
         draw_sheet(run, out)
+        return
+    if "--refinish" in sys.argv[2:]:
+        refinish(run_file, run, out)
         return
 
     import mlx.core as mx
@@ -370,8 +475,10 @@ def main():
             print(f"{heading}: {took:.1f} s, came out black ({cause}), {again}", flush=True)
         else:
             cutting = time.perf_counter()
-            cut_out(generated.image, session, job["cells"]).save(out / job["cutout"], quality=90, method=6)
-            print(f"{heading}: {took:.1f} s, cut out in {time.perf_counter() - cutting:.1f} s", flush=True)
+            cutout, job["finish"] = cut_out(generated.image, session)
+            cutout.save(out / job["cutout"], quality=90, method=6)
+            lifted = describe_finish(job["finish"])
+            print(f"{heading}: {took:.1f} s, cut out in {time.perf_counter() - cutting:.1f} s{', ' + lifted if lifted else ''}", flush=True)
         save_run(run_file, run, drawn, spares)
     if stopped:
         left = ", ".join(f"{job['kind']} seed {job['seed']}" for job in queue)

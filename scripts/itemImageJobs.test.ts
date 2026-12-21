@@ -4,6 +4,7 @@ import type { ImageStyle } from './imageStyles.ts';
 import type { ImageJob } from './itemImageJobs.ts';
 import {
     findKeptImage,
+    findPictureSources,
     getImagePrompt,
     getImageSize,
     nameImageRun,
@@ -220,6 +221,56 @@ describe('findKeptImage', () => {
     it('refuses a picture that the run has not, and says which it has', () => {
         expect(() => findKeptImage(run, 'rod-3')).toThrow(
             'No rod-3 in this run. It has rod-1, rod-2, boot-1, boot-2',
+        );
+    });
+});
+
+describe('findPictureSources', () => {
+    const rods = (size: number, black = false) =>
+        planImageJobs(items, ['rod', 'boot'], style, 2, size).map((job) =>
+            job.kind === 'rod' && job.seed === 2 ? { ...job, black } : job,
+        );
+    const runs = [
+        {
+            folder: '2026-01-02_10-00-00-inkWash',
+            run: { style: 'inkWash', size: 512, jobs: rods(512) },
+        },
+        { folder: '2026-01-01_10-00-00-inkWash', run: { style: 'inkWash', jobs: rods(512) } },
+        {
+            folder: '2026-01-03_10-00-00-inkWash',
+            run: { style: 'inkWash', size: 768, jobs: rods(768) },
+        },
+        {
+            folder: '2026-01-04_10-00-00-klein',
+            run: { style: 'klein', size: 512, jobs: rods(512) },
+        },
+        {
+            folder: '2026-01-05_10-00-00-inkWash',
+            run: { style: 'inkWash', size: 512, jobs: rods(512, true) },
+        },
+    ];
+
+    it('finds the seed in runs of its style and size, newest first, also when only jobs have the size', () => {
+        expect(findPictureSources(runs, 'rod', { style: 'inkWash', seed: 1, size: 512 })).toEqual([
+            { folder: '2026-01-05_10-00-00-inkWash', cutout: 'rod-1.webp' },
+            { folder: '2026-01-02_10-00-00-inkWash', cutout: 'rod-1.webp' },
+            { folder: '2026-01-01_10-00-00-inkWash', cutout: 'rod-1.webp' },
+        ]);
+    });
+
+    it('takes the default size when the item gives none', () => {
+        expect(findPictureSources(runs, 'boot', { style: 'inkWash', seed: 2 })).toEqual([
+            { folder: '2026-01-03_10-00-00-inkWash', cutout: 'boot-2.webp' },
+        ]);
+    });
+
+    it('leaves out pictures that came out black, and finds none of a seed no run has', () => {
+        expect(findPictureSources(runs, 'rod', { style: 'inkWash', seed: 2, size: 512 })).toEqual([
+            { folder: '2026-01-02_10-00-00-inkWash', cutout: 'rod-2.webp' },
+            { folder: '2026-01-01_10-00-00-inkWash', cutout: 'rod-2.webp' },
+        ]);
+        expect(findPictureSources(runs, 'rod', { style: 'inkWash', seed: 3, size: 512 })).toEqual(
+            [],
         );
     });
 });

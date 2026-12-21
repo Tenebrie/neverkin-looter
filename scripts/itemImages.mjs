@@ -2,6 +2,7 @@
 //   node scripts/itemImages.mjs [kinds...] [--style facetedFantasy] [--seeds 4] [--first-seed 1]
 //                               [--size 768] [--steps n]
 //   node scripts/itemImages.mjs --keep logs/images/<run> <kind>-<seed>...
+//   node scripts/itemImages.mjs --refinish [kinds...]
 // --size is the long side of each image in pixels; the other side follows the item's shape.
 // Seeds count from --first-seed. The same seed and description give the same picture, so a redraw
 // starts past the seeds used before. With no kinds, every item that has an image alt. Writes
@@ -13,18 +14,35 @@
 // twice an item, and left off the sheet. run.json then lists the images drawn, each with whether it
 // came out black and the free memory and swap around it, and the end of the run sums that up.
 //
+// Each cut-out is trimmed to the object with a little margin, and lifted when it is dark on
+// average, so that it reads on the bag's dark cells. The game fits it into its cells as it is.
+//
 // --keep copies chosen cut-outs of a run into the game, as public/images/items/<kind>.webp, and
 // writes nothing else: it says what to add to each item's `image`, which then shows the picture.
+//
+// --refinish trims and lifts the kept pictures again, of the kinds named or of every item that has
+// one, as the worker does now, with no model and nothing drawn again. Each starts from its cut-out
+// in logs/images, found by its style, seed and size, or from the kept picture itself when no run
+// has it any more. Writes logs/images/<date-time>-refinish/: before/ with the pictures as they
+// were, sheet-before.png and sheet.png, which says what was lifted and how much.
 //
 // Only one run at a time, and only with the memory its model needs: two models loading at once ran
 // the machine out of memory and rebooted it. Short of memory between images, a run waits a while,
 // and then ends early with what it drew.
-import { execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import {
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ITEM_PICTURE_FOLDER } from '../src/client/itemPictures.ts';
 import { items } from '../src/content/allItems.ts';
+import { getCells, getSize } from '../src/sim/items.ts';
 import {
     imageModels,
     imageStyles,
@@ -36,6 +54,7 @@ import {
 import {
     DEFAULT_IMAGE_SIZE,
     findKeptImage,
+    findPictureSources,
     nameImageRun,
     pickImageItems,
     planImageJobs,
@@ -47,6 +66,7 @@ import { checkMemory, getFreeMemory, isProcessAlive, takeModelLock } from './mod
 const PYTHON = resolve('.venv/bin/python');
 const WORKER = resolve('scripts/itemImageWorker.py');
 const LOCK = resolve('models/modelRun.lock');
+const RUNS = resolve('logs/images');
 /** How the worker says that it ended the run early for memory, with what it drew kept. */
 const STOPPED_FOR_MEMORY = 4;
 
@@ -59,12 +79,16 @@ const { values, positionals } = parseArgs({
         size: { type: 'string', default: `${DEFAULT_IMAGE_SIZE}` },
         steps: { type: 'string' },
         keep: { type: 'string' },
+        refinish: { type: 'boolean' },
     },
 });
 
 if (values.keep !== undefined) {
     keepImages(values.keep, positionals);
     process.exit(0);
+}
+if (values.refinish) {
+    process.exit(refinishImages(positionals));
 }
 const style = imageStyles[values.style];
 if (!style) {
@@ -112,7 +136,7 @@ if (lacking) {
     process.exit(2);
 }
 
-const out = resolve('logs/images', nameImageRun(new Date(), values.style));
+const out = resolve(RUNS, nameImageRun(new Date(), values.style));
 mkdirSync(out, { recursive: true });
 const run = {
     style: values.style,
@@ -194,4 +218,70 @@ function keepImages(runFolder, names) {
             `${relative(process.cwd(), to)}: add to the image of ${kept.kind}: ${fields.join(', ')}`,
         );
     }
+}
+
+/**
+ * Trims and lifts the kept pictures of these kinds again, or of every item that has one, from their
+ * cut-outs in logs/images where those are left. Returns the exit code.
+ */
+function refinishImages(kinds) {
+    if (!existsSync(PYTHON)) {
+        console.error(
+            'No .venv: the image worker runs in a Python environment in the repo, see .venv.',
+        );
+        return 2;
+    }
+    const folder = resolve('public', ITEM_PICTURE_FOLDER);
+    const keptPath = (kind) => join(folder, `${kind}.webp`);
+    const kept =
+        kinds.length > 0 ? kinds : Object.keys(items).filter((kind) => existsSync(keptPath(kind)));
+    const missing = kept.filter((kind) => !items[kind]?.image || !existsSync(keptPath(kind)));
+    if (missing.length > 0) {
+        console.error(`No kept picture of ${missing.join(', ')}.`);
+        return 2;
+    }
+    const runs = (existsSync(RUNS) ? readdirSync(RUNS) : [])
+        .filter((name) => existsSync(join(RUNS, name, 'run.json')))
+        .map((name) => ({
+            folder: name,
+            run: JSON.parse(readFileSync(join(RUNS, name, 'run.json'), 'utf8')),
+        }));
+    const out = resolve(RUNS, nameImageRun(new Date(), 'refinish'));
+    mkdirSync(join(out, 'before'), { recursive: true });
+    const jobs = kept.map((kind) => {
+        const def = items[kind];
+        const before = join(out, 'before', `${kind}.webp`);
+        copyFileSync(keptPath(kind), before);
+        // The cut-out it was copied from, while it is as kept, and else the newest of its seed.
+        const sources = findPictureSources(runs, kind, def.image)
+            .map(({ folder: run, cutout }) => join(RUNS, run, cutout))
+            .filter((path) => existsSync(path));
+        const keptBytes = readFileSync(before);
+        const source =
+            sources.find((path) => readFileSync(path).equals(keptBytes)) ?? sources[0] ?? before;
+        return {
+            kind,
+            name: def.name,
+            seed: def.image.seed,
+            cells: getSize(getCells(def.shape)),
+            source,
+            cutout: `${kind}.webp`,
+        };
+    });
+    const runFile = join(out, 'run.json');
+    writeFileSync(runFile, `${JSON.stringify({ style: 'refinish', out, jobs }, null, 4)}\n`);
+    const worker = spawnSync(PYTHON, [WORKER, runFile, '--refinish'], { stdio: 'inherit' });
+    if (worker.status !== 0) {
+        console.error('The image worker failed, so the kept pictures are as they were.');
+        return 1;
+    }
+    for (const { kind, source } of jobs) {
+        copyFileSync(join(out, `${kind}.webp`), keptPath(kind));
+        if (source.startsWith(out))
+            console.log(`${kind}: from the kept picture, as no run has it.`);
+    }
+    console.log(`Refinished ${jobs.length} pictures. Before, in ${relative(process.cwd(), out)}:`);
+    console.log(relative(process.cwd(), join(out, 'sheet-before.png')));
+    console.log(relative(process.cwd(), join(out, 'sheet.png')));
+    return 0;
 }

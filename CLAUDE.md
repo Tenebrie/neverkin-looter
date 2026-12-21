@@ -25,9 +25,11 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   `logs/icons.png`. Without names, every skill and buff.
 - `npm run images -- [item kinds] [--style …] [--seeds 4] [--first-seed 1] [--size 768]`: item
   images from a local model, in the styles of `scripts/imageStyles.ts`, with cut-outs and a `sheet.png`
-  in `logs/images`. Black images are drawn again with new seeds.
-  `-- --keep logs/images/<run> <kind>-<seed>` copies a chosen cut-out into the game, and prints the
-  `style`, `seed` and `size` to add to the item's `image`.
+  in `logs/images`. Cut-outs are trimmed tight, and lifted when dark. Black images are drawn again
+  with new seeds. `-- --keep logs/images/<run> <kind>-<seed>` copies a chosen cut-out into the game,
+  and prints the `style`, `seed` and `size` to add to the item's `image`. `-- --refinish [kinds]`
+  trims and lifts the kept pictures again from their cut-outs, without a model, with a sheet before
+  and after.
 - `npm run models:sheet -- <glb files or folders> [--out logs/models/sheet.png]`: 3D models as
   delivered and shaded like the game's props, lit like the town, from the game's camera angle.
   `--inspect` gives each model a sheet of its own in `logs/models/inspect`, from all sides and below,

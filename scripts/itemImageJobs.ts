@@ -20,6 +20,14 @@ export const DEFAULT_IMAGE_SIZE = 768;
  */
 export const REDRAWS = 2;
 
+/** How the worker finished a cut-out, besides trimming it. */
+export interface Finish {
+    /** How bright its opaque pixels were on average, from 0 to 1, before it was lifted. */
+    brightness: number;
+    /** How strongly it was lifted for being dark, 0 if it wasn't. */
+    lift: number;
+}
+
 /** Free memory and swap used, in GB, as the worker measured them. */
 export interface MemoryReading {
     free: number;
@@ -37,7 +45,7 @@ export interface ImageJob {
     prompt: string;
     width: number;
     height: number;
-    /** The box around the item's shape, in bag cells. The cut-out gets the same aspect. */
+    /** The box around the item's shape, in bag cells, as large as the sheet shows it. */
     cells: { width: number; height: number };
     raw: string;
     cutout: string;
@@ -46,6 +54,7 @@ export interface ImageJob {
     /** Whether the model warned of invalid values, of NaN pixels, while drawing it. */
     nanWarning?: boolean;
     memory?: { before: MemoryReading; after: MemoryReading };
+    finish?: Finish;
 }
 
 /**
@@ -225,4 +234,32 @@ export function findKeptImage(run: ImageRun, name: string): KeptImage {
             ...(size === DEFAULT_IMAGE_SIZE ? {} : { size }),
         },
     };
+}
+
+/** A run in its folder, as `--refinish` reads them from `logs/images`. */
+export interface ImageRunFolder {
+    /** Its name, which starts with the date and time it was made, so that the newest sorts last. */
+    folder: string;
+    run: ImageRun;
+}
+
+/**
+ * The cut-outs that an item's kept picture may have been copied from, newest run first: those of
+ * its kind and seed that didn't come out black, in runs of its style and size. Runs can repeat a
+ * seed, such as when its alt was rewritten, and the newest is the one usually kept.
+ */
+export function findPictureSources(
+    runs: readonly ImageRunFolder[],
+    kind: string,
+    image: { style?: string; seed?: number; size?: number },
+): { folder: string; cutout: string }[] {
+    const size = image.size ?? DEFAULT_IMAGE_SIZE;
+    return [...runs]
+        .sort((a, b) => b.folder.localeCompare(a.folder))
+        .flatMap(({ folder, run }) => {
+            if (run.style !== image.style) return [];
+            const job = run.jobs.find((j) => j.kind === kind && j.seed === image.seed && !j.black);
+            if (!job || (run.size ?? Math.max(job.width, job.height)) !== size) return [];
+            return [{ folder, cutout: job.cutout }];
+        });
 }

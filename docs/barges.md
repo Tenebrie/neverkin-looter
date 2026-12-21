@@ -66,6 +66,10 @@ are the crafting materials of `docs/itemDesign.md`, and each memory gives its ow
   generation.
 - **Meshy only for large pieces that are reused:** a ferry hull section, a trawler, the conduit rig,
   a crane. Its models get flat shading and simple colours in our renderer, so they match the rest.
+  Every model goes through `npm run models:sheet -- --inspect` before it is used. The trial's
+  mistakes: models centred on their origin although the bottom was asked for, back walls and floors
+  inside out, open seams, a loose plank, and undersides painted magenta where Meshy saw nothing.
+  Image-to-3D from a picture in our own style is the next thing to try.
 - **The sea** is the renderer's work: a slow, thick surface with a green glow.
 
 ## Decided

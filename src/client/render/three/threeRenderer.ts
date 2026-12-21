@@ -16,7 +16,6 @@ import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
 import { createPlaces } from './places.ts';
-import { createPortrait } from './portrait.ts';
 import { createPost } from './postProcessing.ts';
 import type { BuiltWorn } from './wornModels.ts';
 import { dressActor } from './wornModels.ts';
@@ -226,8 +225,6 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
         },
 
         capture: () => frames.capture(),
-
-        createPortrait: (portraitHost) => createPortrait(portraitHost, content, usesWebGpu),
 
         // The corners of the box around its body, where the body last stood.
         getScreenBounds(actorId) {

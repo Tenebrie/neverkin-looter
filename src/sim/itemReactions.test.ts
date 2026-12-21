@@ -14,7 +14,6 @@ const body: BodyDef = {
         { ...slot, name: 'b', label: 'B', takes: 'trinket' },
     ],
     size: { width: 2, height: 1 },
-    portrait: { at: { x: 0, y: 0 }, size: { width: 1, height: 1 }, facing: 0 },
 };
 const trinket = { wornOn: 'trinket', shape: ['#'], icon: '', name: '' } as const;
 

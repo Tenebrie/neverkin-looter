@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Cell, Turns } from './items.ts';
-import { getCells, getSize } from './items.ts';
+import { getCells, getSize, getTurnsInSlot } from './items.ts';
 
 const SHAPES = [
     ['###', '#.#'],
@@ -63,4 +63,11 @@ it('turns a shape the same way, whether at once or a quarter at a time', () => {
             [2, 1],
         ]),
     );
+});
+
+it('lays an item in a slot as in the bag, or turned if only that fits', () => {
+    const slot = { size: { width: 3, height: 1 } };
+    expect(getTurnsInSlot({ shape: ['###'] }, slot)).toBe(0);
+    expect(getTurnsInSlot({ shape: ['#', '#'] }, slot)).toBe(1);
+    expect(getTurnsInSlot({ shape: ['##', '##'] }, slot)).toBeUndefined();
 });

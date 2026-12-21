@@ -238,19 +238,6 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
 
         capture: () => frames.capture(),
 
-        // A plain disc in its colour, for the debug view.
-        createPortrait(portraitHost) {
-            const disc = document.createElement('div');
-            disc.style.cssText =
-                'width: 40%; aspect-ratio: 1; margin: 30% auto; border-radius: 50%';
-            portraitHost.append(disc);
-            return {
-                show(actor) {
-                    disc.style.background = actor ? css(actor.tint ?? actor.model.color) : '';
-                },
-            };
-        },
-
         // From straight above, higher up looks the same, so place it further up the screen instead.
         toScreen,
 

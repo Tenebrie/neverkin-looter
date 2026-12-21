@@ -22,7 +22,6 @@ const body: BodyDef = {
         },
     ],
     size: { width: 10, height: 9 },
-    portrait: { at: { x: 2, y: 0 }, size: { width: 6, height: 9 }, facing: 0 },
 };
 const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
 const content: Content = {

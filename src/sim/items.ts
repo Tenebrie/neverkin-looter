@@ -79,7 +79,10 @@ export interface SlotDef {
      * that it reads as what goes there.
      */
     silhouette?: string;
-    // Where it is drawn on the body's picture, in bag cells.
+    /**
+     * Where it is drawn on the body's picture, and how large, in bag cells. At least as large as
+     * anything it takes, as it lies in the bag or turned, so that what is worn shows at its bag size.
+     */
     at: Vec2;
     size: { width: number; height: number };
 }
@@ -87,13 +90,11 @@ export interface SlotDef {
 /** The shape of someone who wears things. It decides what they can wear, and how many. */
 export interface BodyDef {
     slots: readonly SlotDef[];
-    /** The whole picture of the body and its slots, in bag cells. */
-    size: { width: number; height: number };
     /**
-     * Where its model is drawn in the picture, and how it is turned, the same as `Actor.facing`.
-     * The slots go around it.
+     * The picture of its slots, in bag cells. The inventory is as tall as the tallest body's, and
+     * centres shorter ones.
      */
-    portrait: { at: Vec2; size: { width: number; height: number }; facing: number };
+    size: { width: number; height: number };
 }
 
 /** Whether a slot takes it. */
@@ -137,4 +138,18 @@ export function getSize(cells: readonly Cell[]): { width: number; height: number
         width: Math.max(0, ...cells.map(([x]) => x + 1)),
         height: Math.max(0, ...cells.map(([, y]) => y + 1)),
     };
+}
+
+/**
+ * How an item lies in a slot: as it does unturned in the bag, or else a quarter turn clockwise if
+ * only that fits. Undefined if it fits neither way, which no body should allow.
+ */
+export function getTurnsInSlot(
+    { shape }: Pick<ItemDef, 'shape'>,
+    { size }: Pick<SlotDef, 'size'>,
+): Turns | undefined {
+    const { width, height } = getSize(getCells(shape));
+    if (width <= size.width && height <= size.height) return 0;
+    if (height <= size.width && width <= size.height) return 1;
+    return undefined;
 }

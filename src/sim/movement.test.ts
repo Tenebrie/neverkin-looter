@@ -30,7 +30,6 @@ const content: Content = {
                     },
                 ],
                 size: { width: 2, height: 2 },
-                portrait: { at: { x: 0, y: 0 }, size: { width: 2, height: 2 }, facing: 0 },
             },
         },
         pebble: {

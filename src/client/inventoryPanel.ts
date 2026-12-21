@@ -3,7 +3,7 @@ import { getActorDef } from '../sim/content.ts';
 import type { BagItem, BagSpot, Inventory, ItemAction } from '../sim/inventory.ts';
 import { BAG, findInTheWay, getCoveredCells, getSlotsFor } from '../sim/inventory.ts';
 import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from '../sim/items.ts';
-import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
+import { fitsSlot, getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
 import { markAsPanel } from './elements.ts';
@@ -39,8 +39,6 @@ export interface InventoryPanel {
     readonly isOpen: boolean;
     toggle(): void;
     open(): void;
-    /** Where to draw the player, behind the slots. Empty while the inventory is closed. */
-    readonly portrait: HTMLElement;
     /** Cheap to call every frame. */
     show(player: Actor): void;
 }
@@ -173,7 +171,7 @@ export function createItemIcon(
  * An item as worn: its picture, or else its icon, as large as its slot allows. The slot is its
  * frame, so it goes without the backing and edges of its cells.
  */
-function createWornPicture(content: Content, kind: string): Element {
+function createWornPicture(content: Content, kind: string): HTMLElement | SVGSVGElement {
     const def = getItemDef(content, kind);
     const picture = getItemPictureUrl(kind, def);
     if (picture) {
@@ -306,7 +304,7 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
 }
 
 /**
- * The bag and what the player wears, on a picture of their body. Items can be picked up, turned,
+ * The bag and what the player wears, in slots laid out as their body says. Items can be picked up, turned,
  * put down, worn and dropped, as in other games of the kind.
  */
 export function createInventoryPanel(
@@ -337,9 +335,12 @@ export function createInventoryPanel(
     const title = create('div', 'title', panel);
     title.textContent = 'Inventory';
     const doll = create('div', 'doll', panel);
-    /** Where the renderer draws the player. */
-    const portrait = document.createElement('div');
-    portrait.className = 'portrait';
+    // As tall for every body, so that the panel and its cells keep their size between characters.
+    const dollHeight = Math.max(
+        0,
+        ...Object.values(content.actors).flatMap(({ body }) => (body ? [body.size.height] : [])),
+    );
+    host.ownerDocument.documentElement.style.setProperty('--doll-height', `${dollHeight}`);
     const bag = create('div', 'bag', panel);
     bag.style.setProperty('--width', `${BAG.width}`);
     bag.style.setProperty('--height', `${BAG.height}`);
@@ -455,18 +456,14 @@ export function createInventoryPanel(
         slotElements.clear();
         if (!body) return;
         doll.style.setProperty('--width', `${body.size.width}`);
-        doll.style.setProperty('--height', `${body.size.height}`);
-        const { at, size } = body.portrait;
-        portrait.style.setProperty('--x', `${at.x}`);
-        portrait.style.setProperty('--y', `${at.y}`);
-        portrait.style.setProperty('--w', `${size.width}`);
-        portrait.style.setProperty('--h', `${size.height}`);
-        doll.append(portrait);
+        doll.style.setProperty('--height', `${dollHeight}`);
+        // A shorter body in the middle.
+        const top = (dollHeight - body.size.height) / 2;
         for (const slot of body.slots) {
             const element = create('div', 'slot', doll);
             element.dataset.slot = slot.name;
             element.style.setProperty('--x', `${slot.at.x}`);
-            element.style.setProperty('--y', `${slot.at.y}`);
+            element.style.setProperty('--y', `${slot.at.y + top}`);
             element.style.setProperty('--w', `${slot.size.width}`);
             element.style.setProperty('--h', `${slot.size.height}`);
             element.setAttribute('aria-label', slot.label);
@@ -494,8 +491,15 @@ export function createInventoryPanel(
             );
             // The other hand only shows the two-handed weapon in the first.
             if (first !== name) element.dataset.state = 'echo';
+            // At its size in the bag, turned if it only fits so.
+            const def = getItemDef(content, item.kind);
+            const size = getSize(getCells(def.shape));
+            const slot = body?.slots.find((one) => one.name === name);
             const worn = createWornPicture(content, item.kind);
             worn.classList.add('worn');
+            worn.style.setProperty('--item-w', `${size.width}`);
+            worn.style.setProperty('--item-h', `${size.height}`);
+            worn.style.setProperty('--turns', `${(slot && getTurnsInSlot(def, slot)) ?? 0}`);
             element.append(worn);
         }
     };
@@ -683,7 +687,6 @@ export function createInventoryPanel(
         },
         toggle: () => setOpen(!isOpen),
         open: () => setOpen(true),
-        portrait,
         show(shown) {
             player = shown;
             body = getActorDef(content, player.kind).body;

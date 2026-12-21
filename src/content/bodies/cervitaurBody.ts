@@ -3,19 +3,18 @@ import { defineBody } from '../defineItem.ts';
 /**
  * A person from the waist up, and a deer below. No legs to wear anything on, but four hooves for two
  * pairs of boots, and a back that can carry a saddle. The front and hind hooves are
- * one kind of slot, twice, so any hoof piece fits either pair.
+ * one kind of slot, twice, so any hoof piece fits either pair. The hands are by the torso, the back
+ * below the off hand, and the hooves in a row at the bottom.
  */
 export const cervitaurBody = defineBody({
-    size: { width: 10, height: 9 },
-    // Seen from the side, looking left and a little out of the picture.
-    portrait: { at: { x: 2.4, y: 0 }, size: { width: 5.2, height: 7 }, facing: Math.PI - 0.5 },
+    size: { width: 8.5, height: 9 },
     slots: [
         {
             name: 'head',
             label: 'Hat',
             takes: 'head',
             silhouette: 'pointedHat',
-            at: { x: 0.2, y: 0 },
+            at: { x: 2.75, y: 0 },
             size: { width: 2, height: 2 },
         },
         {
@@ -23,24 +22,23 @@ export const cervitaurBody = defineBody({
             label: 'Chest',
             takes: 'torso',
             silhouette: 'firefightersCoat',
-            at: { x: 0.2, y: 2.25 },
-            size: { width: 2, height: 2.5 },
+            at: { x: 2.75, y: 2.25 },
+            size: { width: 2, height: 3 },
         },
         {
             name: 'waist',
             label: 'Belt',
             takes: 'waist',
             silhouette: 'ropeBelt',
-            // Taller than a cell, so that a belt is as large as what is worn next to it.
-            at: { x: 0.2, y: 5 },
-            size: { width: 2, height: 1.5 },
+            at: { x: 2.25, y: 5.5 },
+            size: { width: 3, height: 1 },
         },
         {
             name: 'hands',
             label: 'Gloves',
             takes: 'hands',
             silhouette: 'workGloves',
-            at: { x: 0.2, y: 6.75 },
+            at: { x: 0, y: 4.75 },
             size: { width: 2, height: 2 },
         },
         {
@@ -48,31 +46,32 @@ export const cervitaurBody = defineBody({
             label: 'Main hand',
             takes: 'weapon',
             silhouette: 'ashSpear',
-            at: { x: 7.8, y: 0 },
-            size: { width: 2, height: 3 },
+            // Both hands alike, as the same weapons go in either.
+            at: { x: 0, y: 0.5 },
+            size: { width: 2, height: 4 },
         },
         {
             name: 'offHand',
             label: 'Off hand',
             takes: 'weapon',
             silhouette: 'tarotDeck',
-            at: { x: 7.8, y: 3.25 },
-            size: { width: 2, height: 3 },
+            at: { x: 5.5, y: 0.5 },
+            size: { width: 2, height: 4 },
         },
         {
             name: 'back',
             label: 'Back',
             takes: 'back',
             silhouette: 'saddlebags',
-            at: { x: 7.8, y: 6.5 },
-            size: { width: 2, height: 2 },
+            at: { x: 5.5, y: 4.75 },
+            size: { width: 3, height: 2 },
         },
         {
             name: 'frontHooves',
             label: 'Hooves',
             takes: 'hooves',
             silhouette: 'couriersHoofWraps',
-            at: { x: 2.6, y: 7 },
+            at: { x: 2.75, y: 7 },
             size: { width: 2, height: 2 },
         },
         {
@@ -80,7 +79,7 @@ export const cervitaurBody = defineBody({
             label: 'Hooves',
             takes: 'hooves',
             silhouette: 'couriersHoofWraps',
-            at: { x: 5.2, y: 7 },
+            at: { x: 6, y: 7 },
             size: { width: 2, height: 2 },
         },
     ],

@@ -19,7 +19,6 @@ import { createWorld, spawnActor } from './world.ts';
 
 const body: BodyDef = {
     size: { width: 4, height: 4 },
-    portrait: { at: { x: 0, y: 0 }, size: { width: 1, height: 1 }, facing: 0 },
     slots: [
         {
             name: 'head',

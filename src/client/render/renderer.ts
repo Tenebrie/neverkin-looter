@@ -21,8 +21,6 @@ export interface Renderer {
      * around all of it. Undefined if it wasn't drawn, or the renderer can't tell.
      */
     getScreenBounds(actorId: number): ScreenRect | undefined;
-    /** A picture of one actor alone, such as the player in the inventory. */
-    createPortrait(host: HTMLElement): Portrait;
     /** The next frame rendered, as a JPEG data URL. Without what the page draws on top. */
     capture(): Promise<string>;
 }
@@ -33,14 +31,6 @@ export interface ScreenRect {
     top: number;
     right: number;
     bottom: number;
-}
-
-export interface Portrait {
-    /**
-     * Call every frame while it is seen, with nothing to stop drawing. `time` is in seconds. It stands
-     * still, whatever its pose and position.
-     */
-    show(actor: ActorView | undefined, time: number): void;
 }
 
 export type CreateRenderer = (host: HTMLElement, setup: RenderSetup) => Promise<Renderer>;

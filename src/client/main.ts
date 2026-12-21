@@ -116,7 +116,6 @@ const pickUp = (id: number, toHand = false) => {
 // Clicked with the inventory open, it goes in the hand, to be put where it belongs. F is for
 // gathering quickly, into the bag.
 const dropLabels = createDropLabels(document.body, (id) => pickUp(id, inventory.isOpen));
-const portrait = renderer.createPortrait(inventory.portrait);
 const describeDrops = createDropViews();
 /** The class we have last asked for. */
 let wantedClass = getChosenClass();
@@ -337,9 +336,6 @@ function frame(time: number) {
             isInRift,
             ...(mark && { lockOn: mark }),
         });
-        const body = player && getActorDef(content, player.kind).body;
-        const own = inventory.isOpen && body && view.actors.find(({ id }) => id === player.id);
-        portrait.show(own ? { ...own, facing: body.portrait.facing } : undefined, view.time);
         dropLabels.show(
             drops.flatMap((drop) =>
                 isInSight(drop.position)

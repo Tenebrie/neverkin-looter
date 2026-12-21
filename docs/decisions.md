@@ -63,8 +63,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Picking up goes to the bag, but a name clicked with the inventory open goes to the hand,** to be
   put somewhere chosen. F is for gathering quickly. With the bag full, it goes to the hand and the inventory opens. What is held when a player
   leaves goes in the bag, or falls at their feet if there is no room.
-- **The inventory shows the player's own model,** drawn by the renderer as a portrait on its own
-  canvas, turned as the body says. Slots are laid out around it.
+- **The inventory lays out the slots as a paper doll, without a model.** The body places them, in
+  bag cells, and each is as large as the largest item it takes, so what is worn shows at its bag
+  size, turned if it only fits so. The panel is as tall for every body, from the tallest.
 - **A body decides what can be worn.** Its slots say what they take, and an item only says what it
   is worn on, one kind or several, and how many slots of that kind it fills. So a cervitaur has two
   slots for hoof pieces and a back, a human has legs and feet, boots that aren't part of an outfit

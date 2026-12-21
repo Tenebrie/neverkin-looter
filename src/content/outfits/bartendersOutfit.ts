@@ -26,6 +26,7 @@ export const bartendersOutfit = defineOutfit({
             name: 'Slacks',
             wornOn: 'legs',
             alt: 'A pair of pressed black trousers laid out flat, both legs straight and full length, a little shiny at the knees.',
+            picture: { style: 'facetedFantasy', seed: 20, size: 512 },
         },
         bartendersWorkShoes: {
             name: 'Work Shoes',

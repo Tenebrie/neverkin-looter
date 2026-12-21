@@ -1,0 +1,72 @@
+# Items: rarity, affixes and crafting
+
+The design agreed with the user, before any of it is built. It follows Path of Exile 2 in shape, and
+answers what the user finds wrong there: affixes an item is worthless without, crafting that is
+nearly all gambling, too few real choices, and uniques that can't be improved. Outfits and base items
+are in `docs/outfits.md`.
+
+## Rarity
+
+| Rarity    | Colour | Prefixes and suffixes                                      |
+| --------- | ------ | ---------------------------------------------------------- |
+| Common    | white  | none                                                       |
+| Magic     | blue   | up to 1 and 1                                              |
+| Rare      | yellow | up to 2 and 2                                              |
+| Legendary | orange | up to 3 and 3, and a legendary effect in a slot of its own |
+
+- **A common item** has its base values (attack damage, spell power, armor, health and so on) and
+  may have an **implicit**, which comes with its base, such as the Bartender's Waistcoat's. Implicits
+  may be small behaviours as well as stats, using the same item reactions as curios. They make
+  levelling about more than larger numbers. In the endgame, any base can be found with any implicit
+  at the highest item level.
+- **Raising a tier** (white to blue to yellow to orange) raises the base values too, and costs an
+  investment. With time, a white item can become a legendary.
+
+## Affixes
+
+- **An affix starts at a random level** between a minimum and maximum set by the base, and can be
+  upgraded or rerolled. It never rolls far below what the item level supports.
+- **Must-have affixes are guaranteed, not hoped for.** Where a slot has one, such as movement speed
+  on feet and hooves, an item's first prefix is always one of that family.
+- **Trade-offs instead of must-haves.** A family offers choices of equal worth: 25% movement speed, or
+  20% and 5% more damage, or 20% and some armor. Only one of a family per item. This is the main tool
+  for anything very desirable: it becomes guaranteed or likely, but comes with a choice. Briar has
+  two hoof slots, so she makes the choice twice.
+- **"More" multiplies.** The engine has only "increased" today, which adds up; trade-offs need a
+  stat that multiplies.
+
+## Crafting
+
+Gambling should be 5–10% of crafting, not nearly all of it as in Path of Exile 2, while keeping the
+feeling that there is always something to do and a safe way to improve.
+
+- **Adding an affix** offers three; the player picks one.
+- **Upgrading an affix** raises the level of the one the player chooses, at a known cost.
+- **Rerolling an affix's value** within its level is the small gamble, always optional.
+- **Raising the item level** rescales the affixes, up to the base's cap. Early outfit pieces stop
+  early, so that later outfits are worth moving to.
+- Later: moving affixes between items of the same slot, and extracting legendary effects.
+
+## Legendary effects and uniques
+
+- **A legendary effect is an item reaction**, a module of behaviour like the curios' (see
+  `src/sim/itemReactions.ts`). That is what makes moving and extracting them possible.
+- **A unique is a base with a fixed legendary effect,** and its affix slots stay open to crafting, so
+  unique boots can still have movement speed. No negative affix as a tax.
+- **A legendary may force some affixes,** such as burning ones for an effect about burning. An
+  exception, not the rule.
+
+## Costs, not decided
+
+- **Gathering:** minigames that give base materials, the world's own resources: cloth, leather,
+  rubber, steel and copper, and the scarce ones (cobalt, neodymium, lithium, gold) for the best
+  work. An outfit needs what it is made of.
+- **Salvaging:** breaking down items gives the materials for their tier, so that adding affixes to
+  yellow items takes what yellow items break into.
+
+## Worth of stats
+
+Every stat has a worth per point, so that "of equal worth" can be checked by a test. Guessing every
+worth is hard, so a script should measure it: give a test character one point of a stat and see how
+much faster they kill or how much longer they live, with the numbers of `docs/balance.md`. Synergies
+won't show, but it starts from data and follows the game when it changes.

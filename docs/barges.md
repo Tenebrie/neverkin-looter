@@ -1,14 +1,16 @@
-# The Barges and the rift: a proposal
+# The Barges and the rift
 
-A proposal for the hub and the rift, from the lore in `docs/setting.md`. Not decided: the user
-reads it and chooses. Today the hub is a forest clearing with tents, and the rift is caves of rooms
-and passages.
+The hub and the rift, from the lore in `docs/setting.md`. The user accepted the direction and left
+the details to the lead developer (2026-12-21). Today the hub is a forest clearing with tents, and
+the rift is caves of rooms and passages.
 
-## The hub: a mooring of the Barges
+## The hub: Slackwater Row
 
-A cluster of old vessels tied together at the edge of the Barges, where a small team has anchored the
-conduit into the Bloom. Small, crowded and warm, with the strangest thing in the world in the middle
-of it. The game's own tone: the world is in a bad way, and people here live anyway.
+A town, as in other games of the kind, with many people in it: a few old vessels lashed together
+and decked over into one platform at the edge of the Barges, named like a street, as moorings there
+are. Slack water is the still moment between tides, when barges can be moved and tied up. A small
+team has anchored the conduit into the Bloom here. Small, crowded and warm, with the strangest thing
+in the world in the middle of it. The game's own tone: the world is in a bad way, and people here live anyway.
 
 **Ground.** Decks of different heights and materials, joined by gangplanks and lashed with rope:
 rusty steel, tarred planks, a ferry's painted deck. The edges are the sea, which replaces the trees
@@ -17,15 +19,15 @@ Dykewall stands in the distance on one side, with lights along its top.
 
 **What is there**, with the entities of today where they fit:
 
-| Place                  | On what                                             | What it does                                                                                                                                                         |
-| ---------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The conduit**        | a steel pontoon in the middle, cables to every deck | The riftstone, rebuilt as the team's rig: a frame of scaffolding and salvaged electronics around a column of green light that reaches into the water                 |
-| **The Tilt**           | the hold of an old ferry, listing a little          | The bar. Dredgers after their shift, a bartender who stopped correcting for the slope, bottles held in place with wire. Later a place for people, rumours and quests |
-| **The workshop**       | a trawler's deck under a tarp                       | Where gear is made and mended: the crafting station, when crafting comes                                                                                             |
-| **The tailor's barge** | a narrowboat with clothes hung along its roof       | The outfit wardrobe                                                                                                                                                  |
-| **The curio stall**    | a converted lifeboat full of shelves                | The curio cabinet: a dealer in odd things that came out of the rifts                                                                                                 |
-| **The market**         | a row of stalls on a flat barge                     | Food, parts, rumours; the stall of today, and more                                                                                                                   |
-| **Home**               | cabins and containers around the edge               | Where the heroes and the team sleep; washing lines strung between masts over everything                                                                              |
+| Place                  | On what                                             | What it does                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The conduit**        | a steel pontoon in the middle, cables to every deck | The riftstone, rebuilt as the team's rig: a frame of scaffolding and salvaged electronics around a column of green light that reaches into the water                                                           |
+| **Innsmouth**          | the hold of an old ferry, listing a little          | The bar. Dredgers after their shift, a bartender who stopped correcting for the slope, rumours of dockworkers who went too deep, bottles held in place with wire. Later a place for people, rumours and quests |
+| **The workshop**       | a trawler's deck under a tarp                       | Where gear is made and mended: the crafting station, when crafting comes                                                                                                                                       |
+| **The tailor's barge** | a narrowboat with clothes hung along its roof       | The outfit wardrobe                                                                                                                                                                                            |
+| **The curio stall**    | a converted lifeboat full of shelves                | The curio cabinet: a dealer in odd things that came out of the rifts                                                                                                                                           |
+| **The market**         | a row of stalls on a flat barge                     | Food, parts, rumours; the stall of today, and more                                                                                                                                                             |
+| **Home**               | cabins and containers around the edge               | Where the heroes and the team sleep; washing lines strung between masts over everything                                                                                                                        |
 
 The Hug Statue stays, somewhere it can be found.
 
@@ -66,9 +68,9 @@ are the crafting materials of `docs/itemDesign.md`, and each memory gives its ow
   a crane. Its models get flat shading and simple colours in our renderer, so they match the rest.
 - **The sea** is the renderer's work: a slow, thick surface with a green glow.
 
-## Questions for the user
+## Decided
 
-1. Is the hub one mooring of the Barges, or should it grow along with the game?
-2. Names: **The Tilt** for the bar, and what is the mooring called?
-3. Which memory first: the drowned harbour is closest to Veridian and the hub, and shares pieces
-   with it.
+- The hub is one town, Slackwater Row, which grows with the game. The bar is Innsmouth (the
+  user's name).
+- The first memory is the **drowned harbour**: the shore is the classic first act of games of the
+  kind, and it shares pieces with the hub.

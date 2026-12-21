@@ -10,49 +10,42 @@ for a magic item; a rare's affixes roll the same ranges, it only has more of the
 
 ## The grammar
 
-- **A prefix is power: a stat.** It says how much. "Riveted", "Galvanised", "Quick".
+- **A prefix is what your hits carry, or how you answer:** a mechanic. "Galvanised", "Smouldering",
+  "Spiked". Movement on feet is the agreed exception.
 - **A suffix is a habit: a condition or a small behaviour.** It says when, or what happens. "of the
   Night Shift", "of Last Orders". Suffixes are where a build gets its rhythm, and they are what makes
   two yellow items with the same stats play differently.
-- So a rare reads like a sentence: _Galvanised Riveted Dredger's Gauntlets of the Sidestep and of
-  Small Hours_: static and armor, and it rewards dodging and fighting at night-shift tempo. A player
+- So a rare reads like a sentence: _Galvanised Sparking Dredger's Gauntlets of the Sidestep and of
+  Small Hours_: static that shocks sooner, and it rewards dodging and fighting at night-shift tempo. A player
   reads what it does from the name before the tooltip.
 - **Names come from the world,** not from Latin or gems: trades, weather, the harbour, the bar. That
   makes the loot part of the setting, which is messy, salvaged and hopeful.
 - **One of each family per item,** as agreed. A family is a set of choices of equal worth. Its
   members are told apart by their word, so two items' "Quick" always mean the same trade.
 
-## Prefixes: power
+## Prefixes: what your hits carry
 
-### Damage
+Reshaped by the lead developer (2026-12-22) to follow `buildDesign.md`: power comes from the base, and
+affixes are mechanical or situational. The first catalogue's plain-stat prefixes (Edge, Charge,
+Fervour, Precision, Haste, Tempo, Plate, Vigour) are gone: attack damage, spell power, armor and
+health belong to bases. What stays a plain number is either situational (one resistance) or agreed
+(movement on feet).
 
-| Family    | Members (one per item)                                                                                                                                               | Slots                    |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Edge      | **Honed**: +2–3 attack damage · **Weighted**: +2 attack damage, +4% stagger · **Serrated**: +1–2 attack damage, +bleeding build-up                                   | weapon, gloves           |
-| Charge    | **Charged**: +3–5 spell power · **Lingering**: +2–4 spell power, effects of spells last 15% longer · **Wide**: +2–4 spell power, +10% area                           | weapon, off hand, hat    |
-| Fervour   | **Fervent**: +8–12% increased damage · **Focused**: +14–18% increased damage with one tag (attacks, spells, a type)                                                  | any, rarely              |
-| Precision | **Keen**: +3–5% precision · **Cruel**: +15–25% ferocity · **Measured**: +2% precision, +10% ferocity                                                                 | weapon, gloves, hat      |
-| Alignment | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic): the item adds 25–50% weight of its type to what you deal | weapon, off hand, gloves |
+| Family      | Members (one per item)                                                                                                                                                                        | Slots                                 |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): the item adds 30% weight of its type to what you deal      | weapon, off hand, gloves              |
+| Build-up    | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% build-up of that status                      | weapon, gloves, hat, belt             |
+| Opportunist | Against an enemy with a status: **Keen-eyed** +8% precision · **Cruel** +25% ferocity · **Exploiting** 10% more damage against one with two or more                                           | weapon, gloves, hat                   |
+| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you  | off hand, chest, back, belt           |
+| Reprisal    | When a monster hits you in melee: **Spiked** it takes 4 + 20% of your armor as physical · **Bracing** your next hit within 2 s deals 15% more · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves |
+| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type                                                                          | hat, chest, legs, back, feet, hooves  |
 
-Alignment is the interesting one: it doesn't add damage, it moves damage. A spear with a Galvanised
-glove is part static, so it starts building shock, and its effects draw blue. Three Galvanised items
-make a physical class a static one, without a new skill.
+Alignment is the flagship: it doesn't add damage, it moves damage. A spear with a Galvanised glove is
+part static, so it starts building shock, and its effects draw blue. Three Galvanised items make a
+physical class a static one, without a new skill. Build-up and Opportunist then turn what alignment
+reaches into a build.
 
-### Speed
-
-| Family | Members                                                                                           | Slots               |
-| ------ | ------------------------------------------------------------------------------------------------- | ------------------- |
-| Haste  | **Brisk**: +5–8% haste · **Restless**: +3–5% haste, and 2% more each second in combat, up to +10% | gloves, weapon      |
-| Tempo  | **Patient**: +12–18% tempo · **Rhythmic**: +8% tempo, and each hit takes 0.05 s off a cooldown    | off hand, hat, belt |
-
-### Defence
-
-| Family  | Members                                                                                                              | Slots                     |
-| ------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Plate   | **Riveted**: +4–6 armor · **Padded**: +3 armor, +10 health · **Oilskin**: +3 armor, +10 to one resistance            | chest, legs, back, gloves |
-| Vigour  | **Hale**: +12–18 health · **Stubborn**: +8 health, +0.3 regeneration                                                 | chest, legs, back, belt   |
-| Ward    | **Shielded**: +15–20 barrier · **Quickcharge**: +10 barrier, refills 1 s sooner                                      | belt, chest, off hand     |
-| Weather | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type | hat, chest, hooves        |
+Every slot reaches at least three prefix families, so every slot can roll legendary.
 
 ### Movement: the guaranteed family on feet and hooves
 
@@ -208,8 +201,8 @@ Kept here because the user asked for fun, not because they are ready:
 
 For MVP-2's drops, the smallest set that already plays differently:
 
-- Prefixes: Edge, Charge, Precision, Haste, Plate, Vigour, Weather, and Movement on feet and hooves.
-  These are plain stats the engine has.
+- Prefixes: Alignment, Build-up, Opportunist, Ward, Reprisal, Weather, and Movement on feet and
+  hooves (reshaped on 2026-12-22; the first build had plain-stat prefixes).
 - Suffixes: of the Sidestep, of Planting, of the Opening, of Nerve, of the Harvest, of the Leech, of
   Last Orders, of the Lifeline. Rhythm, state, recovery and co-op, two each.
 - One patina: Broken-in, on boots and hooves, to see if growing gear feels as good as it sounds.

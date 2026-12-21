@@ -69,7 +69,11 @@ are the crafting materials of `docs/itemDesign.md`, and each memory gives its ow
   Every model goes through `npm run models:sheet -- --inspect` before it is used. The trial's
   mistakes: models centred on their origin although the bottom was asked for, back walls and floors
   inside out, open seams, a loose plank, and undersides painted magenta where Meshy saw nothing.
-  Image-to-3D from a picture in our own style is the next thing to try.
+  `npm run models:fix` repairs them in Blender and gives them one colour per face, as our props
+  have: this works for shapes and plain colours, but patterns across Meshy's large faces (awning
+  stripes, signs) are lost. Pieces with patterns would need a small texture reduced to a few colours,
+  and the prop material would need textures. Image-to-3D from a picture in our own style is the next
+  thing to try.
 - **The sea** is the renderer's work: a slow, thick surface with a green glow.
 
 ## Decided

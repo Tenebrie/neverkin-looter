@@ -7,3 +7,7 @@ playwright-report/
 .env*
 .claude/settings.local.json
 logs/
+
+# Image generation: models and its Python environment stay local
+models/
+.venv/

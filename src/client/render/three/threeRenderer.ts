@@ -4,7 +4,13 @@ import type { ActorModel, CreateRenderer } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
 import { layerBar } from '../../barGhosts.ts';
 import type { BuiltActor } from './actorModels.ts';
-import { createActorModel, disposeActorModel, fillBar, placeBody } from './actorModels.ts';
+import {
+    createActorModel,
+    disposeActorModel,
+    fillBar,
+    measureBody,
+    placeBody,
+} from './actorModels.ts';
 import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
@@ -56,6 +62,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
             wearing: string;
             /** Its own materials and those of what it wears, which all light up when it is hit. */
             lit: readonly THREE.MeshStandardNodeMaterial[];
+            /** Around the body and what it wears, in the body's own space, see `measureBody`. */
+            extent: THREE.Box3;
         }
     >();
     const createMaterial = (color: number) => {
@@ -68,6 +76,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const pointer = new THREE.Vector2();
     const hit = new THREE.Vector3();
+    const corner = new THREE.Vector3();
 
     await renderer.init();
     const effects = createEffects(scene, camera);
@@ -133,6 +142,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                         worn: [],
                         wearing: '',
                         lit: [],
+                        extent: new THREE.Box3(),
                     };
                     models.set(id, model);
                     scene.add(model.body, model.bar);
@@ -141,6 +151,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                 if (wearing !== model.wearing || model.lit.length === 0) {
                     model.wearing = wearing;
                     dressActor(model, worn, createMaterial);
+                    measureBody(model.body, model.extent);
                 }
                 placeBody(model, position, facing, radius, pose);
                 model.body.position.y += lift;
@@ -217,6 +228,31 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
         capture: () => frames.capture(),
 
         createPortrait: (portraitHost) => createPortrait(portraitHost, content, usesWebGpu),
+
+        // The corners of the box around its body, where the body last stood.
+        getScreenBounds(actorId) {
+            const model = models.get(actorId);
+            if (!model || model.extent.isEmpty()) return undefined;
+            const { min, max } = model.extent;
+            const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+            for (let index = 0; index < 8; index++) {
+                corner
+                    .set(
+                        index & 1 ? max.x : min.x,
+                        index & 2 ? max.y : min.y,
+                        index & 4 ? max.z : min.z,
+                    )
+                    .applyMatrix4(model.body.matrixWorld)
+                    .project(camera);
+                const x = ((corner.x + 1) / 2) * window.innerWidth;
+                const y = ((1 - corner.y) / 2) * window.innerHeight;
+                bounds.left = Math.min(bounds.left, x);
+                bounds.right = Math.max(bounds.right, x);
+                bounds.top = Math.min(bounds.top, y);
+                bounds.bottom = Math.max(bounds.bottom, y);
+            }
+            return bounds;
+        },
 
         toScreen(position, height) {
             hit.set(position.x, height, position.y).project(camera);

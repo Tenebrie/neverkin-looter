@@ -5,6 +5,7 @@ import { getArmor } from '../sim/defences.ts';
 import type { DamageType } from '../sim/stats.ts';
 import { DAMAGE_TYPES, getMainType, getSkillMix, getStats, resistanceOf } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
+import type { ScreenRect } from './render/renderer.ts';
 import { create, css } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { getTypeName } from './statText.ts';
@@ -13,17 +14,15 @@ import { getTypeName } from './statText.ts';
 const SLACK = 10;
 
 /**
- * Where the pointer is on an actor's body on screen, in pixels: a rectangle from a little above its
- * head to a little below its feet, as wide as its body there. `middle` is how close to it the
- * pointer is, when it is on several.
+ * Where the pointer is on an actor's body on screen, in pixels: a rectangle around it, a little
+ * larger all around. `middle` is how close to it the pointer is, when it is on several.
  */
-export interface PickArea {
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
+export interface PickArea extends ScreenRect {
     middle: Vec2;
 }
+
+/** Where a renderer drew an actor's body on screen, see `Renderer.getScreenBounds`. */
+export type GetScreenBounds = (actorId: number) => ScreenRect | undefined;
 
 /** Whether the pointer can be on this actor at all: an opponent of the player, alive. */
 export function isPickable(content: Content, player: Actor, actor: Actor): boolean {
@@ -31,12 +30,28 @@ export function isPickable(content: Content, player: Actor, actor: Actor): boole
     return actor.health > 0 && getActorDef(content, actor.kind).team !== team;
 }
 
-/** An actor's `PickArea`, which `findPointedAt` uses, and so does the overlay that shows them. */
+/**
+ * An actor's `PickArea`, which `findPointedAt` uses, and so does the overlay that shows them. Around
+ * its body as the renderer drew it, or without that, from its feet to its head and as wide as its
+ * body there.
+ */
 export function getPickArea(
     content: Content,
     actor: Actor,
     toScreen: (ground: Vec2, height: number) => Vec2,
+    getBounds?: GetScreenBounds,
 ): PickArea {
+    const drawn = getBounds?.(actor.id);
+    if (drawn) {
+        const { left, top, right, bottom } = drawn;
+        return {
+            left: left - SLACK,
+            top: top - SLACK,
+            right: right + SLACK,
+            bottom: bottom + SLACK,
+            middle: { x: (left + right) / 2, y: (top + bottom) / 2 },
+        };
+    }
     const def = getActorDef(content, actor.kind);
     const height = (def.model?.height ?? 1) * getSize(content, actor);
     const foot = toScreen(actor.position, 0);
@@ -59,18 +74,27 @@ export function findPointedAt(
     actors: readonly Actor[],
     pointer: Vec2,
     toScreen: (ground: Vec2, height: number) => Vec2,
+    getBounds?: GetScreenBounds,
 ): Actor | undefined {
     let found: Actor | undefined;
     let closest = Infinity;
     for (const actor of actors) {
         if (!isPickable(content, player, actor)) continue;
-        const { left, top, right, bottom, middle } = getPickArea(content, actor, toScreen);
+        const area = getPickArea(content, actor, toScreen, getBounds);
+        const { left, top, right, bottom, middle } = area;
         if (pointer.x < left || pointer.x > right || pointer.y < top || pointer.y > bottom)
             continue;
         const distance = Math.hypot(pointer.x - middle.x, pointer.y - middle.y);
         if (distance < closest) [found, closest] = [actor, distance];
     }
     return found;
+}
+
+/** Sets or removes a `data-` attribute, touching the page only when it changes. */
+function setFlag(element: HTMLElement, name: string, isOn: boolean): void {
+    if ((element.dataset[name] !== undefined) === isOn) return;
+    if (isOn) element.dataset[name] = '';
+    else delete element.dataset[name];
 }
 
 /** What a monster deals: the main type of each of its skills, also those its modifiers give it. */
@@ -132,22 +156,28 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     return {
         /**
          * Cheap to call every frame. Its keywords can be clicked only while `isLockedOn`, so that
-         * otherwise clicks go through to monsters under it.
+         * otherwise clicks go through to monsters under it. For the boss, whose name and health are
+         * already in the boss bar, it shows only the rest, under that bar.
          */
-        show(target: Actor | undefined, isLockedOn = false): void {
-            if (frame.hidden !== !target) frame.hidden = !target;
-            if ((frame.dataset.locked !== undefined) !== isLockedOn) {
-                if (isLockedOn) frame.dataset.locked = '';
-                else delete frame.dataset.locked;
-            }
-            if (!target) {
+        show(target: Actor | undefined, isLockedOn = false, isBoss = false): void {
+            const about = target && describe(target);
+            const isEmpty =
+                !about ||
+                (isBoss &&
+                    about.types.length === 0 &&
+                    about.armor <= 0 &&
+                    about.resists.length === 0);
+            if (frame.hidden !== isEmpty) frame.hidden = isEmpty;
+            setFlag(frame, 'locked', isLockedOn);
+            setFlag(frame, 'boss', isBoss);
+            if (!target || !about) {
                 shown = '';
                 return;
             }
             const part = Math.max(0, target.health / getMaxHealth(content, target));
             const width = `${(part * 100).toFixed(1)}%`;
             if (fill.style.width !== width) fill.style.width = width;
-            const { title, types, armor, resists, modifiers } = describe(target);
+            const { title, types, armor, resists, modifiers } = about;
             const key = JSON.stringify([target.id, title, types, armor, resists, modifiers]);
             if (key === shown) return;
             shown = key;

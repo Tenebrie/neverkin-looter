@@ -10,6 +10,17 @@ export function create(className: string, parent: HTMLElement, text = ''): HTMLE
     return element;
 }
 
+/** What `markAsPanel` marks. */
+export const PANEL_SELECTOR = '[data-panel]';
+
+/**
+ * Marks a panel or tooltip of the interface, which labels of items on the ground never show
+ * through: those under it are hidden while it can be seen.
+ */
+export function markAsPanel(element: HTMLElement): void {
+    element.dataset.panel = '';
+}
+
 /** Draws an SVG path in a square from 0 to 24. */
 export function createIcon(path: string): SVGElement {
     const space = 'http://www.w3.org/2000/svg';

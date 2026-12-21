@@ -28,6 +28,7 @@
     "models:fix": "node scripts/modelFix.mjs"
   },
   "dependencies": {
+    "modern-screenshot": "^4.7.0",
     "three": "^0.187.0",
     "ws": "^8.23.4"
   },

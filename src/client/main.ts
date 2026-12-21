@@ -17,7 +17,7 @@ import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels } from './dropLabels.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
 import { createHitboxOverlay } from './hitboxOverlay.ts';
-import { createHud } from './hud.ts';
+import { createHud, findBoss } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
 import { createInventoryPanel } from './inventoryPanel.ts';
@@ -31,6 +31,7 @@ import { createThreeRenderer } from './render/three/threeRenderer.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createReportBox } from './reportBox.ts';
+import { captureScreen, describeInterface } from './reportCapture.ts';
 import { createResistanceGauges } from './resistanceGauges.ts';
 import { createTargetFrame, findPointedAt } from './targetFrame.ts';
 import { createSkillBar } from './skillBar.ts';
@@ -167,6 +168,8 @@ let focus = { x: 0, y: 0 };
 const lockOn = createLockOn();
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
+/** The opponent under the pointer, as last shown. */
+let pointedAt: Actor | undefined;
 const lockOnMark = createLockOnMark(content);
 const aimEase = createAimEase();
 const advance = createFixedStep(() => {
@@ -242,26 +245,35 @@ let lastTime = performance.now();
 let resumedReport = false;
 let lastDraw = -Infinity;
 
-/** Takes a picture of the game at once, then asks what happened. */
+/** Takes a picture of the game and the interface at once, then asks what happened. */
 function startReport() {
+    const ui = describeInterface(content, {
+        player: session.player,
+        panels: { inventory: inventory.isOpen, menu: menu.isOpen },
+        pointedAt,
+        lockedOn,
+        hitboxes: hitboxes.isOn,
+    });
     // Alone, the world waits as it is in the picture until the report has been sent.
     session.setMenu(true);
     // Even while paused, so that the picture is taken at once.
     lastDraw = -Infinity;
-    void renderer.capture().then((image) =>
+    void renderer.capture().then((scene) => {
+        // Before the box opens, which the picture leaves out all the same.
+        const picture = captureScreen(scene, ({ id }) => id === 'report');
         reportBox.open((note) => {
             const client = {
                 ...diagnostics.describe(),
                 url: window.location.href,
                 errors: getPageErrors(),
             };
-            void session
-                .report({ note, image, client })
+            void picture
+                .then((image) => session.report({ note, image, client, ui }))
                 .then((name) =>
                     hud.say(name === null ? 'The report was not saved' : `Report saved: ${name}`),
                 );
-        }),
-    );
+        });
+    });
 }
 
 function frame(time: number) {
@@ -309,10 +321,11 @@ function frame(time: number) {
         // Before drawing, so that the mark is under whoever was just locked on to.
         const isLooking = !inventory.isOpen && !menu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
-        const pointedAt = isLooking
-            ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen)
+        const getBounds = (id: number) => renderer.getScreenBounds(id);
+        pointedAt = isLooking
+            ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen, getBounds)
             : undefined;
-        hitboxes.show(player, shown.actors, pointedAt, toScreen);
+        hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
         const isHeld = isLooking && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
         const mark = lockOnMark.update(player, lockedOn, view.time);
@@ -357,11 +370,17 @@ function frame(time: number) {
         skillBar.show(player);
         buffBar.show(player);
         resistanceGauges.show(player);
-        targetFrame.show(lockedOn ?? pointedAt, lockedOn !== undefined);
+        const boss = findBoss(content, player, shown.actors);
+        const target = lockedOn ?? pointedAt;
+        targetFrame.show(
+            target,
+            lockedOn !== undefined,
+            boss !== undefined && target?.id === boss.id,
+        );
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));
         hud.show({
             player,
-            actors: shown.actors,
+            boss,
             world: session.world,
             healthGhostOf: (id) => viewBuilder.healthGhostOf(id),
         });

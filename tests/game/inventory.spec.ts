@@ -193,3 +193,42 @@ test('holds what it picks up by its middle, and puts it down by it, also turned'
         .poll(() => hero()?.inventory?.bag.map(({ x, y, turns }) => ({ x, y, turns })))
         .toEqual([{ x: 1, y: 0, turns: 1 }]);
 });
+
+test('shows where what is held goes only while the pointer is where a click puts it', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const hero = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => hero()?.inventory).toBeDefined();
+    Object.assign(hero() ?? {}, {
+        inventory: {
+            bag: [
+                { item: { id: game.world.nextId++, kind: 'patchworkSkirt' }, x: 0, y: 0, turns: 0 },
+            ],
+            worn: {},
+        },
+    });
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .item')).toHaveCount(1);
+    const bag = await page.locator('#inventory .bag').boundingBox();
+    const panel = await page.locator('#inventory').boundingBox();
+    const legs = await page.locator('#inventory .slot[data-slot="legs"]').boundingBox();
+    if (!bag || !panel || !legs) throw new Error('No inventory');
+    const cell = bag.width / BAG.width;
+    await page.mouse.click(bag.x + cell / 2, bag.y + cell / 2);
+    await expect(page.locator('#held-item')).toBeVisible();
+    const previews = page.locator('#inventory .preview');
+
+    await page.mouse.move(bag.x + 4 * cell, bag.y + 2 * cell);
+    await expect(previews).not.toHaveCount(0);
+    // Off the panel, beside the bag, where a click drops it.
+    await page.mouse.move(panel.x - cell / 2, bag.y + 2 * cell);
+    await expect(previews).toHaveCount(0);
+    await page.mouse.move(legs.x + legs.width / 2, legs.y + legs.height / 2);
+    await expect(page.locator('#inventory .slot[data-drop]')).toHaveCount(1);
+    await expect(previews).toHaveCount(0);
+    await page.mouse.move(panel.x - cell / 2, legs.y + legs.height / 2);
+    await expect(page.locator('#inventory .slot[data-drop]')).toHaveCount(0);
+    await expect(previews).toHaveCount(0);
+});

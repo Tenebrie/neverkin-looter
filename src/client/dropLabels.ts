@@ -1,4 +1,5 @@
 import type { Vec2 } from '../sim/world.ts';
+import { PANEL_SELECTOR } from './elements.ts';
 
 export interface DropLabel {
     id: number;
@@ -12,9 +13,15 @@ export interface DropLabel {
 /** The gap between labels that would cover each other. */
 const GAP = 2;
 
+type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+
+const isOverlapping = (a: Box, b: Box) =>
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
 /**
  * Names of items on the ground, as in other games of the kind. Clicking one picks it up. Those that
- * would cover each other are moved up until they don't.
+ * would cover each other are moved up until they don't, and those under a panel of the interface
+ * are hidden, so that they never show through it.
  */
 export function createDropLabels(
     host: HTMLElement,
@@ -27,7 +34,18 @@ export function createDropLabels(
     return {
         show(labels) {
             const unused = new Set(elements.keys());
-            const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+            const placed: Box[] = [];
+            const panels =
+                labels.length === 0
+                    ? []
+                    : [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)]
+                          .filter((panel) =>
+                              panel.checkVisibility({
+                                  opacityProperty: true,
+                                  visibilityProperty: true,
+                              }),
+                          )
+                          .map((panel) => panel.getBoundingClientRect());
             // From the bottom of the screen up, so the nearest stay where they belong.
             for (const { id, text, at, isReserved } of [...labels].sort(
                 (a, b) => b.at.y - a.at.y,
@@ -56,16 +74,16 @@ export function createDropLabels(
                 };
                 box.top = box.bottom - height;
                 for (const other of placed) {
-                    const isOver =
-                        box.left < other.right &&
-                        box.right > other.left &&
-                        box.top < other.bottom &&
-                        box.bottom > other.top;
-                    if (!isOver) continue;
+                    if (!isOverlapping(box, other)) continue;
                     box.bottom = other.top - GAP;
                     box.top = box.bottom - height;
                 }
                 placed.push(box);
+                // Still placed, so that the others stay where they are when it shows again.
+                const visibility = panels.some((panel) => isOverlapping(box, panel))
+                    ? 'hidden'
+                    : '';
+                if (element.style.visibility !== visibility) element.style.visibility = visibility;
                 const transform = `translate(${box.left.toFixed(1)}px, ${box.top.toFixed(1)}px)`;
                 if (element.style.transform !== transform) element.style.transform = transform;
             }

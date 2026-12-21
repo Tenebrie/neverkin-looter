@@ -14,6 +14,11 @@ describe('reports', () => {
         expect(parseClientMessage(JSON.stringify(extra))).toEqual(report);
     });
 
+    it('accepts what the interface showed', () => {
+        const shown = { ...report, ui: { open: ['inventory'], hitboxes: true } };
+        expect(parseClientMessage(JSON.stringify(shown))).toEqual(shown);
+    });
+
     it('accepts an empty note', () => {
         const empty = { ...report, note: '' };
         expect(parseClientMessage(JSON.stringify(empty))).toEqual(empty);
@@ -27,6 +32,7 @@ describe('reports', () => {
         ['with something other than a picture', { ...report, image: 'https://example.com/a.jpg' }],
         ['without the client', { ...report, client: undefined }],
         ['with a client that is not an object', { ...report, client: 'flat' }],
+        ['with an interface that is not an object', { ...report, ui: 'inventory' }],
     ])('rejects one %s', (_case, message) => {
         expect(parseClientMessage(JSON.stringify(message))).toBeUndefined();
     });

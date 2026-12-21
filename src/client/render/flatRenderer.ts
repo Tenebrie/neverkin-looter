@@ -74,6 +74,12 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
 
     const { room } = content;
     let focus = { x: 0, y: 0 };
+    /** Where each actor's disc was last drawn, on the ground, and how large it was. */
+    const discs = new Map<number, { position: Vec2; size: number }>();
+    const toScreen = ({ x, y }: Vec2, height: number) => ({
+        x: window.innerWidth / 2 + (x - focus.x) * PIXELS_PER_UNIT,
+        y: window.innerHeight / 2 + (y - focus.y - height / 2) * PIXELS_PER_UNIT,
+    });
 
     return Promise.resolve({
         name: 'flat',
@@ -180,7 +186,9 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 context.globalAlpha = 1;
             }
 
+            discs.clear();
             for (const {
+                id,
                 kind,
                 model,
                 position,
@@ -202,6 +210,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 context.beginPath();
                 // Closer to us is larger.
                 const size = radius * (1 + lift * 0.4);
+                discs.set(id, { position: { ...position }, size });
                 context.arc(position.x, position.y, size, 0, Math.PI * 2);
                 context.fill();
                 context.beginPath();
@@ -243,10 +252,16 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
         },
 
         // From straight above, higher up looks the same, so place it further up the screen instead.
-        toScreen: ({ x, y }, height) => ({
-            x: window.innerWidth / 2 + (x - focus.x) * PIXELS_PER_UNIT,
-            y: window.innerHeight / 2 + (y - focus.y - height / 2) * PIXELS_PER_UNIT,
-        }),
+        toScreen,
+
+        // The disc it draws.
+        getScreenBounds(actorId) {
+            const disc = discs.get(actorId);
+            if (!disc) return undefined;
+            const { x, y } = toScreen(disc.position, 0);
+            const reach = disc.size * PIXELS_PER_UNIT;
+            return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+        },
 
         screenToGround({ x, y }) {
             return {

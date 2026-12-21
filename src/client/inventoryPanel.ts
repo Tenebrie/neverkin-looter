@@ -6,6 +6,7 @@ import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from '../sim/items.
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
+import { markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
@@ -63,6 +64,38 @@ export function getSpotUnder(
         y: fit(at.y, size.height, BAG.height),
         turns,
     };
+}
+
+/** A box on screen, as `getBoundingClientRect` gives it. */
+type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+
+/** How far past the bag's edges something held still goes into it, in cells. */
+const BAG_REACH = 2;
+
+const isInside = (at: Vec2, box: Box) =>
+    at.x >= box.left && at.y >= box.top && at.x < box.right && at.y < box.bottom;
+
+/**
+ * Whether what is held under the pointer goes into the bag: over the bag, or a little past its edge
+ * as long as it is on the panel and not over a slot. Anywhere else a click puts it elsewhere, so the
+ * bag shows no place for it. `cell` is the size of a cell in pixels.
+ */
+export function isBagUnder(
+    pointer: Vec2,
+    bag: Box,
+    panel: Box,
+    cell: number,
+    isOverSlot: boolean,
+): boolean {
+    if (isInside(pointer, bag)) return true;
+    const reach = BAG_REACH * cell;
+    const near = {
+        left: bag.left - reach,
+        top: bag.top - reach,
+        right: bag.right + reach,
+        bottom: bag.bottom + reach,
+    };
+    return !isOverSlot && isInside(pointer, panel) && isInside(pointer, near);
 }
 
 /** How many pictures have been drawn, so that the ids of each one's backing and clip are its own. */
@@ -181,15 +214,33 @@ function createSvgElement<K extends keyof SVGElementTagNameMap>(
 
 /**
  * Where an item goes on this body, such as `Worn as Hooves`. Slots of the same label, such as two
- * pairs of hooves, are named once.
+ * pairs of hooves, are named once. If this body can't wear it, where it goes on the others, such as
+ * `Hooves`, which the tooltip shows in red as an unmet requirement. `bodies` are all of them.
  */
 export function describeFit(
     def: Pick<ItemDef, 'wornOn' | 'fills'>,
     body: Pick<BodyDef, 'slots'>,
+    bodies: readonly Pick<BodyDef, 'slots'>[],
 ): { text: string; fits: boolean } {
     const slots = body.slots.filter((slot) => fitsSlot(def, slot));
     const { fills = 1 } = def;
-    if (slots.length < fills) return { text: 'Your body can’t wear this', fits: false };
+    if (slots.length < fills) {
+        const elsewhere = bodies
+            .map((other) => other.slots.filter((slot) => fitsSlot(def, slot)))
+            .filter((found) => found.length >= fills);
+        // Several at once, as the first body with enough of them names them.
+        const [first] = elsewhere;
+        if (fills > 1 && first) {
+            const labels = first.slice(0, fills).map(({ label }) => label);
+            return { text: labels.join(' and '), fits: false };
+        }
+        // What no body has yet is named after what it takes.
+        const named = first ? elsewhere.flat().map(({ label }) => label) : [def.wornOn].flat();
+        const labels = [...new Set(named)].map(
+            (label) => label.charAt(0).toUpperCase() + label.slice(1),
+        );
+        return { text: labels.join(' or '), fits: false };
+    }
     if (fills > 1) {
         const labels = slots.slice(0, fills).map(({ label }) => label);
         return { text: `Takes ${labels.join(' and ')}`, fits: true };
@@ -229,7 +280,8 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
     header.append(heading);
     // What does more than its stats stands out.
     line(def.effect ? 'name curio' : 'name', def.name, heading);
-    const fit = describeFit(def, body);
+    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
+    const fit = describeFit(def, body, bodies);
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
     const stats = document.createElement('div');
     stats.className = 'stats';
@@ -280,6 +332,7 @@ export function createInventoryPanel(
     const panel = create('div', '', host);
     panel.id = 'inventory';
     panel.dataset.ui = '';
+    markAsPanel(panel);
     panel.hidden = true;
     const title = create('div', 'title', panel);
     title.textContent = 'Inventory';
@@ -297,6 +350,7 @@ export function createInventoryPanel(
     heldIcon.hidden = true;
     const tooltip = create('div', 'tooltip', host);
     tooltip.id = 'item-tooltip';
+    markAsPanel(tooltip);
     tooltip.hidden = true;
     // It follows the pointer and lets it through, until the pointer rests on an item. Then it pins,
     // and takes the pointer, so that its keywords can be clicked.
@@ -346,27 +400,18 @@ export function createInventoryPanel(
         const size = cellSize();
         const x = Math.floor((pointer.x - rect.left) / size);
         const y = Math.floor((pointer.y - rect.top) / size);
-        const isNear = x >= -2 && y >= -2 && x < BAG.width + 2 && y < BAG.height + 2;
-        const isOver =
-            pointer.x >= rect.left &&
-            pointer.y >= rect.top &&
-            pointer.x < rect.right &&
-            pointer.y < rect.bottom;
         // Held a little past its edge, something still goes in the bag, but not when it is over a
-        // slot: those just above the bag take what is held.
-        return isOver || (grip && isNear && !getSlotUnder()) ? [x, y] : undefined;
+        // slot, which takes what is held, nor off the panel, where it is dropped.
+        const isUnder = grip
+            ? isBagUnder(pointer, rect, panel.getBoundingClientRect(), size, !!getSlotUnder())
+            : isInside(pointer, rect);
+        return isUnder ? [x, y] : undefined;
     };
 
     const getSlotUnder = (): SlotDef | undefined =>
         body?.slots.find(({ name }) => {
             const rect = slotElements.get(name)?.getBoundingClientRect();
-            return (
-                rect &&
-                pointer.x >= rect.left &&
-                pointer.x < rect.right &&
-                pointer.y >= rect.top &&
-                pointer.y < rect.bottom
-            );
+            return rect && isInside(pointer, rect);
         });
 
     /** The size of what is held, as turned. */

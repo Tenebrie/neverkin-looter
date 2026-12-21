@@ -31,15 +31,16 @@ export const cervitaurBody = defineBody({
             label: 'Belt',
             takes: 'waist',
             silhouette: 'ropeBelt',
+            // Taller than a cell, so that a belt is as large as what is worn next to it.
             at: { x: 0.2, y: 5 },
-            size: { width: 2, height: 1 },
+            size: { width: 2, height: 1.5 },
         },
         {
             name: 'hands',
             label: 'Gloves',
             takes: 'hands',
             silhouette: 'workGloves',
-            at: { x: 0.2, y: 6.25 },
+            at: { x: 0.2, y: 6.75 },
             size: { width: 2, height: 2 },
         },
         {

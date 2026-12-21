@@ -191,6 +191,7 @@
                 top: 26px;
                 width: min(520px, 60vw);
                 letter-spacing: 0.08em;
+                anchor-name: --boss;
             }
             #boss .bar {
                 position: relative;
@@ -234,6 +235,13 @@
             }
             #boss:not([hidden]) ~ #target {
                 top: 112px;
+            }
+            /* The boss targeted: its name and health are in the boss bar, the rest right under it. */
+            #boss:not([hidden]) ~ #target[data-boss] {
+                top: calc(anchor(--boss bottom) + 6px);
+            }
+            #target[data-boss] :is(.name, .bar) {
+                display: none;
             }
             #target .modifiers {
                 display: block;
@@ -397,8 +405,7 @@
                 height: 14px;
             }
             /* A tooltip shows over the prompt, as the skill bar's do. */
-            #buff-bar:hover,
-            #buffs:hover {
+            #buff-rows:hover {
                 z-index: 1;
             }
             /* From their left end, which is near the edge of the screen. */
@@ -530,38 +537,43 @@
             #menu {
                 z-index: 2;
             }
-            /* What the class spends, in the middle. */
-            #buff-bar {
+            /*
+             * What the class spends, in the middle above the skill bar, and the buffs that come and
+             * go over its left end, growing to the right and then upwards, so that they never move
+             * what the class spends. Columns of one grid as wide as the skill bar, so that the buffs
+             * wrap before they reach the middle and never cover it, whatever the window's size.
+             * Centred like the skill bar rather than placed on it, which some browsers do without
+             * its transform.
+             */
+            #buff-rows {
                 position: fixed;
                 left: 50%;
                 bottom: 88px;
-                display: flex;
-                gap: 6px;
-                align-items: flex-end;
+                display: grid;
+                grid-template-columns: minmax(36px, 1fr) auto minmax(36px, 1fr);
+                column-gap: 16px;
+                align-items: end;
+                /* The skill bar's width, where it can't be measured. */
+                width: 622px;
+                width: anchor-size(--skill-bar width);
+                max-width: calc(100vw - 16px);
                 transform: translateX(-50%);
                 color: #eef2ff;
                 font: 600 12px system-ui;
                 pointer-events: none;
             }
-            /*
-             * The buffs that come and go, over the left end of the skill bar, growing to the right and
-             * then upwards, so that they never move what the class spends.
-             */
+            #buff-bar {
+                grid-column: 2;
+                display: flex;
+                gap: 6px;
+                align-items: flex-end;
+            }
             #buffs {
-                position: fixed;
-                left: calc(50% - 311px);
-                left: anchor(--skill-bar left);
-                bottom: 88px;
-                bottom: calc(anchor(--skill-bar top) + 16px);
+                grid-column: 1;
                 display: flex;
                 flex-wrap: wrap-reverse;
                 gap: 6px;
                 align-items: flex-end;
-                max-width: 200px;
-                max-width: calc(anchor-size(--skill-bar width) / 2 - 116px);
-                color: #eef2ff;
-                font: 600 12px system-ui;
-                pointer-events: none;
             }
             .buff {
                 position: relative;
@@ -874,10 +886,13 @@
                 display: none;
             }
             /*
-             * What is worn fills its slot, which frames it, a few pixels inside its border. It is
-             * as large as the slot inside the border.
+             * What is worn fills its slot, which frames it, whole and 2 pixels inside its border,
+             * whatever the size of the item's cells. Placed on the slot rather than in its grid, so
+             * that a large picture never sizes the slot to itself and spills out.
              */
             #inventory .slot .worn {
+                position: absolute;
+                inset: 0;
                 display: block;
                 box-sizing: border-box;
                 width: 100%;
@@ -1006,11 +1021,12 @@
                 width: calc(var(--text) * 25);
                 max-width: calc(100vw - 16px - var(--text) * 1.86);
             }
+            /* The text starts level with the top of the picture. */
             #item-tooltip .pictured .header {
                 display: grid;
                 grid-template-columns: 1fr 2fr;
                 gap: calc(var(--text) * 0.8);
-                align-items: center;
+                align-items: start;
             }
             #item-tooltip .picture {
                 display: block;
@@ -1060,8 +1076,9 @@
                 color: #aab2d8;
                 font-size: 0.93em;
             }
+            /* A slot this body lacks, named in red, as games show an unmet requirement. */
             #item-tooltip .unfit {
-                color: #ff9a8a;
+                color: #ff5c5c;
             }
             #item-tooltip .hint {
                 margin-top: 6px;

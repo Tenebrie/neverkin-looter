@@ -1,8 +1,41 @@
 import { expect, it } from 'vitest';
-import { formatMinutes } from './hud.ts';
+import type { ActorDef, Content } from '../sim/content.ts';
+import { createWorld, spawnActor } from '../sim/world.ts';
+import { findBoss, formatMinutes } from './hud.ts';
 
 it('shows times in minutes and seconds', () => {
     expect(formatMinutes(7.9)).toBe('0:07');
     expect(formatMinutes(60)).toBe('1:00');
     expect(formatMinutes(754)).toBe('12:34');
+});
+
+it('shows the closest living one with a title near enough in the boss bar', () => {
+    const monster: ActorDef = {
+        team: 'monsters',
+        radius: 0.5,
+        moveSpeed: 1,
+        acceleration: 1,
+        maxHealth: 10,
+        skills: [],
+    };
+    const content: Content = {
+        room: { width: 100, height: 100 },
+        actors: {
+            hero: { ...monster, team: 'players' },
+            grunt: monster,
+            boss: { ...monster, title: 'The Big One' },
+        },
+        skills: {},
+    };
+    const world = createWorld(1);
+    const add = (kind: string, x: number) => spawnActor(world, content, kind, { x, y: 0 });
+    const hero = add('hero', 0);
+    const grunt = add('grunt', 1);
+    const dead = add('boss', 2);
+    dead.health = 0;
+    const near = add('boss', 6);
+    const further = add('boss', 9);
+    const tooFar = add('boss', 30);
+    expect(findBoss(content, hero, [hero, grunt, dead, further, near, tooFar])?.id).toBe(near.id);
+    expect(findBoss(content, hero, [hero, grunt, dead, tooFar])).toBeUndefined();
 });

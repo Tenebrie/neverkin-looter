@@ -156,3 +156,55 @@ test('a note being written survives a reload of the page, until it is sent or ca
     await page.keyboard.press('F8');
     await expect(field).toHaveValue('');
 });
+
+test('the picture shows the interface, and the report says what it showed', async ({ page }) => {
+    await page.goto('/?renderer=flat&hitboxes');
+    await page.keyboard.press('KeyI');
+    const panel = page.locator('#inventory');
+    await expect(panel).toBeVisible();
+    const area = await panel.boundingBox();
+    if (!area) throw new Error('No inventory');
+
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report input')).toBeFocused();
+    await page.keyboard.type('bag');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#message')).toContainText('Report saved: ');
+
+    const folder = test.info().outputPath('reports');
+    const [name] = readdirSync(folder);
+    const saved = join(folder, name ?? '');
+    const about = JSON.parse(readFileSync(join(saved, 'report.json'), 'utf8')) as {
+        ui: Record<string, unknown>;
+    };
+    expect(about.ui).toMatchObject({ open: ['inventory'], hitboxes: true, tooltips: [] });
+    // The average colour in the middle of the panel, in the picture and on the game's own canvas.
+    const picture = `data:image/jpeg;base64,${readFileSync(join(saved, 'screenshot.jpg')).toString('base64')}`;
+    const [shown, plain] = await page.evaluate(
+        async ({ picture, area }) => {
+            const average = (source: CanvasImageSource, width: number) => {
+                const scale = width / window.innerWidth;
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 1;
+                const context = canvas.getContext('2d', { willReadFrequently: true });
+                if (!context) throw new Error('2D canvas is not available');
+                const [x, y] = [area.x + area.width / 4, area.y + area.height / 4];
+                const [w, h] = [area.width / 2, area.height / 2];
+                context.drawImage(source, x * scale, y * scale, w * scale, h * scale, 0, 0, 1, 1);
+                return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+            };
+            const image = new Image();
+            image.src = picture;
+            await image.decode();
+            const scene = document.querySelector<HTMLCanvasElement>('canvas[data-scene]');
+            if (!scene) throw new Error('No scene');
+            return [average(image, image.naturalWidth), average(scene, scene.width)];
+        },
+        { picture, area },
+    );
+    const difference = shown.reduce(
+        (sum, value, index) => sum + Math.abs(value - (plain[index] ?? 0)),
+        0,
+    );
+    expect(difference).toBeGreaterThan(30);
+});

@@ -71,6 +71,8 @@ export interface IssueReport {
     image: string;
     /** What the client said about itself, such as its renderer and recent errors. */
     client: Record<string, unknown>;
+    /** What the interface showed, such as open panels and the text of tooltips. */
+    ui?: Record<string, unknown>;
     /** The kind is missing if the player has no actor, which shouldn't happen. */
     player: { id: number; kind: string | undefined };
     tick: number;
@@ -372,14 +374,14 @@ export function createGame(
                     sendJson(player, { type: 'pong', at: message.at });
                 } else if (message.type === 'report') {
                     const reporter = player;
-                    const { note, image, client } = message;
+                    const { note, image, client, ui } = message;
                     // As the world was after a whole tick.
                     betweenTicks(() => {
                         const { world } = simulation;
                         const { id } = reporter;
                         const kind = world.actors.find((actor) => actor.id === id)?.kind;
                         const name = monitor.saveReport?.({
-                            ...{ note, image, client, player: { id, kind } },
+                            ...{ note, image, client, ...(ui && { ui }), player: { id, kind } },
                             ...{ tick: world.tick, events: recentEvents, world },
                         });
                         sendJson(reporter, { type: 'reportSaved', name: name ?? null });

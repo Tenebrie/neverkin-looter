@@ -19,7 +19,7 @@ import {
     resistanceOf,
 } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
-import { create, css } from './elements.ts';
+import { create, css, markAsPanel } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { describeMix, formatStat, getStatName, getTypeName } from './statText.ts';
 
@@ -49,6 +49,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
     const sheet = create('', host);
     sheet.id = 'character';
     sheet.dataset.ui = '';
+    markAsPanel(sheet);
     sheet.hidden = true;
     // Its stats can be clicked to say what they mean.
     sheet.dataset.keywords = '';

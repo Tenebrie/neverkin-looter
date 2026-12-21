@@ -19,12 +19,33 @@ const VICTORY_SECONDS = 8;
 export const formatMinutes = (seconds: number): string =>
     `${Math.floor(seconds / 60)}:${`${Math.floor(seconds % 60)}`.padStart(2, '0')}`;
 
+/**
+ * Whose health the boss bar shows: the closest living actor with a title, such as a boss or an
+ * elite, near enough to the player.
+ */
+export function findBoss(
+    content: Content,
+    player: Actor,
+    actors: readonly Actor[],
+): Actor | undefined {
+    let boss: Actor | undefined;
+    let closest = BOSS_DISTANCE;
+    for (const actor of actors) {
+        const { x, y } = actor.position;
+        const distance = Math.hypot(x - player.position.x, y - player.position.y);
+        if (distance >= closest || actor.health <= 0) continue;
+        if (getTitle(content, actor) === undefined) continue;
+        [boss, closest] = [actor, distance];
+    }
+    return boss;
+}
+
 export interface Hud {
     /** Cheap to call every frame. */
     show(state: {
         player: Actor;
-        /** Everyone, as shown on screen. */
-        actors: readonly Actor[];
+        /** Whose health the boss bar shows, see `findBoss`. */
+        boss: Actor | undefined;
         /** As of the last snapshot. */
         world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift'>;
         /** The ghost of their health bar, see `createBarGhosts`. */
@@ -95,7 +116,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     };
 
     return {
-        show({ player, actors, world, healthGhostOf }) {
+        show({ player, boss, world, healthGhostOf }) {
             const { rift, tick } = world;
             const isAlive = player.health > 0;
             const drop = isAlive ? findDropInReach(world.drops, player, tick) : undefined;
@@ -126,15 +147,6 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                     : `The rift closes in ${Math.max(0, Math.ceil((rift.closesAt - tick) / TICK_RATE))}`,
             );
 
-            let boss: Actor | undefined;
-            let closest = BOSS_DISTANCE;
-            for (const actor of actors) {
-                const { x, y } = actor.position;
-                const distance = Math.hypot(x - player.position.x, y - player.position.y);
-                if (distance >= closest || actor.health <= 0) continue;
-                if (getTitle(content, actor) === undefined) continue;
-                [boss, closest] = [actor, distance];
-            }
             showBoss(boss && getTitle(content, boss));
             if (boss) {
                 const health = boss.health / getMaxHealth(content, boss);

@@ -28,9 +28,15 @@ export type ClientMessage =
     | { type: 'stats'; stats: Record<string, unknown> }
     /**
      * A problem the player saw, answered with `reportSaved`. `image` is a JPEG data URL of the view,
-     * and `client` is whatever helps to reproduce it.
+     * `client` is whatever helps to reproduce it, and `ui` what the interface showed.
      */
-    | { type: 'report'; note: string; image: string; client: Record<string, unknown> };
+    | {
+          type: 'report';
+          note: string;
+          image: string;
+          client: Record<string, unknown>;
+          ui?: Record<string, unknown>;
+      };
 
 /** Sent as JSON. Snapshots are binary instead, see `snapshot.ts`. */
 export type ServerMessage =
@@ -71,10 +77,11 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         typeof message.note === 'string' &&
         typeof message.image === 'string' &&
         message.image.startsWith(JPEG_DATA_URL) &&
-        isRecord(message.client)
+        isRecord(message.client) &&
+        (message.ui === undefined || isRecord(message.ui))
     ) {
-        const { note, image, client } = message;
-        return { type: 'report', note, image, client };
+        const { note, image, client, ui } = message;
+        return { type: 'report', note, image, client, ...(ui && { ui }) };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
         const { move, aim, skill, interact, item, saw, verdicts } = message.input;

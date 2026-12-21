@@ -2,7 +2,7 @@ import type { Content } from '../sim/content.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { HITBOXES } from './bindings.ts';
 import { isTyping } from './input.ts';
-import type { PickArea } from './targetFrame.ts';
+import type { GetScreenBounds, PickArea } from './targetFrame.ts';
 import { getPickArea, isPickable } from './targetFrame.ts';
 
 const OUTLINE = 'rgb(120 220 255 / 75%)';
@@ -56,19 +56,23 @@ export function createHitboxOverlay(host: HTMLElement, content: Content, isOn: b
     };
 
     return {
+        get isOn() {
+            return isOn;
+        },
         /** Cheap to call every frame, and free while it is off. */
         show(
             player: Actor,
             actors: readonly Actor[],
             picked: Actor | undefined,
             toScreen: (ground: Vec2, height: number) => Vec2,
+            getBounds?: GetScreenBounds,
         ): void {
             if (canvas.hidden !== !isOn) canvas.hidden = !isOn;
             if (!isOn) return;
             context.clearRect(0, 0, canvas.width, canvas.height);
             for (const actor of actors)
                 if (isPickable(content, player, actor))
-                    draw(getPickArea(content, actor, toScreen), actor.id === picked?.id);
+                    draw(getPickArea(content, actor, toScreen, getBounds), actor.id === picked?.id);
         },
     };
 }

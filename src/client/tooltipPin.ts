@@ -1,3 +1,5 @@
+import { markAsPanel } from './elements.ts';
+
 /** How long the pointer rests on one thing before its tooltip pins, in milliseconds. */
 export const PIN_MS = 600;
 
@@ -10,6 +12,7 @@ export const PIN_MS = 600;
 export function pinOnRest(owner: HTMLElement, tooltip: HTMLElement): void {
     // Clicks on it, once pinned, are for its keywords and never attacks.
     tooltip.dataset.ui = '';
+    markAsPanel(tooltip);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const wait = () => {
         clearTimeout(timer);

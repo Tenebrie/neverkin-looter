@@ -267,6 +267,27 @@ function tumble(
     body.scale.y = curled;
 }
 
+/**
+ * The box around every mesh of a body, in the body's own space, so that it moves, turns and grows
+ * with it. Measured as it stands now, so call it again when what it wears changes.
+ */
+export function measureBody(body: THREE.Object3D, box = new THREE.Box3()): THREE.Box3 {
+    box.makeEmpty();
+    body.updateMatrixWorld(true);
+    const toBody = new THREE.Matrix4().copy(body.matrixWorld).invert();
+    const toPart = new THREE.Matrix4();
+    const part = new THREE.Box3();
+    body.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const { geometry } = child as THREE.Mesh;
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        if (!geometry.boundingBox) return;
+        toPart.multiplyMatrices(toBody, child.matrixWorld);
+        box.union(part.copy(geometry.boundingBox).applyMatrix4(toPart));
+    });
+    return box;
+}
+
 /** Fills a part of the health bar from the left. */
 export function fillBar(part: THREE.Object3D, amount: number): void {
     part.scale.x = Math.max(amount, 0.001);

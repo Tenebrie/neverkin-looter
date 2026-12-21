@@ -1,5 +1,5 @@
 import type { Content } from '../sim/content.ts';
-import { create, createIcon, css } from './elements.ts';
+import { create, createIcon, css, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import type { Keyword } from './keywords.ts';
 import { appendKeywordText, getKeyword, getKeywords } from './keywords.ts';
@@ -89,6 +89,7 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         );
         screens.push(screen);
         const level = create('tooltip explanation', stack);
+        markAsPanel(level);
         level.setAttribute('role', 'tooltip');
         level.dataset.keywords = '';
         level.dataset.explains = keyword.name;

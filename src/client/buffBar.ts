@@ -16,15 +16,18 @@ interface Tile {
 /**
  * Shows our own buffs. What a class spends, such as sap or a hand of cards, stays in the middle above
  * the skill bar, and the rest come and go in a row of their own over the bar's left end, so that
- * neither moves the other. Cards lie side by side, like a hand. Hovering a tile says what it is, and
- * the keywords in that can be clicked once it pins. Clicks on tiles go through to the game, so they
- * never get in the way of attacking.
+ * neither moves the other. Both are columns of one grid, so that the row of buffs wraps upwards
+ * before it reaches the middle, and never covers what the class spends. Cards lie side by side, like
+ * a hand. Hovering a tile says what it is, and the keywords in that can be clicked once it pins.
+ * Clicks on tiles go through to the game, so they never get in the way of attacking.
  */
 export function createBuffBar(host: HTMLElement, content: Content) {
-    const resources = create('', host);
-    resources.id = 'buff-bar';
-    const others = create('', host);
+    const rows = create('', host);
+    rows.id = 'buff-rows';
+    const others = create('', rows);
     others.id = 'buffs';
+    const resources = create('', rows);
+    resources.id = 'buff-bar';
     const tiles = new Map<string, Tile>();
     const keywords = getKeywords(content);
     let shown = '';

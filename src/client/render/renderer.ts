@@ -16,10 +16,23 @@ export interface Renderer {
     screenToGround(screen: Vec2): Vec2;
     /** The window position of a point this high above the ground, as of the last rendered view. */
     toScreen(ground: Vec2, height: number): Vec2;
+    /**
+     * Where an actor's body is on screen, in window pixels, as of the last rendered view: a rectangle
+     * around all of it. Undefined if it wasn't drawn, or the renderer can't tell.
+     */
+    getScreenBounds(actorId: number): ScreenRect | undefined;
     /** A picture of one actor alone, such as the player in the inventory. */
     createPortrait(host: HTMLElement): Portrait;
     /** The next frame rendered, as a JPEG data URL. Without what the page draws on top. */
     capture(): Promise<string>;
+}
+
+/** A rectangle on screen, in window pixels. */
+export interface ScreenRect {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
 }
 
 export interface Portrait {

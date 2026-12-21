@@ -12,7 +12,8 @@ The scope the user set on 2026-12-21. The game becomes a looter: what drops is w
 3. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with a legendary
    effect. The curios' effects are the first legendary effects. A unique the player hasn't seen
    before drops unidentified, and its effect is revealed once, with a flourish the party sees;
-   after that, that unique is known and drops identified (the user, 2026-12-21). Ordinary items
+   after that, that unique is known and drops identified (the user, 2026-12-21). Discovery is
+   shared: a reveal counts for everyone in the party, since partners share drops. Ordinary items
    are never unidentified. Rolls are stored, not derived from a seed, so balance changes don't
    rewrite items players own.
 4. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`.

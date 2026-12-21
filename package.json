@@ -24,7 +24,8 @@
     "photograph": "node scripts/photograph.mjs",
     "icons": "node scripts/iconSheet.mjs",
     "images": "node scripts/itemImages.mjs",
-    "models:sheet": "node scripts/modelSheet.mjs"
+    "models:sheet": "node scripts/modelSheet.mjs",
+    "models:fix": "node scripts/modelFix.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

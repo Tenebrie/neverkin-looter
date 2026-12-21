@@ -231,6 +231,9 @@ function shadeOurWay(mesh) {
     if (image && shape.getAttribute('uv')) {
         const pixels = readPixels(image);
         material.map = posterize(pixels, findPalette(sampleFaces(shape, pixels), PALETTE));
+    } else if (shape.getAttribute('color')) {
+        // Coloured per face already, as models that `npm run models:fix` repaired are.
+        material.vertexColors = true;
     } else {
         material.color.copy(mesh.material.color ?? new THREE.Color(0xffffff));
     }

@@ -298,7 +298,7 @@ function measureGaps(shapes: PieceShape[]) {
 }
 
 /** A piece apart from the rest, and with few of the model's triangles, or a speck. */
-const isLoose = (piece: MeshPiece, triangles: number) =>
+export const isLoose = (piece: MeshPiece, triangles: number) =>
     (piece.gap > APART && piece.triangles <= triangles * LOOSE_SHARE) || piece.size < SPECK;
 
 /** Inspects a model's triangles, nine numbers to a triangle, for the report and its marks. */

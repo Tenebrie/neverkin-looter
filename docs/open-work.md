@@ -6,6 +6,10 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 
 - **Save and load.** The world is plain data and issue reports already write and read it, but
   nothing saves a game to continue later. With it, a reload while playing would cost little.
+- **Outfits and crafting.** The user loves crafting their own gear. Base items come in outfits:
+  pieces for every slot with one name prefix (Bartender's Waistcoat, Bartender's Slacks), one look
+  and one stat leaning, and a piece for Briar's body (her back and hind hooves) in each. Crafting
+  makes outfit pieces from resources; resources, stations and upkeep need a design.
 - **Item images.** Generated images for items, in place of the drawn icons. `npm run images` makes
   them and `--keep` puts the chosen ones in the game. Items without a picture in
   `public/images/items/` need one, and an image `alt` first if they have none.

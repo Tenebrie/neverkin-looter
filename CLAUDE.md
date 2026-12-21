@@ -22,7 +22,7 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `npm run photograph -- <scene.mjs>`: pictures of the game as a scene file describes, in
   `logs/photos`. The `photographer` agent writes scenes and runs it.
 - `npm run icons -- [skill names or SVG paths]`: skill icons on skill-bar tiles, in `logs/icons.png`.
-- `npm run images -- [item kinds] [--style facetedFantasy] [--seeds 4] [--first-seed 1] [--size 768]`: item
+- `npm run images -- [item kinds] [--style …] [--seeds 4] [--first-seed 1] [--size 768]`: item
   images from a local model, in the styles of `scripts/imageStyles.ts`, with cut-outs and a `sheet.png`
   in `logs/images`. Black images are drawn again with new seeds.
   `-- --keep logs/images/<run> <kind>-<seed>` copies a chosen cut-out into the game, and prints the
@@ -64,7 +64,7 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 ### Must
 
 - Keep all work local. Treat remote servers and machines as read-only, including git remotes. The
-  one exception, which the user allowed: Meshy, to generate models from prompts and images.
+  one exception: Meshy, to generate models from prompts and images.
 - Keep earlier features and content working in `main`. Feature branches may break things
   temporarily, until they are merged.
 - Get `npm run verify` to pass before calling work done.

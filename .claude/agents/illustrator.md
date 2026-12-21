@@ -29,3 +29,5 @@ Report:
 3. **Changed:** any `image.alt` or `look` you rewrote, old and new.
 4. **Couldn't get right:** items with no good picture, and what keeps going wrong.
 5. **Memory:** anything the tool reported about memory or black images.
+
+Keep the report short, and list what you looked up.

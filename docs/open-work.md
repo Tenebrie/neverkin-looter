@@ -7,8 +7,8 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **Save and load.** The world is plain data and issue reports already write and read it, but
   nothing saves a game to continue later. With it, a reload while playing would cost little.
 - **Outfits and crafting.** The user loves crafting their own gear. The first six outfits of
-  `outfits.md` are in the game, in the wardrobe in the town, with the icons of other items and no
-  pictures or worn models yet. Their later pieces (hat, belt, Briar's back) and the slots by level
+  `outfits.md` are in the game, in the wardrobe in the town, with pictures but no
+  worn models yet. Their later pieces (hat, belt, Briar's back) and the slots by level
   wait for a level system. Crafting makes outfit pieces from resources; resources, stations and
   upkeep need a design.
 - **Item images.** Generated images for items, in place of the drawn icons. `npm run images` makes

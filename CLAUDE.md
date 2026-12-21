@@ -13,6 +13,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   WebGPU, `-- --only leechBomb` for a single scene, or `-- --class hexdealer` for another class. It refuses to run while someone is playing, because both would
   slow down. It loads the whole game and drains the battery, so run it when needed, not every turn.
 - `npm run format`: fix formatting
+- `npm run photograph -- <scene.mjs>`: pictures of the game as a scene file describes, in
+  `logs/photos`. The `photographer` agent writes scenes and runs it.
 - `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 
 ## Structure

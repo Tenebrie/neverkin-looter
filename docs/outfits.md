@@ -24,11 +24,14 @@ pieces exist.
 
 An outfit has a statline for its whole set of pieces, shared out by slot: chest 45%, legs 35%,
 gloves 20%. A hoof piece takes 17.5%, so that Briar's two add up to what legs give. These are first
-numbers for levels 1–10, in the range of the base items already in the game.
+numbers for levels 1–10, in the range of the base items already in the game. Pieces get whole
+points, tenths of regeneration and hundredths of shares, and what is left over goes to the largest
+remainder, so that each body's pieces add up to the whole outfit. `defineOutfit` does the sums.
 
-**Feet and hooves give movement speed first:** shoes 10%, and each hoof piece 5%, so that Briar's
-two add up to the same. Later, affixes on them always include movement speed, and a player may give
-up some of it for another stat of equal worth, such as 25% speed, or 20% with some damage.
+**Feet and hooves give movement speed first:** 10% for shoes and for each hoof piece. Briar wears
+two pairs, so she gets twice as much: that is part of the point of having four legs. Later, affixes
+on them always include movement speed, and a player may give up some of it for another stat of
+equal worth, such as 25% speed, or 20% with some damage.
 
 ## The first outfits, levels 1–10
 

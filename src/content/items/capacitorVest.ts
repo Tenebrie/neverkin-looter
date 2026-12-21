@@ -24,6 +24,12 @@ export const capacitorVest = defineItem({
     icon:
         'M10 4 L18 4 Q24 12 30 4 L38 4 L46 12 L40 20 L40 46 L8 46 L8 20 L2 12 Z ' +
         'M15 24 L33 24 L33 28 L15 28 Z M15 32 L33 32 L33 36 L15 36 Z',
+    image: {
+        alt:
+            'A padded sleeveless work vest seen from the front, as if worn by someone invisible. Quilted ' +
+            'olive-grey fabric with rows of small copper coils and cylindrical capacitors sewn into the ' +
+            'quilting, joined by short cables. The coils glow faintly electric yellow.',
+    },
     stats: {
         armor: 3,
         fireResistance: 15,

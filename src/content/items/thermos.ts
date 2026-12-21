@@ -13,6 +13,12 @@ export const thermos = defineItem({
     shape: ['#', '#'],
     icon: 'M7 2 L17 2 L17 7 L7 7 Z M5 9 L19 9 L19 45 Q12 47 5 45 Z M5 20 L19 20 L19 23 L5 23 Z',
     theme: { hot: 0xffffff, main: 0xe8f0f4, deep: 0xa8bccb },
+    image: {
+        alt:
+            'An old steel vacuum flask standing upright, with its cup lid screwed on top. Dented and scratched, ' +
+            'with a faded camping sticker and a long crack running down the middle. The left half is frosted ' +
+            'over with ice crystals, and a wisp of steam rises from the warm right half.',
+    },
     stats: { fireResistance: 10, coldResistance: 10 },
     types: { fire: 0.2, cold: 0.2 },
     effect: 'Hitting an enemy that burns and is chilled at once cracks it like hot glass in snow. Both end in a blast of kinetic damage around it, as large as the two together.',

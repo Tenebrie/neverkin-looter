@@ -22,6 +22,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `npm run photograph -- <scene.mjs>`: pictures of the game as a scene file describes, in
   `logs/photos`. The `photographer` agent writes scenes and runs it.
 - `npm run icons -- [skill names or SVG paths]`: skill icons on skill-bar tiles, in `logs/icons.png`.
+- `npm run images -- [item kinds] [--style klein] [--seeds 4] [--size 768]`: item images from a local
+  model, in the styles of `scripts/imageStyles.ts`, with cut-outs and a `sheet.png` in `logs/images`.
 - `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 
 ## Structure

@@ -13,6 +13,13 @@ export const bloodletterCleaver = defineItem({
     shape: ['#', '#'],
     icon: 'M3 3 L21 3 L21 19 Q12 23 3 19 Z M16 6 L19 6 L19 9 L16 9 Z M10 24 L14 24 L14 46 L10 46 Z',
     theme: { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 },
+    image: {
+        alt:
+            "A butcher's meat cleaver standing upright, the blade at the top and the handle pointing down. " +
+            'A heavy rectangular steel blade with a dark worn patina and a hole in its corner, and a small ' +
+            'hooked notch cut into the spine. The wooden handle is wrapped in old black electrical tape, and ' +
+            'dark red blood stains the edge.',
+    },
     damage: { min: 3, max: 6 },
     speed: 0.9,
     types: { physical: 1 },

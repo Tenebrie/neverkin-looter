@@ -15,6 +15,13 @@ export const shatterglassGauntlets = defineItem({
         'M3 22 L3 9 L6 5 L18 5 L20 9 L20 22 Z M7 5 L9 1 L11 5 Z M13 5 L16 1.5 L16 5 Z ' +
         'M28 22 L28 9 L30 5 L42 5 L45 9 L45 22 Z M32 5 L32 1.5 L35 5 Z M37 5 L39 1 L41 5 Z ' +
         'M3 17 L20 17 L20 19 L3 19 Z M28 17 L45 17 L45 19 L28 19 Z',
+    image: {
+        alt:
+            'A single heavy work gauntlet for a left hand, lying on its side with the fingers pointing right. ' +
+            'Scuffed dark leather, stitched and patched, with jagged shards of thick green-tinted car windscreen ' +
+            'glass riveted over the knuckles like teeth. Frost creeps over the glass and the cuff, and a faint ' +
+            'pale blue cold glows in the cracks.',
+    },
     stats: { armor: 2, coldResistance: 10 },
     types: { cold: 0.4 },
     effect: `Hitting a frozen enemy shatters it. It thaws at once, and the shards deal cold damage around it, worth a seventh of its health, up to ${MOST}.`,

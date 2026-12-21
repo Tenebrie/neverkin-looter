@@ -11,6 +11,12 @@ export const kindlingPouch = defineItem({
     wornOn: 'waist',
     shape: ['#'],
     icon: 'M5 10 Q3 22 12 22 Q21 22 19 10 Z M6 7 L18 7 L18 9 L6 9 Z M12 6 C9 4 11 2 12 0.5 C13 3 16 4 12 6 Z',
+    image: {
+        alt:
+            'A small drawstring pouch of patched, soot-stained waxed canvas, tied shut with a leather cord. ' +
+            'Dry green moss and curled wood shavings poke out of its mouth, and an old steel fire striker ' +
+            'hangs from the cord. A few orange embers glow warmly in the moss.',
+    },
     stats: { fireResistance: 15 },
     types: { fire: 0.3 },
     effect: 'Enemies that die burning go up in flames. The hotter they burned, the more fire damage around them, and the farther it reaches.',

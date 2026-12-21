@@ -9,6 +9,12 @@ export const copperAntenna = defineItem({
     wornOn: 'head',
     shape: ['#', '#'],
     icon: 'M2 46 Q12 34 22 46 L18 46 Q12 39 6 46 Z M11 9 L13 9 L13 40 L11 40 Z M12 1 A4 4 0 1 1 11.99 1 Z',
+    image: {
+        alt:
+            'A wide curved headband of worn grey fabric, shaped like an upside-down U as if around an ' +
+            'invisible head. From its top, a thin metal rod stands straight up, wound tightly with bright ' +
+            'copper wire and topped with a small glass bulb, where a tiny spark of lightning jumps.',
+    },
     stats: { staticResistance: 15 },
     types: { static: 0.3 },
     effect: 'Lightning you set off sets everything it strikes on fire.',

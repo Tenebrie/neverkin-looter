@@ -28,6 +28,12 @@ export interface ItemDef {
     effect?: string;
     /** The colours of what it sets off, if not those of the damage type. */
     theme?: Theme;
+    /**
+     * Its picture. `alt` describes what it shows, as HTML's alt attribute does, for whoever can't
+     * see it: the object alone and whole, in full sentences, and nothing about how it is drawn.
+     * `npm run images` draws it from that, in a style of its own.
+     */
+    image?: { alt: string };
 
     // The rules.
     /** Which slots take it, as in `SlotDef.takes`. */

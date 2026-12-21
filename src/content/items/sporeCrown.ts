@@ -14,6 +14,13 @@ export const sporeCrown = defineItem({
     icon:
         'M4 16 L44 16 L44 22 L4 22 Z M5 16 Q5 8 11 8 Q17 8 17 16 Z ' +
         'M18 16 Q18 3 24 3 Q30 3 30 16 Z M31 16 Q31 8 37 8 Q43 8 43 16 Z',
+    image: {
+        alt:
+            'A crown to wear on the head: a round circlet of moss and white fungal threads, seen from the ' +
+            'front and slightly above so that its empty middle shows. Small pale brown and cream mushrooms ' +
+            'grow all around the circlet like the points of a crown, the tallest at the front. Faint green ' +
+            'spores drift up from the gills.',
+    },
     stats: { armor: 1, natureResistance: 15 },
     types: { nature: 0.3 },
     effect: 'Enemies that die poisoned burst into spores. Everyone near them catches half their poison.',

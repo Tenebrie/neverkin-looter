@@ -22,7 +22,8 @@
     "perf": "node scripts/perf.mjs",
     "housekeep": "node scripts/housekeep.mjs",
     "photograph": "node scripts/photograph.mjs",
-    "icons": "node scripts/iconSheet.mjs"
+    "icons": "node scripts/iconSheet.mjs",
+    "images": "node scripts/itemImages.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

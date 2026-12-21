@@ -2,6 +2,20 @@
 
 What is left to do or find out. Delete items when they are done; git keeps the history.
 
+## MVP-2
+
+The scope the user set on 2026-12-21. The game becomes a looter: what drops is worth looking at.
+
+1. **Item images:** every item has a picture.
+2. **Base items for levels 1–10:** the six outfits, in play rather than only in the test wardrobe.
+3. **Enemies drop loot:** base items of the area's level, at the rarities of `itemDesign.md`. This
+   needs rarity and affixes.
+4. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with a legendary
+   effect. The curios' effects are the first legendary effects.
+5. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`.
+6. **The drowned harbour:** one improved tileset for the rift.
+7. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
+
 ## To build
 
 - **Save and load.** The world is plain data and issue reports already write and read it, but

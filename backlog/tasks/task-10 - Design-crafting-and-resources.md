@@ -1,0 +1,23 @@
+---
+id: TASK-10
+title: Design crafting and resources
+status: To Do
+assignee: []
+created_date: '2026-12-21T21:51:08Z'
+labels:
+  - design
+  - loot
+dependencies: []
+priority: medium
+type: spike
+ordinal: 21
+workflow_history:
+  - at: '2026-12-21T21:51:08Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The user loves crafting their own gear. Crafting makes outfit pieces from resources; resources, stations and upkeep need a design. Later outfit pieces (hat, belt) and slots by level wait for a level system.
+<!-- SECTION:DESCRIPTION:END -->

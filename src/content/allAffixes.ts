@@ -1,7 +1,13 @@
 import type { AffixDef } from '../sim/api.ts';
-import { charged } from './affixes/charge.ts';
-import { honed } from './affixes/edge.ts';
-import { brisk } from './affixes/haste.ts';
+import { barbed, galvanised, leaden, rimed, searing, venomous } from './affixes/alignment.ts';
+import {
+    festering,
+    frosted,
+    jarring,
+    lacerating,
+    smouldering,
+    sparking,
+} from './affixes/buildUp.ts';
 import { light, purposeful, quick, quiet } from './affixes/movementFamily.ts';
 import { ofLastOrders } from './affixes/ofLastOrders.ts';
 import { ofNerve } from './affixes/ofNerve.ts';
@@ -11,9 +17,9 @@ import { ofTheLeech } from './affixes/ofTheLeech.ts';
 import { ofTheLifeline } from './affixes/ofTheLifeline.ts';
 import { ofTheOpening } from './affixes/ofTheOpening.ts';
 import { ofTheSidestep } from './affixes/ofTheSidestep.ts';
-import { padded, riveted } from './affixes/plate.ts';
-import { cruel, keen, measured } from './affixes/precision.ts';
-import { hale, stubborn } from './affixes/vigour.ts';
+import { cruel, exploiting, keenEyed } from './affixes/opportunist.ts';
+import { bracing, spiked, steadfast } from './affixes/reprisal.ts';
+import { quickcharge, retorting, sharing } from './affixes/ward.ts';
 import { fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
 
 /**
@@ -21,17 +27,28 @@ import { fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
  * it. Each family is a file in `affixes`.
  */
 export const affixes = {
-    // Prefixes: power.
-    honed,
-    charged,
-    keen,
+    // Prefixes: what hits carry, or how one answers.
+    galvanised,
+    searing,
+    rimed,
+    venomous,
+    leaden,
+    barbed,
+    sparking,
+    smouldering,
+    frosted,
+    festering,
+    lacerating,
+    jarring,
+    keenEyed,
     cruel,
-    measured,
-    brisk,
-    riveted,
-    padded,
-    hale,
-    stubborn,
+    exploiting,
+    quickcharge,
+    sharing,
+    retorting,
+    spiked,
+    bracing,
+    steadfast,
     insulated,
     fireproof,
     lined,

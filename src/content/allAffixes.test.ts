@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import { describeAffix } from '../client/statText.ts';
-import { getAffixDef, getRarity, rollItem } from '../sim/affixes.ts';
+import { getAffixDef, getRarity, RARITIES, rollItem } from '../sim/affixes.ts';
 import { getItemDef } from '../sim/items.ts';
 import { createRng } from '../sim/rng.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -34,26 +34,26 @@ it('rolls only on what can be worn, from the first level, with a word that says 
     }
 });
 
-it('has a prefix and a suffix for everything that can be worn', () => {
+it('reaches three prefix families and three suffix families on everything that can be worn', () => {
     for (const slot of WEARABLES) {
-        const rolling = Object.values(affixes).filter(({ rollsOn }) => rollsOn.includes(slot));
-        expect(
-            rolling.some(({ kind }) => kind === 'prefix'),
-            slot,
-        ).toBe(true);
-        expect(
-            rolling.some(({ kind }) => kind === 'suffix'),
-            slot,
-        ).toBe(true);
+        const families = (kind: 'prefix' | 'suffix') =>
+            new Set(
+                Object.values(affixes)
+                    .filter((def) => def.kind === kind && def.rollsOn.includes(slot))
+                    .map(({ family }) => family),
+            ).size;
+        // As many as a legendary has of each.
+        expect(families('prefix'), slot).toBeGreaterThanOrEqual(RARITIES.legendary.ofEach);
+        expect(families('suffix'), slot).toBeGreaterThanOrEqual(RARITIES.legendary.ofEach);
     }
 });
 
-it('gives feet and hooves movement first, and says what every affix does', () => {
+it('rolls every piece as legendary, gives feet and hooves movement first, and says what every affix does', () => {
     const pieces = Object.values(outfits).flatMap(({ kinds }) => kinds);
     for (const [index, kind] of pieces.entries()) {
         const rolled = rollItem(content, kind, 10, 'legendary', createRng(index));
         const item = { id: index, ...rolled };
-        expect(getRarity(item), kind).not.toBe('common');
+        expect(getRarity(item), kind).toBe('legendary');
         const wornOn = [getItemDef(content, kind).wornOn].flat();
         const [prefix] = (rolled.affixes ?? []).filter(
             ({ id }) => getAffixDef(content, id).kind === 'prefix',

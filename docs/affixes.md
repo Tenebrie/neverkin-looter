@@ -31,14 +31,14 @@ Fervour, Precision, Haste, Tempo, Plate, Vigour) are gone: attack damage, spell 
 health belong to bases. What stays a plain number is either situational (one resistance) or agreed
 (movement on feet).
 
-| Family      | Members (one per item)                                                                                                                                                                        | Slots                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): the item adds 30% weight of its type to what you deal      | weapon, off hand, gloves              |
-| Build-up    | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% build-up of that status                      | weapon, gloves, hat, belt             |
-| Opportunist | Against an enemy with a status: **Keen-eyed** +8% precision · **Cruel** +25% ferocity · **Exploiting** 10% more damage against one with two or more                                           | weapon, gloves, hat                   |
-| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you  | off hand, chest, back, belt           |
-| Reprisal    | When a monster hits you in melee: **Spiked** it takes 4 + 20% of your armor as physical · **Bracing** your next hit within 2 s deals 15% more · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves |
-| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type                                                                          | hat, chest, legs, back, feet, hooves  |
+| Family      | Members (one per item)                                                                                                                                                                        | Slots                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): the item adds 30% weight of its type to what you deal      | weapon, off hand, gloves                  |
+| Build-up    | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% build-up of that status                      | weapon, gloves, hat, belt                 |
+| Opportunist | Against an enemy with a status: **Keen-eyed** +8% precision · **Cruel** +25% ferocity · **Exploiting** 10% more damage against one with two or more                                           | weapon, gloves, hat                       |
+| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you  | weapon, off hand, chest, legs, back, belt |
+| Reprisal    | When a monster hits you in melee: **Spiked** it takes 4 + 20% of your armor as physical · **Bracing** your next hit within 2 s deals 15% more · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves     |
+| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type                                                                          | hat, chest, legs, back, feet, hooves      |
 
 Alignment is the flagship: it doesn't add damage, it moves damage. A spear with a Galvanised glove is
 part static, so it starts building shock, and its effects draw blue. Three Galvanised items make a
@@ -209,13 +209,22 @@ For MVP-2's drops, the smallest set that already plays differently:
 
 Shock's halves, alignment and the rest come with the systems they need.
 
-Built (2026-12-22), with the numbers above for every level for now: Honed, Charged, Keen, Cruel,
-Measured, Brisk, Riveted, Padded, Hale, Stubborn, the four of Weather, Quick, Purposeful, Light and
-Quiet, and the eight suffixes. Plate also rolls on feet and hooves, so that they can be legendary.
-Left out, for a stat or fact the engine lacks: Weighted and Serrated (stagger and bleeding build-up),
-Lingering and Wide (duration and area), Restless (time in combat), Oilskin (which resistance), and
-Sure (poise). Broken-in waits for the user's thoughts on patina. Of the Opening follows the first hit
-on each enemy with 40% of what it dealt again, as an extra hit that the enemy's defences don't take
-from a second time. Of the Sidestep gives its 25% to the first hit that a skill used after the dodge
-lands, within 1.5 s of it, and nothing else. Of the Lifeline throws its barrier as a friend falls
-below 30%, not again while they stay below.
+Built (2026-12-22), with the numbers above for every level for now: the six of Alignment, Build-up
+and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
+Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30% is
+a weight of 0.3 next to a weapon's 1, as the curios' types are, so one Galvanised piece on a physical
+spear makes 23% of its damage static; without a typed item, it counts next to what the class deals
+by nature. Build-up multiplies what each type's effect builds up: wounds (also those that kinetic
+hits tear open, by kinetic's), the daze's stagger, burning, chill, static (before Shock's rate) and
+poison. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
+lead to, each type once; Opportunist goes by the target as each hit lands, and the critical roll
+comes after it. Sharing's barrier lasts 6 s, and Retorting's force reaches 3 m. Reprisal answers a
+monster within 3 m, as what a hit came from isn't known; Bracing's hit is the next of a skill that
+lands, and Steadfast gives its armor for 3 s after the last hit. Ward rolls on the weapon slot too,
+which is also the off hand, and Weather on the slots above, so that every slot reaches three prefix
+and three suffix families: of Nerve also rolls on legs. Left out, for now: Wide and Lingering (area
+and duration), Sure (poise), and the Patina. Broken-in waits for the user's thoughts on patina. Of
+the Opening follows the first hit on each enemy with 40% of what it dealt again, as an extra hit
+that the enemy's defences don't take from a second time. Of the Sidestep gives its 25% to the first
+hit that a skill used after the dodge lands, within 1.5 s of it, and nothing else. Of the Lifeline
+throws its barrier as a friend falls below 30%, not again while they stay below.

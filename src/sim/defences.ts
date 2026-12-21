@@ -70,6 +70,8 @@ export interface Defended {
     broken: DamageType[];
     /** What each type dealt, before the barrier. */
     parts: Partial<Record<DamageType, number>>;
+    /** Whether it emptied a barrier that had something left. */
+    barrierBroken: boolean;
 }
 
 /** Takes a hit through armor, resistances and barrier, which wear down as they do. */
@@ -113,7 +115,8 @@ export function defend(
     const shielded = Math.min(barrier, dealt);
     if (getMaxBarrier(content, target) > 0 && dealt > 0)
         target.barrier = { left: barrier - shielded, since: world.tick };
-    return { dealt, shielded, resisted, resistedByType, mainType, broken, parts };
+    const barrierBroken = barrier > 0 && shielded >= barrier;
+    return { dealt, shielded, resisted, resistedByType, mainType, broken, parts, barrierBroken };
 }
 
 /** What a hit that is already through the defences deals: all of it, and nothing wears down. */
@@ -125,18 +128,28 @@ export const passDefences = (amount: number, types: DamageMix): Defended => ({
     mainType: getMainType(types),
     broken: [],
     parts: Object.fromEntries(Object.entries(types).map(([type, share]) => [type, amount * share])),
+    barrierBroken: false,
 });
 
-/** Call once per tick for the living: refills barrier and resistances. */
-export function recover(content: Content, world: World, actor: Actor): void {
+/** How long its barrier waits after a hit before it fills up again, in seconds. */
+export const getBarrierPause = (content: Content, actor: Actor): number =>
+    Math.max(0, BARRIER_PAUSE - getStats(content, actor).barrierSooner);
+
+/**
+ * Call once per tick for the living: refills barrier and resistances. Returns whether its barrier
+ * filled up again.
+ */
+export function recover(content: Content, world: World, actor: Actor): boolean {
     const stats = getStats(content, actor);
+    let refilled = false;
     if (actor.barrier) {
         const max = getMaxBarrier(content, actor);
         const { left, since } = actor.barrier;
         if (left >= max) delete actor.barrier;
-        else if (world.tick - since >= BARRIER_PAUSE * TICK_RATE) {
+        else if (world.tick - since >= getBarrierPause(content, actor) * TICK_RATE) {
             const next = left + max / (BARRIER_REFILL * TICK_RATE);
             actor.barrier = { left: Math.min(max, next), since };
+            refilled = next >= max;
         }
     }
     if (actor.ablation) {
@@ -155,4 +168,5 @@ export function recover(content: Content, world: World, actor: Actor): void {
         if (next.length === 0) delete actor.ablation;
         else actor.ablation = Object.fromEntries(next);
     }
+    return refilled;
 }

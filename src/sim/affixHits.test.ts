@@ -3,6 +3,8 @@ import { strictHost } from '../../tests/support/host.ts';
 import { lifeline, ofTheLifeline } from '../content/affixes/ofTheLifeline.ts';
 import { ofTheOpening } from '../content/affixes/ofTheOpening.ts';
 import { ofTheSidestep } from '../content/affixes/ofTheSidestep.ts';
+import { braced, bracing, spiked, steadfast, steadfastArmor } from '../content/affixes/reprisal.ts';
+import { retorting, sharedBarrier, sharing } from '../content/affixes/ward.ts';
 import { defineAffix } from './affixes.ts';
 import { giveBuff } from './buffs.ts';
 import type { Content, DamageTypeDef } from './content.ts';
@@ -10,7 +12,7 @@ import type { SimEvent } from './events.ts';
 import type { AffixState, Item, SlotDef } from './items.ts';
 import { createSimulation } from './simulation.ts';
 import type { DamageType } from './stats.ts';
-import { DAMAGE_TYPES } from './stats.ts';
+import { DAMAGE_TYPES, getDamageMix, getStats } from './stats.ts';
 import type { ActorInput } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
 
@@ -26,6 +28,11 @@ const slot = (name: string): SlotDef => ({
 
 /** What the static of each hit left, as its effect saw it. */
 let builtUp: number[] = [];
+/** How much each type's status was built up by, as its effect saw it. */
+let buildUps: Partial<Record<DamageType, number[]>> = {};
+const recordBuildUp = (type: DamageType, buildUp: number) => (buildUps[type] ??= []).push(buildUp);
+/** What the wearer's barrier did, as its affix heard it. */
+let barrierChanges: string[] = [];
 
 const content: Content = {
     room: { width: 40, height: 40 },
@@ -39,6 +46,15 @@ const content: Content = {
             skills: ['poke', 'lob', 'flurry', 'zap'],
             dodge: 'roll',
             body: { slots: [slot('hands')], size: { width: 4, height: 4 } },
+        },
+        // Hits players for 30, as far as 10 away, once a minute.
+        brute: {
+            team: 'monsters',
+            radius: 0.5,
+            moveSpeed: 0,
+            acceleration: 0,
+            maxHealth: 100_000,
+            skills: ['smash'],
         },
         dummy: {
             team: 'monsters',
@@ -98,6 +114,16 @@ const content: Content = {
                 if (target) void ctx.damage(target, 100, { direct: true });
             },
         },
+        smash: {
+            windup: 0,
+            recovery: 0.05,
+            cooldown: 60,
+            moveFactor: 0,
+            area: { range: 10, arc: Math.PI * 2 },
+            execute(ctx) {
+                for (const target of ctx.targets()) void ctx.damage(target, 30, { direct: true });
+            },
+        },
         roll: {
             windup: 0,
             recovery: 0.1,
@@ -116,13 +142,99 @@ const content: Content = {
             theme: { hot: 0, main: 0, deep: 0 },
             onHit(ctx, amount) {
                 builtUp.push(amount);
+                recordBuildUp('static', ctx.buildUp);
                 ctx.strike(0.5, 10);
             },
         },
+        physical: {
+            name: 'Physical',
+            theme: { hot: 0, main: 0, deep: 0 },
+            onHit: (ctx) => recordBuildUp('physical', ctx.buildUp),
+        },
+        fire: { name: 'Fire', theme: { hot: 0, main: 0, deep: 0 }, ailment: 'scorched' },
+        cold: {
+            name: 'Cold',
+            theme: { hot: 0, main: 0, deep: 0 },
+            ailment: 'numb',
+            statuses: ['iced'],
+        },
     },
-    buffs: { guarded: { seconds: 1000, damageTaken: 0.5 }, lifeline },
+    buffs: {
+        guarded: { seconds: 1000, damageTaken: 0.5 },
+        shielding: { seconds: 1000, stats: { barrier: 20 } },
+        scorched: { seconds: 1000 },
+        numb: { seconds: 1000 },
+        iced: { seconds: 1000 },
+        lifeline,
+        sharedBarrier,
+        braced,
+        steadfastArmor,
+    },
     items: { gloves: { name: 'gloves', wornOn: 'hands', shape: ['#'], icon: '' } },
     affixes: {
+        spiked,
+        bracing,
+        steadfast,
+        sharing,
+        retorting,
+        // Moves 30% weight of what the wearer deals to static.
+        charged: defineAffix({
+            name: 'Charged',
+            kind: 'prefix',
+            family: 'alignment',
+            rollsOn: ['hands'],
+            tiers: [{ level: 1, min: 30, max: 30 }],
+            types: (value) => ({ static: value / 100 }),
+        }),
+        // Builds up static's status by half again.
+        crackling: defineAffix({
+            name: 'Crackling',
+            kind: 'prefix',
+            family: 'buildUp',
+            rollsOn: ['hands'],
+            tiers: [{ level: 1, min: 50, max: 50 }],
+            stats: (value) => ({ staticBuildUp: value / 100 }),
+        }),
+        // Every hit against an enemy with a status is critical, and deals twice as much.
+        pouncing: defineAffix({
+            name: 'Pouncing',
+            kind: 'prefix',
+            family: 'opportunist',
+            rollsOn: ['hands'],
+            tiers: [{ level: 1, min: 100, max: 100 }],
+            against: {
+                text: 'Against an enemy with a status',
+                holds: ({ statuses }) => statuses >= 1,
+                stats: (value) => ({ precision: value / 100, ferocity: value / 100 }),
+            },
+        }),
+        // Half as much again against an enemy with two statuses.
+        piling: defineAffix({
+            name: 'Piling',
+            kind: 'prefix',
+            family: 'opportunist',
+            rollsOn: ['hands'],
+            tiers: [{ level: 1, min: 50, max: 50 }],
+            against: {
+                text: 'Against an enemy with two statuses',
+                holds: ({ statuses }) => statuses >= 2,
+                stats: (value) => ({ moreDamage: value / 100 }),
+            },
+        }),
+        // Refills the barrier this many seconds sooner, and hears what it does.
+        listening: defineAffix({
+            name: 'Listening',
+            kind: 'prefix',
+            family: 'ward',
+            rollsOn: ['hands'],
+            tiers: [{ level: 1, min: 0, max: 1 }],
+            stats: (value) => ({ barrierSooner: value }),
+            react: {
+                barrier(_, change) {
+                    barrierChanges.push(change);
+                },
+            },
+        }),
         ofTheSidestep,
         ofTheOpening,
         ofTheLifeline,
@@ -163,6 +275,8 @@ const content: Content = {
 
 function arena(affixes?: Item['affixes'], state?: Item['state']) {
     builtUp = [];
+    buildUps = {};
+    barrierChanges = [];
     const world = createWorld();
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
@@ -175,14 +289,22 @@ function arena(affixes?: Item['affixes'], state?: Item['state']) {
     };
     hero.inventory = { bag: [], worn: { hands: gloves } };
     const hits: (SimEvent & { type: 'hit' })[] = [];
+    /** What the hero took. */
+    const taken: (SimEvent & { type: 'hit' })[] = [];
+    /** What others do in the next step, by their id. */
+    const orders = new Map<number, ActorInput>();
     const step = async (skill?: ActorInput['skill']) => {
         const input: ActorInput = {
             move: { x: 0, y: 0 },
             aim: { x: 1.5, y: 0 },
             ...(skill !== undefined && { skill }),
         };
-        for (const event of await simulation.step(new Map([[hero.id, input]])))
+        const inputs = new Map([[hero.id, input], ...orders]);
+        orders.clear();
+        for (const event of await simulation.step(inputs)) {
             if (event.type === 'hit' && event.target === dummy.id) hits.push(event);
+            if (event.type === 'hit' && event.target === hero.id) taken.push(event);
+        }
     };
     const wait = async (ticks: number) => {
         for (let tick = 0; tick < ticks; tick++) await step();
@@ -190,7 +312,14 @@ function arena(affixes?: Item['affixes'], state?: Item['state']) {
     /** What skills dealt, leaving out what items and strikes did. */
     const skillHits = () =>
         hits.filter(({ cause }) => cause === undefined).map(({ amount }) => Math.round(amount));
-    return { world, hero, dummy, gloves, hits, skillHits, step, wait };
+    /** A monster here, which hits the hero once when told to. */
+    const addBrute = (position: { x: number; y: number }) => {
+        const brute = spawnActor(world, content, 'brute', position);
+        const smash = () =>
+            orders.set(brute.id, { move: { x: 0, y: 0 }, aim: { ...hero.position }, skill: 0 });
+        return { brute, smash };
+    };
+    return { world, hero, dummy, gloves, hits, taken, skillHits, step, wait, addBrute };
 }
 
 describe('of the Sidestep: "The next hit within 1.5 s of a dodge" deals 25% more', () => {
@@ -334,5 +463,159 @@ describe('of the Lifeline: "When a friend within 8 m falls below 30% health"', (
         await wait(3);
         expect(friend.buffs.lifeline).toBeUndefined();
         expect(gloves.state?.affixes.ofTheLifeline).toEqual({ at: null, low: [friend.id] });
+    });
+});
+
+describe('alignment: "+30% static weight in what you deal"', () => {
+    it('moves a share of what the wearer deals to its type, next to what it deals by nature', async () => {
+        const { hero, hits, step, wait } = arena([{ id: 'charged', value: 30 }]);
+        const mix = getDamageMix(content, hero);
+        expect(mix.physical).toBeCloseTo(1 / 1.3, 5);
+        expect(mix.static).toBeCloseTo(0.3 / 1.3, 5);
+        await step(0);
+        await wait(2);
+        // The static part of the hit builds up static.
+        expect(hits[0]?.damageType).toBe('physical');
+        expect(builtUp.map(Math.round)).toEqual([Math.round((100 * 0.3) / 1.3)]);
+    });
+});
+
+describe('build-up: "+50% static build-up"', () => {
+    it('builds up the status of its type by that much more, and no other', async () => {
+        const { step, wait } = arena([
+            { id: 'charged', value: 30 },
+            { id: 'crackling', value: 50 },
+        ]);
+        await step(0);
+        await wait(2);
+        expect(buildUps).toEqual({ static: [1.5], physical: [1] });
+    });
+});
+
+describe('opportunist: "Against an enemy with a status"', () => {
+    const pouncing = [{ id: 'pouncing', value: 100 }];
+
+    it('adds nothing against an enemy without a status', async () => {
+        const { hits, step, wait } = arena(pouncing);
+        await step(0);
+        await wait(2);
+        expect(hits.map(({ amount, critical }) => [amount, critical ?? false])).toEqual([
+            [100, false],
+        ]);
+    });
+
+    it('counts its precision and ferocity in the critical roll of a hit on a statused enemy', async () => {
+        const { dummy, hits, step, wait } = arena(pouncing);
+        giveBuff(content, dummy, 'scorched', 0);
+        await step(0);
+        await wait(2);
+        expect(hits.map(({ amount, critical }) => [amount, critical])).toEqual([[200, true]]);
+    });
+
+    it('goes by the enemy as the hit lands, not as it was thrown', async () => {
+        const { dummy, hits, step, wait } = arena(pouncing);
+        await step(1);
+        await wait(6);
+        giveBuff(content, dummy, 'scorched', 0);
+        await wait(30);
+        expect(hits.map(({ amount }) => amount)).toEqual([200]);
+    });
+
+    it('counts each type once, whichever of its buffs the enemy has', async () => {
+        const { dummy, hits, step, wait } = arena([{ id: 'piling', value: 50 }]);
+        giveBuff(content, dummy, 'numb', 0);
+        giveBuff(content, dummy, 'iced', 0);
+        await step(0);
+        await wait(10);
+        giveBuff(content, dummy, 'scorched', 0);
+        await step(0);
+        await wait(10);
+        expect(hits.map(({ amount }) => amount)).toEqual([100, 150]);
+    });
+});
+
+describe('ward: what the barrier does', () => {
+    it('hears the barrier break and fill up again, sooner by its value', async () => {
+        for (const [sooner, ticks] of [
+            [0, 6 * 60],
+            [1, 5 * 60],
+        ] as const) {
+            const { hero, wait, addBrute } = arena([{ id: 'listening', value: sooner }]);
+            giveBuff(content, hero, 'shielding', 0);
+            const { smash } = addBrute({ x: -1.5, y: 0 });
+            smash();
+            await wait(2);
+            expect(barrierChanges).toEqual(['broken']);
+            // 4 s without a hit, less what it gives, then 2 s to fill.
+            await wait(ticks - 10);
+            expect(barrierChanges).toEqual(['broken']);
+            await wait(20);
+            expect(barrierChanges).toEqual(['broken', 'refilled']);
+        }
+    });
+
+    it('shares a barrier with friends nearby when it breaks, and not with the wearer', async () => {
+        const { world, hero, wait, addBrute } = arena([{ id: 'sharing', value: 10 }]);
+        giveBuff(content, hero, 'shielding', 0);
+        const near = spawnActor(world, content, 'hero', { x: 0, y: 4 });
+        const far = spawnActor(world, content, 'hero', { x: 0, y: -8 });
+        addBrute({ x: -1.5, y: 0 }).smash();
+        await wait(2);
+        expect(near.buffs.sharedBarrier?.stacks).toBe(10);
+        expect(far.buffs.sharedBarrier).toBeUndefined();
+        expect(hero.buffs.sharedBarrier).toBeUndefined();
+    });
+
+    it('retorts with force around the wearer when it breaks', async () => {
+        const { hero, hits, wait, addBrute } = arena([{ id: 'retorting', value: 6 }]);
+        giveBuff(content, hero, 'shielding', 0);
+        addBrute({ x: -1.5, y: 0 }).smash();
+        await wait(2);
+        // The dummy stands 1.5 m away. The hero has no spell power.
+        expect(hits.map(({ amount, damageType }) => [amount, damageType])).toEqual([[6, 'force']]);
+    });
+});
+
+describe('reprisal: "When a monster hits you in melee"', () => {
+    it('spikes a monster that hits from close by, and not one from farther than 3 m', async () => {
+        const { hero, wait, addBrute } = arena([{ id: 'spiked', value: 4 }]);
+        giveBuff(content, hero, 'steadfastArmor', 0, { stacks: 10 });
+        const close = addBrute({ x: -1.5, y: 0 });
+        const away = addBrute({ x: -6, y: 0 });
+        close.smash();
+        away.smash();
+        await wait(2);
+        const maxHealth = 100_000;
+        // 4 + 20% of 10 armor, which the monster has none of.
+        expect(maxHealth - close.brute.health).toBeCloseTo(6, 5);
+        expect(away.brute.health).toBe(maxHealth);
+    });
+
+    it('braces the next hit of a skill, and only that one', async () => {
+        const { hero, skillHits, step, wait, addBrute } = arena([{ id: 'bracing', value: 15 }]);
+        addBrute({ x: -1.5, y: 0 }).smash();
+        await wait(2);
+        expect(hero.buffs.braced?.stacks).toBe(1);
+        await step(2);
+        await wait(150);
+        expect(skillHits()).toEqual([115, 100, 100, 100]);
+        expect(hero.buffs.braced).toBeUndefined();
+    });
+
+    it('stands firm with more armor, up to three times', async () => {
+        const { hero, taken, wait, addBrute } = arena([{ id: 'steadfast', value: 6 }]);
+        const brutes = [0, 1, 2, 3].map((index) => addBrute({ x: -1.5, y: index * 0.1 }));
+        const armor: number[] = [];
+        for (const { smash } of brutes) {
+            smash();
+            await wait(2);
+            armor.push(getStats(content, hero).armor);
+            hero.health = 100;
+        }
+        expect(taken).toHaveLength(4);
+        expect(armor).toEqual([6, 12, 18, 18]);
+        // Gone 3 s after the last hit.
+        await wait(3 * 60);
+        expect(getStats(content, hero).armor).toBe(0);
     });
 });

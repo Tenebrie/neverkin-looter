@@ -66,6 +66,11 @@ export interface DamageTypeDef {
     onHit?(ctx: AilmentContext, amount: number): void;
     /** The buff that `onHit` leaves, so that tooltips can name it. */
     ailment?: string;
+    /**
+     * Other buffs that count as its status, for what goes by whether someone has one, such as what
+     * its ailment fills up to. Its `ailment` always counts.
+     */
+    statuses?: readonly string[];
     /** What it looks like when it explodes, see `AilmentContext.strike`. */
     vfx?: Pick<SkillVfx, 'explosion'>;
 }

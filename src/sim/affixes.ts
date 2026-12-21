@@ -6,12 +6,16 @@ import type { AffixState, Item, ItemDef, ItemState, RolledAffix } from './items.
 import { getItemDef } from './items.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
-import type { StatLine } from './stats.ts';
+import type { DamageMix, DamageType, StatLine } from './stats.ts';
+import { DAMAGE_TYPES } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
 // Rarity, affixes and what they remember. The affixes themselves live in content.
 
-/** A prefix is power, a stat. A suffix is a habit: a condition or a small behaviour. */
+/**
+ * A prefix is a mechanic: what the wearer's hits carry, or how it answers. A suffix is a habit: a
+ * condition or a small behaviour.
+ */
 export type AffixKind = 'prefix' | 'suffix';
 
 /** What an affix rolls between, from an item level on. */
@@ -45,13 +49,30 @@ export interface AffixCondition<State extends AffixState> {
 /**
  * Stats for a single hit: the first that a skill used after a dodge lands, if it lands within
  * `seconds` of the dodge. Hits of skills used before the dodge, and those of items and strikes,
- * neither get them nor use them up. Only what makes a hit deal more counts, as whether it is
- * critical is settled before it lands.
+ * neither get them nor use them up. Whether the hit is critical is rolled after them, so precision
+ * and ferocity count too.
  */
 export interface AfterDodge {
     /** Such as `The next hit within 1.5 s of a dodge`, which goes before the stats in tooltips. */
     text: string;
     seconds: number;
+    stats(value: number): StatLine;
+}
+
+/** What the stats of affixes for a single hit go by: its target as the hit lands. */
+export interface TargetState {
+    /** How many damage types' statuses it has, see `DamageTypeDef.statuses`. */
+    statuses: number;
+}
+
+/**
+ * Stats for each hit of the wearer's skills against a target for which something holds, decided as
+ * the hit lands, before its critical roll. Items and strikes neither get them.
+ */
+export interface Against {
+    /** Such as `Against an enemy with a status`, which goes before the stats in tooltips. */
+    text: string;
+    holds(target: TargetState): boolean;
     stats(value: number): StatLine;
 }
 
@@ -91,6 +112,13 @@ export interface AffixDef<State extends AffixState = AffixState> {
     when?: AffixCondition<State>;
     /** What it adds to one hit after a dodge. */
     afterDodge?: AfterDodge;
+    /** What it adds to hits against some targets. */
+    against?: Against;
+    /**
+     * Weights of damage types that it adds to what the wearer deals, next to those of items, see
+     * `ItemDef.types`. A weapon's add up to 1.
+     */
+    types?(value: number): DamageMix;
     /** What its tooltip says, where its stats don't say it all, such as for reactions. */
     describe?(value: number): string;
     /**
@@ -285,6 +313,19 @@ export function updatePace(actor: Actor, hasMoved: boolean): void {
     if (actor.sinceDodge === undefined) return;
     if (actor.sinceDodge >= LONGEST_FACT) delete actor.sinceDodge;
     else actor.sinceDodge++;
+}
+
+/**
+ * The target of a hit as the stats of affixes go by it. A damage type's status counts once,
+ * whichever of its buffs the target has.
+ */
+export function getTargetState(content: Content, target: Pick<Actor, 'buffs'>): TargetState {
+    const statuses = DAMAGE_TYPES.filter((type: DamageType) => {
+        const def = content.damageTypes?.[type];
+        const buffs = [def?.ailment, ...(def?.statuses ?? [])];
+        return buffs.some((buff) => buff !== undefined && (target.buffs[buff]?.stacks ?? 0) > 0);
+    }).length;
+    return { statuses };
 }
 
 /** What an affix on an item remembers now, or what it starts from. */

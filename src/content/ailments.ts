@@ -12,9 +12,12 @@ const STATIC = { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 };
 const NATURE = { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 };
 const DAZE = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 
-/** How much a hit adds to a build-up, for each share of maximum health that it took. */
+/**
+ * How much a hit adds to a build-up, for each share of maximum health that it took, and by the
+ * build-up of whoever dealt it.
+ */
 const buildUp = (ctx: AilmentContext, amount: number, rate: number) =>
-    Math.max(1, Math.round((amount / ctx.maxHealth) * 100 * rate));
+    Math.max(1, Math.round((amount / ctx.maxHealth) * 100 * rate * ctx.buildUp));
 
 /** Takes this share of a buff's stacks away every second. */
 const fade =
@@ -52,7 +55,7 @@ export function getBleedingLeft(stacks: number): number {
 }
 
 export const openWounds = (ctx: AilmentContext, amount: number) =>
-    ctx.give('wounded', Math.round(amount * WOUND));
+    ctx.give('wounded', Math.round(amount * WOUND * ctx.buildUp));
 
 // Kinetic: heavy, fast hits knock the wind out of anyone, and they reel. They also tear open wounds.
 
@@ -104,7 +107,7 @@ export const burning: BuffDef = {
 };
 
 export const burn = (ctx: AilmentContext, amount: number) =>
-    ctx.give('burning', Math.max(1, Math.round(amount * 0.6)));
+    ctx.give('burning', Math.max(1, Math.round(amount * 0.6 * ctx.buildUp)));
 
 // Cold: slows more and more, up to a freeze. Players only ever slow down.
 
@@ -235,7 +238,8 @@ export function defineStatic(numbers: StaticNumbers) {
     const leaveStatic = (ctx: AilmentContext): void => {
         const isShocked = ctx.stacksOf('shocked') > 0;
         const rate = (isShocked ? shockedRate : 1) * (ctx.isTitled ? titledRate : 1);
-        const added = (charge.base + charge.attack * ctx.power('attack')) * ctx.share * rate;
+        const added =
+            (charge.base + charge.attack * ctx.power('attack')) * ctx.share * rate * ctx.buildUp;
         ctx.give('staticBuildUp', Math.max(1, Math.round(added)));
         ctx.give('staticFresh');
         if (ctx.stacksOf('staticBuildUp') < 100) return;
@@ -299,7 +303,7 @@ export const poisoned: BuffDef = {
 };
 
 export const poison = (ctx: AilmentContext, amount: number) =>
-    ctx.give('poisoned', Math.round(amount * POISON));
+    ctx.give('poisoned', Math.round(amount * POISON * ctx.buildUp));
 
 /** Every buff that the damage types give. */
 export const ailmentBuffs = {

@@ -5,7 +5,7 @@ export const ofNerve = defineAffix({
     name: 'of Nerve',
     kind: 'suffix',
     family: 'nerve',
-    rollsOn: ['torso', 'waist', 'head', 'back', 'feet', 'hooves'],
+    rollsOn: ['torso', 'waist', 'head', 'back', 'legs', 'feet', 'hooves'],
     tiers: [{ level: 1, min: 15, max: 15 }],
     when: {
         text: 'Below half health',

@@ -1,0 +1,44 @@
+import { defineAffix } from '../../sim/api.ts';
+
+// Opportunist: stronger against an enemy that already has a status, decided as each hit lands, so
+// that a hit which leaves the first status doesn't count it yet. Precision and ferocity count in
+// that hit's critical roll. Values are in percent.
+
+const opportunist = {
+    kind: 'prefix',
+    family: 'opportunist',
+    rollsOn: ['weapon', 'hands', 'head'],
+} as const;
+
+export const keenEyed = defineAffix({
+    ...opportunist,
+    name: 'Keen-eyed',
+    tiers: [{ level: 1, min: 8, max: 8 }],
+    against: {
+        text: 'Against an enemy with a status',
+        holds: ({ statuses }) => statuses >= 1,
+        stats: (value) => ({ precision: value / 100 }),
+    },
+});
+
+export const cruel = defineAffix({
+    ...opportunist,
+    name: 'Cruel',
+    tiers: [{ level: 1, min: 25, max: 25 }],
+    against: {
+        text: 'Against an enemy with a status',
+        holds: ({ statuses }) => statuses >= 1,
+        stats: (value) => ({ ferocity: value / 100 }),
+    },
+});
+
+export const exploiting = defineAffix({
+    ...opportunist,
+    name: 'Exploiting',
+    tiers: [{ level: 1, min: 10, max: 10 }],
+    against: {
+        text: 'Against an enemy with two statuses or more',
+        holds: ({ statuses }) => statuses >= 2,
+        stats: (value) => ({ moreDamage: value / 100 }),
+    },
+});

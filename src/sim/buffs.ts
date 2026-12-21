@@ -63,6 +63,11 @@ export interface BuffDef {
     healthAdded?: number;
     /** Added to their stats, once for every stack. */
     stats?: StatLine;
+    /**
+     * Added to the stats of the next hit of their skills that lands, once, which uses it up. Not to
+     * their stats otherwise. Hits of items and strikes neither get it nor use it up.
+     */
+    nextHit?: StatLine;
     /** Multiplies their armor, once for every stack. */
     armorFactor?: number;
     /** Makes them heavy, see `ActorDef.heavy`. */

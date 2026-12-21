@@ -11,8 +11,8 @@ import { TICK_RATE } from './config.ts';
 import type { AffixState } from './items.ts';
 import { getItemDef } from './items.ts';
 import { isEvading } from './skills.ts';
-import type { DamageMix, DamageType } from './stats.ts';
-import { getMainType } from './stats.ts';
+import type { DamageMix, DamageType, Stats } from './stats.ts';
+import { getMainType, getStats } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -28,6 +28,8 @@ export interface ItemContext {
     /** Seconds since the world began. */
     readonly now: number;
     maxHealthOf(actor: Actor): number;
+    /** What everything adds up to for someone, as `getStats` has it. */
+    statsOf(actor: Actor): Stats;
     /** Players and bosses can't be locked down for long, so effects that would stop short. */
     canBeLockedDown(actor: Actor): boolean;
     isEvading(): boolean;
@@ -82,6 +84,13 @@ export interface ItemReactions {
     kill?(ctx: ItemContext, death: { target: Actor; had: Actor['buffs'] }): void;
     /** The wearer's resistance against a type took this much of a hit. */
     absorbed?(ctx: ItemContext, absorbed: { type: DamageType; amount: number }): void;
+    /**
+     * An opponent hit the wearer, who lives, for this much before the barrier took its part. What
+     * it was hit with isn't known, so whether it was in melee goes by where `by` is.
+     */
+    struck?(ctx: ItemContext, struck: { by: Actor; amount: number }): void;
+    /** A hit emptied the wearer's barrier, or it filled up again after one. */
+    barrier?(ctx: ItemContext, change: 'broken' | 'refilled'): void;
     /** Every tick, while the wearer lives. */
     update?(ctx: ItemContext): void;
 }
@@ -148,6 +157,7 @@ export function createItemReactions(
             wearer,
             now: world.tick / TICK_RATE,
             maxHealthOf: (actor) => getMaxHealth(content, actor),
+            statsOf: (actor) => getStats(content, actor),
             canBeLockedDown: (actor) =>
                 getActorDef(content, actor.kind).team !== 'players' &&
                 getTitle(content, actor) === undefined,
@@ -207,6 +217,15 @@ export function createItemReactions(
             react(killer, 'kill', { target, had }),
         absorbed: (actor: Actor, type: DamageType, amount: number) =>
             react(actor.id, 'absorbed', { type, amount }),
+        struck(actor: Actor, source: number, amount: number) {
+            const by = world.actors.find(({ id }) => id === source);
+            if (!actor.inventory || !by || by.health <= 0) return;
+            const team = (one: Actor) => getActorDef(content, one.kind).team;
+            if (team(by) !== team(actor)) react(actor.id, 'struck', { by, amount });
+        },
+        barrier: (actor: Actor, change: 'broken' | 'refilled') => {
+            if (actor.inventory) react(actor.id, 'barrier', change);
+        },
         update: (actor: Actor) => {
             if (actor.inventory) react(actor.id, 'update');
         },

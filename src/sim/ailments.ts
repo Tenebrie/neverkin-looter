@@ -25,6 +25,11 @@ export interface AilmentContext {
      */
     readonly share: number;
     /**
+     * How much of this type's status the hit builds up, for whoever dealt it: 1, and more by their
+     * build-up of this type, see `StatName`. Each type's effect multiplies what it builds up by it.
+     */
+    readonly buildUp: number;
+    /**
      * What one share of a lane comes to for whoever dealt the hit, with what increases a hit of this
      * type, as for their skills. Nothing if they are gone.
      */
@@ -106,6 +111,9 @@ export function createAilments(
                     const dealt = getDamageDealt(content, hitter);
                     return getLanePower(content, hitter, lane) * increase * dealt;
                 };
+                const buildUp = hitter
+                    ? Math.max(0, 1 + getStats(content, hitter)[`${type}BuildUp`])
+                    : 1;
                 typeDef.onHit(
                     {
                         target,
@@ -113,6 +121,7 @@ export function createAilments(
                         isPlayer: def.team === 'players',
                         isTitled: getTitle(content, target) !== undefined,
                         share,
+                        buildUp,
                         power,
                         stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
                         give: (buff, stacks) => giveBuff(content, target, buff, source, { stacks }),

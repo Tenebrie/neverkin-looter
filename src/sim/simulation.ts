@@ -69,6 +69,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         onHit(actor, hit) {
             buffs.hit(actor, hit);
             hooks.strike(hit);
+            items.struck(actor, hit.source, hit.amount);
         },
         onTypes: (actor, source, parts) => ailments.hit(actor, source, parts),
         onLanded({ source, target, types = { physical: 1 }, critical = false, cause }, amount) {
@@ -76,6 +77,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
         },
         onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),
+        onBarrierBroken: (actor) => items.barrier(actor, 'broken'),
         onHurt: (actor, hit) => hooks.hurt(actor, hit),
         onDeath(actor, had, killer) {
             abilities.cancel(actor.id);
@@ -142,7 +144,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             items.update(actor);
             buffs.update(actor);
             combat.regainStamina(actor);
-            recover(content, world, actor);
+            if (recover(content, world, actor)) items.barrier(actor, 'refilled');
             const { regeneration } = getStats(content, actor);
             if (regeneration > 0) combat.heal(actor, regeneration / TICK_RATE);
             if (actor.asleep) continue;

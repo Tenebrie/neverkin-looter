@@ -8,7 +8,17 @@ import type { Content, SkillValues } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { hashToFloat } from './rng.ts';
-import { getAfterDodgeStats, getIncrease, getSkillMix, getSkillValues, getStats } from './stats.ts';
+import { getTargetState } from './affixes.ts';
+import type { Stats } from './stats.ts';
+import {
+    getAfterDodgeStats,
+    getAgainstStats,
+    getIncrease,
+    getNextHitStats,
+    getSkillMix,
+    getSkillValues,
+    getStats,
+} from './stats.ts';
 import type { Action } from './skills.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 
@@ -106,6 +116,11 @@ interface Ability {
     rolls: number;
     /** Set when its user used it after a dodge, see `AffixDef.afterDodge`. */
     afterDodge?: UsedAfterDodge;
+    /**
+     * Its user used it, rather than a buff that cast it. Only then do its hits get what a single
+     * hit can, see `land`.
+     */
+    used: boolean;
 }
 
 /** What a dodge readied: a stronger hit, which the first hit to land after it uses up. */
@@ -188,11 +203,14 @@ export function createAbilities(
             return !ability.cancelled;
         };
 
-        /** Depends only on what client and server agree on, so that both get the same result. */
-        const isCritical = (target: number, chance: number): boolean => {
+        /**
+         * Depends only on what client and server agree on, so that both get the same result. Rolled
+         * as the attack is made, and compared with its precision as it lands.
+         */
+        const rollCritical = (target: number): number => {
             const count = ability.attacks.get(target) ?? 0;
             ability.attacks.set(target, count + 1);
-            return hashToFloat(ability.luck, target, count) < chance;
+            return hashToFloat(ability.luck, target, count);
         };
 
         const { lane } = getSkillDef(content, skill);
@@ -204,35 +222,48 @@ export function createAbilities(
          * The first hit to land after a dodge uses up what it readied, if it lands soon enough. It is
          * counted in the user's turns until the skill took effect, and in the skill's time after.
          */
-        const boostAfterDodge = ({ readied, turns, from }: UsedAfterDodge) => {
+        const addAfterDodge = (to: Stats): Stats => {
+            const { afterDodge } = ability;
+            if (!afterDodge || afterDodge.readied.spent) return to;
+            const { readied, turns, from } = afterDodge;
             const seconds = (turns + ability.now - from) / TICK_RATE;
-            return () => {
-                if (readied.spent) return 1;
-                const boosted = getAfterDodgeStats(content, user, stats, seconds);
-                if (!boosted) return 1;
-                readied.spent = true;
-                return increase > 0 ? getIncrease(boosted, lane, types) / increase : 1;
-            };
+            const boosted = getAfterDodgeStats(content, user, to, seconds);
+            if (!boosted) return to;
+            readied.spent = true;
+            return boosted;
+        };
+
+        /**
+         * What only this hit gets, decided as it lands: what a dodge readied, what affixes add
+         * against the target as it is then, and what buffs give the next hit. Whether it is critical
+         * is decided after them, so that their precision and ferocity count. Skills that buffs cast
+         * get none of them, and use none up.
+         */
+        const land = (target: Actor, roll: number) => () => {
+            let hit = stats;
+            if (ability.used) {
+                hit = addAfterDodge(hit);
+                const state = () => getTargetState(content, target);
+                hit = getAgainstStats(content, user, hit, state) ?? hit;
+                hit = getNextHitStats(content, user, hit, (buff) => takeBuff(user, buff)) ?? hit;
+            }
+            const critical = roll < hit.precision;
+            const more =
+                hit === stats || increase <= 0 ? 1 : getIncrease(hit, lane, types) / increase;
+            return { factor: more * (critical ? 1 + hit.ferocity : 1), critical };
         };
 
         const attack = (target: Actor, baseAmount: number, area?: Area) =>
             new Promise<Hit>((resolve) => {
-                const critical = isCritical(target.id, stats.precision);
-                const amount =
-                    baseAmount *
-                    increase *
-                    getDamageDealt(content, user) *
-                    (critical ? 1 + stats.ferocity : 1);
-                const { afterDodge } = ability;
+                const amount = baseAmount * increase * getDamageDealt(content, user);
                 const result = combat.attack(
                     {
                         source: user.id,
                         target,
                         amount,
                         types,
-                        critical,
                         ...(area && { area }),
-                        ...(afterDodge && { boost: boostAfterDodge(afterDodge) }),
+                        boost: land(target, rollCritical(target.id)),
                     },
                     (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
                 );
@@ -387,7 +418,12 @@ export function createAbilities(
     const begin = (
         user: Actor,
         { skill, aim }: Pick<Action, 'skill' | 'aim'>,
-        { luck, buffs, ticksLate }: Pick<Actor, 'luck' | 'buffs'> & { ticksLate: number },
+        {
+            luck,
+            buffs,
+            ticksLate,
+            used,
+        }: Pick<Actor, 'luck' | 'buffs'> & { ticksLate: number; used: boolean },
         dodge?: Readied,
     ) => {
         const def = getSkillDef(content, skill);
@@ -405,6 +441,7 @@ export function createAbilities(
             luck,
             attacks: new Map(),
             rolls: 0,
+            used,
         };
         if (dodge && user.sinceDodge !== undefined)
             ability.afterDodge = { readied: dodge, turns: user.sinceDodge, from: ability.now };
@@ -432,7 +469,7 @@ export function createAbilities(
             begin(
                 user,
                 action,
-                { luck, buffs, ticksLate },
+                { luck, buffs, ticksLate, used: true },
                 isDodge ? undefined : readied.get(user),
             );
         },
@@ -466,7 +503,8 @@ export function createAbilities(
                 const { user, skill, buffs } = next;
                 // Their own luck is for the skills that clients predict.
                 const aim = { ...user.position };
-                begin(user, { skill, aim }, { luck: world.tick, buffs, ticksLate: 0 });
+                const cast = { luck: world.tick, buffs, ticksLate: 0, used: false };
+                begin(user, { skill, aim }, cast);
                 await finishTurn();
             }
         },

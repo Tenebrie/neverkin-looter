@@ -4,6 +4,7 @@ import { getActorDef } from '../sim/content.ts';
 import {
     getArmor,
     getBarrier,
+    getBarrierPause,
     getMaxBarrier,
     getResistance,
     getResistanceLeft,
@@ -33,10 +34,12 @@ const MORE_OFFENCE: readonly StatName[] = [
     'attackIncreased',
     'spellIncreased',
     ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
+    ...DAMAGE_TYPES.map((type) => `${type}BuildUp` as const),
     'haste',
     'tempo',
 ];
 const MORE_DEFENCE: readonly StatName[] = [
+    'barrierSooner',
     'regeneration',
     'fortitude',
     'restoration',
@@ -125,7 +128,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 defence,
                 'Barrier',
                 `${whole(getBarrier(content, player))} / ${whole(maxBarrier)}`,
-                'fills up after 4 s without a hit',
+                `fills up after ${whole(getBarrierPause(content, player))} s without a hit`,
             );
         for (const stat of MORE_DEFENCE)
             if (stats[stat] !== 0)

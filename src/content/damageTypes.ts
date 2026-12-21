@@ -28,12 +28,14 @@ export const damageTypes: Record<DamageType, DamageTypeDef> = {
         theme: { hot: 0xf0fdff, main: 0x7fd8ff, deep: 0x1a5aa8 },
         onHit: chill,
         ailment: 'chilled',
+        statuses: ['frozen'],
     },
     static: {
         name: 'Static',
         theme: { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 },
         onHit: charge,
         ailment: 'staticBuildUp',
+        statuses: ['shocked'],
         vfx: { explosion: 'lightning' },
     },
     nature: {

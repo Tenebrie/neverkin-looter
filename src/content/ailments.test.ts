@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AilmentContext, BuffContext, Lane } from '../sim/api.ts';
 import type { StaticNumbers } from './ailments.ts';
-import { chill, defineStatic, openWounds, poisoned, stagger } from './ailments.ts';
+import { burn, chill, defineStatic, openWounds, poison, poisoned, stagger } from './ailments.ts';
 
 /** Someone to be hit, with buffs kept as plain numbers. */
 function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = {}) {
@@ -9,7 +9,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
     const strikes: number[] = [];
     const radii: number[] = [];
     /** Of whoever deals the next hit, and how much of it reaches. */
-    const hitter = { share: 1, attack: 0, spell: 0 };
+    const hitter = { share: 1, attack: 0, spell: 0, buildUp: 1 };
     let health = maxHealth;
     let worn = 0;
     const stacksOf = (buff: string) => stacks[buff] ?? 0;
@@ -26,6 +26,9 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         isTitled,
         get share() {
             return hitter.share;
+        },
+        get buildUp() {
+            return hitter.buildUp;
         },
         power: (lane: Lane) => hitter[lane],
         stacksOf,
@@ -154,6 +157,13 @@ describe('static', () => {
         expect(resisted.stacksOf('staticBuildUp')).toBe(10);
     });
 
+    it('builds up by the build-up of whoever deals the hit', () => {
+        const { ailment, stacksOf, hitter } = createTarget();
+        Object.assign(hitter, { attack: 15, buildUp: 1.3 });
+        charge(ailment);
+        expect(stacksOf('staticBuildUp')).toBe(52);
+    });
+
     it('fades only once static hits have stopped for a while', () => {
         const { ailment, buff, stacksOf } = createTarget();
         charge(ailment);
@@ -193,5 +203,22 @@ describe('poison', () => {
         poisoned.update!(player.buff());
         expect(player.worn()).toBe(0);
         expect(player.stacksOf('weakened')).toBeLessThan(100);
+    });
+});
+
+describe('build-up of whoever deals the hit', () => {
+    it('makes every status build up that much faster', () => {
+        const plain = createTarget();
+        const built = createTarget();
+        built.hitter.buildUp = 1.5;
+        for (const { ailment } of [plain, built]) {
+            burn(ailment, 10);
+            chill(ailment, 10);
+            openWounds(ailment, 10);
+            poison(ailment, 10);
+            stagger(ailment, 10);
+        }
+        for (const buff of ['burning', 'chilled', 'wounded', 'poisoned', 'staggering'])
+            expect(built.stacksOf(buff), buff).toBe(Math.round(plain.stacksOf(buff) * 1.5));
     });
 });

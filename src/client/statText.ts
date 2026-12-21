@@ -23,6 +23,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     health: 'Health',
     armor: 'Armor',
     barrier: 'Barrier',
+    barrierSooner: 'Barrier refills sooner',
     regeneration: 'Regeneration',
     fortitude: 'Fortitude',
     restoration: 'Restoration',
@@ -37,7 +38,8 @@ export function getStatName(content: Content, stat: StatName): string {
     if (known) return known;
     const type = DAMAGE_TYPES.find((one) => stat.startsWith(one)) ?? 'physical';
     const name = getTypeName(content, type);
-    return stat.endsWith('Resistance') ? `${name} resistance` : `${name} damage`;
+    if (stat.endsWith('Resistance')) return `${name} resistance`;
+    return stat.endsWith('BuildUp') ? `${name} [[build-up|Build-up]]` : `${name} damage`;
 }
 
 const round = (value: number) => Number(value.toFixed(1));
@@ -46,6 +48,7 @@ const round = (value: number) => Number(value.toFixed(1));
 export function formatStat(stat: StatName, value: number): string {
     if (stat.endsWith('Resistance')) return `${round(value)}%`;
     if (stat === 'regeneration') return `${round(value)}/s`;
+    if (stat === 'barrierSooner') return `${round(value)} s`;
     if (FLAT_STATS.has(stat)) return `${value < 0 ? '' : '+'}${round(value)}`;
     return `${value < 0 ? '' : '+'}${round(value * 100)}%`;
 }
@@ -81,6 +84,7 @@ export function listItemStats(content: Content, def: ItemDef): [string, string][
 /** A stat as words of its own, such as `+3 attack damage`, `+20% static resistance` or `6% more damage`. */
 function describeStat(content: Content, stat: StatName, value: number): string {
     if (MORE_STATS.has(stat)) return `${round(value * 100)}% more damage`;
+    if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
     const name = getStatName(content, stat).toLowerCase();
     const amount = formatStat(stat, value);
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
@@ -92,10 +96,20 @@ const describeStats = (content: Content, line: StatLine) =>
         .map(([stat, value]) => describeStat(content, stat, value))
         .join(', ');
 
+/** Weights of damage types that an affix adds, such as `+30% static weight in what you deal`. */
+const describeWeights = (content: Content, mix: DamageMix) =>
+    (Object.entries(mix) as [DamageType, number][])
+        .filter(([, weight]) => weight !== 0)
+        .map(
+            ([type, weight]) =>
+                `+${round(weight * 100)}% ${getTypeName(content, type).toLowerCase()} [[weight|Damage weight]]`,
+        )
+        .join(', ') + ' in what you deal';
+
 /**
- * The lines a rolled affix has in its item's tooltip: what it always adds, what it adds while its
- * condition holds or to the hit after a dodge, after what that is, and what else it does. None for
- * an affix that content lacks.
+ * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what
+ * the wearer deals, what it adds while its condition holds, to the hit after a dodge or against
+ * some targets, after what that is, and what else it does. None for an affix that content lacks.
  */
 export function describeAffix(
     content: Content,
@@ -106,9 +120,11 @@ export function describeAffix(
     if (!def) return [];
     const state = readAffixState(def, item, id);
     const always = def.stats && describeStats(content, def.stats(value, state));
-    const { when, afterDodge } = def;
+    const weights = def.types?.(value);
+    const { when, afterDodge, against } = def;
     const lines = [
         ...(always ? [{ text: always, conditional: false }] : []),
+        ...(weights ? [{ text: describeWeights(content, weights), conditional: false }] : []),
         ...(when
             ? [
                   {
@@ -121,6 +137,14 @@ export function describeAffix(
             ? [
                   {
                       text: `${afterDodge.text}: ${describeStats(content, afterDodge.stats(value))}`,
+                      conditional: false,
+                  },
+              ]
+            : []),
+        ...(against
+            ? [
+                  {
+                      text: `${against.text}: ${describeStats(content, against.stats(value))}`,
                       conditional: false,
                   },
               ]

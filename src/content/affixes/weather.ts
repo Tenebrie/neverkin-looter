@@ -8,7 +8,7 @@ const proof = (name: string, type: DamageType) =>
         name,
         kind: 'prefix',
         family: 'weather',
-        rollsOn: ['head', 'torso', 'hooves'],
+        rollsOn: ['head', 'torso', 'legs', 'back', 'feet', 'hooves'],
         tiers: [{ level: 1, min: 15, max: 25 }],
         stats: (value) => ({ [`${type}Resistance`]: value }),
     });

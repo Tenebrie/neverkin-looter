@@ -102,6 +102,23 @@ export const glossary = {
         name: 'Restoration',
         description: 'Makes worn-down resistances refill faster.',
     },
+    damageWeight: {
+        name: 'Damage weight',
+        description:
+            "What decides how much of your damage is of each type. A weapon's types weigh 1 in all, and what other items and affixes add weighs on top: +30% static weight on a physical weapon makes 23% of its damage static.",
+    },
+    status: {
+        name: 'Status',
+        description:
+            'What a damage type leaves on whoever it hits, such as Burning, Chilled or Frozen, Static build-up or Shocked. Each type counts once.',
+    },
+    buildUp: {
+        name: 'Build-up',
+        description:
+            'How much of its status a hit of a type leaves: wounds for physical, a daze for kinetic, burning for fire, chill for cold, static build-up for static and poison for nature.',
+        // Static build-up is a status of its own, and the word is everywhere in its text.
+        onlyWhereMarked: true,
+    },
     heavy: {
         name: 'Heavy',
         description:

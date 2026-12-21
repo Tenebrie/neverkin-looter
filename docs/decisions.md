@@ -185,12 +185,22 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
   player's own turns, so clients predict them, and the snapshot carries them exactly.
-- **The hit that a dodge readies is decided as it lands,** not when its skill starts:
-  `AffixDef.afterDodge` gives stats to the first hit that a skill used after the dodge lands, within
-  its seconds of the dodge. Abilities keep what each dodge readied, and combat asks the hit's
-  `boost` as it lands, before defences, so its build-up counts it too. The time is the user's turns
-  until the skill started, then the skill's own time, so the client's prediction of its own skills
-  agrees with the server. Skills set off by buffs, items and strikes neither get it nor use it up.
+- **What only one hit gets is decided as it lands,** not when its skill starts, and so is whether
+  it is critical. Combat asks the hit's `boost` as it lands, before defences, so its build-up counts
+  it too, and the critical roll comes after it, so precision and ferocity from it count. The roll
+  itself is made when the skill attacks, from what client and server agree on. Three things add to
+  a hit there: `AffixDef.afterDodge`, for the first hit that a skill used after a dodge lands within
+  its seconds; `AffixDef.against`, for a target as it is then, such as one with a status; and
+  `BuffDef.nextHit`, which the first hit uses up. The dodge's time is the user's turns until the
+  skill started, then the skill's own time, so the client's prediction of its own skills agrees with
+  the server. Skills set off by buffs, items and strikes neither get these nor use them up.
+- **A status is what a damage type leaves:** its `ailment`, and the buffs in its `statuses`, such as
+  a freeze. A type counts once, whichever of them someone has.
+- **Affixes reach mechanics through small engine pieces that name none of them:** damage-type weight
+  (`AffixDef.types`, counted in `getDamageMix` next to items' `types`, on top of what the class deals
+  by nature when no item has types), a build-up stat for each type (`AilmentContext.buildUp`), and
+  item reactions to the barrier breaking and filling up again (`barrier`) and to an opponent's hit
+  (`struck`). What a hit came from isn't known, so "in melee" is a hit from a monster within reach.
 - **Items keep what they rolled,** level, affixes with their values and a rare's name, so balance
   changes never rewrite them. Rarity is counted from the affixes, never stored. A unique is an item
   with a reaction of its own, whatever its rarity. Affixes are content, one file per family, and

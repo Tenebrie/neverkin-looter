@@ -1,4 +1,4 @@
-import type { AffixDef } from './affixes.ts';
+import type { AffixDef, TargetState } from './affixes.ts';
 import { findAffixDef, getWearerState, readAffixState } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
@@ -34,6 +34,7 @@ export const WEAPON_TYPES: readonly DamageType[] = ['physical', 'kinetic'];
 
 export type ResistanceStat = `${DamageType}Resistance`;
 export type IncreaseStat = `${DamageType}Increased`;
+export type BuildUpStat = `${DamageType}BuildUp`;
 
 /** Everything that adds up. Shares are fractions: 0.1 is 10%. */
 export type StatName =
@@ -62,12 +63,16 @@ export type StatName =
     | 'dodgeRecovery'
     /** A share closer that sleeping monsters let it come before they wake. */
     | 'stealth'
+    /** A share more of the status that its hits of a type build up, such as burning for fire. */
+    | BuildUpStat
     /** Added to maximum health. */
     | 'health'
     /** Against physical and kinetic hits, better against small ones. */
     | 'armor'
     /** A second bar over health, that fills up again after a pause. */
     | 'barrier'
+    /** Seconds sooner that the barrier starts to fill up again after a hit. */
+    | 'barrierSooner'
     /** Health per second. It also refills resistances. */
     | 'regeneration'
     /** A share more damage that each point of resistance holds. */
@@ -99,10 +104,15 @@ const ZERO = Object.fromEntries(
         'health',
         'armor',
         'barrier',
+        'barrierSooner',
         'regeneration',
         'fortitude',
         'restoration',
-        ...DAMAGE_TYPES.flatMap((type) => [`${type}Resistance`, `${type}Increased`]),
+        ...DAMAGE_TYPES.flatMap((type) => [
+            `${type}Resistance`,
+            `${type}Increased`,
+            `${type}BuildUp`,
+        ]),
     ].map((name) => [name, 0]),
 ) as Stats;
 
@@ -113,6 +123,7 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'health',
     'armor',
     'barrier',
+    'barrierSooner',
     'regeneration',
 ]);
 
@@ -285,6 +296,52 @@ export function getAfterDodgeStats(
     return sum as Stats | undefined;
 }
 
+/**
+ * Its stats for one hit against a target as it is now: these, and what its affixes add against
+ * such a target, see `AffixDef.against`. Nothing if none of them do.
+ */
+export function getAgainstStats(
+    content: Content,
+    actor: Wearer,
+    stats: Stats,
+    target: () => TargetState,
+): Stats | undefined {
+    let sum: Record<string, number> | undefined;
+    let state: TargetState | undefined;
+    for (const item of getWorn(actor)) {
+        for (const { id, value } of item.affixes ?? []) {
+            const against = findAffixDef(content, id)?.against;
+            if (!against) continue;
+            state ??= target();
+            if (!against.holds(state)) continue;
+            sum ??= { ...stats };
+            addStats(sum, against.stats(value));
+        }
+    }
+    return sum as Stats | undefined;
+}
+
+/**
+ * Its stats for the next hit of its skills that lands: these, and what its buffs add to it, see
+ * `BuffDef.nextHit`. Nothing if no buff does. `spend` takes away the buffs that it counted.
+ */
+export function getNextHitStats(
+    content: Content,
+    actor: Wearer,
+    stats: Stats,
+    spend: (buff: string) => void,
+): Stats | undefined {
+    let sum: Record<string, number> | undefined;
+    for (const name of Object.keys(actor.buffs)) {
+        const nextHit = getBuffDef(content, name).nextHit;
+        if (!nextHit) continue;
+        sum ??= { ...stats };
+        addStats(sum, nextHit);
+        spend(name);
+    }
+    return sum as Stats | undefined;
+}
+
 /** The weapons it wears, and so takes turns with. */
 export function getWeapons(content: Content, actor: Wearer): ItemDef[] {
     return getWorn(actor)
@@ -328,16 +385,31 @@ export function getLanePower(
 
 /**
  * What its damage is made of, as shares that add up to 1. Its weapon gives its types, and other
- * items add theirs. With none, it deals what its kind does by nature.
+ * items add theirs. With none, it deals what its kind does by nature. Affixes add their weights on
+ * top, so they move some of it to their type, see `AffixDef.types`.
  */
 export function getDamageMix(content: Content, actor: Wearer): DamageMix {
     const weights: Partial<Record<DamageType, number>> = {};
-    for (const item of getWorn(actor)) {
-        for (const [type, weight] of Object.entries(getItemDef(content, item.kind).types ?? {}))
+    const add = (mix: DamageMix | undefined) => {
+        for (const [type, weight] of Object.entries(mix ?? {}))
             weights[type as DamageType] = (weights[type as DamageType] ?? 0) + weight;
+    };
+    const worn = getWorn(actor);
+    for (const item of worn) add(getItemDef(content, item.kind).types);
+    const byNature = getActorDef(content, actor.kind).types ?? { physical: 1 };
+    const fromItems = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
+    if (fromItems <= 0) add(byNature);
+    let aligned = false;
+    for (const item of worn) {
+        for (const { id, value } of item.affixes ?? []) {
+            const types = findAffixDef(content, id)?.types?.(value);
+            aligned ||= types !== undefined;
+            add(types);
+        }
     }
+    if (fromItems <= 0 && !aligned) return byNature;
     const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
-    if (total <= 0) return getActorDef(content, actor.kind).types ?? { physical: 1 };
+    if (total <= 0) return byNature;
     return Object.fromEntries(
         Object.entries(weights).map(([type, weight]) => [type, weight / total]),
     );

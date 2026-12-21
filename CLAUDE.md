@@ -21,7 +21,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `npm run format`: fix formatting
 - `npm run photograph -- <scene.mjs>`: pictures of the game as a scene file describes, in
   `logs/photos`. The `photographer` agent writes scenes and runs it.
-- `npm run icons -- [skill names or SVG paths]`: skill icons on skill-bar tiles, in `logs/icons.png`.
+- `npm run icons -- [skill or buff names, or SVG paths]`: icons on skill-bar and buff tiles, in
+  `logs/icons.png`. Without names, every skill and buff.
 - `npm run images -- [item kinds] [--style …] [--seeds 4] [--first-seed 1] [--size 768]`: item
   images from a local model, in the styles of `scripts/imageStyles.ts`, with cut-outs and a `sheet.png`
   in `logs/images`. Black images are drawn again with new seeds.

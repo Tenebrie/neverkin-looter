@@ -38,5 +38,5 @@ The orchestrator and the agents are Claude 5 models. Sources: Anthropic's prompt
 ## What this project has shown
 
 - **Graded rules work.** `CLAUDE.md` sorts its rules into must, should and may, and says what to do rather than what to avoid.
-- **Hard rules hold best as checks.** The boundaries between sim, content, net, server and client hold because lint enforces them, and accepted features hold because tests and the smoke run do.
+- **Hard rules hold best as checks.** The boundaries between sim, content, net, server and client hold because lint enforces them, and accepted features hold because the unit and game tests do.
 - **Restating someone's thinking is not the work.** Notes that only repeat what the user said read flat, and so did the work around them. A note says what was decided, and what is still open.

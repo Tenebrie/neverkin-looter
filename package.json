@@ -15,8 +15,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "smoke": "playwright test",
+    "test:game": "playwright test",
+    "check": "node scripts/verify.mjs --fast",
     "verify": "node scripts/verify.mjs",
+    "check:times": "node scripts/checkTimes.mjs",
     "perf": "node scripts/perf.mjs",
     "housekeep": "node scripts/housekeep.mjs",
     "photograph": "node scripts/photograph.mjs"

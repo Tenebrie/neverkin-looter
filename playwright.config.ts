@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 const port = 5317;
 
 export default defineConfig({
-    testDir: 'tests/smoke',
+    testDir: 'tests/game',
     // Every test has its own game server, so they can't affect each other.
     fullyParallel: true,
     workers: 3,

@@ -11,7 +11,12 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   starts from that world, and whoever joins first takes over the reporter's character.
 - `logs/stats.jsonl`: written while `npm run dev` runs. What the server and every client measured,
   such as ping, frame times, corrections and input gaps.
-- `npm run verify`: every check. Must pass before work counts as done.
+- `npm run check`: every fast check (types, lint, formatting, unit tests, build). Run it while
+  working, as often as needed.
+- `npm run verify`: `check` plus the game tests in `tests/game`, about a minute. Run it once before
+  handing work over, and again after a fix. Must pass before work counts as done. Both warn when a
+  step or test file gets much slower than usual.
+- `npm run check:times`: how long each step of `check` and `verify` usually takes, now and before.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. Add `-- --webgpu` for
   WebGPU, `-- --only leechBomb` for a single scene, or `-- --class hexdealer` for another class. It refuses to run while someone is playing, because both would
   slow down. It loads the whole game and drains the battery, so run it when needed, not every turn.
@@ -86,8 +91,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   game the user may be testing.
 - Ask for time for refactoring and code health when tech debt piles up: when it slows you down,
   makes bugs come back again and again, or just annoys you.
-- Be mindful of how long checks take. Run the relevant ones while working, and all of them once at
-  the end. While fixing a slow check, repeat only the failing case, then recheck the rest.
+- Be mindful of how long checks take. Work with `npm run check` and single test files, and leave
+  the game tests to `npm run verify` at the end. While fixing a slow check, repeat only the failing
+  case, then recheck the rest.
 - Give new features fitting visuals and effects without being asked.
 - List what is left in `docs/open-work.md`, and delete items when they are done. Git is the log.
 - Keep notes and memories factual, in neutral language.

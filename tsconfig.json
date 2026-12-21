@@ -4,5 +4,5 @@
         "lib": ["ES2024", "DOM", "DOM.Iterable"],
         "types": ["node", "@rsbuild/core/types"]
     },
-    "include": ["src", "tests", "*.config.ts"]
+    "include": ["src", "tests", "scripts", "*.config.ts"]
 }

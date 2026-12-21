@@ -21,7 +21,8 @@
     "check:times": "node scripts/checkTimes.mjs",
     "perf": "node scripts/perf.mjs",
     "housekeep": "node scripts/housekeep.mjs",
-    "photograph": "node scripts/photograph.mjs"
+    "photograph": "node scripts/photograph.mjs",
+    "icons": "node scripts/iconSheet.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

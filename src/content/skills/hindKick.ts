@@ -22,7 +22,13 @@ export const hindKick = definePlayerSkill({
     name: 'Hind Kick',
     description: ({ damage, tear }) =>
         `Kick everyone around your hooves into the air for ${damage} damage, and interrupt their attacks. Kicking someone off a spear deals ${tear} more. Heavy enemies stay on the ground and move half as far, but lose stamina, and break when it runs out.`,
-    icon: 'M4 3 L10 3 L11 11 L17 15 L21 14 L22 20 L14 21 L5 14 Z M15 5 L21 3 L21.6 5 L15.6 7 Z M15.5 9 L21 9 L21 11 L15.5 11 Z',
+    // A cloven hoof from below, striking.
+    icon:
+        'M9.5 5 Q6.2 9.5 6.6 14.4 Q7.3 18.2 10.2 18.2 Q11.4 18 11.4 16 L11.4 8.6 Q11 6 9.5 5 Z ' +
+        'M14.5 5 Q17.8 9.5 17.4 14.4 Q16.7 18.2 13.8 18.2 Q12.6 18 12.6 16 L12.6 8.6 Q13 6 14.5 5 Z ' +
+        'M2 7 L4.6 8.4 L4 9.6 L1.4 8.2 Z M1 12.4 L4 12.4 L4 13.8 L1 13.8 Z ' +
+        'M2 18.6 L4.6 17.2 L5.2 18.4 L2.6 19.8 Z M22 7 L19.4 8.4 L20 9.6 L22.6 8.2 Z ' +
+        'M23 12.4 L20 12.4 L20 13.8 L23 13.8 Z M22 18.6 L19.4 17.2 L18.8 18.4 L21.4 19.8 Z',
     theme: THEME,
     vfx: { cast: 'kick', pose: 'kick' },
 

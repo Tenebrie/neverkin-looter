@@ -64,7 +64,7 @@ const isEditor = process.argv.some((argument) => argument.includes('eslintServer
 const needsFreshTypes = ['argument', 'assignment', 'call', 'member-access', 'return'];
 
 export default defineConfig(
-    globalIgnores(['logs', 'dist', 'test-results', 'playwright-report']),
+    globalIgnores(['logs', 'dist', 'test-results', 'playwright-report', '.venv', 'models']),
     {
         files: ['**/*.ts'],
         extends: [tseslint.configs.recommendedTypeChecked],

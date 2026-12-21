@@ -29,6 +29,8 @@ fights everyone.
 - **Veridian** is one of the main cities, built on the drained sea floor of Dogger Bank. The
   **Dykewall** keeps the sea out, and **dredgers** are its most essential workers: they keep the city
   from sinking into the mud that seeps in from under the wall.
+- **The Barges** are a region of Veridian: old barges and ships tied together on the sea and turned
+  into buildings. The hub of the game is there.
 
 ## The Bloom
 
@@ -42,6 +44,12 @@ replicates itself, and was released into the oceans. It worked. The air is clean
 - **Since the Awakening it is slightly psychic,** with a hive mind nobody understands. The
   **infested** move and act as Bloom-controlled bodies, some smarter than others, and its mind can
   manifest reality.
+- **The rift is the Bloom's.** A conduit into its psyche makes it manifest a place and hold it
+  steady long enough to take resources out of it, which are real enough. A rift can be anything the
+  Bloom has taken in: drowned harbours, old shopping centres, reefs that are gone, ships it
+  swallowed. The infested and its manifestations are what fights back.
+- **The heroes** were exposed to the Bloom since childhood, or some came later when all this was
+  already under way. With some funding and research, they worked out the rift technology.
 
 ## The Garden
 

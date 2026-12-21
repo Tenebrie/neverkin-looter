@@ -34,6 +34,12 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
 - **A skill has a ratio for each of its parts,** as in League of Legends: a lunge might deal 140% of
   attack damage, and the burn it leaves 40% of spell power. Some skills lean one way and some the
   other, so the same class can change lanes by changing skills, or build both.
+- **Statuses have two halves as well** (the user, 2026-12-21): the attack side is what the blow
+  does now, the spell side what lingers, spreads or grows. Shock is the first: attack damage fills
+  its build-up, spell power makes its strikes. A hybrid gets both, and two players can share the
+  work. The others follow if it plays well; a first sketch: burning hotter or spreading, freeze
+  shattering harder or lasting longer, bleeding deeper or feeding health back, poison more or
+  weakening more, stagger longer or pushing. A status keeps the power its giver had when given.
 - **Converting one into the other** is for unique items later, and can turn a caster item into a
   martial one.
 

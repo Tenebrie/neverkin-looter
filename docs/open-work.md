@@ -18,13 +18,14 @@ The scope the user set on 2026-12-21. The game becomes a looter: what drops is w
 
 ## To build
 
-- **Shock, as the user designed it (2026-12-21).** Lightning hits add static build-up by how large
-  they are compared with the attacker's power (the higher of attack and spell power), about three
-  solid hits to fill, whatever the target's size. The first fill gives Shock, which does no damage:
-  while shocked, static builds twice as fast. Every fill while shocked strikes the target and those
-  near it for a share of the attacker's power, and refreshes Shock. Small enemies die before shock;
-  big ones strike again and again. Bosses build up half as fast. Dodging sheds the build-up, not
-  Shock. The Static Sneakers' text changes with it.
+- **Shock, as the user designed it (2026-12-21),** the first status with two halves (see
+  `statDraft.md`). Every lightning hit adds static build-up, a base amount plus more from attack
+  damage, so attack speed fills it faster. The first fill gives Shock, which does no damage: while
+  shocked, static builds twice as fast. Every fill while shocked strikes the target and those near
+  it, with damage and reach from the spell power of whoever completed the fill, and refreshes
+  Shock. The build-up is shared, so one player can prime and another strike. Small enemies die
+  before shock; big ones strike again and again. Bosses build up half as fast. Dodging sheds the
+  build-up, not Shock. The Static Sneakers' text changes with it.
 - **Save and load.** The world is plain data and issue reports already write and read it, but
   nothing saves a game to continue later. With it, a reload while playing would cost little.
 - **Outfits and crafting.** The user loves crafting their own gear. The first six outfits of

@@ -1,5 +1,5 @@
 // Generates images of items with a local image model, to compare styles and later to show in the bag.
-//   node scripts/itemImages.mjs [kinds...] [--style klein] [--seeds 4] [--size 768] [--steps n]
+//   node scripts/itemImages.mjs [kinds...] [--style facetedFantasy] [--seeds 4] [--size 768] [--steps n]
 //   node scripts/itemImages.mjs --keep logs/images/<run> <kind>-<seed>...
 // --size is the long side of each image in pixels; the other side follows the item's shape.
 // With no kinds, every item that has an image alt. Writes logs/images/<date-time>-<style>/: for
@@ -34,7 +34,7 @@ const LOCK = resolve('models/modelRun.lock');
 const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-        style: { type: 'string', default: 'klein' },
+        style: { type: 'string', default: 'facetedFantasy' },
         seeds: { type: 'string', default: '4' },
         size: { type: 'string', default: `${DEFAULT_IMAGE_SIZE}` },
         steps: { type: 'string' },

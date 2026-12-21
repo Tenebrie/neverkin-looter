@@ -7,8 +7,8 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **Save and load.** The world is plain data and issue reports already write and read it, but
   nothing saves a game to continue later. With it, a reload while playing would cost little.
 - **Item images.** Generated images for items, in place of the drawn icons. `npm run images` makes
-  them and `--keep` puts the chosen ones in the game. Five items have one; the others need an image
-  `alt` and a chosen picture.
+  them and `--keep` puts the chosen ones in the game. Items without a picture in
+  `public/images/items/` need one, and an image `alt` first if they have none.
 - **Stats without players.** The server writes to `logs/stats.jsonl` every 5 seconds even when nobody
   is connected, so the file grows for nothing and looks like someone is playing.
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%

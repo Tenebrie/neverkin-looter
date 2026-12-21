@@ -43,7 +43,7 @@ Lint enforces these boundaries.
 - **Should**: holds unless you have a reason that you could explain if asked.
 - **May**: an idea or a permission. Use it when you judge it fitting, or not at all.
 
-Write new rules with the same words, and mostly as what to do rather than what to avoid.
+Write new rules with the same words, following `docs/instructionPractices.md`.
 
 ### Must
 

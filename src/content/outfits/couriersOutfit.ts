@@ -10,26 +10,31 @@ export const couriersOutfit = defineOutfit({
             name: 'Windbreaker',
             wornOn: 'torso',
             alt: 'A thin, many-times-patched windbreaker with a phone mount on the chest strap.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         couriersGripGloves: {
             name: 'Grip Gloves',
             wornOn: 'hands',
             alt: 'Fingerless cycling gloves with padded palms.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         couriersLeggings: {
             name: 'Leggings',
             wornOn: 'legs',
             alt: 'Patched running leggings with knee guards and a phone strapped to the thigh.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         couriersRunners: {
             name: 'Runners',
             wornOn: 'feet',
             alt: 'Worn running shoes, their soles glued back on.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         couriersHoofWraps: {
             name: 'Hoof Wraps',
             wornOn: 'hooves',
-            alt: 'A pair of padded wraps, small and narrow, shaped for a deer’s cloven hooves with two toes each, with reflective tape, for long distances.',
+            alt: 'A pair of small padded hoof wraps, each a low split cap shaped like a deer’s cloven hoof with its two toes, open at the top, wrapped with reflective tape, for long distances.',
+            picture: { style: 'facetedFantasy', seed: 12, size: 512 },
         },
     },
 });

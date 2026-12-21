@@ -7,8 +7,8 @@ import { defineOutfit } from '../defineOutfit.ts';
 export const dredgersOutfit = defineOutfit({
     name: 'Dredger’s',
     look:
-        'Thick oilskin and rubber in muddy yellow and grey-green, heavy straps and steel buckles, ' +
-        'caked with dried mud.',
+        'Thick oilskin and heavy rubber in muddy yellow and grey-green, with steel rivets, caked ' +
+        'with dried mud.',
     stats: { armor: 16, health: 15 },
     pieces: {
         dredgersOilskin: {
@@ -19,7 +19,7 @@ export const dredgersOutfit = defineOutfit({
         dredgersGauntlets: {
             name: 'Gauntlets',
             wornOn: 'hands',
-            alt: 'Thick rubber gloves up to the elbow, the fingers worn smooth.',
+            alt: 'A pair of long, thick rubber gloves with five fingers each, the cuffs reaching up to the elbow, the fingers worn smooth.',
         },
         dredgersWaders: {
             name: 'Waders',
@@ -35,8 +35,8 @@ export const dredgersOutfit = defineOutfit({
             name: 'Hoof Guards',
             wornOn: 'hooves',
             alt:
-                'A pair of rubber sleeves, small and narrow, shaped for a deer’s cloven hooves with ' +
-                'two toes each, with wide steel soles that keep the wearer from sinking.',
+                'A pair of wide, flat steel soles shaped like a deer’s cloven hooves with two toes, ' +
+                'each with a short rubber cuff, like small snowshoes that keep the wearer from sinking.',
         },
     },
 });

@@ -12,26 +12,31 @@ export const galaOutfit = defineOutfit({
             name: 'Gown',
             wornOn: 'torso',
             alt: 'A fitted velvet bodice with a silk overlay, LED thread along the neckline.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         galaGloves: {
             name: 'Gloves',
             wornOn: 'hands',
             alt: 'Long silk opera gloves, one with a burn mark at the wrist.',
+            picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         galaSkirt: {
             name: 'Skirt',
             wornOn: 'legs',
             alt: 'A floor-length silk skirt, cut off at the knee for running, the cut edge frayed.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         galaHeels: {
             name: 'Heels',
             wornOn: 'feet',
             alt: 'Satin heels with the heels sawn down to something one can fight in.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         galaHoofRibbons: {
             name: 'Hoof Ribbons',
             wornOn: 'hooves',
             alt: 'A pair of velvet ribbon anklets tied in bows, with tiny LED beads, small enough for a deer’s slender ankles.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
     },
 });

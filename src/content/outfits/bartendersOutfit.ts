@@ -12,6 +12,7 @@ export const bartendersOutfit = defineOutfit({
             name: 'Waistcoat',
             wornOn: 'torso',
             alt: 'A brocade waistcoat with a brass bottle opener on a watch chain.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         bartendersSleeveGarters: {
             name: 'Sleeve Garters',
@@ -19,21 +20,24 @@ export const bartendersOutfit = defineOutfit({
             alt:
                 'Elastic garters with brass clasps that keep the sleeves out of the drinks, worn ' +
                 'over rolled-up white sleeves.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         bartendersSlacks: {
             name: 'Slacks',
             wornOn: 'legs',
-            alt: 'Pressed black trousers, a little shiny at the knees.',
+            alt: 'A pair of pressed black trousers laid out flat, both legs straight and full length, a little shiny at the knees.',
         },
         bartendersWorkShoes: {
             name: 'Work Shoes',
             wornOn: 'feet',
             alt: 'Polished black shoes, resoled with non-slip rubber.',
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         bartendersHoofCovers: {
             name: 'Hoof Covers',
             wornOn: 'hooves',
-            alt: 'A pair of small felt covers, narrow and shaped for a deer’s cloven hooves with two toes each, with brass buckles, so the wearer doesn’t clatter on the bar floor.',
+            alt: 'A pair of small felt hoof covers, each a low split cap shaped like a deer’s cloven hoof with its two toes, open at the top, with a brass-buckled strap, so the wearer doesn’t clatter on the bar floor.',
+            picture: { style: 'facetedFantasy', seed: 12, size: 512 },
         },
     },
 });

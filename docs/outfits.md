@@ -63,8 +63,8 @@ brass bell.
 The workers who keep Veridian, built on the drained floor of Dogger Bank, from sinking into the mud
 that seeps under the Dykewall. **Armor, and health.** Whole outfit: armor 16, health 15.
 
-Look: thick oilskin and rubber in muddy yellow and grey-green, heavy straps and steel buckles,
-caked with dried mud.
+Look: thick oilskin and heavy rubber in muddy yellow and grey-green, with steel rivets, caked with
+dried mud. (Straps and buckles in the look turned the gauntlets, boots and hoof guards into bags.)
 
 - **Dredger's Oilskin** (chest): a heavy oilskin smock with a hood down and a steel-buckled harness.
 - **Dredger's Gauntlets** (gloves): thick rubber gloves up to the elbow, the fingers worn smooth.

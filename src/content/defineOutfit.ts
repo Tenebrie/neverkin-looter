@@ -20,6 +20,8 @@ interface PieceDef {
     alt: string;
     /** An SVG path, as in `ItemDef.icon`, if not the usual one for its slot. */
     icon?: string;
+    /** Its kept picture, as `npm run images -- --keep` prints it. */
+    picture?: { style: string; seed: number; size?: number };
 }
 
 interface OutfitDef<Kind extends string> {
@@ -115,13 +117,13 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
     };
     const items = Object.fromEntries(
         kinds.map((kind) => {
-            const { name, wornOn, alt, icon = ICONS[wornOn] } = def.pieces[kind];
+            const { name, wornOn, alt, icon = ICONS[wornOn], picture } = def.pieces[kind];
             const item: ItemDef & { wornOn: Wearable } = {
                 name: `${def.name} ${name}`,
                 wornOn,
                 shape: SHAPES[wornOn],
                 icon,
-                image: { alt, look: def.look },
+                image: { alt, look: def.look, ...picture },
                 stats: statsOf(wornOn),
             };
             return [kind, item];

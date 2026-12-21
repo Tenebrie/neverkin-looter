@@ -48,6 +48,12 @@ What is left to do or find out. Delete items when they are done; git keeps the h
   game tests and the default of `npm run perf` still use it, and so does everyone who hasn't
   chosen a class yet.
 - **Reversed cards** are an idea for the Hexdealer: a critical draw gives a card with a twist.
+- **Game tests fail under load.** With the machine busy (load average about 6, after an image run),
+  `npm run verify` failed on 3 to 6 game tests that pass alone, mostly on timing. Find which waits
+  depend on wall-clock time.
+- **The Barges hub and the Bloom's memories,** proposed in `barges.md`, wait for the user. Meshy
+  suits large composite pieces (its stall fits once shaded our way; its bollards don't, see
+  `npm run models:sheet`), and the game's prop material would need textures for them.
 - **Not started:** sound, Electron, WebRTC.
 
 ## To measure

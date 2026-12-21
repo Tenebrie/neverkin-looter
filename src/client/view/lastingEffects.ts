@@ -5,7 +5,7 @@ import { getWindupProgress } from '../../sim/skills.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { EffectView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
-import { createPlainTheme, FULL_CIRCLE, getSkillVfx } from './skillVfx.ts';
+import { createPlainTheme, FULL_CIRCLE, getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
 /** An effect on an actor, and what it is there for. */
 interface Cause {
@@ -49,12 +49,13 @@ function findBuffs(content: Content, actor: Actor): Cause[] {
     const { position, kind } = actor;
     const height = (getActorDef(content, kind).model?.height ?? 1) * getSize(content, actor);
     const radius = getRadius(content, actor);
-    return Object.keys(actor.buffs).flatMap((buff) => {
+    return Object.entries(actor.buffs).flatMap(([buff, { stacks }]) => {
         const { vfx, theme = createPlainTheme() } = getBuffDef(content, buff);
         const style = vfx?.mark;
         if (!style) return [];
         const shape = { position, facing: 0, radius, height, arc: FULL_CIRCLE };
-        return [{ name: `buff ${buff}`, effect: { style, theme, ...shape, progress: 0 } }];
+        const progress = getMarkStrength(vfx, stacks);
+        return [{ name: `buff ${buff}`, effect: { style, theme, ...shape, progress } }];
     });
 }
 

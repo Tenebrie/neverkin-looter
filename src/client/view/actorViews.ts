@@ -11,7 +11,7 @@ import { createBarGhosts } from '../barGhosts.ts';
 import type { ActorModel, ActorView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
-import { getSkillVfx } from './skillVfx.ts';
+import { getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
 /** How high someone flies, and how fast they come down if something ends it early. */
 const LIFT = { height: 2.2, fallPerSecond: 9 };
@@ -32,6 +32,10 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const lift = lifts.update(actor, time);
         const size = getSize(content, actor);
         const tint = getTint(content, actor);
+        const glow = getGlow(content, actor);
+        const still = Object.keys(actor.buffs).some(
+            (buff) => getBuffDef(content, buff).vfx?.stills,
+        );
         const worn = actor.inventory
             ? getWornItems(actor.inventory).flatMap(
                   ({ kind: item }) => getItemDef(content, item).wornModel ?? [],
@@ -51,6 +55,8 @@ export function createActorViews(content: Content, hits: RecentHits) {
             ...(lift > 0 && { lift }),
             ...(size !== 1 && { size }),
             ...(tint !== undefined && { tint }),
+            ...(glow && { glow }),
+            ...(still && { still }),
             ...(worn.length > 0 && { worn }),
         };
     };
@@ -88,6 +94,18 @@ function getTint(content: Content, { buffs }: Actor): number | undefined {
         if (vfx?.tints && theme) return theme.main;
     }
     return undefined;
+}
+
+/** How strongly buffs make a body glow, see `BuffVfx.glows`. The strongest one shows. */
+function getGlow(content: Content, { buffs }: Actor): ActorView['glow'] {
+    let glow: ActorView['glow'];
+    for (const [buff, { stacks }] of Object.entries(buffs)) {
+        const { vfx, theme } = getBuffDef(content, buff);
+        if (!vfx?.glows || !theme) continue;
+        const strength = getMarkStrength(vfx, stacks);
+        if (!glow || strength > glow.strength) glow = { color: theme.main, strength };
+    }
+    return glow;
 }
 
 /** How high everyone is. Buffs of others come without their time, so it is measured here. */

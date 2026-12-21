@@ -158,6 +158,18 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
   their pack, whatever kinds are in it.
+- **Stats add up in one place.** `getStats` in `stats.ts` adds the class, every worn item once, and
+  buffs. Attacks grow with the weapon and attack damage, spells with spell power, and a skill's
+  `scales` says which of its values do. Clients work out the same numbers for their own prediction.
+- **A hit goes through layers in `defences.ts`:** armor against physical and kinetic, then a
+  resistance for each type, then the barrier. Resistances wear down by what they take, and come back
+  with health regeneration. What is left of them and of the barrier is part of the actor, so the
+  snapshot carries it.
+- **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
+  theme, and called with what got past armor, resistances and barrier. The effects are buffs in
+  `ailments.ts`. Buffs can act four times a second through `update`, and `shedByEvading` lets a dodge
+  shake one off. What an effect sets off, such as a strike, counts as the attacker's but is decided
+  on the server alone, so clients show it from there.
 - **What makes a monster special is a buff.** Rank, modifiers and extra health for more players all
   are, so any monster can have any of them and clients already know. Buffs change numbers such as
   health and size, and can set off skills regularly or on death. `actorStats.ts` adds it all up.

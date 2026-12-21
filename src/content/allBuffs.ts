@@ -1,4 +1,5 @@
 import type { BuffDef } from '../sim/api.ts';
+import { ailmentBuffs } from './ailments.ts';
 import { broken } from './breakBar.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { airborne } from './skills/hindKick.ts';
@@ -14,6 +15,7 @@ import { sapBuffs } from './treeSap.ts';
 
 export const buffs = {
     ...tarotBuffs,
+    ...ailmentBuffs,
     withered,
     judged,
     ...sapBuffs,

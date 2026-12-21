@@ -2,7 +2,7 @@
 export { chase, hideBehindFriends, keepDistance } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { getNextFloat } from './rng.ts';
-export type { BuffDef, SelfContext } from './buffs.ts';
+export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 export type {
     ActorDef,
     Content,
@@ -21,3 +21,4 @@ export type { SkillContext } from './abilities.ts';
 export type { Hit } from './combat.ts';
 export type { Actor, Vec2 } from './world.ts';
 export type { ActorContext, TakenHit } from './actorHooks.ts';
+export type { AilmentContext } from './ailments.ts';

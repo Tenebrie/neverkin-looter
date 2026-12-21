@@ -66,6 +66,8 @@ export interface Defended {
     mainType: DamageType;
     /** Resistances that took all of every hit until this one wore them below 100. */
     broken: DamageType[];
+    /** What each type dealt, before the barrier. */
+    parts: Partial<Record<DamageType, number>>;
 }
 
 /** Takes a hit through armor, resistances and barrier, which wear down as they do. */
@@ -84,6 +86,7 @@ export function defend(
     let mainPart = 0;
     let ablation = target.ablation;
     const broken: DamageType[] = [];
+    const parts: Partial<Record<DamageType, number>> = {};
     for (const [type, share] of Object.entries(types) as [DamageType, number][]) {
         let part = amount * share;
         if (part > mainPart) [mainType, mainPart] = [type, part];
@@ -99,13 +102,14 @@ export function defend(
             if (resistance >= 100 && resistance - taken / factor < 100) broken.push(type);
         }
         dealt += part;
+        parts[type] = (parts[type] ?? 0) + part;
     }
     if (ablation) target.ablation = ablation;
     const barrier = getBarrier(content, target);
     const shielded = Math.min(barrier, dealt);
     if (getMaxBarrier(content, target) > 0 && dealt > 0)
         target.barrier = { left: barrier - shielded, since: world.tick };
-    return { dealt, shielded, resisted, mainType, broken };
+    return { dealt, shielded, resisted, mainType, broken, parts };
 }
 
 /** Call once per tick for the living: refills barrier and resistances. */

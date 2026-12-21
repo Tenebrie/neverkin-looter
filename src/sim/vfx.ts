@@ -57,9 +57,18 @@ export interface BuffVfx {
         | 'static'
         | 'halo'
         | 'stones'
-        | 'bubble';
+        | 'bubble'
+        | 'frost'
+        | 'ice'
+        | 'flames';
     /** Colours the health bar of whoever has it, and makes them glow a little. */
     tints?: boolean;
+    /** Lights the body up in the buff's colour, the more the more stacks it has, see `full`. */
+    glows?: boolean;
+    /** The stacks at which the mark and glow are at their strongest. Without it, one is enough. */
+    full?: number;
+    /** Whoever has it stops moving altogether, even to breathe. */
+    stills?: boolean;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
 }

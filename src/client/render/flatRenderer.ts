@@ -10,7 +10,18 @@ const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 /** Effects on whoever has a buff, all shown as an outline. */
 const MARKS = new Set<EffectView['style']>([
     ...(['wisps', 'verdict', 'moons', 'pin', 'drops', 'sprouts', 'stars'] as const),
-    ...(['embers', 'fumes', 'twins', 'static', 'halo', 'stones', 'bubble'] as const),
+    ...([
+        'embers',
+        'fumes',
+        'twins',
+        'static',
+        'halo',
+        'stones',
+        'bubble',
+        'frost',
+        'ice',
+        'flames',
+    ] as const),
 ]);
 
 /** The bare shape of an effect, without any decoration. */

@@ -114,6 +114,9 @@ export const EFFECT_SECONDS = {
     halo: 0,
     stones: 0,
     bubble: 0,
+    frost: 0,
+    ice: 0,
+    flames: 0,
 };
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;
@@ -179,6 +182,10 @@ export interface ActorView {
     size?: number;
     /** A colour that sets it apart from others of its kind. */
     tint?: number;
+    /** A colour that it glows with for now, such as when it burns, and how strongly, up to 1. */
+    glow?: { color: number; strength: number };
+    /** Holds its body as it is, such as when frozen. */
+    still?: boolean;
     /** What it wears, drawn on its body. */
     worn?: readonly WornModel[];
 }

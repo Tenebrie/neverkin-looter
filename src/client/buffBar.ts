@@ -13,7 +13,7 @@ export function createBuffBar(host: HTMLElement, content: Content) {
     const add = (name: string, stacks: number, secondsLeft: number) => {
         const { name: title, icon, theme, tile: kind, maxStacks = 1 } = getBuffDef(content, name);
         const isCard = kind === 'card';
-        const isGauge = kind === 'gauge';
+        const isGauge = kind === 'gauge' || kind === 'meter';
         for (let i = 0; i < (isCard ? stacks : 1); i++) {
             const tile = create(kind ? `buff ${kind}` : 'buff', bar);
             tile.dataset.buff = name;
@@ -22,7 +22,9 @@ export function createBuffBar(host: HTMLElement, content: Content) {
             tile.style.setProperty('--hot', css(theme?.hot ?? 0xffffff));
             if (isGauge) tile.style.setProperty('--part', `${(stacks / maxStacks) * 100}%`);
             if (icon !== undefined) tile.append(createIcon(icon));
-            if (!isCard && stacks > 1) create('stacks', tile, `${stacks}`);
+            // Many stacks are an amount, which a number would only clutter.
+            if (!isCard && !isGauge && stacks > 1 && maxStacks < 10)
+                create('stacks', tile, `${stacks}`);
             if (Number.isFinite(secondsLeft)) create('time', tile, `${secondsLeft}`);
         }
     };

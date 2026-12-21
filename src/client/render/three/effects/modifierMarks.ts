@@ -80,8 +80,8 @@ export const createStatic =
     (stage: Stage): Effect =>
     ({ theme }) => {
         const sparks = createStream(26);
-        return ({ position: { x, y }, radius, height = 1 }, seconds) => {
-            for (let i = sparks(seconds); i > 0; i--) {
+        return ({ position: { x, y }, radius, height = 1, progress }, seconds) => {
+            for (let i = sparks(seconds * (0.3 + 0.7 * progress)); i > 0; i--) {
                 const angle = Math.random() * TAU;
                 const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
                 stage.particles.emit('sparks', {

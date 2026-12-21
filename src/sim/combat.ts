@@ -8,7 +8,7 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { defend } from './defences.ts';
-import type { DamageMix } from './stats.ts';
+import type { DamageMix, DamageType } from './stats.ts';
 import { getMainType } from './stats.ts';
 import { interrupt, findOpponents, isEvading } from './skills.ts';
 import { createSight } from './playerSight.ts';
@@ -48,6 +48,8 @@ export interface Attack {
     critical?: boolean;
     /** Only lands if the target touches this. Without it, it always lands. */
     area?: Area;
+    /** Leaves no effects of its types behind, such as a strike that an effect set off itself. */
+    quiet?: boolean;
 }
 
 /** Who hears about what happens in combat. */
@@ -55,6 +57,11 @@ export interface CombatHost {
     emit: (event: SimEvent) => void;
     /** Someone took a hit, which may have killed them. */
     onHit?: (actor: Actor, hit: TakenHit) => void;
+    /**
+     * Someone took a hit and lives, and this much of each type got past their armor, resistances
+     * and barrier. Damage types leave their effects through this.
+     */
+    onTypes?: (actor: Actor, source: number, parts: Partial<Record<DamageType, number>>) => void;
     /** Someone lost health and lives. */
     onHurt?: (actor: Actor, hit: TakenHit) => void;
     /** Someone died, who had these buffs. */
@@ -84,7 +91,7 @@ const SAME_PLACE = 0.001;
 export function createCombat(
     content: Content,
     world: World,
-    { emit, onHit, onHurt, onDeath, onBreak, onDisagreement }: CombatHost,
+    { emit, onHit, onTypes, onHurt, onDeath, onBreak, onDisagreement }: CombatHost,
 ) {
     const judges = new Set<number>();
     const trust = createTrust();
@@ -95,7 +102,14 @@ export function createCombat(
     const radiusOf = (actor: Actor) => getRadius(content, actor);
 
     const apply = (
-        { source, target, amount: baseAmount, types = PHYSICAL, critical = false }: Attack,
+        {
+            source,
+            target,
+            amount: baseAmount,
+            types = PHYSICAL,
+            critical = false,
+            quiet = false,
+        }: Attack,
         hitId?: number,
     ): Hit => {
         if (target.health <= 0) return MISS;
@@ -107,6 +121,7 @@ export function createCombat(
             resisted,
             mainType,
             broken,
+            parts,
         } = defend(content, world, target, taken, types);
         if (!invulnerable) target.health = Math.max(0, target.health - (amount - shielded));
         emit({
@@ -127,6 +142,14 @@ export function createCombat(
         } else {
             interrupt(content, target);
             onHurt?.(target, { amount, source });
+            // What the barrier takes doesn't reach the body.
+            const through = amount > 0 ? 1 - shielded / amount : 0;
+            if (!quiet && through > 0) {
+                const reached = Object.fromEntries(
+                    Object.entries(parts).map(([type, part]) => [type, part * through]),
+                );
+                onTypes?.(target, source, reached);
+            }
         }
         return { landed: true, amount };
     };

@@ -45,6 +45,8 @@ export type SimEvent =
           skill?: string;
           /** See `SkillVfx.variants`. */
           variant?: string;
+          /** Set when the damage type itself explodes, such as when static strikes. */
+          damageType?: DamageType;
           position: Vec2;
           radius: number;
       }

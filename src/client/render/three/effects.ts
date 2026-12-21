@@ -1,3 +1,4 @@
+import { createFlames, createFrost, createIce } from './effects/ailmentMarks.ts';
 import type * as THREE from 'three/webgpu';
 import type { AreaView, EffectStyle, EffectView, View } from '../renderer.ts';
 import { createAfterimage } from './effects/afterimageEffect.ts';
@@ -102,6 +103,9 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         halo: createHalo(stage),
         stones: createStones(stage),
         bubble: createBubble(stage),
+        frost: createFrost(stage),
+        ice: createIce(stage),
+        flames: createFlames(stage),
         lightning: createLightning(stage),
         thrust: createThrust(stage, jab),
         lunge: createThrust(stage, lunge),

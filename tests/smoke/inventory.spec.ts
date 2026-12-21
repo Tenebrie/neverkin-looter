@@ -39,6 +39,17 @@ for (const renderer of ['three', 'flat']) {
         await expect.poll(() => game.world.drops.length).toBeGreaterThan(5);
         const dropped = game.world.drops.length;
         await expect(page.locator('.drop-label')).toHaveCount(dropped);
+        // The chest throws everything around it, some of it out of reach, so step next to it first.
+        const skirtDrop = game.world.drops.find(({ item }) => item.kind === 'patchworkSkirt');
+        if (!skirtDrop) throw new Error('No skirt');
+        const near = { x: skirtDrop.position.x, y: skirtDrop.position.y + 1 };
+        Object.assign(witch() ?? {}, { position: near });
+        await expect
+            .poll(async () => {
+                const { position } = await readPlayer(page);
+                return Math.hypot(position.x - near.x, position.y - near.y);
+            })
+            .toBeLessThan(0.5);
         // Picked up at once on screen, although the server hears of it later.
         await page.locator('.drop-label', { hasText: 'Patchwork Skirt' }).click();
         await page.keyboard.press('KeyI');

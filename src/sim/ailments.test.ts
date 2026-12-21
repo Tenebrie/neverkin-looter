@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import { strictHost } from '../../tests/support/host.ts';
+import { TICK_RATE } from './config.ts';
+import type { ActorDef, Content } from './content.ts';
+import type { SimEvent } from './events.ts';
+import { createSimulation } from './simulation.ts';
+import type { DamageType } from './stats.ts';
+import type { ActorInput, Vec2 } from './world.ts';
+import { createWorld, spawnActor } from './world.ts';
+
+const body = { radius: 0.5, acceleration: 1000, maxHealth: 100 };
+const hero: ActorDef = { ...body, team: 'players', moveSpeed: 6, skills: ['zap', 'roll', 'spark'] };
+const monster: ActorDef = { ...body, team: 'monsters', moveSpeed: 3, skills: [] };
+
+/** What each type was told, in the order it was told. */
+let seen: [DamageType, number][] = [];
+
+// Cold marks whoever it hits, and static strikes them and their friends once it builds up to 2.
+const content: Content = {
+    room: { width: 40, height: 40 },
+    actors: {
+        hero,
+        dummy: monster,
+        shielded: { ...monster, stats: { barrier: 4 } },
+        walled: { ...monster, stats: { barrier: 50 } },
+    },
+    skills: {
+        zap: {
+            windup: 0,
+            recovery: 1 / TICK_RATE,
+            moveFactor: 1,
+            area: { range: 3, arc: Math.PI * 2 },
+            damageType: 'cold',
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 10);
+            },
+        },
+        spark: {
+            windup: 0,
+            recovery: 1 / TICK_RATE,
+            moveFactor: 1,
+            area: { range: 3, arc: Math.PI * 2 },
+            damageType: 'static',
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 10);
+            },
+        },
+        roll: {
+            windup: 0,
+            recovery: 10 / TICK_RATE,
+            moveFactor: 1,
+            area: { range: 1, arc: Math.PI * 2 },
+            evades: 5 / TICK_RATE,
+            execute() {},
+        },
+    },
+    buffs: {
+        marked: { maxStacks: 99 },
+        charged: { seconds: 5, maxStacks: 99, shedByEvading: true },
+        ticking: {
+            seconds: 5,
+            update(ctx) {
+                seen.push(['physical', ctx.step]);
+            },
+        },
+    },
+    damageTypes: {
+        physical: { name: 'Physical', theme: { hot: 0, main: 0, deep: 0 } },
+        kinetic: { name: 'Kinetic', theme: { hot: 0, main: 0, deep: 0 } },
+        fire: { name: 'Fire', theme: { hot: 0, main: 0, deep: 0 } },
+        cold: {
+            name: 'Cold',
+            theme: { hot: 0, main: 0, deep: 0 },
+            onHit(ctx, amount) {
+                seen.push(['cold', amount]);
+                ctx.give('marked');
+            },
+        },
+        static: {
+            name: 'Static',
+            theme: { hot: 0, main: 0, deep: 0 },
+            onHit(ctx, amount) {
+                seen.push(['static', amount]);
+                ctx.give('charged');
+                if (ctx.stacksOf('charged') < 2) return;
+                ctx.take('charged');
+                ctx.strike(2, 7);
+            },
+        },
+        nature: { name: 'Nature', theme: { hot: 0, main: 0, deep: 0 } },
+        force: { name: 'Force', theme: { hot: 0, main: 0, deep: 0 } },
+        spirit: { name: 'Spirit', theme: { hot: 0, main: 0, deep: 0 } },
+    },
+};
+
+const still: Vec2 = { x: 0, y: 0 };
+const zap: ActorInput = { move: still, aim: { x: 100, y: 0 }, skill: 0 };
+const roll: ActorInput = { move: { x: 1, y: 0 }, aim: { x: 100, y: 0 }, skill: 1 };
+const spark: ActorInput = { move: still, aim: { x: 100, y: 0 }, skill: 2 };
+const wait: ActorInput = { move: still, aim: { x: 100, y: 0 } };
+
+function setup() {
+    seen = [];
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    const player = spawnActor(world, content, 'hero', still);
+    const add = (kind: string, x: number, y: number) => spawnActor(world, content, kind, { x, y });
+    const run = async (ticks: number, input: ActorInput = wait) => {
+        const events: SimEvent[] = [];
+        for (let i = 0; i < ticks; i++) {
+            events.push(...(await simulation.step(new Map([[player.id, input]]))));
+        }
+        return events;
+    };
+    return { world, simulation, player, add, run };
+}
+
+describe('damage types', () => {
+    it('leave their effects with what got through, and nothing if the barrier took it all', async () => {
+        const { add, run } = setup();
+        const target = add('shielded', 1, 0);
+        await run(1, zap);
+        // The barrier of 4 took part of it.
+        expect(seen).toEqual([['cold', 6]]);
+        expect(target.buffs.marked).toMatchObject({ stacks: 1 });
+        target.position = { x: 20, y: 20 };
+        seen = [];
+        add('walled', 1, 0);
+        await run(3, zap);
+        expect(seen).toEqual([]);
+    });
+
+    it('can strike the target and its friends, without setting off more strikes', async () => {
+        const { player, add, run } = setup();
+        const near = add('dummy', 1, 0);
+        const friend = add('dummy', 2.5, 0);
+        const far = add('dummy', 10, 0);
+        await run(1, spark);
+        await run(2);
+        const events = await run(1, spark);
+        const strikes = events.filter((event) => event.type === 'explosion');
+        // Both built up to a strike with the second spark, and each strike reached the other.
+        expect(strikes).toHaveLength(4);
+        expect(strikes[0]).toMatchObject({ source: player.id, damageType: 'static' });
+        expect(near.health).toBe(100 - 10 - 10 - 7 - 7);
+        expect(friend.health).toBe(100 - 10 - 10 - 7 - 7);
+        expect(far.health).toBe(100);
+        expect(player.health).toBe(100);
+    });
+
+    it('can be shed by evading', async () => {
+        const { player, run } = setup();
+        player.buffs = { charged: { stacks: 1, ticksLeft: 100, source: 0 } };
+        await run(3, roll);
+        expect(player.buffs.charged).toBeUndefined();
+    });
+
+    it('update their buffs four times a second', async () => {
+        const { player, run } = setup();
+        player.buffs = { ticking: { stacks: 1, ticksLeft: 300, source: 0 } };
+        await run(TICK_RATE);
+        expect(seen).toHaveLength(4);
+        expect(seen[0]?.[1]).toBeCloseTo(0.25);
+    });
+});

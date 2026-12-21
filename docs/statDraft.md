@@ -1,7 +1,8 @@
 # Stats: a first draft
 
-A proposal for discussion. Nothing here is built yet. The damage section has been through three rounds
-of discussion, defence is proposed, and recovery not yet discussed.
+A proposal for discussion, of which a first version is built: the attack and spell lanes, critical
+hits, haste and tempo, damage types and their themes, armor, resistances that wear down, barrier, and
+the effects of each type. Force and spirit have no effect yet, and recovery is not discussed.
 
 ## What it aims for
 
@@ -278,6 +279,9 @@ of its own. That is the next design question, after this one.
 
 1. **Resources:** soulrend drains mana, and today only Briar has a resource, her sap. Does every class
    get one, and do monsters? The user will think about it: ask again later.
-2. **Resistances:** what the factor comes from, and how fast they refill.
+2. **Resistances:** the factor is 1% of maximum health, raised by Fortitude. They start to come back
+   3 seconds after the last hit of their type, by 5% of maximum health a second plus health
+   regeneration, raised by Restoration. How far a stat that works with resistances can go is still
+   to explore, such as what is absorbed feeding something else.
 3. **Rarity as investment:** what is put into an item, and where it comes from.
 4. **Levels** exist, with skill points and talents. What a level gives besides those is still open.

@@ -161,6 +161,8 @@ export function createSession(
             event.type === 'shatter'
         )
             return false;
+        // What a damage type sets off is up to the server, even when it counts as ours.
+        if (event.type === 'explosion' && event.damageType) return false;
         return event.source === playerId;
     };
 

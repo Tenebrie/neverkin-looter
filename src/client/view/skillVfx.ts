@@ -1,7 +1,7 @@
 import type { Content } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
 import { getMainType, getSkillMix } from '../../sim/stats.ts';
-import type { SkillVfx } from '../../sim/vfx.ts';
+import type { BuffVfx, SkillVfx } from '../../sim/vfx.ts';
 import type { Actor } from '../../sim/world.ts';
 
 export const FULL_CIRCLE = Math.PI * 2;
@@ -15,6 +15,10 @@ export const createPlainTheme = (color = 0xffffff): Theme => ({
     main: color,
     deep: color,
 });
+
+/** How strong a buff's mark and glow are, from 0 to 1. See `BuffVfx.full`. */
+export const getMarkStrength = ({ full = 1 }: BuffVfx, stacks: number): number =>
+    Math.min(1, stacks / full);
 
 /** For skills that don't have their own. */
 const PLAIN_VFX: SkillVfx = { windup: 'area', cast: 'slash', explosion: 'fire' };

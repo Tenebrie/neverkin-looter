@@ -1,13 +1,39 @@
 import type { DamageType, DamageTypeDef } from '../sim/api.ts';
+import { burn, charge, chill, openWounds, poison, stagger } from './ailments.ts';
 
-/** What every type of damage is called and looks like. */
+/** What every type of damage is called, looks like, and leaves behind. */
 export const damageTypes: Record<DamageType, DamageTypeDef> = {
-    physical: { name: 'Physical', theme: { hot: 0xffffff, main: 0xdfe4ee, deep: 0x6a7284 } },
-    kinetic: { name: 'Kinetic', theme: { hot: 0xfff6e0, main: 0xffc874, deep: 0x8a5a20 } },
-    fire: { name: 'Fire', theme: { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 } },
-    cold: { name: 'Cold', theme: { hot: 0xf0fdff, main: 0x7fd8ff, deep: 0x1a5aa8 } },
-    static: { name: 'Static', theme: { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 } },
-    nature: { name: 'Nature', theme: { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 } },
+    physical: {
+        name: 'Physical',
+        theme: { hot: 0xffffff, main: 0xdfe4ee, deep: 0x6a7284 },
+        onHit: openWounds,
+    },
+    kinetic: {
+        name: 'Kinetic',
+        theme: { hot: 0xfff6e0, main: 0xffc874, deep: 0x8a5a20 },
+        onHit: stagger,
+    },
+    fire: {
+        name: 'Fire',
+        theme: { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 },
+        onHit: burn,
+    },
+    cold: {
+        name: 'Cold',
+        theme: { hot: 0xf0fdff, main: 0x7fd8ff, deep: 0x1a5aa8 },
+        onHit: chill,
+    },
+    static: {
+        name: 'Static',
+        theme: { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 },
+        onHit: charge,
+        vfx: { explosion: 'lightning' },
+    },
+    nature: {
+        name: 'Nature',
+        theme: { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 },
+        onHit: poison,
+    },
     force: { name: 'Force', theme: { hot: 0xffe0ff, main: 0xe25cff, deep: 0x5a0a78 } },
     spirit: { name: 'Spirit', theme: { hot: 0xf0fff8, main: 0x6affd0, deep: 0x0e6a5a } },
 };

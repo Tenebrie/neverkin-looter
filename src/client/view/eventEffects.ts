@@ -105,10 +105,13 @@ function describeHit(
 
 function describeExplosion(
     content: Content,
-    { source, skill, kind, variant, position, radius }: EventOf<'explosion'>,
+    { source, skill, kind, variant, damageType, position, radius }: EventOf<'explosion'>,
     actors: ActorsById,
 ): NewEffect[] {
-    const { theme, explosion } = getSkillVfx(content, skill, kind, variant, actors.get(source));
+    const typeDef = damageType && content.damageTypes?.[damageType];
+    const { theme, explosion } = typeDef
+        ? { theme: typeDef.theme, explosion: typeDef.vfx?.explosion }
+        : getSkillVfx(content, skill, kind, variant, actors.get(source));
     return explosion ? [{ style: explosion, theme, position, radius }] : [];
 }
 

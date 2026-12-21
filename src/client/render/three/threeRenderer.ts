@@ -70,6 +70,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
     await renderer.init();
     const effects = createEffects(scene, camera);
     const post = createPost(renderer, scene, camera);
+    /** Reused, to tell the colour of a glow. */
+    const glowing = new THREE.Color();
     let lastTime = 0;
     let clock = 0;
     const usesWebGpu = renderer.backend instanceof THREE.WebGPUBackend;
@@ -109,6 +111,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                 lift = 0,
                 size = 1,
                 tint,
+                glow: shine,
+                still = false,
                 worn = [],
             } of actors) {
                 unused.delete(id);
@@ -143,14 +147,16 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                 if (health <= 0) model.body.scale.y = 0.2 * size;
                 for (const { emissive } of model.lit) {
                     // The same colour as its health bar, but only a hint of it.
-                    if (tint === undefined) emissive.setScalar(flash * 0.7);
-                    else
-                        emissive
-                            .setHex(tint)
-                            .multiplyScalar(0.3)
-                            .addScalar(flash * 0.7);
+                    if (tint === undefined) emissive.setScalar(0);
+                    else emissive.setHex(tint).multiplyScalar(0.3);
+                    if (shine)
+                        emissive.add(
+                            glowing.setHex(shine.color).multiplyScalar(shine.strength * 0.4),
+                        );
+                    emissive.addScalar(flash * 0.7);
                 }
-                model.sway?.(clock, step, flash, pose);
+                // Whoever is held still keeps the pose they were caught in.
+                if (!still) model.sway?.(clock, step, flash, pose);
 
                 const { light } = model;
                 if (light)

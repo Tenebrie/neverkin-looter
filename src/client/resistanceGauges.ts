@@ -15,7 +15,7 @@ export function createResistanceGauges(host: HTMLElement, content: Content) {
     bar.id = 'resistances';
     const gauges = new Map<
         DamageType,
-        { element: HTMLElement; fill: HTMLElement; text: HTMLElement }
+        { element: HTMLElement; fill: HTMLElement; text: HTMLElement; full: number }
     >();
 
     return {
@@ -30,8 +30,14 @@ export function createResistanceGauges(host: HTMLElement, content: Content) {
             }
             for (const type of Object.keys(worn) as DamageType[]) {
                 const full = stats[resistanceOf(type)];
-                if (full <= 0) continue;
                 let gauge = gauges.get(type);
+                // Gear changed while it showed, which moves the mark or takes it away.
+                if (gauge && gauge.full !== full) {
+                    gauge.element.remove();
+                    gauges.delete(type);
+                    gauge = undefined;
+                }
+                if (full <= 0) continue;
                 if (!gauge) {
                     const element = create('gauge', bar);
                     element.style.setProperty(
@@ -42,7 +48,7 @@ export function createResistanceGauges(host: HTMLElement, content: Content) {
                     const track = create('track', element);
                     const fill = create('fill', track);
                     if (full > 100) create('mark', track).style.left = `${(100 / full) * 100}%`;
-                    gauge = { element, fill, text: create('text', element) };
+                    gauge = { element, fill, text: create('text', element), full };
                     gauges.set(type, gauge);
                 }
                 const now = Math.max(0, getResistance(content, player, type));

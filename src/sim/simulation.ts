@@ -1,5 +1,6 @@
 import { createAbilities } from './abilities.ts';
 import { createActorHooks } from './actorHooks.ts';
+import { createAilments } from './ailments.ts';
 import { wakeMonsters } from './ai.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
 import { createBuffEffects } from './buffs.ts';
@@ -67,6 +68,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             buffs.hit(actor, hit);
             hooks.strike(hit);
         },
+        onTypes: (actor, source, parts) => ailments.hit(actor, source, parts),
         onHurt: (actor, hit) => hooks.hurt(actor, hit),
         onDeath(actor, had) {
             abilities.cancel(actor.id);
@@ -81,6 +83,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         () => combat,
         (user, skill, had) => abilities.cast(user, skill, had),
     );
+    const ailments = createAilments(content, world, () => combat, emit);
     const removeActor = (id: number) => {
         combat.remove(id);
         abilities.cancel(id);

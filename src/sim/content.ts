@@ -1,4 +1,5 @@
 import type { SkillContext } from './abilities.ts';
+import type { AilmentContext } from './ailments.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
 import type { AnyEntityDef, EntityDef, Placement, Prop, PropDef } from './entities.ts';
@@ -37,6 +38,10 @@ export interface DamageTypeDef {
     name: string;
     /** Taken by skills of another type that deal this one instead. */
     theme: Theme;
+    /** What it leaves behind on whoever took this much of it, and lives. */
+    onHit?(ctx: AilmentContext, amount: number): void;
+    /** What it looks like when it explodes, see `AilmentContext.strike`. */
+    vfx?: Pick<SkillVfx, 'explosion'>;
 }
 
 /** A rectangular room centred on the origin, in world units. */

@@ -3,6 +3,7 @@ import { TICK_RATE } from './config.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
+import { isEvading } from './skills.ts';
 import type { StatLine } from './stats.ts';
 import type { Theme } from './theme.ts';
 import type { BuffVfx } from './vfx.ts';
@@ -33,9 +34,10 @@ export interface BuffDef {
     vfx?: BuffVfx;
     /**
      * Its place in the list of our own buffs. Every stack is a card of its own, or all of them are a
-     * bar that fills up. The next card isn't in the hand yet, and lies beside it.
+     * bar that fills up, or a tile that fills up as a meter. The next card isn't in the hand yet,
+     * and lies beside it.
      */
-    tile?: 'card' | 'nextCard' | 'gauge';
+    tile?: 'card' | 'nextCard' | 'gauge' | 'meter';
 
     // The rules.
     /** How long it lasts, starting over when it is given again. Without this, it stays. */
@@ -79,6 +81,10 @@ export interface BuffDef {
     onEnd?(self: SelfContext): void;
     /** Whoever has it was hit, even if that killed them. */
     onHit?(ctx: BuffContext, hit: { amount: number; source: number }): void;
+    /** Called four times a second while its owner lives, together with `wear`. */
+    update?(ctx: BuffContext): void;
+    /** Gone as soon as its owner evades, such as with a dodge roll. */
+    shedByEvading?: boolean;
 }
 
 /**
@@ -99,9 +105,19 @@ export interface BuffContext {
     readonly self: Readonly<Actor>;
     /** The part of its health that is left, from 0 to 1. */
     readonly healthLeft: number;
+    readonly maxHealth: number;
+    /** Players never lose control for long, so effects that would lock them down stop short. */
+    readonly isPlayer: boolean;
+    /** Seconds since `update` was last called. */
+    readonly step: number;
+    stacksOf(buff: string): number;
     heal(actor: number, amount: number): void;
     /** Gives its owner a buff, or more stacks of one. */
     give(buff: string, stacks?: number): void;
+    /** Takes away everything, unless told how much. */
+    take(buff: string, stacks?: number): void;
+    /** Takes health from its owner without hitting, for whoever gave it this buff. Can kill. */
+    wear(amount: number, buff: string): void;
 }
 
 /** Absorbs floating point error. */
@@ -175,6 +191,27 @@ export function createBuffEffects(
     /** Uses a skill on top of what its user is doing, with the buffs that it should know of. */
     cast: (user: Actor, skill: string, buffs: Actor['buffs']) => void,
 ) {
+    const contextOf = (actor: Actor): BuffContext => {
+        const maxHealth = getMaxHealth(content, actor);
+        return {
+            self: actor,
+            healthLeft: actor.health / maxHealth,
+            maxHealth,
+            isPlayer: getActorDef(content, actor.kind).team === 'players',
+            step: WEAR_TICKS / TICK_RATE,
+            stacksOf: (buff) => actor.buffs[buff]?.stacks ?? 0,
+            give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, { stacks }),
+            take: (buff, stacks) => takeBuff(actor, buff, stacks),
+            wear(amount, buff) {
+                const source = actor.buffs[buff]?.source ?? actor.id;
+                if (amount > 0) combat().wear(actor, amount, source);
+            },
+            heal(id, amount) {
+                const target = world.actors.find((other) => other.id === id);
+                if (target) combat().heal(target, amount);
+            },
+        };
+    };
     return {
         /** Call once per tick for those who can act. Not everyone does it on the same one. */
         cast(actor: Actor): void {
@@ -195,24 +232,15 @@ export function createBuffEffects(
         hit(actor: Actor, hit: { amount: number; source: number }): void {
             for (const name of Object.keys(actor.buffs)) {
                 const def = getBuffDef(content, name);
-                if (!def.onHit) continue;
-                def.onHit(
-                    {
-                        self: actor,
-                        healthLeft: actor.health / getMaxHealth(content, actor),
-                        give: (buff, stacks) =>
-                            giveBuff(content, actor, buff, actor.id, { stacks }),
-                        heal(id, amount) {
-                            const target = world.actors.find((other) => other.id === id);
-                            if (target) combat().heal(target, amount);
-                        },
-                    },
-                    hit,
-                );
+                if (def.onHit) def.onHit(contextOf(actor), hit);
             }
         },
         /** Call once per tick. Not everyone loses or gains health on the same one. */
         update(actor: Actor): void {
+            for (const name of Object.keys(actor.buffs)) {
+                if (getBuffDef(content, name).shedByEvading && isEvading(content, actor))
+                    takeBuff(actor, name);
+            }
             for (const [name, { from }] of Object.entries(actor.buffs)) {
                 const { tether } = getBuffDef(content, name);
                 if (!from || tether === undefined) continue;
@@ -220,6 +248,10 @@ export function createBuffEffects(
                 if (Math.hypot(x - from.x, y - from.y) > tether) takeBuff(actor, name);
             }
             if ((world.tick + actor.id) % WEAR_TICKS !== 0) return;
+            for (const name of Object.keys(actor.buffs)) {
+                const def = getBuffDef(content, name);
+                if (def.update && actor.health > 0) def.update(contextOf(actor));
+            }
             for (const [name, buff] of Object.entries(actor.buffs)) {
                 const { stacks, source, healing = 0, ticksLeft } = buff;
                 if (healing > 0) {

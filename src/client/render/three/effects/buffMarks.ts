@@ -7,9 +7,9 @@ import { between, createStream, TAU } from '../stage.ts';
 export const createWisps =
     (stage: Stage): Effect =>
     ({ theme }) => {
-        const wisps = createStream(11);
-        return ({ position, radius, height = 1 }, seconds) => {
-            for (let i = wisps(seconds); i > 0; i--) {
+        const wisps = createStream(22);
+        return ({ position, radius, height = 1, progress }, seconds) => {
+            for (let i = wisps(seconds * (0.3 + 0.7 * progress)); i > 0; i--) {
                 const angle = Math.random() * TAU;
                 stage.particles.emit('sparks', {
                     position: [
@@ -82,9 +82,9 @@ export const createPin =
 export const createDrops =
     (stage: Stage): Effect =>
     ({ theme }) => {
-        const drops = createStream(6);
-        return ({ position, radius, height = 1 }, seconds) => {
-            for (let i = drops(seconds); i > 0; i--) {
+        const drops = createStream(24);
+        return ({ position, radius, height = 1, progress }, seconds) => {
+            for (let i = drops(seconds * (0.25 + 0.75 * progress)); i > 0; i--) {
                 const angle = Math.random() * TAU;
                 stage.particles.emit('shards', {
                     position: [
@@ -93,9 +93,10 @@ export const createDrops =
                         position.y + Math.sin(angle) * radius,
                     ],
                     velocity: [Math.cos(angle) * 0.6, between(0.2, 1), Math.sin(angle) * 0.6],
-                    life: between(0.3, 0.5),
-                    size: between(0.05, 0.09),
-                    color: rgb(theme.main, 0.8),
+                    life: between(0.4, 0.7),
+                    size: between(0.05, 0.1),
+                    // Darker than any body, so that it shows on red ones too.
+                    color: rgb(Math.random() < 0.3 ? theme.hot : theme.deep, 1.2),
                     gravity: 10,
                 });
             }

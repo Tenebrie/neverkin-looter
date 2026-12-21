@@ -11,7 +11,12 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **The town is empty.** It needs people; the stall has no keeper yet.
 - **The boss and side rooms give nothing,** and rare monsters only heal. Items exist now, but only
   the test chest in the town gives them. Monster drops need rules for who they are reserved for.
-- **Items do nothing yet.** Armor and damage are only shown. Rarity, affixes and stats come next.
+- **Rarity and affixes.** Items have fixed stats for now, and only the test chest gives them.
+- **Force and spirit** have no effect yet. Soulrend waits for the user's thoughts on resources.
+- **More monsters with types,** armor and resistances. Only spitters, brutes and the fire and storm
+  skills have them so far. Co-op scaling of packs and bosses from the stat draft isn't built.
+- **Balance of the effects** is a first guess. Bleeding and burning each add roughly a fifth to a
+  third of the damage of their type over time.
 - **The inventory is a plain grid for now.** The user is shaping a twist: a briefcase to manage, with
   interactions and room to grow, such as saddlebags that add space, and leaving the rift by other
   means than at will.

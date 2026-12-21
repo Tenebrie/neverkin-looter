@@ -96,4 +96,35 @@ export const imageStyles = {
         prefix: 'A stylized ink wash painting of an item.',
         suffix: ALONE,
     },
+    paintFantasy: {
+        model: 'krea-2',
+        lora: { file: 'paintFantasy.safetensors', scale: 1 },
+        prefix: 'P@IN7_F@N7@SY, a painted fantasy illustration of an item.',
+        suffix: ALONE,
+    },
+    fantasyImpressions: {
+        model: 'krea-2',
+        lora: { file: 'fantasyImpressions.safetensors', scale: 1 },
+        prefix: 'velnari, an impressionist fantasy painting of an item.',
+        suffix: ALONE,
+    },
+    /** Has no trigger word. */
+    fantasyOil: {
+        model: 'krea-2',
+        lora: { file: 'fantasyOil.safetensors', scale: 1 },
+        prefix: 'A fantasy oil painting of an item.',
+        suffix: ALONE,
+    },
+    facetedFantasy: {
+        model: 'krea-2',
+        lora: { file: 'facetedFantasy.safetensors', scale: 1 },
+        prefix: 'rehvaro_style, a faceted fantasy illustration of an item.',
+        suffix: ALONE,
+    },
+    dndStyle: {
+        model: 'krea-2',
+        lora: { file: 'dndStyle.safetensors', scale: 1 },
+        prefix: 'dndstyle, a fantasy illustration of an item.',
+        suffix: ALONE,
+    },
 } satisfies Record<string, ImageStyle>;

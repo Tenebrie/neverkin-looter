@@ -11,6 +11,27 @@ The user's own world, as far as the game needs it. They decide what is true here
   cobbled together, so a truly powerful weapon is a big deal. Chroma, a solar plasma rifle, is a
   legend.
 
+## Tone
+
+**Messy, but hopeful.** The world is in a bad way, but this is not a post-apocalypse where everyone
+fights everyone.
+
+- **Society is organised, but isolated.** International trade exists and is expensive.
+- **The new powers are city-states** more than countries. They expand overseas for resources in a new
+  colonialism: cobalt, neodymium, lithium and gold for electronics, and copper and aluminium too.
+- **There is technology, even very high technology, but it is scarce.** Many people repair and build
+  their own gear, weapons included.
+- **People live their lives anyway.** They laugh, grow and raise families. Some fight, some work
+  ordinary jobs, some run bars. The game shows that side too.
+
+## Gear and fashion
+
+- Gear is not high-tech, but it may have technology built in: salvaged, patched and homemade.
+- Fashion is varied. Most player characters are women, so designs may lean feminine: a skirt is a
+  fine base item, whoever ends up wearing it.
+- Item images are drawn in the `facetedFantasy` style of `npm run images`: painted, with facets like
+  low-poly shapes, which suits the stylised 3D of the game.
+
 ## Classes
 
 Self-sufficient, each with something that helps the group, rather than strict roles.

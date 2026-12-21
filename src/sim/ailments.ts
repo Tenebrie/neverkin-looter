@@ -67,7 +67,14 @@ export function createAilments(
                     radius: near,
                 });
             }
-            const attack = { source, target: friend, amount, types: { [type]: 1 }, quiet: true };
+            const attack = {
+                source,
+                target: friend,
+                amount,
+                types: { [type]: 1 },
+                quiet: true,
+                cause: 'strike' as const,
+            };
             combat().attack(attack, () => {});
         }
     };

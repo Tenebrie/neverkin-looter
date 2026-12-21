@@ -11,7 +11,9 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **The town is empty.** It needs people; the stall has no keeper yet.
 - **The boss and side rooms give nothing,** and rare monsters only heal. Items exist now, but only
   the test chest in the town gives them. Monster drops need rules for who they are reserved for.
-- **Rarity and affixes.** Items have fixed stats for now, and only the test chest gives them.
+- **Rarity and affixes.** Items have fixed stats for now, and only the test chests give them. The
+  curios in the cabinet are the first that do more than stats; their numbers are a first guess.
+- **Curios have no worn models,** and a follow-up hit, such as the cleaver's, shows no number.
 - **Force and spirit** have no effect yet. Soulrend waits for the user's thoughts on resources.
 - **More monsters with types.** Fire, cold, nature and static have monsters now; kinetic, force and
   spirit have none. Co-op scaling of packs and bosses from the stat draft isn't built.

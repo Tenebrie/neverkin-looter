@@ -50,6 +50,8 @@ export interface Attack {
     area?: Area;
     /** Leaves no effects of its types behind, such as a strike that an effect set off itself. */
     quiet?: boolean;
+    /** What it came from, if not a skill. What items deal sets off no other item. */
+    cause?: 'strike' | 'item';
 }
 
 /** Who hears about what happens in combat. */
@@ -64,8 +66,12 @@ export interface CombatHost {
     onTypes?: (actor: Actor, source: number, parts: Partial<Record<DamageType, number>>) => void;
     /** Someone lost health and lives. */
     onHurt?: (actor: Actor, hit: TakenHit) => void;
-    /** Someone died, who had these buffs. */
-    onDeath?: (actor: Actor, had: Actor['buffs']) => void;
+    /** Someone landed a hit, before it could kill. */
+    onLanded?: (attack: Attack, amount: number) => void;
+    /** Someone's resistances took this much of a hit, whose main type this was. */
+    onAbsorbed?: (actor: Actor, type: DamageType, amount: number) => void;
+    /** Someone died, who had these buffs. `killer` hurt them last. */
+    onDeath?: (actor: Actor, had: Actor['buffs'], killer: number) => void;
     /** Someone's stamina ran out. */
     onBreak?: (actor: number) => void;
     onDisagreement?: (disagreement: Disagreement) => void;
@@ -91,7 +97,17 @@ const SAME_PLACE = 0.001;
 export function createCombat(
     content: Content,
     world: World,
-    { emit, onHit, onTypes, onHurt, onDeath, onBreak, onDisagreement }: CombatHost,
+    {
+        emit,
+        onHit,
+        onTypes,
+        onLanded,
+        onAbsorbed,
+        onHurt,
+        onDeath,
+        onBreak,
+        onDisagreement,
+    }: CombatHost,
 ) {
     const judges = new Set<number>();
     const trust = createTrust();
@@ -101,17 +117,15 @@ export function createCombat(
 
     const radiusOf = (actor: Actor) => getRadius(content, actor);
 
-    const apply = (
-        {
+    const apply = (attack: Attack, hitId?: number): Hit => {
+        const {
             source,
             target,
             amount: baseAmount,
             types = PHYSICAL,
             critical = false,
             quiet = false,
-        }: Attack,
-        hitId?: number,
-    ): Hit => {
+        } = attack;
         if (target.health <= 0) return MISS;
         const { invulnerable = false } = getActorDef(content, target.kind);
         const taken = baseAmount * getDamageTaken(content, target);
@@ -134,11 +148,14 @@ export function createCombat(
             ...(resisted > 0 && { resisted }),
             ...(critical && { critical }),
             ...(hitId !== undefined && { hitId }),
+            ...(attack.cause && { cause: attack.cause }),
         });
         for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
+        if (resisted > 0) onAbsorbed?.(target, mainType, resisted);
         onHit?.(target, { amount, source });
+        onLanded?.(attack, amount);
         if (target.health === 0) {
-            die(target);
+            die(target, source);
         } else {
             interrupt(content, target);
             onHurt?.(target, { amount, source });
@@ -154,7 +171,7 @@ export function createCombat(
         return { landed: true, amount };
     };
 
-    const die = (actor: Actor) => {
+    const die = (actor: Actor, killer: number) => {
         const { id, kind, position, buffs } = actor;
         actor.action = null;
         actor.leftover = 0;
@@ -166,7 +183,7 @@ export function createCombat(
         actor.respawnIn = toTicks(getActorDef(content, kind).respawnTime ?? 0);
         emit({ type: 'death', actor: id, kind, position: { ...position } });
         forget(id);
-        onDeath?.(actor, buffs);
+        onDeath?.(actor, buffs, killer);
     };
 
     /** Everything still on its way to this actor misses. */
@@ -281,7 +298,7 @@ export function createCombat(
             if (target.health <= 0) return;
             const { invulnerable = false } = getActorDef(content, target.kind);
             if (!invulnerable) target.health = Math.max(0, target.health - amount);
-            if (target.health === 0) die(target);
+            if (target.health === 0) die(target, source);
             else onHurt?.(target, { amount, source });
         },
 

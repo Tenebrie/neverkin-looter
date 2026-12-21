@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import { strictHost } from '../../../tests/support/host.ts';
+import type { Actor, Content } from '../../sim/api.ts';
+import { giveBuff } from '../../sim/buffs.ts';
+import { getItemDef } from '../../sim/items.ts';
+import { createSimulation } from '../../sim/simulation.ts';
+import type { SkillSlot } from '../../sim/world.ts';
+import { createWorld, spawnActor } from '../../sim/world.ts';
+import { briar } from '../actors/briar.ts';
+import { content as gameContent } from '../gameContent.ts';
+
+// Each curio, set off once in a small fight. Briar wears it, and thrusts or leaps to the east.
+
+interface Options {
+    content?: Content;
+    kind?: string;
+    ticks?: number;
+    /** Buffs that Briar has from the start. */
+    has?: Record<string, number>;
+}
+type Foe = { at: [number, number]; buffs?: Record<string, number>; health?: number };
+
+async function fight(
+    curio: string,
+    foes: Foe[],
+    slot: SkillSlot,
+    { content = gameContent, kind = 'grunt', ticks = 40, has = {} }: Options = {},
+) {
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    const player = spawnActor(world, content, 'briar', { x: 0, y: 0 });
+    const { wornOn } = getItemDef(content, curio);
+    const slotName = briar.body!.slots.find(({ takes }) => takes === wornOn)!.name;
+    for (const [buff, stacks] of Object.entries(has))
+        giveBuff(content, player, buff, player.id, { stacks });
+    const { inventory } = player;
+    player.inventory = {
+        ...inventory!,
+        worn: { ...inventory!.worn, [slotName]: { id: world.nextId++, kind: curio } },
+    };
+    const enemies = foes.map(({ at: [x, y], buffs = {}, health = 1000 }) => {
+        const enemy = spawnActor(world, content, kind, { x, y });
+        enemy.health = health;
+        for (const [buff, stacks] of Object.entries(buffs))
+            giveBuff(content, enemy, buff, player.id, { stacks });
+        return enemy;
+    });
+    const still = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 } };
+    await simulation.step(new Map([[player.id, { ...still, skill: slot }]]));
+    for (let tick = 0; tick < ticks; tick++) await simulation.step(new Map([[player.id, still]]));
+    return { player, enemies };
+}
+
+const thrust = briar.skills.indexOf('spearThrust');
+const stacksOf = (actor: Actor, buff: string) => actor.buffs[buff]?.stacks ?? 0;
+/** Off to the side, out of reach of the thrust but near whoever it hits. */
+const BESIDE: [number, number] = [1.2, 1.6];
+
+describe('Shatterglass Gauntlets', () => {
+    it('shatter the frozen, which hurts and chills whoever is near', async () => {
+        const frozen = await fight(
+            'shatterglassGauntlets',
+            [{ at: [1.2, 0], buffs: { frozen: 1 } }, { at: BESIDE }],
+            thrust,
+            { ticks: 20 },
+        );
+        const plain = await fight(
+            'shatterglassGauntlets',
+            [{ at: [1.2, 0] }, { at: BESIDE }],
+            thrust,
+            {
+                ticks: 20,
+            },
+        );
+        expect(stacksOf(frozen.enemies[0]!, 'frozen')).toBe(0);
+        expect(frozen.enemies[1]!.health).toBeLessThan(plain.enemies[1]!.health);
+        expect(stacksOf(frozen.enemies[1]!, 'chilled')).toBeGreaterThan(0);
+    });
+});
+
+describe('Kindling Pouch', () => {
+    it('sets whoever is near on fire when someone dies burning', async () => {
+        const { enemies } = await fight(
+            'kindlingPouch',
+            [{ at: [1.2, 0], buffs: { burning: 60 }, health: 1 }, { at: BESIDE }],
+            thrust,
+            { ticks: 20 },
+        );
+        expect(enemies[0]!.health).toBe(0);
+        expect(stacksOf(enemies[1]!, 'burning')).toBeGreaterThan(0);
+    });
+});
+
+describe('Static Sneakers', () => {
+    it('charge whoever a leap passes', async () => {
+        const { enemies } = await fight('staticSneakers', [{ at: [2.5, 0] }], 'dodge', {
+            ticks: 30,
+        });
+        expect(stacksOf(enemies[0]!, 'charged')).toBeGreaterThan(30);
+    });
+
+    it('make lightning on the second pass', async () => {
+        const { enemies } = await fight(
+            'staticSneakers',
+            [{ at: [2.5, 0], buffs: { charged: 60 } }],
+            'dodge',
+            { ticks: 30 },
+        );
+        expect(stacksOf(enemies[0]!, 'charged')).toBeLessThan(60);
+        expect(enemies[0]!.health).toBeLessThan(1000);
+    });
+});
+
+describe('Bloodletter Cleaver', () => {
+    const certain: Content = {
+        ...gameContent,
+        actors: {
+            ...gameContent.actors,
+            briar: { ...briar, stats: { ...briar.stats, precision: 1 } },
+        },
+    };
+
+    it('lets critical hits on the bleeding deal their bleeding at once', async () => {
+        const options = { content: certain, ticks: 20 };
+        const bleeding = await fight(
+            'bloodletterCleaver',
+            [{ at: [1.2, 0], buffs: { wounded: 400 } }],
+            thrust,
+            options,
+        );
+        const plain = await fight('bloodletterCleaver', [{ at: [1.2, 0] }], thrust, options);
+        // A part of it would have bled anyway in that time, but far from all of it.
+        expect(plain.enemies[0]!.health - bleeding.enemies[0]!.health).toBeGreaterThan(10);
+    });
+});
+
+describe('Thermos', () => {
+    it('cracks those who burn and are chilled at once, and blasts whoever is near', async () => {
+        const both = { burning: 40, chilled: 40 };
+        const cracked = await fight(
+            'thermos',
+            [{ at: [1.2, 0], buffs: both }, { at: BESIDE }],
+            thrust,
+            {
+                ticks: 20,
+            },
+        );
+        const plain = await fight('thermos', [{ at: [1.2, 0] }, { at: BESIDE }], thrust, {
+            ticks: 20,
+        });
+        expect(stacksOf(cracked.enemies[0]!, 'burning')).toBeLessThan(10);
+        expect(cracked.enemies[1]!.health).toBeLessThan(plain.enemies[1]!.health);
+    });
+});
+
+describe('Capacitor Vest', () => {
+    it('stores what resistances take, and discharges it when full', async () => {
+        // Rimelings deal cold, which the vest resists.
+        const { player, enemies } = await fight('capacitorVest', [{ at: [1, 0] }], 'dodge', {
+            kind: 'rimeling',
+            ticks: 200,
+            has: { capacitor: 95 },
+        });
+        expect(enemies[0]!.health).toBeLessThan(1000);
+        expect(stacksOf(player, 'capacitor')).toBeLessThan(100);
+    });
+});
+
+describe('Spore Crown', () => {
+    it('spreads the poison of those who die of it', async () => {
+        const { enemies } = await fight(
+            'sporeCrown',
+            [{ at: [1.2, 0], buffs: { poisoned: 2000 }, health: 1 }, { at: BESIDE }],
+            thrust,
+            { ticks: 20 },
+        );
+        expect(enemies[0]!.health).toBe(0);
+        expect(stacksOf(enemies[1]!, 'poisoned')).toBeGreaterThan(500);
+    });
+});
+
+describe('Copper Antenna', () => {
+    it('sets on fire whatever lightning strikes', async () => {
+        const { enemies } = await fight(
+            'copperAntenna',
+            [{ at: [1.2, 0], buffs: { charged: 99 } }, { at: BESIDE }],
+            thrust,
+            { ticks: 20 },
+        );
+        expect(stacksOf(enemies[0]!, 'charged')).toBe(0);
+        expect(stacksOf(enemies[1]!, 'burning')).toBeGreaterThan(0);
+    });
+});

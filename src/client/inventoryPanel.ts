@@ -100,7 +100,8 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
         element.textContent = text;
         tooltip.append(element);
     };
-    line('name', def.name);
+    // What does more than its stats stands out.
+    line(def.effect ? 'name curio' : 'name', def.name);
     const slots = body.slots.filter(({ takes }) => takes === def.wornOn);
     const { fills = 1 } = def;
     const labels = slots.map(({ label }) => label);
@@ -118,6 +119,7 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
     };
     for (const [name, value] of listItemStats(content, def)) stat(name, value);
     if (stats.childElementCount > 0) tooltip.append(stats);
+    if (def.effect) line('effect', def.effect);
     return tooltip;
 }
 

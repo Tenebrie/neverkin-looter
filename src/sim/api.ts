@@ -12,6 +12,7 @@ export type {
     SkillValues,
 } from './content.ts';
 export type { DamageMix, DamageType, Lane, StatLine, StatName } from './stats.ts';
+export type { Theme } from './theme.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type { EntityContext, EntityDef, Placement, Prop, PropDef } from './entities.ts';
 export type { BodyDef, ItemDef, SlotDef } from './items.ts';
@@ -22,3 +23,4 @@ export type { Hit } from './combat.ts';
 export type { Actor, Vec2 } from './world.ts';
 export type { ActorContext, TakenHit } from './actorHooks.ts';
 export type { AilmentContext } from './ailments.ts';
+export type { ItemContext, ItemReactions } from './itemReactions.ts';

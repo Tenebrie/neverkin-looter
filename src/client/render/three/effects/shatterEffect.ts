@@ -1,3 +1,4 @@
+import { SHATTER_REACH } from '../../renderer.ts';
 import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
@@ -35,7 +36,7 @@ export const createShatter =
         const [hot, main] = [rgb(theme.hot, 1.4), rgb(theme.main)];
         return ({ progress }) =>
             stage.rings.add(
-                [position.x, position.y, radius * 3.2, 0],
+                [position.x, position.y, radius * SHATTER_REACH, 0],
                 [easeOut(progress), seed, 0.8 * share, 0],
                 hot,
                 main,

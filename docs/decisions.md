@@ -170,6 +170,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `ailments.ts`. Buffs can act four times a second through `update`, and `shedByEvading` lets a dodge
   shake one off. What an effect sets off, such as a strike, counts as the attacker's but is decided
   on the server alone, so clients show it from there.
+- **Items react to what their wearer does** through `react` in their own file: a hit, a kill, what
+  resistances took, or every tick. `itemReactions.ts` calls them on the server and gives them a small
+  context, so systems never ask for a specific item. Hits that items deal set off no item, so two
+  items can't feed each other forever. Kills do count, because everyone dies only once. Hits and
+  explosions that items or effects cause are only known to the server, and the events say so.
 - **What makes a monster special is a buff.** Rank, modifiers and extra health for more players all
   are, so any monster can have any of them and clients already know. Buffs change numbers such as
   health and size, and can set off skills regularly or on death. `actorStats.ts` adds it all up.

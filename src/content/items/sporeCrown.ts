@@ -1,0 +1,30 @@
+import { defineItem } from '../defineItem.ts';
+
+/** Less is cleared before it spreads. */
+const LEAST = 50;
+/** What each enemy nearby catches of the poison. */
+const SHARE = 0.5;
+const RADIUS = 3;
+
+/** A ring of mushrooms that grew around a forgotten hat. The hat is gone. */
+export const sporeCrown = defineItem({
+    name: 'Spore Crown',
+    wornOn: 'head',
+    shape: ['##'],
+    icon:
+        'M4 16 L44 16 L44 22 L4 22 Z M5 16 Q5 8 11 8 Q17 8 17 16 Z ' +
+        'M18 16 Q18 3 24 3 Q30 3 30 16 Z M31 16 Q31 8 37 8 Q43 8 43 16 Z',
+    stats: { armor: 1, natureResistance: 15 },
+    types: { nature: 0.3 },
+    effect: 'Enemies that die poisoned burst into spores. Everyone near them catches half their poison.',
+    react: {
+        kill(ctx, { target, had }) {
+            const poison = had['poisoned']?.stacks ?? 0;
+            if (poison < LEAST) return;
+            ctx.show(target.position, RADIUS, 'nature', 'burst');
+            for (const enemy of ctx.opponentsNear(target.position, RADIUS)) {
+                ctx.give(enemy, 'poisoned', Math.round(poison * SHARE));
+            }
+        },
+    },
+});

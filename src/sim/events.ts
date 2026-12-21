@@ -1,5 +1,6 @@
 import type { Area } from './area.ts';
 import type { DamageType } from './stats.ts';
+import type { SkillVfx } from './vfx.ts';
 import type { Vec2 } from './world.ts';
 
 /** One type of event. */
@@ -34,6 +35,8 @@ export type SimEvent =
           critical?: boolean;
           /** Set if the target was asked first. */
           hitId?: number;
+          /** What it came from, if not a skill. Only the server knows of these. */
+          cause?: 'strike' | 'item';
       }
     /** A resistance that took all of every hit wore down below 100. */
     | { type: 'shatter'; actor: number; damageType: DamageType }
@@ -47,6 +50,10 @@ export type SimEvent =
           variant?: string;
           /** Set when the damage type itself explodes, such as when static strikes. */
           damageType?: DamageType;
+          /** The item that set it off, whose theme it takes if it has one. */
+          item?: string;
+          /** What it looks like, if not what the skill or the damage type says. */
+          vfx?: SkillVfx['explosion'];
           position: Vec2;
           radius: number;
       }

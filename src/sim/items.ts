@@ -1,6 +1,8 @@
 import type { Content } from './content.ts';
+import type { ItemReactions } from './itemReactions.ts';
 import type { WornModel } from './models.ts';
 import type { DamageMix, StatLine } from './stats.ts';
+import type { Theme } from './theme.ts';
 import type { Vec2 } from './world.ts';
 
 /**
@@ -22,6 +24,10 @@ export interface ItemDef {
     icon: string;
     /** What it looks like on whoever wears it. */
     wornModel?: WornModel;
+    /** What it does beyond its stats, for its tooltip. */
+    effect?: string;
+    /** The colours of what it sets off, if not those of the damage type. */
+    theme?: Theme;
 
     // The rules.
     /** Which slots take it, as in `SlotDef.takes`. */
@@ -41,6 +47,8 @@ export interface ItemDef {
      * items, and then shared out. A weapon gives its own, and other items add theirs.
      */
     types?: DamageMix;
+    /** What it does when its wearer hits, kills, is hit or moves. */
+    react?: ItemReactions;
 }
 
 /** A place on a body where something can be worn. */

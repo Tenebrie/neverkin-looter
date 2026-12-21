@@ -1,0 +1,20 @@
+import { defineItem } from '../defineItem.ts';
+
+/** Fire left for each point of lightning. */
+const HEAT = 1.5;
+
+/** A headband with a rod on top, wound in copper. It calls the lightning down hotter. */
+export const copperAntenna = defineItem({
+    name: 'Copper Antenna',
+    wornOn: 'head',
+    shape: ['#', '#'],
+    icon: 'M2 46 Q12 34 22 46 L18 46 Q12 39 6 46 Z M11 9 L13 9 L13 40 L11 40 Z M12 1 A4 4 0 1 1 11.99 1 Z',
+    stats: { staticResistance: 15 },
+    types: { static: 0.3 },
+    effect: 'Lightning you set off sets everything it strikes on fire.',
+    react: {
+        hit(ctx, { target, amount, cause }) {
+            if (cause === 'strike') ctx.afflict(target, { fire: amount * HEAT });
+        },
+    },
+});

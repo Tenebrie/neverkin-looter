@@ -1,10 +1,12 @@
 import { getRadius } from '../../sim/actorStats.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
+import { getItemDef } from '../../sim/items.ts';
 import { getSkillDef } from '../../sim/content.ts';
 import { getEntityDef } from '../../sim/entities.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
+import { SHATTER_REACH } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
 import { createPlainTheme, getActorColor, getSkillVfx } from './skillVfx.ts';
@@ -105,14 +107,22 @@ function describeHit(
 
 function describeExplosion(
     content: Content,
-    { source, skill, kind, variant, damageType, position, radius }: EventOf<'explosion'>,
+    event: EventOf<'explosion'>,
     actors: ActorsById,
 ): NewEffect[] {
+    const { source, skill, kind, variant, damageType, item, vfx, position, radius } = event;
     const typeDef = damageType && content.damageTypes?.[damageType];
+    // What a damage type or an item sets off looks like them, and the rest like their skill.
     const { theme, explosion } = typeDef
-        ? { theme: typeDef.theme, explosion: typeDef.vfx?.explosion }
+        ? {
+              theme: (item !== undefined && getItemDef(content, item).theme) || typeDef.theme,
+              explosion: vfx ?? typeDef.vfx?.explosion ?? 'burst',
+          }
         : getSkillVfx(content, skill, kind, variant, actors.get(source));
-    return explosion ? [{ style: explosion, theme, position, radius }] : [];
+    if (!explosion) return [];
+    // A shatter is sized by what breaks, so that its ring covers what it hits.
+    const size = explosion === 'shatter' ? radius / SHATTER_REACH : radius;
+    return [{ style: explosion, theme, position, radius: size }];
 }
 
 function describeDeath(

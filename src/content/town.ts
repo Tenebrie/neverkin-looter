@@ -11,6 +11,7 @@ const landmarks: readonly Spot<keyof typeof entities>[] = [
     ['riftstone', 0, -8],
     ['hugStatue', -8.5, -6],
     ['fancyChest', 6.5, -6],
+    ['curioCabinet', 8.5, -8],
 ];
 
 const scenery: readonly Spot<keyof typeof props>[] = [

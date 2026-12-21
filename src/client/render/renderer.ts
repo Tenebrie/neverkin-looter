@@ -53,6 +53,9 @@ export interface View {
     effects: readonly EffectView[];
 }
 
+/** How far the ring of a shatter reaches, in its radius. */
+export const SHATTER_REACH = 3.2;
+
 /** Every effect, and how many seconds it takes. 0 if it lasts as long as what causes it. */
 export const EFFECT_SECONDS = {
     /** Gathering power during a wind-up. */
@@ -95,6 +98,7 @@ export const EFFECT_SECONDS = {
     /** A big heart that beats, and bursts into many. */
     heartBurst: 4,
     /** A resistance that took all of every hit breaks. */
+    /** Its radius is the body that breaks, and its ring reaches `SHATTER_REACH` times as far. */
     shatter: 0.7,
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,

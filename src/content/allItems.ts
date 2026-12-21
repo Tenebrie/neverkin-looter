@@ -1,5 +1,13 @@
 import type { ItemDef } from '../sim/api.ts';
 import { ashSpear } from './items/ashSpear.ts';
+import { bloodletterCleaver } from './items/bloodletterCleaver.ts';
+import { capacitorVest } from './items/capacitorVest.ts';
+import { copperAntenna } from './items/copperAntenna.ts';
+import { kindlingPouch } from './items/kindlingPouch.ts';
+import { shatterglassGauntlets } from './items/shatterglassGauntlets.ts';
+import { sporeCrown } from './items/sporeCrown.ts';
+import { staticSneakers } from './items/staticSneakers.ts';
+import { thermos } from './items/thermos.ts';
 import { emitterBelt } from './items/emitterBelt.ts';
 import { firefightersCoat } from './items/firefightersCoat.ts';
 import { flarePistol } from './items/flarePistol.ts';
@@ -34,4 +42,13 @@ export const items = {
     flarePistol,
     tarotDeck,
     ashSpear,
+    // Curios, which do more than their stats.
+    shatterglassGauntlets,
+    kindlingPouch,
+    staticSneakers,
+    bloodletterCleaver,
+    thermos,
+    capacitorVest,
+    sporeCrown,
+    copperAntenna,
 } satisfies Record<string, ItemDef>;

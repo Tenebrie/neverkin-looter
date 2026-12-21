@@ -1,0 +1,156 @@
+import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
+import { giveBuff, takeBuff } from './buffs.ts';
+import type { Combat } from './combat.ts';
+import type { Content } from './content.ts';
+import { getActorDef } from './content.ts';
+import type { SimEvent } from './events.ts';
+import { getWornItems } from './inventory.ts';
+import { getItemDef } from './items.ts';
+import { isEvading } from './skills.ts';
+import type { DamageMix, DamageType } from './stats.ts';
+import { getMainType } from './stats.ts';
+import type { SkillVfx } from './vfx.ts';
+import type { Actor, Vec2 } from './world.ts';
+
+/**
+ * What an item can see and do when it reacts to what its wearer does. Runs only on the server. What
+ * an item deals leaves the effects of its damage types, but its hits set off no item, so that items
+ * can't keep setting each other off. Its kills do count: everyone dies only once, so a chain of
+ * them ends when the pack does.
+ */
+export interface ItemContext {
+    readonly wearer: Actor;
+    maxHealthOf(actor: Actor): number;
+    /** Players and bosses can't be locked down for long, so effects that would stop short. */
+    canBeLockedDown(actor: Actor): boolean;
+    isEvading(): boolean;
+    stacksOf(actor: Actor, buff: string): number;
+    /** Given by the wearer. */
+    give(actor: Actor, buff: string, stacks?: number): void;
+    /** Takes away everything, unless told how much. */
+    take(actor: Actor, buff: string, stacks?: number): void;
+    /** The wearer's opponents that touch a circle. */
+    opponentsNear(point: Vec2, radius: number): Actor[];
+    /** Leaves the effects of this much damage of each type, as if it had landed, but harms nobody. */
+    afflict(target: Actor, parts: Partial<Record<DamageType, number>>): void;
+    /** Hits one opponent for the wearer, wherever it is. */
+    damage(target: Actor, amount: number, types: DamageMix): void;
+    /**
+     * Hits every opponent in a circle, and everyone sees an explosion there: in the item's theme or
+     * else its main type's, and as the style says or else as its main type explodes.
+     */
+    explode(
+        center: Vec2,
+        radius: number,
+        amount: number,
+        types: DamageMix,
+        style?: Explosion,
+    ): void;
+    /** Only the explosion, as `explode` shows it. */
+    show(center: Vec2, radius: number, type: DamageType, style?: Explosion): void;
+}
+
+type Explosion = NonNullable<SkillVfx['explosion']>;
+
+/** What an item reacts to. Two of the same item worn at once react twice. */
+export interface ItemReactions {
+    /** The wearer hit someone, with a skill or with lightning they set off. */
+    hit?(ctx: ItemContext, hit: LandedHit): void;
+    /** Someone died whom the wearer hurt last, with the buffs they had. */
+    kill?(ctx: ItemContext, death: { target: Actor; had: Actor['buffs'] }): void;
+    /** The wearer's resistance against a type took this much of a hit. */
+    absorbed?(ctx: ItemContext, absorbed: { type: DamageType; amount: number }): void;
+    /** Every tick, while the wearer lives. */
+    update?(ctx: ItemContext): void;
+}
+
+export interface LandedHit {
+    target: Actor;
+    amount: number;
+    critical: boolean;
+    /** Set when it came from something other than a skill, such as a strike of lightning. */
+    cause?: 'strike';
+}
+
+/** Lets items react to what their wearers do. */
+export function createItemReactions(
+    content: Content,
+    world: { actors: Actor[] },
+    combat: () => Combat,
+    emit: (event: SimEvent) => void,
+    afflict: (target: Actor, source: number, parts: Partial<Record<DamageType, number>>) => void,
+) {
+    const contextOf = (wearer: Actor, item: string): ItemContext => {
+        const { team } = getActorDef(content, wearer.kind);
+        const show = (center: Vec2, radius: number, types: DamageMix, style?: Explosion) =>
+            emit({
+                type: 'explosion',
+                source: wearer.id,
+                kind: wearer.kind,
+                item,
+                damageType: getMainType(types),
+                ...(style && { vfx: style }),
+                position: { ...center },
+                radius,
+            });
+        const opponentsNear = (point: Vec2, radius: number) =>
+            world.actors.filter((actor) => {
+                if (actor.health <= 0 || getActorDef(content, actor.kind).team === team)
+                    return false;
+                const [x, y] = [actor.position.x - point.x, actor.position.y - point.y];
+                return Math.hypot(x, y) <= radius + getRadius(content, actor);
+            });
+        const damage = (target: Actor, amount: number, types: DamageMix) => {
+            const attack = { source: wearer.id, target, amount, types, cause: 'item' as const };
+            combat().attack(attack, () => {});
+        };
+        return {
+            wearer,
+            maxHealthOf: (actor) => getMaxHealth(content, actor),
+            canBeLockedDown: (actor) =>
+                getActorDef(content, actor.kind).team !== 'players' &&
+                getTitle(content, actor) === undefined,
+            isEvading: () => isEvading(content, wearer),
+            stacksOf: (actor, buff) => actor.buffs[buff]?.stacks ?? 0,
+            give: (actor, buff, stacks) => giveBuff(content, actor, buff, wearer.id, { stacks }),
+            take: (actor, buff, stacks) => takeBuff(actor, buff, stacks),
+            opponentsNear,
+            afflict: (target, parts) => afflict(target, wearer.id, parts),
+            damage,
+            explode(center, radius, amount, types, style) {
+                show(center, radius, types, style);
+                for (const target of opponentsNear(center, radius)) damage(target, amount, types);
+            },
+            show: (center, radius, type, style) => show(center, radius, { [type]: 1 }, style),
+        };
+    };
+
+    /** Calls a reaction of everything the actor wears. */
+    const react = <Name extends keyof ItemReactions>(
+        id: number,
+        name: Name,
+        ...args: Parameters<NonNullable<ItemReactions[Name]>> extends [ItemContext, ...infer Rest]
+            ? Rest
+            : never
+    ) => {
+        const wearer = world.actors.find((actor) => actor.id === id);
+        if (!wearer?.inventory || wearer.health <= 0) return;
+        for (const { kind } of getWornItems(wearer.inventory)) {
+            const reactions = getItemDef(content, kind).react;
+            const reaction = reactions?.[name] as
+                ((ctx: ItemContext, ...rest: typeof args) => void) | undefined;
+            reaction?.call(reactions, contextOf(wearer, kind), ...args);
+        }
+    };
+
+    return {
+        hit: (source: number, hit: LandedHit) => react(source, 'hit', hit),
+        kill: (killer: number, target: Actor, had: Actor['buffs']) =>
+            react(killer, 'kill', { target, had }),
+        absorbed: (actor: Actor, type: DamageType, amount: number) =>
+            react(actor.id, 'absorbed', { type, amount }),
+        update: (actor: Actor) => {
+            if (actor.inventory) react(actor.id, 'update');
+        },
+    };
+}

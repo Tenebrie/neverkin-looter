@@ -1,6 +1,7 @@
 import { createAbilities } from './abilities.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { createAilments } from './ailments.ts';
+import { createItemReactions } from './itemReactions.ts';
 import { wakeMonsters } from './ai.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
 import { createBuffEffects } from './buffs.ts';
@@ -69,10 +70,16 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             hooks.strike(hit);
         },
         onTypes: (actor, source, parts) => ailments.hit(actor, source, parts),
+        onLanded({ source, target, critical = false, cause }, amount) {
+            if (cause === 'item') return;
+            items.hit(source, { target, amount, critical, ...(cause && { cause }) });
+        },
+        onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),
         onHurt: (actor, hit) => hooks.hurt(actor, hit),
-        onDeath(actor, had) {
+        onDeath(actor, had, killer) {
             abilities.cancel(actor.id);
             buffs.died(actor, had);
+            items.kill(killer, actor, had);
         },
         onBreak: (id) => abilities.cancel(id),
         onDisagreement: host.onDisagreement,
@@ -84,6 +91,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         (user, skill, had) => abilities.cast(user, skill, had),
     );
     const ailments = createAilments(content, world, () => combat, emit);
+    const items = createItemReactions(
+        content,
+        world,
+        () => combat,
+        emit,
+        (actor, source, parts) => ailments.hit(actor, source, parts),
+    );
     const removeActor = (id: number) => {
         combat.remove(id);
         abilities.cancel(id);
@@ -123,6 +137,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             }
 
             hooks.update(actor);
+            // Before buffs, which may shed what items react to.
+            items.update(actor);
             buffs.update(actor);
             combat.regainStamina(actor);
             recover(content, world, actor);

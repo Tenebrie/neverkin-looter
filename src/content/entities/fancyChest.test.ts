@@ -7,11 +7,11 @@ import { briar } from '../actors/briar.ts';
 import { items } from '../allItems.ts';
 import { content } from '../gameContent.ts';
 
-async function openChest(kind: string) {
+async function openChest(kind: string, chestKind = 'fancyChest') {
     const world = createWorld(1);
     populateRoom(world, content);
     const simulation = createSimulation(content, world, strictHost);
-    const chest = world.plainEntities.find((entity) => entity.kind === 'fancyChest');
+    const chest = world.plainEntities.find((entity) => entity.kind === chestKind);
     if (!chest) throw new Error('No chest in the town');
     const player = spawnActor(world, content, kind, {
         x: chest.position.x,
@@ -32,9 +32,14 @@ const kindsOf = (world: { drops: readonly { item: { kind: string } }[] }) =>
 it('gives one of everything that fits whoever opens it, and enough for every slot', async () => {
     const { world } = await openChest('briar');
     const given = kindsOf(world);
+    const curios = kindsOf((await openChest('briar', 'curioCabinet')).world);
     const fits = (kind: string) =>
         (briar.body?.slots ?? []).some(({ takes }) => takes === getItemDef(content, kind).wornOn);
-    expect([...new Set(given)].sort()).toEqual(Object.keys(items).filter(fits).sort());
+    // Between the two chests, everything there is.
+    expect([...new Set([...given, ...curios])].sort()).toEqual(
+        Object.keys(items).filter(fits).sort(),
+    );
+    expect(curios.every((kind) => getItemDef(content, kind).effect)).toBe(true);
     expect(given.filter((kind) => getItemDef(content, kind).wornOn === 'feet')).toHaveLength(2);
     const witch = await openChest('hexdealer');
     expect(kindsOf(witch.world)).toContain('patchworkSkirt');

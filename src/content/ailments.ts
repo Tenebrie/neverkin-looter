@@ -28,6 +28,8 @@ const fade =
 
 /** Stacks for every point of damage. */
 const WOUND = 5;
+/** The share of bleeding that stops every second. */
+const WOUND_FADE = 0.4;
 
 export const wounded: BuffDef = {
     name: 'Wounded',
@@ -38,8 +40,16 @@ export const wounded: BuffDef = {
     seconds: 3,
     maxStacks: 1e6,
     wear: 0.02,
-    update: fade('wounded', 0.4),
+    update: fade('wounded', WOUND_FADE),
 };
+
+/** How much bleeding is still to come from this many stacks, if nothing makes it worse. */
+export function getBleedingLeft(stacks: number): number {
+    const { wear = 0, seconds = 0 } = wounded;
+    // Fading by a share every second, summed up over what is left of it.
+    const fading = Math.log(1 / (1 - WOUND_FADE));
+    return (stacks * wear * (1 - (1 - WOUND_FADE) ** seconds)) / fading;
+}
 
 export const openWounds = (ctx: AilmentContext, amount: number) =>
     ctx.give('wounded', Math.round(amount * WOUND));

@@ -29,7 +29,8 @@ export interface SkillVfx {
     trail?: 'afterimage' | 'hooves';
     /** What the user's body does while it winds up and recovers. */
     pose?: Pose;
-    explosion?: 'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom' | 'lightning';
+    explosion?:
+        'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom' | 'lightning' | 'shatter';
     /** Changes for parts of a skill with other vfx, by the name its code gives them. */
     variants?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Changes to its cast while the user has a buff, by the name of the buff. */

@@ -6,6 +6,12 @@ For each job it writes the raw PNG, and a cut-out WebP: the background removed, 
 object, and fitted with a little margin to the aspect of the item's shape. Then sheet.png, with
 every cut-out on the bag's colours, labelled with its item and seed. With --sheet, it only draws
 the sheet again from the cut-outs that are there.
+
+An image that comes out black, as the model's NaN pixels do, gets no cut-out: the item is drawn
+again with the next of its spare jobs, which have the seeds after those planned. After each image,
+run.json lists the jobs drawn so far, each with whether it came out black and the free memory and
+swap before and after it. Before each image, it waits a while for memory, and otherwise ends the
+run early with exit code 4, keeping what it drew.
 """
 
 import json
@@ -15,6 +21,7 @@ import subprocess
 import sys
 import threading
 import time
+import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,6 +46,14 @@ CUTTER = "bria-rmbg"
 SOLID = 24
 # Space around the trimmed object, as a share of its longer side.
 MARGIN = 0.06
+# An image is black when at least this share of its pixels has one brightness, that dark or darker.
+# The NaN pixels of a broken image turn to 0 when cast.
+BLACK_SHARE = 0.95
+BLACK_VALUE = 16
+# How often a run that waits for memory looks again, in seconds.
+WATCH_WAIT = 2.0
+# The exit code of a run that ended early for memory, as scripts/itemImages.mjs reads it.
+STOPPED_FOR_MEMORY = 4
 
 # The sheet, in the colours of the bag in index.html, over the inventory's background.
 CELL = 128
@@ -123,6 +138,82 @@ def get_free_memory():
     return page * pages / 2**30
 
 
+def read_swap_used(sysctl):
+    """GB of swap used, from what `sysctl vm.swapusage` prints, such as
+    "vm.swapusage: total = 2048.00M  used = 5.25M  free = 2042.75M  (encrypted)"."""
+    amount, unit = re.search(r"used = ([\d.]+)([KMG])", sysctl).groups()
+    return float(amount) * {"K": 2**-20, "M": 2**-10, "G": 1}[unit]
+
+
+def read_memory():
+    """Free memory and swap used, in GB, as run.json keeps them for each image."""
+    sysctl = subprocess.run(["sysctl", "vm.swapusage"], capture_output=True, text=True, check=True).stdout
+    return {"free": round(get_free_memory(), 2), "swap": round(read_swap_used(sysctl), 2)}
+
+
+def decide_memory_wait(free, memory, waited):
+    """Before the next image: "draw" when the machine has the headroom free above the floor, "wait"
+    for it until the run has waited its while, in seconds, and then "stop"."""
+    if free >= memory["floor"] + memory["headroom"]:
+        return "draw"
+    return "wait" if waited < memory["wait"] else "stop"
+
+
+def wait_for_memory(memory):
+    """Waits until the next image may be drawn, and says whether it may."""
+    started = time.monotonic()
+    waiting = False
+    while True:
+        free = get_free_memory()
+        decision = decide_memory_wait(free, memory, time.monotonic() - started)
+        needed = memory["floor"] + memory["headroom"]
+        if decision == "draw":
+            if waiting:
+                print(f"    {free:.1f} GB free again after {time.monotonic() - started:.0f} s.", flush=True)
+            return True
+        if decision == "stop":
+            print(
+                f"Ended the run early: the machine had {free:.1f} GB of memory free after {memory['wait']} s, "
+                f"less than the {needed} GB that the next image waits for. Kept what was drawn.",
+                file=sys.stderr,
+                flush=True,
+            )
+            return False
+        if not waiting:
+            print(f"    Waiting for memory: {free:.1f} GB free, and the next image waits for {needed} GB.", flush=True)
+            waiting = True
+        time.sleep(WATCH_WAIT)
+
+
+def is_black(image):
+    """Whether an image is nearly all one dark value, as the model returns when its pixels are NaN."""
+    histogram = image.convert("L").histogram()
+    value = max(range(len(histogram)), key=histogram.__getitem__)
+    return value <= BLACK_VALUE and histogram[value] >= BLACK_SHARE * sum(histogram)
+
+
+def generate_watched(generate, job):
+    """Draws a job, and says whether the model warned of invalid values while casting, as it does when
+    its pixels are NaN. Other warnings are shown as usual."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        generated = generate(job)
+    nan = False
+    for warning in caught:
+        if issubclass(warning.category, RuntimeWarning) and "invalid value" in str(warning.message):
+            nan = True
+        else:
+            warnings.warn_explicit(warning.message, warning.category, warning.filename, warning.lineno)
+    return generated, nan
+
+
+def save_run(run_file, run, drawn, spares):
+    """Writes run.json with the jobs drawn so far, in place, so that a stopped run keeps them too."""
+    temporary = run_file.with_suffix(".json.part")
+    temporary.write_text(json.dumps({**run, "jobs": drawn, "spares": spares}, indent=4) + "\n")
+    temporary.replace(run_file)
+
+
 def watch_memory(limit, floor):
     """Ends the process when MLX holds more than its limit, or the machine has less than its floor
     free, rather than letting it take the machine down. MLX's own limit doesn't stop allocations."""
@@ -171,13 +262,18 @@ def cut_out(image, session, cells):
 
 
 def draw_sheet(run, out):
-    """Every cut-out on a patch of bag as large as its item, one row per item and one column per seed.
-    With one seed, the items go in a single row, so that sheets stack into one row per style."""
-    jobs = run["jobs"]
+    """Every cut-out on a patch of bag as large as its item, one row per item with its pictures side
+    by side, and none of the black ones. With one picture an item, the items go in a single row, so
+    that sheets stack into one row per style."""
+    jobs = [job for job in run["jobs"] if not job.get("black")]
+    if not jobs:
+        print("No picture came out, so there is no sheet.")
+        return
     kinds = list(dict.fromkeys(job["kind"] for job in jobs))
-    seeds = max(job["seed"] for job in jobs)
+    pictures = {kind: [job for job in jobs if job["kind"] == kind] for kind in kinds}
+    single = all(len(of_kind) == 1 for of_kind in pictures.values())
     # Where each job goes, as its row and column.
-    places = [(0, kinds.index(j["kind"])) if seeds == 1 else (j["kind"], j["seed"] - 1) for j in jobs]
+    places = [(0, kinds.index(j["kind"])) if single else (j["kind"], pictures[j["kind"]].index(j)) for j in jobs]
     rows = list(dict.fromkeys(row for row, _ in places))
     columns = max(column for _, column in places) + 1
     title_font = ImageFont.load_default(size=22)
@@ -243,23 +339,49 @@ def main():
     session = new_session(CUTTER)
     print(f"Loaded {run['model']} and {CUTTER} in {time.perf_counter() - started:.1f} s.", flush=True)
 
-    jobs = run["jobs"]
-    for number, job in enumerate(jobs, 1):
+    queue = list(run["jobs"])
+    spares = list(run.get("spares", []))
+    drawn = []
+    stopped = False
+    while queue:
         if os.getppid() != parent:
             sys.exit("The run was stopped, so the worker stops too.")
+        if not wait_for_memory(memory):
+            stopped = True
+            break
+        job = queue.pop(0)
+        before = read_memory()
         began = time.perf_counter()
-        generated = generate(job)
+        generated, nan = generate_watched(generate, job)
+        took = time.perf_counter() - began
         generated.image.save(out / job["raw"])
-        drawn = time.perf_counter()
-        cut_out(generated.image, session, job["cells"]).save(out / job["cutout"], quality=90, method=6)
-        print(
-            f"[{number}/{len(jobs)}] {job['kind']} seed {job['seed']}, {job['width']}x{job['height']}: "
-            f"{drawn - began:.1f} s, cut out in {time.perf_counter() - drawn:.1f} s",
-            flush=True,
-        )
+        black = nan or is_black(generated.image)
+        job.update(black=black, nanWarning=nan, memory={"before": before, "after": read_memory()})
+        drawn.append(job)
+        heading = f"[{len(drawn)}/{len(drawn) + len(queue)}] {job['kind']} seed {job['seed']}, {job['width']}x{job['height']}"
+        if black:
+            spare = next((spare for spare in spares if spare["kind"] == job["kind"]), None)
+            again = "and its redraws are used up"
+            if spare:
+                spares.remove(spare)
+                queue.insert(0, spare)
+                again = f"so drawing it again with seed {spare['seed']}"
+            cause = "the model warned of invalid values" if nan else "nearly all one dark value"
+            print(f"{heading}: {took:.1f} s, came out black ({cause}), {again}", flush=True)
+        else:
+            cutting = time.perf_counter()
+            cut_out(generated.image, session, job["cells"]).save(out / job["cutout"], quality=90, method=6)
+            print(f"{heading}: {took:.1f} s, cut out in {time.perf_counter() - cutting:.1f} s", flush=True)
+        save_run(run_file, run, drawn, spares)
+    if stopped:
+        left = ", ".join(f"{job['kind']} seed {job['seed']}" for job in queue)
+        print(f"Left undrawn: {left}.", file=sys.stderr, flush=True)
+        save_run(run_file, run, drawn, spares)
     # As mflux prints it.
     print(f"Peak MLX memory: {mx.get_peak_memory() / 10**9:.2f} GB")
-    draw_sheet(run, out)
+    draw_sheet({**run, "jobs": drawn}, out)
+    if stopped:
+        sys.exit(STOPPED_FOR_MEMORY)
 
 
 if __name__ == "__main__":

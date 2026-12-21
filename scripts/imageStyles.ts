@@ -6,11 +6,18 @@
 // - While it runs, the worker stops it when MLX holds more than `memory` and `MEMORY_MARGIN`
 //   together, or when the machine has less than `MEMORY_FLOOR` free, whatever takes it. MLX's own
 //   memory limit doesn't stop anything: past it, allocations still succeed.
+// - Between images, the worker draws the next only with `MEMORY_HEADROOM` free above the floor. It
+//   waits up to `MEMORY_WAIT` for that, and otherwise ends the run, keeping what it drew. A run
+//   nearer the floor once made the machine swap and hitch while the user worked.
 
 /** GB that MLX may use beyond a model's `memory` before the run is stopped. */
 export const MEMORY_MARGIN = 4;
 /** GB of free memory below which a run is stopped, whatever uses it. */
-export const MEMORY_FLOOR = 4;
+export const MEMORY_FLOOR = 6;
+/** GB of free memory above the floor that the next image waits for. */
+export const MEMORY_HEADROOM = 2;
+/** Seconds the next image waits for its headroom before the run ends. */
+export const MEMORY_WAIT = 60;
 
 /** An image model that the Python worker knows how to load, by its mflux name. */
 export interface ImageModel {

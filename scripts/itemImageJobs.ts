@@ -1,5 +1,7 @@
 // What `npm run images` asks of the image model: which items, and for each item and seed the prompt
-// and the size. An item's `image.alt` is the subject of the prompt, and its style adds the rest. Pure functions, so that the script only reads arguments and writes files.
+// and the size. An item's `image.alt` is the subject of the prompt, and its style adds the rest.
+// Also what a run's `run.json` says afterwards: which images came out black, and the memory around
+// each. Pure functions, so that the script only reads arguments and writes files.
 import type { ItemDef } from '../src/sim/items.ts';
 import { getCells, getSize } from '../src/sim/items.ts';
 import type { ImageStyle } from './imageStyles.ts';
@@ -12,7 +14,22 @@ const BLOCK = 16;
  */
 export const DEFAULT_IMAGE_SIZE = 768;
 
-/** One image to generate, as the Python worker reads it. Paths are relative to the run's folder. */
+/**
+ * How often an item is drawn again when its image comes out black, each time with a new seed. The
+ * model sometimes returns an all-black image, of NaN pixels.
+ */
+export const REDRAWS = 2;
+
+/** Free memory and swap used, in GB, as the worker measured them. */
+export interface MemoryReading {
+    free: number;
+    swap: number;
+}
+
+/**
+ * One image to generate, as the Python worker reads it. Paths are relative to the run's folder.
+ * The worker adds `black` and `memory` once it has drawn it.
+ */
 export interface ImageJob {
     kind: string;
     name: string;
@@ -24,6 +41,11 @@ export interface ImageJob {
     cells: { width: number; height: number };
     raw: string;
     cutout: string;
+    /** Whether it came out black or broken, so that it has no cut-out and was drawn again. */
+    black?: boolean;
+    /** Whether the model warned of invalid values, of NaN pixels, while drawing it. */
+    nanWarning?: boolean;
+    memory?: { before: MemoryReading; after: MemoryReading };
 }
 
 /**
@@ -72,34 +94,99 @@ export function nameImageRun(date: Date, style: string): string {
     return `${day}_${time}-${style}`;
 }
 
-/** Every image of a run: each item with each seed, from 1 up, so that styles can be compared. */
+/**
+ * Every image of a run: each item with each seed, counting from `firstSeed`, so that styles can be
+ * compared. The same seed and prompt give the same picture, so a redraw starts past the seeds used.
+ */
 export function planImageJobs(
     items: Readonly<Record<string, ItemDef>>,
     kinds: readonly string[],
     style: ImageStyle,
     seeds: number,
     longSide: number,
+    firstSeed = 1,
 ): ImageJob[] {
-    return kinds.flatMap((kind) => {
-        const def = items[kind];
-        if (!def) throw new Error(`Unknown item kind: ${kind}`);
-        const prompt = getImagePrompt(def, style);
-        const size = getImageSize(def.shape, longSide);
-        const cells = getSize(getCells(def.shape));
-        return Array.from({ length: seeds }, (_, i): ImageJob => {
-            const seed = i + 1;
-            return {
-                kind,
-                name: def.name,
-                seed,
-                prompt,
-                ...size,
-                cells,
-                raw: `${kind}-${seed}.png`,
-                cutout: `${kind}-${seed}.webp`,
-            };
-        });
+    return kinds.flatMap((kind) => planSeeds(items, kind, style, longSide, firstSeed, seeds));
+}
+
+/**
+ * The images that the worker draws instead of black ones: for each item `REDRAWS` more, with the
+ * seeds after the last one planned, used in order.
+ */
+export function planSpareJobs(
+    items: Readonly<Record<string, ItemDef>>,
+    kinds: readonly string[],
+    style: ImageStyle,
+    seeds: number,
+    longSide: number,
+    firstSeed = 1,
+): ImageJob[] {
+    return kinds.flatMap((kind) =>
+        planSeeds(items, kind, style, longSide, firstSeed + seeds, REDRAWS),
+    );
+}
+
+function planSeeds(
+    items: Readonly<Record<string, ItemDef>>,
+    kind: string,
+    style: ImageStyle,
+    longSide: number,
+    firstSeed: number,
+    count: number,
+): ImageJob[] {
+    const def = items[kind];
+    if (!def) throw new Error(`Unknown item kind: ${kind}`);
+    const prompt = getImagePrompt(def, style);
+    const size = getImageSize(def.shape, longSide);
+    const cells = getSize(getCells(def.shape));
+    return Array.from({ length: count }, (_, i): ImageJob => {
+        const seed = firstSeed + i;
+        return {
+            kind,
+            name: def.name,
+            seed,
+            prompt,
+            ...size,
+            cells,
+            raw: `${kind}-${seed}.png`,
+            cutout: `${kind}-${seed}.webp`,
+        };
     });
+}
+
+/**
+ * One line on how a run went: which images came out black, which items have no good picture, the
+ * least free memory and the most swap seen. Nothing when no image has been drawn.
+ */
+export function summarizeImageRun(jobs: readonly ImageJob[]): string | undefined {
+    const drawn = jobs.filter((job) => job.memory);
+    if (drawn.length === 0) return undefined;
+    const kinds = [...new Set(drawn.map(({ kind }) => kind))];
+    const blackSeeds = (kind: string) =>
+        drawn.filter((job) => job.kind === kind && job.black).map(({ seed }) => seed);
+    const black = kinds.flatMap((kind) => {
+        const seeds = blackSeeds(kind);
+        if (seeds.length === 0) return [];
+        return [`${kind} seed${seeds.length > 1 ? 's' : ''} ${joinWords(seeds.map(String))}`];
+    });
+    const missing = kinds.filter((kind) => drawn.every((job) => job.kind !== kind || job.black));
+    const readings = drawn.flatMap(({ memory }) => (memory ? [memory.before, memory.after] : []));
+    const free = Math.min(...readings.map((reading) => reading.free));
+    const swap = Math.max(...readings.map((reading) => reading.swap));
+    return [
+        black.length === 0 ? 'No black images.' : `Black: ${joinWords(black)}.`,
+        missing.length === 0 ? '' : `No good picture of ${joinWords(missing)}.`,
+        `Least free memory ${free.toFixed(1)} GB, most swap used ${swap.toFixed(1)} GB.`,
+    ]
+        .filter(Boolean)
+        .join(' ');
+}
+
+/** `a`, `a and b`, `a, b and c`. */
+function joinWords(words: readonly string[]): string {
+    return words.length < 2
+        ? words.join('')
+        : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 }
 
 /** What a run's `run.json` says, as far as keeping one of its pictures needs. */
@@ -127,6 +214,7 @@ export function findKeptImage(run: ImageRun, name: string): KeptImage {
         const names = run.jobs.map(({ kind, seed }) => `${kind}-${seed}`);
         throw new Error(`No ${name} in this run. It has ${names.join(', ')}`);
     }
+    if (job.black) throw new Error(`${name} came out black, so it has no cut-out to keep.`);
     const size = run.size ?? Math.max(job.width, job.height);
     return {
         kind: job.kind,

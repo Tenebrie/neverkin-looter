@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemDef } from '../src/sim/items.ts';
 import type { ImageStyle } from './imageStyles.ts';
+import type { ImageJob } from './itemImageJobs.ts';
 import {
     findKeptImage,
     getImagePrompt,
@@ -8,6 +9,8 @@ import {
     nameImageRun,
     pickImageItems,
     planImageJobs,
+    planSpareJobs,
+    summarizeImageRun,
 } from './itemImageJobs.ts';
 
 const makeItem = (shape: string[], alt?: string): ItemDef => ({
@@ -78,6 +81,17 @@ describe('planImageJobs', () => {
         });
     });
 
+    it('counts the seeds from the first seed', () => {
+        const jobs = planImageJobs(items, ['rod', 'mitten'], style, 2, 768, 5);
+        expect(jobs.map(({ kind, seed }) => `${kind}${seed}`)).toEqual([
+            'rod5',
+            'rod6',
+            'mitten5',
+            'mitten6',
+        ]);
+        expect(jobs[1]).toMatchObject({ raw: 'rod-6.png', cutout: 'rod-6.webp' });
+    });
+
     it('leaves out an empty prefix', () => {
         const item = items['mitten'];
         if (!item) throw new Error('No mitten');
@@ -87,6 +101,78 @@ describe('planImageJobs', () => {
     it('puts the look of its outfit before its alt', () => {
         const item = { ...makeItem(['#']), image: { alt: 'A mitten.', look: 'Red wool.' } };
         expect(getImagePrompt(item, style)).toBe('Painted. Red wool. A mitten. Alone.');
+    });
+});
+
+describe('planSpareJobs', () => {
+    it('gives each item two spares, with the seeds after the last one planned', () => {
+        const spares = planSpareJobs(items, ['rod', 'mitten'], style, 3, 768, 4);
+        expect(spares.map(({ kind, seed }) => `${kind}${seed}`)).toEqual([
+            'rod7',
+            'rod8',
+            'mitten7',
+            'mitten8',
+        ]);
+        expect(spares[0]).toEqual(planImageJobs(items, ['rod'], style, 1, 768, 7)[0]);
+    });
+
+    it('counts from seed 1 when no first seed is given', () => {
+        const spares = planSpareJobs(items, ['boot'], style, 1, 512);
+        expect(spares.map(({ seed }) => seed)).toEqual([2, 3]);
+    });
+});
+
+describe('summarizeImageRun', () => {
+    const drawn = (
+        job: ImageJob,
+        black: boolean,
+        before: [number, number],
+        after: [number, number],
+    ): ImageJob => ({
+        ...job,
+        black,
+        nanWarning: false,
+        memory: {
+            before: { free: before[0], swap: before[1] },
+            after: { free: after[0], swap: after[1] },
+        },
+    });
+    const [rod1, rod2] = planImageJobs(items, ['rod'], style, 2, 768);
+    const [rod3, rod4] = planSpareJobs(items, ['rod'], style, 2, 768);
+    const [boot1] = planImageJobs(items, ['boot'], style, 1, 768);
+    const [boot2, boot3] = planSpareJobs(items, ['boot'], style, 1, 768);
+    if (!(rod1 && rod2 && rod3 && rod4 && boot1 && boot2 && boot3)) throw new Error('No jobs');
+
+    it('says which seeds came out black, and the least free memory and most swap', () => {
+        const jobs = [
+            drawn(rod1, true, [12.5, 0], [9.25, 0.5]),
+            drawn(rod3, false, [11, 0.5], [10, 0.25]),
+            drawn(rod2, true, [10.5, 0], [10, 0]),
+            drawn(rod4, false, [10, 0], [10, 0]),
+            drawn(boot1, false, [10, 0], [9.5, 0]),
+        ];
+        expect(summarizeImageRun(jobs)).toBe(
+            'Black: rod seeds 1 and 2. Least free memory 9.3 GB, most swap used 0.5 GB.',
+        );
+    });
+
+    it('names the items left without a good picture', () => {
+        const jobs = [
+            drawn(rod1, false, [12, 0], [12, 0]),
+            drawn(boot1, true, [12, 0], [12, 0]),
+            drawn(boot2, true, [12, 0], [12, 0]),
+            drawn(boot3, true, [12, 0], [11, 1.25]),
+        ];
+        expect(summarizeImageRun(jobs)).toBe(
+            'Black: boot seeds 1, 2 and 3. No good picture of boot. Least free memory 11.0 GB, most swap used 1.3 GB.',
+        );
+    });
+
+    it('says so when none came out black, and nothing when none were drawn', () => {
+        expect(summarizeImageRun([drawn(rod1, false, [8, 0], [7.96, 0])])).toBe(
+            'No black images. Least free memory 8.0 GB, most swap used 0.0 GB.',
+        );
+        expect(summarizeImageRun([rod1, rod2])).toBeUndefined();
     });
 });
 
@@ -119,6 +205,16 @@ describe('findKeptImage', () => {
             style: 'inkWash',
             seed: 1,
         });
+    });
+
+    it('refuses a picture that came out black', () => {
+        const [rod1, rod2] = planImageJobs(items, ['rod'], style, 2, 512);
+        if (!(rod1 && rod2)) throw new Error('No jobs');
+        const blackRun = { style: 'inkWash', jobs: [{ ...rod1, black: true }, rod2] };
+        expect(() => findKeptImage(blackRun, 'rod-1')).toThrow(
+            'rod-1 came out black, so it has no cut-out to keep.',
+        );
+        expect(findKeptImage(blackRun, 'rod-2').cutout).toBe('rod-2.webp');
     });
 
     it('refuses a picture that the run has not, and says which it has', () => {

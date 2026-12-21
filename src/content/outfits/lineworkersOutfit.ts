@@ -30,6 +30,7 @@ export const lineworkersOutfit = defineOutfit({
             name: 'Cable Saddle',
             wornOn: 'back',
             alt: 'A padded saddle pad for a deer’s back, seen from the side as if on an invisible back, with a coil of copper cable strapped on top and tools hanging from loops along its edge.',
+            picture: { style: 'facetedFantasy', seed: 40, size: 512 },
         },
         lineworkersClimbingBoots: {
             name: 'Climbing Boots',
@@ -41,7 +42,7 @@ export const lineworkersOutfit = defineOutfit({
             name: 'Hoof Spikes',
             wornOn: 'hooves',
             alt: 'A pair of small steel crampons for a deer’s cloven hooves, each a split two-toed steel frame with short climbing spikes underneath and a leather strap.',
-            picture: { style: 'facetedFantasy', seed: 13, size: 512 },
+            picture: { style: 'facetedFantasy', seed: 41, size: 512 },
         },
     },
 });

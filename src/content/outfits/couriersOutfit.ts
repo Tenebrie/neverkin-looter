@@ -28,6 +28,7 @@ export const couriersOutfit = defineOutfit({
             name: 'Panniers',
             wornOn: 'back',
             alt: 'A pair of delivery bags draped over an invisible deer’s back, seen from the side: a padded strap across the top, a bag hanging on each side with reflective tape, and a parcel strapped on top.',
+            picture: { style: 'facetedFantasy', seed: 42, size: 512 },
         },
         couriersRunners: {
             name: 'Runners',
@@ -39,7 +40,7 @@ export const couriersOutfit = defineOutfit({
             name: 'Hoof Wraps',
             wornOn: 'hooves',
             alt: 'A pair of small padded hoof wraps, each a low split cap shaped like a deer’s cloven hoof with its two toes, open at the top, wrapped with reflective tape, for long distances.',
-            picture: { style: 'facetedFantasy', seed: 12, size: 512 },
+            picture: { style: 'facetedFantasy', seed: 41, size: 512 },
         },
     },
 });

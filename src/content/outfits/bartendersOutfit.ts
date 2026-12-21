@@ -32,6 +32,7 @@ export const bartendersOutfit = defineOutfit({
             name: 'Portable Bar',
             wornOn: 'back',
             alt: 'A small bar made to be worn on a deer’s back, seen from the side as if on an invisible back: a padded saddle with a rack of bottles held in wire holders, a folding wooden counter at the side and a brass rail.',
+            picture: { style: 'facetedFantasy', seed: 40, size: 512 },
         },
         bartendersWorkShoes: {
             name: 'Work Shoes',
@@ -43,7 +44,7 @@ export const bartendersOutfit = defineOutfit({
             name: 'Hoof Covers',
             wornOn: 'hooves',
             alt: 'A pair of small felt hoof covers, each a low split cap shaped like a deer’s cloven hoof with its two toes, open at the top, with a brass-buckled strap, so the wearer doesn’t clatter on the bar floor.',
-            picture: { style: 'facetedFantasy', seed: 12, size: 512 },
+            picture: { style: 'facetedFantasy', seed: 41, size: 512 },
         },
     },
 });

@@ -17,7 +17,8 @@
     "test": "vitest run",
     "smoke": "playwright test",
     "verify": "node scripts/verify.mjs",
-    "perf": "node scripts/perf.mjs"
+    "perf": "node scripts/perf.mjs",
+    "housekeep": "node scripts/housekeep.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

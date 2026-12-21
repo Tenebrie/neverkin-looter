@@ -13,6 +13,7 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   WebGPU, `-- --only leechBomb` for a single scene, or `-- --class hexdealer` for another class. It refuses to run while someone is playing, because both would
   slow down. It loads the whole game and drains the battery, so run it when needed, not every turn.
 - `npm run format`: fix formatting
+- `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 
 ## Structure
 
@@ -72,9 +73,10 @@ Write new rules with the same words, and mostly as what to do rather than what t
 - Test behaviour with fixed test data rather than live balance values.
 - Keep the workspace tidy: the repository, memories, this file and other instructions. Delete
   branches once they are merged into `main`.
-- Hand work over first, then tidy. Start a short background task before ending the turn, and clean
-  up when it wakes you. Keep that pass light, and leave out anything that would reload a game the
-  user may be testing.
+- Hand work over first, then tidy. Start the `housekeeper` agent in the background before ending the
+  turn, for the instructions and memories, and tidy the rest when it reports. Bring its proposals
+  that change a rule to the user. Keep that pass light, and leave out anything that would reload a
+  game the user may be testing.
 - Ask for time for refactoring and code health when tech debt piles up: when it slows you down,
   makes bugs come back again and again, or just annoys you.
 - Be mindful of how long checks take. Run the relevant ones while working, and all of them once at
@@ -89,5 +91,8 @@ Write new rules with the same words, and mostly as what to do rather than what t
 
 - Offer your own ideas about the game, its visuals and anything else.
 - Try things, make mistakes, or say that a task is too difficult. Explain, and suggest ways forward.
-- Use subagents where a fresh eye helps.
+- Delegate execution and menial work to subagents, such as photo scripts, mechanical test updates
+  or a first pass of models, and keep the design and the decisions. A brief says the goal, the
+  scope, what is settled and what done looks like, as `docs/instructionPractices.md` describes.
+- Use subagents where a fresh eye helps, such as reviewing a feature from its code alone.
 - Add lint rules and improve tooling where that is useful.

@@ -55,7 +55,8 @@ const SHAPES: Record<PieceSlot, readonly string[]> = {
     hands: ['##'],
     legs: ['##', '##'],
     feet: ['#.', '##'],
-    hooves: ['#.', '##'],
+    // One cell for each hoof: their pictures aren't shaped like a boot.
+    hooves: ['##'],
 };
 
 // Until they have their own.

@@ -5,6 +5,11 @@ answers what the user finds wrong there: affixes an item is worthless without, c
 nearly all gambling, too few real choices, and uniques that can't be improved. Outfits and base items
 are in `docs/outfits.md`.
 
+## Shapes in the bag
+
+An item's shape follows its picture: a boot or a pistol may take an L. When a picture doesn't fit
+an odd shape, the item gets a simpler one, as hoof pieces did (the user, 2026-12-21).
+
 ## Rarity
 
 | Rarity    | Colour | Prefixes and suffixes                                      |

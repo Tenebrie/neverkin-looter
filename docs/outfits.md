@@ -16,7 +16,8 @@ pieces exist.
 - **Levels 1–10:** chest, gloves, legs and feet. Briar wears hoof pieces on her front and hind
   hooves, and has no legs slot.
 - **Hooves are their own kind of item.** Shoes fit feet and hoof pieces fit hooves; each outfit has
-  both. Uniques and curios for the feet fit both.
+  both. Uniques and curios for the feet fit both. Hoof pieces take two cells side by side in the
+  bag, one for each hoof.
 - **Later:** hat, belt and back, and more outfits with more striking looks towards level 50 and
   beyond.
 

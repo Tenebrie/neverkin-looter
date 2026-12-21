@@ -27,6 +27,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   in `logs/images`. Black images are drawn again with new seeds.
   `-- --keep logs/images/<run> <kind>-<seed>` copies a chosen cut-out into the game, and prints the
   `style`, `seed` and `size` to add to the item's `image`.
+- `npm run models:sheet -- <glb files or folders> [--out logs/models/sheet.png]`: 3D models as
+  delivered and shaded like the game's props, lit like the town, from the game's camera angle.
 - `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 
 ## Structure

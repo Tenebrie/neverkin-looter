@@ -48,11 +48,13 @@ export const imageModels = {
     },
     /**
      * Krea 2 Turbo, 8 bits and 21 GB, at most 23.1 GB in MLX while encoding the prompts. The worker
-     * then lets the text encoder go. At a megapixel, with the encoder kept, MLX held 30.7 GB.
+     * then lets the text encoder go. At a megapixel, with the encoder kept, MLX held 30.7 GB. Runs of
+     * 512 and 768 peaked at 22.8 to 22.9 GB in MLX (2026-12-21), so 24 is enough to start; the
+     * watchdog stops anything that grows past it and its margin.
      */
     'krea-2': {
         weights: 'mflux-community/krea-2-turbo-mflux-q8',
-        memory: 26,
+        memory: 24,
         steps: 8,
     },
 } satisfies Record<string, ImageModel>;

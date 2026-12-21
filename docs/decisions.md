@@ -98,7 +98,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   types by theirs and what they leave, and what no one file owns, such as stats and critical hits,
   in the `glossary` of content. Tooltips find them by name, so texts need no markup, except
   `[[word]]` for those with an everyday meaning, which say `onlyWhereMarked`. Clicking one opens its
-  explanation beside, and so on deeper, as in Paradox games. See `keywordStack.ts`.
+  explanation beside, and so on deeper, as in Paradox games. See `keywordStack.ts`. Tooltips let the
+  pointer through until it rests on what they explain, and only then pin and take clicks, so that
+  they never get in the way of a fight. See `tooltipPin.ts`.
 - **Critical hits are rolled the same on client and server.** The roll depends only on the actor's
   `luck`, which changes with every skill use, the target, and how often this use has hit it. So what
   we show for our own hits is right at once, in whatever order they land.

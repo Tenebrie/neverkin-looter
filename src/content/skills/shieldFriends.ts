@@ -23,6 +23,7 @@ export const shieldFriends = defineMonsterSkill({
     cooldown: 5.5,
     moveFactor: 0.4,
     area: { range: 9, arc: toRadians(360) },
+    hitsAllAround: true,
     values: { friends: 4 },
     execute(ctx) {
         const { user, values } = ctx;

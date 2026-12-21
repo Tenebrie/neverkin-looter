@@ -64,7 +64,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     const frame = create('hud', host);
     frame.id = 'target';
     frame.hidden = true;
-    // Only its keywords take the pointer, and clicking one says what it means.
+    // Only its keywords take the pointer, and only while locked on. Clicking one says what it means.
     frame.dataset.ui = '';
     frame.dataset.keywords = '';
     const keywords = getKeywords(content);
@@ -96,9 +96,16 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     const colorOf = (type: DamageType) => css(content.damageTypes?.[type].theme.main ?? 0xffffff);
 
     return {
-        /** Cheap to call every frame. */
-        show(target: Actor | undefined): void {
+        /**
+         * Cheap to call every frame. Its keywords can be clicked only while `isLockedOn`, so that
+         * otherwise clicks go through to monsters under it.
+         */
+        show(target: Actor | undefined, isLockedOn = false): void {
             if (frame.hidden !== !target) frame.hidden = !target;
+            if ((frame.dataset.locked !== undefined) !== isLockedOn) {
+                if (isLockedOn) frame.dataset.locked = '';
+                else delete frame.dataset.locked;
+            }
             if (!target) {
                 shown = '';
                 return;

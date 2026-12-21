@@ -76,7 +76,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     /**
      * Pushes someone by this much. It interrupts what they were about to do, unless told not to. If
      * they are heavy, they move half as far and go on, but it wears down their stamina. Returns
-     * whether it swept them off their feet.
+     * whether it swept them off their feet. In 0 seconds or less, they move all the way at once.
      */
     push(target: Actor, by: Vec2, seconds: number, options?: { interrupts?: boolean }): boolean;
     /** Pulls someone towards a point, and lets go just before it. Otherwise the same as `push`. */

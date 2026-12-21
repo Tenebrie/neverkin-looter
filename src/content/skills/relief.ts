@@ -9,6 +9,7 @@ export const relief = defineMonsterSkill({
     recovery: 0,
     moveFactor: 1,
     area: { range: 16, arc: toRadians(360) },
+    hitsAllAround: true,
     values: { healing: 50 },
     outlivesUser: true,
     execute(ctx) {

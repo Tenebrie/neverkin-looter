@@ -123,7 +123,7 @@ export function isEvading(content: Content, { action }: Actor): boolean {
 /** Starts a skill, if the actor can use it now. */
 function startSkill(content: Content, actor: Actor, skill: string, input: ActorInput): void {
     if (!isReady(content, actor, skill) || !hasNeeds(content, actor, skill)) return;
-    const { interrupts, aimBy } = getSkillDef(content, skill);
+    const { interrupts, aimBy, hitsAllAround } = getSkillDef(content, skill);
     if (actor.action && (!interrupts || actor.action.skill === skill)) return;
     const { position } = actor;
     const { move } = input;
@@ -132,9 +132,9 @@ function startSkill(content: Content, actor: Actor, skill: string, input: ActorI
         aimBy === 'movement' && isMoving
             ? { x: position.x + move.x, y: position.y + move.y }
             : { ...input.aim };
-    const { turnSpeed } = getActorDef(content, actor.kind);
-    if (turnSpeed !== undefined && getTurnTo(actor, aim) > FACING_SLACK) return;
-    aimActor(actor, aim);
+    const isSlow = getActorDef(content, actor.kind).turnSpeed !== undefined;
+    if (isSlow && !hitsAllAround && getTurnTo(actor, aim) > FACING_SLACK) return;
+    if (!isSlow || !hitsAllAround) aimActor(actor, aim);
     actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
 }
 

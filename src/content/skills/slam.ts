@@ -9,6 +9,7 @@ export const slam = defineMonsterSkill({
     recovery: 0.8,
     moveFactor: 0,
     area: { range: 3.6, arc: toRadians(360) },
+    hitsAllAround: true,
     values: { damage: 22 },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

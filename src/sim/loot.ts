@@ -1,9 +1,11 @@
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import type { Ground } from './ground.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
 import { addToBag, changeInventory } from './inventory.ts';
 import type { Item } from './items.ts';
+import { slide } from './movement.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 /** An item on the ground. Its id is the item's, which is never used for anything else. */
@@ -27,6 +29,8 @@ const RESERVED_SECONDS = 20;
 const SPREAD = 0.55;
 /** How far from what they drop out of things land, at least, beyond its solid part. */
 const CLEARANCE = 0.45;
+/** How far from walls things land, at least. Less than `CLEARANCE`, so that only walls move them. */
+const WALL_CLEARANCE = 0.3;
 
 /** Whether someone may pick this up now. */
 export function canPickUp(drop: ItemDrop, actor: Pick<Actor, 'id'>, tick: number): boolean {
@@ -109,10 +113,23 @@ function spreadAround(center: Vec2, count: number, from: number, solid: number):
     });
 }
 
-/** Items on the ground, and what players do with theirs. */
-export function createLoot(content: Content, world: World) {
+/**
+ * Where something flying from `center` towards `spot` lands: on the near side of any wall in the
+ * way, so that nothing ever lies inside a wall, as when a monster dies against one.
+ */
+function landOnGround(center: Vec2, spot: Vec2, ground: Ground): Vec2 {
+    const body = { position: { ...center }, velocity: { x: 0, y: 0 } };
+    slide(body, { x: spot.x - center.x, y: spot.y - center.y }, WALL_CLEARANCE, ground);
+    return body.position;
+}
+
+/** Items on the ground, and what players do with theirs. `groundOf` says where one can walk now. */
+export function createLoot(content: Content, world: World, groundOf: (world: World) => Ground) {
     const place = (items: readonly Item[], center: Vec2, owner?: number, solid = 0) => {
-        const spots = spreadAround(center, items.length, countNear(center), solid);
+        const ground = groundOf(world);
+        const spots = spreadAround(center, items.length, countNear(center), solid).map((spot) =>
+            landOnGround(center, spot, ground),
+        );
         const landed = items.map((item, index): ItemDrop => ({
             id: item.id,
             item,

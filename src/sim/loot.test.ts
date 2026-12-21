@@ -4,7 +4,8 @@ import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import type { ItemAction } from './inventory.ts';
 import type { BodyDef } from './items.ts';
-import { findDropInReach, PICK_UP_REACH } from './loot.ts';
+import { createGround } from './ground.ts';
+import { createLoot, findDropInReach, PICK_UP_REACH } from './loot.ts';
 import { createSimulation } from './simulation.ts';
 import type { Actor } from './world.ts';
 import { createWorld, populateRoom, spawnActor } from './world.ts';
@@ -209,4 +210,26 @@ it('drops what is held at the feet of someone who leaves with a full bag', async
     const absence = simulation.removeActor(hero.id);
     expect(absence?.inventory?.held).toBeUndefined();
     expect(world.drops.map(({ item }) => item)).toEqual([cap]);
+});
+
+it('lands on the open side of a wall, when it drops right next to one', () => {
+    // A wall one cell thick, from x = 1006 to 1008, between two rooms.
+    const dungeon = {
+        origin: { x: 1000, y: 1000 },
+        cell: 2,
+        rows: ['#########', '#..#....#', '#..#....#', '#########'],
+        entrance: { x: 1003, y: 1003 },
+    };
+    const ground = createGround(content, { rift: { dungeon, props: [] }, plainEntities: [] });
+    const world = createWorld(1);
+    const loot = createLoot(content, world, () => ground);
+    // As when a monster dies against the wall, and some of its loot spirals out into it.
+    loot.drop(['cap', 'pack', 'shoe', 'cap', 'pack', 'shoe'], { x: 1005.4, y: 1003 });
+    expect(world.drops).toHaveLength(6);
+    for (const { position } of world.drops) {
+        expect(position.x).toBeLessThanOrEqual(1006 - 0.3 + 1e-9);
+        expect(position.x).toBeGreaterThan(1002);
+        expect(position.y).toBeGreaterThan(1002);
+        expect(position.y).toBeLessThan(1006);
+    }
 });

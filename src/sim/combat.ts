@@ -275,17 +275,16 @@ export function createCombat(
         /**
          * Moves someone by this much over time, and stops what they were about to do. Someone heavy
          * only moves a part of the way and goes on with it, but it wears down their stamina. Returns
-         * whether it swept them off their feet, which is never true for someone heavy.
+         * whether it swept them off their feet, which is never true for someone heavy. A push that
+         * takes a tick or less, also 0 seconds, moves them all the way in one tick.
          */
         push(target: Actor, by: Vec2, seconds: number, interrupts = true): boolean {
             if (target.health <= 0) return false;
             if (getActorDef(content, target.kind).fixed) return false;
             const heavy = isHeavy(content, target);
-            const pace = (heavy ? HEAVY_PUSH : 1) / seconds;
-            target.drag = {
-                velocity: { x: by.x * pace, y: by.y * pace },
-                ticksLeft: Math.max(1, Math.round(seconds * TICK_RATE)),
-            };
+            const ticks = toTicks(seconds);
+            const pace = ((heavy ? HEAVY_PUSH : 1) * TICK_RATE) / ticks;
+            target.drag = { velocity: { x: by.x * pace, y: by.y * pace }, ticksLeft: ticks };
             if (!heavy) {
                 if (interrupts && target.action && !target.action.executed) target.action = null;
                 return true;

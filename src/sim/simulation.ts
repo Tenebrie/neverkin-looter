@@ -103,7 +103,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         abilities.cancel(id);
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
-    const loot = createLoot(content, world);
+    const groundFor = createGroundSource(content);
+    const loot = createLoot(content, world, groundFor);
     const rifts = createRifts(content, world, combat, emit, removeActor, loot);
     const abilities = createAbilities(
         content,
@@ -119,7 +120,6 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         host.onError,
         host.settle,
     );
-    const groundFor = createGroundSource(content);
 
     const runTick = async (inputs: Inputs) => {
         world.tick++;

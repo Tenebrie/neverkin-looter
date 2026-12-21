@@ -38,6 +38,7 @@ export const leechBomb = definePlayerSkill({
     cooldown: 8,
     moveFactor: 0.5,
     area: { range: 3, arc: toRadians(360) },
+    hitsAllAround: true,
     values,
     async execute(ctx) {
         await Promise.all(ctx.targets().map((target) => leech(ctx, target)));

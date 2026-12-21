@@ -10,6 +10,7 @@ import { isTyping } from './input.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { listItemStats } from './statText.ts';
+import { createRestPin } from './tooltipPin.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** The size of a cell in icons, see `ItemDef.icon`. */
@@ -23,6 +24,8 @@ const WHEEL_STEP = 40;
 const TURN_MS = 160;
 /** From the pointer to the item tooltip, in pixels. */
 const TOOLTIP_OFFSET = 12;
+/** How far from a pinned tooltip the pointer may stray between cells, and keep it, in pixels. */
+const PINNED_SLACK = 24;
 
 export interface InventoryPanel {
     readonly isOpen: boolean;
@@ -191,9 +194,6 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
         image.className = 'picture';
         image.src = picture;
         image.alt = def.image?.alt ?? def.name;
-        // Its shape before it loads, so that the tooltip is placed at its full size.
-        const { width, height } = getSize(getCells(def.shape));
-        image.style.setProperty('--aspect', `${width / height}`);
         header.append(image);
     }
     const heading = document.createElement('div');
@@ -270,9 +270,13 @@ export function createInventoryPanel(
     const tooltip = create('div', 'tooltip', host);
     tooltip.id = 'item-tooltip';
     tooltip.hidden = true;
-    // Its keywords can be clicked, so it stays where it opened, and while the pointer is on it.
+    // It follows the pointer and lets it through, until the pointer rests on an item. Then it pins,
+    // and takes the pointer, so that its keywords can be clicked.
     tooltip.dataset.ui = '';
     tooltip.dataset.keywords = '';
+    const pin = createRestPin();
+    /** What the tooltip is pinned for, as a key like `tooltipFor`. */
+    let pinnedFor: string | undefined;
 
     let isOpen = false;
     let pointer: Vec2 = { x: 0, y: 0 };
@@ -294,14 +298,19 @@ export function createInventoryPanel(
 
     const cellSize = () => bag.getBoundingClientRect().width / BAG.width;
 
-    const isOn = (element: HTMLElement) => {
+    /** How far the pointer is from an element, in pixels. Zero on it. */
+    const getDistanceTo = (element: HTMLElement) => {
         const rect = element.getBoundingClientRect();
-        return (
-            pointer.x >= rect.left &&
-            pointer.x < rect.right &&
-            pointer.y >= rect.top &&
-            pointer.y < rect.bottom
+        return Math.hypot(
+            Math.max(rect.left - pointer.x, 0, pointer.x - rect.right),
+            Math.max(rect.top - pointer.y, 0, pointer.y - rect.bottom),
         );
+    };
+
+    const unpin = () => {
+        pin.unpin();
+        pinnedFor = undefined;
+        delete tooltip.dataset.pinned;
     };
 
     const getBagCell = (): Cell | undefined => {
@@ -431,21 +440,32 @@ export function createInventoryPanel(
                 if (element) element.dataset.drop = fits ? 'free' : 'blocked';
             }
         }
-        // Kept while the pointer is on it, or while it explains a keyword.
-        if (!held && !tooltip.hidden && (isOn(tooltip) || tooltip.dataset.held !== undefined))
-            return;
         // What the pointer is on, when the hand is free.
         const hovered = held
             ? undefined
             : ((cell && occupants.get(cell[1] * BAG.width + cell[0])?.item) ??
               (slot && inventory?.worn[slot.name]));
         const key = hovered && `${hovered.id}@${slot?.name ?? ''}`;
-        if (key === tooltipFor) return;
-        tooltipFor = key;
-        tooltip.hidden = !hovered;
-        if (!hovered || !body) return;
-        tooltip.replaceChildren(describeItem(content, body, hovered));
-        // Close to the pointer, so that it is a short way to its keywords.
+        if (pinnedFor !== undefined) {
+            // Pinned, it stays while the pointer is on it or its item, or in between, and while it
+            // explains a keyword. Another item or cell is somewhere else.
+            const isBetween = !cell && !slot && getDistanceTo(tooltip) <= PINNED_SLACK;
+            const isOnIt = getDistanceTo(tooltip) === 0 || key === pinnedFor || isBetween;
+            if (!held && (isOnIt || tooltip.dataset.held !== undefined)) return;
+            unpin();
+        }
+        if (key !== tooltipFor) {
+            tooltipFor = key;
+            tooltip.hidden = !hovered;
+            if (hovered && body) tooltip.replaceChildren(describeItem(content, body, hovered));
+        }
+        if (pin.update(key, performance.now())) {
+            pinnedFor = key;
+            tooltip.dataset.pinned = '';
+            return;
+        }
+        if (!hovered) return;
+        // Close to the pointer, so that it is a short way to its keywords once it pins.
         const { width, height } = tooltip.getBoundingClientRect();
         const left = Math.min(pointer.x + TOOLTIP_OFFSET, window.innerWidth - width - 8);
         tooltip.style.left = `${Math.max(8, left < pointer.x ? pointer.x - width - TOOLTIP_OFFSET : left)}px`;
@@ -551,6 +571,7 @@ export function createInventoryPanel(
         if (!open) {
             tooltip.hidden = true;
             tooltipFor = undefined;
+            unpin();
         }
     };
     // Escape closes the inventory before it opens the menu, and Q and E turn what is held rather

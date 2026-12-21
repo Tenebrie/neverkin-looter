@@ -119,3 +119,40 @@ test('keys typed into the note leave the inventory alone', async ({ page, game }
     await page.keyboard.press('KeyE');
     await expect.poll(() => held.getAttribute('viewBox')).not.toBe(before);
 });
+
+test('Escape while typing closes the note, not an explanation that is open', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('entailorment-class', 'hexdealer'));
+    await page.goto('/?renderer=flat');
+    await page.keyboard.press('KeyI');
+    await page.locator('#character .keyword[data-keyword="Precision"]').click();
+    const explanations = page.locator('#keyword-stack .explanation');
+    await expect(explanations).toHaveCount(1);
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report input')).toBeFocused();
+    await page.keyboard.type('never mind');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#report')).toBeHidden();
+    await expect(explanations).toHaveCount(1);
+});
+
+test('a note being written survives a reload of the page, until it is sent or cancelled', async ({
+    page,
+}) => {
+    await page.goto('/?renderer=flat');
+    await page.keyboard.press('F8');
+    const field = page.locator('#report input');
+    await expect(field).toBeFocused();
+    await page.keyboard.type('half a thou');
+    // As when the dev server reloads the page while code changes.
+    await page.reload();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('half a thou');
+    await page.keyboard.type('ght');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#report')).toBeHidden();
+    await page.reload();
+    await page.waitForTimeout(500);
+    await expect(page.locator('#report')).toBeHidden();
+    await page.keyboard.press('F8');
+    await expect(field).toHaveValue('');
+});

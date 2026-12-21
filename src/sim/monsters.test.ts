@@ -34,9 +34,10 @@ const bite: SkillDef = {
 const content: Content = {
     room: { width: 60, height: 60 },
     actors: {
-        hero: { ...body, team: 'players', moveSpeed: 8, skills: ['swat', 'shove'] },
+        hero: { ...body, team: 'players', moveSpeed: 8, skills: ['swat', 'shove', 'jolt'] },
         biter: { ...body, skills: ['bite'], think: chase },
         turner: { ...body, skills: ['bite'], think: chase, turnSpeed: Math.PI },
+        stomper: { ...body, skills: ['stomp'], think: chase, turnSpeed: Math.PI },
         statue: body,
         archer: { ...body, skills: ['shoot'], think: keepDistance(5) },
         healer: { ...body, skills: ['mend'], think: hideBehindFriends(2) },
@@ -71,6 +72,17 @@ const content: Content = {
             windup: 0,
             execute(ctx) {
                 for (const target of ctx.targets()) ctx.push(target, { x: 6, y: 0 }, 0.1);
+            },
+        },
+        stomp: { ...bite, hitsAllAround: true },
+        // A push that takes no time, and one that takes less than none.
+        jolt: {
+            ...basics,
+            windup: 0,
+            execute(ctx) {
+                const [first, second] = ctx.targets().sort((a, b) => a.position.x - b.position.x);
+                if (first) ctx.push(first, { x: 3, y: 0 }, 0);
+                if (second) ctx.push(second, { x: 0, y: 2 }, -1);
             },
         },
         shoot: { ...bite, cooldown: 1.5, area: { range: 10, arc: 1 } },
@@ -167,6 +179,18 @@ describe('what makes a monster special', () => {
         firm.position.x = 1.5;
         await run(1 / 60, { skill: 1 });
         expect(firm.buffs).toHaveProperty('dazed');
+    });
+
+    it('moves it all the way at once when a push takes no time', async () => {
+        const { add, run } = setup();
+        const near = add('statue', 1);
+        const far = add('statue', 1.8);
+        await run(1 / 60, { skill: 2 });
+        await run(1 / 60);
+        expect(near.position.x).toBeCloseTo(4);
+        expect(far.position.x).toBeCloseTo(1.8);
+        expect(far.position.y).toBeCloseTo(2);
+        expect([near.drag, far.drag]).toEqual([undefined, undefined]);
     });
 
     it('reacts to how much health is left', async () => {
@@ -298,5 +322,15 @@ describe('a monster that turns', () => {
         expect(count('hit')).toBe(1);
         await run(0.5);
         expect(count('hit')).toBe(2);
+    });
+
+    it('hits all around it without turning first, when its skill does', async () => {
+        const { add, run, count } = setup();
+        const stomper = add('stomper', 1);
+        stomper.facing = 0;
+        // The hero is behind it, and the stomp takes 0.2 seconds.
+        await run(0.25);
+        expect(count('hit')).toBe(1);
+        expect(facingOf(stomper)).toBeLessThan(0.2);
     });
 });

@@ -10,6 +10,7 @@ import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
 import { appendKeywordText, createKeywordElement, getKeyword, getKeywords } from './keywords.ts';
+import { pinOnRest } from './tooltipPin.ts';
 
 /** Shorter wind-ups feel instant, so the tooltip only mentions the whole cast. */
 const NOTABLE_WINDUP = 0.3;
@@ -197,6 +198,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 const tooltip = create('tooltip', slot);
                 tooltip.setAttribute('role', 'tooltip');
                 tooltip.dataset.keywords = '';
+                pinOnRest(slot, tooltip);
                 tooltips.push({ tooltip, name, skill, def });
             }
             const shade = create('shade', slot);

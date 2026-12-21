@@ -99,6 +99,8 @@ export function dragActor(
 
 /** The furthest a body moves between two looks at the walls, as a part of its radius. */
 const STEP_PER_RADIUS = 0.5;
+/** The most looks at the walls in one move, however far it goes. Far more than any push needs. */
+const MAX_STEPS = 256;
 
 function advance(actor: Actor, def: ActorDef, ground: Ground): void {
     const by = { x: actor.velocity.x * SECONDS_PER_TICK, y: actor.velocity.y * SECONDS_PER_TICK };
@@ -107,16 +109,25 @@ function advance(actor: Actor, def: ActorDef, ground: Ground): void {
 
 /**
  * Moves a body by this much, and stops it at anything solid on the way. It goes in steps shorter than
- * its radius, so however fast it is pushed, it never ends up inside a wall or past it.
+ * its radius, so however fast it is pushed, it never ends up inside a wall or past it. A move that is
+ * no number, such as one that takes no time, stops it where it is instead.
  */
-function slide(
+export function slide(
     body: { position: Vec2; velocity: Vec2 },
     by: Vec2,
     radius: number,
     ground: Ground,
 ): void {
     const length = Math.hypot(by.x, by.y);
-    const steps = Math.max(1, Math.ceil(length / (Math.max(radius, 0.05) * STEP_PER_RADIUS)));
+    if (!Number.isFinite(length)) {
+        body.velocity.x = 0;
+        body.velocity.y = 0;
+        return;
+    }
+    const steps = Math.min(
+        MAX_STEPS,
+        Math.max(1, Math.ceil(length / (Math.max(radius, 0.05) * STEP_PER_RADIUS))),
+    );
     for (let step = 0; step < steps; step++) {
         body.position.x += by.x / steps;
         body.position.y += by.y / steps;

@@ -64,6 +64,8 @@ export interface LockOnView {
     radius: number;
     /** Seconds since the lock began, in the same time as `View.time`. */
     age: number;
+    /** Once the lock has ended, how far the mark has shrunk and faded, from 0 to 1. */
+    fade?: number;
     /** Of whoever locks on: the colour of their body, and that of their light. */
     color: number;
     hot: number;

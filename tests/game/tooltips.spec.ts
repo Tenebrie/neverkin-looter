@@ -1,0 +1,158 @@
+import type { Page } from '@playwright/test';
+import { content } from '../../src/content/gameContent.ts';
+import { giveBuff } from '../../src/sim/buffs.ts';
+import type { Actor } from '../../src/sim/world.ts';
+import { spawnActor } from '../../src/sim/world.ts';
+import { expect, test } from './fixtures.ts';
+
+test.use({ spawns: false });
+
+const isBusy = (page: Page) =>
+    page.evaluate(() => {
+        const { world, playerId } = window.game ?? {};
+        return world?.actors.find(({ id }) => id === playerId)?.action !== null;
+    });
+
+test('the item tooltip follows the pointer and lets it through, until the pointer rests and it pins', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()?.inventory).toBeDefined();
+    const [first, second] = [game.world.nextId++, game.world.nextId++];
+    const pouch = (id: number, x: number, y: number) => ({
+        item: { id, kind: 'kindlingPouch' },
+        x,
+        y,
+        turns: 0,
+    });
+    Object.assign(own() ?? {}, {
+        inventory: { bag: [pouch(first, 0, 0), pouch(second, 1, 1)], worn: {} },
+    });
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .item')).toHaveCount(2);
+    const bag = await page.locator('#inventory .bag').boundingBox();
+    if (!bag) throw new Error('No bag');
+    const cell = bag.width / 10;
+    const at = (x: number, y: number) => [bag.x + (x + 0.5) * cell, bag.y + (y + 0.5) * cell];
+    const tooltip = page.locator('#item-tooltip');
+
+    // It follows the pointer over the item, and the pointer goes through it to the next one.
+    const [firstX, firstY] = at(0, 0) as [number, number];
+    await page.mouse.move(firstX - 8, firstY - 8);
+    await expect(tooltip).toBeVisible();
+    const before = await tooltip.boundingBox();
+    await page.mouse.move(firstX, firstY);
+    await expect.poll(async () => (await tooltip.boundingBox())?.x).toBe((before?.x ?? 0) + 8);
+    await expect(tooltip).not.toHaveAttribute('data-pinned');
+    await expect(tooltip).toHaveCSS('pointer-events', 'none');
+    const [secondX, secondY] = at(1, 1) as [number, number];
+    await page.mouse.move(secondX, secondY, { steps: 3 });
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect.poll(() => own()?.inventory?.held?.id).toBe(second);
+    await page.mouse.click(secondX, secondY);
+    await expect.poll(() => own()?.inventory?.held).toBeUndefined();
+
+    // Rested on, it pins where it is, brightens, and takes the pointer, so its keywords can be clicked.
+    await page.mouse.move(firstX, firstY, { steps: 3 });
+    await expect(tooltip).toHaveAttribute('data-pinned');
+    await expect(tooltip).toHaveCSS('pointer-events', 'auto');
+    await page.screenshot({ path: testInfo.outputPath('pinned.png') });
+    const pinned = await tooltip.boundingBox();
+    if (!pinned) throw new Error('No tooltip');
+    await page.mouse.move(pinned.x + pinned.width / 2, pinned.y + pinned.height / 2, {
+        steps: 10,
+    });
+    expect(await tooltip.boundingBox()).toEqual(pinned);
+    await tooltip.locator('.keyword').first().click();
+    await expect(page.locator('#keyword-stack .explanation')).toHaveCount(1);
+    await page.screenshot({ path: testInfo.outputPath('explained.png') });
+    // A click elsewhere closes the explanation, and then another item unpins it.
+    await page.mouse.click(5, 5);
+    await expect(page.locator('#keyword-stack .explanation')).toHaveCount(0);
+    await page.mouse.move(secondX, secondY, { steps: 3 });
+    await expect(tooltip).not.toHaveAttribute('data-pinned');
+    // Beside the pointer again, on whichever side has room.
+    await expect
+        .poll(async () => {
+            const box = await tooltip.boundingBox();
+            if (!box) return Infinity;
+            return Math.min(Math.abs(box.x - secondX), Math.abs(box.x + box.width - secondX));
+        })
+        .toBeLessThan(13);
+});
+
+test('buff tiles explain themselves without keeping clicks from the game', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()).toBeDefined();
+    const player = own() as Actor;
+    giveBuff(content, player, 'shielded', player.id);
+    const lasting = player.buffs.shielded;
+    if (lasting) lasting.ticksLeft = 60 * 60;
+    const tile = page.locator('.buff[data-buff="shielded"]');
+    const tooltip = tile.locator('.tooltip');
+    await tile.hover();
+    // A click on the tile attacks, and starts the wait for pinning again.
+    await page.mouse.down();
+    await expect.poll(() => isBusy(page)).toBe(true);
+    await page.mouse.up();
+    await expect(tooltip).toHaveCSS('opacity', '1');
+    await expect(tooltip).toHaveAttribute('data-pinned');
+    await expect(tooltip).toHaveCSS('pointer-events', 'auto');
+    await page.screenshot({ path: testInfo.outputPath('buff.png') });
+    // Pinned, clicks on it are for it alone.
+    await expect.poll(() => isBusy(page)).toBe(false);
+    await tooltip.click({ position: { x: 10, y: 10 } });
+    await page.waitForTimeout(200);
+    expect(await isBusy(page)).toBe(false);
+    // Moving away unpins it.
+    await page.mouse.move(600, 300, { steps: 3 });
+    await expect(tooltip).not.toHaveAttribute('data-pinned');
+});
+
+test('the target frame lets clicks through to monsters, except while locked on by any skill key', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()).toBeDefined();
+    const player = own() as Actor;
+    player.health = 1e6;
+    const { x, y } = player.position;
+    const brute = spawnActor(game.world, content, 'brute', { x: x + 4, y });
+    brute.health = 1e6;
+    // Straight above, 32 pixels to a unit, so the pointer is on its body.
+    const size = page.viewportSize() ?? { width: 1280, height: 720 };
+    const toBrute = async () => {
+        const shown = await page.evaluate(() => {
+            const { world, playerId } = window.game ?? {};
+            return world?.actors.find(({ id }) => id === playerId)?.position;
+        });
+        const offset = {
+            x: brute.position.x - (shown?.x ?? 0),
+            y: brute.position.y - (shown?.y ?? 0),
+        };
+        await page.mouse.move(size.width / 2 + offset.x * 32, size.height / 2 + offset.y * 32 - 10);
+    };
+    const frame = page.locator('#target');
+    const keyword = frame.locator('.keyword').first();
+    await toBrute();
+    await expect(frame).toBeVisible();
+    await expect(frame).not.toHaveAttribute('data-locked');
+    await expect(keyword).toHaveCSS('pointer-events', 'none');
+
+    // Q is a key, and locks on all the same.
+    await page.keyboard.down('KeyQ');
+    await expect(frame).toHaveAttribute('data-locked');
+    await expect(keyword).toHaveCSS('pointer-events', 'auto');
+    await page.keyboard.up('KeyQ');
+    await expect(frame).not.toHaveAttribute('data-locked');
+    await expect(keyword).toHaveCSS('pointer-events', 'none');
+});

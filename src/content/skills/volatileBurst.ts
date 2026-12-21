@@ -10,6 +10,7 @@ export const volatileBurst = defineMonsterSkill({
     recovery: 0,
     moveFactor: 1,
     area: { range: 1, arc: toRadians(360) },
+    hitsAllAround: true,
     values: { damage: 18, radius: 2.8, delay: 1.3 },
     outlivesUser: true,
     async execute(ctx) {

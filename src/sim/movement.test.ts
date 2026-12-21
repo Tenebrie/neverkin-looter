@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TICK_RATE } from './config.ts';
 import { strictHost } from '../../tests/support/host.ts';
 import type { Content } from './content.ts';
+import type { Ground } from './ground.ts';
 import { createGround } from './ground.ts';
 import { dragActor, spreadActors } from './movement.ts';
 import { createSimulation } from './simulation.ts';
@@ -192,5 +193,44 @@ describe('walls', () => {
         spreadActors(world, content, ground);
         expect(pebble.position.x).toBeLessThanOrEqual(wallFace - 0.45 + 1e-9);
         expect(big.position.x).toBeLessThan(pebble.position.x);
+    });
+});
+
+describe('a move that is no number', () => {
+    /** Open ground that counts how often it is asked, and stops a runaway loop instead of hanging. */
+    function createCountingGround(): Ground & { calls: number } {
+        const ground = {
+            calls: 0,
+            confine() {
+                ground.calls++;
+                if (ground.calls > 10_000) throw new Error('confine called more than 10 000 times');
+            },
+            route: () => undefined,
+        };
+        return ground;
+    }
+
+    it('stops the body where it is, rather than going on forever', () => {
+        const world = createWorld();
+        const pebble = spawnActor(world, content, 'pebble', { x: 1, y: 2 });
+        const def = content.actors.pebble;
+        if (!def) throw new Error('No pebble');
+        // As a push by 2 in no time would be: 2 / 0 and 0 / 0.
+        pebble.drag = { velocity: { x: Infinity, y: NaN }, ticksLeft: 1 };
+        const ground = createCountingGround();
+        expect(() => dragActor(pebble, pebble.drag!, def, ground)).not.toThrow();
+        expect(pebble.position).toEqual({ x: 1, y: 2 });
+        expect(pebble.velocity).toEqual({ x: 0, y: 0 });
+    });
+
+    it('looks at the walls a limited number of times, however far it goes', () => {
+        const world = createWorld();
+        const pebble = spawnActor(world, content, 'pebble', { x: 0, y: 0 });
+        const def = content.actors.pebble;
+        if (!def) throw new Error('No pebble');
+        pebble.drag = { velocity: { x: 1e12, y: 0 }, ticksLeft: 1 };
+        const ground = createCountingGround();
+        dragActor(pebble, pebble.drag, def, ground);
+        expect(ground.calls).toBeLessThanOrEqual(256);
     });
 });

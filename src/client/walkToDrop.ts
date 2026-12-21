@@ -1,6 +1,7 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { Ground } from '../sim/ground.ts';
 import type { ItemDrop } from '../sim/loot.ts';
+import { PICK_UP_REACH } from '../sim/loot.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 
 /**
@@ -10,6 +11,13 @@ import type { Actor, Vec2 } from '../sim/world.ts';
 const ARRIVAL = 1;
 /** How long the player may make no headway before giving up, such as against a wall. */
 const STUCK_TICKS = TICK_RATE;
+/**
+ * Stopped this long within `STALLED_REACH`, such as against what an item lies behind, the player
+ * picks it up from there.
+ */
+const STALLED_TICKS = Math.round(TICK_RATE / 10);
+/** Within reach, by enough that a correction from the server never leaves it just out of reach. */
+const STALLED_REACH = PICK_UP_REACH - 1;
 
 /** What to do this tick, while walking to an item. */
 export type DropWalkStep =
@@ -53,13 +61,14 @@ export function createWalkToDrop(): WalkToDrop {
             }
             const { x, y } = drop.position;
             const distance = Math.hypot(x - player.position.x, y - player.position.y);
-            if (distance <= ARRIVAL) {
+            if (distance < errand.closest - 0.01) [errand.closest, errand.stuck] = [distance, 0];
+            else errand.stuck++;
+            const isStalled = errand.stuck >= STALLED_TICKS && distance <= STALLED_REACH;
+            if (distance <= ARRIVAL || isStalled) {
                 const { toHand } = errand;
                 errand = undefined;
                 return { type: 'arrive', drop: drop.id, toHand };
             }
-            if (distance < errand.closest - 0.01) [errand.closest, errand.stuck] = [distance, 0];
-            else errand.stuck++;
             const route = ground.route(player.position, drop.position, radius);
             if (!route || errand.stuck > STUCK_TICKS) {
                 errand = undefined;

@@ -4,6 +4,7 @@ import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, createIcon, css } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
+import { pinOnRest } from './tooltipPin.ts';
 
 /** A buff's tile, kept while it lasts, so that its tooltip stays open under the pointer. */
 interface Tile {
@@ -16,16 +17,14 @@ interface Tile {
  * Shows our own buffs. What a class spends, such as sap or a hand of cards, stays in the middle above
  * the skill bar, and the rest come and go in a row of their own over the bar's left end, so that
  * neither moves the other. Cards lie side by side, like a hand. Hovering a tile says what it is, and
- * the keywords in that can be clicked.
+ * the keywords in that can be clicked once it pins. Clicks on tiles go through to the game, so they
+ * never get in the way of attacking.
  */
 export function createBuffBar(host: HTMLElement, content: Content) {
     const resources = create('', host);
     resources.id = 'buff-bar';
     const others = create('', host);
     others.id = 'buffs';
-    // Clicks on a tile aren't attacks.
-    for (const row of [resources, others])
-        row.addEventListener('pointerdown', (event) => event.stopPropagation());
     const tiles = new Map<string, Tile>();
     const keywords = getKeywords(content);
     let shown = '';
@@ -42,6 +41,7 @@ export function createBuffBar(host: HTMLElement, content: Content) {
         const tooltip = create('tooltip', element);
         tooltip.setAttribute('role', 'tooltip');
         tooltip.dataset.keywords = '';
+        pinOnRest(element, tooltip);
         create('name', tooltip, title);
         if (description)
             appendKeywordText(create('description', tooltip), description, keywords, {

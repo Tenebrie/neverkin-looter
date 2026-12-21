@@ -3,9 +3,17 @@ import { create } from './elements.ts';
 
 export interface ReportBox {
     readonly isOpen: boolean;
+    /**
+     * Whether a report was being written when the page last went away, such as when the dev server
+     * reloaded it. Opening the box again brings back what was typed.
+     */
+    readonly hasDraft: boolean;
     /** Asks what happened, and calls `onSend` with the answer unless the player cancels. */
     open(onSend: (note: string) => void): void;
 }
+
+/** Where a note being written is kept, so that a reload of the page doesn't lose it. */
+const DRAFT_KEY = 'entailorment-report-draft';
 
 /**
  * A small box at the bottom of the screen, opened with `REPORT`, for a note on a problem. Enter sends
@@ -30,9 +38,11 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
     const close = () => {
         box.hidden = true;
         send = undefined;
+        sessionStorage.removeItem(DRAFT_KEY);
         field.blur();
         onClose();
     };
+    field.addEventListener('input', () => sessionStorage.setItem(DRAFT_KEY, field.value));
     field.addEventListener('keydown', (event) => {
         event.stopPropagation();
         if (event.repeat) return;
@@ -53,9 +63,14 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
         get isOpen() {
             return !box.hidden;
         },
+        get hasDraft() {
+            return sessionStorage.getItem(DRAFT_KEY) !== null;
+        },
         open(onSend) {
             send = onSend;
-            field.value = '';
+            field.value = sessionStorage.getItem(DRAFT_KEY) ?? '';
+            // Kept from the start, so that a reload brings the box back even before anything is typed.
+            sessionStorage.setItem(DRAFT_KEY, field.value);
             box.hidden = false;
             field.focus();
         },

@@ -97,7 +97,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     acceleration: number;
     /**
      * How quickly it turns to face where it aims, in radians per second. It only starts a skill once
-     * it faces where the skill goes. Without this, it faces there at once.
+     * it faces where the skill goes, unless the skill `hitsAllAround`. Without this, it faces there
+     * at once.
      */
     turnSpeed?: number;
     maxHealth: number;
@@ -203,6 +204,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
+    /**
+     * Its area is all around the user rather than aimed, so someone who turns slowly starts it
+     * whichever way they face, and doesn't turn for it.
+     */
+    hitsAllAround?: boolean;
     /** Points it where the user is moving, unless they stand still. Otherwise it goes by their aim. */
     aimBy?: 'movement';
     /**

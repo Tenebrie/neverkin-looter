@@ -166,14 +166,18 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
             for (const effect of view.effects) drawEffect(context, effect);
             context.globalAlpha = 1;
             if (view.lockOn) {
-                // A ring in our colour, which closes in when the lock begins.
-                const { position, radius, age, color } = view.lockOn;
+                // A ring in our colour, which closes in when the lock begins, and shrinks and fades
+                // when it ends.
+                const { position, radius, age, color, fade = 0 } = view.lockOn;
                 const closing = 1 - Math.min(1, age / 0.2);
                 context.strokeStyle = css(color);
                 context.lineWidth = 0.1;
+                context.globalAlpha = 1 - fade;
                 context.beginPath();
-                context.arc(position.x, position.y, (radius + 0.3) * (1 + closing), 0, Math.PI * 2);
+                const reach = (radius + 0.3) * (1 + closing) * (1 - fade * 0.4);
+                context.arc(position.x, position.y, reach, 0, Math.PI * 2);
                 context.stroke();
+                context.globalAlpha = 1;
             }
 
             for (const {

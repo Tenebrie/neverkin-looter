@@ -1,14 +1,35 @@
 import { expect, it } from 'vitest';
 import type { ActorDef, Content } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
-import { createLockOn, describeLockOn, LOCK_ON_CODES } from './lockOn.ts';
+import {
+    AIM_EASE_TICKS,
+    createAimEase,
+    createLockOn,
+    createLockOnMark,
+    describeLockOn,
+    LOCK_OFF_SECONDS,
+    LOCK_ON_CODES,
+} from './lockOn.ts';
 
 const actorAt = (id: number, health = 10) => ({ id, health }) as Actor;
 const [first, second] = [actorAt(1), actorAt(2)];
 const everyone = [first, second];
 
-it('locks on with the mouse buttons of the skill bar', () => {
-    expect(LOCK_ON_CODES).toEqual(['Mouse0', 'Mouse2']);
+it('locks on with every key and button of the skill bar, so that keys bound to skills do too', () => {
+    expect(LOCK_ON_CODES).toEqual([
+        'Mouse0',
+        'Mouse2',
+        'ShiftLeft',
+        'KeyC',
+        'KeyQ',
+        'KeyE',
+        'KeyR',
+        'Digit1',
+        'Digit2',
+        'Digit3',
+        'Digit4',
+        'Space',
+    ]);
 });
 
 it('stays on the one pressed on until the button is released, wherever the pointer goes', () => {
@@ -86,4 +107,44 @@ it('marks whoever is locked on to by their size, in the colours of whoever locks
         color: 0x778899,
         hot: 0x778899,
     });
+});
+
+it('closes the mark in from when the lock begins, and shrinks it away where it ended', () => {
+    const mark = createLockOnMark(content);
+    const self = { kind: 'glowing' };
+    const locked = { id: 5, kind: 'big', buffs: {}, position: { x: 3, y: 4 } };
+    expect(mark.update(self, undefined, 1)).toBeUndefined();
+    expect(mark.update(self, locked, 2)?.age).toBe(0);
+    const held = mark.update(self, { ...locked, position: { x: 6, y: 4 } }, 2.5);
+    expect(held).toMatchObject({ age: 0.5, position: { x: 6, y: 4 } });
+    expect(held).not.toHaveProperty('fade');
+    // Ended: it stays where they were, fading.
+    expect(mark.update(self, undefined, 3)).toMatchObject({ position: { x: 6, y: 4 }, fade: 0 });
+    const half = mark.update(self, undefined, 3 + LOCK_OFF_SECONDS / 2);
+    expect(half?.fade).toBeCloseTo(0.5);
+    expect(mark.update(self, undefined, 3 + LOCK_OFF_SECONDS)).toBeUndefined();
+    expect(mark.update(self, undefined, 4)).toBeUndefined();
+    // A new lock starts afresh.
+    expect(mark.update(self, locked, 5)?.age).toBe(0);
+});
+
+it('turns the aim back to the pointer over a moment when the lock ends, around the player', () => {
+    const ease = createAimEase();
+    const center = { x: 0, y: 0 };
+    const pointer = { x: -4, y: 0 };
+    expect(ease.update(center, undefined, pointer)).toEqual(pointer);
+    expect(ease.update(center, { x: 0, y: 2 }, pointer)).toEqual({ x: 0, y: 2 });
+    const angles: number[] = [];
+    for (let tick = 1; tick < AIM_EASE_TICKS; tick++) {
+        const aim = ease.update(center, undefined, pointer);
+        // Never through the player's feet.
+        expect(Math.hypot(aim.x, aim.y)).toBeGreaterThanOrEqual(2 - 1e-9);
+        angles.push(Math.atan2(aim.y, aim.x));
+    }
+    // From straight down to straight left, a little further each tick.
+    expect(angles[0]).toBeGreaterThan(Math.PI / 2);
+    expect(angles.every((angle, index) => index === 0 || angle > (angles[index - 1] ?? 0))).toBe(
+        true,
+    );
+    expect(ease.update(center, undefined, pointer)).toEqual(pointer);
 });

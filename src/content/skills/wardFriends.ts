@@ -23,6 +23,7 @@ export const wardFriends = defineMonsterSkill({
     recovery: 0,
     moveFactor: 1,
     area: { range: 7, arc: toRadians(360) },
+    hitsAllAround: true,
     execute(ctx) {
         const { id, position } = ctx.user;
         for (const friend of ctx.friends(position, 7))

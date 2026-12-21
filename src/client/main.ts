@@ -22,7 +22,7 @@ import { createInput } from './input.ts';
 import { createInventoryPanel } from './inventoryPanel.ts';
 import { createKeywordStack } from './keywordStack.ts';
 import { createLabels } from './labels.ts';
-import { createLockOn, describeLockOn, LOCK_ON_CODES } from './lockOn.ts';
+import { createAimEase, createLockOn, createLockOnMark, LOCK_ON_CODES } from './lockOn.ts';
 import { createMenu } from './menu.ts';
 import { collectPageErrors } from './pageErrors.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
@@ -165,8 +165,8 @@ let focus = { x: 0, y: 0 };
 const lockOn = createLockOn();
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
-/** When the lock began, in the seconds of `View.time`. */
-let lockedSince = 0;
+const lockOnMark = createLockOnMark(content);
+const aimEase = createAimEase();
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
@@ -197,7 +197,11 @@ const advance = createFixedStep(() => {
     const move = walk?.type === 'walk' ? walk.move : wanted;
     // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
     // focus keeps that from making the player's facing jitter. Walking to an item, we look ahead.
-    const seen = lockedOn?.position ?? renderer.screenToGround(input.pointer());
+    const seen = aimEase.update(
+        focus,
+        lockedOn?.position,
+        renderer.screenToGround(input.pointer()),
+    );
     const { x, y } = player.position;
     const aim =
         walk?.type === 'walk' && !lockedOn
@@ -232,6 +236,8 @@ const isInSight = (position: Vec2): boolean => {
 };
 
 let lastTime = performance.now();
+/** Whether a report from before a reload has had its chance to go on. */
+let resumedReport = false;
 let lastDraw = -Infinity;
 
 /** Takes a picture of the game at once, then asks what happened. */
@@ -270,6 +276,9 @@ function frame(time: number) {
     if (!paused) meter.record('frameMs', gap * 1000);
     if (input.inventory() && !menu.isOpen) inventory.toggle();
     if (input.report() && player && !reportBox.isOpen) startReport();
+    // A report that was being written when the page reloaded goes on, with a new picture.
+    else if (player && !resumedReport && reportBox.hasDraft) startReport();
+    resumedReport ||= player !== undefined;
     const amount = advance(elapsed);
     const { rift: openRift } = session.world;
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
@@ -302,10 +311,8 @@ function frame(time: number) {
             ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen)
             : undefined;
         const isHeld = isLooking && input.isHeld(LOCK_ON_CODES);
-        const wasLockedOn = lockedOn?.id;
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
-        if (lockedOn && lockedOn.id !== wasLockedOn) lockedSince = view.time;
-        const mark = lockedOn && describeLockOn(content, player, lockedOn, view.time - lockedSince);
+        const mark = lockOnMark.update(player, lockedOn, view.time);
         renderer.render({
             ...view,
             entities,
@@ -347,7 +354,7 @@ function frame(time: number) {
         skillBar.show(player);
         buffBar.show(player);
         resistanceGauges.show(player);
-        targetFrame.show(lockedOn ?? pointedAt);
+        targetFrame.show(lockedOn ?? pointedAt, lockedOn !== undefined);
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));
         hud.show({
             player,

@@ -372,7 +372,9 @@
                 transform: translateX(-50%);
                 transition:
                     opacity 0.12s,
-                    visibility 0s;
+                    visibility 0s,
+                    border-color 0.15s,
+                    box-shadow 0.15s;
                 pointer-events: none;
             }
             /* Over the gap below, so that the pointer can move up to its keywords. */
@@ -398,10 +400,23 @@
             .tooltip[data-held] {
                 visibility: visible;
                 opacity: 1;
-                /* Only once it shows, so that it never catches clicks while hidden. */
-                pointer-events: auto;
                 /* Not while the mouse only passes by during a fight. */
                 transition-delay: 0.2s;
+            }
+            /*
+             * Once the pointer rests on what it is about, it pins, see tooltipPin.ts. Only then does it
+             * take the pointer, so that its keywords can be clicked, and its border brightens to say so.
+             */
+            .slot .tooltip[data-pinned],
+            .buff .tooltip[data-pinned],
+            .slot .tooltip[data-held],
+            .buff .tooltip[data-held] {
+                border-color: var(--hot);
+                box-shadow:
+                    0 0 0 1px color-mix(in srgb, var(--hot) 35%, transparent),
+                    0 0 18px color-mix(in srgb, var(--main) 45%, transparent),
+                    0 6px 24px rgb(0 0 0 / 60%);
+                pointer-events: auto;
             }
             .tooltip .name {
                 color: var(--hot);
@@ -444,7 +459,12 @@
                 font-size: 0.9em;
                 white-space: nowrap;
             }
-            #target .keyword {
+            /*
+             * Only while locked on, so that clicks on monsters under it still attack them, or while
+             * one of them is explained.
+             */
+            #target[data-locked] .keyword,
+            #target[data-held] .keyword {
                 pointer-events: auto;
             }
             #keyword-stack {
@@ -452,6 +472,22 @@
                 inset: 0;
                 z-index: 6;
                 pointer-events: none;
+            }
+            /* Faintly over the game while explanations are open. A click on it closes them. */
+            #keyword-stack .screen {
+                position: fixed;
+                inset: 0;
+                background: rgb(6 4 18 / 24%);
+                pointer-events: auto;
+                animation: screen-in 0.15s ease-out;
+            }
+            #keyword-stack .screen[hidden] {
+                display: none;
+            }
+            @keyframes screen-in {
+                from {
+                    opacity: 0;
+                }
             }
             #keyword-stack .explanation {
                 position: fixed;
@@ -922,6 +958,20 @@
                 box-shadow: 0 6px 24px rgb(0 0 0 / 60%);
                 color: #cdd3ee;
                 font: var(--text) / 1.45 system-ui;
+                /* It follows the pointer and lets it through until it pins, see tooltipPin.ts. */
+                pointer-events: none;
+                transition:
+                    border-color 0.15s,
+                    box-shadow 0.15s;
+            }
+            #item-tooltip[data-pinned],
+            #item-tooltip[data-held] {
+                border-color: rgb(255 236 190 / 90%);
+                box-shadow:
+                    0 0 0 1px rgb(255 236 190 / 30%),
+                    0 0 18px rgb(255 214 140 / 28%),
+                    0 6px 24px rgb(0 0 0 / 60%);
+                pointer-events: auto;
             }
             /* With a picture, it takes the left third of the header, and the text the rest. */
             #item-tooltip:has(.pictured) {
@@ -937,10 +987,9 @@
             #item-tooltip .picture {
                 display: block;
                 box-sizing: border-box;
+                /* One size for every item, which the picture fills as far as it can, whole. */
                 width: 100%;
-                max-height: calc(var(--text) * 11);
-                /* Its shape in the bag until it loads, then its own, as hoof pieces differ. */
-                aspect-ratio: auto var(--aspect);
+                aspect-ratio: 1;
                 padding: calc(var(--text) * 0.3);
                 border-radius: 8px;
                 background: radial-gradient(

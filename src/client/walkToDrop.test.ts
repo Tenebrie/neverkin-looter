@@ -2,11 +2,27 @@ import { describe, expect, it } from 'vitest';
 import type { Content } from '../sim/content.ts';
 import { createGround } from '../sim/ground.ts';
 import type { ItemDrop } from '../sim/loot.ts';
+import { PICK_UP_REACH } from '../sim/loot.ts';
+import { moveActor } from '../sim/movement.ts';
 import type { Vec2 } from '../sim/world.ts';
+import { createWorld, spawnActor } from '../sim/world.ts';
 import type { DropWalkStep } from './walkToDrop.ts';
 import { createWalkToDrop } from './walkToDrop.ts';
 
-const content: Content = { room: { width: 40, height: 40 }, actors: {}, skills: {} };
+const content: Content = {
+    room: { width: 40, height: 40 },
+    actors: {
+        walker: {
+            team: 'players',
+            radius: 0.5,
+            moveSpeed: 8,
+            acceleration: 120,
+            maxHealth: 1,
+            skills: [],
+        },
+    },
+    skills: {},
+};
 const town = createGround(content, { rift: null, plainEntities: [] });
 const dropAt = (id: number, position: Vec2): ItemDrop => ({
     id,
@@ -82,5 +98,33 @@ describe('walking to an item', () => {
         expect(step?.type).toBe('walk');
         // Down towards the gap first, not straight into the wall.
         if (step?.type === 'walk') expect(step.move.y).toBeGreaterThan(0.5);
+    });
+
+    it('picks up an item beyond a wall once it is stopped within reach, instead of giving up', () => {
+        // A wall one cell thick, from x = 1006 to 1008, between two rooms.
+        const dungeon = {
+            origin: { x: 1000, y: 1000 },
+            cell: 2,
+            rows: ['#########', '#..#....#', '#..#....#', '#########'],
+            entrance: { x: 1003, y: 1003 },
+        };
+        const ground = createGround(content, { rift: { dungeon, props: [] }, plainEntities: [] });
+        // In the wall, as loot could land before it was kept out of walls.
+        const inWall = [dropAt(7, { x: 1007.5, y: 1003 })];
+        const world = createWorld();
+        const player = spawnActor(world, content, 'walker', { x: 1002.5, y: 1003 });
+        const def = content.actors.walker;
+        if (!def) throw new Error('No walker');
+        const walker = createWalkToDrop();
+        walker.start(7, false);
+        const last = walk([], () => {
+            const step = walker.step(player, inWall, ground, def.radius);
+            if (step?.type === 'walk') moveActor(player, step.move, def, ground);
+            return step;
+        });
+        expect(last).toEqual({ type: 'arrive', drop: 7, toHand: false });
+        const { x, y } = player.position;
+        // With room to spare, for a correction from the server.
+        expect(Math.hypot(1007.5 - x, 1003 - y)).toBeLessThan(PICK_UP_REACH - 1);
     });
 });

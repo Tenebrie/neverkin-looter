@@ -10,6 +10,7 @@ export const stormStrikes = defineMonsterSkill({
     recovery: 0,
     moveFactor: 1,
     area: { range: 14, arc: toRadians(360) },
+    hitsAllAround: true,
     values: { damage: 11, strikes: 3, radius: 1.5, delay: 0.9, near: 1.5, far: 5.5 },
     async execute(ctx) {
         const { damage, strikes, radius, delay, near, far } = ctx.values;

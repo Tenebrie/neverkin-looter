@@ -1,20 +1,13 @@
 import type { Content } from '../sim/content.ts';
 import { create, createIcon, css } from './elements.ts';
+import { isTyping } from './input.ts';
 import type { Keyword } from './keywords.ts';
 import { appendKeywordText, getKeyword, getKeywords } from './keywords.ts';
 
 /** Between an explanation and what it stands beside, in pixels. */
 const GAP = 8;
-/** How far the pointer may stray from the stack, and from where it was opened, in pixels. */
-const SLACK = 48;
 /** From the edges of the window, in pixels. */
 const MARGIN = 8;
-
-const getDistance = (rect: DOMRect, x: number, y: number) =>
-    Math.hypot(
-        Math.max(rect.left - x, 0, x - rect.right),
-        Math.max(rect.top - y, 0, y - rect.bottom),
-    );
 
 /** Its name, with its icon if it has one, and what it means, with the keywords in that marked. */
 function fillExplanation(level: HTMLElement, keyword: Keyword, content: Content): void {
@@ -35,8 +28,9 @@ function fillExplanation(level: HTMLElement, keyword: Keyword, content: Content)
 /**
  * Explanations of keywords, as in Paradox games. Clicking a marked word in a tooltip, or anywhere
  * else marked as `data-keywords`, opens what it means beside it, and keeps that tooltip open. A
- * keyword in an explanation opens the next beside that one. Escape, a click elsewhere or moving
- * away closes them all. Clicking a keyword never does anything in the game.
+ * keyword in an explanation opens the next beside that one. They stay until a click elsewhere, on
+ * the faint screen behind them, which closes them all. A click on an explanation closes those opened
+ * after it, and Escape closes the last one. Clicking never does anything in the game meanwhile.
  *
  * Create it before other panels, so that Escape closes it before it closes them.
  */
@@ -44,23 +38,31 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
     const stack = create('', host);
     stack.id = 'keyword-stack';
     stack.dataset.ui = '';
-    let levels: HTMLElement[] = [];
+    /** Behind the explanations, over everything else, so that a click there only closes them. */
+    const screen = create('screen', stack);
+    screen.hidden = true;
+    const levels: HTMLElement[] = [];
     /** What the first explanation was opened from, kept open while the stack is. */
     let origin: HTMLElement | undefined;
 
-    const close = () => {
-        for (const level of levels) level.remove();
-        levels = [];
+    /** Closes the explanations from this depth on, and lets go of their origin once all are gone. */
+    const closeFrom = (depth: number) => {
+        for (const level of levels.splice(depth)) level.remove();
+        if (levels.length > 0) return;
+        screen.hidden = true;
         if (origin) delete origin.dataset.held;
         origin = undefined;
     };
+    const close = () => closeFrom(0);
 
+    /** Beside what it explains, and level with the word, as far as the window allows. */
     const place = (level: HTMLElement, beside: DOMRect, word: DOMRect) => {
         const { width, height } = level.getBoundingClientRect();
         const right = beside.right + GAP;
         const left =
             right + width <= window.innerWidth - MARGIN ? right : beside.left - GAP - width;
-        const top = Math.min(word.top - GAP, window.innerHeight - height - MARGIN);
+        const middle = (word.top + word.bottom) / 2;
+        const top = Math.min(middle - height / 2, window.innerHeight - height - MARGIN);
         level.style.left = `${Math.max(MARGIN, left)}px`;
         level.style.top = `${Math.max(MARGIN, top)}px`;
     };
@@ -83,6 +85,7 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         level.dataset.explains = keyword.name;
         fillExplanation(level, keyword, content);
         levels.push(level);
+        screen.hidden = false;
         place(level, (beside ?? word).getBoundingClientRect(), word.getBoundingClientRect());
     };
 
@@ -94,11 +97,6 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         'pointerdown',
         (event) => {
             if (isKeyword(event.target)) event.stopPropagation();
-            else if (
-                levels.length > 0 &&
-                !(event.target instanceof Node && stack.contains(event.target))
-            )
-                close();
         },
         { capture: true },
     );
@@ -113,22 +111,33 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         },
         { capture: true },
     );
+    // The tooltip they came from is under the screen, but its keywords still open explanations.
+    screen.addEventListener('click', ({ clientX, clientY }) => {
+        const under = document
+            .elementsFromPoint(clientX, clientY)
+            .find((element) => !stack.contains(element));
+        const word = under?.closest<HTMLElement>('[data-keyword]');
+        if (word && origin?.contains(word)) open(word);
+        else close();
+    });
+    stack.addEventListener('click', ({ target }) => {
+        if (isKeyword(target) || !(target instanceof Node)) return;
+        const depth = levels.findIndex((level) => level.contains(target));
+        if (depth >= 0) closeFrom(depth + 1);
+    });
     window.addEventListener(
         'keydown',
         (event) => {
-            if (event.code !== 'Escape' || levels.length === 0) return;
-            close();
+            // Escape while typing, such as in the report box, is for that box.
+            if (event.code !== 'Escape' || levels.length === 0 || isTyping(event)) return;
+            closeFrom(levels.length - 1);
             event.stopImmediatePropagation();
             event.preventDefault();
         },
         { capture: true },
     );
-    window.addEventListener('pointermove', ({ clientX, clientY }) => {
-        if (levels.length === 0) return;
-        if (!origin?.isConnected) return close();
-        const near = [origin, ...levels].some(
-            (element) => getDistance(element.getBoundingClientRect(), clientX, clientY) <= SLACK,
-        );
-        if (!near) close();
+    // What they explain may go away, such as a buff that ends.
+    window.addEventListener('pointermove', () => {
+        if (levels.length > 0 && !origin?.isConnected) close();
     });
 }

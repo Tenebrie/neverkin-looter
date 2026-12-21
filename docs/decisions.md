@@ -144,9 +144,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The simulation reports events** such as hits and deaths. Visuals and sound react to them.
 - **Attrition combat.** Players take steady damage rather than one-shots. Every build has some
   sustain; groups can specialise into active tank and support roles.
-- **Base abilities start modest.** Extra triggers and spectacle come with upgrades. The leech bomb,
-  and the grenade to a lesser degree, currently behave and look like late-game versions.
-
+- **Base abilities start modest.** Extra triggers and spectacle come with upgrades.
 - **The town and the rift are far-apart places in one world.** Teleporting only changes a position,
   so combat, prediction and skills need no notion of zones. Players hear only about actors near
   them. The rift itself is plain data that is replaced, never changed. Its map is sent once, and after
@@ -200,4 +198,4 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 ## MVP
 
 Two connected players, and simple shapes. They start in the town, open a rift, fight through a random
-dungeon to its boss, and return. Skills are on the left mouse button, Q, E, R and 1-4. Monsters attack with skills, not contact damage. No loot or stat modifiers.
+dungeon to its boss, and return. Skills are on the left mouse button, Q, E, R and 1-4. Monsters attack with skills, not contact damage. Loot and stats came after it.

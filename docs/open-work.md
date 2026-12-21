@@ -9,8 +9,8 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%
   of frames take up to 13.3 ms in `npm run perf`, and the target is 10.4.
 - **The town is empty.** It needs people; the stall has no keeper yet.
-- **The boss and side rooms give nothing,** and rare monsters only heal. Items exist now, but only
-  the test chest in the town gives them. Monster drops need rules for who they are reserved for.
+- **The boss and side rooms give nothing,** and rare monsters only heal. Only the chest and the
+  curio cabinet in the town give items. Monster drops need rules for who they are reserved for.
 - **Rarity and affixes.** Items have fixed stats for now, and only the test chests give them. The
   curios in the cabinet are the first that do more than stats; their numbers are a first guess.
 - **Curios have no worn models,** and a follow-up hit, such as the cleaver's, shows no number.
@@ -35,7 +35,7 @@ What is left to do or find out. Delete items when they are done; git keeps the h
   browser tests and the default of `npm run perf` still use it, and so does everyone who hasn't
   chosen a class yet.
 - **Reversed cards** are an idea for the Hexdealer: a critical draw gives a card with a twist.
-- **Not started:** sound, stat modifiers, Electron, WebRTC.
+- **Not started:** sound, Electron, WebRTC.
 
 ## To measure
 

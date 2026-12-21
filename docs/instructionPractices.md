@@ -1,8 +1,8 @@
 # Writing instructions for the models in this project
 
-What helps and what harms the text that instructs a model here: `CLAUDE.md`, agent files, memory, `docs/decisions.md`, `docs/open-work.md` and the briefs given to subagents. Not the game's code or its design notes. The housekeeper audits against this, and briefs are written by it.
+What helps and what harms the text that instructs a model here: `CLAUDE.md`, agent files, memory, `docs/decisions.md`, `docs/open-work.md` and the briefs given to subagents. Not the game's code or its design notes. The housekeeper audits against this, and briefs follow it.
 
-The orchestrator and the agents are Claude 5 models. Sources: Anthropic's prompting guide and its Opus 5 and 5.5 pages (platform.claude.com, "prompt-engineering"), "Effective context engineering for AI agents" (anthropic.com/engineering), the skills best-practices page, and the Claude Code best-practices and memory pages (code.claude.com/docs). The general half came from the user's sibling project, `another project`, where it was tested first.
+The orchestrator and the agents are Claude 5 models. Sources: Anthropic's prompting guide and its Opus 5 and 5.5 pages (platform.claude.com, "prompt-engineering"), "Effective context engineering for AI agents" (anthropic.com/engineering), the skills best-practices page, and the Claude Code best-practices and memory pages (code.claude.com/docs).
 
 ## General practice
 
@@ -38,5 +38,5 @@ The orchestrator and the agents are Claude 5 models. Sources: Anthropic's prompt
 ## What this project has shown
 
 - **Graded rules work.** `CLAUDE.md` sorts its rules into must, should and may, and says what to do rather than what to avoid.
-- **Hard rules hold best as checks.** The boundaries between sim, content, net, server and client hold because lint enforces them, and accepted features hold because tests and the smoke run do. A rule that keeps slipping is a candidate for a type, a lint rule or a test.
+- **Hard rules hold best as checks.** The boundaries between sim, content, net, server and client hold because lint enforces them, and accepted features hold because tests and the smoke run do.
 - **Restating someone's thinking is not the work.** Notes that only repeat what the user said read flat, and so did the work around them. A note says what was decided, and what is still open.

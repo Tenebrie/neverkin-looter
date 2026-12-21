@@ -42,7 +42,7 @@ declare global {
         /** Set before the game starts to choose another server or amount of simulated lag. */
         gameConfig?: { server?: string; lag?: number };
         /** Lets tests and the console inspect the running game. Development only. */
-        game?: Pick<Session, 'world' | 'playerId'>;
+        game?: Pick<Session, 'world' | 'playerId' | 'paused'>;
     }
 }
 

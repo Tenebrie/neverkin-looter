@@ -43,10 +43,28 @@ async function prepare(page: Page, server: string, lag: number): Promise<void> {
         const response = await goto(...args);
         await page
             .locator('body[data-ready="true"]')
-            .waitFor({ state: 'attached', timeout: 15_000 });
+            .waitFor({ state: 'attached', timeout: 60_000 });
         return response;
     };
 }
+
+/** Resolves once our player's skill has taken effect. Checked every frame, because it is short. */
+export const untilUsed = (page: Page, skill: string) =>
+    page.waitForFunction((wanted) => {
+        const { world, playerId } = window.game ?? {};
+        const action = world?.actors.find(({ id }) => id === playerId)?.action;
+        return action?.skill === wanted && action.executed;
+    }, skill);
+
+/**
+ * Resolves once our player does nothing, as the screen shows it. A key pressed then starts its
+ * skill at once, however slowly the game runs, while one pressed during a skill is forgotten soon.
+ */
+export const untilFree = (page: Page) =>
+    page.waitForFunction(() => {
+        const { world, playerId } = window.game ?? {};
+        return world?.actors.find(({ id }) => id === playerId)?.action === null;
+    });
 
 async function openWindow(browser: Browser, server: string, lag: number): Promise<Page> {
     const page = await browser.newPage();

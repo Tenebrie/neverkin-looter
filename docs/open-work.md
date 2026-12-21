@@ -70,9 +70,6 @@ The scope the user set on 2026-12-21. The game becomes a looter: what drops is w
   game tests and the default of `npm run perf` still use it, and so does everyone who hasn't
   chosen a class yet.
 - **Reversed cards** are an idea for the Hexdealer: a critical draw gives a card with a twist.
-- **Game tests fail under load.** With the machine busy (load average about 6, after an image run),
-  `npm run verify` failed on 3 to 6 game tests that pass alone, mostly on timing. Find which waits
-  depend on wall-clock time.
 - **Slackwater Row and the drowned harbour,** see `barges.md`: the hub as a town of barges with
   Innsmouth, its bar, and the first memory of the Bloom. Meshy suits large composite pieces (its stall
   fits once shaded our way; its bollards don't, see `npm run models:sheet`), and the game's prop

@@ -1,6 +1,6 @@
 import { content } from '../../src/content/gameContent.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, test, untilFree } from './fixtures.ts';
 
 test.use({ spawns: false });
 
@@ -34,7 +34,7 @@ for (const renderer of ['three', 'flat']) {
         await page.mouse.down();
         await expect(cards).not.toHaveCount(0);
         await page.screenshot({ path: testInfo.outputPath('swing.png') });
-        await expect(cards).toHaveCount(5, { timeout: 10_000 });
+        await expect(cards).toHaveCount(5);
         await expect(next).toHaveCount(0);
         await page.screenshot({ path: testInfo.outputPath('hand.png') });
         await page.mouse.up();
@@ -66,14 +66,19 @@ for (const renderer of ['three', 'flat']) {
             [-1.5, 0, 1.5].map((y) => spawnActor(game.world, content, 'grunt', { x, y })),
         );
         for (const monster of monsters) monster.health = 400;
+        // However long this takes, they don't wear her down.
+        witch().health = 1e6;
 
         const suffer = (buff: string) =>
             expect.poll(() => monsters.some(({ buffs }) => buff in buffs)).toBe(true);
         await page.keyboard.press('KeyR');
         await page.waitForTimeout(700);
         await page.screenshot({ path: testInfo.outputPath('devil.png') });
+        // Each card once the last is over, so that none is pressed while she is busy.
+        await untilFree(page);
         await page.keyboard.press('KeyQ');
         await suffer('withered');
+        await untilFree(page);
         await page.keyboard.press('KeyE');
         await suffer('judged');
         await page.waitForTimeout(250);
@@ -81,6 +86,7 @@ for (const renderer of ['three', 'flat']) {
 
         const { health } = witch();
         expect(health).toBeGreaterThan(0);
+        await untilFree(page);
         await page.mouse.click(850, 350, { button: 'right' });
         await expect.poll(() => Object.keys(witch().buffs)).not.toContain('tower');
         await page.waitForTimeout(600);

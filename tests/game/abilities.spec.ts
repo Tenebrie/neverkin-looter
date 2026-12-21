@@ -1,21 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, test, untilFree, untilUsed } from './fixtures.ts';
 
 test.use({ spawns: false });
-
-/** Resolves once our player's skill has taken effect. Checked every frame, because it is short. */
-const untilUsed = (page: Page, skill: string) =>
-    page.waitForFunction((wanted) => {
-        const { world, playerId } = window.game ?? {};
-        const action = world?.actors.find(({ id }) => id === playerId)?.action;
-        return action?.skill === wanted && action.executed;
-    }, skill);
-
-const untilFree = (page: Page) =>
-    page.waitForFunction(() => {
-        const { world, playerId } = window.game ?? {};
-        return world?.actors.find(({ id }) => id === playerId)?.action === null;
-    });
 
 const slot = (page: Page, skill: string) => page.locator(`.slot[data-skill="${skill}"]`);
 

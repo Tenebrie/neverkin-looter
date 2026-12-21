@@ -17,9 +17,7 @@ test('two players see each other move under lag', async ({ page, game, join }, t
     expect(friendId).not.toBe(await ownId(page));
 
     await friend.keyboard.down('KeyD');
-    await expect
-        .poll(async () => (await positionOf(page, friendId))?.x ?? 0, { timeout: 10_000 })
-        .toBeGreaterThan(4);
+    await expect.poll(async () => (await positionOf(page, friendId))?.x ?? 0).toBeGreaterThan(4);
     await friend.keyboard.up('KeyD');
     await page.screenshot({ path: testInfo.outputPath('together.png') });
 

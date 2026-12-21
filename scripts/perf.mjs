@@ -61,6 +61,8 @@ const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
     stdio: ['ignore', 'pipe', 'inherit'],
     detached: true,
+    // Others may change the code meanwhile, and a reload would start the page's game over.
+    env: { ...process.env, STEADY_PAGES: '1' },
 });
 // Also after a crash, or the server would live on and keep the terminal waiting.
 process.on('exit', () => {

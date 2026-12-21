@@ -2,7 +2,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, test, untilFree } from './fixtures.ts';
 
 test.use({ spawns: false });
 
@@ -39,22 +39,24 @@ for (const renderer of ['three', 'flat']) {
         const { x: start } = grunt.position;
         await page.keyboard.press('KeyE');
         await expect.poll(() => 'airborne' in grunt.buffs, { intervals: [10] }).toBe(true);
-        await page.waitForTimeout(150);
+        // Once the kick is over, so that the throw starts at once.
+        await untilFree(page);
         await page.keyboard.press('KeyC');
         await expect.poll(() => 'impaled' in grunt.buffs, { intervals: [10] }).toBe(true);
         expect(grunt.buffs).not.toHaveProperty('airborne');
         await page.waitForTimeout(350);
         await photograph('impaled');
-        expect(grunt.position.x - start).toBeGreaterThan(6);
+        await expect.poll(() => grunt.position.x - start).toBeGreaterThan(6);
         await expect(page.locator('.slot[data-skill="pinningSpear"] .charges')).toHaveText('2');
 
         // Healing others doesn't leave her out.
         briar.health = 40;
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
+        await untilFree(page);
         await page.keyboard.press('KeyQ');
         await expect.poll(() => 'sapflowing' in briar.buffs).toBe(true);
         await photograph('sapflow');
-        await expect.poll(() => briar.health, { timeout: 8000 }).toBeGreaterThan(60);
+        await expect.poll(() => briar.health).toBeGreaterThan(60);
 
         // Everyone in the way ends up in a heap.
         const crowd = [-1.2, 0, 1.2].map((y) => add('grunt', 2.5, y));
@@ -70,16 +72,18 @@ for (const renderer of ['three', 'flat']) {
         briar.position = { x: 0, y: 0 };
         const boss = add('unhugged', 3);
         boss.stamina = 1;
+        // In a slow run the boss could otherwise win before a hit lands.
+        briar.health = 1e6;
         await page.mouse.down();
         // Every third hit is a lunge.
         const isLunging = () => briar.action?.skill === 'spearLunge' && briar.action.executed;
         await expect.poll(isLunging, { intervals: [10] }).toBe(true);
         await photograph('lunge');
-        await expect.poll(() => 'broken' in boss.buffs, { timeout: 8000 }).toBe(true);
+        await expect.poll(() => 'broken' in boss.buffs).toBe(true);
         await page.waitForTimeout(150);
         await photograph('broken');
         await page.mouse.up();
-        await page.waitForTimeout(400);
+        await untilFree(page);
         await page.keyboard.press('KeyE');
         const isKicking = () => briar.action?.skill === 'hindKick' && briar.action.executed;
         await expect.poll(isKicking, { intervals: [10] }).toBe(true);

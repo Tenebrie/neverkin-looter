@@ -3,12 +3,16 @@ import { expect, test } from './fixtures.ts';
 
 const tick = (page: Page) => page.evaluate(() => window.game?.world.tick ?? 0);
 
+/** The menu says so at once, but the game stops only once the server has heard of it. */
+const untilPaused = (page: Page) => page.waitForFunction(() => window.game?.paused);
+
 test('escape freezes the game and resumes where it left off', async ({ page }, testInfo) => {
     await page.goto('/');
     await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
 
     await page.keyboard.press('Escape');
     await expect(page.getByText('Paused')).toBeVisible();
+    await untilPaused(page);
     const pausedAt = await tick(page);
     // Beside the classes to choose from.
     await page.mouse.click(60, 360);
@@ -75,6 +79,7 @@ test('barely draws while paused', async ({ page }) => {
     await expect.poll(draws).toBeGreaterThan(30);
     await page.keyboard.press('Escape');
     await expect(page.getByText('Paused')).toBeVisible();
+    await untilPaused(page);
     const before = await draws();
     await page.waitForTimeout(2500);
     const whilePaused = (await draws()) - before;

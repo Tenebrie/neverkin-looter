@@ -67,6 +67,6 @@ test('shows how a friend is doing, what dying means, and how a rift ends', async
     await page.screenshot({ path: testInfo.outputPath('rain.png') });
     await expect(bar).not.toContainText('Fallen');
     expect(friend.health).toBe(100);
-    await expect(page.locator('#victory')).toBeHidden({ timeout: 10_000 });
+    await expect(page.locator('#victory')).toBeHidden();
     expect(errors).toEqual([]);
 });

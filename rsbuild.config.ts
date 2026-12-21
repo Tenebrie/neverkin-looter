@@ -1,9 +1,16 @@
 import { defineConfig } from '@rsbuild/core';
 
+/**
+ * Set by tools whose pages must go on as they are, such as the game tests. Someone else may change
+ * the code meanwhile, and a reload would start each page's game over.
+ */
+const isSteady = process.env.STEADY_PAGES === '1';
+
 export default defineConfig(({ command }) => ({
     source: { entry: { index: './src/client/main.ts' } },
     html: { template: './index.html' },
     server: { host: 'localhost' },
+    dev: isSteady ? { hmr: false, liveReload: false } : {},
     output: {
         overrideBrowserslist: ['last 2 Chrome versions'],
         // `verify` runs a build and a dev server at once, so only the build may clear dist.

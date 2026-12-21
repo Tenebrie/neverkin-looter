@@ -2,7 +2,7 @@ import { spawnActor } from '../../src/sim/world.ts';
 import { getSkillIn } from '../../src/sim/skills.ts';
 import { SLOTS } from '../../src/client/bindings.ts';
 import { content } from '../../src/content/gameContent.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, test, untilFree, untilUsed } from './fixtures.ts';
 
 // Browsers only offer WebGPU on localhost and HTTPS, so players on a network get WebGL 2.
 for (const backend of ['WebGPU if available', 'WebGL 2']) {
@@ -21,6 +21,11 @@ for (const backend of ['WebGPU if available', 'WebGL 2']) {
             );
         }
         await page.goto('/');
+        // However long this takes, the monsters don't wear the player down, as a fallen one can't
+        // use skills.
+        const player = game.world.actors.find(({ kind }) => kind === 'player');
+        if (!player) throw new Error('No player');
+        player.health = 1e6;
         await page.mouse.move(800, 330);
         for (const { code, slot } of SLOTS) {
             const skill = getSkillIn(content.actors.player, slot);
@@ -28,18 +33,11 @@ for (const backend of ['WebGPU if available', 'WebGL 2']) {
             for (const x of [1.5, 2, 2.5]) spawnActor(game.world, content, 'grunt', { x, y: 0 });
             const isMouse = code === 'Mouse0';
             await (isMouse ? page.mouse.down() : page.keyboard.down(code));
-            await page.waitForFunction((wanted) => {
-                const { world, playerId } = window.game ?? {};
-                const action = world?.actors.find(({ id }) => id === playerId)?.action;
-                return action?.skill === wanted && action.executed;
-            }, skill);
+            await untilUsed(page, skill);
             await (isMouse ? page.mouse.up() : page.keyboard.up(code));
             await page.screenshot({ path: testInfo.outputPath(`${skill}.png`) });
             // The next one can't begin before this has ended.
-            await page.waitForFunction(() => {
-                const { world, playerId } = window.game ?? {};
-                return world?.actors.find(({ id }) => id === playerId)?.action === null;
-            });
+            await untilFree(page);
         }
         // Long enough for the last explosions.
         const { tick } = game.world;

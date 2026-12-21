@@ -1,0 +1,123 @@
+# Outfits
+
+Base items come in outfits: pieces with one name prefix, one look and one leaning of stats, so that
+gear a player makes or finds early on matches instead of looking like a clown. They are not sets:
+wearing several pieces gives nothing extra. Uniques and curios are where single items get a story.
+
+Later, crafting makes outfit pieces, and gear is improved rather than thrown away: moving affixes,
+adding them, raising the item level within its base's limits. See `docs/open-work.md`.
+
+## Slots by level
+
+Like other games of the kind, not every slot comes at once. Fewer slots early means fewer items to
+work around while levels go quickly. There is no level system yet, so for now this only says which
+pieces exist.
+
+- **Levels 1–10:** chest, gloves, legs and feet. Briar wears hoof pieces on her front and hind
+  hooves, and has no legs slot.
+- **Later:** hat, belt and back, and more outfits with more striking looks towards level 50 and
+  beyond.
+
+## Numbers
+
+An outfit has a statline for its whole set of pieces, shared out by slot: chest 40%, legs 25%,
+feet 20%, gloves 15%. A hoof piece takes 22.5%, so that Briar's two add up to what legs and feet
+give. These are first numbers for levels 1–10, in the range of the base items already in the game.
+
+## The first outfits, levels 1–10
+
+Each has a sentence about its look, which goes before every piece's `image.alt` when its picture is
+drawn, so that the pieces look like one outfit.
+
+### Bartender's
+
+Smart, and able to handle trouble at closing time. **Attack damage and spell power, light armor.**
+Whole outfit: attack damage 3, spell power 6, armor 4.
+
+Look: dark charcoal and wine-red cloth with brass buttons and fittings, neat and well kept but
+mended.
+
+- **Bartender's Waistcoat** (chest): a brocade waistcoat with a brass bottle opener on a watch chain.
+- **Bartender's Sleeve Garters** (gloves): elastic garters with brass clasps that keep the sleeves
+  out of the drinks, worn over rolled-up white sleeves.
+- **Bartender's Slacks** (legs): pressed black trousers, a little shiny at the knees.
+- **Bartender's Work Shoes** (feet): polished black shoes, resoled with non-slip rubber.
+- **Bartender's Hoof Covers** (hooves): felt covers with brass buckles, so the wearer doesn't
+  clatter on the bar floor.
+
+Later: **Bartender's Flat Cap** (hat), **Bartender's Apron** (belt), and for Briar's back the
+**Bartender's Portable Bar**, a wooden rack of clinking bottles with a fold-out tray and a little
+brass bell.
+
+### Dredger's
+
+The workers who keep Veridian, built on the drained floor of Dogger Bank, from sinking into the mud
+that seeps under the Dykewall. **Armor, and health.** Whole outfit: armor 16, health 15.
+
+Look: thick oilskin and rubber in muddy yellow and grey-green, heavy straps and steel buckles,
+caked with dried mud.
+
+- **Dredger's Oilskin** (chest): a heavy oilskin smock with a hood down and a steel-buckled harness.
+- **Dredger's Gauntlets** (gloves): thick rubber gloves up to the elbow, the fingers worn smooth.
+- **Dredger's Waders** (legs): chest-high rubber waders held up by braces, patched at the knees.
+- **Dredger's Boots** (feet): steel-toed rubber boots with deep treads full of mud.
+- **Dredger's Hoof Guards** (hooves): rubber sleeves strapped over the hooves, with wide steel soles
+  that keep the wearer from sinking.
+
+### Lineworker's
+
+The people who climb the patched power lines between towns. **Armor and static resistance, a
+little barrier.** Whole outfit: armor 8, static resistance 40, barrier 20.
+
+Look: orange insulated canvas with reflective strips, copper fittings and rubber insulation.
+
+- **Lineworker's Jacket** (chest): an insulated orange jacket with reflective strips and a coil of
+  copper wire clipped to one shoulder.
+- **Lineworker's Gloves** (gloves): thick rubber-and-leather insulating gloves with high cuffs.
+- **Lineworker's Trousers** (legs): canvas trousers with a tool loop and padded knees.
+- **Lineworker's Climbing Boots** (feet): leather boots with steel climbing spikes strapped to the
+  insides.
+- **Lineworker's Hoof Spikes** (hooves): steel climbing spikes on leather straps, made for hooves.
+
+### Courier's
+
+Fast on the broken roads between city-states. **Haste, and a little health.** Whole outfit: haste
+0.12, health 10.
+
+Look: patched technical fabric in faded teal and black, bright reflective tape, a little mud.
+
+- **Courier's Windbreaker** (chest): a thin, many-times-patched windbreaker with a phone mount on the
+  chest strap.
+- **Courier's Grip Gloves** (gloves): fingerless cycling gloves with padded palms.
+- **Courier's Leggings** (legs): patched running leggings with knee guards and a phone strapped to
+  the thigh.
+- **Courier's Runners** (feet): worn running shoes, their soles glued back on.
+- **Courier's Hoof Wraps** (hooves): padded wraps with reflective tape, for long distances.
+
+### Gardener's
+
+The people who grow food on roofs, in tunnels and in old car parks. **Health, regeneration and
+nature resistance.** Whole outfit: health 20, regeneration 1, nature resistance 30.
+
+Look: undyed linen and straw, earth-stained, with seed pockets and twine.
+
+- **Gardener's Smock** (chest): a loose linen smock with many seed pockets, a sprig of herbs in one.
+- **Gardener's Gloves** (gloves): soft leather gardening gloves, stained green at the fingertips.
+- **Gardener's Skirt** (legs): a long, practical linen skirt, hitched up at one side with twine.
+- **Gardener's Clogs** (feet): wooden clogs with a painted flower, crusted with soil.
+- **Gardener's Hoof Socks** (hooves): knitted woollen socks for hooves, with a leather sole.
+
+### Gala
+
+What was left of the last great parties of the 2070s, worn by people who never stopped going.
+**Spell power, and barrier.** Whole outfit: spell power 10, barrier 30.
+
+Look: deep violet and black silk and velvet with fine LED thread that still lights in patches, a
+little frayed.
+
+- **Gala Gown** (chest): a fitted velvet bodice with a silk overlay, LED thread along the neckline.
+- **Gala Gloves** (gloves): long silk opera gloves, one with a burn mark at the wrist.
+- **Gala Skirt** (legs): a floor-length silk skirt, cut off at the knee for running, the cut edge
+  frayed.
+- **Gala Heels** (feet): satin heels with the heels sawn down to something one can fight in.
+- **Gala Hoof Ribbons** (hooves): velvet ribbons tied around the hooves, with tiny LED beads.

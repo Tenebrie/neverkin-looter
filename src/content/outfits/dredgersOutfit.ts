@@ -35,8 +35,8 @@ export const dredgersOutfit = defineOutfit({
             name: 'Hoof Guards',
             wornOn: 'hooves',
             alt:
-                'Rubber sleeves strapped over the hooves, with wide steel soles that keep the ' +
-                'wearer from sinking.',
+                'A pair of rubber sleeves, small and narrow, shaped for a deer’s cloven hooves with ' +
+                'two toes each, with wide steel soles that keep the wearer from sinking.',
         },
     },
 });

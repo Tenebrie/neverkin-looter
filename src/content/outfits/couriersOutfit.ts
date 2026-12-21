@@ -29,7 +29,7 @@ export const couriersOutfit = defineOutfit({
         couriersHoofWraps: {
             name: 'Hoof Wraps',
             wornOn: 'hooves',
-            alt: 'Padded wraps for hooves with reflective tape, for long distances.',
+            alt: 'A pair of padded wraps, small and narrow, shaped for a deer’s cloven hooves with two toes each, with reflective tape, for long distances.',
         },
     },
 });

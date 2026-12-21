@@ -33,7 +33,7 @@ export const bartendersOutfit = defineOutfit({
         bartendersHoofCovers: {
             name: 'Hoof Covers',
             wornOn: 'hooves',
-            alt: 'Felt covers for hooves with brass buckles, so the wearer doesn’t clatter on the bar floor.',
+            alt: 'A pair of small felt covers, narrow and shaped for a deer’s cloven hooves with two toes each, with brass buckles, so the wearer doesn’t clatter on the bar floor.',
         },
     },
 });

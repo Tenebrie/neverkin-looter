@@ -31,7 +31,7 @@ export const galaOutfit = defineOutfit({
         galaHoofRibbons: {
             name: 'Hoof Ribbons',
             wornOn: 'hooves',
-            alt: 'Velvet ribbons tied around the hooves, with tiny LED beads.',
+            alt: 'A pair of velvet ribbon anklets tied in bows, with tiny LED beads, small enough for a deer’s slender ankles.',
         },
     },
 });

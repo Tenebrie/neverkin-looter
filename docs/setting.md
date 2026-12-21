@@ -24,6 +24,41 @@ fights everyone.
 - **People live their lives anyway.** They laugh, grow and raise families. Some fight, some work
   ordinary jobs, some run bars. The game shows that side too.
 
+## Places
+
+- **Veridian** is one of the main cities, built on the drained sea floor of Dogger Bank. The
+  **Dykewall** keeps the sea out, and **dredgers** are its most essential workers: they keep the city
+  from sinking into the mud that seeps in from under the wall.
+
+## The Bloom
+
+People made a genetically modified algae to save the climate: it eats CO2, releases oxygen and
+replicates itself, and was released into the oceans. It worked. The air is clean and breathable.
+
+- **It is everywhere it can reach** and outcompetes nearly everything for nutrients. It blocks the
+  sun from deeper water, so fish have collapsed; a few species adapted or eat the Bloom itself.
+- **The sea is thick and clinging,** like jelly to swim in. Ships need constant maintenance and
+  special engines. It doesn't sting, but long exposure has unpleasant effects.
+- **Since the Awakening it is slightly psychic,** with a hive mind nobody understands. The
+  **infested** move and act as Bloom-controlled bodies, some smarter than others, and its mind can
+  manifest reality.
+
+## The Garden
+
+The mirror dimension, the **Neverkin Garden**, is what caused magic to awaken on Earth. It is outside
+time and space: one may enter today and leave yesterday, or a hundred years ago.
+
+- **The Kin lived there** for unknown ages, and exposure gave them their shapeshifting. They say the
+  people of Earth are **reflections**: versions of themselves from other worlds, living other lives.
+  The Kin aren't bound to one reflection and can become any version of themselves they could have
+  been.
+- **So their shapes are limited by their sense of self:** one or a few humanoid forms, and other
+  forms that feel like them. **Ivera**, the Kin's lead character in the story (not in this game), is
+  a bird: elven-looking with some dryad hair, she turns into a giant raven or a griffon. A bear form
+  would still grow feathers, and a panther would feel like someone else's body.
+- **The Garden has broken,** and the Kin want to understand why. Expeditions go in for resources and
+  science, through thresholds that stabilise a small part of it, or open briefly onto another world.
+
 ## Gear and fashion
 
 - Gear is not high-tech, but it may have technology built in: salvaged, patched and homemade.

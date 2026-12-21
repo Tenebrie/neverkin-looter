@@ -13,8 +13,10 @@ What is left to do or find out. Delete items when they are done; git keeps the h
   the test chest in the town gives them. Monster drops need rules for who they are reserved for.
 - **Rarity and affixes.** Items have fixed stats for now, and only the test chest gives them.
 - **Force and spirit** have no effect yet. Soulrend waits for the user's thoughts on resources.
-- **More monsters with types,** armor and resistances. Only spitters, brutes and the fire and storm
-  skills have them so far. Co-op scaling of packs and bosses from the stat draft isn't built.
+- **More monsters with types.** Fire, cold, nature and static have monsters now; kinetic, force and
+  spirit have none. Co-op scaling of packs and bosses from the stat draft isn't built.
+- **A balance script and test,** see `balance.md`: print time to kill and to die for every monster and
+  class, and keep each monster within its band.
 - **Balance of the effects** is a first guess. Bleeding and burning each add roughly a fifth to a
   third of the damage of their type over time.
 - **The inventory is a plain grid for now.** The user is shaping a twist: a briefcase to manage, with

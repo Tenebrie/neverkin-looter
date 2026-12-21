@@ -64,8 +64,10 @@ export function listStats(content: Content, line: StatLine): [string, string][] 
 
 /** Its types as shares, such as `Kinetic 50% · Fire 50%`. */
 export function describeMix(content: Content, mix: DamageMix): string {
-    return (Object.entries(mix) as [DamageType, number][])
-        .filter(([, share]) => share > 0)
+    const parts = (Object.entries(mix) as [DamageType, number][]).filter(([, share]) => share > 0);
+    // One type needs no share.
+    if (parts.length === 1) return getTypeName(content, parts[0]![0]);
+    return parts
         .map(([type, share]) => `${getTypeName(content, type)} ${Math.round(share * 100)}%`)
         .join(' · ');
 }

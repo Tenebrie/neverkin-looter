@@ -1,9 +1,11 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { ActorDef, Content, SkillDef, SkillValues } from '../sim/content.ts';
-import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getActorDef, getBuffDef, getSkillDef } from '../sim/content.ts';
 import { getCharges, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
-import type { Lane } from '../sim/stats.ts';
-import { getSkillValues } from '../sim/stats.ts';
+import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
+import type { DamageType, Lane } from '../sim/stats.ts';
+import { getIncrease, getSkillMix, getSkillValues, getStats } from '../sim/stats.ts';
+import { describeMix } from './statText.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
@@ -23,44 +25,78 @@ const inSeconds = (seconds: number) => `${Number(seconds.toFixed(2))} s`;
 
 const LANE_NAMES: Record<Lane, string> = { attack: 'attack damage', spell: 'spell power' };
 
-/** What sets a skill's pace, and what it grows with. Leaves out what doesn't apply to it. */
-export function getSkillStats({
-    windup,
-    recovery,
-    moveFactor,
-    cooldown,
-    charges = 1,
-    scales = {},
-}: SkillDef): [string, string][] {
+/** How much faster its user casts it and gets it back, from haste, weapons and tempo. */
+export interface SkillPace {
+    speed: number;
+    cooldownRate: number;
+}
+
+/**
+ * What sets a skill's pace, and what it grows with. Leaves out what doesn't apply to it. Times are
+ * as fast as `pace` makes them.
+ */
+export function getSkillStats(
+    { windup: baseWindup, recovery, moveFactor, cooldown, charges = 1, scales = {} }: SkillDef,
+    { speed, cooldownRate }: SkillPace = { speed: 1, cooldownRate: 1 },
+): [string, string][] {
+    const windup = baseWindup / speed;
     const lanes = [...new Set(Object.values(scales) as Lane[])].map((lane) => LANE_NAMES[lane]);
     return [
         ...(lanes.length > 0
             ? [['Grows with', capitalize(lanes.join(' and '))] as [string, string]]
             : []),
-        ['Cast time', inSeconds(windup + recovery)],
+        ['Cast time', inSeconds(windup + recovery / speed)],
         ...(windup >= NOTABLE_WINDUP
             ? [['Takes effect at', inSeconds(windup)] as [string, string]]
             : []),
         ...(moveFactor !== 1
             ? [['Move speed during cast', `${Math.round(moveFactor * 100)}%`] as [string, string]]
             : []),
-        ...(cooldown ? [['Cooldown', inSeconds(cooldown)] as [string, string]] : []),
+        ...(cooldown ? [['Cooldown', inSeconds(cooldown / cooldownRate)] as [string, string]] : []),
         ...(charges > 1 ? [['Charges', `${charges}`] as [string, string]] : []),
     ];
 }
 
-/** What a skill would deal with what its user has now, in whole numbers where they grow. */
+/**
+ * What a skill would deal with what its user has now, with every increase counted, in whole numbers
+ * where they grow. Critical hits are left out, because they are a chance.
+ */
 function getShownValues(content: Content, player: Actor, skill: string, def: SkillDef) {
     const values = getSkillValues(content, player, skill);
+    const stats = getStats(content, player);
+    const mix = getSkillMix(content, player, skill);
     return Object.fromEntries(
-        Object.entries(values).map(([name, value]) => [
-            name,
-            def.scales?.[name] ? Math.round(value) : value,
-        ]),
+        Object.entries(values).map(([name, value]) => {
+            const lane = def.scales?.[name];
+            return [name, lane ? Math.round(value * getIncrease(stats, lane, mix)) : value];
+        }),
     );
 }
 
-function fillTooltip(tooltip: HTMLElement, name: string, def: SkillDef, values: SkillValues): void {
+/** The damage types a skill deals, and what each leaves on whoever it hits, by name and in full. */
+export function getSkillMechanics(
+    content: Content,
+    player: Actor,
+    skill: string,
+): { deals: string; leaves: { name: string; description: string }[] } {
+    const mix = getSkillMix(content, player, skill);
+    const leaves = (Object.keys(mix) as DamageType[]).flatMap((type) => {
+        const buff = content.damageTypes?.[type].ailment;
+        if (!buff || !mix[type]) return [];
+        const { name = buff, description = '' } = getBuffDef(content, buff);
+        return [{ name, description }];
+    });
+    return { deals: describeMix(content, mix), leaves };
+}
+
+function fillTooltip(
+    tooltip: HTMLElement,
+    name: string,
+    def: SkillDef,
+    values: SkillValues,
+    pace: SkillPace,
+    mechanics: ReturnType<typeof getSkillMechanics> | undefined,
+): void {
     tooltip.replaceChildren();
     create('name', tooltip, name);
     const description = create('description', tooltip);
@@ -76,11 +112,26 @@ function fillTooltip(tooltip: HTMLElement, name: string, def: SkillDef, values: 
         description.append(number);
     }
     const stats = create('stats', tooltip);
-    for (const [label, value] of getSkillStats(def)) {
+    if (mechanics) {
+        create('label', stats, 'Deals');
+        create('value', stats, mechanics.deals);
+        if (mechanics.leaves.length > 0) {
+            create('label', stats, 'Leaves');
+            const value = create('value', stats);
+            for (const [index, { name: effect, description }] of mechanics.leaves.entries()) {
+                if (index > 0) value.append(', ');
+                create('effect', value, effect).title = description;
+            }
+        }
+    }
+    for (const [label, value] of getSkillStats(def, pace)) {
         create('label', stats, label);
         create('value', stats, value);
     }
 }
+
+/** Whether a skill hurts anyone, so that its damage types mean something. */
+const isHarmful = (def: SkillDef) => def.scales !== undefined || def.damageType !== undefined;
 
 /** Our skills, with their keys, cooldowns and tooltips. */
 export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
@@ -129,12 +180,22 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 slots = createSlots(getActorDef(content, kind));
                 shownFor = '';
             }
-            // What they say depends on what the player wears.
-            const worn = JSON.stringify(player.inventory?.worn ?? {});
-            if (worn !== shownFor) {
-                shownFor = worn;
-                for (const { tooltip, name, skill, def } of tooltips)
-                    fillTooltip(tooltip, name, def, getShownValues(content, player, skill, def));
+            // What they say depends on what the player wears, and on buffs that change stats.
+            const stats = getStats(content, player);
+            const state = JSON.stringify([player.inventory?.worn ?? {}, stats]);
+            if (state !== shownFor) {
+                shownFor = state;
+                for (const { tooltip, name, skill, def } of tooltips) {
+                    const pace = {
+                        speed: getSkillSpeed(content, player, skill),
+                        cooldownRate: getCooldownRate(content, player),
+                    };
+                    const values = getShownValues(content, player, skill, def);
+                    const mechanics = isHarmful(def)
+                        ? getSkillMechanics(content, player, skill)
+                        : undefined;
+                    fillTooltip(tooltip, name, def, values, pace, mechanics);
+                }
             }
             for (const { slot, skill, total, shade, seconds, count } of slots) {
                 if (skill === undefined) continue;

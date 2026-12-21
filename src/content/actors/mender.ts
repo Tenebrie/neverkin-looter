@@ -3,6 +3,7 @@ import { defineActor } from '../defineActor.ts';
 
 /** Never attacks, but makes everyone in front of it harder to kill. */
 export const mender = defineActor({
+    name: 'Mender',
     model: {
         name: 'mender',
         color: 0x2f9c8c,

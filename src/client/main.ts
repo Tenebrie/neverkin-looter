@@ -27,6 +27,7 @@ import { createThreeRenderer } from './render/three/threeRenderer.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createResistanceGauges } from './resistanceGauges.ts';
+import { createTargetFrame, findPointedAt } from './targetFrame.ts';
 import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
 import { createDropViews } from './view/dropViews.ts';
@@ -72,6 +73,8 @@ const skillBar = createSkillBar(document.body, content);
 const buffBar = createBuffBar(document.body, content);
 const resistanceGauges = createResistanceGauges(document.body, content);
 const characterSheet = createCharacterSheet(document.body, content);
+// After the HUD, so that it can make room below the boss.
+const targetFrame = createTargetFrame(document.body, content);
 const friendBars = createFriendBars(document.body);
 /** What to do with items, one per tick, in order. */
 const itemActions: ItemAction[] = [];
@@ -271,6 +274,13 @@ function frame(time: number) {
         skillBar.show(player);
         buffBar.show(player);
         resistanceGauges.show(player);
+        const isLooking = !inventory.isOpen && !menu.isOpen;
+        const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
+        targetFrame.show(
+            isLooking
+                ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen)
+                : undefined,
+        );
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));
         hud.show({
             player,

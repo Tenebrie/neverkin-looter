@@ -1,0 +1,124 @@
+import { getMaxHealth, getSize, getTitle } from '../sim/actorStats.ts';
+import type { Content } from '../sim/content.ts';
+import { getActorDef, getBuffDef } from '../sim/content.ts';
+import { getArmor } from '../sim/defences.ts';
+import type { DamageType } from '../sim/stats.ts';
+import { DAMAGE_TYPES, getMainType, getSkillMix, getStats, resistanceOf } from '../sim/stats.ts';
+import type { Actor, Vec2 } from '../sim/world.ts';
+import { create, css } from './elements.ts';
+import { getTypeName } from './statText.ts';
+
+/** How far from a body the pointer may be and still be on it, in pixels. */
+const SLACK = 10;
+
+/** Who the pointer is on, if anyone: the closest opponent whose body it touches on screen. */
+export function findPointedAt(
+    content: Content,
+    player: Actor,
+    actors: readonly Actor[],
+    pointer: Vec2,
+    toScreen: (ground: Vec2, height: number) => Vec2,
+): Actor | undefined {
+    const { team } = getActorDef(content, player.kind);
+    let found: Actor | undefined;
+    let closest = Infinity;
+    for (const actor of actors) {
+        const def = getActorDef(content, actor.kind);
+        if (actor.health <= 0 || def.team === team) continue;
+        const height = (def.model?.height ?? 1) * getSize(content, actor);
+        const foot = toScreen(actor.position, 0);
+        const head = toScreen(actor.position, height);
+        const tall = Math.max(1, foot.y - head.y);
+        const wide = (tall * def.radius * getSize(content, actor)) / height + SLACK;
+        const dx = Math.abs(pointer.x - foot.x);
+        if (dx > wide || pointer.y < head.y - SLACK || pointer.y > foot.y + SLACK) continue;
+        const distance = Math.hypot(dx, pointer.y - (foot.y + head.y) / 2);
+        if (distance < closest) [found, closest] = [actor, distance];
+    }
+    return found;
+}
+
+/** What a monster deals: the main type of each of its skills, also those its modifiers give it. */
+export function getDealtTypes(content: Content, actor: Actor): DamageType[] {
+    const skills = [...getActorDef(content, actor.kind).skills];
+    for (const name of Object.keys(actor.buffs)) {
+        const { casts, castsOnDeath } = getBuffDef(content, name);
+        if (casts) skills.push(casts.skill);
+        if (castsOnDeath !== undefined) skills.push(castsOnDeath);
+    }
+    // Skills that don't hurt, such as shielding friends, have no say.
+    const hurting = skills.filter((skill) => {
+        const def = content.skills[skill];
+        return def?.damageType !== undefined || Object.keys(def?.values ?? {}).includes('damage');
+    });
+    const types = hurting.map((skill) => getMainType(getSkillMix(content, actor, skill)));
+    return DAMAGE_TYPES.filter((type) => types.includes(type));
+}
+
+/**
+ * At the top of the screen: the monster under the pointer, with its health, what it deals and what
+ * protects it, so that players can tell what to wear and what to expect.
+ */
+export function createTargetFrame(host: HTMLElement, content: Content) {
+    const frame = create('hud', host);
+    frame.id = 'target';
+    frame.hidden = true;
+    const name = create('name', frame);
+    const bar = create('bar', frame);
+    const fill = create('fill', bar);
+    const deals = create('deals', frame);
+    const guards = create('guards', frame);
+    let shown = '';
+
+    const describe = (actor: Actor) => {
+        const def = getActorDef(content, actor.kind);
+        const stats = getStats(content, actor);
+        const types = getDealtTypes(content, actor);
+        const armor = Math.round(getArmor(content, actor));
+        const resists = DAMAGE_TYPES.flatMap((type) => {
+            const value = stats[resistanceOf(type)];
+            return value === 0 ? [] : [{ type, text: `${getTypeName(content, type)} ${value}%` }];
+        });
+        // Those that stay are what makes it special.
+        const modifiers = Object.keys(actor.buffs)
+            .map((buff) => getBuffDef(content, buff))
+            .filter(({ seconds }) => seconds === undefined)
+            .flatMap(({ name: modifier }) => modifier ?? []);
+        const title = getTitle(content, actor) ?? actor.label ?? def.name ?? actor.kind;
+        return { title, types, armor, resists, modifiers };
+    };
+
+    const colorOf = (type: DamageType) => css(content.damageTypes?.[type].theme.main ?? 0xffffff);
+
+    return {
+        /** Cheap to call every frame. */
+        show(target: Actor | undefined): void {
+            if (frame.hidden !== !target) frame.hidden = !target;
+            if (!target) {
+                shown = '';
+                return;
+            }
+            const part = Math.max(0, target.health / getMaxHealth(content, target));
+            const width = `${(part * 100).toFixed(1)}%`;
+            if (fill.style.width !== width) fill.style.width = width;
+            const { title, types, armor, resists, modifiers } = describe(target);
+            const key = JSON.stringify([target.id, title, types, armor, resists, modifiers]);
+            if (key === shown) return;
+            shown = key;
+            name.replaceChildren(title);
+            if (modifiers.length > 0) create('modifiers', name, modifiers.join(' · '));
+            deals.replaceChildren();
+            if (types.length > 0) create('label', deals, 'Deals');
+            for (const type of types) {
+                create('type', deals, getTypeName(content, type)).style.color = colorOf(type);
+            }
+            guards.replaceChildren();
+            if (armor > 0 || resists.length > 0) create('label', guards, 'Resists');
+            if (armor > 0) create('type', guards, `Armor ${armor}`);
+            for (const { type, text } of resists) {
+                create('type', guards, text).style.color = colorOf(type);
+            }
+            guards.hidden = armor <= 0 && resists.length === 0;
+        },
+    };
+}

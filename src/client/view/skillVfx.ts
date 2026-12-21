@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content.ts';
+import { getActorDef } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
 import { getMainType, getSkillMix } from '../../sim/stats.ts';
 import type { BuffVfx, SkillVfx } from '../../sim/vfx.ts';
@@ -38,8 +39,10 @@ export function getSkillVfx(
     const { theme = createPlainTheme(getActorColor(content, kind)), vfx = PLAIN_VFX } = def ?? {};
     const changed = vfx.variants?.[variant];
     const own = { theme, ...vfx, ...changed };
-    // Parts with a theme of their own keep it.
-    if (!def?.lane || def.damageType || changed?.theme || !user || !skill) return own;
+    // Parts with a theme of their own keep it. Only attacks and spells take a type, and the skills
+    // of monsters that have one.
+    const takesType = def?.lane !== undefined || getActorDef(content, kind).types !== undefined;
+    if (!takesType || def?.damageType || changed?.theme || !user || !skill) return own;
     const type = getMainType(getSkillMix(content, user, skill));
     const taken = type === 'physical' ? undefined : content.damageTypes?.[type].theme;
     return taken ? { ...own, theme: taken } : own;

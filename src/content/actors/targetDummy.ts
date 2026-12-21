@@ -17,6 +17,7 @@ function showDps({ memory, now, setLabel }: ActorContext<typeof noFight>): void 
  * hits, so it falls once they stop.
  */
 export const targetDummy = defineActor({
+    name: 'Target Dummy',
     model: { name: 'dummy', color: 0xd9b36a, height: 2.3 },
     team: 'monsters',
     radius: 0.5,

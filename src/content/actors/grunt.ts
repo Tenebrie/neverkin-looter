@@ -2,6 +2,7 @@ import { chase } from '../../sim/api.ts';
 import { defineActor } from '../defineActor.ts';
 
 export const grunt = defineActor({
+    name: 'Grunt',
     model: { name: 'capsule', color: 0xff5a4f, height: 1.3 },
     team: 'monsters',
     radius: 0.45,

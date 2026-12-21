@@ -40,6 +40,8 @@ export interface DamageTypeDef {
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
     onHit?(ctx: AilmentContext, amount: number): void;
+    /** The buff that `onHit` leaves, so that tooltips can name it. */
+    ailment?: string;
     /** What it looks like when it explodes, see `AilmentContext.strike`. */
     vfx?: Pick<SkillVfx, 'explosion'>;
 }
@@ -58,7 +60,7 @@ export type Team = 'players' | 'monsters';
 
 /** Everything about a kind of actor, in one place. */
 export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
-    // What players see when they choose a class.
+    // What players see when they choose a class or look at a monster.
     name?: string;
     description?: string;
     model?: ActorModel;

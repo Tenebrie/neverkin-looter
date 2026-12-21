@@ -211,6 +211,40 @@
                 font-size: 13px;
                 letter-spacing: 0.04em;
             }
+            #target {
+                top: 26px;
+                min-width: 220px;
+                font-size: 15px;
+            }
+            #boss:not([hidden]) ~ #target {
+                top: 112px;
+            }
+            #target .modifiers {
+                display: block;
+                color: #ffd98a;
+                font-size: 12px;
+            }
+            #target .bar {
+                height: 6px;
+                margin: 5px 0;
+                border-radius: 3px;
+                overflow: hidden;
+                background: rgb(10 6 20 / 70%);
+            }
+            #target .fill {
+                height: 100%;
+                background: linear-gradient(90deg, #a01244, #ff5c8e);
+            }
+            #target .deals,
+            #target .guards {
+                display: flex;
+                justify-content: center;
+                gap: 10px;
+                font-size: 13px;
+            }
+            #target .label {
+                color: #8f97bd;
+            }
             #boss .stamina[data-state='broken'] {
                 background: #ffd76a;
                 box-shadow: 0 0 14px #ffc23a;

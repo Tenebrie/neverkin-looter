@@ -3,14 +3,15 @@ import { defineActor } from '../defineActor.ts';
 
 /** Slow, large, and hardly impressed by being pushed. */
 export const brute = defineActor({
+    name: 'Brute',
     model: { name: 'brute', color: 0xb5503c, height: 2.4 },
     team: 'monsters',
     radius: 0.85,
     moveSpeed: 3.3,
     acceleration: 25,
-    maxHealth: 150,
+    maxHealth: 95,
     // Plated: small hits barely scratch it.
-    stats: { armor: 25 },
+    stats: { armor: 12 },
     skills: ['smash'],
     spreads: true,
     heavy: true,

@@ -28,6 +28,8 @@ export const createEasyPack = (rng: Rng): Pack =>
         group(['grunt', 4]),
         group(['grunt', 3], ['spitter', 1]),
         group(['grunt', 2], ['spitter', 1]),
+        group(['rimeling', 3], ['emberSpitter', 1]),
+        group(['grunt', 2], ['emberSpitter', 1]),
     ]);
 
 /** Kinds that cover for each other. */
@@ -39,6 +41,9 @@ export const createMixedPack = (rng: Rng): Pack =>
         group(['brute', 1], ['spitter', 2]),
         group(['grunt', 4], ['mender', 1]),
         group(['brute', 1], ['grunt', 2], ['mender', 1]),
+        group(['rimeling', 4], ['spitter', 1]),
+        group(['brute', 1], ['emberSpitter', 2]),
+        group(['rimeling', 3], ['emberSpitter', 1]),
     ]);
 
 /** Far too many of the smallest. */
@@ -50,6 +55,8 @@ export function createMagicPack(rng: Rng): Pack {
         ['grunt', 4],
         ['grunt', 3],
         ['spitter', 3],
+        ['emberSpitter', 3],
+        ['rimeling', 4],
         ['brute', 2],
     ]);
     const [modifier = 'volatile'] = shuffle(rng, PACK_MODIFIERS);
@@ -77,6 +84,7 @@ export function createRarePack(rng: Rng): Pack {
         group(['grunt', 4]),
         group(['grunt', 3], ['mender', 1]),
         group(['grunt', 2], ['spitter', 1]),
+        group(['rimeling', 3], ['emberSpitter', 1]),
     ]);
     return [{ kind, buffs, label }, ...followers];
 }

@@ -9,7 +9,7 @@ const ranks = {
     magic: {
         theme: { hot: 0xe0f0ff, main: 0x4a9cff, deep: 0x10409a },
         vfx: { tints: true },
-        healthFactor: 3,
+        healthFactor: 2,
         damageDealt: 1.15,
         size: 1.2,
     },

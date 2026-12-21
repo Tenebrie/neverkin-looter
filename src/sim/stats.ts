@@ -1,7 +1,10 @@
+import type { AffixDef } from './affixes.ts';
+import { getAffixDef, getWearerState, readAffixState } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import type { Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
+import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
 import type { Actor } from './world.ts';
 
@@ -40,6 +43,8 @@ export type StatName =
     | 'spellPower'
     /** A share more damage of every kind. */
     | 'increased'
+    /** A share more damage, after increases, which multiplies with other sources of it. */
+    | 'moreDamage'
     | 'attackIncreased'
     | 'spellIncreased'
     | IncreaseStat
@@ -53,6 +58,10 @@ export type StatName =
     | 'tempo'
     /** A share faster to walk: 0.1 is 10% faster. */
     | 'movementSpeed'
+    /** A share faster for the dodge's cooldown to recover, on top of tempo. */
+    | 'dodgeRecovery'
+    /** A share closer that sleeping monsters let it come before they wake. */
+    | 'stealth'
     /** Added to maximum health. */
     | 'health'
     /** Against physical and kinetic hits, better against small ones. */
@@ -77,6 +86,7 @@ const ZERO = Object.fromEntries(
         'attackDamage',
         'spellPower',
         'increased',
+        'moreDamage',
         'attackIncreased',
         'spellIncreased',
         'precision',
@@ -84,6 +94,8 @@ const ZERO = Object.fromEntries(
         'haste',
         'tempo',
         'movementSpeed',
+        'dodgeRecovery',
+        'stealth',
         'health',
         'armor',
         'barrier',
@@ -104,21 +116,74 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'regeneration',
 ]);
 
+/** Stats that multiply across sources instead of adding up: 20% more and 20% more are 44% more. */
+export const MORE_STATS: ReadonlySet<StatName> = new Set(['moreDamage']);
+
 export const resistanceOf = (type: DamageType): ResistanceStat => `${type}Resistance`;
 
-type Wearer = Pick<Actor, 'kind' | 'buffs'> & Partial<Pick<Actor, 'inventory'>>;
+type Wearer = Pick<Actor, 'kind' | 'buffs'> &
+    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'sinceDodge'>>;
 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
     actor.inventory ? getWornItems(actor.inventory) : [];
 
-const NOTHING_WORN = {};
+/** Adds a stat line to a sum, `times` over. Those in `MORE_STATS` multiply instead. */
+function addStats(sum: Record<string, number>, line: StatLine | undefined, times = 1): void {
+    for (const [name, value] of Object.entries(line ?? {})) {
+        if (MORE_STATS.has(name as StatName))
+            sum[name] = (1 + sum[name]!) * (1 + value) ** times - 1;
+        else sum[name]! += value * times;
+    }
+}
+
+/** An affix whose stats go by what holds now or by what it remembers, so they can't be kept. */
+interface LiveAffix {
+    item: Item;
+    id: string;
+    def: AffixDef;
+    value: number;
+}
+
+/** The affixes of what it wears whose stats don't change while it wears them. */
+const steadyCache = new WeakMap<object, [AffixDef, number][]>();
+/** The others, which `getStats` asks again every time. */
+const liveCache = new WeakMap<object, LiveAffix[]>();
+
+function sortAffixes(content: Content, worn: Inventory['worn']) {
+    const [steady, live]: [[AffixDef, number][], LiveAffix[]] = [[], []];
+    for (const item of new Set(Object.values(worn))) {
+        for (const { id, value } of item.affixes ?? []) {
+            const def = getAffixDef(content, id);
+            if (def.stats && !def.state) steady.push([def, value]);
+            if (def.when || (def.stats && def.state)) live.push({ item, id, def, value });
+        }
+    }
+    steadyCache.set(worn, steady);
+    liveCache.set(worn, live);
+}
+
+const getSteadyAffixes = (content: Content, worn: Inventory['worn']) => {
+    if (!steadyCache.has(worn)) sortAffixes(content, worn);
+    return steadyCache.get(worn) ?? [];
+};
+
+const getLiveAffixes = (content: Content, worn: Inventory['worn']) => {
+    if (!liveCache.has(worn)) sortAffixes(content, worn);
+    return liveCache.get(worn) ?? [];
+};
+
+const NOTHING_WORN: Inventory['worn'] = {};
 type ByKind = Map<string, Stats>;
 /** Buffs and inventories are replaced, never changed, so the same ones add up to the same. */
 const cache = new WeakMap<Content, WeakMap<object, WeakMap<object, ByKind>>>();
+/** What the live affixes come to on top, by which of them hold and what they remember. */
+const liveSums = new WeakMap<Stats, Map<string, Stats>>();
+/** Old versions of what affixes remember never come back, so only the latest few are kept. */
+const LIVE_SUMS_KEPT = 16;
 
-/** Everything that the class, the items it wears and its buffs add up to. */
-export function getStats(content: Content, actor: Wearer): Stats {
+/** What the class, the items it wears, their affixes that always hold and its buffs add up to. */
+function getSteadyStats(content: Content, actor: Wearer): Stats {
     const byBuffs = cache.get(content) ?? new WeakMap<object, WeakMap<object, ByKind>>();
     cache.set(content, byBuffs);
     const byWorn = byBuffs.get(actor.buffs) ?? new WeakMap<object, ByKind>();
@@ -130,16 +195,72 @@ export function getStats(content: Content, actor: Wearer): Stats {
     if (known) return known;
 
     const sum: Record<string, number> = { ...ZERO };
-    const add = (line: StatLine | undefined, times = 1) => {
-        for (const [name, value] of Object.entries(line ?? {})) sum[name]! += value * times;
-    };
-    add(getActorDef(content, actor.kind).stats);
-    for (const item of getWorn(actor)) add(getItemDef(content, item.kind).stats);
+    addStats(sum, getActorDef(content, actor.kind).stats);
+    for (const item of getWorn(actor)) addStats(sum, getItemDef(content, item.kind).stats);
+    for (const [def, value] of getSteadyAffixes(content, worn))
+        addStats(sum, def.stats?.(value, {}));
     for (const [name, { stacks }] of Object.entries(actor.buffs))
-        add(getBuffDef(content, name).stats, stacks);
+        addStats(sum, getBuffDef(content, name).stats, stacks);
     const stats = sum as Stats;
     byKind.set(actor.kind, stats);
     return stats;
+}
+
+/**
+ * Its maximum health, from the health stat in these stats. `getMaxHealth` gives it from all of
+ * them; conditions go by it before they add their own, which they could otherwise depend on.
+ */
+export function getMaxHealthFrom(content: Content, actor: Wearer, stats: Stats): number {
+    let maxHealth = getActorDef(content, actor.kind).maxHealth + stats.health;
+    let factor = 1;
+    for (const name in actor.buffs) {
+        const def = getBuffDef(content, name);
+        maxHealth += def.healthAdded ?? 0;
+        if (def.healthFactor !== undefined)
+            factor *= def.healthFactor ** (actor.buffs[name]?.stacks ?? 1);
+    }
+    return maxHealth * factor;
+}
+
+/** Whether an affix's condition holds for its wearer now, as `getStats` asks it. */
+export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
+    const def = getAffixDef(content, id);
+    if (!def.when) return true;
+    const steady = getSteadyStats(content, actor);
+    const wearer = getWearerState(actor, getMaxHealthFrom(content, actor, steady));
+    return def.when.holds(wearer, readAffixState(def, item, id));
+}
+
+/**
+ * Everything that the class, the items it wears, their affixes and its buffs add up to. Nothing
+ * accumulates: conditional affixes are asked whether they hold every time, and what they come to is
+ * kept only for as long as the same ones hold and remember the same.
+ */
+export function getStats(content: Content, actor: Wearer): Stats {
+    const steady = getSteadyStats(content, actor);
+    const live = getLiveAffixes(content, actor.inventory?.worn ?? NOTHING_WORN);
+    if (live.length === 0) return steady;
+    const wearer = getWearerState(actor, getMaxHealthFrom(content, actor, steady));
+    let key = '';
+    const holding = live.map(({ item, id, def }) => {
+        const state = readAffixState(def, item, id);
+        const holds = def.when?.holds(wearer, state) ?? true;
+        key += `${holds ? 1 : 0}.${def.state ? (item.state?.version ?? 0) : ''},`;
+        return holds && state;
+    });
+    const sums = liveSums.get(steady) ?? new Map<string, Stats>();
+    liveSums.set(steady, sums);
+    const known = sums.get(key);
+    if (known) return known;
+    const sum: Record<string, number> = { ...steady };
+    live.forEach(({ item, id, def, value }, index) => {
+        if (def.state) addStats(sum, def.stats?.(value, readAffixState(def, item, id)));
+        const state = holding[index];
+        if (state && def.when) addStats(sum, def.when.stats(value, state));
+    });
+    if (sums.size >= LIVE_SUMS_KEPT) sums.clear();
+    sums.set(key, sum as Stats);
+    return sum as Stats;
 }
 
 /** The weapons it wears, and so takes turns with. */
@@ -232,11 +353,11 @@ export function getSkillValues(
     return resolved;
 }
 
-/** How much more damage a hit of this mix deals, from what its user's stats increase. */
+/** How much more damage a hit of this mix deals: what its user's stats increase, then what multiplies. */
 export function getIncrease(stats: Stats, lane: Lane | undefined, mix: DamageMix): number {
     let increase = 1 + stats.increased;
     if (lane) increase += stats[`${lane}Increased`];
     for (const [type, share] of Object.entries(mix) as [DamageType, number][])
         increase += stats[`${type}Increased`] * share;
-    return Math.max(0, increase);
+    return Math.max(0, increase) * Math.max(0, 1 + stats.moreDamage);
 }

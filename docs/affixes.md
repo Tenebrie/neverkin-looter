@@ -215,3 +215,11 @@ For MVP-2's drops, the smallest set that already plays differently:
 - One patina: Broken-in, on boots and hooves, to see if growing gear feels as good as it sounds.
 
 Shock's halves, alignment and the rest come with the systems they need.
+
+Built (2026-12-22), with the numbers above for every level for now: Honed, Charged, Keen, Cruel,
+Measured, Brisk, Riveted, Padded, Hale, Stubborn, the four of Weather, Quick, Purposeful, Light and
+Quiet, and the eight suffixes. Plate also rolls on feet and hooves, so that they can be legendary.
+Left out, for a stat or fact the engine lacks: Weighted and Serrated (stagger and bleeding build-up),
+Lingering and Wide (duration and area), Restless (time in combat), Oilskin (which resistance), and
+Sure (poise). Broken-in waits for the user's thoughts on patina. Of the Opening follows the first hit
+on each enemy with 40% of it again, as an extra hit, rather than changing that hit.

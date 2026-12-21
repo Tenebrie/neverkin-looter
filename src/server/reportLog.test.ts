@@ -131,6 +131,38 @@ describe('loading', () => {
         expect(world.rng).toEqual(report.world.rng);
     });
 
+    it('keeps what items rolled and what their affixes remember, and loads items from before', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        const state = { version: 2, affixes: { ofTheOpening: { hit: [4, 5] } } };
+        const rolled = {
+            id: 40,
+            kind: 'gloves',
+            level: 3,
+            affixes: [{ id: 'honed', value: 2 }],
+            name: 'Brine Grasp',
+            state,
+        };
+        const old = { id: 41, kind: 'hat' };
+        const [, hero] = report.world.actors;
+        if (!hero) throw new Error('No hero');
+        hero.inventory = { bag: [{ item: old, x: 0, y: 0, turns: 0 }], worn: { hands: rolled } };
+        report.world.drops = [
+            {
+                id: 42,
+                item: { id: 42, kind: 'boots' },
+                position: hero.position,
+                from: hero.position,
+                droppedAt: 1,
+            },
+        ];
+        const name = log.saveReport(report) ?? '';
+        const world = loadReportedWorld(join(folder, name));
+        const loaded = world.actors.find(({ id }) => id === hero.id);
+        expect(loaded?.inventory).toEqual(hero.inventory);
+        expect(world.drops).toEqual(report.world.drops);
+    });
+
     it('puts the player who reported first, from the folder or its world', () => {
         const log = createReportLog(folder, undefined, () => AT);
         const report = createReport();

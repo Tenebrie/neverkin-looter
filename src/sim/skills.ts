@@ -4,6 +4,7 @@ import { createSelfContext } from './buffs.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { aimActor, getTurnTo } from './movement.ts';
+import { getStats } from './stats.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 
 /** A skill in use. */
@@ -90,9 +91,11 @@ function coolDown(content: Content, actor: Actor): void {
     const cooling = Object.entries(actor.cooldowns);
     if (cooling.length === 0) return;
     const rate = getCooldownRate(content, actor);
+    const { dodge } = getActorDef(content, actor.kind);
+    const dodgeRate = rate + Math.max(0, getStats(content, actor).dodgeRecovery);
     actor.cooldowns = Object.fromEntries(
         cooling
-            .map(([skill, ticks]) => [skill, ticks - rate] as const)
+            .map(([skill, ticks]) => [skill, ticks - (skill === dodge ? dodgeRate : rate)] as const)
             .filter(([, ticks]) => ticks > TINY),
     );
 }
@@ -179,6 +182,8 @@ export function updateAction(
             const now = def.cooldown * TICK_RATE;
             actor.cooldowns[action.skill] = before === undefined ? now - ticksLate : before + now;
         }
+        if (actor.inventory && action.skill === getActorDef(content, actor.kind).dodge)
+            actor.sinceDodge = 0;
         onExecute(action, ticksLate);
         // Afterwards, so that its code still sees what it uses up.
         if (def.changeSelf) def.changeSelf(createSelfContext(content, actor));

@@ -1,5 +1,6 @@
 import { content } from '../content/gameContent.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
+import { forgetTransientStates } from '../sim/affixes.ts';
 import { createGame } from './game.ts';
 import { createReportLog, loadReportedWorld } from './reportLog.ts';
 import { createStatsLog } from './statsLog.ts';
@@ -13,6 +14,7 @@ const load = loadAt === -1 ? undefined : process.argv[loadAt + 1];
 if (loadAt !== -1 && load === undefined)
     throw new Error('--load needs a report folder or world.json');
 const saved = load === undefined ? undefined : loadReportedWorld(load);
+if (saved) forgetTransientStates(content, saved);
 
 const stats = createStatsLog('logs/stats.jsonl');
 const monitor = { ...stats, ...createReportLog('logs/reports', stats.note) };

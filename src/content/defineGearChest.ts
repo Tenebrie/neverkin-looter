@@ -1,4 +1,4 @@
-import type { EntityDef, Theme } from '../sim/api.ts';
+import type { EntityDef, Rarity, Theme } from '../sim/api.ts';
 import { fitsSlot } from '../sim/api.ts';
 import { actors } from './allActors.ts';
 import { items } from './allItems.ts';
@@ -8,11 +8,22 @@ type ItemKind = keyof typeof items;
 /** How close to it what it gave counts as still lying there. */
 const NEAR = 5;
 
+/** What a chest rolls what it gives at: one level, and rarities in turn. */
+export interface ChestRolls {
+    level: number;
+    rarities: readonly Rarity[];
+}
+
 /**
  * A chest for trying things on. It never runs out: one of everything that it holds and that fits
- * whoever opens it, once they have taken what it gave them before.
+ * whoever opens it, once they have taken what it gave them before. With `rolls`, each is rolled
+ * anew, at the rarities in turn.
  */
-export function defineGearChest(gear: readonly ItemKind[], theme: Theme): EntityDef {
+export function defineGearChest(
+    gear: readonly ItemKind[],
+    theme: Theme,
+    rolls?: ChestRolls,
+): EntityDef {
     return {
         model: {
             name: 'chest',
@@ -42,7 +53,16 @@ export function defineGearChest(gear: readonly ItemKind[], theme: Theme): Entity
                 const times = held.length === 0 ? 0 : Math.max(held.length, count);
                 return Array.from({ length: times }, (_, index) => held[index % held.length]!);
             });
-            ctx.dropItems(kinds);
+            if (!rolls) {
+                ctx.dropItems(kinds);
+                return;
+            }
+            const { level, rarities } = rolls;
+            ctx.dropItems(
+                kinds.map((kind, index) =>
+                    ctx.rollItem(kind, level, rarities[index % rarities.length] ?? 'common'),
+                ),
+            );
         },
     };
 }

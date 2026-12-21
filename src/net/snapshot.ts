@@ -1,6 +1,7 @@
 import type { Entity } from '../sim/entities.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Inventory } from '../sim/inventory.ts';
+import type { Item, ItemState } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { Actor } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
@@ -59,6 +60,45 @@ const ENTITIES = 4;
 const OWN_INVENTORY = 8;
 const DROPS = 16;
 const OWN_ABLATION = 32;
+/** What the affixes of what it carries remember, where that changed. */
+const OWN_ITEM_STATES = 64;
+
+/** What an item rolled, as text, and what it remembers if asked. Empty for a plain item. */
+function describeRolls({ level, affixes, name, state }: Item, withState: boolean): string {
+    const rolls = {
+        ...(level !== undefined && { level }),
+        ...(affixes && { affixes }),
+        ...(name !== undefined && { name }),
+        ...(withState && state && { state }),
+    };
+    return Object.keys(rolls).length > 0 ? JSON.stringify(rolls) : '';
+}
+
+const readRolls = (text: string): Partial<Item> =>
+    text === '' ? {} : (JSON.parse(text) as Partial<Item>);
+
+/** What someone carries, in the bag, on the body and in the hand. */
+const getCarried = ({ bag, worn, held }: Inventory): Item[] => [
+    ...bag.map(({ item }) => item),
+    ...new Set(Object.values(worn)),
+    ...(held ? [held] : []),
+];
+
+/** What others wear has rolled, by item id, as text. Worked out once for each set of it. */
+const wornRolls = new WeakMap<object, string>();
+function describeWornRolls(worn: Inventory['worn']): string {
+    const known = wornRolls.get(worn);
+    if (known !== undefined) return known;
+    const rolls = Object.fromEntries(
+        [...new Set(Object.values(worn))].flatMap((item) => {
+            const text = describeRolls(item, false);
+            return text === '' ? [] : [[item.id, readRolls(text)]];
+        }),
+    );
+    const text = Object.keys(rolls).length > 0 ? JSON.stringify(rolls) : '';
+    wornRolls.set(worn, text);
+    return text;
+}
 
 /** An actor in whole steps. `kind` and `skill` are positions in the list of names. */
 interface Rough {
@@ -79,6 +119,8 @@ interface Rough {
     stamina: number;
     /** Triples of the positions of a slot's name and the item's kind, and the item's id. */
     worn: string;
+    /** What those items rolled, by id, or empty if they are plain. */
+    rolls: string;
     /** One more than the steps left. 0 means that it is full, or that there is none. */
     barrier: number;
 }
@@ -96,6 +138,7 @@ const UNKNOWN: Rough = {
     buffs: '',
     stamina: 0,
     worn: '',
+    rolls: '',
     barrier: 0,
 };
 
@@ -116,6 +159,8 @@ export function createSnapshotEncoder(ownId: number) {
     let knownDrops: Snapshot['drops'] = [];
     let knownInventory: Inventory | undefined;
     let knownAblation: Actor['ablation'];
+    /** The version of what each item that the player carries remembers, as last sent. */
+    let knownStates = new Map<number, number>();
     let lastTick = 0;
 
     const nameOf = (name: string) => names.get(name) ?? 0;
@@ -141,6 +186,9 @@ export function createSnapshotEncoder(ownId: number) {
             actor.luck,
             actor.barrier?.left ?? -1,
             actor.barrier?.since ?? 0,
+            actor.pace?.still ?? -1,
+            actor.pace?.moved ?? 0,
+            actor.sinceDodge ?? -1,
         ];
     };
 
@@ -175,6 +223,7 @@ export function createSnapshotEncoder(ownId: number) {
             worn: Object.entries(inventory?.worn ?? {})
                 .map(([slot, item]) => `${nameOf(slot)}:${nameOf(item.kind)}:${item.id}`)
                 .join(),
+            rolls: inventory ? describeWornRolls(inventory.worn) : '',
             barrier: barrier ? Math.ceil(barrier.left * HEALTH_STEPS) + 1 : 0,
         };
     };
@@ -215,13 +264,20 @@ export function createSnapshotEncoder(ownId: number) {
         const label = own?.label ?? '';
         const inventory = own?.inventory;
         const ablation = own?.ablation;
+        const carried = inventory ? getCarried(inventory) : [];
+        if (inventory !== knownInventory)
+            knownStates = new Map(carried.map(({ id, state }) => [id, state?.version ?? 0]));
+        const changedStates = carried.filter(
+            ({ id, state }) => state && state.version !== knownStates.get(id),
+        );
         writer.byte(
             (own ? OWN : 0) |
                 (label !== knownLabel ? OWN_LABEL : 0) |
                 (plainEntities !== knownEntities ? ENTITIES : 0) |
                 (inventory !== knownInventory ? OWN_INVENTORY : 0) |
                 (drops !== knownDrops ? DROPS : 0) |
-                (ablation !== knownAblation ? OWN_ABLATION : 0),
+                (ablation !== knownAblation ? OWN_ABLATION : 0) |
+                (changedStates.length > 0 ? OWN_ITEM_STATES : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -251,6 +307,7 @@ export function createSnapshotEncoder(ownId: number) {
             for (const { item, position, from, droppedAt, owner, freeAt } of changed) {
                 writer.uint(item.id);
                 writer.uint(nameOf(item.kind));
+                writer.text(describeRolls(item, true));
                 for (const value of [position.x, position.y, from.x, from.y]) writer.float(value);
                 writer.uint(droppedAt);
                 writer.uint(owner === undefined ? 0 : owner + 1);
@@ -261,6 +318,15 @@ export function createSnapshotEncoder(ownId: number) {
         // Rarely changes, and only one player hears about it.
         if (inventory !== knownInventory) writer.text(inventory ? JSON.stringify(inventory) : '');
         knownInventory = inventory;
+        // Changed in place, rarely, so only those that did.
+        if (changedStates.length > 0) {
+            writer.uint(changedStates.length);
+            for (const { id, state } of changedStates) {
+                writer.uint(id);
+                writer.text(JSON.stringify(state));
+                knownStates.set(id, state?.version ?? 0);
+            }
+        }
         // Replaced, never changed, and only while something wears it down or it refills.
         if (ablation !== knownAblation) writer.text(ablation ? JSON.stringify(ablation) : '');
         knownAblation = ablation;
@@ -300,7 +366,7 @@ export function createSnapshotEncoder(ownId: number) {
                 (now.label !== before.label ? LABEL : 0) |
                 (now.buffs !== before.buffs ? BUFFS : 0) |
                 (now.stamina !== before.stamina ? STAMINA : 0) |
-                (now.worn !== before.worn ? WORN : 0) |
+                (now.worn !== before.worn || now.rolls !== before.rolls ? WORN : 0) |
                 (now.barrier !== before.barrier ? BARRIER : 0) |
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
@@ -335,6 +401,7 @@ export function createSnapshotEncoder(ownId: number) {
                 writer.uint(worn.length);
                 for (const number of worn.flatMap((one) => one.split(':')))
                     writer.uint(Number(number));
+                writer.text(now.rolls);
             }
             if (parts & BARRIER) writer.uint(now.barrier);
             if (parts & ACTION) {
@@ -390,6 +457,8 @@ export function createSnapshotDecoder() {
             ...(label && { label }),
             ...(inventory && { inventory }),
             ...(at(16) >= 0 && { barrier: { left: at(16), since: at(17) } }),
+            ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19) } }),
+            ...(at(20) >= 0 && { sinceDodge: at(20) }),
             ...(ablation && { ablation }),
             action:
                 skill > 0
@@ -413,13 +482,15 @@ export function createSnapshotDecoder() {
         );
     };
 
-    const toWorn = (text: string): Inventory['worn'] =>
-        Object.fromEntries(
+    const toWorn = (text: string, rollsText: string): Inventory['worn'] => {
+        const rolls = rollsText === '' ? {} : (JSON.parse(rollsText) as Record<number, object>);
+        return Object.fromEntries(
             text.split(',').map((one) => {
                 const [slot = 0, kind = 0, itemId = 0] = one.split(':').map(Number);
-                return [nameAt(slot), { id: itemId, kind: nameAt(kind) }];
+                return [nameAt(slot), { id: itemId, kind: nameAt(kind), ...rolls[itemId] }];
             }),
         );
+    };
 
     const fromRough = (id: number, rough: Rough): Actor => {
         const position = { x: rough.x / POSITION_STEPS, y: rough.y / POSITION_STEPS };
@@ -437,7 +508,7 @@ export function createSnapshotDecoder() {
             buffs: toBuffs(rough.buffs),
             ...(rough.stamina > 0 && { stamina: (rough.stamina - 1) / STAMINA_STEPS }),
             ...(rough.label && { label: rough.label }),
-            ...(rough.worn && { inventory: { bag: [], worn: toWorn(rough.worn) } }),
+            ...(rough.worn && { inventory: { bag: [], worn: toWorn(rough.worn, rough.rolls) } }),
             ...(rough.barrier > 0 && {
                 barrier: { left: (rough.barrier - 1) / HEALTH_STEPS, since: 0 },
             }),
@@ -477,7 +548,8 @@ export function createSnapshotDecoder() {
             const known = new Map(drops.map((drop) => [drop.id, drop]));
             for (let left = reader.uint(); left > 0; left--) known.delete(reader.uint());
             for (let left = reader.uint(); left > 0; left--) {
-                const item = { id: reader.uint(), kind: nameAt(reader.uint()) };
+                const [itemId, kind] = [reader.uint(), nameAt(reader.uint())];
+                const item = { id: itemId, kind, ...readRolls(reader.text()) };
                 const position = { x: reader.float(), y: reader.float() };
                 const from = { x: reader.float(), y: reader.float() };
                 const droppedAt = reader.uint();
@@ -490,6 +562,16 @@ export function createSnapshotDecoder() {
         if (ownParts & OWN_INVENTORY) {
             const text = reader.text();
             inventory = text ? (JSON.parse(text) as Inventory) : undefined;
+        }
+        if (ownParts & OWN_ITEM_STATES) {
+            const carried = new Map(
+                (inventory ? getCarried(inventory) : []).map((it) => [it.id, it]),
+            );
+            for (let left = reader.uint(); left > 0; left--) {
+                const [itemId, state] = [reader.uint(), JSON.parse(reader.text()) as ItemState];
+                const item = carried.get(itemId);
+                if (item) item.state = state;
+            }
         }
         if (ownParts & OWN_ABLATION) {
             const text = reader.text();
@@ -543,6 +625,7 @@ export function createSnapshotDecoder() {
                 for (let left = reader.uint(); left > 0; left--)
                     triples.push(`${reader.uint()}:${reader.uint()}:${reader.uint()}`);
                 rough.worn = triples.join();
+                rough.rolls = reader.text();
             }
             if (parts & BARRIER) rough.barrier = reader.uint();
             if (parts & ACTION) {

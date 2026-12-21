@@ -1,4 +1,5 @@
 import { createAbilities } from './abilities.ts';
+import { forgetTakenOff } from './affixes.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { createAilments } from './ailments.ts';
 import { createItemReactions } from './itemReactions.ts';
@@ -70,9 +71,12 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             hooks.strike(hit);
         },
         onTypes: (actor, source, parts) => ailments.hit(actor, source, parts),
-        onLanded({ source, target, critical = false, cause }, amount) {
+        onLanded({ source, target, types = { physical: 1 }, critical = false, cause }, amount) {
             if (cause === 'item') return;
-            items.hit(source, { target, amount, critical, ...(cause && { cause }) });
+            // What a dodge readied is spent.
+            const hitter = world.actors.find(({ id }) => id === source);
+            if (hitter) delete hitter.sinceDodge;
+            items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
         },
         onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),
         onHurt: (actor, hit) => hooks.hurt(actor, hit),
@@ -163,7 +167,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 for (const verdict of turn?.verdicts ?? []) combat.judge(actor, verdict);
                 if (actor.health <= 0 || def.team !== 'players') continue;
                 if (turn?.item) {
+                    const before = actor.inventory;
                     loot.act(actor, turn.item);
+                    forgetTakenOff(content, before, actor.inventory);
                     // Taking off what gave health takes it away.
                     actor.health = Math.min(actor.health, getMaxHealth(content, actor));
                 }
@@ -204,10 +210,12 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             abilities.cancel(id);
             const { body, wears = [] } = getActorDef(content, kind);
             if (actor.inventory && body) {
+                const before = actor.inventory;
                 const fitted = fitToBody(content, body, actor.inventory);
                 loot.dropAt(fitted.left, actor);
                 const createId = () => world.nextId++;
                 actor.inventory = dress(content, body, fitted.inventory, wears, createId);
+                forgetTakenOff(content, before, actor.inventory);
             }
             Object.assign(actor, {
                 ...{ kind, action: null, leftover: 0 },
@@ -218,6 +226,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             delete actor.label;
             delete actor.barrier;
             delete actor.ablation;
+            delete actor.pace;
+            delete actor.sinceDodge;
         },
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);

@@ -1,3 +1,4 @@
+import { updatePace } from './affixes.ts';
 import { getMoveFactor, getSkillSpeed, isStunned } from './actorStats.ts';
 import { updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
@@ -14,6 +15,22 @@ import type { Actor, ActorInput, Vec2 } from './world.ts';
  * to predict their own player. `onExecute` is called if a skill takes effect.
  */
 export function controlActor(
+    actor: Actor,
+    wanted: ActorInput | undefined,
+    content: Content,
+    ground: Ground,
+    onExecute: OnExecute,
+): void {
+    const { x, y } = actor.position;
+    act(actor, wanted, content, ground, onExecute);
+    if (actor.inventory)
+        updatePace(actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
+}
+
+/** Less than this in a turn isn't moving, in world units. */
+const MOVED = 1e-4;
+
+function act(
     actor: Actor,
     wanted: ActorInput | undefined,
     content: Content,

@@ -1,11 +1,13 @@
+import { getAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef } from '../sim/items.ts';
 import { fitsSlot, getItemDef } from '../sim/items.ts';
-import type { Vec2 } from '../sim/world.ts';
+import { isHolding } from '../sim/stats.ts';
+import type { Actor, Vec2 } from '../sim/world.ts';
 import { markAsPanel } from './elements.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
-import { listItemStats } from './statText.ts';
+import { describeAffix, listItemStats } from './statText.ts';
 import { createRestPin } from './tooltipPin.ts';
 
 /** From the pointer to the item tooltip, in pixels. */
@@ -59,10 +61,29 @@ export function describeFit(
 }
 
 /**
- * Its tooltip. A header with its picture on the left, and its name, where it goes on this body and
- * its base values to the right; below a line, what it does beyond them and its story.
+ * What can change about a tooltip while it shows: which of its conditions hold for whoever would
+ * wear it, and what its affixes remember.
  */
-function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement {
+function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): string {
+    if (!item.affixes) return '';
+    const holding = item.affixes.map(({ id }) =>
+        wearer && getAffixDef(content, id).when ? Number(isHolding(content, wearer, item, id)) : '',
+    );
+    return `${holding.join('')}.${item.state?.version ?? 0}`;
+}
+
+/**
+ * Its tooltip. A header with its picture on the left, and its name in the colour of its rarity,
+ * where it goes on this body and its base values to the right; then its affixes, prefixes and
+ * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed; below a
+ * line, what it does beyond them and its story.
+ */
+function describeItem(
+    content: Content,
+    body: BodyDef,
+    item: Item,
+    wearer: Actor | undefined,
+): HTMLElement {
     const def = getItemDef(content, item.kind);
     const tooltip = document.createElement('div');
     const line = (className: string, text: string, parent: HTMLElement) => {
@@ -88,7 +109,10 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
     heading.className = 'heading';
     header.append(heading);
     // What does more than its stats stands out.
-    line(def.effect ? 'name curio' : 'name', def.name, heading);
+    const { name, kind } = getItemName(content, item);
+    line(isUnique(def) ? 'name unique' : 'name', name, heading);
+    if (isUnique(def)) line('kind unique', 'Unique', heading);
+    if (kind !== undefined) line('kind', kind, heading);
     const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
     const fit = describeFit(def, body, bodies);
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
@@ -104,7 +128,20 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
     };
     for (const [name, value] of listItemStats(content, def)) stat(name, value);
     if (stats.childElementCount > 0) heading.append(stats);
-    // Rolled affixes will go here too, before the effect.
+    if (item.affixes) {
+        const affixes = document.createElement('div');
+        affixes.className = 'affixes';
+        tooltip.append(affixes);
+        for (const rolled of item.affixes) {
+            const affix = getAffixDef(content, rolled.id);
+            for (const { text, conditional } of describeAffix(content, item, rolled)) {
+                const element = line(`affix ${affix.kind}`, '', affixes);
+                appendKeywordText(element, text, keywords);
+                const holds = !wearer || isHolding(content, wearer, item, rolled.id);
+                if (conditional) element.dataset.holds = `${holds}`;
+            }
+        }
+    }
     if (!def.effect && !def.flavor) return tooltip;
     const details = document.createElement('div');
     details.className = 'details';
@@ -136,6 +173,8 @@ export interface ItemUnder {
     item: Item;
     /** Whose eyes it is seen through, which says where it goes. */
     body: BodyDef;
+    /** Who would wear it, whose state says which of its conditions hold. */
+    wearer?: Actor;
     /** What the tooltip keeps clear of, such as the label of an item on the ground. */
     beside?: Box;
 }
@@ -174,6 +213,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     let pinnedFor: string | undefined;
     let shownFor: string | undefined;
     let shownBody: BodyDef | undefined;
+    let shownLive = '';
 
     /** How far the pointer is from it, in pixels. Zero on it. */
     const getDistance = (pointer: Vec2) => {
@@ -205,10 +245,15 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 if (isOnIt || element.dataset.held !== undefined) return;
                 unpin();
             }
-            if (key !== shownFor || under?.body !== shownBody) {
-                [shownFor, shownBody] = [key, under?.body];
+            const live = under ? getLiveKey(content, under.item, under.wearer) : '';
+            if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
+                [shownFor, shownBody, shownLive] = [key, under?.body, live];
                 element.hidden = !under;
-                if (under) element.replaceChildren(describeItem(content, under.body, under.item));
+                if (under) {
+                    element.dataset.rarity = getRarity(under.item);
+                    const { body, item, wearer } = under;
+                    element.replaceChildren(describeItem(content, body, item, wearer));
+                }
             }
             if (pin.update(key, performance.now())) {
                 pinnedFor = key;

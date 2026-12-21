@@ -1,0 +1,15 @@
+import { defineAffix } from '../../sim/api.ts';
+
+/** State: stronger when it matters. Values are in percent. */
+export const ofNerve = defineAffix({
+    name: 'of Nerve',
+    kind: 'suffix',
+    family: 'nerve',
+    rollsOn: ['torso', 'waist', 'head', 'back', 'feet', 'hooves'],
+    tiers: [{ level: 1, min: 15, max: 15 }],
+    when: {
+        text: 'Below half health',
+        holds: ({ health }) => health < 0.5,
+        stats: (value) => ({ increased: value / 100, haste: 0.1 }),
+    },
+});

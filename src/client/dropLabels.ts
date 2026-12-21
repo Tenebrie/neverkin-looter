@@ -1,5 +1,6 @@
 import type { BodyDef, Item } from '../sim/items.ts';
-import type { Vec2 } from '../sim/world.ts';
+import type { Rarity } from '../sim/affixes.ts';
+import type { Actor, Vec2 } from '../sim/world.ts';
 import { PANEL_SELECTOR } from './elements.ts';
 import type { ItemTooltip } from './itemTooltip.ts';
 
@@ -7,6 +8,10 @@ export interface DropLabel {
     id: number;
     item: Item;
     text: string;
+    /** Which colour its name is in. */
+    rarity: Rarity;
+    /** Its name has a colour of its own, as uniques have. */
+    isUnique: boolean;
     /** The window position of its bottom centre. */
     at: Vec2;
     /** Somebody else's for now. */
@@ -35,8 +40,11 @@ export function createDropLabels(
     onClick: (id: number) => void,
     tooltip: ItemTooltip,
 ): {
-    /** `body` is the player's, which the tooltip says where the item goes on. */
-    show(labels: readonly DropLabel[], body: BodyDef | undefined): void;
+    /**
+     * `body` is the player's, which the tooltip says where the item goes on, and `wearer` the player,
+     * which says which of its conditions hold.
+     */
+    show(labels: readonly DropLabel[], body: BodyDef | undefined, wearer?: Actor): void;
 } {
     const elements = new Map<number, HTMLButtonElement>();
     const layer = document.createElement('div');
@@ -47,7 +55,7 @@ export function createDropLabels(
         pointer = { x: event.clientX, y: event.clientY };
     });
     return {
-        show(labels, body) {
+        show(labels, body, wearer) {
             const unused = new Set(elements.keys());
             const placed: Box[] = [];
             let hovered: { label: DropLabel; box: Box } | undefined;
@@ -80,6 +88,8 @@ export function createDropLabels(
                 if (element.textContent !== text) element.textContent = text;
                 const state = isReserved ? 'reserved' : 'free';
                 if (element.dataset.state !== state) element.dataset.state = state;
+                if (element.dataset.rarity !== label.rarity) element.dataset.rarity = label.rarity;
+                element.classList.toggle('unique', label.isUnique);
                 const [width, height] = [element.offsetWidth, element.offsetHeight];
                 const box = {
                     left: at.x - width / 2,
@@ -113,6 +123,7 @@ export function createDropLabels(
                     item: hovered.label.item,
                     body,
                     beside: hovered.box,
+                    ...(wearer && { wearer }),
                 };
             // What it was pinned for is gone, such as picked up.
             const { pinnedFor } = tooltip;

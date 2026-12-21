@@ -1,3 +1,5 @@
+import type { AffixContext } from './affixes.ts';
+import { changeAffixState, getAffixDef } from './affixes.ts';
 import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
@@ -5,12 +7,14 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { getWornItems } from './inventory.ts';
+import { TICK_RATE } from './config.ts';
+import type { AffixState } from './items.ts';
 import { getItemDef } from './items.ts';
 import { isEvading } from './skills.ts';
 import type { DamageMix, DamageType } from './stats.ts';
 import { getMainType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
-import type { Actor, Vec2 } from './world.ts';
+import type { Actor, Vec2, World } from './world.ts';
 
 /**
  * What an item can see and do when it reacts to what its wearer does. Runs only on the server. What
@@ -21,6 +25,8 @@ import type { Actor, Vec2 } from './world.ts';
  */
 export interface ItemContext {
     readonly wearer: Actor;
+    /** Seconds since the world began. */
+    readonly now: number;
     maxHealthOf(actor: Actor): number;
     /** Players and bosses can't be locked down for long, so effects that would stop short. */
     canBeLockedDown(actor: Actor): boolean;
@@ -32,6 +38,9 @@ export interface ItemContext {
     take(actor: Actor, buff: string, stacks?: number): void;
     /** The wearer's opponents that touch a circle. */
     opponentsNear(point: Vec2, radius: number): Actor[];
+    /** Those on the wearer's side that touch a circle, the wearer too. */
+    friendsNear(point: Vec2, radius: number): Actor[];
+    heal(actor: Actor, amount: number): void;
     /**
      * Leaves the effects of this much damage of each type, as if it had landed, but harms nobody.
      * Each type counts as a whole hit of its own, see `AilmentContext.share`.
@@ -71,6 +80,7 @@ export interface ItemReactions {
 export interface LandedHit {
     target: Actor;
     amount: number;
+    types: DamageMix;
     critical: boolean;
     /** Set when it came from something other than a skill, such as a strike of lightning. */
     cause?: 'strike';
@@ -79,7 +89,7 @@ export interface LandedHit {
 /** Lets items react to what their wearers do. */
 export function createItemReactions(
     content: Content,
-    world: { actors: Actor[] },
+    world: Pick<World, 'actors' | 'tick'>,
     combat: () => Combat,
     emit: (event: SimEvent) => void,
     afflict: (target: Actor, source: number, parts: Partial<Record<DamageType, TypePart>>) => void,
@@ -97,13 +107,17 @@ export function createItemReactions(
                 position: { ...center },
                 radius,
             });
-        const opponentsNear = (point: Vec2, radius: number) =>
+        const near = (point: Vec2, radius: number, friends: boolean) =>
             world.actors.filter((actor) => {
-                if (actor.health <= 0 || getActorDef(content, actor.kind).team === team)
+                if (
+                    actor.health <= 0 ||
+                    (getActorDef(content, actor.kind).team === team) !== friends
+                )
                     return false;
                 const [x, y] = [actor.position.x - point.x, actor.position.y - point.y];
                 return Math.hypot(x, y) <= radius + getRadius(content, actor);
             });
+        const opponentsNear = (point: Vec2, radius: number) => near(point, radius, false);
         const damage = (
             target: Actor,
             amount: number,
@@ -122,6 +136,7 @@ export function createItemReactions(
         };
         return {
             wearer,
+            now: world.tick / TICK_RATE,
             maxHealthOf: (actor) => getMaxHealth(content, actor),
             canBeLockedDown: (actor) =>
                 getActorDef(content, actor.kind).team !== 'players' &&
@@ -131,6 +146,8 @@ export function createItemReactions(
             give: (actor, buff, stacks) => giveBuff(content, actor, buff, wearer.id, { stacks }),
             take: (actor, buff, stacks) => takeBuff(actor, buff, stacks),
             opponentsNear,
+            friendsNear: (point, radius) => near(point, radius, true),
+            heal: (actor, amount) => combat().heal(actor, amount),
             afflict(target, parts) {
                 const whole: Partial<Record<DamageType, TypePart>> = {};
                 for (const [type, amount] of Object.entries(parts) as [DamageType, number][])
@@ -156,11 +173,21 @@ export function createItemReactions(
     ) => {
         const wearer = world.actors.find((actor) => actor.id === id);
         if (!wearer?.inventory || wearer.health <= 0) return;
-        for (const { kind } of getWornItems(wearer.inventory)) {
-            const reactions = getItemDef(content, kind).react;
+        for (const item of getWornItems(wearer.inventory)) {
+            const reactions = getItemDef(content, item.kind).react;
             const reaction = reactions?.[name] as
                 ((ctx: ItemContext, ...rest: typeof args) => void) | undefined;
-            reaction?.call(reactions, contextOf(wearer, kind), ...args);
+            reaction?.call(reactions, contextOf(wearer, item.kind), ...args);
+            for (const { id: affix, value } of item.affixes ?? []) {
+                const def = getAffixDef(content, affix);
+                const affixReaction = def.react?.[name] as
+                    ((ctx: AffixContext<AffixState>, ...rest: typeof args) => void) | undefined;
+                if (!affixReaction) continue;
+                changeAffixState(def, item, affix, (state) => {
+                    const ctx = { ...contextOf(wearer, item.kind), value, state };
+                    affixReaction.call(def.react, ctx, ...args);
+                });
+            }
         }
     };
 

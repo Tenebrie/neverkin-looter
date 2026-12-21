@@ -3,6 +3,7 @@ import type { Content, Think } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground, Route } from './ground.ts';
 import { isReady, findOpponents } from './skills.ts';
+import { getStats } from './stats.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
 /** Start attacking a little inside full range, so a target stepping back is still hit. */
@@ -134,9 +135,11 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): vo
         if (actor.health < getMaxHealth(content, actor)) return true;
         return findOpponents(world, content, actor).some((other) => {
             if (between(actor, other) > wakeDistance) return false;
+            const noticed = wakeDistance * Math.max(0, 1 - getStats(content, other).stealth);
+            if (between(actor, other) > noticed) return false;
             // Not through walls.
             const route = ground.route(actor.position, other.position, radius);
-            return route !== undefined && route.distance <= wakeDistance;
+            return route !== undefined && route.distance <= noticed;
         });
     });
     for (const actor of woken) {

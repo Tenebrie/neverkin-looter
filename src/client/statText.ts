@@ -1,7 +1,8 @@
+import { getAffixDef, readAffixState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
-import type { ItemDef } from '../sim/items.ts';
+import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
-import { DAMAGE_TYPES, FLAT_STATS } from '../sim/stats.ts';
+import { DAMAGE_TYPES, FLAT_STATS, MORE_STATS } from '../sim/stats.ts';
 
 // How stats read, wherever players see them.
 
@@ -9,6 +10,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     attackDamage: 'Attack damage',
     spellPower: 'Spell power',
     increased: 'Damage',
+    moreDamage: 'More damage',
     attackIncreased: 'Attack damage',
     spellIncreased: 'Spell damage',
     precision: 'Precision',
@@ -16,6 +18,8 @@ const NAMES: Partial<Record<StatName, string>> = {
     haste: 'Haste',
     tempo: 'Tempo',
     movementSpeed: 'Movement speed',
+    dodgeRecovery: 'Dodge recovery',
+    stealth: 'Stealth',
     health: 'Health',
     armor: 'Armor',
     barrier: 'Barrier',
@@ -72,4 +76,45 @@ export function listItemStats(content: Content, def: ItemDef): [string, string][
     if (def.types)
         lines.push([def.damage ? 'Deals' : 'Aligned to', describeMix(content, def.types)]);
     return [...lines, ...listStats(content, def.stats ?? {})];
+}
+
+/** A stat as words of its own, such as `+3 attack damage`, `+20% static resistance` or `6% more damage`. */
+function describeStat(content: Content, stat: StatName, value: number): string {
+    if (MORE_STATS.has(stat)) return `${round(value * 100)}% more damage`;
+    const name = getStatName(content, stat).toLowerCase();
+    const amount = formatStat(stat, value);
+    return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
+}
+
+const describeStats = (content: Content, line: StatLine) =>
+    (Object.entries(line) as [StatName, number][])
+        .filter(([, value]) => value !== 0)
+        .map(([stat, value]) => describeStat(content, stat, value))
+        .join(', ');
+
+/**
+ * The lines a rolled affix has in its item's tooltip: what it always adds, what it adds while its
+ * condition holds, after the condition, and what else it does.
+ */
+export function describeAffix(
+    content: Content,
+    item: Item,
+    { id, value }: RolledAffix,
+): { text: string; conditional: boolean }[] {
+    const def = getAffixDef(content, id);
+    const state = readAffixState(def, item, id);
+    const always = def.stats && describeStats(content, def.stats(value, state));
+    const lines = [
+        ...(always ? [{ text: always, conditional: false }] : []),
+        ...(def.when
+            ? [
+                  {
+                      text: `${def.when.text}: ${describeStats(content, def.when.stats(value, state))}`,
+                      conditional: true,
+                  },
+              ]
+            : []),
+        ...(def.describe ? [{ text: def.describe(value), conditional: false }] : []),
+    ];
+    return lines;
 }

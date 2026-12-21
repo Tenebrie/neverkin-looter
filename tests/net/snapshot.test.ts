@@ -5,6 +5,7 @@ import { createSnapshotDecoder, createSnapshotEncoder } from '../../src/net/snap
 import { giveBuff, takeBuff } from '../../src/sim/buffs.ts';
 import { chase } from '../../src/sim/ai.ts';
 import type { Content } from '../../src/sim/content.ts';
+import type { Item } from '../../src/sim/items.ts';
 import { removeEntities, spawnEntity } from '../../src/sim/entities.ts';
 import { createSimulation } from '../../src/sim/simulation.ts';
 import { createWorld, spawnActor } from '../../src/sim/world.ts';
@@ -346,6 +347,68 @@ describe('snapshots', () => {
         expect(third.drops).toEqual(world.drops);
         expect(third.actors[0]?.inventory).toEqual(hero.inventory);
         expect(third.actors[1]).not.toHaveProperty('inventory');
+    });
+
+    it('carry what items rolled, and what their affixes remember when it changes', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const other = spawnActor(world, content, 'hero', { x: 2, y: 0 });
+        const encode = createSnapshotEncoder(hero.id);
+        const decode = createSnapshotDecoder();
+        const receive = () => {
+            const { tick, actors, plainEntities, drops } = world;
+            world.tick++;
+            return decode(
+                encode({ tick, paused: false, ack: 0, actors, plainEntities, drops, events: [] }),
+            );
+        };
+        const affixes = [
+            { id: 'honed', value: 3 },
+            { id: 'ofPlanting', value: 8 },
+            { id: 'ofTheOpening', value: 40 },
+        ];
+        const counted = (hits: number[], version: number) => ({
+            version,
+            affixes: { ofTheOpening: { hit: hits } },
+        });
+        const gloves: Item = { id: 50, kind: 'gloves', level: 4, affixes, name: 'Brine Grasp' };
+        // Old items have none of it, and stay as they are.
+        const hat = { id: 51, kind: 'hat' };
+        hero.inventory = { bag: [{ item: hat, x: 0, y: 0, turns: 0 }], worn: { hands: gloves } };
+        hero.pace = { still: 12, moved: 30 };
+        hero.sinceDodge = 4;
+        other.inventory = {
+            bag: [],
+            worn: { hands: { id: 52, kind: 'gloves', level: 2, affixes, state: counted([9], 1) } },
+        };
+        const dropped = { id: 53, kind: 'boots', level: 1, affixes, state: counted([], 1) };
+        world.drops = [
+            { id: 53, item: dropped, position: { x: 1, y: 1 }, from: { x: 0, y: 0 }, droppedAt: 1 },
+        ];
+        const first = receive();
+        const [own, seen] = first.actors;
+        expect(own).toEqual(hero);
+        expect(first.drops).toEqual(world.drops);
+        // Others are seen with what they rolled, but not with what it remembers.
+        expect(seen?.inventory?.worn.hands).toEqual({ id: 52, kind: 'gloves', level: 2, affixes });
+
+        // Changed in place, it is sent once, and the item stays the same object.
+        gloves.state = counted([7], 1);
+        const second = receive();
+        expect(second.actors[0]?.inventory?.worn.hands).toBe(own?.inventory?.worn.hands);
+        expect(second.actors[0]?.inventory?.worn.hands?.state).toEqual(counted([7], 1));
+        Object.assign(gloves, { state: counted([7, 8], 2) });
+        expect(receive().actors[0]?.inventory?.worn.hands?.state).toEqual(counted([7, 8], 2));
+        const quiet = encode({
+            tick: world.tick,
+            paused: false,
+            ack: 0,
+            actors: world.actors,
+            plainEntities: world.plainEntities,
+            drops: world.drops,
+            events: [],
+        });
+        expect(quiet.length).toBeLessThan(12);
     });
 
     it('are next to nothing when nothing happens', () => {

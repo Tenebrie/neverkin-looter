@@ -1,6 +1,7 @@
 import type { Content } from './content.ts';
 import type { Model, StillModel } from './models.ts';
-import type { ItemDrop } from './loot.ts';
+import type { Rarity } from './affixes.ts';
+import type { ItemDrop, NewItem } from './loot.ts';
 import type { Rift } from './rift.ts';
 import type { EntityVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -39,8 +40,13 @@ export interface EntityContext {
     /** Items on the ground. */
     readonly drops: readonly ItemDrop[];
     readonly rift: Rift | null;
-    /** Makes items of these kinds, keys into `Content.items`, and drops them around the entity for the user. */
-    dropItems(kinds: readonly string[]): void;
+    /**
+     * Makes items, of these kinds as keys into `Content.items` or as rolled, and drops them around
+     * the entity for the user.
+     */
+    dropItems(items: readonly NewItem[]): void;
+    /** Rolls an item of a kind, see `rollItem`. The world's random numbers decide it. */
+    rollItem(kind: string, level: number, rarity: Rarity): NewItem;
     openRift(): void;
     /** Closes it at once if nobody is inside. Otherwise it waits a moment. */
     closeRift(): void;

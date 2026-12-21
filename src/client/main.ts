@@ -2,6 +2,7 @@ import { content } from '../content/gameContent.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
+import { getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import { getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
@@ -362,7 +363,9 @@ function frame(time: number) {
                           {
                               id: drop.id,
                               item: drop.item,
-                              text: getItemDef(content, drop.item.kind).name,
+                              text: getItemName(content, drop.item).name,
+                              rarity: getRarity(drop.item),
+                              isUnique: isUnique(getItemDef(content, drop.item.kind)),
                               at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),
                               isReserved: !canPickUp(drop, player, tick),
                           },
@@ -370,6 +373,7 @@ function frame(time: number) {
                     : [],
             ),
             getActorDef(content, player.kind).body,
+            player,
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(

@@ -976,6 +976,13 @@
                 stroke: rgb(242 240 234 / 30%);
                 stroke-linecap: square;
             }
+            #inventory .item:not([data-rarity='common']) svg .edges {
+                stroke: color-mix(in srgb, var(--rarity) 75%, transparent);
+            }
+            /* Under the colours of where something can go. */
+            #inventory .slot:where([data-rarity]:not([data-rarity='common'])) {
+                border-color: color-mix(in srgb, var(--rarity) 70%, transparent);
+            }
             #inventory svg .art,
             #held-item svg .art {
                 fill: #f2f0ea;
@@ -1073,11 +1080,72 @@
                 padding-top: 7px;
                 border-top: 1px solid rgb(160 170 220 / 18%);
             }
-            .item-tooltip .name {
-                color: #f2f0ea;
+            /*
+             * Rarity, from the number of affixes, colours the name and the frame: white, blue,
+             * yellow and orange. A unique's name has a colour of its own, whatever its rarity.
+             */
+            :root {
+                --common: #f2f0ea;
+                --magic: #7fa6ff;
+                --rare: #ffe066;
+                --legendary: #ff9440;
+                --unique: #6fe0b4;
             }
-            .item-tooltip .curio {
-                color: #ffc874;
+            [data-rarity='common'] {
+                --rarity: var(--common);
+            }
+            [data-rarity='magic'] {
+                --rarity: var(--magic);
+            }
+            [data-rarity='rare'] {
+                --rarity: var(--rare);
+            }
+            [data-rarity='legendary'] {
+                --rarity: var(--legendary);
+            }
+            .item-tooltip .name {
+                color: var(--rarity, var(--common));
+            }
+            .item-tooltip:not([data-rarity='common']) {
+                border-color: color-mix(in srgb, var(--rarity) 70%, transparent);
+            }
+            /* Pinned, its frame brightens to its full colour. */
+            .item-tooltip:is([data-pinned], [data-held]):not([data-rarity='common']) {
+                border-color: var(--rarity);
+                box-shadow:
+                    0 0 0 1px color-mix(in srgb, var(--rarity) 30%, transparent),
+                    0 0 18px color-mix(in srgb, var(--rarity) 28%, transparent),
+                    0 6px 24px rgb(0 0 0 / 60%);
+            }
+            .item-tooltip .unique {
+                color: var(--unique);
+            }
+            .item-tooltip .kind {
+                color: #c8cbe0;
+                font-size: 0.93em;
+            }
+            .item-tooltip .kind.unique {
+                color: var(--unique);
+                font-size: 0.8em;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+            /* Prefixes are power, suffixes habits, each in a colour of its own. */
+            .item-tooltip .affixes {
+                margin-top: 8px;
+                padding-top: 7px;
+                border-top: 1px solid rgb(160 170 220 / 18%);
+                font-size: 0.93em;
+            }
+            .item-tooltip .affix.prefix {
+                color: #a9c4ff;
+            }
+            .item-tooltip .affix.suffix {
+                color: #b6e8a8;
+            }
+            /* A condition that doesn't hold now. */
+            .item-tooltip .affix[data-holds='false'] {
+                opacity: 0.45;
             }
             .item-tooltip .effect {
                 color: #f4dcb0;
@@ -1121,6 +1189,13 @@
                 white-space: nowrap;
                 cursor: pointer;
                 pointer-events: auto;
+            }
+            .drop-label:not([data-rarity='common']) {
+                border-color: color-mix(in srgb, var(--rarity) 65%, transparent);
+                color: var(--rarity);
+            }
+            .drop-label.unique {
+                color: var(--unique);
             }
             .drop-label:hover {
                 border-color: #fff;

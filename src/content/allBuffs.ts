@@ -1,4 +1,5 @@
 import type { BuffDef } from '../sim/api.ts';
+import { lifeline } from './affixes/ofTheLifeline.ts';
 import { ailmentBuffs } from './ailments.ts';
 import { broken } from './breakBar.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
@@ -33,4 +34,5 @@ export const buffs = {
     warded,
     capacitor,
     sparked,
+    lifeline,
 } satisfies Record<string, BuffDef>;

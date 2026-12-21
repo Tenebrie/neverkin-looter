@@ -21,6 +21,9 @@ export interface ItemDrop {
     readonly freeAt?: number;
 }
 
+/** An item to make: a kind, plain, or as `rollItem` rolled it. */
+export type NewItem = string | Omit<Item, 'id'>;
+
 /** How far players reach to pick something up. */
 export const PICK_UP_REACH = 3.5;
 /** How long something that dropped for one player is theirs alone. */
@@ -160,9 +163,13 @@ export function createLoot(content: Content, world: World, groundOf: (world: Wor
             if (plan.dropped) place([plan.dropped], actor.position);
         },
 
-        /** Makes new items of these kinds, and drops them around a spot for someone. */
-        drop(kinds: readonly string[], center: Vec2, owner?: number, solid = 0): void {
-            const items = kinds.map((kind) => ({ id: world.nextId++, kind }));
+        /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. */
+        drop(made: readonly NewItem[], center: Vec2, owner?: number, solid = 0): void {
+            const items = made.map((item) =>
+                typeof item === 'string'
+                    ? { id: world.nextId++, kind: item }
+                    : { id: world.nextId++, ...item },
+            );
             place(items, center, owner, solid);
         },
 

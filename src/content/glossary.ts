@@ -62,6 +62,19 @@ export const glossary = {
         name: 'Movement speed',
         description: 'How much faster you walk.',
     },
+    moreDamage: {
+        name: 'More damage',
+        description:
+            'Multiplies all your damage, after everything that increases it. Two sources multiply each other: 20% more and 20% more come to 44% more.',
+    },
+    dodgeRecovery: {
+        name: 'Dodge recovery',
+        description: 'Makes the dodge recover faster, on top of tempo.',
+    },
+    stealth: {
+        name: 'Stealth',
+        description: 'Sleeping monsters let you come that much closer before they wake.',
+    },
     armor: {
         name: 'Armor',
         description:

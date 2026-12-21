@@ -1,11 +1,13 @@
 import type { Content } from '../sim/api.ts';
 import { actors } from './allActors.ts';
+import { affixes } from './allAffixes.ts';
 import { buffs } from './allBuffs.ts';
 import { damageTypes } from './damageTypes.ts';
 import { entities } from './allEntities.ts';
 import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
 import { props } from './allProps.ts';
+import { rareNames } from './rareNames.ts';
 import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
 import { town } from './town.ts';
@@ -19,6 +21,8 @@ export const content = {
     entities,
     props,
     items,
+    affixes,
+    rareNames,
     damageTypes,
     glossary,
     rift,

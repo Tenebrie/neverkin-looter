@@ -1,0 +1,53 @@
+import type { AffixState, BuffDef } from '../../sim/api.ts';
+import { defineAffix } from '../../sim/api.ts';
+
+/** How far the friend may be, in world units. */
+const REACH = 8;
+/** Below this share of their health. */
+const LOW = 0.3;
+/** Seconds before it can happen again. */
+const EVERY = 15;
+const SECONDS = 6;
+
+/** What both get when a friend falls low. */
+export const lifeline: BuffDef = {
+    name: 'Lifeline',
+    description: `A barrier thrown in when a friend fell low. Lasts ${SECONDS} s.`,
+    icon: 'M12 2 C7 2 4 6 4 10 C4 15 8 19 12 22 C16 19 20 15 20 10 C20 6 17 2 12 2 Z M7 11 H10 L11.5 7.5 L13 14 L14.5 11 H17 V12.5 H15.4 L13.2 16.6 L11.4 10.6 L10.8 12.5 H7 Z',
+    theme: { hot: 0xeafcff, main: 0x7fd8ff, deep: 0x1a4a7a },
+    seconds: SECONDS,
+    // A stack for each point, so that the affix's value decides how much.
+    maxStacks: 100,
+    stats: { barrier: 1 },
+};
+
+type Thrown = AffixState & { at: number | null };
+
+/** Co-op: protects, and never multiplies damage. */
+export const ofTheLifeline = defineAffix<Thrown>({
+    name: 'of the Lifeline',
+    kind: 'suffix',
+    family: 'lifeline',
+    rollsOn: ['waist', 'torso', 'back', 'head'],
+    tiers: [{ level: 1, min: 20, max: 20 }],
+    describe: (value) =>
+        `When a friend within ${REACH} m falls below ${LOW * 100}% health, you both gain ${value} barrier. Once per ${EVERY} s`,
+    state: { at: null },
+    react: {
+        update(ctx) {
+            const { at } = ctx.state;
+            if (at !== null && ctx.now - at < EVERY && ctx.now >= at) return;
+            const friend = ctx
+                .friendsNear(ctx.wearer.position, REACH)
+                .find(
+                    (other) => other !== ctx.wearer && other.health < ctx.maxHealthOf(other) * LOW,
+                );
+            if (!friend) return;
+            ctx.state.at = ctx.now;
+            for (const one of [ctx.wearer, friend]) {
+                ctx.take(one, 'lifeline');
+                ctx.give(one, 'lifeline', ctx.value);
+            }
+        },
+    },
+});

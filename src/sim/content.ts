@@ -1,4 +1,5 @@
 import type { SkillContext } from './abilities.ts';
+import type { AffixDef, RareNames } from './affixes.ts';
 import type { AilmentContext } from './ailments.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
@@ -29,6 +30,10 @@ export interface Content {
     entities?: Readonly<Record<string, EntityDef>>;
     props?: Readonly<Record<string, PropDef>>;
     items?: Readonly<Record<string, ItemDef>>;
+    /** What items can roll, see `rollItem`. */
+    affixes?: Readonly<Record<string, AffixDef>>;
+    /** The words that rares are named with. */
+    rareNames?: RareNames;
     /** What each type of damage is called and looks like. */
     damageTypes?: Readonly<Record<DamageType, DamageTypeDef>>;
     /** Words that tooltips explain and that no other definition owns, such as stats. */

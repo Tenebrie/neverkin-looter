@@ -1,7 +1,7 @@
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
-import { getStats, getWeaponSpeed } from './stats.ts';
+import { getMaxHealthFrom, getStats, getWeaponSpeed } from './stats.ts';
 import type { Actor } from './world.ts';
 
 // What an actor's numbers come to, with everything its buffs change.
@@ -23,14 +23,11 @@ function multiply(
     return product;
 }
 
-export function getMaxHealth(
+export const getMaxHealth = (
     content: Content,
-    actor: Pick<Actor, 'kind' | 'buffs'> & Partial<Pick<Actor, 'inventory'>>,
-): number {
-    let maxHealth = getActorDef(content, actor.kind).maxHealth + getStats(content, actor).health;
-    for (const name in actor.buffs) maxHealth += getBuffDef(content, name).healthAdded ?? 0;
-    return maxHealth * multiply(content, actor, (def) => def.healthFactor);
-}
+    actor: Pick<Actor, 'kind' | 'buffs'> &
+        Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'sinceDodge'>>,
+): number => getMaxHealthFrom(content, actor, getStats(content, actor));
 
 /** How large it is, compared with others of its kind. */
 export const getSize = (content: Content, actor: Pick<Actor, 'buffs'>): number =>

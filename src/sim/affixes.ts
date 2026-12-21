@@ -1,0 +1,315 @@
+import { TICK_RATE } from './config.ts';
+import type { Content } from './content.ts';
+import type { ItemContext, ItemReactions } from './itemReactions.ts';
+import type { Inventory } from './inventory.ts';
+import type { AffixState, Item, ItemDef, RolledAffix } from './items.ts';
+import { getItemDef } from './items.ts';
+import type { Rng } from './rng.ts';
+import { getNextFloat } from './rng.ts';
+import type { StatLine } from './stats.ts';
+import type { Actor, World } from './world.ts';
+
+// Rarity, affixes and what they remember. The affixes themselves live in content.
+
+/** A prefix is power, a stat. A suffix is a habit: a condition or a small behaviour. */
+export type AffixKind = 'prefix' | 'suffix';
+
+/** What an affix rolls between, from an item level on. */
+export interface AffixTier {
+    level: number;
+    min: number;
+    max: number;
+}
+
+/**
+ * What the conditions of affixes go by: the wearer as it is now. Times are in seconds, and stop
+ * counting at `LONGEST_FACT`.
+ */
+export interface WearerState {
+    /** Its health, as a share of its maximum before conditions add to it. */
+    health: number;
+    /** How long it has stood still. 0 while it moves. */
+    stillFor: number;
+    /** How long it has been moving, or moved before it stopped. */
+    movedFor: number;
+    /** Since its last dodge took effect, until it lands a hit. Infinity otherwise. */
+    sinceDodge: number;
+}
+
+/** Stats that hold only while something about the wearer does. */
+export interface AffixCondition<State extends AffixState> {
+    /** Such as `While you haven't moved for 1 s`, which goes before the stats in tooltips. */
+    text: string;
+    holds(wearer: WearerState, state: Readonly<State>): boolean;
+    stats(value: number, state: Readonly<State>): StatLine;
+}
+
+/** What an affix can see and do when it reacts: what an item can, and what it rolled. */
+export interface AffixContext<State extends AffixState> extends ItemContext {
+    readonly value: number;
+    /** What it remembers, to read and change as it likes. The engine keeps, saves and sends it. */
+    readonly state: State;
+}
+
+type ReactionArgs<Name extends keyof ItemReactions> =
+    Parameters<NonNullable<ItemReactions[Name]>> extends [ItemContext, ...infer Rest]
+        ? Rest
+        : never;
+
+/** What an affix reacts to, as an item does, see `ItemReactions`. */
+export type AffixReactions<State extends AffixState> = {
+    [Name in keyof ItemReactions]?: (ctx: AffixContext<State>, ...args: ReactionArgs<Name>) => void;
+};
+
+/** Everything about an affix. The simulation knows none of them by name. */
+export interface AffixDef<State extends AffixState = AffixState> {
+    /** Its word in the item's name, such as `Honed` or `of the Sidestep`. */
+    name: string;
+    kind: AffixKind;
+    /** An item has one of each family at most. Its members are choices of equal worth. */
+    family: string;
+    /** What it rolls on, as in `ItemDef.wornOn`. */
+    rollsOn: readonly string[];
+    /** On what it rolls on, the first prefix is always one of its family. */
+    guaranteed?: boolean;
+    /** What it rolls between, by item level: the last tier that the level reaches. Whole numbers. */
+    tiers: readonly AffixTier[];
+    /** What it always adds to the wearer, from what it rolled. */
+    stats?(value: number, state: Readonly<State>): StatLine;
+    /** What it adds only while something holds. */
+    when?: AffixCondition<State>;
+    /** What its tooltip says, where its stats don't say it all, such as for reactions. */
+    describe?(value: number): string;
+    /**
+     * What it remembers, with the values it starts from: plain values, which the engine keeps on
+     * the item, saves with the world and sends to whoever carries it. Stats that read it are worked
+     * out again whenever it changes. Only `react` changes it.
+     */
+    state?: State;
+    /** What it remembers is forgotten when the item is taken off, and when a world is loaded. */
+    transient?: boolean;
+    react?: AffixReactions<State>;
+}
+
+/** Defines an affix, with a type of its own for what it remembers. */
+export const defineAffix = <State extends AffixState = AffixState>(def: AffixDef<State>) =>
+    def as unknown as AffixDef;
+
+export function getAffixDef(content: Content, id: string): AffixDef {
+    const def = content.affixes?.[id];
+    if (!def) throw new Error(`Unknown affix: ${id}`);
+    return def;
+}
+
+/**
+ * How many affixes an item has decides its rarity. Rarity is never stored, so this is the one place
+ * that says it.
+ */
+export type Rarity = 'common' | 'magic' | 'rare' | 'legendary';
+
+/** How many affixes each rarity has, and how many of each kind at most. */
+export const RARITIES: Readonly<Record<Rarity, { least: number; most: number; ofEach: number }>> = {
+    common: { least: 0, most: 0, ofEach: 0 },
+    magic: { least: 1, most: 2, ofEach: 1 },
+    rare: { least: 3, most: 4, ofEach: 2 },
+    legendary: { least: 5, most: 6, ofEach: 3 },
+};
+
+export function getRarity(item: Pick<Item, 'affixes'>): Rarity {
+    const count = item.affixes?.length ?? 0;
+    if (count >= RARITIES.legendary.least) return 'legendary';
+    if (count >= RARITIES.rare.least) return 'rare';
+    return count >= RARITIES.magic.least ? 'magic' : 'common';
+}
+
+/** A unique has an effect of its own on top of its affixes, whatever their count. */
+export const isUnique = (def: Pick<ItemDef, 'react'>): boolean => def.react !== undefined;
+
+/**
+ * What an item is called. Rares and better have a name of their own, and their kind's after it.
+ * Magic items have their affixes' words around their kind's name, and uniques keep theirs.
+ */
+export function getItemName(content: Content, item: Item): { name: string; kind?: string } {
+    const def = getItemDef(content, item.kind);
+    if (isUnique(def)) return { name: def.name };
+    if (item.name !== undefined) return { name: item.name, kind: def.name };
+    const words = (kind: AffixKind) =>
+        (item.affixes ?? [])
+            .map(({ id }) => getAffixDef(content, id))
+            .filter((affix) => affix.kind === kind)
+            .map((affix) => affix.name);
+    return { name: [...words('prefix'), def.name, ...words('suffix')].join(' ') };
+}
+
+/** Words for the names of rares: a first word for any item, and a second by what it is worn on. */
+export interface RareNames {
+    first: readonly string[];
+    second: Readonly<Record<string, readonly string[]>>;
+}
+
+const wornOnOf = (def: Pick<ItemDef, 'wornOn'>): readonly string[] => [def.wornOn].flat();
+
+/** The tier that an item of this level rolls from, if it rolls at all. */
+export const getTier = (def: Pick<AffixDef, 'tiers'>, level: number): AffixTier | undefined =>
+    def.tiers.filter((tier) => tier.level <= level).at(-1);
+
+/**
+ * Rolls a new item of a kind: its affixes and their values, and a name for rares and better. The
+ * same random numbers roll the same item. With fewer affixes for its slot than its rarity asks for,
+ * it gets as many as there are.
+ */
+export function rollItem(
+    content: Content,
+    kind: string,
+    level: number,
+    rarity: Rarity,
+    rng: Rng,
+): Omit<Item, 'id'> {
+    const def = getItemDef(content, kind);
+    const wornOn = wornOnOf(def);
+    const random = (count: number) => Math.min(count - 1, Math.floor(getNextFloat(rng) * count));
+    const pick = <T>(list: readonly T[]): T | undefined =>
+        list.length === 0 ? undefined : list[random(list.length)];
+    const candidates = Object.entries(content.affixes ?? {}).filter(
+        ([, affix]) =>
+            affix.rollsOn.some((slot) => wornOn.includes(slot)) &&
+            getTier(affix, level) !== undefined,
+    );
+    const familiesOf = (kind: AffixKind, only: (affix: AffixDef) => boolean = () => true) => [
+        ...new Set(
+            candidates
+                .filter(([, affix]) => affix.kind === kind && only(affix))
+                .map(([, affix]) => affix.family),
+        ),
+    ];
+    const { least, most, ofEach } = RARITIES[rarity];
+    const [prefixes, suffixes] = [familiesOf('prefix'), familiesOf('suffix')];
+    const guaranteed = familiesOf('prefix', (affix) => affix.guaranteed === true);
+    const [mostPrefixes, mostSuffixes] = [
+        Math.min(ofEach, prefixes.length),
+        Math.min(ofEach, suffixes.length),
+    ];
+    const count = Math.min(mostPrefixes + mostSuffixes, least + random(most - least + 1));
+    const fewestPrefixes = Math.max(
+        count - mostSuffixes,
+        guaranteed.length > 0 && count > 0 ? 1 : 0,
+    );
+    const prefixCount = fewestPrefixes + random(Math.min(mostPrefixes, count) - fewestPrefixes + 1);
+
+    const affixes: RolledAffix[] = [];
+    const used = new Set<string>();
+    const rollOne = (kind: AffixKind, families: readonly string[]) => {
+        const family = pick(families.filter((one) => !used.has(one)));
+        if (family === undefined) return;
+        used.add(family);
+        const members = candidates.filter(
+            ([, affix]) => affix.kind === kind && affix.family === family,
+        );
+        const [id, affix] = pick(members) ?? [];
+        const tier = affix && getTier(affix, level);
+        if (id === undefined || !tier) return;
+        affixes.push({ id, value: tier.min + random(tier.max - tier.min + 1) });
+    };
+    for (let index = 0; index < prefixCount; index++)
+        rollOne('prefix', index === 0 && guaranteed.length > 0 ? guaranteed : prefixes);
+    for (let index = prefixCount; index < count; index++) rollOne('suffix', suffixes);
+
+    const rolled = { kind, level, ...(affixes.length > 0 && { affixes }) };
+    const names = content.rareNames;
+    const second = names && wornOn.map((slot) => names.second[slot]).find(Boolean);
+    const isNamed = getRarity(rolled) !== 'common' && getRarity(rolled) !== 'magic';
+    if (!isNamed || isUnique(def) || !names || !second) return rolled;
+    return { ...rolled, name: `${pick(names.first) ?? ''} ${pick(second) ?? ''}`.trim() };
+}
+
+/** No condition waits longer than this, so the facts about the wearer stop counting here. */
+export const LONGEST_FACT = 10 * TICK_RATE;
+
+type Facts = Partial<Pick<Actor, 'pace' | 'sinceDodge' | 'health'>>;
+
+/** The wearer's state, from the facts that the simulation keeps about it. */
+export function getWearerState(actor: Facts, maxHealth: number): WearerState {
+    const { still = 0, moved = 0 } = actor.pace ?? {};
+    return {
+        health: maxHealth > 0 ? (actor.health ?? maxHealth) / maxHealth : 1,
+        stillFor: still / TICK_RATE,
+        movedFor: moved / TICK_RATE,
+        sinceDodge: actor.sinceDodge === undefined ? Infinity : actor.sinceDodge / TICK_RATE,
+    };
+}
+
+/**
+ * Keeps the facts about how an actor moves up to date, for one of its turns. Clients do the same
+ * for their own player, so both agree.
+ */
+export function updatePace(actor: Actor, hasMoved: boolean): void {
+    const { still = 0, moved = 0 } = actor.pace ?? {};
+    actor.pace = hasMoved
+        ? { still: 0, moved: still > 0 ? 1 : Math.min(LONGEST_FACT, moved + 1) }
+        : { still: Math.min(LONGEST_FACT, still + 1), moved };
+    if (actor.sinceDodge === undefined) return;
+    if (actor.sinceDodge >= LONGEST_FACT) delete actor.sinceDodge;
+    else actor.sinceDodge++;
+}
+
+/** What an affix on an item remembers now, or what it starts from. */
+export const readAffixState = (def: Pick<AffixDef, 'state'>, item: Item, id: string): AffixState =>
+    item.state?.affixes[id] ?? def.state ?? {};
+
+/** Lets an affix's reaction change what it remembers, and keeps it if it changed. */
+export function changeAffixState(
+    def: Pick<AffixDef, 'state'>,
+    item: Item,
+    id: string,
+    change: (state: AffixState) => void,
+): void {
+    if (!def.state) {
+        change({});
+        return;
+    }
+    const before = readAffixState(def, item, id);
+    const draft = JSON.parse(JSON.stringify(before)) as AffixState;
+    change(draft);
+    if (JSON.stringify(draft) === JSON.stringify(before)) return;
+    item.state = {
+        version: (item.state?.version ?? 0) + 1,
+        affixes: { ...item.state?.affixes, [id]: draft },
+    };
+}
+
+/** Forgets what its affixes remember only while it is worn. */
+export function forgetTransientState(content: Content, item: Item): void {
+    const affixes = item.state?.affixes;
+    if (!affixes) return;
+    const kept = Object.entries(affixes).filter(
+        ([id]) => content.affixes?.[id]?.transient !== true,
+    );
+    if (kept.length === Object.keys(affixes).length) return;
+    item.state = { version: (item.state?.version ?? 0) + 1, affixes: Object.fromEntries(kept) };
+}
+
+/** Forgets what is remembered only while worn, of whatever is no longer worn. */
+export function forgetTakenOff(
+    content: Content,
+    before: Inventory | undefined,
+    after: Inventory | undefined,
+): void {
+    if (!before || before.worn === after?.worn) return;
+    const still = new Set(Object.values(after?.worn ?? {}));
+    for (const item of Object.values(before.worn))
+        if (!still.has(item)) forgetTransientState(content, item);
+}
+
+/**
+ * Forgets what is remembered only while worn, everywhere in a world. A world that is loaded starts
+ * its fights over.
+ */
+export function forgetTransientStates(content: Content, world: Pick<World, 'actors' | 'drops'>) {
+    for (const { item } of world.drops) forgetTransientState(content, item);
+    for (const { inventory } of world.actors) {
+        if (!inventory) continue;
+        const { bag, worn, held } = inventory;
+        for (const item of [...bag.map((placed) => placed.item), ...Object.values(worn), held])
+            if (item) forgetTransientState(content, item);
+    }
+}

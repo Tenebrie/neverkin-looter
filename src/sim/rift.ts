@@ -1,3 +1,4 @@
+import { rollItem } from './affixes.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Combat } from './combat.ts';
 import { toTicks } from './config.ts';
@@ -174,8 +175,9 @@ export function createRifts(
         user: actor,
         drops: world.drops,
         rift: world.rift,
-        dropItems: (kinds) =>
-            loot.drop(kinds, entity.position, actor.id, content.entities?.[entity.kind]?.solid),
+        dropItems: (items) =>
+            loot.drop(items, entity.position, actor.id, content.entities?.[entity.kind]?.solid),
+        rollItem: (kind, level, rarity) => rollItem(content, kind, level, rarity, world.rng),
         openRift: open,
         closeRift: close,
         keepRift: keep,

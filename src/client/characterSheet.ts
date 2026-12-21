@@ -29,6 +29,7 @@ const SAMPLE_HITS = [10, 40];
 // Stats that are worth a line only when something gives them.
 const MORE_OFFENCE: readonly StatName[] = [
     'increased',
+    'moreDamage',
     'attackIncreased',
     'spellIncreased',
     ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
@@ -40,6 +41,8 @@ const MORE_DEFENCE: readonly StatName[] = [
     'fortitude',
     'restoration',
     'movementSpeed',
+    'dodgeRecovery',
+    'stealth',
 ];
 
 const whole = (value: number) => `${Math.round(value)}`;
@@ -170,6 +173,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 Object.keys(player.buffs),
                 player.ablation,
                 Math.round(player.barrier?.left ?? -1),
+                // What conditions of affixes add, as they come and go.
+                getStats(content, player),
             ]);
             if (key === shown) return;
             shown = key;

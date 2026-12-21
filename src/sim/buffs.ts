@@ -132,9 +132,15 @@ export function giveBuff(
     source: number,
     { stacks = 1, healing = 0 }: { stacks?: number | undefined; healing?: number } = {},
 ): void {
-    const { seconds, maxStacks = 1, tether } = getBuffDef(content, buff);
+    const { seconds, maxStacks = 1, tether, stats } = getBuffDef(content, buff);
     // What was still to come isn't lost.
     const healingLeft = (actor.buffs[buff]?.healing ?? 0) + healing;
+    const added =
+        Math.min(maxStacks, (actor.buffs[buff]?.stacks ?? 0) + stacks) -
+        (actor.buffs[buff]?.stacks ?? 0);
+    // The barrier it adds comes full.
+    if (actor.barrier && stats?.barrier)
+        actor.barrier = { ...actor.barrier, left: actor.barrier.left + stats.barrier * added };
     actor.buffs = {
         ...actor.buffs,
         [buff]: {

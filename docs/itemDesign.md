@@ -39,8 +39,26 @@ pieces 2×2; back pieces 3×2.
   20% and 5% more damage, or 20% and some armor. Only one of a family per item. This is the main tool
   for anything very desirable: it becomes guaranteed or likely, but comes with a choice. Briar has
   two hoof slots, so she makes the choice twice.
-- **"More" multiplies.** The engine has only "increased" today, which adds up; trade-offs need a
-  stat that multiplies.
+- **"More" multiplies.** Increases add up; `moreDamage` multiplies across its sources, after them,
+  for trade-offs such as "and 6% more damage".
+
+## In the engine
+
+Built (2026-12-22) with the first set of `affixes.md`:
+
+- **An item keeps what it rolled:** its level, each affix with its value, and a rare's or a
+  legendary's name. Balance changes never rewrite owned items. Rarity is counted from the affixes,
+  never stored, by `getRarity`; a unique is a base with an item reaction, `isUnique`.
+- **Colours:** white, blue, yellow and orange for the name and the frame, in the tooltip, the bag
+  and on labels; a unique's name is verdigris green, with "Unique" under it. Prefixes are listed in
+  blue and suffixes in green, under the base values; a condition that doesn't hold now is dimmed.
+- **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
+  `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers, and the outfit
+  wardrobe rolls what it gives at level 10, as magic, rare and legendary in turn.
+- **Conditions are pure,** of facts the simulation keeps about the wearer (how long it has stood
+  still or moved, since its dodge, its health), and are asked whenever stats are.
+- **An affix may remember things,** such as which enemies it has hit, in a state it declares with
+  defaults. See `decisions.md`.
 
 ## Crafting
 

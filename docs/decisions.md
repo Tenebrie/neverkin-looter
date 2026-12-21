@@ -175,9 +175,26 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
   their pack, whatever kinds are in it.
-- **Stats add up in one place.** `getStats` in `stats.ts` adds the class, every worn item once, and
-  buffs. Attacks grow with the weapon and attack damage, spells with spell power, and a skill's
-  `scales` says which of its values do. Clients work out the same numbers for their own prediction.
+- **Stats add up in one place, and are never kept as a running total.** `getStats` in `stats.ts`
+  adds the class, every worn item once, their affixes and buffs, from what they are now. Conditional
+  affixes are pure functions of facts about the wearer, asked every time, and what they come to is
+  cached only by which of them hold. A bug in the maths can't stick. Increases add up, and
+  `moreDamage` multiplies, after them. Attacks grow with the weapon and attack damage, spells with
+  spell power, and a skill's `scales` says which of its values do. Clients work out the same
+  numbers for their own prediction.
+- **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
+  `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
+  player's own turns, so clients predict them, and the snapshot carries them exactly.
+- **Items keep what they rolled,** level, affixes with their values and a rare's name, so balance
+  changes never rewrite them. Rarity is counted from the affixes, never stored. A unique is an item
+  with a reaction of its own, whatever its rarity. Affixes are content, one file per family, and
+  `rollItem` rolls them in the simulation, so the server decides.
+- **What an affix remembers lives on its item,** as `item.state`, the one part of an item that
+  changes in place, with a version that grows with every change. The affix declares it with
+  defaults, and its reactions read and write it as they like: the engine keeps it, saves it with the
+  world, sends the changes to whoever carries it, and stats that read it are worked out again when
+  the version changes. State marked `transient` is forgotten when the item comes off and when a
+  world is loaded. Others hear what someone wears has rolled, but not what it remembers.
 - **A hit goes through layers in `defences.ts`:** armor against physical and kinetic, then a
   resistance for each type, then the barrier. Resistances wear down by what they take, and come back
   with health regeneration. What is left of them and of the barrier is part of the actor, so the

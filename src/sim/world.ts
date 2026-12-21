@@ -76,6 +76,13 @@ export interface Actor extends Entity {
     asleep?: boolean;
     /** Shown above its head. */
     label?: string;
+    /**
+     * How many of its turns it has stood still, and how many it moved before that, for what goes by
+     * them, such as the conditions of affixes. Up to `LONGEST_FACT`. Kept for those with a body.
+     */
+    pace?: { still: number; moved: number };
+    /** Its turns since its dodge took effect, until it lands a hit. Kept for those with a body. */
+    sinceDodge?: number;
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;
     /** See `ActorDef.memory`. Clients don't hear about it. */

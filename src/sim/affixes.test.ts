@@ -1,0 +1,423 @@
+import { describe, expect, it } from 'vitest';
+import { strictHost } from '../../tests/support/host.ts';
+import type { AffixDef } from './affixes.ts';
+import {
+    defineAffix,
+    forgetTransientStates,
+    getAffixDef,
+    getItemName,
+    getRarity,
+    isUnique,
+    rollItem,
+} from './affixes.ts';
+import type { Content } from './content.ts';
+import type { Item, SlotDef } from './items.ts';
+import { createRng } from './rng.ts';
+import { createSimulation } from './simulation.ts';
+import { getIncrease, getStats } from './stats.ts';
+import type { Actor } from './world.ts';
+import { createWorld, spawnActor } from './world.ts';
+
+const slot = (name: string, takes: string): SlotDef => ({
+    name,
+    label: name,
+    takes,
+    at: { x: 0, y: 0 },
+    size: { width: 2, height: 2 },
+});
+const item = (wornOn: string) => ({ name: wornOn, wornOn, shape: ['#'], icon: '' });
+
+type Counted = { hits: number };
+
+/** Fixed test affixes, so that live numbers can change without these tests. */
+const affixes: Record<string, AffixDef> = {
+    sharp: defineAffix({
+        name: 'Sharp',
+        kind: 'prefix',
+        family: 'edge',
+        rollsOn: ['hands'],
+        tiers: [
+            { level: 1, min: 2, max: 4 },
+            { level: 5, min: 10, max: 12 },
+        ],
+        stats: (value) => ({ attackDamage: value }),
+    }),
+    heavy: defineAffix({
+        name: 'Heavy',
+        kind: 'prefix',
+        family: 'edge',
+        rollsOn: ['hands'],
+        tiers: [{ level: 1, min: 1, max: 1 }],
+        stats: () => ({ attackDamage: 1, armor: 1 }),
+    }),
+    tough: defineAffix({
+        name: 'Tough',
+        kind: 'prefix',
+        family: 'plate',
+        rollsOn: ['hands', 'feet'],
+        tiers: [{ level: 1, min: 3, max: 6 }],
+        stats: (value) => ({ armor: value }),
+    }),
+    swift: defineAffix({
+        name: 'Swift',
+        kind: 'prefix',
+        family: 'run',
+        rollsOn: ['feet'],
+        guaranteed: true,
+        tiers: [{ level: 1, min: 10, max: 10 }],
+        stats: (value) => ({ movementSpeed: value / 100 }),
+    }),
+    hasty: defineAffix({
+        name: 'Hasty',
+        kind: 'prefix',
+        family: 'run',
+        rollsOn: ['feet'],
+        guaranteed: true,
+        tiers: [{ level: 1, min: 5, max: 5 }],
+        stats: (value) => ({ movementSpeed: value / 100, haste: 0.05 }),
+    }),
+    // Only from level 3, so that it can't roll below.
+    deep: defineAffix({
+        name: 'Deep',
+        kind: 'prefix',
+        family: 'deep',
+        rollsOn: ['hands', 'feet'],
+        tiers: [{ level: 3, min: 1, max: 1 }],
+        stats: () => ({ health: 1 }),
+    }),
+    ofNerve: defineAffix({
+        name: 'of Nerve',
+        kind: 'suffix',
+        family: 'nerve',
+        rollsOn: ['hands', 'feet'],
+        tiers: [{ level: 1, min: 20, max: 20 }],
+        when: {
+            text: 'Below half health',
+            holds: ({ health }) => health < 0.5,
+            stats: (value) => ({ increased: value / 100 }),
+        },
+    }),
+    ofStanding: defineAffix({
+        name: 'of Standing',
+        kind: 'suffix',
+        family: 'standing',
+        rollsOn: ['hands', 'feet'],
+        tiers: [{ level: 1, min: 8, max: 8 }],
+        when: {
+            text: 'Standing',
+            holds: ({ stillFor }) => stillFor >= 1,
+            stats: (value) => ({ armor: value }),
+        },
+    }),
+    ofFury: defineAffix({
+        name: 'of Fury',
+        kind: 'suffix',
+        family: 'fury',
+        rollsOn: ['hands', 'feet'],
+        tiers: [{ level: 1, min: 20, max: 20 }],
+        stats: (value) => ({ moreDamage: value / 100 }),
+    }),
+    ofCounting: defineAffix<Counted>({
+        name: 'of Counting',
+        kind: 'suffix',
+        family: 'counting',
+        rollsOn: ['hands'],
+        tiers: [{ level: 1, min: 1, max: 1 }],
+        state: { hits: 0 },
+        transient: true,
+        stats: (value, { hits }) => ({ armor: value * hits }),
+        react: {
+            hit(ctx) {
+                ctx.state.hits++;
+            },
+        },
+    }),
+};
+
+const content: Content = {
+    room: { width: 40, height: 40 },
+    actors: {
+        hero: {
+            team: 'players',
+            radius: 0.5,
+            moveSpeed: 5,
+            acceleration: 1000,
+            maxHealth: 100,
+            skills: ['poke'],
+            dodge: 'roll',
+            body: {
+                slots: [slot('hands', 'hands'), slot('feet', 'feet'), slot('ring', 'ring')],
+                size: { width: 4, height: 4 },
+            },
+        },
+        dummy: {
+            team: 'monsters',
+            radius: 0.5,
+            moveSpeed: 0,
+            acceleration: 0,
+            maxHealth: 10_000,
+            skills: [],
+        },
+    },
+    skills: {
+        poke: {
+            windup: 0,
+            recovery: 0.1,
+            moveFactor: 0,
+            area: { range: 3, arc: Math.PI * 2 },
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 1);
+            },
+        },
+        roll: {
+            windup: 0,
+            recovery: 0.2,
+            cooldown: 1,
+            moveFactor: 1,
+            area: { range: 0, arc: 0 },
+            execute() {},
+        },
+    },
+    items: {
+        gloves: item('hands'),
+        boots: item('feet'),
+        ring: { ...item('ring'), react: {} },
+    },
+    affixes,
+    rareNames: { first: ['Brine'], second: { hands: ['Grasp'] } },
+};
+
+let nextId = 100;
+const make = (kind: string, rolled: Partial<Item> = {}): Item => ({
+    id: nextId++,
+    kind,
+    ...rolled,
+});
+
+const wearing = (worn: Record<string, Item>): Actor => {
+    const world = createWorld();
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    hero.inventory = { bag: [], worn };
+    hero.health = 100;
+    return hero;
+};
+
+describe('rarity', () => {
+    it('comes from the number of affixes, and a unique is one with an effect', () => {
+        const withCount = (count: number) =>
+            getRarity({
+                affixes: Array.from({ length: count }, () => ({ id: 'sharp', value: 1 })),
+            });
+        expect([0, 1, 2, 3, 4, 5, 6].map(withCount)).toEqual([
+            'common',
+            'magic',
+            'magic',
+            'rare',
+            'rare',
+            'legendary',
+            'legendary',
+        ]);
+        expect(getRarity({})).toBe('common');
+        expect(isUnique({ react: {} })).toBe(true);
+        expect(isUnique({})).toBe(false);
+    });
+
+    it('names magic items by their affixes, and rares by the name they rolled', () => {
+        const affixed = make('gloves', {
+            affixes: [
+                { id: 'sharp', value: 3 },
+                { id: 'ofFury', value: 20 },
+            ],
+        });
+        expect(getItemName(content, affixed)).toEqual({ name: 'Sharp hands of Fury' });
+        expect(getItemName(content, make('gloves', { name: 'Brine Grasp' }))).toEqual({
+            name: 'Brine Grasp',
+            kind: 'hands',
+        });
+        expect(getItemName(content, make('ring', { name: 'Brine Grasp' }))).toEqual({
+            name: 'ring',
+        });
+    });
+});
+
+describe('stats', () => {
+    it('add up what affixes always add, with the items', () => {
+        const hero = wearing({
+            hands: make('gloves', {
+                affixes: [
+                    { id: 'sharp', value: 3 },
+                    { id: 'tough', value: 5 },
+                ],
+            }),
+            feet: make('boots', { affixes: [{ id: 'tough', value: 4 }] }),
+        });
+        const stats = getStats(content, hero);
+        expect(stats.attackDamage).toBe(3);
+        expect(stats.armor).toBe(9);
+        expect(getStats(content, hero)).toBe(stats);
+    });
+
+    it('follow a condition as it flips, and back, without anything building up', () => {
+        const hero = wearing({
+            hands: make('gloves', { affixes: [{ id: 'ofNerve', value: 20 }] }),
+        });
+        const whole = getStats(content, hero);
+        expect(whole.increased).toBe(0);
+        for (let flip = 0; flip < 50; flip++) {
+            hero.health = 40;
+            expect(getStats(content, hero).increased).toBeCloseTo(0.2, 10);
+            hero.health = 100;
+            expect(getStats(content, hero)).toEqual(whole);
+        }
+        expect(getStats(content, hero)).toBe(whole);
+    });
+
+    it('go by the facts of how the wearer moves, which the simulation keeps', async () => {
+        const world = createWorld();
+        const simulation = createSimulation(content, world, strictHost);
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        hero.inventory = {
+            bag: [],
+            worn: { hands: make('gloves', { affixes: [{ id: 'ofStanding', value: 8 }] }) },
+        };
+        const step = (move: { x: number; y: number }, skill?: 'dodge') =>
+            simulation.step(
+                new Map([[hero.id, { move, aim: { x: 5, y: 0 }, ...(skill && { skill }) }]]),
+            );
+        for (let tick = 0; tick < 30; tick++) await step({ x: 1, y: 0 });
+        expect(hero.pace).toEqual({ still: 0, moved: 30 });
+        expect(getStats(content, hero).armor).toBe(0);
+        // It stops at once, and remembers how long it moved before.
+        for (let tick = 0; tick < 59; tick++) await step({ x: 0, y: 0 });
+        expect(hero.pace).toEqual({ still: 59, moved: 30 });
+        expect(getStats(content, hero).armor).toBe(0);
+        await step({ x: 0, y: 0 });
+        expect(getStats(content, hero).armor).toBe(8);
+        await step({ x: 1, y: 0 });
+        expect(getStats(content, hero).armor).toBe(0);
+
+        expect(hero.sinceDodge).toBeUndefined();
+        await step({ x: 0, y: 0 }, 'dodge');
+        expect(hero.sinceDodge).toBe(1);
+        await step({ x: 0, y: 0 });
+        expect(hero.sinceDodge).toBe(2);
+    });
+
+    it('multiply what deals more, after increases', () => {
+        const fury = { affixes: [{ id: 'ofFury', value: 20 }] };
+        const hero = wearing({ hands: make('gloves', fury), feet: make('boots', fury) });
+        const stats = getStats(content, hero);
+        expect(stats.moreDamage).toBeCloseTo(0.44, 10);
+        expect(getIncrease({ ...stats, increased: 0.5 }, undefined, {})).toBeCloseTo(
+            1.5 * 1.44,
+            10,
+        );
+    });
+});
+
+describe('rolling', () => {
+    const rollMany = (kind: string, rarity: 'magic' | 'rare' | 'legendary', level = 1) =>
+        Array.from({ length: 300 }, (_, seed) =>
+            rollItem(content, kind, level, rarity, createRng(seed)),
+        );
+
+    it('gives one of each family at most, and no more of each kind than the rarity allows', () => {
+        for (const rarity of ['magic', 'rare', 'legendary'] as const) {
+            for (const rolled of rollMany('gloves', rarity)) {
+                const defs = (rolled.affixes ?? []).map(({ id }) => getAffixDef(content, id));
+                const families = defs.map(({ family }) => family);
+                expect(new Set(families).size).toBe(families.length);
+                const most = { magic: 1, rare: 2, legendary: 3 }[rarity];
+                expect(defs.filter(({ kind }) => kind === 'prefix').length).toBeLessThanOrEqual(
+                    most,
+                );
+                expect(defs.filter(({ kind }) => kind === 'suffix').length).toBeLessThanOrEqual(
+                    most,
+                );
+            }
+        }
+        // Gloves have three suffixes and two prefix families at level 1, so a legendary has five.
+        expect(rollMany('gloves', 'legendary').map(getRarity)).not.toContain('rare');
+        expect(rollMany('gloves', 'rare').map(getRarity)).not.toContain('legendary');
+        expect(new Set(rollMany('gloves', 'magic').map(getRarity))).toEqual(new Set(['magic']));
+    });
+
+    it('always gives feet a prefix of their guaranteed family first', () => {
+        for (const rarity of ['magic', 'rare', 'legendary'] as const) {
+            for (const rolled of rollMany('boots', rarity)) {
+                const [first] = (rolled.affixes ?? [])
+                    .map(({ id }) => getAffixDef(content, id))
+                    .filter(({ kind }) => kind === 'prefix');
+                expect(first?.family).toBe('run');
+            }
+        }
+        // Both of its members come up.
+        const firsts = rollMany('boots', 'magic').map(({ affixes = [] }) => affixes[0]?.id);
+        expect(new Set(firsts)).toEqual(new Set(['swift', 'hasty']));
+    });
+
+    it('rolls values within the tier of the item level, and only affixes that level reaches', () => {
+        const valuesOf = (level: number) =>
+            rollMany('gloves', 'legendary', level).flatMap(({ affixes = [] }) =>
+                affixes.filter(({ id }) => id === 'sharp').map(({ value }) => value),
+            );
+        expect(new Set(valuesOf(1))).toEqual(new Set([2, 3, 4]));
+        expect(new Set(valuesOf(7))).toEqual(new Set([10, 11, 12]));
+        const ids = (level: number) =>
+            rollMany('gloves', 'legendary', level).flatMap(({ affixes = [] }) =>
+                affixes.map(({ id }) => id),
+            );
+        expect(ids(2)).not.toContain('deep');
+        expect(ids(3)).toContain('deep');
+    });
+
+    it('rolls the same item from the same random numbers, and names rares', () => {
+        const roll = (seed: number) => rollItem(content, 'gloves', 5, 'rare', createRng(seed));
+        expect(roll(7)).toEqual(roll(7));
+        expect(new Set([1, 2, 3, 4, 5, 6].map((seed) => JSON.stringify(roll(seed)))).size).toBe(6);
+        expect(roll(7)).toMatchObject({ kind: 'gloves', level: 5, name: 'Brine Grasp' });
+        expect(rollItem(content, 'gloves', 5, 'magic', createRng(7))).not.toHaveProperty('name');
+        expect(rollItem(content, 'gloves', 5, 'common', createRng(7))).toEqual({
+            kind: 'gloves',
+            level: 5,
+        });
+    });
+});
+
+describe('what affixes remember', () => {
+    async function fight(hits: number) {
+        const world = createWorld();
+        const simulation = createSimulation(content, world, strictHost);
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        spawnActor(world, content, 'dummy', { x: 1, y: 0 });
+        const gloves = make('gloves', { affixes: [{ id: 'ofCounting', value: 2 }] });
+        hero.inventory = { bag: [], worn: { hands: gloves } };
+        const still = { move: { x: 0, y: 0 }, aim: { x: 1, y: 0 } };
+        for (let hit = 0; hit < hits; hit++) {
+            await simulation.step(new Map([[hero.id, { ...still, skill: 0 }]]));
+            for (let tick = 0; tick < 6; tick++) await simulation.step(new Map([[hero.id, still]]));
+        }
+        return { world, simulation, hero, gloves, still };
+    }
+
+    it('is written by its reactions, on the item, and the stats follow it', async () => {
+        const { hero, gloves } = await fight(3);
+        expect(gloves.state).toEqual({ version: 3, affixes: { ofCounting: { hits: 3 } } });
+        // Still the same item, wherever it is.
+        expect(hero.inventory?.worn.hands).toBe(gloves);
+        expect(getStats(content, hero).armor).toBe(6);
+    });
+
+    it('is forgotten when it is only for while it is worn, and the item comes off', async () => {
+        const { simulation, hero, gloves, still } = await fight(2);
+        await simulation.step(
+            new Map([[hero.id, { ...still, item: { type: 'unequip', slot: 'hands' } }]]),
+        );
+        expect(hero.inventory?.bag[0]?.item).toBe(gloves);
+        expect(gloves.state).toEqual({ version: 3, affixes: {} });
+
+        const again = await fight(2);
+        forgetTransientStates(content, again.world);
+        expect(again.gloves.state?.affixes).toEqual({});
+    });
+});

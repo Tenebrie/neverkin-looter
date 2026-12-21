@@ -1,0 +1,18 @@
+import { defineAffix } from '../../sim/api.ts';
+
+/** How long one has to stand, in seconds. */
+const PLANTED = 1;
+
+/** Rhythm: rewards standing your ground, the opposite of the Sidestep. */
+export const ofPlanting = defineAffix({
+    name: 'of Planting',
+    kind: 'suffix',
+    family: 'planting',
+    rollsOn: ['torso', 'legs', 'feet', 'hooves', 'weapon'],
+    tiers: [{ level: 1, min: 8, max: 8 }],
+    when: {
+        text: `While you haven't moved for ${PLANTED} s`,
+        holds: ({ stillFor }) => stillFor >= PLANTED,
+        stats: (value) => ({ armor: value, precision: 0.1 }),
+    },
+});

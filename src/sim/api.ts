@@ -4,6 +4,8 @@ export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { getNextFloat } from './rng.ts';
 export { FLAT_STATS } from './stats.ts';
 export { fitsSlot } from './items.ts';
+export { defineAffix } from './affixes.ts';
+export type { AffixContext, AffixDef, RareNames, Rarity, WearerState } from './affixes.ts';
 export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 export type {
     ActorDef,
@@ -18,7 +20,7 @@ export type { DamageMix, DamageType, Lane, StatLine, StatName } from './stats.ts
 export type { Theme } from './theme.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type { EntityContext, EntityDef, Placement, Prop, PropDef } from './entities.ts';
-export type { BodyDef, ItemDef, SlotDef } from './items.ts';
+export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
 export type { PlacedMonster, RiftDef } from './rift.ts';
 export type { Rng } from './rng.ts';
 export type { SkillContext } from './abilities.ts';

@@ -4,7 +4,7 @@ import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findEntityInReach } from '../sim/entities.ts';
-import { getItemDef } from '../sim/items.ts';
+import { getItemName } from '../sim/affixes.ts';
 import { findDropInReach } from '../sim/loot.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
@@ -124,7 +124,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                 isAlive &&
                 !drop &&
                 findEntityInReach(content, world, player, ({ prompt }) => prompt !== undefined);
-            const pickUp = drop && `Pick up ${getItemDef(content, drop.item.kind).name}`;
+            const pickUp = drop && `Pick up ${getItemName(content, drop.item).name}`;
             showPrompt(pickUp ?? (usable ? usable.def.prompt?.(rift) : undefined));
             const now = performance.now();
             if (message && now > message.until) message = undefined;

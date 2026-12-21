@@ -14,6 +14,43 @@ export interface Item {
     readonly id: number;
     /** Key into `Content.items`. */
     readonly kind: string;
+    /** What its affixes roll from, see `AffixDef.tiers`. Missing on items that never rolled. */
+    readonly level?: number;
+    /** What it rolled, kept as rolled, so that changing an affix's numbers changes no owned item. */
+    readonly affixes?: readonly RolledAffix[];
+    /** A name of its own, which rares and better get when they roll. */
+    readonly name?: string;
+    /**
+     * What its affixes remember, see `AffixDef.state`. The only part of an item that changes, and it
+     * changes in place, so that the item stays the same object wherever it is.
+     */
+    state?: ItemState;
+}
+
+/** One affix on an item, and the value it rolled. */
+export interface RolledAffix {
+    /** Key into `Content.affixes`. */
+    readonly id: string;
+    readonly value: number;
+}
+
+/** A value that JSON can hold, and so the world can save and send. */
+export type PlainValue =
+    | number
+    | string
+    | boolean
+    | null
+    | readonly PlainValue[]
+    | { readonly [key: string]: PlainValue };
+
+/** What one affix remembers. */
+export type AffixState = { readonly [key: string]: PlainValue };
+
+/** Everything an item's affixes remember, by affix id. */
+export interface ItemState {
+    /** Grows with every change, so that whatever goes by it can tell. */
+    readonly version: number;
+    readonly affixes: Readonly<Record<string, AffixState>>;
 }
 
 /** Everything about a kind of item. */

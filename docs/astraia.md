@@ -47,16 +47,17 @@ She is the first class built around **Delirium**, spirit's status (see `statDraf
 
 ## Kit
 
-| Key   | Skill                      | Whose  | What it does                                                                                                                                                                                                                                                                                                                      |
-| ----- | -------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LMB   | **Claw Waltz**             | user's | Two quick claw swipes, then a third that spins. Weakly spirit aligned. Builds statuses faster than its damage would (×1.5 build-up), so it is how she primes. Attack lane.                                                                                                                                                        |
-| RMB   | **Hook and Leap**          | user's | A demon claw shoots out and drags enemies in a line or cone towards her. Within 1 s, pressing again leaps to the pointer and kicks the pulled enemies away the opposite way. Fire. The pull is control, the leap mobility: one button, two verbs.                                                                                 |
-| Q     | **Drain**                  | user's | Consumes the statuses on enemies around her. For 6 s, her other skills deal more for each kind she took, and **apply what she took**: drain burning, and Claw Waltz burns. Draining an Enthralled enemy ends the charm early but heals her for its remaining health share, a little. Spell lane: its power scales what she gains. |
-| E     | **Highway to Hell**        | user's | A fast charge, much faster than Briar's stampede, leaving a burning road behind her for 3 s. Enemies hit burn. Fire.                                                                                                                                                                                                              |
-| R     | **Blades of Valerizsha**   | user's | A long wind-up, then an inferno of fiery blades in a narrow cone: one of the strongest single casts in the game. Channelled through the tattoos on her left arm, which glow brighter through the wind-up. Fire and spirit. Spell lane. See Grief below.                                                                           |
-| 1     | **Allure** (proposed)      | lead   | A kiss blown in a cone: heavy Delirium build-up, no damage. Her opener on a big pack, and her answer when she is surrounded: what's enthralled fights for her.                                                                                                                                                                    |
-| 2     | **Kiss of Ash** (proposed) | lead   | Marks one enemy. When it dies, it bursts, and every status it carried jumps to the enemies around it. Turns one good Claw Waltz into a pack's worth of statuses, and feeds Drain.                                                                                                                                                 |
-| Space | **Wingbeat**               | user's | The dodge, on her wings: 3 charges, faster and farther than the usual one, with a short recovery. The third in a row leaves a gust that pushes enemies back.                                                                                                                                                                      |
+| Key   | Skill                         | Whose  | What it does                                                                                                                                                                                                                                                                                                                          |
+| ----- | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LMB   | **Claw Waltz**                | user's | Asymmetric (the user's): a quick, plain swipe with the right hand, then the left, whose tattoos flare: a wider, heavier rake that leaves a brief ember trail and carries the build-up. Weakly spirit aligned. Builds statuses faster than its damage would (×1.5 build-up, mostly on the left), so it is how she primes. Attack lane. |
+| RMB   | **Hook and Leap**             | user's | A demon claw shoots out and drags enemies in a line or cone towards her. Within 1 s, pressing again leaps to the pointer and kicks the pulled enemies away the opposite way. Fire. The pull is control, the leap mobility: one button, two verbs.                                                                                     |
+| Q     | **Drain**                     | user's | Consumes the statuses on enemies around her. For 6 s, her other skills deal more for each kind she took, and **apply what she took**: drain burning, and Claw Waltz burns. Draining an Enthralled enemy ends the charm early but heals her for its remaining health share, a little. Spell lane: its power scales what she gains.     |
+| E     | **Highway to Hell**           | user's | A fast charge, much faster than Briar's stampede, leaving a burning road behind her for 3 s. Enemies hit burn. Fire.                                                                                                                                                                                                                  |
+| R     | **Blades of Valerizsha**      | user's | A long wind-up, then an inferno of fiery blades in a narrow cone: one of the strongest single casts in the game. Channelled through the tattoos on her left arm, which glow brighter through the wind-up. Fire and spirit. Spell lane. See Grief below.                                                                               |
+| 1     | **Allure** (proposed)         | lead   | A kiss blown in a cone: heavy Delirium build-up, no damage. Her opener on a big pack, and her answer when she is surrounded: what's enthralled fights for her.                                                                                                                                                                        |
+| 2     | **Kiss of Ash** (proposed)    | lead   | Marks one enemy. When it dies, it bursts, and every status it carried jumps to the enemies around it. Turns one good Claw Waltz into a pack's worth of statuses, and feeds Drain.                                                                                                                                                     |
+| 3     | **Hellfire Grace** (proposed) | lead   | The passive below, on demand: for 5 s or 6 attacks, every Claw Waltz swipe is the flourish. The tattoos stay lit for its length.                                                                                                                                                                                                      |
+| Space | **Wingbeat**                  | user's | The dodge, on her wings: 3 charges, faster and farther than the usual one, with a short recovery. The third in a row leaves a gust that pushes enemies back.                                                                                                                                                                          |
 
 ### Grief (proposed)
 
@@ -66,10 +67,13 @@ Grief its wind-up is shorter and the blades burn hotter: pain becomes the infern
 It gives her a reason to Drain before the big cast, and a comeback when the fight goes badly. It also
 answers the stat draft's open question about resources for one class.
 
-### Passive (proposed)
+### Hellfire Grace, passive and active
 
-**Hellfire Grace:** after a leap, a charge or a wingbeat, her next Claw Waltz within 1 s is a single
+**Passive:** after a leap, a charge or a wingbeat, her next Claw Waltz within 1 s is a single
 flourish that hits all around her. Moving is attacking; she should feel like she never stops.
+
+**Active** (the user's suggestion): the same flourish on every swipe for 5 s or 6 attacks, whichever
+ends first, on key 3. The passive rewards moving; the active is for when she has to stand and fight.
 
 ## How it plays
 
@@ -90,10 +94,9 @@ violet, with spirit's colour in the claws.
 
 ## Open questions
 
-1. **Her story.** Who Valerizsha is, and where she comes from in the setting: a Kin who became her
-   demonic reflection, or something from the Garden. The user's to tell.
-2. **Delirium as Enthralled:** is mind control the right reading of spirit for her, or should spirit
-   stay rare and Enthralled be hers alone?
+1. **Her story.** Valerizsha is a figure from the user's own universe, to be explored later.
+2. **Delirium as Enthralled:** the user likes mind control for her; how well it plays is to be
+   learned in the game.
 3. **Grief:** a resource, or a simpler rule (Blades is stronger the more she has been hurt in the
    last 10 s)?
 4. **Hooves:** she shares Briar's hoof pieces, one pair. Briar gets twice the hoof movement speed

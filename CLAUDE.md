@@ -72,6 +72,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Start function names with a verb, such as `defineActor` or `getSkillDef`. Shader helpers and models
   may be named after what they return.
 - Turn a rule into a type, lint rule or test where possible, instead of writing it here.
+- Write a tool when you find yourself doing the same work a second time, and put it in `scripts/`. A
+  script that lives in the scratchpad is a sign of one that should.
 - Test behaviour with fixed test data rather than live balance values.
 - Keep the workspace tidy: the repository, memories, this file and other instructions. Delete
   branches once they are merged into `main`.

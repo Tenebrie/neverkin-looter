@@ -6,6 +6,11 @@ import type { ImageStyle } from './imageStyles.ts';
 
 /** Image models work in blocks of this many pixels, and round other sizes down. */
 const BLOCK = 16;
+/**
+ * The long side of an image in pixels, when `--size` isn't given. Items are shown a few cells large,
+ * so more is lost anyway, and a megapixel took twice as long.
+ */
+export const DEFAULT_IMAGE_SIZE = 768;
 
 /** One image to generate, as the Python worker reads it. Paths are relative to the run's folder. */
 export interface ImageJob {
@@ -94,4 +99,41 @@ export function planImageJobs(
             };
         });
     });
+}
+
+/** What a run's `run.json` says, as far as keeping one of its pictures needs. */
+export interface ImageRun {
+    style: string;
+    /** The long side asked for. Runs before it was written have it only in their jobs. */
+    size?: number;
+    jobs: readonly ImageJob[];
+}
+
+/** A picture to keep: the cut-out to copy, and what its item's `image` gains, besides its `alt`. */
+export interface KeptImage {
+    kind: string;
+    cutout: string;
+    image: { style: string; seed: number; size?: number };
+}
+
+/**
+ * The picture of a run named as `<kind>-<seed>`, as its cut-out is named. `size` is left out when it
+ * is the default.
+ */
+export function findKeptImage(run: ImageRun, name: string): KeptImage {
+    const job = run.jobs.find(({ kind, seed }) => `${kind}-${seed}` === name);
+    if (!job) {
+        const names = run.jobs.map(({ kind, seed }) => `${kind}-${seed}`);
+        throw new Error(`No ${name} in this run. It has ${names.join(', ')}`);
+    }
+    const size = run.size ?? Math.max(job.width, job.height);
+    return {
+        kind: job.kind,
+        cutout: job.cutout,
+        image: {
+            style: run.style,
+            seed: job.seed,
+            ...(size === DEFAULT_IMAGE_SIZE ? {} : { size }),
+        },
+    };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ItemDef } from '../src/sim/items.ts';
 import type { ImageStyle } from './imageStyles.ts';
 import {
+    findKeptImage,
     getImagePrompt,
     getImageSize,
     nameImageRun,
@@ -88,6 +89,36 @@ describe('nameImageRun', () => {
     it('names the folder after the local time and the style', () => {
         expect(nameImageRun(new Date(2026, 11, 21, 9, 5, 3), 'heroicCover')).toBe(
             '2026-12-21_09-05-03-heroicCover',
+        );
+    });
+});
+
+describe('findKeptImage', () => {
+    const run = { style: 'inkWash', jobs: planImageJobs(items, ['rod', 'boot'], style, 2, 512) };
+
+    it('finds the cut-out of a kind and seed, and what its item gains', () => {
+        expect(findKeptImage(run, 'boot-2')).toEqual({
+            kind: 'boot',
+            cutout: 'boot-2.webp',
+            image: { style: 'inkWash', seed: 2, size: 512 },
+        });
+    });
+
+    it('leaves out the default size, also when only the jobs have it', () => {
+        const jobs = planImageJobs(items, ['rod'], style, 1, 768);
+        expect(findKeptImage({ style: 'inkWash', size: 768, jobs }, 'rod-1').image).toEqual({
+            style: 'inkWash',
+            seed: 1,
+        });
+        expect(findKeptImage({ style: 'inkWash', jobs }, 'rod-1').image).toEqual({
+            style: 'inkWash',
+            seed: 1,
+        });
+    });
+
+    it('refuses a picture that the run has not, and says which it has', () => {
+        expect(() => findKeptImage(run, 'rod-3')).toThrow(
+            'No rod-3 in this run. It has rod-1, rod-2, boot-1, boot-2',
         );
     });
 });

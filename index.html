@@ -780,6 +780,15 @@
             #held-item svg .art {
                 fill: #f2f0ea;
             }
+            /* Behind a picture, so that dark items stand out from the dark cells. */
+            #inventory svg .near,
+            #held-item svg .near {
+                stop-color: rgb(242 240 234 / 26%);
+            }
+            #inventory svg .far,
+            #held-item svg .far {
+                stop-color: rgb(242 240 234 / 10%);
+            }
             #inventory .help {
                 margin-top: calc(var(--cell) * 0.25);
                 color: #8f97bd;
@@ -811,6 +820,19 @@
                 color: #cdd3ee;
                 font: var(--text) / 1.45 system-ui;
                 pointer-events: none;
+            }
+            #item-tooltip .picture {
+                display: block;
+                width: min(100%, calc(var(--text) * 9 * var(--aspect)));
+                margin: 0 auto calc(var(--text) * 0.5);
+                aspect-ratio: var(--aspect);
+                border-radius: 8px;
+                background: radial-gradient(
+                    ellipse closest-side,
+                    rgb(242 240 234 / 20%),
+                    rgb(242 240 234 / 5%)
+                );
+                object-fit: contain;
             }
             #item-tooltip .name {
                 color: #f2f0ea;

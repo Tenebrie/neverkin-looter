@@ -6,6 +6,7 @@ import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from '../sim/items.
 import { getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
+import { getItemPictureUrl } from './itemPictures.ts';
 import { listItemStats } from './statText.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -37,8 +38,16 @@ interface Grip {
 
 const turn = (turns: Turns, by: number) => ((turns + by) % 4) as Turns;
 
-/** An item's icon on its cells, turned. */
-export function createItemIcon(def: ItemDef, turns: Turns = 0): SVGSVGElement {
+/** How many pictures have been drawn, so that the ids of each one's backing and clip are its own. */
+let pictures = 0;
+
+/**
+ * An item on its cells, turned: its picture if it has one, on a lighter backing so that dark items
+ * stand out from the bag, or else its icon.
+ */
+export function createItemIcon(content: Content, kind: string, turns: Turns = 0): SVGSVGElement {
+    const def = getItemDef(content, kind);
+    const picture = getItemPictureUrl(kind, def);
     const cells = getCells(def.shape);
     const { width, height } = getSize(cells);
     const [w, h] = [width * ICON_CELL, height * ICON_CELL];
@@ -63,23 +72,46 @@ export function createItemIcon(def: ItemDef, turns: Turns = 0): SVGSVGElement {
         if (!has(x, y - 1)) edges += `M${left} ${top}H${right}`;
         if (!has(x, y + 1)) edges += `M${left} ${bottom}H${right}`;
     }
-    for (const [className, d] of [
-        ['cells', fill],
-        ['edges', edges],
-    ] as const) {
-        const path = document.createElementNS(SVG, 'path');
-        path.setAttribute('class', className);
-        path.setAttribute('d', d);
-        group.append(path);
-    }
-    const art = document.createElementNS(SVG, 'path');
-    art.setAttribute('class', 'art');
-    // Overlapping parts of the path cut holes, for details.
-    art.setAttribute('fill-rule', 'evenodd');
-    art.setAttribute('d', def.icon);
-    group.append(art);
+    const cellsPath = createSvgElement('path', { class: 'cells', d: fill }, group);
+    createSvgElement('path', { class: 'edges', d: edges }, group);
     svg.append(group);
+    if (!picture) {
+        // Overlapping parts of the path cut holes, for details.
+        createSvgElement('path', { class: 'art', 'fill-rule': 'evenodd', d: def.icon }, group);
+        return svg;
+    }
+    svg.setAttribute('class', 'pictured');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', def.image?.alt ?? def.name);
+    // Lightest in the middle, behind the item, and fading towards the edges of its cells. The
+    // picture stays on its cells, so that it leaves a free corner of its shape to a neighbour.
+    const id = `item-picture-${pictures++}`;
+    const defs = createSvgElement('defs', {}, svg);
+    const backing = createSvgElement('radialGradient', { id: `${id}-backing` }, defs);
+    createSvgElement('stop', { class: 'near', offset: '0' }, backing);
+    createSvgElement('stop', { class: 'far', offset: '1' }, backing);
+    createSvgElement(
+        'path',
+        { d: fill },
+        createSvgElement('clipPath', { id: `${id}-cells` }, defs),
+    );
+    cellsPath.style.setProperty('fill', `url(#${id}-backing)`);
+    const size = { width: `${w}`, height: `${h}` };
+    const clip = { 'clip-path': `url(#${id}-cells)` };
+    createSvgElement('image', { class: 'picture', href: picture, ...size, ...clip }, group);
     return svg;
+}
+
+/** An SVG element with these attributes, added to the end of its parent. */
+function createSvgElement<K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attributes: Readonly<Record<string, string>>,
+    parent: Element,
+): SVGElementTagNameMap[K] {
+    const element = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    parent.append(element);
+    return element;
 }
 
 /** The cell nearest the middle of an item, to hold it by. */
@@ -100,6 +132,17 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
         element.textContent = text;
         tooltip.append(element);
     };
+    const picture = getItemPictureUrl(item.kind, def);
+    if (picture) {
+        const image = document.createElement('img');
+        image.className = 'picture';
+        image.src = picture;
+        image.alt = def.image?.alt ?? def.name;
+        // Its shape before it loads, so that the tooltip is placed at its full size.
+        const { width, height } = getSize(getCells(def.shape));
+        image.style.setProperty('--aspect', `${width / height}`);
+        tooltip.append(image);
+    }
     // What does more than its stats stands out.
     line(def.effect ? 'name curio' : 'name', def.name);
     const slots = body.slots.filter(({ takes }) => takes === def.wornOn);
@@ -230,7 +273,7 @@ export function createInventoryPanel(
             element.style.setProperty('--y', `${placed.y}`);
             element.style.setProperty('--w', `${turned.width}`);
             element.style.setProperty('--h', `${turned.height}`);
-            element.append(createItemIcon(def, placed.turns));
+            element.append(createItemIcon(content, placed.item.kind, placed.turns));
             for (const [x, y] of getCoveredCells(content, placed.item, placed))
                 occupants.set(y * BAG.width + x, placed);
         }
@@ -272,7 +315,7 @@ export function createInventoryPanel(
             );
             // The other hand only shows the two-handed weapon in the first.
             if (first !== name) element.dataset.state = 'echo';
-            element.append(createItemIcon(getItemDef(content, item.kind)));
+            element.append(createItemIcon(content, item.kind));
         }
     };
 
@@ -476,9 +519,7 @@ export function createInventoryPanel(
             if (heldKey !== shownHeld) {
                 shownHeld = heldKey;
                 heldIcon.replaceChildren(
-                    ...(held && grip
-                        ? [createItemIcon(getItemDef(content, held.kind), grip.turns)]
-                        : []),
+                    ...(held && grip ? [createItemIcon(content, held.kind, grip.turns)] : []),
                 );
             }
             if (!isOpen) return;

@@ -32,8 +32,12 @@ export interface ItemDef {
      * Its picture. `alt` describes what it shows, as HTML's alt attribute does, for whoever can't
      * see it: the object alone and whole, in full sentences, and nothing about how it is drawn.
      * `npm run images` draws it from that, in a style of its own.
+     *
+     * With a `style` and `seed`, the picture drawn so is kept in the repo and shown in place of the
+     * icon: `npm run images -- --keep` copies it there. `size` is the long side it was drawn at, if
+     * not the tool's default. Together they draw the same picture again.
      */
-    image?: { alt: string };
+    image?: { alt: string; style?: string; seed?: number; size?: number };
 
     // The rules.
     /** Which slots take it, as in `SlotDef.takes`. */

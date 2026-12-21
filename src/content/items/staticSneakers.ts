@@ -22,6 +22,9 @@ export const staticSneakers = defineItem({
             'A single worn high-top sneaker seen from the side, the toe pointing right. A thick cracked rubber ' +
             'sole and a faded canvas upper, stitched all over with a mesh of fine copper wire. Tiny blue-white ' +
             'sparks crackle between the wires.',
+        style: 'facetedFantasy',
+        seed: 1,
+        size: 512,
     },
     stats: { armor: 1, staticResistance: 15 },
     effect: 'Dodging past enemies charges them with static. Twice is enough for lightning.',

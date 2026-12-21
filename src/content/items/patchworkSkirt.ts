@@ -10,6 +10,9 @@ export const patchworkSkirt = defineItem({
         'M17 13 L19 13 L15 43 L13 43 Z M29 13 L31 13 L35 43 L33 43 Z M16 27 L32 27 L32 29 L16 29 Z',
     image: {
         alt: 'A long, full skirt sewn from mismatched patches: faded denim, green corduroy, a flowered curtain, red wool and a piece of an old map, joined with thick, uneven stitches in bright thread. A wide drawstring waist, and a hem that hangs a little crooked.',
+        style: 'facetedFantasy',
+        seed: 1,
+        size: 512,
     },
     stats: { armor: 3, health: 5 },
 });

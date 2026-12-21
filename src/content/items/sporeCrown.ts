@@ -20,6 +20,9 @@ export const sporeCrown = defineItem({
             'front and slightly above so that its empty middle shows. Small pale brown and cream mushrooms ' +
             'grow all around the circlet like the points of a crown, the tallest at the front. Faint green ' +
             'spores drift up from the gills.',
+        style: 'facetedFantasy',
+        seed: 1,
+        size: 512,
     },
     stats: { armor: 1, natureResistance: 15 },
     types: { nature: 0.3 },

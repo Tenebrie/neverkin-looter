@@ -1,8 +1,8 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Old shield technology, patched up and worn at the hip. It hums when it fills up again. */
 export const emitterBelt = defineItem({
     name: 'Emitter Belt',
+    flavor: 'Old shield technology, patched up and worn at the hip. It hums when it fills up again.',
     wornOn: 'waist',
     shape: ['###'],
     icon:

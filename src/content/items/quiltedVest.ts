@@ -1,8 +1,8 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Warm, and better than nothing when something bites. */
 export const quiltedVest = defineItem({
     name: 'Quilted Vest',
+    flavor: 'Warm, and better than nothing when something bites.',
     wornOn: 'torso',
     shape: ['##', '##', '##'],
     icon:

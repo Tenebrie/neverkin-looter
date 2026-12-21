@@ -26,6 +26,8 @@ export interface ItemDef {
     wornModel?: WornModel;
     /** What it does beyond its stats, for its tooltip. */
     effect?: string;
+    /** A line of its story, last in its tooltip. Base items of outfits have none: they are plain. */
+    flavor?: string;
     /** The colours of what it sets off, if not those of the damage type. */
     theme?: Theme;
     /**

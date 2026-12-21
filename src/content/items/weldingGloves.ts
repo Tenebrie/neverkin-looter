@@ -1,8 +1,8 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Thick leather to the elbow. What doesn't burn through them, they shrug off quickly. */
 export const weldingGloves = defineItem({
     name: 'Welding Gloves',
+    flavor: 'Thick leather to the elbow. What doesn’t burn through them, they shrug off quickly.',
     wornOn: 'hands',
     shape: ['##'],
     icon:

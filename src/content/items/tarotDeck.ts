@@ -1,8 +1,8 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Cards cut from dead screens. It swings like nothing at all, but spells go through it. */
 export const tarotDeck = defineItem({
     name: 'Tarot Deck',
+    flavor: 'Cards cut from dead screens. It swings like nothing at all, but spells go through it.',
     wornOn: 'weapon',
     shape: ['#', '#'],
     icon:

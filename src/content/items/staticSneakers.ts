@@ -28,6 +28,7 @@ export const staticSneakers = defineItem({
     },
     stats: { armor: 1, staticResistance: 15 },
     effect: 'Dodging past enemies charges them with static. Twice is enough for lightning.',
+    flavor: 'A courier wore these through the first storm after the Awakening, and delivered on time.',
     react: {
         update(ctx) {
             if (!ctx.isEvading()) return;

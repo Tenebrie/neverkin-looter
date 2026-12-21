@@ -1,8 +1,8 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Made for distress signals, and it still sends one. Half the shot is the shot, half is the fire. */
 export const flarePistol = defineItem({
     name: 'Flare Pistol',
+    flavor: 'Made for distress signals, and it still sends one. Half the shot is the shot, half is the fire.',
     wornOn: 'weapon',
     shape: ['##', '#.'],
     icon:

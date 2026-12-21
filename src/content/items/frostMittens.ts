@@ -1,8 +1,8 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Lined with something that stays cold, so whatever they touch does too. */
 export const frostMittens = defineItem({
     name: 'Frost Mittens',
+    flavor: 'Lined with something that stays cold, so whatever they touch does too.',
     wornOn: 'hands',
     shape: ['##'],
     icon:

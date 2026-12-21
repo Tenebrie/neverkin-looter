@@ -1,8 +1,8 @@
 import { defineItem } from '../defineItem.ts';
 
-/** For digging, and for holding on. */
 export const workGloves = defineItem({
     name: 'Work Gloves',
+    flavor: 'For digging, and for holding on.',
     wornOn: 'hands',
     shape: ['##'],
     icon:

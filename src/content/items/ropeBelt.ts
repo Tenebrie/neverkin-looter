@@ -1,8 +1,8 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Holds things up, and things on. */
 export const ropeBelt = defineItem({
     name: 'Rope Belt',
+    flavor: 'Holds things up, and things on.',
     wornOn: 'waist',
     shape: ['###'],
     icon:

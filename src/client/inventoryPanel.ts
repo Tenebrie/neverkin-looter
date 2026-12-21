@@ -163,6 +163,7 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
     for (const [name, value] of listItemStats(content, def)) stat(name, value);
     if (stats.childElementCount > 0) tooltip.append(stats);
     if (def.effect) line('effect', def.effect);
+    if (def.flavor) line('flavor', def.flavor);
     return tooltip;
 }
 

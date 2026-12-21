@@ -20,6 +20,7 @@ export const kindlingPouch = defineItem({
     stats: { fireResistance: 15 },
     types: { fire: 0.3 },
     effect: 'Enemies that die burning go up in flames. The hotter they burned, the more fire damage around them, and the farther it reaches.',
+    flavor: 'Whatever goes in comes out warmer. Its last owner learned this about their keys.',
     react: {
         kill(ctx, { target, had }) {
             const stacks = had['burning']?.stacks ?? 0;

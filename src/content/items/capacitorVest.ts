@@ -41,6 +41,7 @@ export const capacitorVest = defineItem({
         natureResistance: 15,
     },
     effect: 'Stores what your resistances take. When it is full, it discharges around you as the damage that filled it.',
+    flavor: 'Issued to lineworkers after the Awakening, when the power lines started talking back.',
     react: {
         absorbed(ctx, { type, amount }) {
             const { wearer } = ctx;

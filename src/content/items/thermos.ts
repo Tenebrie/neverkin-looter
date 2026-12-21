@@ -22,6 +22,7 @@ export const thermos = defineItem({
     stats: { fireResistance: 10, coldResistance: 10 },
     types: { fire: 0.2, cold: 0.2 },
     effect: 'Hitting an enemy that burns and is chilled at once cracks it like hot glass in snow. Both end in a blast of kinetic damage around it, as large as the two together.',
+    flavor: 'Left on the windowsill of a mountain hut in the winter of 2077. Nobody has managed to open it since.',
     react: {
         hit(ctx, { target }) {
             const [heat, cold] = [ctx.stacksOf(target, 'burning'), ctx.stacksOf(target, 'chilled')];

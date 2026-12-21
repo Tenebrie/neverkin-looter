@@ -109,6 +109,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 ### May
 
 - Offer your own ideas about the game, its visuals and anything else.
+- Merge a feature branch into `main` without asking, once `npm run verify` and `npm run perf` pass
+  and the user has accepted the feature in play or not asked for corrections. Raise any doubts
+  about it before merging.
 - Try things, make mistakes, or say that a task is too difficult. Explain, and suggest ways forward.
 - Delegate execution and menial work to subagents, such as photo scripts, mechanical test updates
   or a first pass of models, and keep the design and the decisions. A brief says the goal, the

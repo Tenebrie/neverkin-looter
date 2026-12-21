@@ -60,7 +60,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 
 ### Must
 
-- Keep all work local. Treat remote servers and machines as read-only, including git remotes.
+- Keep all work local. Treat remote servers and machines as read-only, including git remotes. The
+  one exception, which the user allowed: Meshy, to generate models from prompts and images.
 - Keep earlier features and content working in `main`. Feature branches may break things
   temporarily, until they are merged.
 - Get `npm run verify` to pass before calling work done.

@@ -6,15 +6,14 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 
 The scope the user set on 2026-12-21. The game becomes a looter: what drops is worth looking at.
 
-1. **Item images:** every item has a picture.
-2. **Base items for levels 1–10:** the six outfits, in play rather than only in the test wardrobe.
-3. **Enemies drop loot:** base items of the area's level, at the rarities of `itemDesign.md`. This
+1. **Base items for levels 1–10:** the six outfits, in play rather than only in the test wardrobe.
+2. **Enemies drop loot:** base items of the area's level, at the rarities of `itemDesign.md`. This
    needs rarity and affixes.
-4. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with a legendary
+3. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with a legendary
    effect. The curios' effects are the first legendary effects.
-5. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`.
-6. **The drowned harbour:** one improved tileset for the rift.
-7. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
+4. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`.
+5. **The drowned harbour:** one improved tileset for the rift.
+6. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
 
 ## To build
 
@@ -33,9 +32,6 @@ The scope the user set on 2026-12-21. The game becomes a looter: what drops is w
   worn models yet. Their later pieces (hat, belt, Briar's back) and the slots by level
   wait for a level system. Crafting makes outfit pieces from resources; resources, stations and
   upkeep need a design.
-- **Item images.** Generated images for items, in place of the drawn icons. `npm run images` makes
-  them and `--keep` puts the chosen ones in the game. Items without a picture in
-  `public/images/items/` need one, and an image `alt` first if they have none.
 - **Stats without players.** The server writes to `logs/stats.jsonl` every 5 seconds even when nobody
   is connected, so the file grows for nothing and looks like someone is playing.
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%

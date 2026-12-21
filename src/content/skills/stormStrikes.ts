@@ -5,6 +5,7 @@ export const stormStrikes = defineMonsterSkill({
     theme: { hot: 0xf0f8ff, main: 0x5ab4ff, deep: 0x1030a0 },
     vfx: { explosion: 'lightning' },
 
+    damageType: 'static',
     windup: 0,
     recovery: 0,
     moveFactor: 1,

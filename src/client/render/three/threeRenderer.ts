@@ -103,6 +103,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                 facing,
                 health = 1,
                 healthGhost = health,
+                barrier,
                 flash = 0,
                 pose,
                 lift = 0,
@@ -161,7 +162,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                     });
 
                 const { solid, changing, color } = layerBar(health, healthGhost);
-                model.bar.visible = health > 0 && solid < 1;
+                model.bar.visible = health > 0 && (solid < 1 || (barrier ?? 1) < 1);
+                model.barrier.visible = barrier !== undefined;
+                fillBar(model.barrierFill, barrier ?? 0);
                 model.bar.position.set(position.x, model.height * size + 0.5 + lift, position.y);
                 model.bar.scale.setScalar(Math.sqrt(size));
                 model.barFill.material.color.setHex(tint ?? model.color);

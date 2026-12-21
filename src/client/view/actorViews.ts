@@ -1,3 +1,4 @@
+import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
 import { getWornItems } from '../../sim/inventory.ts';
 import { getItemDef } from '../../sim/items.ts';
 import { getMaxHealth, getSize } from '../../sim/actorStats.ts';
@@ -26,6 +27,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
     const describeActor = (actor: Actor, time: number): ActorView => {
         const { id, kind, position, facing } = actor;
         const health = actor.health / getMaxHealth(content, actor);
+        const maxBarrier = getMaxBarrier(content, actor);
         const pose = getPose(content, actor);
         const lift = lifts.update(actor, time);
         const size = getSize(content, actor);
@@ -43,6 +45,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             facing,
             health,
             healthGhost: healthGhosts.of(id) ?? health,
+            ...(maxBarrier > 0 && { barrier: getBarrier(content, actor) / maxBarrier }),
             flash: hits.flashOf(id, time),
             ...(pose && { pose }),
             ...(lift > 0 && { lift }),

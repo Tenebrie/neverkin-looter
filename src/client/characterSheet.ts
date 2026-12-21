@@ -1,0 +1,169 @@
+import { getMaxHealth } from '../sim/actorStats.ts';
+import type { Content } from '../sim/content.ts';
+import { getActorDef } from '../sim/content.ts';
+import {
+    getArmor,
+    getBarrier,
+    getMaxBarrier,
+    getResistance,
+    getResistanceLeft,
+    reduceByArmor,
+} from '../sim/defences.ts';
+import type { DamageType, StatName } from '../sim/stats.ts';
+import {
+    DAMAGE_TYPES,
+    getDamageMix,
+    getStats,
+    getWeapons,
+    getWeaponSpeed,
+    resistanceOf,
+} from '../sim/stats.ts';
+import type { Actor } from '../sim/world.ts';
+import { create, css } from './elements.ts';
+import { describeMix, formatStat, getStatName, getTypeName } from './statText.ts';
+
+/** Hits that armor is shown against, small and large. */
+const SAMPLE_HITS = [10, 40];
+
+// Stats that are worth a line only when something gives them.
+const MORE_OFFENCE: readonly StatName[] = [
+    'increased',
+    'attackIncreased',
+    'spellIncreased',
+    ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
+    'haste',
+    'tempo',
+];
+const MORE_DEFENCE: readonly StatName[] = ['regeneration', 'fortitude', 'restoration'];
+
+const whole = (value: number) => `${Math.round(value)}`;
+
+/** Beside the inventory: what everything worn adds up to, and what it means in a fight. */
+export function createCharacterSheet(host: HTMLElement, content: Content) {
+    const sheet = create('', host);
+    sheet.id = 'character';
+    sheet.dataset.ui = '';
+    sheet.hidden = true;
+    let shown = '';
+
+    const draw = (player: Actor) => {
+        sheet.replaceChildren();
+        const def = getActorDef(content, player.kind);
+        create('title', sheet, def.name ?? player.kind);
+        const stats = getStats(content, player);
+        const section = (name: string) => {
+            create('heading', sheet, name);
+            return create('lines', sheet);
+        };
+        const line = (parent: HTMLElement, label: string, value: string, note?: string) => {
+            create('label', parent, label);
+            create('value', parent, value);
+            if (note !== undefined) create('note', parent, note);
+        };
+
+        const offence = section('Offence');
+        const weapons = getWeapons(content, player);
+        const flat = stats.attackDamage;
+        const rolls = (weapons.length > 0 ? weapons : [{ damage: { min: 0, max: 0 } }]).map(
+            ({ damage = { min: 0, max: 0 } }) =>
+                damage.min === damage.max
+                    ? whole(damage.min + flat)
+                    : `${whole(damage.min + flat)}–${whole(damage.max + flat)}`,
+        );
+        line(offence, 'Attack damage', rolls.join(' / '));
+        line(offence, 'Attack speed', `${Math.round(getWeaponSpeed(content, player) * 100)}%`);
+        line(offence, 'Spell power', whole(stats.spellPower));
+        line(offence, 'Precision', formatStat('precision', stats.precision).replace('+', ''));
+        line(offence, 'Ferocity', formatStat('ferocity', stats.ferocity));
+        for (const stat of MORE_OFFENCE)
+            if (stats[stat] !== 0)
+                line(offence, getStatName(content, stat), formatStat(stat, stats[stat]));
+
+        const mix = getDamageMix(content, player);
+        const types = create('types', offence);
+        for (const [type, share] of Object.entries(mix) as [DamageType, number][]) {
+            const part = create('type', types);
+            part.style.flexGrow = `${share}`;
+            part.style.setProperty(
+                '--main',
+                css(content.damageTypes?.[type].theme.main ?? 0xffffff),
+            );
+            part.title = `${getTypeName(content, type)} ${Math.round(share * 100)}%`;
+        }
+        create('mix', offence, describeMix(content, mix));
+
+        const defence = section('Defence');
+        const maxHealth = getMaxHealth(content, player);
+        line(defence, 'Health', `${whole(player.health)} / ${whole(maxHealth)}`);
+        const armor = getArmor(content, player);
+        line(
+            defence,
+            'Armor',
+            whole(armor),
+            armor > 0
+                ? SAMPLE_HITS.map(
+                      (hit) => `a hit of ${hit} → ${whole(reduceByArmor(armor, hit))}`,
+                  ).join(', ')
+                : undefined,
+        );
+        const maxBarrier = getMaxBarrier(content, player);
+        if (maxBarrier > 0)
+            line(
+                defence,
+                'Barrier',
+                `${whole(getBarrier(content, player))} / ${whole(maxBarrier)}`,
+                'fills up after 4 s without a hit',
+            );
+        for (const stat of MORE_DEFENCE)
+            if (stats[stat] !== 0)
+                line(defence, getStatName(content, stat), formatStat(stat, stats[stat]));
+
+        const resisted = DAMAGE_TYPES.filter((type) => stats[resistanceOf(type)] !== 0);
+        if (resisted.length === 0) return;
+        const resistances = section('Resistances');
+        for (const type of resisted) {
+            const full = stats[resistanceOf(type)];
+            const now = getResistance(content, player, type);
+            const row = create('resistance', resistances);
+            row.style.setProperty(
+                '--main',
+                css(content.damageTypes?.[type].theme.main ?? 0xffffff),
+            );
+            row.dataset.state = now < full - 0.05 ? 'worn' : 'whole';
+            if (full >= 100) row.dataset.immune = now >= 100 ? 'yes' : 'broken';
+            create('label', row, getTypeName(content, type));
+            create(
+                'value',
+                row,
+                now < full - 0.05 ? `${whole(now)}% of ${whole(full)}%` : `${whole(full)}%`,
+            );
+            const gauge = create('gauge', row);
+            gauge.style.setProperty(
+                '--part',
+                `${Math.max(0, Math.min(1, now / Math.max(full, 100))) * 100}%`,
+            );
+            gauge.style.setProperty('--full', `${Math.min(1, full / Math.max(full, 100)) * 100}%`);
+            create('note', row, `holds ${whole(getResistanceLeft(content, player, type))} more`);
+        }
+    };
+
+    return {
+        /** Cheap to call every frame. */
+        show(player: Actor, isOpen: boolean): void {
+            if (sheet.hidden === isOpen) sheet.hidden = !isOpen;
+            if (!isOpen) return;
+            // Redrawn only when something it shows has changed.
+            const key = JSON.stringify([
+                player.kind,
+                Math.round(player.health),
+                player.inventory?.worn,
+                Object.keys(player.buffs),
+                player.ablation,
+                Math.round(player.barrier?.left ?? -1),
+            ]);
+            if (key === shown) return;
+            shown = key;
+            draw(player);
+        },
+    };
+}

@@ -11,6 +11,7 @@ import { getItemDef } from '../sim/items.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import type { Vec2 } from '../sim/world.ts';
 import { createBuffBar } from './buffBar.ts';
+import { createCharacterSheet } from './characterSheet.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels } from './dropLabels.ts';
@@ -25,6 +26,7 @@ import { createFlatRenderer } from './render/flatRenderer.ts';
 import { createThreeRenderer } from './render/three/threeRenderer.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
+import { createResistanceGauges } from './resistanceGauges.ts';
 import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
 import { createDropViews } from './view/dropViews.ts';
@@ -68,6 +70,8 @@ const labels = createLabels(document.body);
 const hud = createHud(document.body, content);
 const skillBar = createSkillBar(document.body, content);
 const buffBar = createBuffBar(document.body, content);
+const resistanceGauges = createResistanceGauges(document.body, content);
+const characterSheet = createCharacterSheet(document.body, content);
 const friendBars = createFriendBars(document.body);
 /** What to do with items, one per tick, in order. */
 const itemActions: ItemAction[] = [];
@@ -263,8 +267,10 @@ function frame(time: number) {
             }),
         );
         inventory.show(player);
+        characterSheet.show(player, inventory.isOpen);
         skillBar.show(player);
         buffBar.show(player);
+        resistanceGauges.show(player);
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));
         hud.show({
             player,

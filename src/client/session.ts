@@ -157,7 +157,8 @@ export function createSession(
             event.type === 'incoming' ||
             event.type === 'death' ||
             event.type === 'use' ||
-            event.type === 'travel'
+            event.type === 'travel' ||
+            event.type === 'shatter'
         )
             return false;
         return event.source === playerId;

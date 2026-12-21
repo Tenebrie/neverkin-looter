@@ -171,6 +171,46 @@ describe('snapshots', () => {
         expect(labels()).toEqual([undefined, undefined]);
     });
 
+    it('carry barriers, and our own worn resistances exactly', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const grunt = spawnActor(world, content, 'grunt', { x: 1, y: 0 });
+        const encode = createSnapshotEncoder(hero.id);
+        const decode = createSnapshotDecoder();
+        const send = () => {
+            world.tick++;
+            return decode(
+                encode({
+                    tick: world.tick,
+                    paused: false,
+                    ack: 0,
+                    actors: world.actors,
+                    plainEntities: [],
+                    drops: [],
+                    events: [],
+                }),
+            ).actors;
+        };
+        const [ownBefore, otherBefore] = send();
+        expect(ownBefore?.barrier).toBeUndefined();
+        expect(otherBefore?.barrier).toBeUndefined();
+        hero.barrier = { left: 12.3, since: 4 };
+        hero.ablation = { cold: { lost: 2.5, since: 3 } };
+        grunt.barrier = { left: 7.3, since: 4 };
+        const [own, other] = send();
+        expect(own?.barrier).toEqual(hero.barrier);
+        expect(own?.ablation).toEqual(hero.ablation);
+        expect(other?.barrier?.left).toBeCloseTo(7.3, 0);
+        expect(other?.ablation).toBeUndefined();
+        delete hero.barrier;
+        delete hero.ablation;
+        delete grunt.barrier;
+        const [ownAfter, otherAfter] = send();
+        expect(ownAfter?.barrier).toBeUndefined();
+        expect(ownAfter?.ablation).toBeUndefined();
+        expect(otherAfter?.barrier).toBeUndefined();
+    });
+
     it('carry buffs, ours exactly and those of others by their stacks', () => {
         const buffs = { slow: {}, cards: { maxStacks: 5 } };
         const buffed: Content = { ...content, buffs };

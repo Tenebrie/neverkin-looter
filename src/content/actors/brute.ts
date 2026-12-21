@@ -9,6 +9,8 @@ export const brute = defineActor({
     moveSpeed: 3.3,
     acceleration: 25,
     maxHealth: 150,
+    // Plated: small hits barely scratch it.
+    stats: { armor: 25 },
     skills: ['smash'],
     spreads: true,
     heavy: true,

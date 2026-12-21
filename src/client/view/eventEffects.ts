@@ -34,12 +34,20 @@ export function describeEventEffects(
         case 'hit':
             return describeHit(event, actors, hits);
         case 'explosion':
-            return describeExplosion(content, event);
+            return describeExplosion(content, event, actors);
         case 'death':
             return describeDeath(content, event, actors, hits);
         case 'use': {
             const use = getEntityDef(content, event.kind).vfx?.use;
             return use ? [{ ...use, position: event.position }] : [];
+        }
+        case 'shatter': {
+            const actor = actors.get(event.actor);
+            const theme = content.damageTypes?.[event.damageType].theme;
+            if (!actor || !theme) return [];
+            const radius = getRadius(content, actor);
+            const follow = { actor: actor.id, ticks: 30 };
+            return [{ style: 'shatter', theme, position: actor.position, radius, follow }];
         }
         case 'travel':
             return [event.from, event.to].map((position) => ({
@@ -63,7 +71,7 @@ function describeSkill(
     actors: ActorsById,
 ): NewEffect[] {
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
-    const usual = getSkillVfx(content, skill, kind);
+    const usual = getSkillVfx(content, skill, kind, '', actors.get(actor));
     const buffs = Object.keys(actors.get(actor)?.buffs ?? {});
     const changedBy = buffs.find((buff) => usual.withBuff?.[buff]) ?? '';
     const vfx = { ...usual, ...usual.withBuff?.[changedBy] };
@@ -97,9 +105,10 @@ function describeHit(
 
 function describeExplosion(
     content: Content,
-    { skill, kind, variant, position, radius }: EventOf<'explosion'>,
+    { source, skill, kind, variant, position, radius }: EventOf<'explosion'>,
+    actors: ActorsById,
 ): NewEffect[] {
-    const { theme, explosion } = getSkillVfx(content, skill, kind, variant);
+    const { theme, explosion } = getSkillVfx(content, skill, kind, variant, actors.get(source));
     return explosion ? [{ style: explosion, theme, position, radius }] : [];
 }
 

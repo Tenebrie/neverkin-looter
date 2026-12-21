@@ -63,16 +63,17 @@ function findCharging(content: Content, actor: Actor): Cause[] {
     const { action, kind, position, facing } = actor;
     const progress = getWindupProgress(actor, content);
     if (!action || progress === undefined) return [];
-    const { charge: style, theme } = getSkillVfx(content, action.skill, kind);
+    const { charge: style, theme } = getSkillVfx(content, action.skill, kind, '', actor);
     if (!style) return [];
     const { range: radius, arc } = getSkillDef(content, action.skill).area;
     return [{ name: 'charge', effect: { style, theme, position, facing, radius, arc, progress } }];
 }
 
 /** While a channel is kept up. */
-function findChannel(content: Content, { action, kind, position, facing }: Actor): Cause[] {
+function findChannel(content: Content, actor: Actor): Cause[] {
+    const { action, kind, position, facing } = actor;
     if (!action?.executed || !getSkillDef(content, action.skill).channel) return [];
-    const { trail: style, theme } = getSkillVfx(content, action.skill, kind);
+    const { trail: style, theme } = getSkillVfx(content, action.skill, kind, '', actor);
     if (!style) return [];
     const shape = { position, facing, radius: 1, arc: FULL_CIRCLE };
     return [{ name: 'channel', effect: { style, theme, ...shape, progress: 0 } }];

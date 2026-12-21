@@ -1,3 +1,4 @@
+import type { Actor } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getSkillDef } from '../../sim/content.ts';
@@ -31,9 +32,10 @@ export function createWarnings(content: Content, createEffectId: () => number) {
         { kind, skill, variant }: { kind: string; skill?: string; variant?: string },
         area: Pick<AreaView, 'position' | 'facing' | 'radius' | 'arc'>,
         progress: number,
+        user: Actor | undefined,
     ): AreaView[] => {
         const isDanger = getActorDef(content, kind).team === 'monsters';
-        const { theme } = getSkillVfx(content, skill, kind, variant);
+        const { theme } = getSkillVfx(content, skill, kind, variant, user);
         const color = isDanger ? DANGER_COLOR : (theme.warning ?? theme.main);
         // Our own may overlap a lot, and matter less than what can hurt us.
         const strength = isDanger ? 1 : 1 / Math.sqrt(Math.max(1, telegraphs.length));
@@ -51,9 +53,13 @@ export function createWarnings(content: Content, createEffectId: () => number) {
         if (source) telegraph.sourcePosition = source.position;
     };
 
-    const describeFlight = (telegraph: Telegraph, progress: number): EffectView[] => {
+    const describeFlight = (
+        telegraph: Telegraph,
+        progress: number,
+        user: Actor | undefined,
+    ): EffectView[] => {
         const { id, kind, skill, variant, position, radius } = telegraph;
-        const { theme, flight, link } = getSkillVfx(content, skill, kind, variant);
+        const { theme, flight, link } = getSkillVfx(content, skill, kind, variant, user);
         // A flight keeps its start, but life flows to wherever its new owner is now.
         const isLink = telegraph.follow !== undefined;
         const style = isLink ? link : flight;
@@ -74,7 +80,8 @@ export function createWarnings(content: Content, createEffectId: () => number) {
             const { skill } = action;
             if (!getSkillVfx(content, skill, kind).windup) return [];
             const { range: radius, arc } = getSkillDef(content, skill).area;
-            return describeArea({ kind, skill }, { position, facing, radius, arc }, progress);
+            const area = { position, facing, radius, arc };
+            return describeArea({ kind, skill }, area, progress, actor);
         });
 
     return {
@@ -94,12 +101,17 @@ export function createWarnings(content: Content, createEffectId: () => number) {
             const areas = telegraphs.flatMap((telegraph) => {
                 const { position, radius } = telegraph;
                 const area = { position, facing: 0, radius, arc: FULL_CIRCLE };
-                return describeArea(telegraph, area, progressOf(telegraph, time));
+                const user = actors.get(telegraph.source);
+                return describeArea(telegraph, area, progressOf(telegraph, time), user);
             });
             return {
                 areas: [...areas, ...describeWindups(actors)],
                 flights: telegraphs.flatMap((telegraph) =>
-                    describeFlight(telegraph, progressOf(telegraph, time)),
+                    describeFlight(
+                        telegraph,
+                        progressOf(telegraph, time),
+                        actors.get(telegraph.source),
+                    ),
                 ),
             };
         },

@@ -768,6 +768,183 @@
                 border-style: dashed;
                 color: #9a968c;
             }
+
+            /* What everything worn adds up to, on the left while the inventory is open. */
+            #character {
+                position: fixed;
+                top: 50%;
+                left: 24px;
+                z-index: 1;
+                --text: max(13px, calc(var(--cell) * 0.34));
+                width: calc(var(--text) * 19);
+                max-height: 88vh;
+                overflow-y: auto;
+                padding: calc(var(--text) * 0.9) calc(var(--text) * 1.1);
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: calc(var(--cell) * 0.35);
+                background: rgb(12 10 26 / 92%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+                color: #cdd3ee;
+                font: var(--text) / 1.45 system-ui;
+                transform: translateY(-50%);
+                user-select: none;
+            }
+            #character[hidden] {
+                display: none;
+            }
+            #character .title {
+                color: #f2f0ea;
+                font: 600 calc(var(--text) * 1.3) system-ui;
+                text-align: center;
+            }
+            #character .heading {
+                margin: 0.9em 0 0.35em;
+                padding-bottom: 0.2em;
+                border-bottom: 1px solid rgb(160 170 220 / 18%);
+                color: #8f97bd;
+                font-size: 0.8em;
+                font-weight: 600;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+            #character .lines {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                column-gap: 1em;
+            }
+            #character .value {
+                color: #f2f0ea;
+                font-variant-numeric: tabular-nums;
+                text-align: right;
+            }
+            #character .note {
+                grid-column: 1 / -1;
+                margin: -0.15em 0 0.3em;
+                color: #7f87ad;
+                font-size: 0.82em;
+            }
+            #character .types {
+                grid-column: 1 / -1;
+                display: flex;
+                gap: 2px;
+                height: 0.45em;
+                margin-top: 0.5em;
+                overflow: hidden;
+                border-radius: 99px;
+            }
+            #character .type {
+                background: var(--main);
+                box-shadow: 0 0 8px var(--main);
+            }
+            #character .mix {
+                grid-column: 1 / -1;
+                margin-top: 0.25em;
+                color: #aab2d8;
+                font-size: 0.86em;
+            }
+            #character .resistance {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                column-gap: 1em;
+                margin-bottom: 0.45em;
+            }
+            #character .resistance .label {
+                color: var(--main);
+            }
+            #character .resistance .gauge {
+                position: relative;
+                grid-column: 1 / -1;
+                height: 0.4em;
+                margin: 0.2em 0;
+                border-radius: 99px;
+                background: linear-gradient(
+                    to right,
+                    rgb(255 255 255 / 10%) var(--full),
+                    transparent var(--full)
+                );
+            }
+            #character .resistance .gauge::after {
+                content: '';
+                position: absolute;
+                inset: 0 auto 0 0;
+                width: var(--part);
+                border-radius: inherit;
+                background: var(--main);
+                box-shadow: 0 0 6px var(--main);
+            }
+            #character .resistance[data-immune='yes'] .value::after {
+                content: ' immune';
+                color: var(--main);
+                font-size: 0.82em;
+            }
+
+            /* Our resistances while they wear down, above the buffs. */
+            #resistances {
+                position: fixed;
+                left: 50%;
+                bottom: 134px;
+                display: flex;
+                gap: 10px;
+                transform: translateX(-50%);
+                color: #eef2ff;
+                font: 600 12px system-ui;
+                pointer-events: none;
+            }
+            #resistances .gauge {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+            }
+            #resistances .track {
+                position: relative;
+                width: 58px;
+                height: 7px;
+                overflow: hidden;
+                border: 1px solid color-mix(in srgb, var(--main) 55%, transparent);
+                border-radius: 99px;
+                background: rgb(8 6 18 / 70%);
+            }
+            #resistances .fill {
+                height: 100%;
+                background: var(--main);
+                box-shadow: 0 0 8px var(--main);
+                transition: width 0.12s linear;
+            }
+            #resistances .mark {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: #fff;
+                opacity: 0.8;
+            }
+            #resistances .text {
+                min-width: 3.2em;
+                color: var(--main);
+                text-shadow: 0 1px 3px #000;
+            }
+            #resistances [data-state='immune'] .track {
+                border-color: #fff;
+                box-shadow: 0 0 10px var(--main);
+            }
+            #resistances [data-state='broken'] .track {
+                animation: crack 0.45s ease-out;
+            }
+            @keyframes crack {
+                0%,
+                100% {
+                    transform: none;
+                }
+                20% {
+                    transform: translateX(-3px) rotate(-2deg);
+                }
+                45% {
+                    transform: translateX(3px) rotate(2deg);
+                }
+                70% {
+                    transform: translateX(-1px);
+                }
+            }
         </style>
     </head>
     <body></body>

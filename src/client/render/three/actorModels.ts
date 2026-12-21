@@ -6,6 +6,10 @@ import { createBrute, createMender, createSpitter } from './monsterModels.ts';
 import type { Anchor } from './wornModels.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
+// The barrier's bar, just above the health bar.
+const BARRIER_OFFSET = 0.12;
+const BARRIER_THICKNESS = 0.08;
+const BARRIER_COLOR = 0xc4ecff;
 
 /** An actor as it stands in the scene. */
 export interface BuiltActor {
@@ -23,6 +27,9 @@ export interface BuiltActor {
     barFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
     /** Behind the fill, for health that is being lost or gained. */
     barChange: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    /** A thinner bar on top, for those with a barrier. */
+    barrier: THREE.Group;
+    barrierFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
 
 type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'anchors'>;
@@ -186,21 +193,26 @@ export function createActorModel(
     shape.body.traverse((child) => (child.castShadow = child.receiveShadow = true));
 
     const bar = new THREE.Group();
-    const barPart = (color: number, renderOrder: number) => {
+    const barPart = (color: number, renderOrder: number, parent = bar, thickness = 0.14) => {
         const part = new THREE.Mesh(
-            new THREE.PlaneGeometry(HEALTH_BAR_WIDTH, 0.14),
+            new THREE.PlaneGeometry(HEALTH_BAR_WIDTH, thickness),
             new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }),
         );
         part.renderOrder = renderOrder;
-        bar.add(part);
+        parent.add(part);
         return part;
     };
     barPart(0x101018, 1);
     const barChange = barPart(0xffffff, 2);
     const barFill = barPart(model.color, 3);
+    const barrier = new THREE.Group();
+    barrier.position.y = BARRIER_OFFSET;
+    bar.add(barrier);
+    barPart(0x101018, 1, barrier, BARRIER_THICKNESS).material.opacity = 0.8;
+    const barrierFill = barPart(BARRIER_COLOR, 3, barrier, BARRIER_THICKNESS * 0.6);
 
     const { height, color, light } = model;
-    return { ...shape, height, color, light, bar, barFill, barChange };
+    return { ...shape, height, color, light, bar, barFill, barChange, barrier, barrierFill };
 }
 
 /** Puts the body somewhere, in the middle of whatever it is doing. */

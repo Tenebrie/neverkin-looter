@@ -1,7 +1,12 @@
 import type { Vec2 } from '../sim/world.ts';
+import { css } from './elements.ts';
 
 export interface DamageNumber {
     amount: number;
+    /** Instead of the amount, such as when a resistance took all of it. */
+    text?: string;
+    /** Of its damage type, for those that aren't plain blows. */
+    color?: number;
     /** Counts up from 0 for hits on one target at nearly the same time, to keep them apart. */
     lane: number;
     /** A critical hit of ours or of a friend, or damage that we took. */
@@ -54,11 +59,16 @@ export function createDamageNumbers(
     window.addEventListener('resize', resize);
     resize();
 
-    const pictureOf = (text: string, kind: DamageNumber['kind']): HTMLCanvasElement => {
-        const key = `${kind} ${text}`;
+    const pictureOf = (
+        text: string,
+        kind: DamageNumber['kind'],
+        tint: number | undefined,
+    ): HTMLCanvasElement => {
+        const key = `${kind} ${tint ?? ''} ${text}`;
         const known = pictures.get(key);
         if (known) return known;
-        const { size, color } = STYLES[kind];
+        const { size } = STYLES[kind];
+        const color = tint === undefined ? STYLES[kind].color : css(tint);
         const picture = document.createElement('canvas');
         const brush = picture.getContext('2d');
         if (!brush) return picture;
@@ -70,6 +80,10 @@ export function createDamageNumbers(
         brush.font = font;
         brush.textAlign = 'center';
         brush.textBaseline = 'middle';
+        // Dark around the edge, so that light colours read on a light floor.
+        brush.lineWidth = 3 * scale;
+        brush.strokeStyle = 'rgb(0 0 0 / 55%)';
+        brush.strokeText(text, picture.width / 2, picture.height / 2);
         brush.fillStyle = color;
         brush.fillText(text, picture.width / 2, picture.height / 2);
         pictures.set(key, picture);
@@ -82,8 +96,9 @@ export function createDamageNumbers(
             if (isEmpty && canvas.hidden) return;
             canvas.hidden = isEmpty;
             context.clearRect(0, 0, canvas.width, canvas.height);
-            for (const { amount, lane, kind, position, height, progress } of numbers) {
-                const picture = pictureOf(`${Math.max(1, Math.round(amount))}`, kind);
+            for (const { amount, text, color, lane, kind, position, height, progress } of numbers) {
+                const shown = text ?? `${Math.max(1, Math.round(amount))}`;
+                const picture = pictureOf(shown, kind, color);
                 const eased = 1 - (1 - progress) ** 3;
                 // To the right, to the left, further right and so on. Two 8s must not read as 88.
                 const side = lane % 2 === 0 ? 1 : -1;

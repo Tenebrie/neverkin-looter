@@ -5,6 +5,7 @@ export const volatileBurst = defineMonsterSkill({
     theme: { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 },
     vfx: { explosion: 'fire' },
 
+    damageType: 'fire',
     windup: 0,
     recovery: 0,
     moveFactor: 1,

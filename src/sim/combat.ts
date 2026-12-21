@@ -106,6 +106,7 @@ export function createCombat(
             shielded,
             resisted,
             mainType,
+            broken,
         } = defend(content, world, target, taken, types);
         if (!invulnerable) target.health = Math.max(0, target.health - (amount - shielded));
         emit({
@@ -119,6 +120,7 @@ export function createCombat(
             ...(critical && { critical }),
             ...(hitId !== undefined && { hitId }),
         });
+        for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
         onHit?.(target, { amount, source });
         if (target.health === 0) {
             die(target);

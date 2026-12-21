@@ -37,10 +37,17 @@ export function createRecentDamage(content: Content) {
             const isOurs = event.target === self;
             // Every hit would be too much to look at.
             if (!target || !(event.critical || isOurs)) return;
+            const { damageType, amount, resisted = 0 } = event;
+            const color =
+                damageType === 'physical'
+                    ? undefined
+                    : content.damageTypes?.[damageType].theme.main;
             entries.push({
                 target: target.id,
                 lane: findFreeLane(target.id, time),
-                amount: event.amount,
+                amount,
+                ...(amount <= 0 && resisted > 0 && { text: 'Immune' }),
+                ...(color !== undefined && { color }),
                 kind: isOurs ? 'taken' : event.source === self ? 'own' : 'friend',
                 position: { ...target.position },
                 height: getActorDef(content, target.kind).model?.height ?? 1,

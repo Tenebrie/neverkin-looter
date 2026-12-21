@@ -35,6 +35,8 @@ export type SimEvent =
           /** Set if the target was asked first. */
           hitId?: number;
       }
+    /** A resistance that took all of every hit wore down below 100. */
+    | { type: 'shatter'; actor: number; damageType: DamageType }
     | {
           type: 'explosion';
           source: number;

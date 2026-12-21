@@ -24,6 +24,7 @@ import {
     moonburst,
 } from './effects/explosionEffect.ts';
 import { createFlourish } from './effects/flourishEffect.ts';
+import { createShatter } from './effects/shatterEffect.ts';
 import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
 import { createHooves, createKick } from './effects/hoovesEffects.ts';
@@ -115,6 +116,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         warp: createWarp(stage),
         hearts: createHearts(stage),
         heartBurst: createHeartBurst(stage),
+        shatter: createShatter(stage),
         afterimage: createAfterimage(stage),
     };
     let running = new Map<number, Draw | undefined>();

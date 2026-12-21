@@ -5,6 +5,7 @@ export const eruption = defineMonsterSkill({
     theme: { hot: 0xffe0c0, main: 0xff4a2a, deep: 0x7a1408 },
     vfx: { explosion: 'fire' },
 
+    damageType: 'fire',
     windup: 0.6,
     recovery: 2.4,
     moveFactor: 0.6,

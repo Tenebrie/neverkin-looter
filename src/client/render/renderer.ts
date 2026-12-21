@@ -94,6 +94,8 @@ export const EFFECT_SECONDS = {
     hearts: 1.8,
     /** A big heart that beats, and bursts into many. */
     heartBurst: 4,
+    /** A resistance that took all of every hit breaks. */
+    shatter: 0.7,
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
     hooves: 0.55,
@@ -165,6 +167,8 @@ export interface ActorView {
     health?: number;
     /** Follows the health slowly, to show what changed. The same as the health by default. */
     healthGhost?: number;
+    /** What is left of its barrier, from 0 to 1, for those that have one. */
+    barrier?: number;
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;
     /** What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. */

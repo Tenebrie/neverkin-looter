@@ -1,6 +1,8 @@
 import type { Content } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
+import { getMainType, getSkillMix } from '../../sim/stats.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
+import type { Actor } from '../../sim/world.ts';
 
 export const FULL_CIRCLE = Math.PI * 2;
 
@@ -17,14 +19,24 @@ export const createPlainTheme = (color = 0xffffff): Theme => ({
 /** For skills that don't have their own. */
 const PLAIN_VFX: SkillVfx = { windup: 'area', cast: 'slash', explosion: 'fire' };
 
-/** What a skill shows when used by this kind of actor. See `SkillVfx.variants` for the last one. */
+/**
+ * What a skill shows when used by this kind of actor. See `SkillVfx.variants` for the variant. A skill
+ * that takes its type from what its user wears takes that type's theme, unless it is physical.
+ */
 export function getSkillVfx(
     content: Content,
     skill: string | undefined,
     kind: string,
     variant = '',
+    user?: Pick<Actor, 'kind' | 'buffs' | 'inventory'>,
 ): SkillVfx & { theme: Theme } {
-    const { theme = createPlainTheme(getActorColor(content, kind)), vfx = PLAIN_VFX } =
-        content.skills[skill ?? ''] ?? {};
-    return { theme, ...vfx, ...vfx.variants?.[variant] };
+    const def = content.skills[skill ?? ''];
+    const { theme = createPlainTheme(getActorColor(content, kind)), vfx = PLAIN_VFX } = def ?? {};
+    const changed = vfx.variants?.[variant];
+    const own = { theme, ...vfx, ...changed };
+    // Parts with a theme of their own keep it.
+    if (!def?.lane || def.damageType || changed?.theme || !user || !skill) return own;
+    const type = getMainType(getSkillMix(content, user, skill));
+    const taken = type === 'physical' ? undefined : content.damageTypes?.[type].theme;
+    return taken ? { ...own, theme: taken } : own;
 }

@@ -14,7 +14,7 @@ export interface Snapshot {
      * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
      * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders,
      * as is everything about their buffs but the stacks. Of their inventory, only what they wear
-     * is there.
+     * is there, and of their barrier only what is left. Their resistances are whole.
      */
     actors: Actor[];
     /** See `World.plainEntities`. Exact, because players bump into them. */
@@ -49,6 +49,7 @@ const LABEL = 32;
 const BUFFS = 64;
 const STAMINA = 128;
 const WORN = 256;
+const BARRIER = 512;
 
 // What follows about the receiving player.
 const OWN = 1;
@@ -57,6 +58,7 @@ const OWN_LABEL = 2;
 const ENTITIES = 4;
 const OWN_INVENTORY = 8;
 const DROPS = 16;
+const OWN_ABLATION = 32;
 
 /** An actor in whole steps. `kind` and `skill` are positions in the list of names. */
 interface Rough {
@@ -77,6 +79,8 @@ interface Rough {
     stamina: number;
     /** Triples of the positions of a slot's name and the item's kind, and the item's id. */
     worn: string;
+    /** One more than the steps left. 0 means that it is full, or that there is none. */
+    barrier: number;
 }
 
 const UNKNOWN: Rough = {
@@ -92,6 +96,7 @@ const UNKNOWN: Rough = {
     buffs: '',
     stamina: 0,
     worn: '',
+    barrier: 0,
 };
 
 /** Both sides assume that actions progress by one per tick, so only exceptions are sent. */
@@ -110,6 +115,7 @@ export function createSnapshotEncoder(ownId: number) {
     let knownEntities: Snapshot['plainEntities'] = [];
     let knownDrops: Snapshot['drops'] = [];
     let knownInventory: Inventory | undefined;
+    let knownAblation: Actor['ablation'];
     let lastTick = 0;
 
     const nameOf = (name: string) => names.get(name) ?? 0;
@@ -133,6 +139,8 @@ export function createSnapshotEncoder(ownId: number) {
             action?.aim.x ?? 0,
             action?.aim.y ?? 0,
             actor.luck,
+            actor.barrier?.left ?? -1,
+            actor.barrier?.since ?? 0,
         ];
     };
 
@@ -146,6 +154,7 @@ export function createSnapshotEncoder(ownId: number) {
         stamina,
         label = '',
         inventory,
+        barrier,
     }: Actor): Rough => {
         const turn = Math.round((facing / (Math.PI * 2)) * FACING_STEPS);
         return {
@@ -166,6 +175,7 @@ export function createSnapshotEncoder(ownId: number) {
             worn: Object.entries(inventory?.worn ?? {})
                 .map(([slot, item]) => `${nameOf(slot)}:${nameOf(item.kind)}:${item.id}`)
                 .join(),
+            barrier: barrier ? Math.ceil(barrier.left * HEALTH_STEPS) + 1 : 0,
         };
     };
 
@@ -204,12 +214,14 @@ export function createSnapshotEncoder(ownId: number) {
         );
         const label = own?.label ?? '';
         const inventory = own?.inventory;
+        const ablation = own?.ablation;
         writer.byte(
             (own ? OWN : 0) |
                 (label !== knownLabel ? OWN_LABEL : 0) |
                 (plainEntities !== knownEntities ? ENTITIES : 0) |
                 (inventory !== knownInventory ? OWN_INVENTORY : 0) |
-                (drops !== knownDrops ? DROPS : 0),
+                (drops !== knownDrops ? DROPS : 0) |
+                (ablation !== knownAblation ? OWN_ABLATION : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -249,6 +261,9 @@ export function createSnapshotEncoder(ownId: number) {
         // Rarely changes, and only one player hears about it.
         if (inventory !== knownInventory) writer.text(inventory ? JSON.stringify(inventory) : '');
         knownInventory = inventory;
+        // Replaced, never changed, and only while something wears it down or it refills.
+        if (ablation !== knownAblation) writer.text(ablation ? JSON.stringify(ablation) : '');
+        knownAblation = ablation;
         if (label !== knownLabel) writer.text(label);
         knownLabel = label;
         writer.uint(changes.reduce((mask, { index }) => mask | (1 << index), 0));
@@ -286,6 +301,7 @@ export function createSnapshotEncoder(ownId: number) {
                 (now.buffs !== before.buffs ? BUFFS : 0) |
                 (now.stamina !== before.stamina ? STAMINA : 0) |
                 (now.worn !== before.worn ? WORN : 0) |
+                (now.barrier !== before.barrier ? BARRIER : 0) |
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
                 now.elapsed !== before.elapsed
@@ -320,6 +336,7 @@ export function createSnapshotEncoder(ownId: number) {
                 for (const number of worn.flatMap((one) => one.split(':')))
                     writer.uint(Number(number));
             }
+            if (parts & BARRIER) writer.uint(now.barrier);
             if (parts & ACTION) {
                 writer.uint(now.skill);
                 if (now.skill > 0) {
@@ -350,6 +367,7 @@ export function createSnapshotDecoder() {
     let plainEntities: Snapshot['plainEntities'] = [];
     let drops: Snapshot['drops'] = [];
     let inventory: Inventory | undefined;
+    let ablation: Actor['ablation'];
     let lastTick = 0;
 
     const nameAt = (index: number) => names[index] ?? '';
@@ -371,6 +389,8 @@ export function createSnapshotDecoder() {
             buffs: ownBuffs,
             ...(label && { label }),
             ...(inventory && { inventory }),
+            ...(at(16) >= 0 && { barrier: { left: at(16), since: at(17) } }),
+            ...(ablation && { ablation }),
             action:
                 skill > 0
                     ? {
@@ -418,6 +438,9 @@ export function createSnapshotDecoder() {
             ...(rough.stamina > 0 && { stamina: (rough.stamina - 1) / STAMINA_STEPS }),
             ...(rough.label && { label: rough.label }),
             ...(rough.worn && { inventory: { bag: [], worn: toWorn(rough.worn) } }),
+            ...(rough.barrier > 0 && {
+                barrier: { left: (rough.barrier - 1) / HEALTH_STEPS, since: 0 },
+            }),
             action:
                 rough.skill > 0
                     ? {
@@ -468,6 +491,10 @@ export function createSnapshotDecoder() {
             const text = reader.text();
             inventory = text ? (JSON.parse(text) as Inventory) : undefined;
         }
+        if (ownParts & OWN_ABLATION) {
+            const text = reader.text();
+            ablation = text ? (JSON.parse(text) as Actor['ablation']) : undefined;
+        }
         if (ownParts & OWN_LABEL) label = reader.text();
         const mask = reader.uint();
         if (!hasOwn) exact = [];
@@ -517,6 +544,7 @@ export function createSnapshotDecoder() {
                     triples.push(`${reader.uint()}:${reader.uint()}:${reader.uint()}`);
                 rough.worn = triples.join();
             }
+            if (parts & BARRIER) rough.barrier = reader.uint();
             if (parts & ACTION) {
                 rough.skill = reader.uint();
                 rough.executed = rough.skill > 0 ? reader.byte() : 0;

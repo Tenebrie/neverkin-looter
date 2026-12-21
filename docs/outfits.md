@@ -17,8 +17,8 @@ pieces exist.
   user, 2026-12-21), with a piece of each outfit made for a deer's back, and she wears hoof pieces on
   both pairs of hooves.
 - **Hooves are their own kind of item.** Shoes fit feet and hoof pieces fit hooves; each outfit has
-  both. Uniques and curios for the feet fit both. Hoof pieces take two cells side by side in the
-  bag, one for each hoof.
+  both. Uniques and curios for the feet fit both. Hoof pieces take 2×2 cells in the bag, as shoes
+  do.
 - **Later:** hat and belt, and more outfits with more striking looks towards level 50 and
   beyond.
 

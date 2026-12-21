@@ -9,8 +9,8 @@ are in `docs/outfits.md`.
 
 Every item is a rectangle, sized to its picture: how large and how detailed it is, and whether it
 stands, lies or is square. Odd shapes, such as an L, are hard to fill with a picture (the user,
-2026-12-21). Jackets, skirts and trousers are 2×3, since they hang tall; gloves and boots 2×2; hoof
-pieces 2×1, drawn wide; back pieces 3×2.
+2026-12-21). Jackets, skirts and trousers are 2×3, since they hang tall; gloves, boots and hoof
+pieces 2×2; back pieces 3×2.
 
 ## Rarity
 

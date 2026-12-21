@@ -1,3 +1,5 @@
+import { getShownState } from '../sim/affixes.ts';
+import type { Content } from '../sim/content.ts';
 import type { Entity } from '../sim/entities.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Inventory } from '../sim/inventory.ts';
@@ -15,7 +17,8 @@ export interface Snapshot {
      * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
      * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders,
      * as is everything about their buffs but the stacks. Of their inventory, only what they wear
-     * is there, and of their barrier only what is left. Their resistances are whole.
+     * is there, and of their barrier only what is left. Their resistances are whole. Of what the
+     * affixes of anyone's items remember, only what they show is there, see `AffixDef.shown`.
      */
     actors: Actor[];
     /** See `World.plainEntities`. Exact, because players bump into them. */
@@ -63,13 +66,13 @@ const OWN_ABLATION = 32;
 /** What the affixes of what it carries remember, where that changed. */
 const OWN_ITEM_STATES = 64;
 
-/** What an item rolled, as text, and what it remembers if asked. Empty for a plain item. */
-function describeRolls({ level, affixes, name, state }: Item, withState: boolean): string {
+/** What an item rolled, as text, and what it remembers if given. Empty for a plain item. */
+function describeRolls({ level, affixes, name }: Item, state?: ItemState): string {
     const rolls = {
         ...(level !== undefined && { level }),
         ...(affixes && { affixes }),
         ...(name !== undefined && { name }),
-        ...(withState && state && { state }),
+        ...(state && { state }),
     };
     return Object.keys(rolls).length > 0 ? JSON.stringify(rolls) : '';
 }
@@ -91,7 +94,7 @@ function describeWornRolls(worn: Inventory['worn']): string {
     if (known !== undefined) return known;
     const rolls = Object.fromEntries(
         [...new Set(Object.values(worn))].flatMap((item) => {
-            const text = describeRolls(item, false);
+            const text = describeRolls(item);
             return text === '' ? [] : [[item.id, readRolls(text)]];
         }),
     );
@@ -99,6 +102,27 @@ function describeWornRolls(worn: Inventory['worn']): string {
     wornRolls.set(worn, text);
     return text;
 }
+
+/** An item as its carrier hears of it: with only what its affixes show of what they remember. */
+function showItem(content: Content, item: Item): Item {
+    if (!item.state) return item;
+    const { state, ...rest } = item;
+    const shown = getShownState(content, state);
+    return shown ? { ...rest, state: shown } : rest;
+}
+
+/** What someone carries, as they hear of it, see `showItem`. */
+const showInventory = (content: Content, { bag, worn, held }: Inventory): Inventory => ({
+    bag: bag.map((placed) => ({ ...placed, item: showItem(content, placed.item) })),
+    worn: Object.fromEntries(
+        Object.entries(worn).map(([slot, item]) => [slot, showItem(content, item)]),
+    ),
+    ...(held && { held: showItem(content, held) }),
+});
+
+/** What the affixes of an item show of what they remember, as text, to tell when it changes. */
+const describeShown = (content: Content, state: ItemState | undefined): string =>
+    JSON.stringify(getShownState(content, state)?.affixes ?? {});
 
 /** An actor in whole steps. `kind` and `skill` are positions in the list of names. */
 interface Rough {
@@ -150,7 +174,7 @@ const afterTicks = (rough: Rough, ticks: number): Rough =>
  * Encodes snapshots for one player, each as the difference from the one before. That relies on the
  * connection delivering every message in order.
  */
-export function createSnapshotEncoder(ownId: number) {
+export function createSnapshotEncoder(content: Content, ownId: number) {
     const names = new Map<string, number>();
     let known = new Map<number, Rough>();
     let knownExact: number[] = [];
@@ -159,8 +183,11 @@ export function createSnapshotEncoder(ownId: number) {
     let knownDrops: Snapshot['drops'] = [];
     let knownInventory: Inventory | undefined;
     let knownAblation: Actor['ablation'];
-    /** The version of what each item that the player carries remembers, as last sent. */
-    let knownStates = new Map<number, number>();
+    /**
+     * The version of what each item that the player carries remembers, as last looked at, and what
+     * it showed then.
+     */
+    let knownStates = new Map<number, { version: number; shown: string }>();
     let lastTick = 0;
 
     const nameOf = (name: string) => names.get(name) ?? 0;
@@ -265,11 +292,21 @@ export function createSnapshotEncoder(ownId: number) {
         const inventory = own?.inventory;
         const ablation = own?.ablation;
         const carried = inventory ? getCarried(inventory) : [];
+        const look = (state: ItemState | undefined) => ({
+            version: state?.version ?? 0,
+            shown: describeShown(content, state),
+        });
         if (inventory !== knownInventory)
-            knownStates = new Map(carried.map(({ id, state }) => [id, state?.version ?? 0]));
-        const changedStates = carried.filter(
-            ({ id, state }) => state && state.version !== knownStates.get(id),
-        );
+            knownStates = new Map(carried.map(({ id, state }) => [id, look(state)]));
+        // Only what it shows is sent, and only if that changed.
+        const changedStates = carried.flatMap(({ id, state }) => {
+            const known = knownStates.get(id);
+            if (!state || state.version === known?.version) return [];
+            const now = look(state);
+            knownStates.set(id, now);
+            if (now.shown === known?.shown) return [];
+            return [{ id, state: getShownState(content, state) ?? { ...state, affixes: {} } }];
+        });
         writer.byte(
             (own ? OWN : 0) |
                 (label !== knownLabel ? OWN_LABEL : 0) |
@@ -307,7 +344,7 @@ export function createSnapshotEncoder(ownId: number) {
             for (const { item, position, from, droppedAt, owner, freeAt } of changed) {
                 writer.uint(item.id);
                 writer.uint(nameOf(item.kind));
-                writer.text(describeRolls(item, true));
+                writer.text(describeRolls(item, getShownState(content, item.state)));
                 for (const value of [position.x, position.y, from.x, from.y]) writer.float(value);
                 writer.uint(droppedAt);
                 writer.uint(owner === undefined ? 0 : owner + 1);
@@ -316,7 +353,8 @@ export function createSnapshotEncoder(ownId: number) {
             knownDrops = drops;
         }
         // Rarely changes, and only one player hears about it.
-        if (inventory !== knownInventory) writer.text(inventory ? JSON.stringify(inventory) : '');
+        if (inventory !== knownInventory)
+            writer.text(inventory ? JSON.stringify(showInventory(content, inventory)) : '');
         knownInventory = inventory;
         // Changed in place, rarely, so only those that did.
         if (changedStates.length > 0) {
@@ -324,7 +362,6 @@ export function createSnapshotEncoder(ownId: number) {
             for (const { id, state } of changedStates) {
                 writer.uint(id);
                 writer.text(JSON.stringify(state));
-                knownStates.set(id, state?.version ?? 0);
             }
         }
         // Replaced, never changed, and only while something wears it down or it refills.

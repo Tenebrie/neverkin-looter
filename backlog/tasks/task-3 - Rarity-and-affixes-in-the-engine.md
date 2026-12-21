@@ -4,10 +4,10 @@ title: Rarity and affixes in the engine
 status: In Progress
 assignee: []
 created_date: '2026-12-21T21:51:05Z'
-updated_date: '2026-12-21T22:47:56Z'
+updated_date: '2026-12-21T23:26:58Z'
 field_updated_at:
   status: '2026-12-21T22:47:56.175Z'
-  content: '2026-12-21T22:47:56.175Z'
+  content: '2026-12-21T23:26:58.386Z'
 labels:
   - mvp-2
   - loot
@@ -33,4 +33,6 @@ itemDesign.md and the affix proposal in affixes.md. Needs a 'more' multiplier, c
 
 <!-- SECTION:NOTES:BEGIN -->
 Settled with the user: rarity computed from affix count; stats stay stateless (recomputed from current inputs; conditional affixes are pure functions of actor state, part of the cache key, no hidden buffs). Patina waits for discussion. Built on branch affixes, from shock.
+
+Pinned (2026-12-22): the user gave freedom over affixes and will judge them in play, without comment before. Open: prefixes are plain stats, while buildDesign.md says affixes should be situational or mechanical. Decide before or with drops (task 4).
 <!-- SECTION:NOTES:END -->

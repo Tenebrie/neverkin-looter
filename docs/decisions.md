@@ -185,16 +185,26 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
   player's own turns, so clients predict them, and the snapshot carries them exactly.
+- **The hit that a dodge readies is decided as it lands,** not when its skill starts:
+  `AffixDef.afterDodge` gives stats to the first hit that a skill used after the dodge lands, within
+  its seconds of the dodge. Abilities keep what each dodge readied, and combat asks the hit's
+  `boost` as it lands, before defences, so its build-up counts it too. The time is the user's turns
+  until the skill started, then the skill's own time, so the client's prediction of its own skills
+  agrees with the server. Skills set off by buffs, items and strikes neither get it nor use it up.
 - **Items keep what they rolled,** level, affixes with their values and a rare's name, so balance
   changes never rewrite them. Rarity is counted from the affixes, never stored. A unique is an item
   with a reaction of its own, whatever its rarity. Affixes are content, one file per family, and
   `rollItem` rolls them in the simulation, so the server decides.
 - **What an affix remembers lives on its item,** as `item.state`, the one part of an item that
   changes in place, with a version that grows with every change. The affix declares it with
-  defaults, and its reactions read and write it as they like: the engine keeps it, saves it with the
-  world, sends the changes to whoever carries it, and stats that read it are worked out again when
-  the version changes. State marked `transient` is forgotten when the item comes off and when a
-  world is loaded. Others hear what someone wears has rolled, but not what it remembers.
+  defaults, and its reactions read and write it as they like, the same object also for reactions
+  that a reaction sets off: the engine keeps it, saves it with the world, and stats that read it are
+  worked out again when the version changes. Whoever carries the item hears only the fields that
+  the affix lists in `shown`, which its stats, conditions and tooltip read, when they change. State
+  marked `transient` is forgotten when the item comes off and when a world is loaded. Others hear
+  what someone wears has rolled, but not what it remembers.
+- **An affix that content lacks is left out,** such as one renamed since a world was saved, with
+  a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.
 - **A hit goes through layers in `defences.ts`:** armor against physical and kinetic, then a
   resistance for each type, then the barrier. Resistances wear down by what they take, and come back
   with health regeneration. What is left of them and of the barrier is part of the actor, so the

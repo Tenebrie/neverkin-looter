@@ -1,0 +1,134 @@
+import { setImmediate } from 'node:timers/promises';
+import { expect, it } from 'vitest';
+import { strictHost } from '../../tests/support/host.ts';
+import { ofTheSidestep } from '../content/affixes/ofTheSidestep.ts';
+import type { Content } from '../sim/content.ts';
+import { controlActor } from '../sim/control.ts';
+import type { SimEvent } from '../sim/events.ts';
+import { createGroundSource } from '../sim/ground.ts';
+import { createSimulation } from '../sim/simulation.ts';
+import type { ActorInput } from '../sim/world.ts';
+import { createWorld, spawnActor } from '../sim/world.ts';
+import { createSkillPrediction } from './prediction.ts';
+
+const skill = { windup: 0, recovery: 0.05, moveFactor: 0, area: { range: 3, arc: Math.PI * 2 } };
+
+const content: Content = {
+    room: { width: 40, height: 40 },
+    actors: {
+        hero: {
+            team: 'players',
+            radius: 0.5,
+            moveSpeed: 5,
+            acceleration: 1000,
+            maxHealth: 100,
+            skills: ['poke', 'lob', 'flurry'],
+            dodge: 'roll',
+            body: {
+                slots: [
+                    {
+                        name: 'hands',
+                        label: 'hands',
+                        takes: 'hands',
+                        at: { x: 0, y: 0 },
+                        size: { width: 2, height: 2 },
+                    },
+                ],
+                size: { width: 4, height: 4 },
+            },
+        },
+        dummy: {
+            team: 'monsters',
+            radius: 0.5,
+            moveSpeed: 0,
+            acceleration: 0,
+            maxHealth: 100_000,
+            skills: [],
+        },
+    },
+    skills: {
+        poke: {
+            ...skill,
+            execute(ctx) {
+                for (const target of ctx.targets()) void ctx.damage(target, 100, { direct: true });
+            },
+        },
+        lob: {
+            ...skill,
+            async execute(ctx) {
+                const [target] = ctx.targets();
+                await ctx.wait(0.4);
+                if (target) void ctx.damage(target, 100, { direct: true });
+            },
+        },
+        flurry: {
+            ...skill,
+            async execute(ctx) {
+                const [target] = ctx.targets();
+                for (let hit = 0; hit < 4; hit++) {
+                    if (target) void ctx.damage(target, 100, { direct: true });
+                    await ctx.wait(0.6);
+                }
+            },
+        },
+        roll: { ...skill, recovery: 0.1, cooldown: 1, moveFactor: 1, execute() {} },
+    },
+    items: { gloves: { name: 'gloves', wornOn: 'hands', shape: ['#'], icon: '' } },
+    affixes: { ofTheSidestep },
+};
+
+/** The same inputs on the server and in the client's prediction, and what each showed of its hits. */
+async function play(inputs: (ActorInput['skill'] | undefined)[]) {
+    const world = createWorld();
+    const simulation = createSimulation(content, world, strictHost);
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const dummy = spawnActor(world, content, 'dummy', { x: 1.5, y: 0 });
+    hero.inventory = {
+        bag: [],
+        worn: { hands: { id: 500, kind: 'gloves', affixes: [{ id: 'ofTheSidestep', value: 25 }] } },
+    };
+    const served: number[] = [];
+    const predicted: number[] = [];
+    const isOurs = (event: SimEvent) =>
+        event.type === 'hit' && event.source === hero.id && event.target === dummy.id;
+    const prediction = createSkillPrediction(content, (event) => {
+        if (isOurs(event) && event.type === 'hit') predicted.push(Math.round(event.amount));
+    });
+    const player = structuredClone(hero);
+    const ground = createGroundSource(content)(world);
+    for (const skill of inputs) {
+        const input: ActorInput = {
+            move: { x: 0, y: 0 },
+            aim: { x: 1.5, y: 0 },
+            ...(skill !== undefined && { skill }),
+        };
+        prediction.tick(player, [structuredClone(dummy)]);
+        controlActor(player, input, content, ground, (action, ticksLate) =>
+            prediction.start(player, action, ticksLate),
+        );
+        await setImmediate();
+        for (const event of await simulation.step(new Map([[hero.id, input]])))
+            if (isOurs(event) && event.type === 'hit') served.push(Math.round(event.amount));
+    }
+    return { served, predicted };
+}
+
+const idle = (ticks: number) => Array.from({ length: ticks }, () => undefined);
+
+it('predicts the hit after a dodge as the server deals it', async () => {
+    // Thrown before the dodge and landing after it, then a skill after it, then one of four hits.
+    const { served, predicted } = await play([
+        1,
+        ...idle(6),
+        'dodge',
+        ...idle(30),
+        0,
+        ...idle(70),
+        'dodge',
+        ...idle(10),
+        2,
+        ...idle(150),
+    ]);
+    expect(served).toEqual([100, 125, 125, 100, 100, 100]);
+    expect(predicted).toEqual(served);
+});

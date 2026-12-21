@@ -222,4 +222,7 @@ Quiet, and the eight suffixes. Plate also rolls on feet and hooves, so that they
 Left out, for a stat or fact the engine lacks: Weighted and Serrated (stagger and bleeding build-up),
 Lingering and Wide (duration and area), Restless (time in combat), Oilskin (which resistance), and
 Sure (poise). Broken-in waits for the user's thoughts on patina. Of the Opening follows the first hit
-on each enemy with 40% of it again, as an extra hit, rather than changing that hit.
+on each enemy with 40% of what it dealt again, as an extra hit that the enemy's defences don't take
+from a second time. Of the Sidestep gives its 25% to the first hit that a skill used after the dodge
+lands, within 1.5 s of it, and nothing else. Of the Lifeline throws its barrier as a friend falls
+below 30%, not again while they stay below.

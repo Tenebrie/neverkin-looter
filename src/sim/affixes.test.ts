@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { describeAffix } from '../client/statText.ts';
 import type { AffixDef } from './affixes.ts';
 import {
     defineAffix,
@@ -14,8 +15,8 @@ import type { Content } from './content.ts';
 import type { Item, SlotDef } from './items.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
-import { getIncrease, getStats } from './stats.ts';
-import type { Actor } from './world.ts';
+import { getIncrease, getStats, isHolding } from './stats.ts';
+import type { Actor, World } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
 
 const slot = (name: string, takes: string): SlotDef => ({
@@ -419,5 +420,43 @@ describe('what affixes remember', () => {
         const again = await fight(2);
         forgetTransientStates(content, again.world);
         expect(again.gloves.state?.affixes).toEqual({});
+    });
+});
+
+describe('an affix that content lacks', () => {
+    it('is left out wherever affixes count, and warned about once, also in a saved world', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        spawnActor(world, content, 'dummy', { x: 1, y: 0 });
+        // Renamed since the world was saved, and with something it remembered.
+        const remembered = { version: 1, affixes: { ofTheRenamed: { kept: 1 } } };
+        const gloves = make('gloves', {
+            affixes: [
+                { id: 'sharp', value: 3 },
+                { id: 'ofTheRenamed', value: 5 },
+            ],
+            state: remembered,
+        });
+        hero.inventory = { bag: [], worn: { hands: gloves } };
+        const saved = JSON.parse(JSON.stringify(world)) as World;
+        forgetTransientStates(content, saved);
+        const simulation = createSimulation(content, saved, strictHost);
+        const [wearer] = saved.actors;
+        if (!wearer) throw new Error('No wearer');
+        const still = { move: { x: 0, y: 0 }, aim: { x: 1, y: 0 } };
+        await simulation.step(new Map([[wearer.id, { ...still, skill: 0 }]]));
+        for (let tick = 0; tick < 6; tick++) await simulation.step(new Map([[wearer.id, still]]));
+        const item = wearer.inventory?.worn.hands;
+        if (!item) throw new Error('No gloves');
+        expect(getStats(content, wearer).attackDamage).toBe(3);
+        expect(getItemName(content, item)).toEqual({ name: 'Sharp hands' });
+        expect(describeAffix(content, item, { id: 'ofTheRenamed', value: 5 })).toEqual([]);
+        expect(isHolding(content, wearer, item, 'ofTheRenamed')).toBe(true);
+        // What it remembered is kept, should it come back.
+        expect(item.state).toEqual(remembered);
+        const warnings = warn.mock.calls.filter(([text]) => String(text).includes('ofTheRenamed'));
+        expect(warnings).toHaveLength(1);
+        warn.mockRestore();
     });
 });

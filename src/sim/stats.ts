@@ -1,5 +1,5 @@
 import type { AffixDef } from './affixes.ts';
-import { getAffixDef, getWearerState, readAffixState } from './affixes.ts';
+import { findAffixDef, getWearerState, readAffixState } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import type { Item, ItemDef } from './items.ts';
@@ -121,8 +121,7 @@ export const MORE_STATS: ReadonlySet<StatName> = new Set(['moreDamage']);
 
 export const resistanceOf = (type: DamageType): ResistanceStat => `${type}Resistance`;
 
-type Wearer = Pick<Actor, 'kind' | 'buffs'> &
-    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'sinceDodge'>>;
+type Wearer = Pick<Actor, 'kind' | 'buffs'> & Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>;
 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
@@ -154,7 +153,8 @@ function sortAffixes(content: Content, worn: Inventory['worn']) {
     const [steady, live]: [[AffixDef, number][], LiveAffix[]] = [[], []];
     for (const item of new Set(Object.values(worn))) {
         for (const { id, value } of item.affixes ?? []) {
-            const def = getAffixDef(content, id);
+            const def = findAffixDef(content, id);
+            if (!def) continue;
             if (def.stats && !def.state) steady.push([def, value]);
             if (def.when || (def.stats && def.state)) live.push({ item, id, def, value });
         }
@@ -224,8 +224,8 @@ export function getMaxHealthFrom(content: Content, actor: Wearer, stats: Stats):
 
 /** Whether an affix's condition holds for its wearer now, as `getStats` asks it. */
 export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
-    const def = getAffixDef(content, id);
-    if (!def.when) return true;
+    const def = findAffixDef(content, id);
+    if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
     const wearer = getWearerState(actor, getMaxHealthFrom(content, actor, steady));
     return def.when.holds(wearer, readAffixState(def, item, id));
@@ -261,6 +261,28 @@ export function getStats(content: Content, actor: Wearer): Stats {
     if (sums.size >= LIVE_SUMS_KEPT) sums.clear();
     sums.set(key, sum as Stats);
     return sum as Stats;
+}
+
+/**
+ * Its stats for one hit, `seconds` after a dodge: these, and what its affixes add to such a hit, see
+ * `AffixDef.afterDodge`. Nothing if none of them reach that far.
+ */
+export function getAfterDodgeStats(
+    content: Content,
+    actor: Wearer,
+    stats: Stats,
+    seconds: number,
+): Stats | undefined {
+    let sum: Record<string, number> | undefined;
+    for (const item of getWorn(actor)) {
+        for (const { id, value } of item.affixes ?? []) {
+            const afterDodge = findAffixDef(content, id)?.afterDodge;
+            if (!afterDodge || seconds > afterDodge.seconds) continue;
+            sum ??= { ...stats };
+            addStats(sum, afterDodge.stats(value));
+        }
+    }
+    return sum as Stats | undefined;
 }
 
 /** The weapons it wears, and so takes turns with. */

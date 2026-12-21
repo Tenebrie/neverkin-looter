@@ -2,7 +2,7 @@ import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import type { ItemContext, ItemReactions } from './itemReactions.ts';
 import type { Inventory } from './inventory.ts';
-import type { AffixState, Item, ItemDef, RolledAffix } from './items.ts';
+import type { AffixState, Item, ItemDef, ItemState, RolledAffix } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
@@ -32,8 +32,6 @@ export interface WearerState {
     stillFor: number;
     /** How long it has been moving, or moved before it stopped. */
     movedFor: number;
-    /** Since its last dodge took effect, until it lands a hit. Infinity otherwise. */
-    sinceDodge: number;
 }
 
 /** Stats that hold only while something about the wearer does. */
@@ -42,6 +40,19 @@ export interface AffixCondition<State extends AffixState> {
     text: string;
     holds(wearer: WearerState, state: Readonly<State>): boolean;
     stats(value: number, state: Readonly<State>): StatLine;
+}
+
+/**
+ * Stats for a single hit: the first that a skill used after a dodge lands, if it lands within
+ * `seconds` of the dodge. Hits of skills used before the dodge, and those of items and strikes,
+ * neither get them nor use them up. Only what makes a hit deal more counts, as whether it is
+ * critical is settled before it lands.
+ */
+export interface AfterDodge {
+    /** Such as `The next hit within 1.5 s of a dodge`, which goes before the stats in tooltips. */
+    text: string;
+    seconds: number;
+    stats(value: number): StatLine;
 }
 
 /** What an affix can see and do when it reacts: what an item can, and what it rolled. */
@@ -78,14 +89,22 @@ export interface AffixDef<State extends AffixState = AffixState> {
     stats?(value: number, state: Readonly<State>): StatLine;
     /** What it adds only while something holds. */
     when?: AffixCondition<State>;
+    /** What it adds to one hit after a dodge. */
+    afterDodge?: AfterDodge;
     /** What its tooltip says, where its stats don't say it all, such as for reactions. */
     describe?(value: number): string;
     /**
      * What it remembers, with the values it starts from: plain values, which the engine keeps on
-     * the item, saves with the world and sends to whoever carries it. Stats that read it are worked
-     * out again whenever it changes. Only `react` changes it.
+     * the item and saves with the world. Stats that read it are worked out again whenever it
+     * changes. Only `react` changes it.
      */
     state?: State;
+    /**
+     * The fields of what it remembers that whoever carries it hears about, for its stats, conditions
+     * and tooltip, which clients work out too. The others stay on the server, and clients lack them.
+     * None, unless listed.
+     */
+    shown?: readonly (keyof State & string)[];
     /** What it remembers is forgotten when the item is taken off, and when a world is loaded. */
     transient?: boolean;
     react?: AffixReactions<State>;
@@ -99,6 +118,23 @@ export function getAffixDef(content: Content, id: string): AffixDef {
     const def = content.affixes?.[id];
     if (!def) throw new Error(`Unknown affix: ${id}`);
     return def;
+}
+
+/** Affixes that content lacks and that were warned about. */
+const missing = new Set<string>();
+/** The simulation has no console of its own, but whatever runs it has. */
+const { console: host } = globalThis as { console?: { warn(message: string): void } };
+
+/**
+ * An affix that an item rolled, or nothing if content lacks it, such as one renamed since a world
+ * was saved. Whatever goes by affixes leaves those out. Each one is warned about once.
+ */
+export function findAffixDef(content: Content, id: string): AffixDef | undefined {
+    const def = content.affixes?.[id];
+    if (def || missing.has(id)) return def;
+    missing.add(id);
+    host?.warn(`Unknown affix, left out: ${id}`);
+    return undefined;
 }
 
 /**
@@ -134,10 +170,10 @@ export function getItemName(content: Content, item: Item): { name: string; kind?
     if (isUnique(def)) return { name: def.name };
     if (item.name !== undefined) return { name: item.name, kind: def.name };
     const words = (kind: AffixKind) =>
-        (item.affixes ?? [])
-            .map(({ id }) => getAffixDef(content, id))
-            .filter((affix) => affix.kind === kind)
-            .map((affix) => affix.name);
+        (item.affixes ?? []).flatMap(({ id }) => {
+            const affix = findAffixDef(content, id);
+            return affix?.kind === kind ? [affix.name] : [];
+        });
     return { name: [...words('prefix'), def.name, ...words('suffix')].join(' ') };
 }
 
@@ -225,7 +261,7 @@ export function rollItem(
 /** No condition waits longer than this, so the facts about the wearer stop counting here. */
 export const LONGEST_FACT = 10 * TICK_RATE;
 
-type Facts = Partial<Pick<Actor, 'pace' | 'sinceDodge' | 'health'>>;
+type Facts = Partial<Pick<Actor, 'pace' | 'health'>>;
 
 /** The wearer's state, from the facts that the simulation keeps about it. */
 export function getWearerState(actor: Facts, maxHealth: number): WearerState {
@@ -234,7 +270,6 @@ export function getWearerState(actor: Facts, maxHealth: number): WearerState {
         health: maxHealth > 0 ? (actor.health ?? maxHealth) / maxHealth : 1,
         stillFor: still / TICK_RATE,
         movedFor: moved / TICK_RATE,
-        sinceDodge: actor.sinceDodge === undefined ? Infinity : actor.sinceDodge / TICK_RATE,
     };
 }
 
@@ -256,7 +291,10 @@ export function updatePace(actor: Actor, hasMoved: boolean): void {
 export const readAffixState = (def: Pick<AffixDef, 'state'>, item: Item, id: string): AffixState =>
     item.state?.affixes[id] ?? def.state ?? {};
 
-/** Lets an affix's reaction change what it remembers, and keeps it if it changed. */
+/**
+ * Lets an affix's reaction change what it remembers, in place on the item, and counts a new version
+ * if it changed. Reactions that it sets off, of the same affix too, read and change the same.
+ */
 export function changeAffixState(
     def: Pick<AffixDef, 'state'>,
     item: Item,
@@ -267,14 +305,43 @@ export function changeAffixState(
         change({});
         return;
     }
-    const before = readAffixState(def, item, id);
-    const draft = JSON.parse(JSON.stringify(before)) as AffixState;
-    change(draft);
-    if (JSON.stringify(draft) === JSON.stringify(before)) return;
-    item.state = {
-        version: (item.state?.version ?? 0) + 1,
-        affixes: { ...item.state?.affixes, [id]: draft },
-    };
+    const before = item.state;
+    let live = before?.affixes[id];
+    if (!live) {
+        live = JSON.parse(JSON.stringify(def.state)) as AffixState;
+        item.state = { version: before?.version ?? 0, affixes: { ...before?.affixes, [id]: live } };
+    }
+    const added = live === before?.affixes[id] ? undefined : item.state;
+    const was = JSON.stringify(live);
+    change(live);
+    const state = item.state as ItemState;
+    if (JSON.stringify(live) !== was) item.state = { ...state, version: state.version + 1 };
+    // What starts as it would anyway is only kept once something changed.
+    else if (added && state === added) {
+        if (before) item.state = before;
+        else delete item.state;
+    }
+}
+
+/**
+ * What whoever carries an item hears of what its affixes remember: the fields that each of them
+ * shows. Nothing if none of it is shown.
+ */
+export function getShownState(
+    content: Content,
+    state: ItemState | undefined,
+): ItemState | undefined {
+    if (!state) return undefined;
+    const affixes = Object.entries(state.affixes).flatMap(([id, remembered]) => {
+        const fields = (findAffixDef(content, id)?.shown ?? []).filter(
+            (field) => field in remembered,
+        );
+        if (fields.length === 0) return [];
+        return [[id, Object.fromEntries(fields.map((field) => [field, remembered[field]]))]];
+    });
+    return affixes.length > 0
+        ? { version: state.version, affixes: Object.fromEntries(affixes) as ItemState['affixes'] }
+        : undefined;
 }
 
 /** Forgets what its affixes remember only while it is worn. */

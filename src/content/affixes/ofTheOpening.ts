@@ -2,13 +2,14 @@ import type { AffixState } from '../../sim/api.ts';
 import { defineAffix } from '../../sim/api.ts';
 
 /** How many enemies it remembers, the latest ones. More than a fight has. */
-const REMEMBERED = 64;
+const REMEMBERED = 256;
 
 type Opened = AffixState & { hit: number[] };
 
 /**
  * Rhythm: rewards spreading hits over a pack. The first hit on each enemy is followed by a share of
- * it again, of the same types. Values are in percent.
+ * what it dealt again, of the same types, which the enemy's defences already had their say on.
+ * Values are in percent.
  */
 export const ofTheOpening = defineAffix<Opened>({
     name: 'of the Opening',
@@ -23,7 +24,8 @@ export const ofTheOpening = defineAffix<Opened>({
         hit(ctx, { target, amount, types }) {
             if (ctx.state.hit.includes(target.id)) return;
             ctx.state.hit = [...ctx.state.hit, target.id].slice(-REMEMBERED);
-            if (target.health > 0) ctx.damage(target, (amount * ctx.value) / 100, types);
+            if (target.health > 0)
+                ctx.damage(target, (amount * ctx.value) / 100, types, { defended: true });
         },
     },
 });

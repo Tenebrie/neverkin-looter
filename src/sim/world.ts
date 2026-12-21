@@ -81,7 +81,10 @@ export interface Actor extends Entity {
      * them, such as the conditions of affixes. Up to `LONGEST_FACT`. Kept for those with a body.
      */
     pace?: { still: number; moved: number };
-    /** Its turns since its dodge took effect, until it lands a hit. Kept for those with a body. */
+    /**
+     * Its turns since its last dodge took effect, up to `LONGEST_FACT`, for the hit that a dodge
+     * readies, see `AffixDef.afterDodge`. Kept for those with a body.
+     */
     sinceDodge?: number;
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;

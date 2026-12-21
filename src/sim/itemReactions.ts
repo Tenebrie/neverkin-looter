@@ -1,5 +1,5 @@
 import type { AffixContext } from './affixes.ts';
-import { changeAffixState, getAffixDef } from './affixes.ts';
+import { changeAffixState, findAffixDef } from './affixes.ts';
 import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
@@ -46,8 +46,17 @@ export interface ItemContext {
      * Each type counts as a whole hit of its own, see `AilmentContext.share`.
      */
     afflict(target: Actor, parts: Partial<Record<DamageType, number>>): void;
-    /** Hits one opponent for the wearer, wherever it is. A quiet hit leaves no effects of its types. */
-    damage(target: Actor, amount: number, types: DamageMix, options?: { quiet?: boolean }): void;
+    /**
+     * Hits one opponent for the wearer, wherever it is. A quiet hit leaves no effects of its types.
+     * A defended one is already through the target's defences, such as a share of a hit that it
+     * took, so nothing takes from it again and nothing wears down, see `Attack.defended`.
+     */
+    damage(
+        target: Actor,
+        amount: number,
+        types: DamageMix,
+        options?: { quiet?: boolean; defended?: boolean },
+    ): void;
     /**
      * Hits every opponent in a circle, and everyone sees an explosion there: in the item's theme or
      * else its main type's, and as the style says or else as its main type explodes.
@@ -122,7 +131,7 @@ export function createItemReactions(
             target: Actor,
             amount: number,
             types: DamageMix,
-            { quiet = false }: { quiet?: boolean } = {},
+            { quiet = false, defended = false }: { quiet?: boolean; defended?: boolean } = {},
         ) => {
             const attack = {
                 source: wearer.id,
@@ -131,6 +140,7 @@ export function createItemReactions(
                 types,
                 quiet,
                 cause: 'item' as const,
+                ...(defended && { defended }),
             };
             combat().attack(attack, () => {});
         };
@@ -179,10 +189,10 @@ export function createItemReactions(
                 ((ctx: ItemContext, ...rest: typeof args) => void) | undefined;
             reaction?.call(reactions, contextOf(wearer, item.kind), ...args);
             for (const { id: affix, value } of item.affixes ?? []) {
-                const def = getAffixDef(content, affix);
-                const affixReaction = def.react?.[name] as
+                const def = findAffixDef(content, affix);
+                const affixReaction = def?.react?.[name] as
                     ((ctx: AffixContext<AffixState>, ...rest: typeof args) => void) | undefined;
-                if (!affixReaction) continue;
+                if (!def || !affixReaction) continue;
                 changeAffixState(def, item, affix, (state) => {
                     const ctx = { ...contextOf(wearer, item.kind), value, state };
                     affixReaction.call(def.react, ctx, ...args);

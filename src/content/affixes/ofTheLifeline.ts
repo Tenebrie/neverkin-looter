@@ -21,9 +21,13 @@ export const lifeline: BuffDef = {
     stats: { barrier: 1 },
 };
 
-type Thrown = AffixState & { at: number | null };
+/** When it last threw a barrier, and the friends who were low when it last looked, if it has. */
+type Thrown = AffixState & { at: number | null; low: number[] | null };
 
-/** Co-op: protects, and never multiplies damage. */
+/**
+ * Co-op: protects, and never multiplies damage. It throws when a friend falls low, not while they
+ * stay low.
+ */
 export const ofTheLifeline = defineAffix<Thrown>({
     name: 'of the Lifeline',
     kind: 'suffix',
@@ -32,19 +36,27 @@ export const ofTheLifeline = defineAffix<Thrown>({
     tiers: [{ level: 1, min: 20, max: 20 }],
     describe: (value) =>
         `When a friend within ${REACH} m falls below ${LOW * 100}% health, you both gain ${value} barrier. Once per ${EVERY} s`,
-    state: { at: null },
+    state: { at: null, low: null },
     react: {
         update(ctx) {
-            const { at } = ctx.state;
+            const { wearer, state } = ctx;
+            const low = ctx
+                .friendsNear(wearer.position, Infinity)
+                .filter((other) => other !== wearer && other.health < ctx.maxHealthOf(other) * LOW)
+                .map(({ id }) => id);
+            const before = state.low;
+            const isSame = before?.length === low.length && low.every((id, i) => before[i] === id);
+            if (!isSame) state.low = low;
+            // Those who were low when it first looked didn't fall while it watched.
+            if (!before || low.every((id) => before.includes(id))) return;
+            const { at } = state;
             if (at !== null && ctx.now - at < EVERY && ctx.now >= at) return;
             const friend = ctx
-                .friendsNear(ctx.wearer.position, REACH)
-                .find(
-                    (other) => other !== ctx.wearer && other.health < ctx.maxHealthOf(other) * LOW,
-                );
+                .friendsNear(wearer.position, REACH)
+                .find((other) => low.includes(other.id) && !before.includes(other.id));
             if (!friend) return;
-            ctx.state.at = ctx.now;
-            for (const one of [ctx.wearer, friend]) {
+            state.at = ctx.now;
+            for (const one of [wearer, friend]) {
                 ctx.take(one, 'lifeline');
                 ctx.give(one, 'lifeline', ctx.value);
             }

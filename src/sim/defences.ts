@@ -3,7 +3,7 @@ import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getBuffDef } from './content.ts';
 import type { DamageMix, DamageType } from './stats.ts';
-import { getStats, resistanceOf, WEAPON_TYPES } from './stats.ts';
+import { getMainType, getStats, resistanceOf, WEAPON_TYPES } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
 // What stands between a hit and someone's health: armor, resistances that wear down as they are
@@ -115,6 +115,17 @@ export function defend(
         target.barrier = { left: barrier - shielded, since: world.tick };
     return { dealt, shielded, resisted, resistedByType, mainType, broken, parts };
 }
+
+/** What a hit that is already through the defences deals: all of it, and nothing wears down. */
+export const passDefences = (amount: number, types: DamageMix): Defended => ({
+    dealt: amount,
+    shielded: 0,
+    resisted: 0,
+    resistedByType: {},
+    mainType: getMainType(types),
+    broken: [],
+    parts: Object.fromEntries(Object.entries(types).map(([type, share]) => [type, amount * share])),
+});
 
 /** Call once per tick for the living: refills barrier and resistances. */
 export function recover(content: Content, world: World, actor: Actor): void {

@@ -25,8 +25,7 @@ function multiply(
 
 export const getMaxHealth = (
     content: Content,
-    actor: Pick<Actor, 'kind' | 'buffs'> &
-        Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'sinceDodge'>>,
+    actor: Pick<Actor, 'kind' | 'buffs'> & Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>,
 ): number => getMaxHealthFrom(content, actor, getStats(content, actor));
 
 /** How large it is, compared with others of its kind. */

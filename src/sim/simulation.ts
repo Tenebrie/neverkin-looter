@@ -73,9 +73,6 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         onTypes: (actor, source, parts) => ailments.hit(actor, source, parts),
         onLanded({ source, target, types = { physical: 1 }, critical = false, cause }, amount) {
             if (cause === 'item') return;
-            // What a dodge readied is spent.
-            const hitter = world.actors.find(({ id }) => id === source);
-            if (hitter) delete hitter.sinceDodge;
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
         },
         onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),

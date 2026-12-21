@@ -14,7 +14,7 @@ import { TICK_RATE, toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
-import { defend } from './defences.ts';
+import { defend, passDefences } from './defences.ts';
 import type { DamageMix, DamageType } from './stats.ts';
 import { getMainType } from './stats.ts';
 import { interrupt, findOpponents, isEvading } from './skills.ts';
@@ -59,6 +59,16 @@ export interface Attack {
     quiet?: boolean;
     /** What it came from, if not a skill. What items deal sets off no other item. */
     cause?: 'strike' | 'item';
+    /**
+     * Already through the target's defences, such as a share of a hit that was: no damage taken,
+     * armor, resistance or barrier counts again, and none of them wears down.
+     */
+    defended?: boolean;
+    /**
+     * Asked once as it lands, before anything takes from it: what to multiply it by. For what only
+     * a hit that lands gets, and uses up.
+     */
+    boost?: () => number;
 }
 
 /** Who hears about what happens in combat. */
@@ -142,10 +152,12 @@ export function createCombat(
             types = PHYSICAL,
             critical = false,
             quiet = false,
+            defended = false,
         } = attack;
         if (target.health <= 0) return MISS;
         const { invulnerable = false } = getActorDef(content, target.kind);
-        const taken = baseAmount * getDamageTaken(content, target);
+        const boosted = baseAmount * (attack.boost?.() ?? 1);
+        const taken = defended ? boosted : boosted * getDamageTaken(content, target);
         const {
             dealt: amount,
             shielded,
@@ -154,7 +166,7 @@ export function createCombat(
             mainType,
             broken,
             parts,
-        } = defend(content, world, target, taken, types);
+        } = defended ? passDefences(taken, types) : defend(content, world, target, taken, types);
         if (!invulnerable) target.health = Math.max(0, target.health - (amount - shielded));
         emit({
             type: 'hit',

@@ -253,7 +253,7 @@ export function createGame(
             id,
             key,
             connection,
-            encodeSnapshot: createSnapshotEncoder(id),
+            encodeSnapshot: createSnapshotEncoder(content, id),
             inbox: [],
             ack: 0,
             unused: 0,

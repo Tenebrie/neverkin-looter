@@ -1,4 +1,4 @@
-import { getAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
+import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef } from '../sim/items.ts';
 import { fitsSlot, getItemDef } from '../sim/items.ts';
@@ -67,7 +67,9 @@ export function describeFit(
 function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): string {
     if (!item.affixes) return '';
     const holding = item.affixes.map(({ id }) =>
-        wearer && getAffixDef(content, id).when ? Number(isHolding(content, wearer, item, id)) : '',
+        wearer && findAffixDef(content, id)?.when
+            ? Number(isHolding(content, wearer, item, id))
+            : '',
     );
     return `${holding.join('')}.${item.state?.version ?? 0}`;
 }
@@ -133,7 +135,8 @@ function describeItem(
         affixes.className = 'affixes';
         tooltip.append(affixes);
         for (const rolled of item.affixes) {
-            const affix = getAffixDef(content, rolled.id);
+            const affix = findAffixDef(content, rolled.id);
+            if (!affix) continue;
             for (const { text, conditional } of describeAffix(content, item, rolled)) {
                 const element = line(`affix ${affix.kind}`, '', affixes);
                 appendKeywordText(element, text, keywords);

@@ -1,4 +1,4 @@
-import { getAffixDef, readAffixState } from '../sim/affixes.ts';
+import { findAffixDef, readAffixState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
@@ -94,23 +94,34 @@ const describeStats = (content: Content, line: StatLine) =>
 
 /**
  * The lines a rolled affix has in its item's tooltip: what it always adds, what it adds while its
- * condition holds, after the condition, and what else it does.
+ * condition holds or to the hit after a dodge, after what that is, and what else it does. None for
+ * an affix that content lacks.
  */
 export function describeAffix(
     content: Content,
     item: Item,
     { id, value }: RolledAffix,
 ): { text: string; conditional: boolean }[] {
-    const def = getAffixDef(content, id);
+    const def = findAffixDef(content, id);
+    if (!def) return [];
     const state = readAffixState(def, item, id);
     const always = def.stats && describeStats(content, def.stats(value, state));
+    const { when, afterDodge } = def;
     const lines = [
         ...(always ? [{ text: always, conditional: false }] : []),
-        ...(def.when
+        ...(when
             ? [
                   {
-                      text: `${def.when.text}: ${describeStats(content, def.when.stats(value, state))}`,
+                      text: `${when.text}: ${describeStats(content, when.stats(value, state))}`,
                       conditional: true,
+                  },
+              ]
+            : []),
+        ...(afterDodge
+            ? [
+                  {
+                      text: `${afterDodge.text}: ${describeStats(content, afterDodge.stats(value))}`,
+                      conditional: false,
                   },
               ]
             : []),

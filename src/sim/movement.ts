@@ -15,15 +15,27 @@ export function aimActor(actor: Actor, aim: Vec2): boolean {
     return true;
 }
 
-/** Turns towards a point for one tick, at most this many radians per second. */
-export function turnActor(actor: Actor, { x, y }: Vec2, speed: number): void {
+/**
+ * Turns towards a point for one tick, at most this many radians per second. Returns whether there was
+ * anywhere to turn to.
+ */
+export function turnActor(actor: Actor, { x, y }: Vec2, speed: number): boolean {
     const [toX, toY] = [x - actor.position.x, y - actor.position.y];
-    if (Math.hypot(toX, toY) <= 0.01) return;
+    if (Math.hypot(toX, toY) <= 0.01) return false;
     const turn = Math.atan2(toY, toX) - actor.facing;
     const shortest = Math.atan2(Math.sin(turn), Math.cos(turn));
     const most = speed * SECONDS_PER_TICK;
     const facing = actor.facing + Math.max(-most, Math.min(most, shortest));
     actor.facing = Math.atan2(Math.sin(facing), Math.cos(facing));
+    return true;
+}
+
+/** How far an actor would have to turn to face a point, in radians. Zero for its own feet. */
+export function getTurnTo(actor: Actor, { x, y }: Vec2): number {
+    const [toX, toY] = [x - actor.position.x, y - actor.position.y];
+    if (Math.hypot(toX, toY) <= 0.01) return 0;
+    const turn = Math.atan2(toY, toX) - actor.facing;
+    return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
 }
 
 /** Moves one actor by one tick. */
@@ -85,10 +97,31 @@ export function dragActor(
     if (!actor.drag) actor.velocity = { x: 0, y: 0 };
 }
 
+/** The furthest a body moves between two looks at the walls, as a part of its radius. */
+const STEP_PER_RADIUS = 0.5;
+
 function advance(actor: Actor, def: ActorDef, ground: Ground): void {
-    actor.position.x += actor.velocity.x * SECONDS_PER_TICK;
-    actor.position.y += actor.velocity.y * SECONDS_PER_TICK;
-    ground.confine(actor, def.radius);
+    const by = { x: actor.velocity.x * SECONDS_PER_TICK, y: actor.velocity.y * SECONDS_PER_TICK };
+    slide(actor, by, def.radius, ground);
+}
+
+/**
+ * Moves a body by this much, and stops it at anything solid on the way. It goes in steps shorter than
+ * its radius, so however fast it is pushed, it never ends up inside a wall or past it.
+ */
+function slide(
+    body: { position: Vec2; velocity: Vec2 },
+    by: Vec2,
+    radius: number,
+    ground: Ground,
+): void {
+    const length = Math.hypot(by.x, by.y);
+    const steps = Math.max(1, Math.ceil(length / (Math.max(radius, 0.05) * STEP_PER_RADIUS)));
+    for (let step = 0; step < steps; step++) {
+        body.position.x += by.x / steps;
+        body.position.y += by.y / steps;
+        ground.confine(body, radius);
+    }
 }
 
 /** Pushes overlapping actors apart, for those whose definition asks for it. */
@@ -97,6 +130,7 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
         .filter(({ kind, health }) => health > 0 && getActorDef(content, kind).spreads)
         .map((actor) => ({ actor, radius: getRadius(content, actor) }));
 
+    const starts = crowd.map(({ actor }) => ({ ...actor.position }));
     for (const [index, a] of crowd.entries()) {
         for (const b of crowd.slice(index + 1)) {
             const x = b.actor.position.x - a.actor.position.x;
@@ -113,5 +147,12 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
             b.actor.position.y += pushY;
         }
     }
-    for (const { actor, radius } of crowd) ground.confine(actor, radius);
+    // Moved back and then along the way, so that nobody is squeezed through a wall.
+    for (const [index, { actor, radius }] of crowd.entries()) {
+        const start = starts[index] ?? actor.position;
+        const by = { x: actor.position.x - start.x, y: actor.position.y - start.y };
+        actor.position.x = start.x;
+        actor.position.y = start.y;
+        slide(actor, by, radius, ground);
+    }
 }

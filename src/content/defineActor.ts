@@ -11,5 +11,14 @@ type GameActorDef<Memory extends object> = ActorDef<Memory> &
         recall?: Skill;
     };
 
+/**
+ * How quickly monsters turn, in radians per second, unless they say otherwise. Fast, but stepping
+ * behind one still buys a moment. Players turn at once.
+ */
+const MONSTER_TURN_SPEED = 6;
+
 /** Defines a player, monster or anyone else. Its hooks know the names in `memory`. */
-export const defineActor = <Memory extends object>(def: GameActorDef<Memory>) => def;
+export const defineActor = <Memory extends object>(
+    def: GameActorDef<Memory>,
+): GameActorDef<Memory> =>
+    def.team === 'monsters' ? { turnSpeed: MONSTER_TURN_SPEED, ...def } : def;

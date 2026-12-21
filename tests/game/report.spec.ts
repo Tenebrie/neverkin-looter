@@ -76,3 +76,46 @@ test('Escape cancels without opening the menu or sending anything', async ({ pag
     await expect(page.locator('#menu')).toBeHidden();
     expect(() => readdirSync(test.info().outputPath('reports'))).toThrow();
 });
+
+test('keys typed into the note leave the inventory alone', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()?.inventory).toBeDefined();
+    Object.assign(own() ?? {}, {
+        inventory: {
+            bag: [
+                {
+                    item: { id: game.world.nextId++, kind: 'firefightersCoat' },
+                    x: 0,
+                    y: 0,
+                    turns: 0,
+                },
+            ],
+            worn: {},
+        },
+    });
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .item')).toHaveCount(1);
+    const bag = await page.locator('#inventory .bag').boundingBox();
+    if (!bag) throw new Error('No bag');
+    await page.mouse.click(bag.x + 5, bag.y + 5);
+    const held = page.locator('#held-item svg');
+    await expect(held).toBeVisible();
+    const before = await held.getAttribute('viewBox');
+
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report input')).toBeFocused();
+    // Q and E would turn what is held, here by an odd number of quarter turns, and Escape would
+    // close the inventory first.
+    await page.keyboard.type('eq e');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#report')).toBeHidden();
+    await expect(page.locator('#inventory')).toBeVisible();
+    // The game stands still while the note is written, and shows what is held once it goes on.
+    await page.waitForTimeout(300);
+    expect(await held.getAttribute('viewBox')).toBe(before);
+
+    // Back in the game, they turn it again.
+    await page.keyboard.press('KeyE');
+    await expect.poll(() => held.getAttribute('viewBox')).not.toBe(before);
+});

@@ -4,29 +4,47 @@ import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, createIcon, css } from './elements.ts';
 
-/** Shows our own buffs above the skill bar. Cards lie side by side, like a hand. */
+/** A buff's tile, kept while it lasts, so that its tooltip stays open under the pointer. */
+interface Tile {
+    element: HTMLElement;
+    stacks: HTMLElement;
+    time: HTMLElement;
+}
+
+/**
+ * Shows our own buffs. What a class spends, such as sap or a hand of cards, stays in the middle above
+ * the skill bar, and the rest come and go in a row of their own over the bar's left end, so that
+ * neither moves the other. Cards lie side by side, like a hand. Hovering a tile says what it is.
+ */
 export function createBuffBar(host: HTMLElement, content: Content) {
-    const bar = create('', host);
-    bar.id = 'buff-bar';
+    const resources = create('', host);
+    resources.id = 'buff-bar';
+    const others = create('', host);
+    others.id = 'buffs';
+    // Clicks on a tile aren't attacks.
+    for (const row of [resources, others])
+        row.addEventListener('pointerdown', (event) => event.stopPropagation());
+    const tiles = new Map<string, Tile>();
     let shown = '';
 
-    const add = (name: string, stacks: number, secondsLeft: number) => {
-        const { name: title, icon, theme, tile: kind, maxStacks = 1 } = getBuffDef(content, name);
-        const isCard = kind === 'card';
-        const isGauge = kind === 'gauge' || kind === 'meter';
-        for (let i = 0; i < (isCard ? stacks : 1); i++) {
-            const tile = create(kind ? `buff ${kind}` : 'buff', bar);
-            tile.dataset.buff = name;
-            tile.title = title ?? '';
-            tile.style.setProperty('--main', css(theme?.main ?? 0xffffff));
-            tile.style.setProperty('--hot', css(theme?.hot ?? 0xffffff));
-            if (isGauge) tile.style.setProperty('--part', `${(stacks / maxStacks) * 100}%`);
-            if (icon !== undefined) tile.append(createIcon(icon));
-            // Many stacks are an amount, which a number would only clutter.
-            if (!isCard && !isGauge && stacks > 1 && maxStacks < 10)
-                create('stacks', tile, `${stacks}`);
-            if (Number.isFinite(secondsLeft)) create('time', tile, `${secondsLeft}`);
-        }
+    const createTile = (name: string, row: HTMLElement): Tile => {
+        const { name: title, description, icon, theme, tile: kind } = getBuffDef(content, name);
+        const element = create(kind ? `buff ${kind}` : 'buff', row);
+        element.dataset.buff = name;
+        element.style.setProperty('--main', css(theme?.main ?? 0xffffff));
+        element.style.setProperty('--hot', css(theme?.hot ?? 0xffffff));
+        if (icon !== undefined) element.append(createIcon(icon));
+        const stacks = create('stacks', element);
+        const time = create('time', element);
+        const tooltip = create('tooltip', element);
+        tooltip.setAttribute('role', 'tooltip');
+        create('name', tooltip, title);
+        if (description) create('description', tooltip, description);
+        return { element, stacks, time };
+    };
+
+    const setText = (element: HTMLElement, text: string) => {
+        if (element.textContent !== text) element.textContent = text;
     };
 
     return {
@@ -46,8 +64,43 @@ export function createBuffBar(host: HTMLElement, content: Content) {
             const state = visible.map((buff) => Object.values(buff).join()).join(';');
             if (state === shown) return;
             shown = state;
-            bar.replaceChildren();
-            for (const { name, stacks, secondsLeft } of visible) add(name, stacks, secondsLeft);
+            const unused = new Set(tiles.keys());
+            const order = new Map<HTMLElement, HTMLElement[]>([
+                [resources, []],
+                [others, []],
+            ]);
+            for (const { name, stacks, secondsLeft } of visible) {
+                const { tile: kind, maxStacks = 1 } = getBuffDef(content, name);
+                const isCard = kind === 'card' || kind === 'nextCard';
+                const isGauge = kind === 'gauge' || kind === 'meter';
+                const row = isCard || kind === 'gauge' ? resources : others;
+                for (let index = 0; index < (kind === 'card' ? stacks : 1); index++) {
+                    const key = `${name}#${index}`;
+                    unused.delete(key);
+                    let tile = tiles.get(key);
+                    if (!tile) {
+                        tile = createTile(name, row);
+                        tiles.set(key, tile);
+                    }
+                    order.get(row)?.push(tile.element);
+                    if (isGauge)
+                        tile.element.style.setProperty('--part', `${(stacks / maxStacks) * 100}%`);
+                    // Many stacks are an amount, which a number would only clutter.
+                    const showsStacks = !isCard && !isGauge && stacks > 1 && maxStacks < 10;
+                    setText(tile.stacks, showsStacks ? `${stacks}` : '');
+                    setText(tile.time, Number.isFinite(secondsLeft) ? `${secondsLeft}` : '');
+                }
+            }
+            for (const key of unused) {
+                tiles.get(key)?.element.remove();
+                tiles.delete(key);
+            }
+            // Moved only when out of place, so that a tile under the pointer keeps its tooltip.
+            for (const [row, elements] of order)
+                elements.forEach((element, index) => {
+                    const at = row.children[index];
+                    if (at !== element) row.insertBefore(element, at ?? null);
+                });
         },
     };
 }

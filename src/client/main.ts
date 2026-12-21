@@ -2,14 +2,14 @@ import { content } from '../content/gameContent.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
-import { getSize, getTitle } from '../sim/actorStats.ts';
+import { getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import { getItemDef } from '../sim/items.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
-import type { Vec2 } from '../sim/world.ts';
+import type { Actor, Vec2 } from '../sim/world.ts';
 import { createBuffBar } from './buffBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
@@ -21,6 +21,7 @@ import { identify } from './identity.ts';
 import { createInput } from './input.ts';
 import { createInventoryPanel } from './inventoryPanel.ts';
 import { createLabels } from './labels.ts';
+import { createLockOn, LOCK_ON_CODES } from './lockOn.ts';
 import { createMenu } from './menu.ts';
 import { collectPageErrors } from './pageErrors.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
@@ -35,6 +36,7 @@ import { createFixedStep } from './timing.ts';
 import { createDropViews } from './view/dropViews.ts';
 import { describeEntities } from './view/entityViews.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
+import { createWalkToDrop } from './walkToDrop.ts';
 import { openWebSocket } from './webSocketClient.ts';
 
 declare global {
@@ -85,7 +87,8 @@ const itemActions: ItemAction[] = [];
 const inventory = createInventoryPanel(document.body, content, (action) =>
     itemActions.push(action),
 );
-/** Picks something up if it can, or says why not. */
+const walkToDrop = createWalkToDrop();
+/** Picks something up if it can, walking there first if needed, or says why not. */
 const pickUp = (id: number, toHand = false) => {
     const { player, world } = session;
     const drop = world.drops.find((other) => other.id === id);
@@ -94,8 +97,9 @@ const pickUp = (id: number, toHand = false) => {
     const isFar = Math.hypot(x - player.position.x, y - player.position.y) > PICK_UP_REACH;
     const action = { type: 'pickUp', drop: id, toHand } as const;
     const plan = !isFar && planItemAction(content, world, player, action);
-    if (isFar) hud.say('Too far away');
-    else if (!canPickUp(drop, player, world.tick)) hud.say('It dropped for someone else');
+    if (!canPickUp(drop, player, world.tick)) hud.say('It dropped for someone else');
+    // Walks there first, and comes back here once it is close.
+    else if (isFar) walkToDrop.start(id, toHand);
     else if (!plan) hud.say('No room in the bag, and your hand is full');
     else {
         itemActions.push(action);
@@ -155,22 +159,19 @@ function connect() {
 connect();
 
 let focus = { x: 0, y: 0 };
+const lockOn = createLockOn();
+/** The opponent our aim is locked on to, as last shown. */
+let lockedOn: Actor | undefined;
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
     if (menu.isOpen || reportBox.isOpen) {
         itemActions.length = 0;
+        walkToDrop.cancel();
         // Stand still, and keep facing the same way by aiming at our own feet.
         session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
         return;
     }
-    // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
-    // focus keeps that from making the player's facing jitter.
-    const ground = renderer.screenToGround(input.pointer());
-    const aim = {
-        x: player.position.x + ground.x - focus.x,
-        y: player.position.y + ground.y - focus.y,
-    };
     const skill = input.skill((slot) => {
         // It counts down before it is checked, so a tick or less is fine.
         const own = getSkillIn(getActorDef(content, player.kind), slot);
@@ -181,6 +182,22 @@ const advance = createFixedStep(() => {
         if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
         return hasNeeds(content, player, name);
     });
+    // Moving or attacking stops walking to an item.
+    const wanted = input.move();
+    if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToDrop.cancel();
+    const { drops } = session.world;
+    const walk = walkToDrop.step(player, drops, session.ground, getRadius(content, player));
+    if (walk?.type === 'arrive') pickUp(walk.drop, walk.toHand);
+    if (walk?.type === 'giveUp') hud.say("Can't get there");
+    const move = walk?.type === 'walk' ? walk.move : wanted;
+    // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
+    // focus keeps that from making the player's facing jitter. Walking to an item, we look ahead.
+    const seen = lockedOn?.position ?? renderer.screenToGround(input.pointer());
+    const { x, y } = player.position;
+    const aim =
+        walk?.type === 'walk' && !lockedOn
+            ? { x: x + move.x * 5, y: y + move.y * 5 }
+            : { x: x + seen.x - focus.x, y: y + seen.y - focus.y };
     const before = player.action;
     // Picking up is up to the client, so it can be seen at once.
     let interact = input.interact();
@@ -191,7 +208,7 @@ const advance = createFixedStep(() => {
     }
     const item = itemActions.shift();
     session.tick({
-        move: input.move(),
+        move,
         aim,
         ...(skill !== undefined && { skill }),
         ...(interact && { interact: true }),
@@ -309,11 +326,12 @@ function frame(time: number) {
         resistanceGauges.show(player);
         const isLooking = !inventory.isOpen && !menu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
-        targetFrame.show(
-            isLooking
-                ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen)
-                : undefined,
-        );
+        const pointedAt = isLooking
+            ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen)
+            : undefined;
+        const isHeld = isLooking && input.isHeld(LOCK_ON_CODES);
+        lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
+        targetFrame.show(lockedOn ?? pointedAt);
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));
         hud.show({
             player,

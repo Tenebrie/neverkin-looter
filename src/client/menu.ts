@@ -4,6 +4,7 @@ import { getSkillIn } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
+import { isTyping } from './input.ts';
 
 const labelOf = (wanted: SkillSlot) => SLOTS.find(({ slot }) => slot === wanted)?.label ?? '';
 
@@ -97,7 +98,7 @@ export function createMenu(
     });
 
     window.addEventListener('keydown', (event) => {
-        if (event.code === 'Escape' && !event.repeat) toggle();
+        if (event.code === 'Escape' && !event.repeat && !isTyping(event)) toggle();
     });
     // Browsers stop running the game in hidden tabs, so the player can't act there anyway.
     document.addEventListener('visibilitychange', () => {

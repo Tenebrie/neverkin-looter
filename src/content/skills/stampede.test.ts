@@ -32,3 +32,30 @@ it('keeps everyone in front of her until she stops, and closer together than bef
         expect(Math.abs(position.y)).toBeLessThan(1);
     }
 });
+
+it('pushes nobody through a wall, however hard she runs into it', async () => {
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    // A room, a wall one cell thick from x = 1012 to 1014, and another room behind it.
+    const dungeon = {
+        origin: { x: 1000, y: 1000 },
+        cell: 2,
+        rows: ['#########', '#.....#.#', '#.....#.#', '#.....#.#', '#########'],
+        entrance: { x: 1003, y: 1005 },
+    };
+    world.rift = { dungeon, props: [], openedAt: 0 };
+    const briar = spawnActor(world, content, 'briar', { x: 1003, y: 1005 });
+    giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
+    const crowd = [-0.8, 0, 0.8].map((y) =>
+        spawnActor(world, content, 'grunt', { x: 1006, y: 1005 + y }),
+    );
+    for (const grunt of crowd) grunt.health = 1000;
+
+    const slot = content.actors.briar.skills.indexOf('stampede');
+    const input = { move: { x: 0, y: 0 }, aim: { x: 1100, y: 1005 } };
+    for (let i = 0; i < 60; i++)
+        await simulation.step(new Map([[briar.id, { ...input, skill: slot }]]));
+    while (briar.action) await simulation.step(new Map([[briar.id, input]]));
+
+    for (const { position } of [briar, ...crowd]) expect(position.x).toBeLessThan(1012);
+});

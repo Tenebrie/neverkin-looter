@@ -135,6 +135,13 @@ describe('feet and hooves', () => {
         slotOf(cervitaurBody.slots, 'hindHooves'),
     ];
 
+    it('has two hoof slots of one kind and name', () => {
+        expect(hooves.map(({ label, takes }) => [label, takes])).toEqual([
+            ['Hooves', 'hooves'],
+            ['Hooves', 'hooves'],
+        ]);
+    });
+
     it.each(Object.entries(outfits))(
         '%s: shoes on feet, and hoof pieces on hooves',
         (_, outfit) => {

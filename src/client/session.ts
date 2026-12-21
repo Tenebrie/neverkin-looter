@@ -10,6 +10,7 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
 import { controlActor } from '../sim/control.ts';
 import type { SimEvent } from '../sim/events.ts';
+import type { Ground } from '../sim/ground.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
@@ -48,6 +49,8 @@ export interface Session {
     readonly paused: boolean;
     /** True while the server doesn't answer. Our player stands still until it does. */
     readonly isWaiting: boolean;
+    /** Where one can walk right now, as our prediction sees it. */
+    readonly ground: Ground;
     setMenu(open: boolean): void;
     /** Asks to play as another class. The server refuses outside the town. */
     chooseClass(kind: string): void;
@@ -258,6 +261,9 @@ export function createSession(
         },
         get isWaiting() {
             return silence > MAX_SILENCE_TICKS;
+        },
+        get ground() {
+            return groundFor(world);
         },
 
         setMenu(open) {

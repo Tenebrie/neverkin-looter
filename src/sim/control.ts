@@ -7,7 +7,7 @@ import type { Ground } from './ground.ts';
 import { aimActor, dashActor, dragActor, moveActor, turnActor } from './movement.ts';
 import type { OnExecute } from './skills.ts';
 import { interrupt, updateAction } from './skills.ts';
-import type { Actor, ActorInput } from './world.ts';
+import type { Actor, ActorInput, Vec2 } from './world.ts';
 
 /**
  * Lets one living actor act for one tick. It only touches that actor, so clients can also use it
@@ -23,14 +23,19 @@ export function controlActor(
     updateBuffs(content, actor);
     const input = isStunned(content, actor) ? undefined : wanted;
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
+    const def = getActorDef(content, actor.kind);
     const current = actor.action && getSkillDef(content, actor.action.skill);
     const isWindingUp = actor.action !== null && !actor.action.executed;
-    const canTurn = isWindingUp ? current?.followsAim : !actor.action || !current?.dash;
-    if (input && canTurn && aimActor(actor, input.aim) && isWindingUp && actor.action)
+    // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
+    // buys a moment.
+    const isBound = current?.dash !== undefined || def.turnSpeed !== undefined;
+    const canTurn = isWindingUp ? current?.followsAim : !actor.action || !isBound;
+    const turn = (aim: Vec2) =>
+        def.turnSpeed === undefined ? aimActor(actor, aim) : turnActor(actor, aim, def.turnSpeed);
+    if (input && canTurn && turn(input.aim) && isWindingUp && actor.action)
         actor.action.aim = { ...input.aim };
     updateAction(content, actor, input, onExecute);
 
-    const def = getActorDef(content, actor.kind);
     if (actor.drag) {
         dragActor(actor, actor.drag, def, ground);
         return;

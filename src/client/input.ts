@@ -13,6 +13,13 @@ const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
     KeyD: { x: 1, y: 0 },
 };
 
+/** Whether a key goes into a text box, such as the report's, rather than to the game. */
+export const isTyping = ({ target }: Event): boolean =>
+    target instanceof HTMLElement &&
+    (target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target.isContentEditable);
+
 /** How many ticks a press is remembered, so pressing just before a skill can start still counts. */
 const MEMORY_TICKS = 18;
 
@@ -21,6 +28,8 @@ export interface Input {
     move(): Vec2;
     /** The mouse position in the window. */
     pointer(): Vec2;
+    /** Whether any of these keys or buttons is held down, by `Binding.code`. */
+    isHeld(codes: readonly string[]): boolean;
     /**
      * The skill slot wanted this tick, if any. Of several, the one pressed last that is ready. So a
      * held attack goes on by itself after another skill. Call once per tick.
@@ -63,7 +72,7 @@ export function createInput(): Input {
 
     window.addEventListener('keydown', (event) => {
         // Leave shortcuts alone. macOS also never reports keyup for keys held with Cmd.
-        if (event.metaKey || event.ctrlKey || event.repeat) return;
+        if (event.metaKey || event.ctrlKey || event.repeat || isTyping(event)) return;
         press(event.code);
     });
     window.addEventListener('keyup', (event) => held.delete(event.code));
@@ -91,6 +100,7 @@ export function createInput(): Input {
             return move;
         },
         pointer: () => pointer,
+        isHeld: (codes) => codes.some((code) => held.has(code)),
         skill(isReady) {
             const wanted = isOverUi
                 ? undefined

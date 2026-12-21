@@ -76,6 +76,11 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     moveSpeed: number;
     /** Units per second squared. Also used for stopping and turning. */
     acceleration: number;
+    /**
+     * How quickly it turns to face where it aims, in radians per second. It only starts a skill once
+     * it faces where the skill goes. Without this, it faces there at once.
+     */
+    turnSpeed?: number;
     maxHealth: number;
     /** What it has before it wears anything, such as a chance of critical hits. */
     stats?: StatLine;

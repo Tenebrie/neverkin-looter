@@ -6,6 +6,7 @@ import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from '../sim/items.
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
+import { isTyping } from './input.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { listItemStats } from './statText.ts';
 
@@ -102,6 +103,28 @@ export function createItemIcon(content: Content, kind: string, turns: Turns = 0)
     return svg;
 }
 
+/**
+ * An item as worn: its picture, or else its icon, as large as its slot allows. The slot is its
+ * frame, so it goes without the backing and edges of its cells.
+ */
+function createWornPicture(content: Content, kind: string): Element {
+    const def = getItemDef(content, kind);
+    const picture = getItemPictureUrl(kind, def);
+    if (picture) {
+        const image = document.createElement('img');
+        image.className = 'picture';
+        image.src = picture;
+        image.alt = def.image?.alt ?? def.name;
+        image.draggable = false;
+        return image;
+    }
+    const { width, height } = getSize(getCells(def.shape));
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${width * ICON_CELL} ${height * ICON_CELL}`);
+    createSvgElement('path', { class: 'art', 'fill-rule': 'evenodd', d: def.icon }, svg);
+    return svg;
+}
+
 /** An SVG element with these attributes, added to the end of its parent. */
 function createSvgElement<K extends keyof SVGElementTagNameMap>(
     tag: K,
@@ -122,18 +145,44 @@ function getMiddleCell(def: ItemDef): Cell {
     return cells.reduce((best, cell) => (distance(cell) < distance(best) ? cell : best));
 }
 
-/** What it is, where it goes on this body, and its numbers. */
+/**
+ * Where an item goes on this body, such as `Worn as Hooves`. Slots of the same label, such as two
+ * pairs of hooves, are named once.
+ */
+export function describeFit(
+    def: Pick<ItemDef, 'wornOn' | 'fills'>,
+    body: Pick<BodyDef, 'slots'>,
+): { text: string; fits: boolean } {
+    const slots = body.slots.filter((slot) => fitsSlot(def, slot));
+    const { fills = 1 } = def;
+    if (slots.length < fills) return { text: 'Your body can’t wear this', fits: false };
+    if (fills > 1) {
+        const labels = slots.slice(0, fills).map(({ label }) => label);
+        return { text: `Takes ${labels.join(' and ')}`, fits: true };
+    }
+    const labels = [...new Set(slots.map(({ label }) => label))];
+    return { text: `Worn as ${labels.join(' or ')}`, fits: true };
+}
+
+/**
+ * Its tooltip. A header with its picture on the left, and its name, where it goes on this body and
+ * its base values to the right; below a line, what it does beyond them and its story.
+ */
 function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement {
     const def = getItemDef(content, item.kind);
     const tooltip = document.createElement('div');
-    const line = (className: string, text: string) => {
+    const line = (className: string, text: string, parent: HTMLElement) => {
         const element = document.createElement('div');
         element.className = className;
         element.textContent = text;
-        tooltip.append(element);
+        parent.append(element);
     };
+    const header = document.createElement('div');
+    header.className = 'header';
+    tooltip.append(header);
     const picture = getItemPictureUrl(item.kind, def);
     if (picture) {
+        tooltip.className = 'pictured';
         const image = document.createElement('img');
         image.className = 'picture';
         image.src = picture;
@@ -141,16 +190,15 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
         // Its shape before it loads, so that the tooltip is placed at its full size.
         const { width, height } = getSize(getCells(def.shape));
         image.style.setProperty('--aspect', `${width / height}`);
-        tooltip.append(image);
+        header.append(image);
     }
+    const heading = document.createElement('div');
+    heading.className = 'heading';
+    header.append(heading);
     // What does more than its stats stands out.
-    line(def.effect ? 'name curio' : 'name', def.name);
-    const slots = body.slots.filter((slot) => fitsSlot(def, slot));
-    const { fills = 1 } = def;
-    const labels = slots.map(({ label }) => label);
-    if (slots.length < fills) line('fit unfit', 'Your body can’t wear this');
-    else if (fills > 1) line('fit', `Takes ${labels.slice(0, fills).join(' and ')}`);
-    else line('fit', `Worn as ${labels.join(' or ')}`);
+    line(def.effect ? 'name curio' : 'name', def.name, heading);
+    const fit = describeFit(def, body);
+    line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
     const stats = document.createElement('div');
     stats.className = 'stats';
     const stat = (name: string, value: string) => {
@@ -161,9 +209,14 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
         stats.append(label, amount);
     };
     for (const [name, value] of listItemStats(content, def)) stat(name, value);
-    if (stats.childElementCount > 0) tooltip.append(stats);
-    if (def.effect) line('effect', def.effect);
-    if (def.flavor) line('flavor', def.flavor);
+    if (stats.childElementCount > 0) heading.append(stats);
+    // Rolled affixes will go here too, before the effect.
+    if (!def.effect && !def.flavor) return tooltip;
+    const details = document.createElement('div');
+    details.className = 'details';
+    tooltip.append(details);
+    if (def.effect) line('effect', def.effect, details);
+    if (def.flavor) line('flavor', def.flavor, details);
     return tooltip;
 }
 
@@ -244,7 +297,9 @@ export function createInventoryPanel(
             pointer.y >= rect.top &&
             pointer.x < rect.right &&
             pointer.y < rect.bottom;
-        return isOver || (grip && isNear) ? [x, y] : undefined;
+        // Held a little past its edge, something still goes in the bag, but not when it is over a
+        // slot: those just above the bag take what is held.
+        return isOver || (grip && isNear && !getSlotUnder()) ? [x, y] : undefined;
     };
 
     const getSlotUnder = (): SlotDef | undefined =>
@@ -308,7 +363,7 @@ export function createInventoryPanel(
     const drawWorn = () => {
         for (const [name, element] of slotElements) {
             const item = inventory?.worn[name];
-            element.querySelector('svg')?.remove();
+            element.querySelector('.worn')?.remove();
             element.dataset.state = item ? 'worn' : 'empty';
             if (!item) continue;
             const first = Object.keys(inventory?.worn ?? {}).find(
@@ -316,7 +371,9 @@ export function createInventoryPanel(
             );
             // The other hand only shows the two-handed weapon in the first.
             if (first !== name) element.dataset.state = 'echo';
-            element.append(createItemIcon(content, item.kind));
+            const worn = createWornPicture(content, item.kind);
+            worn.classList.add('worn');
+            element.append(worn);
         }
     };
 
@@ -371,7 +428,8 @@ export function createInventoryPanel(
             const { width, height } = tooltip.getBoundingClientRect();
             const left = Math.min(pointer.x + 18, window.innerWidth - width - 8);
             tooltip.style.left = `${Math.max(8, left < pointer.x ? pointer.x - width - 18 : left)}px`;
-            tooltip.style.top = `${Math.min(pointer.y + 18, window.innerHeight - height - 8)}px`;
+            const top = Math.min(pointer.y + 18, window.innerHeight - height - 8);
+            tooltip.style.top = `${Math.max(8, top)}px`;
         }
     };
 
@@ -480,7 +538,7 @@ export function createInventoryPanel(
     window.addEventListener(
         'keydown',
         (event) => {
-            if (!isOpen) return;
+            if (!isOpen || isTyping(event)) return;
             if (event.code === 'Escape') setOpen(false);
             else if (event.code in TURN_KEYS && inventory?.held) {
                 if (!event.repeat) rotate(TURN_KEYS[event.code]);

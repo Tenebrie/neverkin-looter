@@ -3,7 +3,7 @@ import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
-import { aimActor } from './movement.ts';
+import { aimActor, getTurnTo } from './movement.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 
 /** A skill in use. */
@@ -23,6 +23,8 @@ export type OnExecute = (action: Readonly<Action>, ticksLate: number) => void;
 
 /** Absorbs floating point error, so that 0.1 seconds is never a hair more than 6 ticks. */
 const TINY = 1e-6;
+/** How far from where a skill goes an actor that turns slowly may face, and still start it. */
+const FACING_SLACK = 0.3;
 
 /** The skill in a slot, if there is one. It may have a follow-up, see `getNextSkill`. */
 export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =>
@@ -130,6 +132,8 @@ function startSkill(content: Content, actor: Actor, skill: string, input: ActorI
         aimBy === 'movement' && isMoving
             ? { x: position.x + move.x, y: position.y + move.y }
             : { ...input.aim };
+    const { turnSpeed } = getActorDef(content, actor.kind);
+    if (turnSpeed !== undefined && getTurnTo(actor, aim) > FACING_SLACK) return;
     aimActor(actor, aim);
     actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
 }

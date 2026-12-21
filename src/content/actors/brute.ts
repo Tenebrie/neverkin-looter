@@ -9,6 +9,8 @@ export const brute = defineActor({
     radius: 0.85,
     moveSpeed: 3.3,
     acceleration: 25,
+    // Heavy, so it comes round more slowly than the rest.
+    turnSpeed: 4,
     maxHealth: 95,
     // Plated: small hits barely scratch it.
     stats: { armor: 12 },

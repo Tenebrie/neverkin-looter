@@ -36,6 +36,7 @@ const content: Content = {
     actors: {
         hero: { ...body, team: 'players', moveSpeed: 8, skills: ['swat', 'shove'] },
         biter: { ...body, skills: ['bite'], think: chase },
+        turner: { ...body, skills: ['bite'], think: chase, turnSpeed: Math.PI },
         statue: body,
         archer: { ...body, skills: ['shoot'], think: keepDistance(5) },
         healer: { ...body, skills: ['mend'], think: hideBehindFriends(2) },
@@ -262,5 +263,40 @@ describe('monsters that stay away', () => {
         guard.health = 0;
         await run(2);
         expect(distance(healer, hero)).toBeGreaterThan(11);
+    });
+});
+
+describe('a monster that turns', () => {
+    const facingOf = (actor: Actor) =>
+        Math.abs(Math.atan2(Math.sin(actor.facing), Math.cos(actor.facing)));
+
+    it('comes round at its own speed, and only attacks once it faces its target', async () => {
+        const { add, run, count } = setup();
+        const turner = add('turner', 1);
+        turner.facing = 0;
+        await run(0.5);
+        expect(facingOf(turner)).toBeCloseTo(Math.PI / 2, 1);
+        expect(turner.action).toBeNull();
+        // Half a turn takes a second, and the bite another 0.2 seconds after it starts.
+        await run(0.5);
+        expect(count('hit')).toBe(0);
+        await run(0.3);
+        expect(count('hit')).toBe(1);
+    });
+
+    it('keeps facing the same way until its attack is over, so stepping behind it buys a moment', async () => {
+        const { hero, add, run, count } = setup();
+        const turner = add('turner', 1);
+        turner.facing = Math.PI;
+        await run(0.25);
+        expect(count('hit')).toBe(1);
+        hero.position = { x: 2, y: 0 };
+        await run(0.1);
+        expect(turner.action).not.toBeNull();
+        expect(facingOf(turner)).toBeCloseTo(Math.PI);
+        await run(0.8);
+        expect(count('hit')).toBe(1);
+        await run(0.5);
+        expect(count('hit')).toBe(2);
     });
 });

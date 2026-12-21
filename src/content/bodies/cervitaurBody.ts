@@ -2,7 +2,8 @@ import { defineBody } from '../defineItem.ts';
 
 /**
  * A person from the waist up, and a deer below. No legs to wear anything on, but four hooves for two
- * pairs of boots, and a back that can carry a saddle.
+ * pairs of boots, and a back that can carry a saddle. The front and hind hooves are
+ * one kind of slot, twice, so any hoof piece fits either pair.
  */
 export const cervitaurBody = defineBody({
     size: { width: 10, height: 9 },
@@ -60,14 +61,14 @@ export const cervitaurBody = defineBody({
         },
         {
             name: 'frontHooves',
-            label: 'Front hooves',
+            label: 'Hooves',
             takes: 'hooves',
             at: { x: 2.6, y: 7 },
             size: { width: 2, height: 2 },
         },
         {
             name: 'hindHooves',
-            label: 'Hind hooves',
+            label: 'Hooves',
             takes: 'hooves',
             at: { x: 5.2, y: 7 },
             size: { width: 2, height: 2 },

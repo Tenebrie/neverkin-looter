@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { TICK_RATE } from './config.ts';
 import { strictHost } from '../../tests/support/host.ts';
 import type { Content } from './content.ts';
+import { createGround } from './ground.ts';
+import { dragActor, spreadActors } from './movement.ts';
 import { createSimulation } from './simulation.ts';
 import type { ActorInput, Vec2 } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
@@ -29,6 +31,24 @@ const content: Content = {
                 size: { width: 2, height: 2 },
                 portrait: { at: { x: 0, y: 0 }, size: { width: 2, height: 2 }, facing: 0 },
             },
+        },
+        pebble: {
+            team: 'monsters',
+            radius: 0.45,
+            moveSpeed: 4,
+            acceleration: 40,
+            maxHealth: 1,
+            skills: [],
+            spreads: true,
+        },
+        shover: {
+            team: 'players',
+            radius: 1,
+            moveSpeed: 6,
+            acceleration: 60,
+            maxHealth: 1,
+            skills: [],
+            spreads: true,
         },
     },
     skills: {},
@@ -138,5 +158,39 @@ describe('movement', () => {
             await resumed.step(inputs);
         }
         expect(copy).toEqual(world);
+    });
+});
+
+describe('walls', () => {
+    // A wall one cell thick, from x = 1006 to 1008, between two rooms.
+    const dungeon = {
+        origin: { x: 1000, y: 1000 },
+        cell: 2,
+        rows: ['#########', '#..#....#', '#..#....#', '#########'],
+        entrance: { x: 1003, y: 1003 },
+    };
+    const ground = createGround(content, { rift: { dungeon, props: [] }, plainEntities: [] });
+    const wallFace = 1006;
+
+    it('stop a fast push, which leaves the pushed on the open side', () => {
+        const world = createWorld();
+        const pebble = spawnActor(world, content, 'pebble', { x: 1004, y: 1003 });
+        const def = content.actors.pebble;
+        if (!def) throw new Error('No pebble');
+        // Much further than its radius every tick, and far past the wall.
+        pebble.drag = { velocity: { x: 90, y: 0 }, ticksLeft: 10 };
+        while (pebble.drag) dragActor(pebble, pebble.drag, def, ground);
+        expect(pebble.position.x).toBeCloseTo(wallFace - 0.45, 5);
+        expect(pebble.position.y).toBeCloseTo(1003, 5);
+    });
+
+    it('keep those crowded against them on the open side', () => {
+        const world = createWorld();
+        const pebble = spawnActor(world, content, 'pebble', { x: wallFace - 0.45, y: 1003 });
+        // Someone large pressed right up to it, as when charging into it.
+        const big = spawnActor(world, content, 'shover', { x: wallFace - 0.5, y: 1003 });
+        spreadActors(world, content, ground);
+        expect(pebble.position.x).toBeLessThanOrEqual(wallFace - 0.45 + 1e-9);
+        expect(big.position.x).toBeLessThan(pebble.position.x);
     });
 });

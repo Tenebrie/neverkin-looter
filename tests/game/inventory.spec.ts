@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { content } from '../../src/content/gameContent.ts';
+import { getItemDef } from '../../src/sim/items.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ spawns: false, lag: 150 });
@@ -101,3 +103,44 @@ for (const renderer of ['three', 'flat']) {
         expect(errors).toEqual([]);
     });
 }
+
+test('walks to an item that is clicked out of reach, and picks it up there, despite lag', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const hero = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => hero()?.inventory).toBeDefined();
+    const chest = game.world.plainEntities.find(({ kind }) => kind === 'fancyChest');
+    if (!chest) throw new Error('No chest');
+    const place = async (spot: { x: number; y: number }) => {
+        Object.assign(hero() ?? {}, { position: { ...spot } });
+        await expect
+            .poll(async () => {
+                const { position } = await readPlayer(page);
+                return Math.hypot(position.x - spot.x, position.y - spot.y);
+            })
+            .toBeLessThan(0.5);
+    };
+    await place({ x: chest.position.x, y: chest.position.y + 1.6 });
+    await page.keyboard.press('KeyF');
+    await expect.poll(() => game.world.drops.length).toBeGreaterThan(5);
+    const dropped = game.world.drops.length;
+
+    // From the middle of the town, every item is out of reach.
+    const start = { x: 0, y: 0 };
+    await place(start);
+    const distanceTo = ({ position }: { position: { x: number; y: number } }) =>
+        Math.hypot(position.x - start.x, position.y - start.y);
+    const [nearest] = [...game.world.drops].sort((a, b) => distanceTo(a) - distanceTo(b));
+    if (!nearest) throw new Error('No drops');
+    expect(distanceTo(nearest)).toBeGreaterThan(3.5);
+    const { kind } = nearest.item;
+    const label = page.locator('.drop-label', { hasText: getItemDef(content, kind).name });
+    // Any item of that kind will do, as all of them are out of reach.
+    await label.first().click();
+
+    await expect.poll(() => game.world.drops.length).toBe(dropped - 1);
+    await expect.poll(() => hero()?.inventory?.bag.map(({ item }) => item.kind)).toEqual([kind]);
+    expect(distanceTo(hero() ?? { position: start })).toBeGreaterThan(2);
+});

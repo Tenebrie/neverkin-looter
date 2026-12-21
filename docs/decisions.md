@@ -39,7 +39,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   prediction depends on it. Everyone else is rounded to 1/256 of a unit. This relies on messages
   arriving in order, so an unreliable connection would need snapshots against a confirmed one.
 - **WASD movement, mouse aim.** Keys go by physical position. Input carries the aimed ground
-  point, not just an angle, so skills can target the ground.
+  point, not just an angle, so skills can target the ground. Pressing a mouse button of the skill bar
+  on an opponent locks the aim on to them until it is released or they die. Clicking the name of an
+  item out of reach walks there and picks it up; the client decides it, as plain walking input.
 - **Engine and content are separate.** The simulation never imports content; it is passed in.
   Definitions may contain code. Everything clients can see is plain data in `World`.
 - **Skills are async functions.** `execute(ctx)` may await what `ctx` returns, and nothing
@@ -142,7 +144,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Mobs and players share one skill system.** A skill is a wind-up, an effect and a recovery.
   Monsters can't turn during the wind-up, so attacks can be sidestepped. Those of players follow
   their mouse until they take effect, see `SkillDef.followsAim`. Keep it small until more
-  skills exist.
+  skills exist. Monsters also turn at a speed of their own, `ActorDef.turnSpeed`, start a skill only
+  once they face where it goes, and don't turn until it is over, so stepping behind one buys a
+  moment. Players turn at once.
+- **Everything moves in steps shorter than its radius,** and walls are checked after each, so no
+  push or carry, however fast, takes anyone through a wall.
 - **Players and monsters pass through each other.** Precise body-blocking feels bad with lag.
   Monsters only push each other apart.
 - **The simulation reports events** such as hits and deaths. Visuals and sound react to them.

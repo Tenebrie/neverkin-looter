@@ -38,7 +38,8 @@ export const capacitorVest = defineItem({
             ctx.give(wearer, 'capacitor', Math.max(1, Math.round(amount * FILL)));
             if (ctx.stacksOf(wearer, 'capacitor') < 100) return;
             ctx.take(wearer, 'capacitor');
-            ctx.explode(wearer.position, RADIUS, DISCHARGE, { [type]: 1 });
+            // Always lightning, in the colours of what filled it.
+            ctx.explode(wearer.position, RADIUS, DISCHARGE, { [type]: 1 }, 'lightning');
         },
     },
 });

@@ -109,6 +109,10 @@ try {
                 giveBuff(content, actor, buff, hero().id, { stacks });
             return actor;
         },
+        /** Gives anyone, the player too, stacks of a buff from the player. */
+        give(actor, buff, stacks = 1) {
+            giveBuff(content, actor, buff, hero().id, { stacks });
+        },
         /** Takes an actor out of the world, if it is still there. */
         remove(actor) {
             world.actors = world.actors.filter((other) => other !== actor);

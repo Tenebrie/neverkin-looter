@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { parseClientMessage } from '../../src/net/protocol.ts';
+
+const image = 'data:image/jpeg;base64,/9j/4AAQ';
+const report = { type: 'report', note: 'Stuck in a wall', image, client: { renderer: 'flat' } };
+
+describe('reports', () => {
+    it('accepts a note, a JPEG and what the client says about itself', () => {
+        expect(parseClientMessage(JSON.stringify(report))).toEqual(report);
+    });
+
+    it('leaves out anything else', () => {
+        const extra = { ...report, world: { tick: 1 } };
+        expect(parseClientMessage(JSON.stringify(extra))).toEqual(report);
+    });
+
+    it('accepts an empty note', () => {
+        const empty = { ...report, note: '' };
+        expect(parseClientMessage(JSON.stringify(empty))).toEqual(empty);
+    });
+
+    it.each([
+        ['without a note', { ...report, note: undefined }],
+        ['with a note that is not text', { ...report, note: 3 }],
+        ['without a picture', { ...report, image: undefined }],
+        ['with a picture that is not a JPEG', { ...report, image: 'data:image/png;base64,iVBO' }],
+        ['with something other than a picture', { ...report, image: 'https://example.com/a.jpg' }],
+        ['without the client', { ...report, client: undefined }],
+        ['with a client that is not an object', { ...report, client: 'flat' }],
+    ])('rejects one %s', (_case, message) => {
+        expect(parseClientMessage(JSON.stringify(message))).toBeUndefined();
+    });
+});

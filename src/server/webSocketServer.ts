@@ -8,6 +8,9 @@ import { PLAYER_PARAM } from '../net/protocol.ts';
 import type { Game, Monitor } from './game.ts';
 import { createPace } from './tickPace.ts';
 
+/** Reports carry a picture of the screen, which can take a few megabytes on a large one. */
+const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
+
 export interface RunningServer {
     port: number;
     close(): Promise<void>;
@@ -20,7 +23,7 @@ export async function serve(
     port: number,
     monitor?: Monitor,
 ): Promise<RunningServer> {
-    const server = new WebSocketServer({ host, port, maxPayload: 16 * 1024 });
+    const server = new WebSocketServer({ host, port, maxPayload: MAX_MESSAGE_BYTES });
     server.on('connection', (socket, { url = '/' }) => {
         const key = new URL(url, 'ws://localhost').searchParams.get(PLAYER_PARAM);
         game.join(toConnection(socket), key?.slice(0, 64));

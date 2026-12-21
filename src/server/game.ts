@@ -5,6 +5,7 @@ import { MAX_PLAYERS, parseClientMessage, SNAPSHOT_TICKS } from '../net/protocol
 import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
+import { getActorDef } from '../sim/content.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Absence } from '../sim/absence.ts';
 import type { Rift } from '../sim/rift.ts';
@@ -55,6 +56,27 @@ export interface Monitor {
     record(name: string, value: number): void;
     /** What a client measured itself. */
     report(player: number, stats: Record<string, unknown>): void;
+    /**
+     * Keeps a problem that a player reported, and returns the name it is kept under, or undefined if
+     * it couldn't be kept. Must copy what it keeps at once, as the world goes on changing. Without
+     * this, reports are not kept.
+     */
+    saveReport?(report: IssueReport): string | undefined;
+}
+
+/** A problem that a player reported, with what is needed to reproduce it. */
+export interface IssueReport {
+    note: string;
+    /** A JPEG data URL of what the player saw. */
+    image: string;
+    /** What the client said about itself, such as its renderer and recent errors. */
+    client: Record<string, unknown>;
+    /** The kind is missing if the player has no actor, which shouldn't happen. */
+    player: { id: number; kind: string | undefined };
+    tick: number;
+    /** What happened in the last `REPORTED_SECONDS`, oldest first. */
+    events: readonly TimedEvent[];
+    world: World;
 }
 
 const silent: Monitor = { record() {}, report() {} };
@@ -70,6 +92,9 @@ const MAX_ABSENT = 32;
 
 /** Attacks not judged after this many ticks are counted as unanswered. */
 const UNANSWERED_TICKS = 30;
+
+/** How far back a report tells what happened. */
+const REPORTED_SECONDS = 5;
 
 interface Player {
     id: number;
@@ -122,19 +147,28 @@ function takeInputs(player: Player, stillDue: number): ActorInput[] {
     return taken.map(({ input }) => input);
 }
 
-/** The authoritative game. Knows nothing about sockets or clocks. */
+/**
+ * The authoritative game. Knows nothing about sockets or clocks.
+ *
+ * With a `saved` world, the game starts from a copy of it instead of a new world, and again each time
+ * everyone has left, so that what happened there can be tried again. Its players are taken out of it,
+ * and those who join take them over in their order in `world.actors`.
+ */
 export function createGame(
     content: Content,
     playerKind: string,
     newSeed: () => number = Date.now,
     host: Partial<Host> = {},
     monitor: Monitor = silent,
+    saved?: World,
 ): Game {
     const players = new Set<Player>();
+    /** The players of the saved world, for those who join to take over. */
+    let unclaimed: Absence[] = [];
     const newSimulation = (): Simulation => {
-        const world = createWorld(newSeed());
-        populateRoom(world, content);
-        return createSimulation(content, world, {
+        const world = saved ? structuredClone(saved) : createWorld(newSeed());
+        if (!saved) populateRoom(world, content);
+        const created = createSimulation(content, world, {
             ...defaultHost,
             ...host,
             onDisagreement(disagreement) {
@@ -142,9 +176,16 @@ export function createGame(
                 (host.onDisagreement ?? defaultHost.onDisagreement)(disagreement);
             },
         });
+        const saves = world.actors.filter(
+            ({ kind }) => getActorDef(content, kind).team === 'players',
+        );
+        unclaimed = saves.flatMap(({ id }) => created.removeActor(id) ?? []);
+        return created;
     };
     let simulation = newSimulation();
     let events: TimedEvent[] = [];
+    /** The last `REPORTED_SECONDS` of `events`, for reports. */
+    let recentEvents: TimedEvent[] = [];
     /** Set when players must hear something right away, even if the game is paused. */
     let changed = false;
     let ticking = false;
@@ -186,16 +227,20 @@ export function createGame(
             connection.close();
             return undefined;
         }
-        // Start over, unless someone who left can still come back to this world.
-        if (players.size === 0 && absent.size === 0) {
+        // Start over, unless someone who left can still come back to this world. A saved world is
+        // there to be tried again, so it always starts over.
+        if (players.size === 0 && (absent.size === 0 || saved)) {
             simulation = newSimulation();
             events = [];
+            recentEvents = [];
             asked.clear();
+            absent.clear();
         }
         // A second window may have copied the first one's key.
         const key = [...players].some((player) => player.key === wanted) ? undefined : wanted;
         const start = { x: players.size * 1.5, y: 0 };
-        const absence = key === undefined ? undefined : absent.get(key);
+        const returning = key === undefined ? undefined : absent.get(key);
+        const absence = returning ?? unclaimed.shift();
         const kind = absence?.kind ?? playerKind;
         const actor = spawnActor(simulation.world, content, kind, start);
         const { id } = actor;
@@ -243,8 +288,12 @@ export function createGame(
             );
             for (const event of await simulation.step(inputs)) {
                 events.push({ tick: world.tick, event });
+                recentEvents.push({ tick: world.tick, event });
                 if (event.type === 'incoming') asked.set(event.hitId, world.tick);
             }
+            const since = world.tick - REPORTED_SECONDS * TICK_RATE;
+            const kept = recentEvents.findIndex(({ tick }) => tick > since);
+            recentEvents.splice(0, kept === -1 ? recentEvents.length : kept);
             for (const [hitId, landedAt] of asked) {
                 if (world.tick - landedAt <= UNANSWERED_TICKS) continue;
                 monitor.record('unanswered', 1);
@@ -321,6 +370,20 @@ export function createGame(
                     });
                 } else if (message.type === 'ping') {
                     sendJson(player, { type: 'pong', at: message.at });
+                } else if (message.type === 'report') {
+                    const reporter = player;
+                    const { note, image, client } = message;
+                    // As the world was after a whole tick.
+                    betweenTicks(() => {
+                        const { world } = simulation;
+                        const { id } = reporter;
+                        const kind = world.actors.find((actor) => actor.id === id)?.kind;
+                        const name = monitor.saveReport?.({
+                            ...{ note, image, client, player: { id, kind } },
+                            ...{ tick: world.tick, events: recentEvents, world },
+                        });
+                        sendJson(reporter, { type: 'reportSaved', name: name ?? null });
+                    });
                 } else {
                     monitor.report(player.id, message.stats);
                 }

@@ -18,6 +18,8 @@ export interface Renderer {
     toScreen(ground: Vec2, height: number): Vec2;
     /** A picture of one actor alone, such as the player in the inventory. */
     createPortrait(host: HTMLElement): Portrait;
+    /** The next frame rendered, as a JPEG data URL. Without what the page draws on top. */
+    capture(): Promise<string>;
 }
 
 export interface Portrait {

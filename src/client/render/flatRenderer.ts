@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../sim/world.ts';
 import { layerBar } from '../barGhosts.ts';
+import { createFrameCapture } from './frameCapture.ts';
 import type { CreateRenderer, EffectView } from './renderer.ts';
 import { DROP_SECONDS } from './renderer.ts';
 
@@ -60,6 +61,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('2D canvas is not available');
     host.append(canvas);
+    const frames = createFrameCapture(canvas);
 
     const resize = () => {
         canvas.width = window.innerWidth * window.devicePixelRatio;
@@ -208,7 +210,10 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                     context.fillRect(position.x - 0.6, top, 1.2 * solid, 0.14);
                 }
             }
+            frames.take();
         },
+
+        capture: () => frames.capture(),
 
         // A plain disc in its colour, for the debug view.
         createPortrait(portraitHost) {

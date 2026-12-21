@@ -1,0 +1,144 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Content } from '../sim/content.ts';
+import { createWorld, spawnActor } from '../sim/world.ts';
+import type { IssueReport } from './game.ts';
+import { createReportLog, loadReportedWorld, nameReport } from './reportLog.ts';
+import { createStatsLog } from './statsLog.ts';
+
+const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
+const content: Content = {
+    room: { width: 20, height: 20 },
+    actors: {
+        hero: { ...stats, team: 'players' },
+        wolf: { ...stats, team: 'monsters' },
+    },
+    skills: {},
+};
+
+/** The first bytes of a JPEG. */
+const PICTURE = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+const AT = new Date(2026, 11, 21, 14, 3, 9);
+
+function createReport(): IssueReport {
+    const world = createWorld(3);
+    world.tick = 900;
+    spawnActor(world, content, 'wolf', { x: 4, y: 4 });
+    const hero = spawnActor(world, content, 'hero', { x: 1, y: 2 });
+    const other = spawnActor(world, content, 'hero', { x: -1, y: 0 });
+    hero.buffs = { forever: { stacks: 1, ticksLeft: Infinity, source: hero.id } };
+    return {
+        note: 'The wolf walked through a wall!',
+        image: `data:image/jpeg;base64,${PICTURE.toString('base64')}`,
+        client: { renderer: 'flat', errors: [{ at: '2026-12-21T12:03:08Z', message: 'oops' }] },
+        player: { id: other.id, kind: 'hero' },
+        tick: 900,
+        events: [
+            {
+                tick: 899,
+                event: { type: 'death', actor: 1, kind: 'wolf', position: { x: 4, y: 4 } },
+            },
+        ],
+        world,
+    };
+}
+
+let folder: string;
+beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'entailorment-reports-'));
+});
+afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+describe('saving', () => {
+    it('writes the picture, what is known and the world, and marks the stats', async () => {
+        const statsLog = createStatsLog(join(folder, 'stats.jsonl'));
+        const log = createReportLog(join(folder, 'reports'), statsLog.note, () => AT);
+        const report = createReport();
+        const name = log.saveReport(report);
+
+        expect(name).toBe('2026-12-21_14-03-09-the-wolf-walked-through-a');
+        const saved = join(folder, 'reports', name ?? '');
+        expect(readFileSync(join(saved, 'screenshot.jpg'))).toEqual(PICTURE);
+        const about = JSON.parse(readFileSync(join(saved, 'report.json'), 'utf8')) as unknown;
+        expect(about).toEqual({
+            note: report.note,
+            player: report.player,
+            tick: 900,
+            client: report.client,
+            events: report.events,
+        });
+        expect(loadReportedWorld(join(saved, 'world.json')).tick).toBe(900);
+        await vi.waitFor(() => {
+            const lines = readFileSync(join(folder, 'stats.jsonl'), 'utf8').trim().split('\n');
+            const marks = lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+            expect(marks).toEqual([expect.objectContaining({ report: name, note: report.note })]);
+        });
+    });
+
+    it('copies the world at once', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        const name = log.saveReport(report) ?? '';
+        report.world.tick = 901;
+        expect(loadReportedWorld(join(folder, name)).tick).toBe(900);
+    });
+
+    it('numbers reports that would have the same name', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const names = [0, 1, 2].map(() => log.saveReport(createReport()));
+        expect(names.map((name) => name?.slice(-6))).toEqual(['ough-a', 'gh-a-2', 'gh-a-3']);
+        for (const name of names)
+            expect(existsSync(join(folder, name ?? '', 'world.json'))).toBe(true);
+    });
+
+    it('says so when it cannot write', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const log = createReportLog(join(folder, 'missing\0folder'), undefined, () => AT);
+        expect(log.saveReport(createReport())).toBeUndefined();
+        expect(warn).toHaveBeenCalledOnce();
+        warn.mockRestore();
+    });
+});
+
+describe('names', () => {
+    it('take the first few words of the note, in local time', () => {
+        expect(nameReport(AT, 'Boss stuck, in the WALL again and again')).toBe(
+            '2026-12-21_14-03-09-boss-stuck-in-the-wall',
+        );
+        expect(nameReport(AT, 'Täysin rikki')).toBe('2026-12-21_14-03-09-täysin-rikki');
+    });
+
+    it('are only the time without words', () => {
+        expect(nameReport(AT, '  ?! ')).toBe('2026-12-21_14-03-09');
+    });
+
+    it('stay short with long words', () => {
+        const name = nameReport(AT, `${'a'.repeat(30)} ${'b'.repeat(30)}`);
+        expect(name).toBe(`2026-12-21_14-03-09-${'a'.repeat(30)}-${'b'.repeat(9)}`);
+    });
+});
+
+describe('loading', () => {
+    it('reads the world back as it was, also what never runs out', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        const name = log.saveReport(report) ?? '';
+        const world = loadReportedWorld(join(folder, name, 'world.json'));
+        const hero = world.actors.find(({ position }) => position.x === 1);
+        expect(hero?.buffs.forever?.ticksLeft).toBe(Infinity);
+        expect(world.rng).toEqual(report.world.rng);
+    });
+
+    it('puts the player who reported first, from the folder or its world', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        const name = log.saveReport(report) ?? '';
+        const ids = report.world.actors.map(({ id }) => id);
+        expect(ids).toEqual([1, 2, 3]);
+        for (const path of [join(folder, name), join(folder, name, 'world.json')]) {
+            expect(loadReportedWorld(path).actors.map(({ id }) => id)).toEqual([3, 1, 2]);
+        }
+    });
+});

@@ -595,6 +595,48 @@
                 bottom: max(28%, 190px);
                 color: #ffd2a0;
             }
+            /* Asks what happened, at the bottom in the middle, above the skill bar. */
+            #report {
+                position: fixed;
+                bottom: max(12%, 96px);
+                left: 50%;
+                z-index: 5;
+                width: min(520px, 80vw);
+                padding: 12px 16px;
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 92%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+                color: #dfe6ff;
+                font: 500 14px system-ui;
+                transform: translateX(-50%);
+            }
+            #report[hidden] {
+                display: none;
+            }
+            #report .title {
+                margin-bottom: 8px;
+                font-weight: 700;
+            }
+            #report input {
+                box-sizing: border-box;
+                width: 100%;
+                padding: 8px 10px;
+                border: 1px solid rgb(160 170 220 / 35%);
+                border-radius: 6px;
+                outline: none;
+                background: rgb(0 0 0 / 40%);
+                color: #fff;
+                font: inherit;
+            }
+            #report input:focus {
+                border-color: rgb(190 200 255 / 70%);
+            }
+            #report .keys {
+                margin-top: 6px;
+                font-size: 12px;
+                opacity: 0.6;
+            }
             #inventory {
                 position: fixed;
                 top: 50%;

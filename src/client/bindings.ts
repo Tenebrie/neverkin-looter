@@ -47,3 +47,5 @@ export const INVENTORY: readonly Binding[] = [
     { code: 'KeyI', label: 'I' },
     { code: 'KeyB', label: 'B' },
 ];
+/** Reports a problem, with a picture of the game. */
+export const REPORT: Binding = { code: 'F8', label: 'F8' };

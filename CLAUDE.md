@@ -6,6 +6,9 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 
 - `npm run dev`: run the game server and client. Add `?lag=100` to the address to
   simulate 100 ms of lag. `npm run dev -- --host` lets others on the network join.
+- F8 in game: the user reports a problem. It becomes a folder in `logs/reports/` with a screenshot,
+  the note, client info, the last seconds of events and `world.json`. `npm run dev -- --load <folder>`
+  starts from that world, and whoever joins first takes over the reporter's character.
 - `logs/stats.jsonl`: written while `npm run dev` runs. What the server and every client measured,
   such as ping, frame times, corrections and input gaps.
 - `npm run verify`: every check. Must pass before work counts as done.

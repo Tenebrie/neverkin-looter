@@ -1,6 +1,6 @@
 import type { SkillSlot, Vec2 } from '../sim/world.ts';
 import type { SkillBinding } from './bindings.ts';
-import { INTERACT, INVENTORY, RECALL, SLOTS } from './bindings.ts';
+import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS } from './bindings.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
 
@@ -32,6 +32,8 @@ export interface Input {
     interact(): boolean;
     /** Whether the key for the inventory was just pressed. Call once per frame. */
     inventory(): boolean;
+    /** Whether the key for reporting a problem was just pressed. Call once per frame. */
+    report(): boolean;
     /** Drops anything remembered, for presses that were meant for a menu. */
     forget(): void;
 }
@@ -107,6 +109,7 @@ export function createInput(): Input {
         interact: () => pressed.delete(INTERACT.code),
         // Both are forgotten, so pressing both at once toggles only once.
         inventory: () => INVENTORY.filter(({ code }) => pressed.delete(code)).length > 0,
+        report: () => pressed.delete(REPORT.code),
         forget() {
             recent = [];
             pressed.clear();

@@ -22,10 +22,12 @@ import { createInput } from './input.ts';
 import { createInventoryPanel } from './inventoryPanel.ts';
 import { createLabels } from './labels.ts';
 import { createMenu } from './menu.ts';
+import { collectPageErrors } from './pageErrors.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
 import { createThreeRenderer } from './render/three/threeRenderer.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
+import { createReportBox } from './reportBox.ts';
 import { createResistanceGauges } from './resistanceGauges.ts';
 import { createTargetFrame, findPointedAt } from './targetFrame.ts';
 import { createSkillBar } from './skillBar.ts';
@@ -56,6 +58,8 @@ const PAUSED_REDRAW_MS = 1000;
 /** A longer gap between frames means we were stalled, such as in a hidden tab. */
 const STALL_SECONDS = 0.25;
 
+// From the start, for reports.
+const getPageErrors = collectPageErrors();
 const params = new URLSearchParams(window.location.search);
 const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
@@ -119,6 +123,11 @@ const menu = createMenu(document.body, content, {
     },
 });
 
+const reportBox = createReportBox(document.body, () => {
+    session.setMenu(menu.isOpen);
+    input.forget();
+});
+
 const meter = createMeter();
 const diagnostics = {
     meter,
@@ -149,7 +158,7 @@ let focus = { x: 0, y: 0 };
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
-    if (menu.isOpen) {
+    if (menu.isOpen || reportBox.isOpen) {
         itemActions.length = 0;
         // Stand still, and keep facing the same way by aiming at our own feet.
         session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
@@ -202,6 +211,29 @@ const isInSight = (position: Vec2): boolean => {
 
 let lastTime = performance.now();
 let lastDraw = -Infinity;
+
+/** Takes a picture of the game at once, then asks what happened. */
+function startReport() {
+    // Alone, the world waits as it is in the picture until the report has been sent.
+    session.setMenu(true);
+    // Even while paused, so that the picture is taken at once.
+    lastDraw = -Infinity;
+    void renderer.capture().then((image) =>
+        reportBox.open((note) => {
+            const client = {
+                ...diagnostics.describe(),
+                url: window.location.href,
+                errors: getPageErrors(),
+            };
+            void session
+                .report({ note, image, client })
+                .then((name) =>
+                    hud.say(name === null ? 'The report was not saved' : `Report saved: ${name}`),
+                );
+        }),
+    );
+}
+
 function frame(time: number) {
     const { paused, player } = session;
     if (player && !askedForClass) {
@@ -215,6 +247,7 @@ function frame(time: number) {
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
     if (input.inventory() && !menu.isOpen) inventory.toggle();
+    if (input.report() && player && !reportBox.isOpen) startReport();
     const amount = advance(elapsed);
     const { rift: openRift } = session.world;
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { materialColor, materialEmissive } from 'three/tsl';
 import type { ActorModel, CreateRenderer } from '../renderer.ts';
+import { createFrameCapture } from '../frameCapture.ts';
 import { layerBar } from '../../barGhosts.ts';
 import type { BuiltActor } from './actorModels.ts';
 import { createActorModel, disposeActorModel, fillBar, placeBody } from './actorModels.ts';
@@ -23,6 +24,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
     const renderer = new THREE.WebGPURenderer({ antialias: true });
     renderer.shadowMap.enabled = true;
     host.append(renderer.domElement);
+    const frames = createFrameCapture(renderer.domElement);
 
     const scene = new THREE.Scene();
     const places = createPlaces(scene, content);
@@ -200,10 +202,13 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
             camera.rotateZ(sway(41) * shake * 0.012);
             camera.updateMatrixWorld();
             post.render(waves, shake);
+            frames.take();
             camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
             camera.quaternion.copy(straight);
             camera.updateMatrixWorld();
         },
+
+        capture: () => frames.capture(),
 
         createPortrait: (portraitHost) => createPortrait(portraitHost, content, usesWebGpu),
 

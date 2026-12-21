@@ -51,6 +51,13 @@ export interface Session {
     setMenu(open: boolean): void;
     /** Asks to play as another class. The server refuses outside the town. */
     chooseClass(kind: string): void;
+    /**
+     * Tells the server about a problem. Resolves with the name it kept the report under, or null if
+     * it didn't.
+     */
+    report(
+        report: Omit<Extract<ClientMessage, { type: 'report' }>, 'type'>,
+    ): Promise<string | null>;
     /** Acts for one tick. Call at the simulation rate, except while paused. */
     tick(input: ActorInput): void;
     /** What to show now. `amount` is how far we are into the next tick. */
@@ -118,6 +125,8 @@ export function createSession(
     const shownHits = new Set<number>();
     /** How far from our player we draw it, to hide corrections. */
     const offset: Vec2 = { x: 0, y: 0 };
+    /** Reports the server hasn't answered yet, in the order they were sent. */
+    const reporting: ((name: string | null) => void)[] = [];
 
     const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
@@ -228,6 +237,10 @@ export function createSession(
             world.rift = { dungeon, props, ...message.status };
             return;
         }
+        if (message.type === 'reportSaved') {
+            reporting.shift()?.(message.name);
+            return;
+        }
         ({ playerId } = message);
         if (inMenu) send({ type: 'menu', open: true });
     });
@@ -253,6 +266,11 @@ export function createSession(
         },
 
         chooseClass: (kind) => send({ type: 'class', kind }),
+
+        report(report) {
+            send({ type: 'report', ...report });
+            return new Promise((resolve) => reporting.push(resolve));
+        },
 
         tick(input) {
             if (!player || paused) return;

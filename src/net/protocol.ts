@@ -12,6 +12,9 @@ export const MAX_PLAYERS = 4;
 /** Ticks between two snapshots. */
 export const SNAPSHOT_TICKS = 2;
 
+/** How the picture in a report starts. */
+export const JPEG_DATA_URL = 'data:image/jpeg;base64,';
+
 export type ClientMessage =
     /** One tick of input. `seq` counts up by one each time. */
     | { type: 'input'; seq: number; input: ActorInput }
@@ -22,7 +25,12 @@ export type ClientMessage =
     /** Answered with a `pong` right away. `at` is in the client's own time. */
     | { type: 'ping'; at: number }
     /** Measurements for the server's log. Development only. */
-    | { type: 'stats'; stats: Record<string, unknown> };
+    | { type: 'stats'; stats: Record<string, unknown> }
+    /**
+     * A problem the player saw, answered with `reportSaved`. `image` is a JPEG data URL of the view,
+     * and `client` is whatever helps to reproduce it.
+     */
+    | { type: 'report'; note: string; image: string; client: Record<string, unknown> };
 
 /** Sent as JSON. Snapshots are binary instead, see `snapshot.ts`. */
 export type ServerMessage =
@@ -31,7 +39,9 @@ export type ServerMessage =
     /** Sent before the first snapshot it applies to. */
     | { type: 'rift'; rift: Rift | null }
     /** The same rift as before, but further along. Its map is large, so that is only sent once. */
-    | { type: 'riftStatus'; status: RiftStatus };
+    | { type: 'riftStatus'; status: RiftStatus }
+    /** The name a report is kept under, or null if it wasn't kept. */
+    | { type: 'reportSaved'; name: string | null };
 
 /** Returns undefined for anything malformed, so a broken client can't crash the server. */
 export function parseClientMessage(data: Message): ClientMessage | undefined {
@@ -55,6 +65,16 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     }
     if (message.type === 'stats' && isRecord(message.stats)) {
         return { type: 'stats', stats: message.stats };
+    }
+    if (
+        message.type === 'report' &&
+        typeof message.note === 'string' &&
+        typeof message.image === 'string' &&
+        message.image.startsWith(JPEG_DATA_URL) &&
+        isRecord(message.client)
+    ) {
+        const { note, image, client } = message;
+        return { type: 'report', note, image, client };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
         const { move, aim, skill, interact, item, saw, verdicts } = message.input;

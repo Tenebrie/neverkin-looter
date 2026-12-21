@@ -31,11 +31,30 @@ export interface Content {
     items?: Readonly<Record<string, ItemDef>>;
     /** What each type of damage is called and looks like. */
     damageTypes?: Readonly<Record<DamageType, DamageTypeDef>>;
+    /** Words that tooltips explain and that no other definition owns, such as stats. */
+    glossary?: Readonly<Record<string, GlossaryEntry>>;
     rift?: RiftDef;
+}
+
+/**
+ * A word that tooltips mark and explain when clicked, also in its plural with an s. Named buffs and
+ * damage types are such words too, and explain themselves. An explanation may name other such words.
+ * Text may also mark one explicitly, as `[[word]]` or as `[[shown text|word]]`.
+ */
+export interface GlossaryEntry {
+    name: string;
+    description: string;
+    /** An SVG path in a square from 0 to 24. */
+    icon?: string;
+    theme?: Theme;
+    /** Found only where text marks it, because the word also has an everyday meaning. */
+    onlyWhereMarked?: boolean;
 }
 
 export interface DamageTypeDef {
     name: string;
+    /** What tooltips say about it, before what it leaves. */
+    description?: string;
     /** Taken by skills of another type that deal this one instead. */
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */

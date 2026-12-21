@@ -20,6 +20,7 @@ import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
 import { createInventoryPanel } from './inventoryPanel.ts';
+import { createKeywordStack } from './keywordStack.ts';
 import { createLabels } from './labels.ts';
 import { createLockOn, describeLockOn, LOCK_ON_CODES } from './lockOn.ts';
 import { createMenu } from './menu.ts';
@@ -70,6 +71,8 @@ const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : 
 const renderer = await createRenderer(document.body, { content });
 
 const input = createInput();
+// Before the panels, so that Escape closes explanations before it closes those.
+createKeywordStack(document.body, content);
 const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
     renderer.toScreen(ground, height),
 );

@@ -6,6 +6,7 @@ import type { DamageType } from '../sim/stats.ts';
 import { DAMAGE_TYPES, getMainType, getSkillMix, getStats, resistanceOf } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { create, css } from './elements.ts';
+import { appendKeywordText, getKeywords } from './keywords.ts';
 import { getTypeName } from './statText.ts';
 
 /** How far from a body the pointer may be and still be on it, in pixels. */
@@ -63,6 +64,10 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     const frame = create('hud', host);
     frame.id = 'target';
     frame.hidden = true;
+    // Only its keywords take the pointer, and clicking one says what it means.
+    frame.dataset.ui = '';
+    frame.dataset.keywords = '';
+    const keywords = getKeywords(content);
     const name = create('name', frame);
     const bar = create('bar', frame);
     const fill = create('fill', bar);
@@ -106,17 +111,23 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             if (key === shown) return;
             shown = key;
             name.replaceChildren(title);
-            if (modifiers.length > 0) create('modifiers', name, modifiers.join(' · '));
+            if (modifiers.length > 0)
+                appendKeywordText(create('modifiers', name), modifiers.join(' · '), keywords);
             deals.replaceChildren();
             if (types.length > 0) create('label', deals, 'Deals');
             for (const type of types) {
-                create('type', deals, getTypeName(content, type)).style.color = colorOf(type);
+                const element = create('type', deals);
+                element.style.color = colorOf(type);
+                appendKeywordText(element, getTypeName(content, type), keywords);
             }
             guards.replaceChildren();
-            if (armor > 0 || resists.length > 0) create('label', guards, 'Resists');
-            if (armor > 0) create('type', guards, `Armor ${armor}`);
+            if (armor > 0 || resists.length > 0)
+                appendKeywordText(create('label', guards), '[[Resists|Resistance]]', keywords);
+            if (armor > 0) appendKeywordText(create('type', guards), `Armor ${armor}`, keywords);
             for (const { type, text } of resists) {
-                create('type', guards, text).style.color = colorOf(type);
+                const element = create('type', guards);
+                element.style.color = colorOf(type);
+                appendKeywordText(element, text, keywords);
             }
             guards.hidden = armor <= 0 && resists.length === 0;
         },

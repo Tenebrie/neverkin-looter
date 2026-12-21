@@ -1,14 +1,15 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { ActorDef, Content, SkillDef, SkillValues } from '../sim/content.ts';
-import { getActorDef, getBuffDef, getSkillDef } from '../sim/content.ts';
+import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getCharges, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
 import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
-import type { DamageType, Lane } from '../sim/stats.ts';
+import type { Lane, StatName } from '../sim/stats.ts';
 import { getIncrease, getSkillMix, getSkillValues, getStats } from '../sim/stats.ts';
 import { describeMix } from './statText.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
+import { appendKeywordText, createKeywordElement, getKeyword, getKeywords } from './keywords.ts';
 
 /** Shorter wind-ups feel instant, so the tooltip only mentions the whole cast. */
 const NOTABLE_WINDUP = 0.3;
@@ -73,61 +74,102 @@ function getShownValues(content: Content, player: Actor, skill: string, def: Ski
     );
 }
 
-/** The damage types a skill deals, and what each leaves on whoever it hits, by name and in full. */
-export function getSkillMechanics(
-    content: Content,
-    player: Actor,
-    skill: string,
-): { deals: string; leaves: { name: string; description: string }[] } {
-    const mix = getSkillMix(content, player, skill);
-    const leaves = (Object.keys(mix) as DamageType[]).flatMap((type) => {
-        const buff = content.damageTypes?.[type].ailment;
-        if (!buff || !mix[type]) return [];
-        const { name = buff, description = '' } = getBuffDef(content, buff);
-        return [{ name, description }];
-    });
-    return { deals: describeMix(content, mix), leaves };
+/** The damage types a skill deals. What each leaves is part of their own explanations. */
+export const getSkillDeals = (content: Content, player: Actor, skill: string): string =>
+    describeMix(content, getSkillMix(content, player, skill));
+
+/** A value in a skill's text that grows with a lane: what it comes to now, and its share. */
+export interface ScaledValue {
+    value: number;
+    share: number;
+    lane: Lane;
+}
+
+export type SkillTextPart = string | ScaledValue;
+
+// Around the name of a value in text, where it grows with a lane. Private use, so never in text.
+const OPEN = '\uE000';
+const CLOSE = '\uE001';
+
+/**
+ * A skill's description, with each value that it `scales` apart from the text around it. `shown`
+ * are the values as they come to now. Values that the description works out from those, such as
+ * twice one of them, read as plain numbers.
+ */
+export function getSkillText(def: SkillDef, shown: SkillValues): SkillTextPart[] {
+    const { scales = {}, values = {} } = def;
+    // A number that reads as its name in text, but counts as itself in sums.
+    const tag = (name: string, value: number): number =>
+        Object.assign(Object(value) as number, { toString: () => `${OPEN}${name}${CLOSE}` });
+    const tagged = Object.fromEntries(
+        Object.entries(shown).map(([name, value]) => [
+            name,
+            scales[name] ? tag(name, value) : value,
+        ]),
+    );
+    const text = def.description?.(tagged) ?? '';
+    return text
+        .split(new RegExp(`${OPEN}([^${CLOSE}]*)${CLOSE}`))
+        .flatMap((part, index): SkillTextPart[] => {
+            // Every other part is a name.
+            if (index % 2 === 0) return part === '' ? [] : [part];
+            const lane = scales[part];
+            return lane ? [{ value: shown[part] ?? 0, share: values[part] ?? 0, lane }] : [];
+        });
+}
+
+/** A lane's share as it reads in brackets, such as `110%`. */
+export const formatShare = (share: number): string => `${Math.round(share * 100)}%`;
+
+const LANE_STATS: Record<Lane, StatName> = { attack: 'attackDamage', spell: 'spellPower' };
+
+/** A value that grows, then its share and the icon of its lane, such as `12 (110% ⚔)`. */
+function appendScaled(parent: HTMLElement, content: Content, { value, share, lane }: ScaledValue) {
+    const number = document.createElement('b');
+    number.textContent = `${value}`;
+    parent.append(number, ' ');
+    const entry = content.glossary?.[LANE_STATS[lane]];
+    const keyword = entry && getKeyword(getKeywords(content), entry.name);
+    const text = `(${formatShare(share)}`;
+    const scaling = keyword
+        ? createKeywordElement(keyword, text)
+        : Object.assign(document.createElement('span'), { textContent: text });
+    scaling.classList.add('scaling');
+    scaling.dataset.lane = lane;
+    if (entry?.icon !== undefined) {
+        const icon = createIcon(entry.icon);
+        icon.classList.add('inline-icon');
+        scaling.append(icon);
+    }
+    scaling.append(')');
+    parent.append(scaling);
 }
 
 function fillTooltip(
     tooltip: HTMLElement,
+    content: Content,
     name: string,
     def: SkillDef,
     values: SkillValues,
     pace: SkillPace,
-    mechanics: ReturnType<typeof getSkillMechanics> | undefined,
+    deals: string | undefined,
 ): void {
+    const keywords = getKeywords(content);
     tooltip.replaceChildren();
     create('name', tooltip, name);
     const description = create('description', tooltip);
-    const text = def.description?.(values) ?? '';
-    // Numbers are what players compare, so they stand out.
-    for (const part of text.split(/(\d+(?:\.\d+)?%?)/)) {
-        if (!/^\d/.test(part)) {
-            description.append(part);
-            continue;
-        }
-        const number = document.createElement('b');
-        number.textContent = part;
-        description.append(number);
+    for (const part of getSkillText(def, values)) {
+        if (typeof part === 'string')
+            appendKeywordText(description, part, keywords, { boldNumbers: true });
+        else appendScaled(description, content, part);
     }
     const stats = create('stats', tooltip);
-    if (mechanics) {
-        create('label', stats, 'Deals');
-        create('value', stats, mechanics.deals);
-        if (mechanics.leaves.length > 0) {
-            create('label', stats, 'Leaves');
-            const value = create('value', stats);
-            for (const [index, { name: effect, description }] of mechanics.leaves.entries()) {
-                if (index > 0) value.append(', ');
-                create('effect', value, effect).title = description;
-            }
-        }
-    }
-    for (const [label, value] of getSkillStats(def, pace)) {
-        create('label', stats, label);
-        create('value', stats, value);
-    }
+    const row = (label: string, value: string) => {
+        appendKeywordText(create('label', stats), label, keywords);
+        appendKeywordText(create('value', stats), value, keywords);
+    };
+    if (deals !== undefined) row('Deals', deals);
+    for (const [label, value] of getSkillStats(def, pace)) row(label, value);
 }
 
 /** Whether a skill hurts anyone, so that its damage types mean something. */
@@ -154,6 +196,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 if (def.icon !== undefined) slot.append(createIcon(def.icon));
                 const tooltip = create('tooltip', slot);
                 tooltip.setAttribute('role', 'tooltip');
+                tooltip.dataset.keywords = '';
                 tooltips.push({ tooltip, name, skill, def });
             }
             const shade = create('shade', slot);
@@ -191,10 +234,10 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                         cooldownRate: getCooldownRate(content, player),
                     };
                     const values = getShownValues(content, player, skill, def);
-                    const mechanics = isHarmful(def)
-                        ? getSkillMechanics(content, player, skill)
+                    const deals = isHarmful(def)
+                        ? getSkillDeals(content, player, skill)
                         : undefined;
-                    fillTooltip(tooltip, name, def, values, pace, mechanics);
+                    fillTooltip(tooltip, content, name, def, values, pace, deals);
                 }
             }
             for (const { slot, skill, total, shade, seconds, count } of slots) {

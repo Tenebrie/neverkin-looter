@@ -57,7 +57,7 @@ test('hovering over a skill explains it, and clicking there does not attack', as
     await expect(grenade.getByRole('tooltip')).toBeHidden();
     await grenade.hover();
     await expect(grenade.getByRole('tooltip')).toBeVisible();
-    await expect(grenade.getByRole('tooltip')).toContainText('8, 16, 24 damage');
+    await expect(grenade.getByRole('tooltip')).toContainText('8 (80%), 16, 24 damage');
     await expect(grenade.getByRole('tooltip')).toContainText('Cooldown3 s');
     await page.waitForTimeout(400);
     await page.screenshot({ path: testInfo.outputPath('tooltip.png') });

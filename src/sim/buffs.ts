@@ -28,6 +28,8 @@ export interface BuffDef {
     // What players see. Without a name, it is hidden.
     name?: string;
     description?: string;
+    /** Its name is marked in tooltips only where text marks it, as in `GlossaryEntry`. */
+    onlyWhereMarked?: boolean;
     /** An SVG path in a square from 0 to 24. */
     icon?: string;
     theme?: Theme;

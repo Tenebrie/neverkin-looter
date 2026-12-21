@@ -65,7 +65,7 @@ async function play(
 export const theSpread = definePlayerSkill({
     name: 'The Spread',
     description: ({ tower, death, moon, delay }) =>
-        `Throw all your cards. They land in a layout that depends on their number, and go off after ${delay} s. The Tower deals ${tower} damage. Death deals ${death} and withers. The Moon deals ${moon} and slows.`,
+        `Throw all your cards. They land in a layout that depends on their number, and go off after ${delay} s. The Tower deals ${tower} damage. [[Death]] deals ${death} and withers. The Moon deals ${moon} and slows.`,
     icon: 'M10 2 L14 2 L14 8 L10 8 Z M10 16 L14 16 L14 22 L10 22 Z M2 9 L6 9 L6 15 L2 15 Z M18 9 L22 9 L22 15 L18 15 Z M10 9 L14 9 L14 15 L10 15 Z',
     theme: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
     vfx: { cast: 'throw', flight: 'card', explosion: 'burst', variants: CARD_VARIANTS },

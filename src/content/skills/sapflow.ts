@@ -12,6 +12,8 @@ const ICON =
 export const sapflowing: BuffDef = {
     name: 'Sapflow',
     description: 'Regaining health.',
+    // The skill has the same name.
+    onlyWhereMarked: true,
     icon: ICON,
     theme: SAP_THEME,
     vfx: { mark: 'sprouts' },

@@ -4,8 +4,8 @@ import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 export const jumpingGrenade = definePlayerSkill({
     name: 'Jumping Grenade',
     description: ({ damage, landings }) => {
-        const amounts = Array.from({ length: landings }, (_, i) => damage * (i + 1));
-        return `Throw a grenade that explodes where you aim, then bounces on. It explodes ${landings} times, for ${amounts.join(', ')} damage, over a larger area each time.`;
+        const later = Array.from({ length: landings - 1 }, (_, i) => damage * (i + 2));
+        return `Throw a grenade that explodes where you aim, then bounces on. It explodes ${landings} times, for ${[damage, ...later].join(', ')} damage, over a larger area each time.`;
     },
     icon:
         'M9 9 A6 6 0 1 0 9.1 9 Z M11 8 L13 5 L15 6.5 L13.2 9.2 Z ' +

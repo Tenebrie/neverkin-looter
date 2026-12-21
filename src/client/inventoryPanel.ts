@@ -8,6 +8,7 @@ import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
 import { isTyping } from './input.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
+import { appendKeywordText, getKeywords } from './keywords.ts';
 import { listItemStats } from './statText.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -20,6 +21,8 @@ const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: 3, KeyE: 1 };
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
+/** From the pointer to the item tooltip, in pixels. */
+const TOOLTIP_OFFSET = 12;
 
 export interface InventoryPanel {
     readonly isOpen: boolean;
@@ -176,6 +179,7 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
         element.className = className;
         element.textContent = text;
         parent.append(element);
+        return element;
     };
     const header = document.createElement('div');
     header.className = 'header';
@@ -201,10 +205,11 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
     const stats = document.createElement('div');
     stats.className = 'stats';
+    const keywords = getKeywords(content);
     const stat = (name: string, value: string) => {
         const [label, amount] = [document.createElement('span'), document.createElement('span')];
-        label.textContent = name;
-        amount.textContent = value;
+        appendKeywordText(label, name, keywords);
+        appendKeywordText(amount, value, keywords);
         amount.className = 'value';
         stats.append(label, amount);
     };
@@ -215,7 +220,7 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
     const details = document.createElement('div');
     details.className = 'details';
     tooltip.append(details);
-    if (def.effect) line('effect', def.effect, details);
+    if (def.effect) appendKeywordText(line('effect', '', details), def.effect, keywords);
     if (def.flavor) line('flavor', def.flavor, details);
     return tooltip;
 }
@@ -265,6 +270,9 @@ export function createInventoryPanel(
     const tooltip = create('div', 'tooltip', host);
     tooltip.id = 'item-tooltip';
     tooltip.hidden = true;
+    // Its keywords can be clicked, so it stays where it opened, and while the pointer is on it.
+    tooltip.dataset.ui = '';
+    tooltip.dataset.keywords = '';
 
     let isOpen = false;
     let pointer: Vec2 = { x: 0, y: 0 };
@@ -285,6 +293,16 @@ export function createInventoryPanel(
     let tooltipFor: string | undefined;
 
     const cellSize = () => bag.getBoundingClientRect().width / BAG.width;
+
+    const isOn = (element: HTMLElement) => {
+        const rect = element.getBoundingClientRect();
+        return (
+            pointer.x >= rect.left &&
+            pointer.x < rect.right &&
+            pointer.y >= rect.top &&
+            pointer.y < rect.bottom
+        );
+    };
 
     const getBagCell = (): Cell | undefined => {
         const rect = bag.getBoundingClientRect();
@@ -413,24 +431,26 @@ export function createInventoryPanel(
                 if (element) element.dataset.drop = fits ? 'free' : 'blocked';
             }
         }
+        // Kept while the pointer is on it, or while it explains a keyword.
+        if (!held && !tooltip.hidden && (isOn(tooltip) || tooltip.dataset.held !== undefined))
+            return;
         // What the pointer is on, when the hand is free.
         const hovered = held
             ? undefined
             : ((cell && occupants.get(cell[1] * BAG.width + cell[0])?.item) ??
               (slot && inventory?.worn[slot.name]));
         const key = hovered && `${hovered.id}@${slot?.name ?? ''}`;
-        if (key !== tooltipFor) {
-            tooltipFor = key;
-            tooltip.hidden = !hovered;
-            if (hovered && body) tooltip.replaceChildren(describeItem(content, body, hovered));
-        }
-        if (hovered) {
-            const { width, height } = tooltip.getBoundingClientRect();
-            const left = Math.min(pointer.x + 18, window.innerWidth - width - 8);
-            tooltip.style.left = `${Math.max(8, left < pointer.x ? pointer.x - width - 18 : left)}px`;
-            const top = Math.min(pointer.y + 18, window.innerHeight - height - 8);
-            tooltip.style.top = `${Math.max(8, top)}px`;
-        }
+        if (key === tooltipFor) return;
+        tooltipFor = key;
+        tooltip.hidden = !hovered;
+        if (!hovered || !body) return;
+        tooltip.replaceChildren(describeItem(content, body, hovered));
+        // Close to the pointer, so that it is a short way to its keywords.
+        const { width, height } = tooltip.getBoundingClientRect();
+        const left = Math.min(pointer.x + TOOLTIP_OFFSET, window.innerWidth - width - 8);
+        tooltip.style.left = `${Math.max(8, left < pointer.x ? pointer.x - width - TOOLTIP_OFFSET : left)}px`;
+        const top = Math.min(pointer.y + TOOLTIP_OFFSET, window.innerHeight - height - 8);
+        tooltip.style.top = `${Math.max(8, top)}px`;
     };
 
     /** Turns what is held clockwise, by quarter turns. */

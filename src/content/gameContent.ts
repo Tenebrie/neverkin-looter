@@ -3,6 +3,7 @@ import { actors } from './allActors.ts';
 import { buffs } from './allBuffs.ts';
 import { damageTypes } from './damageTypes.ts';
 import { entities } from './allEntities.ts';
+import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
 import { props } from './allProps.ts';
 import { rift } from './riftContent.ts';
@@ -19,5 +20,6 @@ export const content = {
     props,
     items,
     damageTypes,
+    glossary,
     rift,
 } satisfies Content;

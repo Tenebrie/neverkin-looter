@@ -98,6 +98,8 @@ const cards = {
     death: {
         name: 'Death',
         description: 'Withers whoever it hits.',
+        // Not where something explodes on death.
+        onlyWhereMarked: true,
         icon: 'M12 3 A8 8 0 0 0 6 16 L8 17 L8 21 L16 21 L16 17 L18 16 A8 8 0 0 0 12 3 Z M9 13 A2 2 0 1 1 9.1 13 Z M15 13 A2 2 0 1 1 15.1 13 Z',
         theme: CARD_THEMES.death,
         tile: 'card',

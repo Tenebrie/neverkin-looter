@@ -20,6 +20,7 @@ import {
 } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, css } from './elements.ts';
+import { appendKeywordText, getKeywords } from './keywords.ts';
 import { describeMix, formatStat, getStatName, getTypeName } from './statText.ts';
 
 /** Hits that armor is shown against, small and large. */
@@ -49,6 +50,9 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
     sheet.id = 'character';
     sheet.dataset.ui = '';
     sheet.hidden = true;
+    // Its stats can be clicked to say what they mean.
+    sheet.dataset.keywords = '';
+    const keywords = getKeywords(content);
     let shown = '';
 
     const draw = (player: Actor) => {
@@ -61,9 +65,9 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             return create('lines', sheet);
         };
         const line = (parent: HTMLElement, label: string, value: string, note?: string) => {
-            create('label', parent, label);
+            appendKeywordText(create('label', parent), label, keywords);
             create('value', parent, value);
-            if (note !== undefined) create('note', parent, note);
+            if (note !== undefined) appendKeywordText(create('note', parent), note, keywords);
         };
 
         const offence = section('Offence');
@@ -95,7 +99,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             );
             part.title = `${getTypeName(content, type)} ${Math.round(share * 100)}%`;
         }
-        create('mix', offence, describeMix(content, mix));
+        appendKeywordText(create('mix', offence), describeMix(content, mix), keywords);
 
         const defence = section('Defence');
         const maxHealth = getMaxHealth(content, player);
@@ -136,7 +140,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             );
             row.dataset.state = now < full - 0.05 ? 'worn' : 'whole';
             if (full >= 100) row.dataset.immune = now >= 100 ? 'yes' : 'broken';
-            create('label', row, getTypeName(content, type));
+            appendKeywordText(create('label', row), getTypeName(content, type), keywords);
             create(
                 'value',
                 row,

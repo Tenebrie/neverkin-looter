@@ -92,7 +92,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A skill is one definition in one file:** rules, numbers, texts, icon, theme, vfx, and any helper only
   it needs.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
-  differ, and stat modifiers will have one place to change them.
+  differ, and stat modifiers will have one place to change them. A value that it `scales` reads as
+  what it comes to now, then its share of the lane with the lane's icon, such as `12 (110% ⚔)`.
+- **Keywords explain themselves where they are defined.** Named buffs by their `description`, damage
+  types by theirs and what they leave, and what no one file owns, such as stats and critical hits,
+  in the `glossary` of content. Tooltips find them by name, so texts need no markup, except
+  `[[word]]` for those with an everyday meaning, which say `onlyWhereMarked`. Clicking one opens its
+  explanation beside, and so on deeper, as in Paradox games. See `keywordStack.ts`.
 - **Critical hits are rolled the same on client and server.** The roll depends only on the actor's
   `luck`, which changes with every skill use, the target, and how often this use has hit it. So what
   we show for our own hits is right at once, in whatever order they land.

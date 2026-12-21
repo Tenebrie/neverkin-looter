@@ -370,8 +370,18 @@
                 visibility: hidden;
                 opacity: 0;
                 transform: translateX(-50%);
-                transition: opacity 0.12s;
+                transition:
+                    opacity 0.12s,
+                    visibility 0s;
                 pointer-events: none;
+            }
+            /* Over the gap below, so that the pointer can move up to its keywords. */
+            .slot .tooltip::after,
+            .buff .tooltip::after {
+                content: '';
+                position: absolute;
+                inset: 100% 0 auto;
+                height: 14px;
             }
             /* A tooltip shows over the prompt, as the skill bar's do. */
             #buff-bar:hover,
@@ -384,9 +394,12 @@
                 transform: none;
             }
             .slot:hover .tooltip,
-            .buff:hover .tooltip {
+            .buff:hover .tooltip,
+            .tooltip[data-held] {
                 visibility: visible;
                 opacity: 1;
+                /* Only once it shows, so that it never catches clicks while hidden. */
+                pointer-events: auto;
                 /* Not while the mouse only passes by during a fight. */
                 transition-delay: 0.2s;
             }
@@ -414,6 +427,50 @@
             .tooltip .value {
                 color: #e4e8ff;
                 text-align: right;
+            }
+            /* A word that says what it means when clicked, see keywordStack.ts. */
+            .keyword {
+                color: var(--keyword, #ffd98a);
+                text-decoration: underline dotted
+                    color-mix(in srgb, var(--keyword, #ffd98a) 75%, transparent);
+                text-underline-offset: 0.2em;
+                cursor: pointer;
+            }
+            .keyword:hover {
+                text-decoration-style: solid;
+            }
+            /* What a value grows with: its share of attack damage or spell power, and an icon. */
+            .keyword.scaling {
+                font-size: 0.9em;
+                white-space: nowrap;
+            }
+            #target .keyword {
+                pointer-events: auto;
+            }
+            #keyword-stack {
+                position: fixed;
+                inset: 0;
+                z-index: 6;
+                pointer-events: none;
+            }
+            #keyword-stack .explanation {
+                position: fixed;
+                box-sizing: border-box;
+                width: 280px;
+                padding: 10px 14px;
+                border: 1px solid color-mix(in srgb, var(--main, #ffd98a) 60%, transparent);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 96%);
+                box-shadow: 0 6px 24px rgb(0 0 0 / 60%);
+                color: #cdd3ee;
+                font: 14px/1.45 system-ui;
+                pointer-events: auto;
+            }
+            #keyword-stack .explanation .name {
+                color: var(--main, #ffd98a);
+            }
+            #keyword-stack .explanation .description {
+                margin-bottom: 0;
             }
             .slot[data-state='lacking'] svg {
                 opacity: 0.4;
@@ -865,7 +922,6 @@
                 box-shadow: 0 6px 24px rgb(0 0 0 / 60%);
                 color: #cdd3ee;
                 font: var(--text) / 1.45 system-ui;
-                pointer-events: none;
             }
             /* With a picture, it takes the left third of the header, and the text the rest. */
             #item-tooltip:has(.pictured) {
@@ -1138,6 +1194,23 @@
                 70% {
                     transform: translateX(-1px);
                 }
+            }
+            /* At text size, among words. Last, so that no rule for icons on tiles wins. */
+            .tooltip svg.inline-icon {
+                position: static;
+                display: inline-block;
+                width: 1.05em;
+                height: 1.05em;
+                margin-left: 0.2em;
+                vertical-align: -0.17em;
+                fill: currentcolor;
+                filter: none;
+                opacity: 1;
+                transform: none;
+                animation: none;
+            }
+            .tooltip .name svg.inline-icon {
+                margin: 0 0.3em 0 0;
             }
         </style>
     </head>

@@ -9,6 +9,7 @@ export type {
     ActorDef,
     Content,
     DamageTypeDef,
+    GlossaryEntry,
     RoomDef,
     SkillDef,
     SkillValues,

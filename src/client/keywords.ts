@@ -1,0 +1,175 @@
+import type { Content } from '../sim/content.ts';
+import { DAMAGE_TYPES } from '../sim/stats.ts';
+import { css } from './elements.ts';
+
+// Words that tooltips mark, so that clicking one explains it, see `keywordStack.ts`. They come from
+// the glossary, the damage types and named buffs, each with its own explanation.
+
+/** A word that tooltips mark, and what clicking it explains. */
+export interface Keyword {
+    name: string;
+    /** May name other keywords, which are marked in turn. */
+    description: string;
+    /** An SVG path in a square from 0 to 24, shown before its name. */
+    icon?: string;
+    color?: number;
+    onlyWhereMarked: boolean;
+}
+
+export interface Keywords {
+    /** By name in lower case. */
+    byName: ReadonlyMap<string, Keyword>;
+    /** Finds those that text needn't mark, the longest first, so that phrases win over words. */
+    pattern: RegExp | undefined;
+}
+
+/** A run of text, or a keyword in it as written there. */
+export type TextPart = string | { text: string; keyword: string };
+
+/** `[[word]]` or `[[shown text|word]]`. Brackets never occur in game text otherwise. */
+const MARKUP = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Every keyword, from the glossary first, then damage types, then buffs. The first of a name wins. */
+export function collectKeywords(content: Content): Keyword[] {
+    const fromGlossary = Object.values(content.glossary ?? {}).map(
+        ({ name, description, icon, theme, onlyWhereMarked = false }): Keyword => ({
+            name,
+            description,
+            ...(icon !== undefined && { icon }),
+            ...(theme && { color: theme.main }),
+            onlyWhereMarked,
+        }),
+    );
+    const fromTypes = DAMAGE_TYPES.flatMap((type): Keyword[] => {
+        const def = content.damageTypes?.[type];
+        if (!def) return [];
+        const left = def.ailment && content.buffs?.[def.ailment]?.name;
+        const leaves = left ? `Hits leave [[${left}]].` : 'It leaves nothing behind.';
+        const description = [def.description, leaves].filter(Boolean).join(' ');
+        return [{ name: def.name, description, color: def.theme.main, onlyWhereMarked: false }];
+    });
+    const fromBuffs = Object.values(content.buffs ?? {}).flatMap(
+        ({ name, description, icon, theme, onlyWhereMarked = false }): Keyword[] =>
+            name && description
+                ? [
+                      {
+                          name,
+                          description,
+                          ...(icon !== undefined && { icon }),
+                          ...(theme && { color: theme.main }),
+                          onlyWhereMarked,
+                      },
+                  ]
+                : [],
+    );
+    return [...fromGlossary, ...fromTypes, ...fromBuffs];
+}
+
+const cache = new WeakMap<Content, Keywords>();
+
+export function getKeywords(content: Content): Keywords {
+    const cached = cache.get(content);
+    if (cached) return cached;
+    const byName = new Map<string, Keyword>();
+    for (const keyword of collectKeywords(content)) {
+        const key = keyword.name.toLowerCase();
+        if (!byName.has(key)) byName.set(key, keyword);
+    }
+    const found = [...byName.values()]
+        .filter(({ onlyWhereMarked }) => !onlyWhereMarked)
+        .map(({ name }) => escape(name))
+        .sort((a, b) => b.length - a.length);
+    // Whole words only, also in their plural.
+    const pattern =
+        found.length > 0
+            ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${found.join('|')})s?(?![\\p{L}\\p{N}])`, 'giu')
+            : undefined;
+    const keywords = { byName, pattern };
+    cache.set(content, keywords);
+    return keywords;
+}
+
+/** The keyword that a word in text stands for, also in its plural. */
+export function getKeyword(keywords: Keywords, word: string): Keyword | undefined {
+    const key = word.toLowerCase();
+    return keywords.byName.get(key) ?? keywords.byName.get(key.replace(/s$/, ''));
+}
+
+/**
+ * Text split into keywords and what lies between them. Marked ones always count, and others are
+ * found by name. `except` is left plain, such as a keyword in its own explanation.
+ */
+export function findKeywords(text: string, keywords: Keywords, except?: string): TextPart[] {
+    const parts: TextPart[] = [];
+    const push = (part: TextPart) => {
+        const last = parts.at(-1);
+        if (typeof part === 'string' && typeof last === 'string')
+            parts[parts.length - 1] = last + part;
+        else if (part !== '') parts.push(part);
+    };
+    const isExcepted = (keyword: Keyword) =>
+        except !== undefined && keyword.name.toLowerCase() === except.toLowerCase();
+    const findByName = (plain: string) => {
+        if (!keywords.pattern) return push(plain);
+        let from = 0;
+        for (const match of plain.matchAll(keywords.pattern)) {
+            const keyword = getKeyword(keywords, match[0]);
+            if (!keyword || isExcepted(keyword)) continue;
+            push(plain.slice(from, match.index));
+            push({ text: match[0], keyword: keyword.name });
+            from = match.index + match[0].length;
+        }
+        push(plain.slice(from));
+    };
+    let from = 0;
+    for (const match of text.matchAll(MARKUP)) {
+        findByName(text.slice(from, match.index));
+        const [, shown = '', name] = match;
+        const keyword = getKeyword(keywords, name ?? shown);
+        push(keyword && !isExcepted(keyword) ? { text: shown, keyword: keyword.name } : shown);
+        from = match.index + match[0].length;
+    }
+    findByName(text.slice(from));
+    return parts;
+}
+
+/** A word that opens its keyword's explanation when clicked. */
+export function createKeywordElement(keyword: Keyword, text: string): HTMLElement {
+    const element = document.createElement('span');
+    element.className = 'keyword';
+    element.dataset.keyword = keyword.name;
+    element.textContent = text;
+    if (keyword.color !== undefined) element.style.setProperty('--keyword', css(keyword.color));
+    return element;
+}
+
+/** Splits numbers off into `b` elements, because they are what players compare. */
+function appendNumbers(parent: HTMLElement, text: string): void {
+    for (const part of text.split(/(\d+(?:\.\d+)?%?)/)) {
+        if (!/^\d/.test(part)) {
+            if (part !== '') parent.append(part);
+            continue;
+        }
+        const number = document.createElement('b');
+        number.textContent = part;
+        parent.append(number);
+    }
+}
+
+/** Appends text with its keywords marked. */
+export function appendKeywordText(
+    parent: HTMLElement,
+    text: string,
+    keywords: Keywords,
+    { except, boldNumbers = false }: { except?: string; boldNumbers?: boolean } = {},
+): void {
+    for (const part of findKeywords(text, keywords, except)) {
+        if (typeof part !== 'string') {
+            const keyword = keywords.byName.get(part.keyword.toLowerCase());
+            if (keyword) parent.append(createKeywordElement(keyword, part.text));
+        } else if (boldNumbers) appendNumbers(parent, part);
+        else parent.append(part);
+    }
+}

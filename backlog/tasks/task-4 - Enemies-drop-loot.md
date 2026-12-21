@@ -4,6 +4,9 @@ title: Enemies drop loot
 status: To Do
 assignee: []
 created_date: '2026-12-21T21:51:05Z'
+updated_date: '2026-12-21T21:55:03Z'
+field_updated_at:
+  content: '2026-12-21T21:55:03.631Z'
 labels:
   - mvp-2
   - loot
@@ -21,3 +24,16 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Base items of the area's level at the rarities of itemDesign.md. Needs rules for who a drop is reserved for in co-op. Today only chests, the curio cabinet and the wardrobe give items.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: Tenebrie
+created: 2026-12-21T21:55:03Z
+
+---
+
+Suggestion! Enemies drop FUN loot! (This is a testing comment, dont mind me)
+
+---
+<!-- COMMENTS:END -->

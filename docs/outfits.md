@@ -13,23 +13,24 @@ Like other games of the kind, not every slot comes at once. Fewer slots early me
 work around while levels go quickly. There is no level system yet, so for now this only says which
 pieces exist.
 
-- **Levels 1–10:** chest, gloves, legs and feet. Briar wears hoof pieces on her front and hind
-  hooves, and has no legs slot.
+- **Levels 1–10:** chest, gloves, legs and feet. Briar has no legs: her back takes their place (the
+  user, 2026-12-21), with a piece of each outfit made for a deer's back, and she wears hoof pieces on
+  both pairs of hooves.
 - **Hooves are their own kind of item.** Shoes fit feet and hoof pieces fit hooves; each outfit has
   both. Uniques and curios for the feet fit both. Hoof pieces take two cells side by side in the
   bag, one for each hoof.
-- **Later:** hat, belt and back, and more outfits with more striking looks towards level 50 and
+- **Later:** hat and belt, and more outfits with more striking looks towards level 50 and
   beyond.
 
 ## Numbers
 
 An outfit has a statline for its whole set of pieces, shared out by slot: chest 45%, legs 35%,
-gloves 20%. A hoof piece takes 17.5%, so that Briar's two add up to what legs give. These are first
-numbers for levels 1–10, in the range of the base items already in the game. Pieces get whole
-points, tenths of regeneration and hundredths of shares, and what is left over goes to the largest
-remainder, so that each body's pieces add up to the whole outfit. `defineOutfit` does the sums.
+gloves 20%. A back piece takes the legs' 35%. These are first numbers for levels 1–10, in the range
+of the base items already in the game. Pieces get whole points, tenths of regeneration and
+hundredths of shares, and what is left over goes to the largest remainder, so that each body's
+pieces add up to the whole outfit. `defineOutfit` does the sums.
 
-**Feet and hooves give movement speed first:** 10% for shoes and for each hoof piece. Briar wears
+**Feet and hooves give movement speed, and nothing else:** 10% for shoes and for each hoof piece. Briar wears
 two pairs, so she gets twice as much: that is part of the point of having four legs. Later, affixes
 on them always include movement speed, and a player may give up some of it for another stat of
 equal worth, such as 25% speed, or 20% with some damage.
@@ -52,12 +53,12 @@ mended.
   out of the drinks, worn over rolled-up white sleeves.
 - **Bartender's Slacks** (legs): pressed black trousers, a little shiny at the knees.
 - **Bartender's Work Shoes** (feet): polished black shoes, resoled with non-slip rubber.
+- **Bartender's Portable Bar** (back): a saddle with bottles in wire holders, a folding counter, a
+  brass rail and a little brass bell.
 - **Bartender's Hoof Covers** (hooves): felt covers with brass buckles, so the wearer doesn't
   clatter on the bar floor.
 
-Later: **Bartender's Flat Cap** (hat), **Bartender's Apron** (belt), and for Briar's back the
-**Bartender's Portable Bar**, a wooden rack of clinking bottles with a fold-out tray and a little
-brass bell.
+Later: **Bartender's Flat Cap** (hat) and **Bartender's Apron** (belt).
 
 ### Dredger's
 
@@ -71,6 +72,7 @@ dried mud. (Straps and buckles in the look turned the gauntlets, boots and hoof 
 - **Dredger's Gauntlets** (gloves): thick rubber gloves up to the elbow, the fingers worn smooth.
 - **Dredger's Waders** (legs): chest-high rubber waders held up by braces, patched at the knees.
 - **Dredger's Boots** (feet): steel-toed rubber boots with deep treads full of mud.
+- **Dredger's Barding** (back): a heavy rubber cover for the back and hindquarters, riveted.
 - **Dredger's Hoof Guards** (hooves): rubber sleeves strapped over the hooves, with wide steel soles
   that keep the wearer from sinking.
 
@@ -87,6 +89,7 @@ Look: orange insulated canvas with reflective strips, copper fittings and rubber
 - **Lineworker's Trousers** (legs): canvas trousers with a tool loop and padded knees.
 - **Lineworker's Climbing Boots** (feet): leather boots with steel climbing spikes strapped to the
   insides.
+- **Lineworker's Cable Saddle** (back): a saddle pad with a coil of copper cable and tool loops.
 - **Lineworker's Hoof Spikes** (hooves): steel climbing spikes on leather straps, made for hooves.
 
 ### Courier's
@@ -102,6 +105,7 @@ Look: patched technical fabric in faded teal and black, bright reflective tape, 
 - **Courier's Leggings** (legs): patched running leggings with knee guards and a phone strapped to
   the thigh.
 - **Courier's Runners** (feet): worn running shoes, their soles glued back on.
+- **Courier's Panniers** (back): delivery bags on each side, reflective tape, a parcel on top.
 - **Courier's Hoof Wraps** (hooves): padded wraps with reflective tape, for long distances.
 
 ### Gardener's
@@ -115,6 +119,7 @@ Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 - **Gardener's Gloves** (gloves): soft leather gardening gloves, stained green at the fingertips.
 - **Gardener's Skirt** (legs): a long, practical linen skirt, hitched up at one side with twine.
 - **Gardener's Clogs** (feet): wooden clogs with a painted flower, crusted with soil.
+- **Gardener's Baskets** (back): woven baskets on a linen pad, full of seedlings and herbs.
 - **Gardener's Hoof Socks** (hooves): knitted woollen socks for hooves, with a leather sole.
 
 ### Gala
@@ -130,4 +135,6 @@ little frayed.
 - **Gala Skirt** (legs): a floor-length silk skirt, cut off at the knee for running, the cut edge
   frayed.
 - **Gala Heels** (feet): satin heels with the heels sawn down to something one can fight in.
+- **Gala Caparison** (back): a velvet drape down to the knees, its hem embroidered in glowing
+  thread. The deer's ball gown.
 - **Gala Hoof Ribbons** (hooves): velvet ribbons tied around the hooves, with tiny LED beads.

@@ -28,6 +28,11 @@ export const bartendersOutfit = defineOutfit({
             alt: 'A pair of pressed black trousers laid out flat, both legs straight and full length, a little shiny at the knees.',
             picture: { style: 'facetedFantasy', seed: 20, size: 512 },
         },
+        bartendersPortableBar: {
+            name: 'Portable Bar',
+            wornOn: 'back',
+            alt: 'A small bar made to be worn on a deer’s back, seen from the side as if on an invisible back: a padded saddle with a rack of bottles held in wire holders, a folding wooden counter at the side and a brass rail.',
+        },
         bartendersWorkShoes: {
             name: 'Work Shoes',
             wornOn: 'feet',

@@ -29,6 +29,11 @@ export const dredgersOutfit = defineOutfit({
             alt: 'Chest-high rubber waders held up by braces, patched at the knees.',
             picture: { style: 'facetedFantasy', seed: 20, size: 512 },
         },
+        dredgersBarding: {
+            name: 'Barding',
+            wornOn: 'back',
+            alt: 'A heavy rubber cover for a deer’s back and hindquarters, seen from the side as if draped over an invisible back, hanging down in thick flaps with steel rivets along its edges.',
+        },
         dredgersBoots: {
             name: 'Boots',
             wornOn: 'feet',

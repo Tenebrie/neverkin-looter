@@ -26,6 +26,11 @@ export const lineworkersOutfit = defineOutfit({
             alt: 'Canvas trousers with a tool loop and padded knees.',
             picture: { style: 'facetedFantasy', seed: 3, size: 512 },
         },
+        lineworkersCableSaddle: {
+            name: 'Cable Saddle',
+            wornOn: 'back',
+            alt: 'A padded saddle pad for a deer’s back, seen from the side as if on an invisible back, with a coil of copper cable strapped on top and tools hanging from loops along its edge.',
+        },
         lineworkersClimbingBoots: {
             name: 'Climbing Boots',
             wornOn: 'feet',

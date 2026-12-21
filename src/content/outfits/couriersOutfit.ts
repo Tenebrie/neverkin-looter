@@ -24,6 +24,11 @@ export const couriersOutfit = defineOutfit({
             alt: 'Patched running leggings with knee guards and a phone strapped to the thigh.',
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
+        couriersPanniers: {
+            name: 'Panniers',
+            wornOn: 'back',
+            alt: 'A pair of delivery bags draped over an invisible deer’s back, seen from the side: a padded strap across the top, a bag hanging on each side with reflective tape, and a parcel strapped on top.',
+        },
         couriersRunners: {
             name: 'Runners',
             wornOn: 'feet',

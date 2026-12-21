@@ -24,6 +24,11 @@ export const gardenersOutfit = defineOutfit({
             alt: 'A long, practical linen skirt, hitched up at one side with twine.',
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
+        gardenersBaskets: {
+            name: 'Baskets',
+            wornOn: 'back',
+            alt: 'A pair of woven willow baskets on a linen pad, draped over an invisible deer’s back and seen from the side, one hanging on each side, full of seedlings and sprigs of herbs.',
+        },
         gardenersClogs: {
             name: 'Clogs',
             wornOn: 'feet',

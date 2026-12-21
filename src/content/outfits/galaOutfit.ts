@@ -26,6 +26,11 @@ export const galaOutfit = defineOutfit({
             alt: 'A floor-length silk skirt, cut off at the knee for running, the cut edge frayed.',
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
+        galaCaparison: {
+            name: 'Caparison',
+            wornOn: 'back',
+            alt: 'A long velvet drape for a deer’s back, seen from the side as if draped over an invisible back, falling in folds down to the knees, with a hem embroidered in glowing thread.',
+        },
         galaHeels: {
             name: 'Heels',
             wornOn: 'feet',

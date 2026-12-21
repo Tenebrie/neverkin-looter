@@ -3,13 +3,14 @@ import { FLAT_STATS } from '../sim/api.ts';
 import type { Wearable } from './defineItem.ts';
 import { patchworkSkirt } from './items/patchworkSkirt.ts';
 import { quiltedVest } from './items/quiltedVest.ts';
+import { saddlebags } from './items/saddlebags.ts';
 import { softBoots } from './items/softBoots.ts';
 import { workGloves } from './items/workGloves.ts';
 
 // Base items come in outfits, see `docs/outfits.md`: pieces with one name, one look and one leaning
 // of stats. Wearing several gives nothing extra.
 
-type PieceSlot = 'torso' | 'hands' | 'legs' | 'feet' | 'hooves';
+type PieceSlot = 'torso' | 'hands' | 'legs' | 'back' | 'feet' | 'hooves';
 
 /** One piece of an outfit. */
 interface PieceDef {
@@ -40,12 +41,15 @@ export interface Outfit<Kind extends string> extends OutfitDef<Kind> {
     kinds: readonly Kind[];
 }
 
-/** The share of an outfit's stats that each slot gives. A hoof piece gives half of the legs. */
+/**
+ * The share of an outfit's stats that each slot gives. The back of those with four legs, such as
+ * cervitaurs, gives as much as the legs of those with two.
+ */
 export const OUTFIT_SHARES = { torso: 0.45, legs: 0.35, hands: 0.2 } as const;
 
 /**
- * What feet always give, whatever the outfit. Each hoof piece gives as much as shoes, so that two
- * pairs of hooves give twice as much: that is part of having four.
+ * What feet and hooves give, whatever the outfit, and nothing else. Each hoof piece gives as much as
+ * shoes, so that two pairs of hooves give twice as much: that is part of having four.
  */
 export const FEET_SPEED = 0.1;
 export const HOOF_SPEED = FEET_SPEED;
@@ -54,6 +58,7 @@ const SHAPES: Record<PieceSlot, readonly string[]> = {
     torso: ['##', '##', '##'],
     hands: ['##'],
     legs: ['##', '##'],
+    back: ['###', '###'],
     feet: ['#.', '##'],
     // One cell for each hoof: their pictures aren't shaped like a boot.
     hooves: ['##'],
@@ -64,6 +69,7 @@ const ICONS: Record<PieceSlot, string> = {
     torso: quiltedVest.icon,
     hands: workGloves.icon,
     legs: patchworkSkirt.icon,
+    back: saddlebags.icon,
     feet: softBoots.icon,
     hooves: softBoots.icon,
 };
@@ -110,11 +116,8 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
     if (twice) throw new Error(`${def.name} has two pieces for ${twice}`);
     const shared = shareStats(def.stats);
     const statsOf = (slot: PieceSlot): StatLine => {
-        if (slot === 'feet') return { movementSpeed: FEET_SPEED };
-        if (slot !== 'hooves') return shared[slot];
-        const half: Record<string, number> = {};
-        for (const [stat, value] of Object.entries(shared.legs)) half[stat] = value / 2;
-        return { ...half, movementSpeed: HOOF_SPEED };
+        if (slot === 'feet' || slot === 'hooves') return { movementSpeed: FEET_SPEED };
+        return shared[slot === 'back' ? 'legs' : slot];
     };
     const items = Object.fromEntries(
         kinds.map((kind) => {

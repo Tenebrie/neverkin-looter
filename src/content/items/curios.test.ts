@@ -111,22 +111,23 @@ describe('Kindling Pouch', () => {
 });
 
 describe('Static Sneakers', () => {
-    it('charge whoever a leap passes', async () => {
+    it('leave static build-up on whoever a leap passes', async () => {
         const { enemies } = await fight('staticSneakers', [{ at: [2.5, 0] }], 'dodge', {
             ticks: 30,
         });
-        expect(stacksOf(enemies[0]!, 'charged')).toBeGreaterThan(30);
+        expect(stacksOf(enemies[0]!, 'staticBuildUp')).toBeGreaterThan(0);
     });
 
-    it('make lightning on the second pass', async () => {
-        const { enemies } = await fight(
+    it('make lightning strike whoever is shocked and nearly full', async () => {
+        const { enemies, events } = await fight(
             'staticSneakers',
-            [{ at: [2.5, 0], buffs: { charged: 60 } }],
+            [{ at: [2.5, 0], buffs: { shocked: 1, staticBuildUp: 99 } }],
             'dodge',
             { ticks: 30 },
         );
-        expect(stacksOf(enemies[0]!, 'charged')).toBeLessThan(60);
-        expect(enemies[0]!.health).toBeLessThan(1000);
+        expect(stacksOf(enemies[0]!, 'staticBuildUp')).toBeLessThan(99);
+        const strikes = events.filter((event) => event.type === 'hit' && event.cause === 'strike');
+        expect(strikes).toContainEqual(expect.objectContaining({ target: enemies[0]!.id }));
     });
 });
 
@@ -223,11 +224,11 @@ describe('Copper Antenna', () => {
     it('sets on fire whatever lightning strikes', async () => {
         const { enemies } = await fight(
             'copperAntenna',
-            [{ at: [1.2, 0], buffs: { charged: 99 } }, { at: BESIDE }],
+            [{ at: [1.2, 0], buffs: { shocked: 1, staticBuildUp: 99 } }, { at: BESIDE }],
             thrust,
             { ticks: 20 },
         );
-        expect(stacksOf(enemies[0]!, 'charged')).toBe(0);
+        expect(stacksOf(enemies[0]!, 'staticBuildUp')).toBe(0);
         expect(stacksOf(enemies[1]!, 'burning')).toBeGreaterThan(0);
     });
 });

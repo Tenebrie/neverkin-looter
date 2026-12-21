@@ -1,6 +1,6 @@
 import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
-import type { Combat } from './combat.ts';
+import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -15,8 +15,8 @@ import type { Actor, Vec2 } from './world.ts';
 /**
  * What an item can see and do when it reacts to what its wearer does. Runs only on the server. What
  * an item deals leaves the effects of its damage types, unless it is quiet. Its hits set off no item
- * directly, but their static can charge an enemy, and the lightning that follows is the wearer's
- * strike, which items react to. Such chains end, because lightning leaves no effects of its own.
+ * directly, but their static can fill a shocked enemy's build-up, and the lightning that follows is
+ * the wearer's strike, which items react to. Such chains end, because lightning leaves no effects of its own.
  * Kills count too: everyone dies only once, so a chain of them ends when the pack does.
  */
 export interface ItemContext {
@@ -32,7 +32,10 @@ export interface ItemContext {
     take(actor: Actor, buff: string, stacks?: number): void;
     /** The wearer's opponents that touch a circle. */
     opponentsNear(point: Vec2, radius: number): Actor[];
-    /** Leaves the effects of this much damage of each type, as if it had landed, but harms nobody. */
+    /**
+     * Leaves the effects of this much damage of each type, as if it had landed, but harms nobody.
+     * Each type counts as a whole hit of its own, see `AilmentContext.share`.
+     */
     afflict(target: Actor, parts: Partial<Record<DamageType, number>>): void;
     /** Hits one opponent for the wearer, wherever it is. A quiet hit leaves no effects of its types. */
     damage(target: Actor, amount: number, types: DamageMix, options?: { quiet?: boolean }): void;
@@ -79,7 +82,7 @@ export function createItemReactions(
     world: { actors: Actor[] },
     combat: () => Combat,
     emit: (event: SimEvent) => void,
-    afflict: (target: Actor, source: number, parts: Partial<Record<DamageType, number>>) => void,
+    afflict: (target: Actor, source: number, parts: Partial<Record<DamageType, TypePart>>) => void,
 ) {
     const contextOf = (wearer: Actor, item: string): ItemContext => {
         const { team } = getActorDef(content, wearer.kind);
@@ -128,7 +131,12 @@ export function createItemReactions(
             give: (actor, buff, stacks) => giveBuff(content, actor, buff, wearer.id, { stacks }),
             take: (actor, buff, stacks) => takeBuff(actor, buff, stacks),
             opponentsNear,
-            afflict: (target, parts) => afflict(target, wearer.id, parts),
+            afflict(target, parts) {
+                const whole: Partial<Record<DamageType, TypePart>> = {};
+                for (const [type, amount] of Object.entries(parts) as [DamageType, number][])
+                    whole[type] = { amount, share: 1 };
+                afflict(target, wearer.id, whole);
+            },
             damage,
             explode(center, radius, amount, types, style) {
                 show(center, radius, types, style);

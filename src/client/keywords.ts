@@ -1,6 +1,6 @@
 import type { Content } from '../sim/content.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
-import { css } from './elements.ts';
+import { createIcon, css } from './elements.ts';
 
 // Words that tooltips mark, so that clicking one explains it, see `keywordStack.ts`. They come from
 // the glossary, the damage types and named buffs, each with its own explanation.
@@ -145,6 +145,25 @@ export function createKeywordElement(keyword: Keyword, text: string): HTMLElemen
     return element;
 }
 
+/**
+ * A share that text marks with a keyword that has an icon, such as `[[150%|Attack damage]]`. It
+ * reads as skill texts show what their values grow with: `(150% ⚔)`.
+ */
+const SHARE = /^\d+(?:\.\d+)?%$/;
+
+/** A share and the icon of what it is a share of, in brackets, which opens that keyword. */
+export function createShareElement(keyword: Keyword, share: string): HTMLElement {
+    const element = createKeywordElement(keyword, `(${share}`);
+    element.classList.add('scaling');
+    if (keyword.icon !== undefined) {
+        const icon = createIcon(keyword.icon);
+        icon.classList.add('inline-icon');
+        element.append(icon);
+    }
+    element.append(')');
+    return element;
+}
+
 /** Splits numbers off into `b` elements, because they are what players compare. */
 function appendNumbers(parent: HTMLElement, text: string): void {
     for (const part of text.split(/(\d+(?:\.\d+)?%?)/)) {
@@ -168,7 +187,13 @@ export function appendKeywordText(
     for (const part of findKeywords(text, keywords, except)) {
         if (typeof part !== 'string') {
             const keyword = keywords.byName.get(part.keyword.toLowerCase());
-            if (keyword) parent.append(createKeywordElement(keyword, part.text));
+            if (!keyword) continue;
+            const isShare = keyword.icon !== undefined && SHARE.test(part.text);
+            parent.append(
+                isShare
+                    ? createShareElement(keyword, part.text)
+                    : createKeywordElement(keyword, part.text),
+            );
         } else if (boldNumbers) appendNumbers(parent, part);
         else parent.append(part);
     }

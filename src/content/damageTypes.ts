@@ -33,7 +33,7 @@ export const damageTypes: Record<DamageType, DamageTypeDef> = {
         name: 'Static',
         theme: { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 },
         onHit: charge,
-        ailment: 'charged',
+        ailment: 'staticBuildUp',
         vfx: { explosion: 'lightning' },
     },
     nature: {

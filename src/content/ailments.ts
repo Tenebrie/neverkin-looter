@@ -154,34 +154,107 @@ export function chill(ctx: AilmentContext, amount: number): void {
     ctx.give(ctx.isTitled ? 'thawingSlowly' : 'thawing');
 }
 
-// Static: builds up until lightning strikes whoever carries it, and everyone near them.
+// Static: every hit builds it up, and the first time it fills, it shocks. While shocked, it fills
+// twice as fast, and every time it fills again, lightning strikes. Two halves: attack damage fills
+// it, and the spell power of whoever fills it makes the strike. Anyone's hits fill it, so one
+// player can prime it and another strike.
 
-/** The share of maximum health in static that it takes to strike. */
-const STRIKE_AT = 0.25;
-/** How much of that strikes again. */
-const STRIKE_SHARE = 0.8;
-/** As far as the lightning reaches from whoever carried the charge. */
-const STRIKE_RADIUS = 3.5;
+/** The numbers of static, so that tests can choose their own. */
+export interface StaticNumbers {
+    /** What every static hit adds, before its share of the hit: a base, and a share of attack. */
+    charge: { base: number; attack: number };
+    /** How much faster it fills while shocked. */
+    shockedRate: number;
+    /** How much faster it fills for those with a title, such as bosses. */
+    titledRate: number;
+    /** What the strike deals as a share of spell power, and how far it reaches from the shocked. */
+    strike: { spell: number; radius: number; radiusPerPower: number; maxRadius: number };
+    /** Seconds after the last static hit that it starts to fade. */
+    fresh: number;
+    /** What it loses every second once it fades. */
+    drain: number;
+    shockSeconds: number;
+}
 
-export const charged: BuffDef = {
-    name: 'Charged',
-    icon: 'M13 2 L5 14 L11 14 L10 22 L19 9 L13 9 Z',
-    description:
-        'When it is full, lightning strikes you and everyone near you. Dodge to shed it, or keep away from friends.',
-    theme: STATIC,
-    vfx: { mark: 'static', glows: true, full: 100 },
-    tile: 'meter',
-    seconds: 6,
-    maxStacks: 100,
-    shedByEvading: true,
+/** First guesses, to be tuned in play. */
+export const STATIC_NUMBERS: StaticNumbers = {
+    charge: { base: 12, attack: 1.5 },
+    shockedRate: 2,
+    titledRate: 0.5,
+    strike: { spell: 2, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
+    fresh: 3,
+    drain: 50,
+    shockSeconds: 4,
 };
 
-export function charge(ctx: AilmentContext, amount: number): void {
-    ctx.give('charged', buildUp(ctx, amount, 1 / STRIKE_AT));
-    if (ctx.stacksOf('charged') < 100) return;
-    ctx.take('charged');
-    ctx.strike(STRIKE_RADIUS, ctx.maxHealth * STRIKE_AT * STRIKE_SHARE);
+const share = (value: number) => `${Math.round(value * 100)}%`;
+const describeRate = (rate: number) =>
+    rate === 2 ? 'twice as fast' : rate === 0.5 ? 'half as fast' : `${rate} times as fast`;
+
+/** Static's effect and the buffs it gives, with these numbers. */
+export function defineStatic(numbers: StaticNumbers) {
+    const { charge, shockedRate, titledRate, strike, fresh, drain, shockSeconds } = numbers;
+
+    const staticBuildUp: BuffDef = {
+        name: 'Static build-up',
+        icon: 'M13 2 L5 14 L11 14 L10 22 L19 9 L13 9 Z',
+        description:
+            `Every static hit adds ${charge.base} + [[${share(charge.attack)}|Attack damage]] of whoever deals it, and everyone's hits add up. ` +
+            'When it fills, whoever has it is Shocked, and if they already were, lightning strikes. ' +
+            `Bosses build it up ${describeRate(titledRate)}. It fades ${fresh} s after the last static hit, and a dodge sheds it.`,
+        theme: STATIC,
+        // The glow stays faint, and the bar shows how full it is.
+        vfx: { meter: true, glows: true, full: 400 },
+        tile: 'meter',
+        seconds: fresh + 100 / drain,
+        maxStacks: 100,
+        shedByEvading: true,
+        update(ctx) {
+            if (ctx.stacksOf('staticFresh') > 0) return;
+            ctx.take('staticBuildUp', Math.max(1, Math.round(drain * ctx.step)));
+        },
+    };
+
+    /** Keeps static build-up from fading, for a while after each static hit. */
+    const staticFresh: BuffDef = { seconds: fresh };
+
+    const shocked: BuffDef = {
+        name: 'Shocked',
+        icon: 'M14 1 L6 12 L11 12 L8 23 L18 9 L13 9 L16 1 Z M4 4 L6 7 L4 10 L2 7 Z M20 14 L22 17 L20 20 L18 17 Z',
+        description:
+            `Static build-up fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
+            `[[${share(strike.spell)}|Spell power]] of whoever filled it, on the shocked and everyone near them: ` +
+            `${strike.radius} m around, and further with more spell power. Each strike starts the build-up over and renews Shocked.`,
+        theme: STATIC,
+        // Crackles, and glows at half strength, so that the body can still be told apart.
+        vfx: { mark: 'static', glows: true, full: 2 },
+        seconds: shockSeconds,
+    };
+
+    /** Whoever fills it last strikes, with their own spell power. */
+    const leaveStatic = (ctx: AilmentContext): void => {
+        const isShocked = ctx.stacksOf('shocked') > 0;
+        const rate = (isShocked ? shockedRate : 1) * (ctx.isTitled ? titledRate : 1);
+        const added = (charge.base + charge.attack * ctx.power('attack')) * ctx.share * rate;
+        ctx.give('staticBuildUp', Math.max(1, Math.round(added)));
+        ctx.give('staticFresh');
+        if (ctx.stacksOf('staticBuildUp') < 100) return;
+        // Before the strike, which may kill.
+        ctx.take('staticBuildUp');
+        ctx.give('shocked');
+        if (!isShocked) return;
+        const power = ctx.power('spell');
+        if (power <= 0) return;
+        const radius = Math.min(strike.maxRadius, strike.radius + strike.radiusPerPower * power);
+        ctx.strike(radius, strike.spell * power);
+    };
+
+    return { charge: leaveStatic, buffs: { staticBuildUp, staticFresh, shocked } };
 }
+
+const staticEffect = defineStatic(STATIC_NUMBERS);
+export const { charge } = staticEffect;
+export const { staticBuildUp, staticFresh, shocked } = staticEffect.buffs;
 
 // Nature: poison against the immune system. What counts is how much more comes than it clears.
 
@@ -240,7 +313,9 @@ export const ailmentBuffs = {
     frozen,
     thawing,
     thawingSlowly,
-    charged,
+    staticBuildUp,
+    staticFresh,
+    shocked,
     weakened,
     poisoned,
 };

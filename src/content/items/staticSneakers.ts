@@ -3,8 +3,6 @@ import { defineItem } from '../defineItem.ts';
 
 /** How near a dodge has to pass. */
 const REACH = 0.9;
-/** Static left on whoever it passes, for each of their health. Two passes make lightning. */
-const SPARK = 0.13;
 
 /** Can't be sparked by the same dodge twice. */
 export const sparked: BuffDef = { seconds: 0.6 };
@@ -27,7 +25,7 @@ export const staticSneakers = defineItem({
         size: 512,
     },
     stats: { armor: 1, staticResistance: 15 },
-    effect: 'Dodging past enemies charges them with static. Twice is enough for lightning.',
+    effect: 'Dodging past enemies leaves static build-up on them, as much as a static hit of yours.',
     flavor: 'A courier wore these through the first storm after the Awakening, and delivered on time.',
     react: {
         update(ctx) {
@@ -35,7 +33,8 @@ export const staticSneakers = defineItem({
             for (const enemy of ctx.opponentsNear(ctx.wearer.position, REACH)) {
                 if (ctx.stacksOf(enemy, 'sparked') > 0) continue;
                 ctx.give(enemy, 'sparked');
-                ctx.afflict(enemy, { static: ctx.maxHealthOf(enemy) * SPARK });
+                // Static goes by who deals it, not by how much.
+                ctx.afflict(enemy, { static: 1 });
                 ctx.show(enemy.position, 0.7, 'static', 'burst');
             }
         },

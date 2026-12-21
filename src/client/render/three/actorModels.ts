@@ -10,6 +10,9 @@ const HEALTH_BAR_WIDTH = 1.2;
 const BARRIER_OFFSET = 0.12;
 const BARRIER_THICKNESS = 0.08;
 const BARRIER_COLOR = 0xc4ecff;
+// A buff that fills up, such as static build-up, just below it.
+const METER_OFFSET = -0.12;
+const METER_THICKNESS = 0.07;
 
 /** An actor as it stands in the scene. */
 export interface BuiltActor {
@@ -30,6 +33,9 @@ export interface BuiltActor {
     /** A thinner bar on top, for those with a barrier. */
     barrier: THREE.Group;
     barrierFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    /** A thinner bar below, for a buff that fills up, see `ActorView.meter`. */
+    meter: THREE.Group;
+    meterFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
 
 type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'anchors'>;
@@ -210,9 +216,26 @@ export function createActorModel(
     bar.add(barrier);
     barPart(0x101018, 1, barrier, BARRIER_THICKNESS).material.opacity = 0.8;
     const barrierFill = barPart(BARRIER_COLOR, 3, barrier, BARRIER_THICKNESS * 0.6);
+    const meter = new THREE.Group();
+    meter.position.y = METER_OFFSET;
+    bar.add(meter);
+    barPart(0x101018, 1, meter, METER_THICKNESS).material.opacity = 0.8;
+    const meterFill = barPart(0xffffff, 3, meter, METER_THICKNESS * 0.6);
 
     const { height, color, light } = model;
-    return { ...shape, height, color, light, bar, barFill, barChange, barrier, barrierFill };
+    return {
+        ...shape,
+        height,
+        color,
+        light,
+        bar,
+        barFill,
+        barChange,
+        barrier,
+        barrierFill,
+        meter,
+        meterFill,
+    };
 }
 
 /** Puts the body somewhere, in the middle of whatever it is doing. */

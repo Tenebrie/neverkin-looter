@@ -6,6 +6,7 @@ import type { DamageType } from '../sim/stats.ts';
 import { DAMAGE_TYPES, getMainType, getSkillMix, getStats, resistanceOf } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type { ScreenRect } from './render/renderer.ts';
+import { getBuffMeter } from './buffMeters.ts';
 import { create, css } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { getTypeName } from './statText.ts';
@@ -129,6 +130,9 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     const name = create('name', frame);
     const bar = create('bar', frame);
     const fill = create('fill', bar);
+    // Also for the boss, under the boss bar.
+    const meter = create('meter', frame);
+    const meterFill = create('fill', meter);
     const deals = create('deals', frame);
     const guards = create('guards', frame);
     let shown = '';
@@ -161,9 +165,11 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
          */
         show(target: Actor | undefined, isLockedOn = false, isBoss = false): void {
             const about = target && describe(target);
+            const filling = target && getBuffMeter(content, target);
             const isEmpty =
                 !about ||
                 (isBoss &&
+                    !filling &&
                     about.types.length === 0 &&
                     about.armor <= 0 &&
                     about.resists.length === 0);
@@ -177,6 +183,14 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             const part = Math.max(0, target.health / getMaxHealth(content, target));
             const width = `${(part * 100).toFixed(1)}%`;
             if (fill.style.width !== width) fill.style.width = width;
+            if (meter.hidden !== !filling) meter.hidden = !filling;
+            if (filling) {
+                const part = `${(filling.value * 100).toFixed(1)}%`;
+                if (meterFill.style.width !== part) meterFill.style.width = part;
+                const color = css(filling.color);
+                if (meter.style.getPropertyValue('--main') !== color)
+                    meter.style.setProperty('--main', color);
+            }
             const { title, types, armor, resists, modifiers } = about;
             const key = JSON.stringify([target.id, title, types, armor, resists, modifiers]);
             if (key === shown) return;

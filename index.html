@@ -259,6 +259,21 @@
                 height: 100%;
                 background: linear-gradient(90deg, #a01244, #ff5c8e);
             }
+            /* A buff that fills up, such as static build-up, as a thin line under the health. */
+            #target .meter {
+                height: 3px;
+                margin: -2px 0 5px;
+                border-radius: 2px;
+                overflow: hidden;
+                background: rgb(10 6 20 / 70%);
+            }
+            #target .meter[hidden] {
+                display: none;
+            }
+            #target .meter .fill {
+                background: var(--main);
+                box-shadow: 0 0 6px var(--main);
+            }
             #target .deals,
             #target .guards {
                 display: flex;

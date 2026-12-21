@@ -71,6 +71,8 @@ const modifiers = {
         theme: { hot: 0xf0f8ff, main: 0x5ab4ff, deep: 0x1030a0 },
         vfx: { mark: 'static' },
         casts: { skill: 'stormStrikes', every: 2.6 },
+        // What its static builds up on players, and what the lightning then deals.
+        stats: { attackDamage: 10, spellPower: 8 },
     },
     warding: {
         name: 'Warding',

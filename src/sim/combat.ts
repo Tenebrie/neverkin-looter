@@ -68,9 +68,10 @@ export interface CombatHost {
     onHit?: (actor: Actor, hit: TakenHit) => void;
     /**
      * Someone took a hit and lives, and this much of each type got past their armor, resistances
-     * and barrier. Damage types leave their effects through this.
+     * and barrier, as an amount and as a share of the whole hit. Damage types leave their effects
+     * through this.
      */
-    onTypes?: (actor: Actor, source: number, parts: Partial<Record<DamageType, number>>) => void;
+    onTypes?: (actor: Actor, source: number, parts: Partial<Record<DamageType, TypePart>>) => void;
     /** Someone lost health and lives. */
     onHurt?: (actor: Actor, hit: TakenHit) => void;
     /**
@@ -85,6 +86,12 @@ export interface CombatHost {
     /** Someone's stamina ran out. */
     onBreak?: (actor: number) => void;
     onDisagreement?: (disagreement: Disagreement) => void;
+}
+
+/** What a type dealt, and how much of a hit that was, see `AilmentContext.share`. */
+export interface TypePart {
+    amount: number;
+    share: number;
 }
 
 interface Pending {
@@ -178,7 +185,11 @@ export function createCombat(
             const through = amount > 0 ? 1 - shielded / amount : 0;
             if (!quiet && through > 0 && target.health > 0) {
                 const reached = Object.fromEntries(
-                    Object.entries(parts).map(([type, part]) => [type, part * through]),
+                    Object.entries(parts).map(([type, part]) => {
+                        const whole = taken * (types[type as DamageType] ?? 0);
+                        const share = whole > 0 ? (part * through) / whole : 0;
+                        return [type, { amount: part * through, share }];
+                    }),
                 );
                 onTypes?.(target, source, reached);
             }

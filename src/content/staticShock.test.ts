@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest';
+import { strictHost } from '../../tests/support/host.ts';
+import type { ActorDef, Content, DamageTypeDef } from '../sim/api.ts';
+import { TICK_RATE } from '../sim/config.ts';
+import type { SimEvent } from '../sim/events.ts';
+import { createSimulation } from '../sim/simulation.ts';
+import type { Actor, ActorInput } from '../sim/world.ts';
+import { createWorld, spawnActor } from '../sim/world.ts';
+import type { StaticNumbers } from './ailments.ts';
+import { defineStatic } from './ailments.ts';
+
+// Static and Shock in a fight, with numbers of their own: 5 + 2 × 10 attack damage is 25 a hit, so
+// the fourth hit shocks, and while shocked every second hit strikes.
+
+const numbers: StaticNumbers = {
+    charge: { base: 5, attack: 2 },
+    shockedRate: 2,
+    titledRate: 0.5,
+    strike: { spell: 2, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
+    fresh: 3,
+    drain: 50,
+    shockSeconds: 4,
+};
+const { charge, buffs } = defineStatic(numbers);
+
+const body = { radius: 0.5, acceleration: 1000, maxHealth: 1000, moveSpeed: 6 };
+const player: ActorDef = { ...body, team: 'players', skills: ['spark', 'roll'], dodge: 'roll' };
+const monster: ActorDef = { ...body, team: 'monsters', skills: ['spark'] };
+const theme = { hot: 0, main: 0, deep: 0 };
+const plain = (name: string): DamageTypeDef => ({ name, theme });
+
+const content: Content = {
+    room: { width: 60, height: 60 },
+    actors: {
+        // Only primes: no spell power to strike with.
+        primer: { ...player, stats: { attackDamage: 10 } },
+        caster: { ...player, stats: { attackDamage: 10, spellPower: 10 } },
+        dummy: monster,
+        boss: { ...monster, title: 'The Big One' },
+        storm: { ...monster, stats: { attackDamage: 10, spellPower: 10 } },
+    },
+    skills: {
+        spark: {
+            windup: 0,
+            recovery: 1 / TICK_RATE,
+            moveFactor: 1,
+            area: { range: 1.5, arc: Math.PI * 2 },
+            damageType: 'static',
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 1);
+            },
+        },
+        roll: {
+            windup: 0,
+            recovery: 10 / TICK_RATE,
+            moveFactor: 1,
+            area: { range: 1, arc: Math.PI * 2 },
+            evades: 5 / TICK_RATE,
+            execute() {},
+        },
+    },
+    buffs,
+    damageTypes: {
+        physical: plain('Physical'),
+        kinetic: plain('Kinetic'),
+        fire: plain('Fire'),
+        cold: plain('Cold'),
+        static: { ...plain('Static'), onHit: charge, ailment: 'staticBuildUp' },
+        nature: plain('Nature'),
+        force: plain('Force'),
+        spirit: plain('Spirit'),
+    },
+};
+
+const still = { x: 0, y: 0 };
+const spark: ActorInput = { move: still, aim: { x: 100, y: 0 }, skill: 0 };
+const roll: ActorInput = { move: { x: 1, y: 0 }, aim: { x: 100, y: 0 }, skill: 1 };
+
+function setup() {
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    const add = (kind: string, x: number, y = 0) => spawnActor(world, content, kind, { x, y });
+    const events: SimEvent[] = [];
+    const run = async (ticks: number, inputs = new Map<number, ActorInput>()) => {
+        for (let i = 0; i < ticks; i++) events.push(...(await simulation.step(inputs)));
+    };
+    /** One spark from each, one after the other. */
+    const sparkBy = async (...users: Actor[]) => {
+        for (const user of users) {
+            await run(1, new Map([[user.id, spark]]));
+            await run(1);
+        }
+    };
+    const strikes = () =>
+        events.filter((event) => event.type === 'hit' && event.cause === 'strike');
+    return { world, add, run, sparkBy, events, strikes };
+}
+
+const stacksOf = (actor: Actor, buff: string) => actor.buffs[buff]?.stacks ?? 0;
+
+describe('static in a fight', () => {
+    it('shocks on the fourth hit, then strikes on every second', async () => {
+        const { add, sparkBy, strikes } = setup();
+        const caster = add('caster', 0);
+        const target = add('dummy', 1);
+        await sparkBy(caster, caster, caster);
+        expect(stacksOf(target, 'staticBuildUp')).toBe(75);
+        await sparkBy(caster);
+        expect(stacksOf(target, 'shocked')).toBe(1);
+        expect(strikes()).toEqual([]);
+        await sparkBy(caster);
+        expect(stacksOf(target, 'staticBuildUp')).toBe(50);
+        await sparkBy(caster);
+        // 200% of 10 spell power.
+        expect(strikes()).toEqual([
+            expect.objectContaining({ source: caster.id, target: target.id, amount: 20 }),
+        ]);
+        expect(stacksOf(target, 'staticBuildUp')).toBe(0);
+        expect(stacksOf(target, 'shocked')).toBe(1);
+    });
+
+    it('is shared: one player primes, and whoever fills it strikes and has the credit', async () => {
+        const { add, sparkBy, strikes, events } = setup();
+        const primer = add('primer', 0);
+        const caster = add('caster', 2);
+        const target = add('dummy', 1);
+        await sparkBy(primer, primer, primer, primer, primer);
+        expect(stacksOf(target, 'shocked')).toBe(1);
+        expect(stacksOf(target, 'staticBuildUp')).toBe(50);
+        // What the strike deals finishes it off.
+        target.health = 21;
+        await sparkBy(caster);
+        expect(strikes()).toEqual([
+            expect.objectContaining({ source: caster.id, target: target.id, amount: 20 }),
+        ]);
+        expect(events).toContainEqual(expect.objectContaining({ type: 'death', actor: target.id }));
+        expect(events).toContainEqual(
+            expect.objectContaining({ type: 'explosion', source: caster.id, damageType: 'static' }),
+        );
+    });
+
+    it('strikes nothing when whoever fills it has no spell power', async () => {
+        const { add, sparkBy, strikes } = setup();
+        const primer = add('primer', 0);
+        const target = add('dummy', 1);
+        await sparkBy(primer, primer, primer, primer, primer, primer);
+        expect(stacksOf(target, 'staticBuildUp')).toBe(0);
+        expect(stacksOf(target, 'shocked')).toBe(1);
+        expect(strikes()).toEqual([]);
+    });
+
+    it('builds up half as fast on bosses', async () => {
+        const { add, sparkBy } = setup();
+        const caster = add('caster', 0);
+        const target = add('boss', 1);
+        await sparkBy(caster, caster, caster, caster);
+        // 12.5 a hit, rounded.
+        expect(stacksOf(target, 'staticBuildUp')).toBe(52);
+        expect(stacksOf(target, 'shocked')).toBe(0);
+    });
+
+    it('fades 3 s after the last static hit, over 2 s', async () => {
+        const { add, run, sparkBy } = setup();
+        const caster = add('caster', 0);
+        const target = add('dummy', 1);
+        await sparkBy(caster, caster, caster);
+        await run(Math.round(2.9 * TICK_RATE));
+        expect(stacksOf(target, 'staticBuildUp')).toBe(75);
+        await run(Math.round(1 * TICK_RATE));
+        expect(stacksOf(target, 'staticBuildUp')).toBeGreaterThan(0);
+        expect(stacksOf(target, 'staticBuildUp')).toBeLessThan(75);
+        await run(Math.round(1.2 * TICK_RATE));
+        expect(stacksOf(target, 'staticBuildUp')).toBe(0);
+    });
+
+    it('strikes the neighbours within its reach, and reaches further with more spell power', async () => {
+        const { add, sparkBy, strikes } = setup();
+        const caster = add('caster', 0);
+        const target = add('dummy', 1);
+        // 2 m and 0.1 for each of 10 spell power, to the edge of their bodies.
+        const near = add('dummy', 1, 3.4);
+        const far = add('dummy', 1, 3.6);
+        await sparkBy(caster, caster, caster, caster, caster, caster);
+        const struck = strikes().map((hit) => (hit.type === 'hit' ? hit.target : 0));
+        expect(struck.sort()).toEqual([target.id, near.id].sort());
+        expect(far.health).toBe(1000);
+        expect(caster.health).toBe(1000);
+    });
+});
+
+describe('static on players', () => {
+    it('strikes friends near the shocked too', async () => {
+        const { add, sparkBy, strikes } = setup();
+        const storm = add('storm', 0);
+        const shocked = add('primer', 1);
+        const friend = add('caster', 1, 2);
+        shocked.buffs = {
+            shocked: { stacks: 1, ticksLeft: 4 * TICK_RATE, source: storm.id },
+            staticBuildUp: { stacks: 60, ticksLeft: 5 * TICK_RATE, source: storm.id },
+        };
+        await sparkBy(storm);
+        const struck = strikes().map((hit) => (hit.type === 'hit' ? hit.target : 0));
+        expect(struck.sort()).toEqual([shocked.id, friend.id].sort());
+        expect(storm.health).toBe(1000);
+    });
+
+    it('sheds the build-up with a dodge, but stays shocked', async () => {
+        const { add, run } = setup();
+        const dodger = add('primer', 0);
+        dodger.buffs = {
+            shocked: { stacks: 1, ticksLeft: 4 * TICK_RATE, source: 0 },
+            staticBuildUp: { stacks: 60, ticksLeft: 5 * TICK_RATE, source: 0 },
+        };
+        await run(3, new Map([[dodger.id, roll]]));
+        expect(dodger.buffs.staticBuildUp).toBeUndefined();
+        expect(dodger.buffs.shocked).toBeDefined();
+    });
+});

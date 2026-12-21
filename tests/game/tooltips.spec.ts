@@ -209,3 +209,43 @@ test('the target frame lets clicks through to monsters, except while locked on b
     await expect(frame).not.toHaveAttribute('data-locked');
     await expect(keyword).toHaveCSS('pointer-events', 'none');
 });
+
+test('static build-up fills a line in the target frame, and its tile names its lane with an icon', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()).toBeDefined();
+    const player = own() as Actor;
+    player.health = 1e6;
+    const { x, y } = player.position;
+    const brute = spawnActor(game.world, content, 'brute', { x: x + 4, y });
+    brute.health = 1e6;
+    // Half full, and kept from fading.
+    for (const actor of [player, brute]) {
+        giveBuff(content, actor, 'staticBuildUp', player.id, { stacks: 50 });
+        giveBuff(content, actor, 'staticFresh', player.id);
+        for (const buff of ['staticBuildUp', 'staticFresh']) {
+            const lasting = actor.buffs[buff];
+            if (lasting) lasting.ticksLeft = 60 * 60;
+        }
+    }
+    const tile = page.locator('.buff[data-buff="staticBuildUp"]');
+    await tile.hover();
+    const share = tile.locator('.tooltip .keyword.scaling[data-keyword="Attack damage"]');
+    await expect(share).toHaveText('(150%)');
+    await expect(share.locator('svg.inline-icon')).toHaveCount(1);
+
+    // Straight above, 32 pixels to a unit, so the pointer is on its body.
+    const size = page.viewportSize() ?? { width: 1280, height: 720 };
+    const shown = await page.evaluate(() => {
+        const { world, playerId } = window.game ?? {};
+        return world?.actors.find(({ id }) => id === playerId)?.position;
+    });
+    const offset = { x: brute.position.x - (shown?.x ?? 0), y: brute.position.y - (shown?.y ?? 0) };
+    await page.mouse.move(size.width / 2 + offset.x * 32, size.height / 2 + offset.y * 32 - 10);
+    const meter = page.locator('#target .meter');
+    await expect(meter).toBeVisible();
+    await expect(meter.locator('.fill')).toHaveAttribute('style', /width: 50(\.0)?%/);
+});

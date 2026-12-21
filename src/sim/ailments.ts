@@ -1,10 +1,11 @@
-import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
+import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
-import type { Combat } from './combat.ts';
+import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
-import type { DamageType } from './stats.ts';
+import type { DamageType, Lane } from './stats.ts';
+import { getIncrease, getLanePower, getStats } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
 /**
@@ -18,6 +19,16 @@ export interface AilmentContext {
     readonly isPlayer: boolean;
     /** Important enough to have a title, such as a boss, so that it can't be locked down either. */
     readonly isTitled: boolean;
+    /**
+     * How much of the hit was this type and reached the body: 1 for a hit of only this type that
+     * nothing took away. Resistances and the barrier make it less, and a weakness more.
+     */
+    readonly share: number;
+    /**
+     * What one share of a lane comes to for whoever dealt the hit, with what increases a hit of this
+     * type, as for their skills. Nothing if they are gone.
+     */
+    power(lane: Lane): number;
     stacksOf(buff: string): number;
     /** Given by whoever dealt the hit, so that what it does counts as theirs. */
     give(buff: string, stacks?: number): void;
@@ -80,17 +91,29 @@ export function createAilments(
     };
     return {
         /** What each type dealt to someone's health, after armor, resistances and barrier. */
-        hit(target: Actor, source: number, parts: Partial<Record<DamageType, number>>): void {
+        hit(target: Actor, source: number, parts: Partial<Record<DamageType, TypePart>>): void {
             const def = getActorDef(content, target.kind);
-            for (const [type, amount] of Object.entries(parts) as [DamageType, number][]) {
+            const hitter = world.actors.find(({ id }) => id === source);
+            for (const [type, { amount, share }] of Object.entries(parts) as [
+                DamageType,
+                TypePart,
+            ][]) {
                 const typeDef = content.damageTypes?.[type];
                 if (!typeDef?.onHit || amount <= 0 || target.health <= 0) continue;
+                const power = (lane: Lane) => {
+                    if (!hitter) return 0;
+                    const increase = getIncrease(getStats(content, hitter), lane, { [type]: 1 });
+                    const dealt = getDamageDealt(content, hitter);
+                    return getLanePower(content, hitter, lane) * increase * dealt;
+                };
                 typeDef.onHit(
                     {
                         target,
                         maxHealth: getMaxHealth(content, target),
                         isPlayer: def.team === 'players',
                         isTitled: getTitle(content, target) !== undefined,
+                        share,
+                        power,
                         stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
                         give: (buff, stacks) => giveBuff(content, target, buff, source, { stacks }),
                         take: (buff, stacks) => takeBuff(target, buff, stacks),

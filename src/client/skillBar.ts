@@ -9,7 +9,7 @@ import { describeMix } from './statText.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
-import { appendKeywordText, createKeywordElement, getKeyword, getKeywords } from './keywords.ts';
+import { appendKeywordText, createShareElement, getKeyword, getKeywords } from './keywords.ts';
 import { pinOnRest } from './tooltipPin.ts';
 
 /** Shorter wind-ups feel instant, so the tooltip only mentions the whole cast. */
@@ -131,18 +131,12 @@ function appendScaled(parent: HTMLElement, content: Content, { value, share, lan
     parent.append(number, ' ');
     const entry = content.glossary?.[LANE_STATS[lane]];
     const keyword = entry && getKeyword(getKeywords(content), entry.name);
-    const text = `(${formatShare(share)}`;
+    const text = formatShare(share);
     const scaling = keyword
-        ? createKeywordElement(keyword, text)
-        : Object.assign(document.createElement('span'), { textContent: text });
+        ? createShareElement(keyword, text)
+        : Object.assign(document.createElement('span'), { textContent: `(${text})` });
     scaling.classList.add('scaling');
     scaling.dataset.lane = lane;
-    if (entry?.icon !== undefined) {
-        const icon = createIcon(entry.icon);
-        icon.classList.add('inline-icon');
-        scaling.append(icon);
-    }
-    scaling.append(')');
     parent.append(scaling);
 }
 

@@ -9,11 +9,19 @@ import type { ActorInput, Vec2 } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
 
 const body = { radius: 0.5, acceleration: 1000, maxHealth: 100 };
-const hero: ActorDef = { ...body, team: 'players', moveSpeed: 6, skills: ['zap', 'roll', 'spark'] };
+const hero: ActorDef = {
+    ...body,
+    team: 'players',
+    moveSpeed: 6,
+    skills: ['zap', 'roll', 'spark'],
+    stats: { attackDamage: 3, spellPower: 4, spellIncreased: 0.5 },
+};
 const monster: ActorDef = { ...body, team: 'monsters', moveSpeed: 3, skills: [] };
 
 /** What each type was told, in the order it was told. */
 let seen: [DamageType, number][] = [];
+/** What cold was told about the hit and whoever dealt it. */
+let told: { share: number; attack: number; spell: number }[] = [];
 
 // Cold marks whoever it hits, and static strikes them and their friends once it builds up to 2.
 const content: Content = {
@@ -73,6 +81,11 @@ const content: Content = {
             theme: { hot: 0, main: 0, deep: 0 },
             onHit(ctx, amount) {
                 seen.push(['cold', amount]);
+                told.push({
+                    share: ctx.share,
+                    attack: ctx.power('attack'),
+                    spell: ctx.power('spell'),
+                });
                 ctx.give('marked');
             },
         },
@@ -101,6 +114,7 @@ const wait: ActorInput = { move: still, aim: { x: 100, y: 0 } };
 
 function setup() {
     seen = [];
+    told = [];
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const player = spawnActor(world, content, 'hero', still);
@@ -128,6 +142,17 @@ describe('damage types', () => {
         add('walled', 1, 0);
         await run(3, zap);
         expect(seen).toEqual([]);
+    });
+
+    it('learn how much of the hit reached, and what the lanes of whoever dealt it come to', async () => {
+        const { add, run } = setup();
+        add('shielded', 1, 0);
+        await run(1, zap);
+        // 6 of 10 got past the barrier, and spells are increased by half.
+        expect(told).toHaveLength(1);
+        expect(told[0]!.share).toBeCloseTo(0.6);
+        expect(told[0]!.attack).toBeCloseTo(3);
+        expect(told[0]!.spell).toBeCloseTo(6);
     });
 
     it('can strike the target and its friends, without setting off more strikes', async () => {

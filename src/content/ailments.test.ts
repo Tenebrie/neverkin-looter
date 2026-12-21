@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { AilmentContext, BuffContext } from '../sim/api.ts';
-import { charge, chill, openWounds, poisoned, stagger } from './ailments.ts';
+import type { AilmentContext, BuffContext, Lane } from '../sim/api.ts';
+import type { StaticNumbers } from './ailments.ts';
+import { chill, defineStatic, openWounds, poisoned, stagger } from './ailments.ts';
 
 /** Someone to be hit, with buffs kept as plain numbers. */
 function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = {}) {
     const stacks: Record<string, number> = {};
     const strikes: number[] = [];
+    const radii: number[] = [];
+    /** Of whoever deals the next hit, and how much of it reaches. */
+    const hitter = { share: 1, attack: 0, spell: 0 };
     let health = maxHealth;
     let worn = 0;
     const stacksOf = (buff: string) => stacks[buff] ?? 0;
@@ -20,10 +24,17 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         maxHealth,
         isPlayer,
         isTitled,
+        get share() {
+            return hitter.share;
+        },
+        power: (lane: Lane) => hitter[lane],
         stacksOf,
         give,
         take,
-        strike: (_radius, amount) => strikes.push(amount),
+        strike(radius, amount) {
+            radii.push(radius);
+            strikes.push(amount);
+        },
     };
     const buff = (): BuffContext => ({
         self: { health } as BuffContext['self'],
@@ -40,7 +51,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
             health -= amount;
         },
     });
-    return { ailment, buff, stacksOf, strikes, worn: () => worn };
+    return { ailment, buff, stacksOf, strikes, radii, hitter, worn: () => worn };
 }
 
 describe('cold', () => {
@@ -83,11 +94,83 @@ describe('kinetic', () => {
 });
 
 describe('static', () => {
-    it('strikes once it is full, and starts over', () => {
-        const { ailment, stacksOf, strikes } = createTarget();
-        for (let i = 0; i < 30 && strikes.length === 0; i++) charge(ailment, 5);
-        expect(strikes).toHaveLength(1);
-        expect(stacksOf('charged')).toBe(0);
+    // 10 + 2 × 15 attack damage = 40 a hit, so it fills with the third.
+    const numbers: StaticNumbers = {
+        charge: { base: 10, attack: 2 },
+        shockedRate: 2,
+        titledRate: 0.5,
+        strike: { spell: 3, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
+        fresh: 3,
+        drain: 40,
+        shockSeconds: 4,
+    };
+    const { charge, buffs } = defineStatic(numbers);
+
+    it('shocks when it first fills, without striking', () => {
+        const { ailment, stacksOf, strikes, hitter } = createTarget();
+        Object.assign(hitter, { attack: 15, spell: 10 });
+        charge(ailment);
+        charge(ailment);
+        expect(stacksOf('staticBuildUp')).toBe(80);
+        expect(stacksOf('shocked')).toBe(0);
+        charge(ailment);
+        expect(stacksOf('shocked')).toBe(1);
+        expect(stacksOf('staticBuildUp')).toBe(0);
+        expect(strikes).toEqual([]);
+    });
+
+    it('fills twice as fast while shocked, and strikes with the spell power of whoever fills it', () => {
+        const { ailment, stacksOf, strikes, radii, hitter } = createTarget();
+        ailment.give('shocked');
+        Object.assign(hitter, { attack: 15, spell: 0 });
+        charge(ailment);
+        expect(stacksOf('staticBuildUp')).toBe(80);
+        // Someone else completes it, with their own attack and spell power.
+        Object.assign(hitter, { attack: 5, spell: 10 });
+        charge(ailment);
+        expect(strikes).toEqual([30]);
+        expect(radii).toEqual([3]);
+        expect(stacksOf('staticBuildUp')).toBe(0);
+        expect(stacksOf('shocked')).toBe(2);
+    });
+
+    it('reaches no further than its limit, however much spell power', () => {
+        const { ailment, radii, hitter } = createTarget();
+        ailment.give('shocked');
+        ailment.give('staticBuildUp', 99);
+        Object.assign(hitter, { spell: 500 });
+        charge(ailment);
+        expect(radii).toEqual([4]);
+    });
+
+    it('builds up half as fast on bosses, and only by the part of a hit that reached them', () => {
+        const boss = createTarget({ isTitled: true });
+        Object.assign(boss.hitter, { attack: 15 });
+        charge(boss.ailment);
+        expect(boss.stacksOf('staticBuildUp')).toBe(20);
+        const resisted = createTarget();
+        Object.assign(resisted.hitter, { attack: 15, share: 0.25 });
+        charge(resisted.ailment);
+        expect(resisted.stacksOf('staticBuildUp')).toBe(10);
+    });
+
+    it('fades only once static hits have stopped for a while', () => {
+        const { ailment, buff, stacksOf } = createTarget();
+        charge(ailment);
+        expect(stacksOf('staticFresh')).toBe(1);
+        buffs.staticBuildUp.update!(buff());
+        expect(stacksOf('staticBuildUp')).toBe(10);
+        ailment.take('staticFresh');
+        // 40 a second, four times a second.
+        buffs.staticBuildUp.update!(buff());
+        expect(stacksOf('staticBuildUp')).toBe(0);
+        expect(buffs.staticBuildUp.seconds).toBe(3 + 100 / 40);
+    });
+
+    it('is shed by a dodge, but Shocked is not', () => {
+        expect(buffs.staticBuildUp.shedByEvading).toBe(true);
+        expect(buffs.shocked.shedByEvading).toBeFalsy();
+        expect(buffs.shocked.stuns).toBeFalsy();
     });
 });
 

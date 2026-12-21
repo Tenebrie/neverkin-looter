@@ -66,6 +66,11 @@ export interface BuffVfx {
     tints?: boolean;
     /** Lights the body up in the buff's colour, the more the more stacks it has, see `full`. */
     glows?: boolean;
+    /**
+     * Fills a thin line under the health bar of whoever has it, and in the target frame, full at its
+     * `maxStacks`. The first such buff shows.
+     */
+    meter?: boolean;
     /** The stacks at which the mark and glow are at their strongest. Without it, one is enough. */
     full?: number;
     /** Whoever has it stops moving altogether, even to breathe. */

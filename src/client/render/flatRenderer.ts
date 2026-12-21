@@ -200,6 +200,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 lift = 0,
                 size: scale = 1,
                 tint,
+                meter,
             } of view.actors) {
                 const radius = (content.actors[kind]?.radius ?? 0) * scale;
                 const isDodging = pose?.name === 'roll' || pose?.name === 'leap';
@@ -223,14 +224,21 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 context.globalAlpha = 1;
 
                 const { solid, changing, color } = layerBar(health, healthGhost);
-                if (health > 0 && solid < 1) {
-                    const top = position.y - radius - 0.4;
+                const top = position.y - radius - 0.4;
+                if (health > 0 && (solid < 1 || meter)) {
                     context.fillStyle = '#101018';
                     context.fillRect(position.x - 0.6, top, 1.2, 0.14);
                     context.fillStyle = css(color);
                     context.fillRect(position.x - 0.6, top, 1.2 * changing, 0.14);
                     context.fillStyle = css(tint ?? model.color);
                     context.fillRect(position.x - 0.6, top, 1.2 * solid, 0.14);
+                }
+                // A buff that fills up, as a thin line just below.
+                if (health > 0 && meter) {
+                    context.fillStyle = '#101018';
+                    context.fillRect(position.x - 0.6, top + 0.17, 1.2, 0.08);
+                    context.fillStyle = css(meter.color);
+                    context.fillRect(position.x - 0.6, top + 0.17, 1.2 * meter.value, 0.08);
                 }
             }
             frames.take();

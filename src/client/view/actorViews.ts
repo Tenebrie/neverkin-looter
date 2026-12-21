@@ -8,6 +8,7 @@ import { getActorDef, getBuffDef } from '../../sim/content.ts';
 import { getRecoveryProgress, getWindupProgress } from '../../sim/skills.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
+import { getBuffMeter } from '../buffMeters.ts';
 import type { ActorModel, ActorView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
@@ -33,6 +34,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const size = getSize(content, actor);
         const tint = getTint(content, actor);
         const glow = getGlow(content, actor);
+        const meter = getBuffMeter(content, actor);
         const still = Object.keys(actor.buffs).some(
             (buff) => getBuffDef(content, buff).vfx?.stills,
         );
@@ -50,6 +52,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             health,
             healthGhost: healthGhosts.of(id) ?? health,
             ...(maxBarrier > 0 && { barrier: getBarrier(content, actor) / maxBarrier }),
+            ...(meter && { meter }),
             flash: hits.flashOf(id, time),
             ...(pose && { pose }),
             ...(lift > 0 && { lift }),

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { strictHost } from '../../../tests/support/host.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, populateRoom, spawnActor } from '../../sim/world.ts';
-import { getItemDef } from '../../sim/items.ts';
+import { fitsSlot, getItemDef } from '../../sim/items.ts';
 import { briar } from '../actors/briar.ts';
 import { items } from '../allItems.ts';
 import { content } from '../gameContent.ts';
@@ -29,21 +29,36 @@ async function openChest(kind: string, chestKind = 'fancyChest') {
 const kindsOf = (world: { drops: readonly { item: { kind: string } }[] }) =>
     world.drops.map(({ item }) => item.kind).sort();
 
+const fitsHooves = (kind: string) => fitsSlot(getItemDef(content, kind), { takes: 'hooves' });
+
 it('gives one of everything that fits whoever opens it, and enough for every slot', async () => {
     const { world } = await openChest('briar');
     const given = kindsOf(world);
     const curios = kindsOf((await openChest('briar', 'curioCabinet')).world);
+    const outfits = kindsOf((await openChest('briar', 'outfitWardrobe')).world);
     const fits = (kind: string) =>
-        (briar.body?.slots ?? []).some(({ takes }) => takes === getItemDef(content, kind).wornOn);
-    // Between the two chests, everything there is.
-    expect([...new Set([...given, ...curios])].sort()).toEqual(
+        (briar.body?.slots ?? []).some((slot) => fitsSlot(getItemDef(content, kind), slot));
+    // Between the three chests, everything there is.
+    expect([...new Set([...given, ...curios, ...outfits])].sort()).toEqual(
         Object.keys(items).filter(fits).sort(),
     );
     expect(curios.every((kind) => getItemDef(content, kind).effect)).toBe(true);
-    expect(given.filter((kind) => getItemDef(content, kind).wornOn === 'feet')).toHaveLength(2);
+    // A pair of boots for each pair of hooves.
+    expect(given.filter(fitsHooves)).toEqual(['softBoots', 'softBoots']);
     const witch = await openChest('hexdealer');
     expect(kindsOf(witch.world)).toContain('patchworkSkirt');
     expect(kindsOf(witch.world)).not.toContain('saddlebags');
+});
+
+it('gives every outfit in pieces for the body of whoever opens it', async () => {
+    const briars = kindsOf((await openChest('briar', 'outfitWardrobe')).world);
+    const witchs = kindsOf((await openChest('hexdealer', 'outfitWardrobe')).world);
+    expect(briars).toContain('bartendersHoofCovers');
+    expect(briars).not.toContain('bartendersWorkShoes');
+    expect(briars).not.toContain('bartendersSlacks');
+    expect(witchs).toContain('bartendersWorkShoes');
+    expect(witchs).toContain('bartendersSlacks');
+    expect(witchs).not.toContain('bartendersHoofCovers');
 });
 
 it('waits until what it gave has been taken', async () => {

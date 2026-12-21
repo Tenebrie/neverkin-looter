@@ -1,19 +1,9 @@
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
-import { DAMAGE_TYPES } from '../sim/stats.ts';
+import { DAMAGE_TYPES, FLAT_STATS } from '../sim/stats.ts';
 
 // How stats read, wherever players see them.
-
-/** Stats that are counted as they are, rather than as shares. */
-const FLAT: ReadonlySet<StatName> = new Set([
-    'attackDamage',
-    'spellPower',
-    'health',
-    'armor',
-    'barrier',
-    'regeneration',
-]);
 
 const NAMES: Partial<Record<StatName, string>> = {
     attackDamage: 'Attack damage',
@@ -25,6 +15,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     ferocity: 'Ferocity',
     haste: 'Haste',
     tempo: 'Tempo',
+    movementSpeed: 'Movement speed',
     health: 'Health',
     armor: 'Armor',
     barrier: 'Barrier',
@@ -51,7 +42,7 @@ const round = (value: number) => Number(value.toFixed(1));
 export function formatStat(stat: StatName, value: number): string {
     if (stat.endsWith('Resistance')) return `${round(value)}%`;
     if (stat === 'regeneration') return `${round(value)}/s`;
-    if (FLAT.has(stat)) return `${value < 0 ? '' : '+'}${round(value)}`;
+    if (FLAT_STATS.has(stat)) return `${value < 0 ? '' : '+'}${round(value)}`;
     return `${value < 0 ? '' : '+'}${round(value * 100)}%`;
 }
 

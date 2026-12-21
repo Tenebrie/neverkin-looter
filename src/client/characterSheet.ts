@@ -34,7 +34,12 @@ const MORE_OFFENCE: readonly StatName[] = [
     'haste',
     'tempo',
 ];
-const MORE_DEFENCE: readonly StatName[] = ['regeneration', 'fortitude', 'restoration'];
+const MORE_DEFENCE: readonly StatName[] = [
+    'regeneration',
+    'fortitude',
+    'restoration',
+    'movementSpeed',
+];
 
 const whole = (value: number) => `${Math.round(value)}`;
 

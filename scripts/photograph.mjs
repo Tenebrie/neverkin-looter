@@ -21,6 +21,7 @@ import { createGame } from '../src/server/game.ts';
 import { serve } from '../src/server/webSocketServer.ts';
 import { giveBuff } from '../src/sim/buffs.ts';
 import { getActorDef } from '../src/sim/content.ts';
+import { fitsSlot } from '../src/sim/items.ts';
 import { spawnActor } from '../src/sim/world.ts';
 
 const PORT = 5331;
@@ -120,9 +121,8 @@ try {
         /** Puts an item on the player, in the first slot of its body that takes it. */
         wear(itemKind) {
             const me = hero();
-            const { wornOn } = content.items[itemKind];
             const { slots } = getActorDef(content, me.kind).body;
-            const slot = slots.find(({ takes }) => takes === wornOn).name;
+            const slot = slots.find((one) => fitsSlot(content.items[itemKind], one)).name;
             me.inventory = {
                 ...me.inventory,
                 worn: { ...me.inventory.worn, [slot]: { id: world.nextId++, kind: itemKind } },

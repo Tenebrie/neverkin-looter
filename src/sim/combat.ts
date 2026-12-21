@@ -1,7 +1,14 @@
 import type { TakenHit } from './actorHooks.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
-import { getDamageTaken, getMaxHealth, getRadius, getStamina, isHeavy } from './actorStats.ts';
+import {
+    getDamageTaken,
+    getMaxHealth,
+    getMoveFactor,
+    getRadius,
+    getStamina,
+    isHeavy,
+} from './actorStats.ts';
 import { giveBuff } from './buffs.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content } from './content.ts';
@@ -241,7 +248,9 @@ export function createCombat(
         targetsIn(user: Actor, area: Area): Actor[] {
             return findOpponents(world, content, user).filter((target) => {
                 if (!judges.has(target.id)) return isTouching(area, target, user.id);
-                const reach = getActorDef(content, target.kind).moveSpeed * VERDICT_SECONDS;
+                const { moveSpeed } = getActorDef(content, target.kind);
+                const reach =
+                    moveSpeed * Math.max(1, getMoveFactor(content, target)) * VERDICT_SECONDS;
                 const wide = { ...area, range: area.range + reach, arc: Math.PI * 2 };
                 return touches(wide, target.position, radiusOf(target));
             });

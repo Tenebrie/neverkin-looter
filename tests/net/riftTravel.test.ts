@@ -213,7 +213,7 @@ it('sends the map of a rift once, and after that only how far along it is', asyn
     const { game, join, run, onServer, press } = setup(50);
     const [a, b] = [join(), join()];
     await run(0.5);
-    const inTown = ['riftstone', 'hugStatue', 'fancyChest', 'curioCabinet'];
+    const inTown = ['riftstone', 'hugStatue', 'fancyChest', 'curioCabinet', 'outfitWardrobe'];
     const kinds = ({ session }: Client) => session.world.plainEntities.map(({ kind }) => kind);
     expect(kinds(a)).toEqual(inTown);
     onServer(a).position = { x: 0, y: -5.5 };

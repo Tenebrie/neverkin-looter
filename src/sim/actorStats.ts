@@ -56,10 +56,11 @@ export function getStamina(content: Content, actor: Actor): StaminaDef | undefin
     return stamina;
 }
 
-/** How much faster or slower its buffs make it move. */
+/** How much faster or slower its buffs and its movement speed make it move. */
 export function getMoveFactor(content: Content, actor: Actor): number {
     const factor = multiply(content, actor, (def) => def.moveFactor);
-    return factor < 1 && isHeavy(content, actor) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
+    const buffs = factor < 1 && isHeavy(content, actor) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
+    return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
 }
 
 /** How fast it uses a skill: attacks also go by the speed of its weapons. */

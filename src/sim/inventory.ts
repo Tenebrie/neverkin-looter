@@ -1,6 +1,6 @@
 import type { Content } from './content.ts';
 import type { BodyDef, Cell, Item, SlotDef, Turns } from './items.ts';
-import { getCells, getItemDef } from './items.ts';
+import { fitsSlot, getCells, getItemDef } from './items.ts';
 
 /** The size of every bag, in cells. */
 export const BAG = { width: 10, height: 6 };
@@ -125,7 +125,7 @@ export function getWornItems(inventory: Inventory): Item[] {
 
 /**
  * The slots something would fill if worn in this one: that slot, and if it fills more, the others
- * that take the same, the empty ones first. Undefined if it can't be worn there.
+ * that take it too, the empty ones first. Undefined if it can't be worn there.
  */
 export function getSlotsFor(
     content: Content,
@@ -134,11 +134,12 @@ export function getSlotsFor(
     item: Item,
     slotName: string,
 ): SlotDef[] | undefined {
-    const { wornOn, fills = 1 } = getItemDef(content, item.kind);
+    const def = getItemDef(content, item.kind);
+    const { fills = 1 } = def;
     const slot = body.slots.find(({ name }) => name === slotName);
-    if (!slot || slot.takes !== wornOn) return undefined;
+    if (!slot || !fitsSlot(def, slot)) return undefined;
     const others = body.slots
-        .filter((other) => other !== slot && other.takes === wornOn)
+        .filter((other) => other !== slot && fitsSlot(def, other))
         .sort((a, b) => Number(a.name in inventory.worn) - Number(b.name in inventory.worn));
     const slots = [slot, ...others.slice(0, fills - 1)];
     return slots.length === fills ? slots : undefined;
@@ -306,10 +307,8 @@ export function dress(
     );
     for (const kind of kinds) {
         if (carried.has(kind)) continue;
-        const { wornOn } = getItemDef(content, kind);
-        const slot = body.slots.find(
-            ({ name, takes }) => takes === wornOn && !(name in dressed.worn),
-        );
+        const def = getItemDef(content, kind);
+        const slot = body.slots.find((one) => fitsSlot(def, one) && !(one.name in dressed.worn));
         if (slot)
             dressed = {
                 ...dressed,

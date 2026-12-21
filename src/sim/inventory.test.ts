@@ -21,6 +21,7 @@ const content: Content = {
     items: {
         cap: { ...look, name: 'Cap', wornOn: 'head', shape: ['##'] },
         boot: { ...look, name: 'Boot', wornOn: 'feet', shape: ['#.', '##'] },
+        wrap: { ...look, name: 'Wrap', wornOn: ['feet', 'head'], shape: ['#'] },
         dagger: { ...look, name: 'Dagger', wornOn: 'hand', shape: ['#', '#'] },
         pike: { ...look, name: 'Pike', wornOn: 'hand', fills: 2, shape: ['#', '#', '#', '#'] },
         slab: { ...look, name: 'Slab', wornOn: 'none', shape: ['##########', '##########'] },
@@ -175,6 +176,15 @@ describe('wearing', () => {
             item: second.id,
         });
         expect(both?.worn).toEqual({ hind: first, front: second });
+    });
+
+    it('in slots of each kind that it fits', () => {
+        const wrap = make('wrap');
+        expect(change(holding(wrap), { type: 'wear', slot: 'front' })?.worn).toEqual({
+            front: wrap,
+        });
+        expect(change(holding(wrap), { type: 'wear', slot: 'head' })?.worn).toEqual({ head: wrap });
+        expect(change(holding(wrap), { type: 'wear', slot: 'main' })).toBeUndefined();
     });
 
     it('swaps with what was worn there', () => {

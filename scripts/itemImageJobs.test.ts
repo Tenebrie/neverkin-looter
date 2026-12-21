@@ -83,6 +83,11 @@ describe('planImageJobs', () => {
         if (!item) throw new Error('No mitten');
         expect(getImagePrompt(item, { ...style, prefix: '' })).toBe('A mitten. Alone.');
     });
+
+    it('puts the look of its outfit before its alt', () => {
+        const item = { ...makeItem(['#']), image: { alt: 'A mitten.', look: 'Red wool.' } };
+        expect(getImagePrompt(item, style)).toBe('Painted. Red wool. A mitten. Alone.');
+    });
 });
 
 describe('nameImageRun', () => {

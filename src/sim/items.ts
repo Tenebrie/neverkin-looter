@@ -36,12 +36,15 @@ export interface ItemDef {
      * With a `style` and `seed`, the picture drawn so is kept in the repo and shown in place of the
      * icon: `npm run images -- --keep` copies it there. `size` is the long side it was drawn at, if
      * not the tool's default. Together they draw the same picture again.
+     *
+     * `look` is what the outfit it belongs to looks like, which goes before `alt` when it is drawn,
+     * so that the pieces of an outfit match.
      */
-    image?: { alt: string; style?: string; seed?: number; size?: number };
+    image?: { alt: string; look?: string; style?: string; seed?: number; size?: number };
 
     // The rules.
-    /** Which slots take it, as in `SlotDef.takes`. */
-    wornOn: string;
+    /** Which slots take it, as in `SlotDef.takes`, or several kinds if it fits more than one. */
+    wornOn: string | readonly string[];
     /** How many slots of that kind it fills at once, such as both hands. 1 if missing. */
     fills?: number;
     /** The cells it covers in a bag, as rows of `#` for covered and `.` for free. */
@@ -85,6 +88,10 @@ export interface BodyDef {
      */
     portrait: { at: Vec2; size: { width: number; height: number }; facing: number };
 }
+
+/** Whether a slot takes it. */
+export const fitsSlot = ({ wornOn }: Pick<ItemDef, 'wornOn'>, { takes }: Pick<SlotDef, 'takes'>) =>
+    typeof wornOn === 'string' ? wornOn === takes : wornOn.includes(takes);
 
 export function getItemDef(content: Content, kind: string): ItemDef {
     const def = content.items?.[kind];

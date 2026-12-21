@@ -2,6 +2,8 @@
 export { chase, hideBehindFriends, keepDistance } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { getNextFloat } from './rng.ts';
+export { FLAT_STATS } from './stats.ts';
+export { fitsSlot } from './items.ts';
 export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 export type {
     ActorDef,

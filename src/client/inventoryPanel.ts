@@ -3,7 +3,7 @@ import { getActorDef } from '../sim/content.ts';
 import type { BagItem, BagSpot, Inventory, ItemAction } from '../sim/inventory.ts';
 import { BAG, findInTheWay, getCoveredCells, getSlotsFor } from '../sim/inventory.ts';
 import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from '../sim/items.ts';
-import { getCells, getItemDef, getSize } from '../sim/items.ts';
+import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
@@ -145,7 +145,7 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
     }
     // What does more than its stats stands out.
     line(def.effect ? 'name curio' : 'name', def.name);
-    const slots = body.slots.filter(({ takes }) => takes === def.wornOn);
+    const slots = body.slots.filter((slot) => fitsSlot(def, slot));
     const { fills = 1 } = def;
     const labels = slots.map(({ label }) => label);
     if (slots.length < fills) line('fit unfit', 'Your body can’t wear this');

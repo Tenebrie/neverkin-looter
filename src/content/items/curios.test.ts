@@ -3,7 +3,7 @@ import { strictHost } from '../../../tests/support/host.ts';
 import type { Actor, Content } from '../../sim/api.ts';
 import { giveBuff } from '../../sim/buffs.ts';
 import type { SimEvent } from '../../sim/events.ts';
-import { getItemDef } from '../../sim/items.ts';
+import { fitsSlot, getItemDef } from '../../sim/items.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import type { SkillSlot } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
@@ -30,8 +30,8 @@ async function fight(
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const player = spawnActor(world, content, 'briar', { x: 0, y: 0 });
-    const { wornOn } = getItemDef(content, curio);
-    const slotName = briar.body!.slots.find(({ takes }) => takes === wornOn)!.name;
+    const def = getItemDef(content, curio);
+    const slotName = briar.body!.slots.find((slot) => fitsSlot(def, slot))!.name;
     for (const [buff, stacks] of Object.entries(has))
         giveBuff(content, player, buff, player.id, { stacks });
     const { inventory } = player;

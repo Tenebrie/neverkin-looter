@@ -171,6 +171,40 @@ const content: Content = {
     },
 };
 
+/** The hero in boots that make it half as fast again. */
+const booted: Content = {
+    ...content,
+    actors: {
+        ...content.actors,
+        hero: {
+            ...hero,
+            body: {
+                slots: [
+                    {
+                        name: 'feet',
+                        label: 'Feet',
+                        takes: 'feet',
+                        at: { x: 0, y: 0 },
+                        size: { width: 2, height: 2 },
+                    },
+                ],
+                size: { width: 2, height: 2 },
+                portrait: { at: { x: 0, y: 0 }, size: { width: 2, height: 2 }, facing: 0 },
+            },
+            wears: ['boots'],
+        },
+    },
+    items: {
+        boots: {
+            name: 'Boots',
+            icon: '',
+            wornOn: 'feet',
+            shape: ['#'],
+            stats: { movementSpeed: 0.5 },
+        },
+    },
+};
+
 const ahead: Vec2 = { x: 1000, y: 0 };
 const idle: ActorInput = { move: still, aim: ahead };
 const right: ActorInput = { move: { x: 1, y: 0 }, aim: ahead };
@@ -206,9 +240,9 @@ interface Client {
     leave(): void;
 }
 
-function setup(lag: number) {
+function setup(lag: number, gameContent = content) {
     const disagreements: Disagreement[] = [];
-    const game = createGame(content, 'hero', () => 1, {
+    const game = createGame(gameContent, 'hero', () => 1, {
         ...strictHost,
         onDisagreement: (disagreement) => disagreements.push(disagreement),
     });
@@ -217,7 +251,7 @@ function setup(lag: number) {
     const join = (): Client => {
         const [near, far] = createPair();
         // Create the session first, so it is listening when the server says welcome.
-        const session = createSession(addLag(near, lag), content);
+        const session = createSession(addLag(near, lag), gameContent);
         game.join(far);
         const client: Client = {
             session,
@@ -322,6 +356,21 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
         await run(2);
         for (const step of steps(a.drawn.get(idOf(a))))
             expect(step).toBeCloseTo(SPEED / TICK_RATE, 6);
+    });
+
+    it('moves our own player faster in boots, and never corrects it', async () => {
+        const { join, run, onServer } = setup(lag, booted);
+        const a = join();
+        await run(1);
+        a.input = right;
+        await run(0.5);
+        a.drawn.clear();
+        await run(2);
+        for (const step of steps(a.drawn.get(idOf(a))))
+            expect(step).toBeCloseTo((SPEED * 1.5) / TICK_RATE, 6);
+        a.input = idle;
+        await run(1);
+        expect(lastDrawn(a, idOf(a))?.x).toBeCloseTo(onServer(a).position.x, 5);
     });
 
     it.each([1, 2, 3, 4, 5, 6, 7, 8])(

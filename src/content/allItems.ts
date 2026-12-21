@@ -1,4 +1,6 @@
 import type { ItemDef } from '../sim/api.ts';
+import { outfits } from './allOutfits.ts';
+import { getOutfitItems } from './defineOutfit.ts';
 import { ashSpear } from './items/ashSpear.ts';
 import { bloodletterCleaver } from './items/bloodletterCleaver.ts';
 import { capacitorVest } from './items/capacitorVest.ts';
@@ -51,4 +53,6 @@ export const items = {
     capacitorVest,
     sporeCrown,
     copperAntenna,
+    // Base items, in outfits.
+    ...getOutfitItems(outfits),
 } satisfies Record<string, ItemDef>;

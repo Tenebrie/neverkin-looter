@@ -51,6 +51,8 @@ export type StatName =
     | 'haste'
     /** A share faster for cooldowns to recover: 1 is twice as fast. */
     | 'tempo'
+    /** A share faster to walk: 0.1 is 10% faster. */
+    | 'movementSpeed'
     /** Added to maximum health. */
     | 'health'
     /** Against physical and kinetic hits, better against small ones. */
@@ -81,6 +83,7 @@ const ZERO = Object.fromEntries(
         'ferocity',
         'haste',
         'tempo',
+        'movementSpeed',
         'health',
         'armor',
         'barrier',
@@ -90,6 +93,16 @@ const ZERO = Object.fromEntries(
         ...DAMAGE_TYPES.flatMap((type) => [`${type}Resistance`, `${type}Increased`]),
     ].map((name) => [name, 0]),
 ) as Stats;
+
+/** Stats that are counted as they are, rather than as shares. Resistances are in points too. */
+export const FLAT_STATS: ReadonlySet<StatName> = new Set([
+    'attackDamage',
+    'spellPower',
+    'health',
+    'armor',
+    'barrier',
+    'regeneration',
+]);
 
 export const resistanceOf = (type: DamageType): ResistanceStat => `${type}Resistance`;
 

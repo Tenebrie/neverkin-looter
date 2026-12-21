@@ -16,9 +16,31 @@ const content: Content = {
             acceleration: 60,
             maxHealth: 1,
             skills: [],
+            body: {
+                slots: [
+                    {
+                        name: 'feet',
+                        label: 'Feet',
+                        takes: 'feet',
+                        at: { x: 0, y: 0 },
+                        size: { width: 2, height: 2 },
+                    },
+                ],
+                size: { width: 2, height: 2 },
+                portrait: { at: { x: 0, y: 0 }, size: { width: 2, height: 2 }, facing: 0 },
+            },
         },
     },
     skills: {},
+    items: {
+        boots: {
+            name: 'Boots',
+            icon: '',
+            wornOn: 'feet',
+            shape: ['#'],
+            stats: { movementSpeed: 0.5 },
+        },
+    },
 };
 
 const origin: Vec2 = { x: 0, y: 0 };
@@ -55,6 +77,13 @@ describe('movement', () => {
         const { actor, run } = setup();
         await run(20, { x: 0.5, y: 0 });
         expect(speedOf(actor.velocity)).toBeCloseTo(3);
+    });
+
+    it('moves faster with movement speed', async () => {
+        const { world, actor, run } = setup();
+        actor.inventory = { bag: [], worn: { feet: { id: world.nextId++, kind: 'boots' } } };
+        await run(20, { x: 1, y: 0 });
+        expect(speedOf(actor.velocity)).toBeCloseTo(9);
     });
 
     it('comes to a full stop when input ends', async () => {

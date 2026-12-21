@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import type { ItemDef, SlotDef, StatLine } from '../sim/api.ts';
+import { fitsSlot } from '../sim/items.ts';
+import { cervitaurBody } from './bodies/cervitaurBody.ts';
+import { humanBody } from './bodies/humanBody.ts';
+import { outfits } from './allOutfits.ts';
+import { items } from './allItems.ts';
+import type { Outfit } from './defineOutfit.ts';
+import { defineOutfit, FEET_SPEED, HOOF_SPEED, OUTFIT_SHARES } from './defineOutfit.ts';
+
+const piece = (name: string, wornOn: 'torso' | 'hands' | 'legs' | 'feet' | 'hooves') => ({
+    name,
+    wornOn,
+    alt: `A ${name.toLowerCase()}.`,
+});
+
+const tailors = defineOutfit({
+    name: 'Tailor’s',
+    look: 'Tweed.',
+    stats: { armor: 10, health: 7, regeneration: 1, haste: 0.12, coldResistance: 30 },
+    pieces: {
+        tailorsCoat: piece('Coat', 'torso'),
+        tailorsThimbles: piece('Thimbles', 'hands'),
+        tailorsTrousers: piece('Trousers', 'legs'),
+        tailorsShoes: piece('Shoes', 'feet'),
+        tailorsHoofPads: piece('Hoof Pads', 'hooves'),
+    },
+});
+
+/** What some items add up to, without the movement speed of shoes and hooves. */
+function addUp(...defs: ItemDef[]): Record<string, number> {
+    const sum: Record<string, number> = {};
+    for (const def of defs)
+        for (const [stat, value] of Object.entries(def.stats ?? {}))
+            if (stat !== 'movementSpeed') sum[stat] = (sum[stat] ?? 0) + value;
+    return sum;
+}
+
+function expectClose(actual: Record<string, number>, expected: StatLine) {
+    expect(Object.keys(actual).sort()).toEqual(Object.keys(expected).sort());
+    for (const [stat, value] of Object.entries(expected)) expect(actual[stat]).toBeCloseTo(value);
+}
+
+const pieceFor = (outfit: Outfit<string>, wornOn: string) =>
+    Object.values(outfit.items).find((item) => item.wornOn === wornOn)!;
+
+describe('an outfit', () => {
+    it('names its pieces after it, and draws them in its look', () => {
+        const { tailorsCoat } = tailors.items;
+        expect(tailorsCoat.name).toBe('Tailor’s Coat');
+        expect(tailorsCoat.image).toEqual({ alt: 'A coat.', look: 'Tweed.' });
+        expect(tailors.kinds).toEqual([
+            'tailorsCoat',
+            'tailorsThimbles',
+            'tailorsTrousers',
+            'tailorsShoes',
+            'tailorsHoofPads',
+        ]);
+    });
+
+    it('shares its stats out so that each body’s pieces add up to them', () => {
+        const { tailorsCoat, tailorsThimbles, tailorsTrousers, tailorsHoofPads } = tailors.items;
+        expectClose(addUp(tailorsCoat, tailorsThimbles, tailorsTrousers), tailors.stats);
+        expectClose(
+            addUp(tailorsCoat, tailorsThimbles, tailorsHoofPads, tailorsHoofPads),
+            tailors.stats,
+        );
+    });
+
+    it('gives each slot its share, in whole points, tenths of regeneration and hundredths of shares', () => {
+        const { tailorsCoat, tailorsThimbles, tailorsTrousers } = tailors.items;
+        // Armor 10 is 4.5, 3.5 and 2, and the point left over goes to the coat, first in a tie.
+        // Health 7 is 3.15, 2.45 and 1.4, and its point goes to the largest remainder.
+        expect(tailorsCoat.stats).toEqual({
+            armor: 5,
+            health: 3,
+            regeneration: 0.5,
+            haste: 0.06,
+            coldResistance: 14,
+        });
+        expect(tailorsTrousers.stats).toEqual({
+            armor: 3,
+            health: 3,
+            regeneration: 0.3,
+            haste: 0.04,
+            coldResistance: 10,
+        });
+        expect(tailorsThimbles.stats).toEqual({
+            armor: 2,
+            health: 1,
+            regeneration: 0.2,
+            haste: 0.02,
+            coldResistance: 6,
+        });
+        expect(OUTFIT_SHARES.torso + OUTFIT_SHARES.legs + OUTFIT_SHARES.hands).toBeCloseTo(1);
+    });
+
+    it('gives shoes movement speed alone, and hooves half the legs and as much speed each', () => {
+        const { tailorsShoes, tailorsTrousers, tailorsHoofPads } = tailors.items;
+        expect(tailorsShoes.stats).toEqual({ movementSpeed: FEET_SPEED });
+        expectClose(addUp(tailorsHoofPads, tailorsHoofPads), tailorsTrousers.stats!);
+        expect(tailorsHoofPads.stats?.movementSpeed).toBe(HOOF_SPEED);
+        expect(HOOF_SPEED).toBe(FEET_SPEED);
+    });
+
+    it('has one piece for each slot', () => {
+        expect(() =>
+            defineOutfit({
+                name: 'Twin',
+                look: '',
+                stats: {},
+                pieces: { one: piece('One', 'hands'), two: piece('Two', 'hands') },
+            }),
+        ).toThrow('Twin has two pieces for hands');
+    });
+});
+
+describe('the outfits', () => {
+    it.each(Object.entries(outfits))('%s add up to their stats on both bodies', (_, outfit) => {
+        const [torso, hands, legs, hooves] = ['torso', 'hands', 'legs', 'hooves'].map((slot) =>
+            pieceFor(outfit, slot),
+        );
+        expectClose(addUp(torso!, hands!, legs!), outfit.stats);
+        expectClose(addUp(torso!, hands!, hooves!, hooves!), outfit.stats);
+        expect(pieceFor(outfit, 'feet').stats).toEqual({ movementSpeed: FEET_SPEED });
+        for (const kind of outfit.kinds) expect(items[kind as keyof typeof items]).toBeDefined();
+    });
+});
+
+describe('feet and hooves', () => {
+    const slotOf = (slots: readonly SlotDef[], name: string) =>
+        slots.find((slot) => slot.name === name)!;
+    const feet = slotOf(humanBody.slots, 'feet');
+    const hooves = [
+        slotOf(cervitaurBody.slots, 'frontHooves'),
+        slotOf(cervitaurBody.slots, 'hindHooves'),
+    ];
+
+    it.each(Object.entries(outfits))(
+        '%s: shoes on feet, and hoof pieces on hooves',
+        (_, outfit) => {
+            const shoes = pieceFor(outfit, 'feet');
+            const hoofPiece = pieceFor(outfit, 'hooves');
+            expect(fitsSlot(shoes, feet)).toBe(true);
+            expect(fitsSlot(hoofPiece, feet)).toBe(false);
+            for (const hoof of hooves) {
+                expect(fitsSlot(hoofPiece, hoof)).toBe(true);
+                expect(fitsSlot(shoes, hoof)).toBe(false);
+            }
+        },
+    );
+
+    it('takes what isn’t a piece of an outfit on either', () => {
+        for (const def of [items.softBoots, items.staticSneakers])
+            for (const slot of [feet, ...hooves]) expect(fitsSlot(def, slot)).toBe(true);
+    });
+});

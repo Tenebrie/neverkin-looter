@@ -6,10 +6,11 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 
 - **Save and load.** The world is plain data and issue reports already write and read it, but
   nothing saves a game to continue later. With it, a reload while playing would cost little.
-- **Outfits and crafting.** The user loves crafting their own gear. Base items come in outfits:
-  pieces for every slot with one name prefix (Bartender's Waistcoat, Bartender's Slacks), one look
-  and one stat leaning, and a piece for Briar's body (her back and hind hooves) in each. Crafting
-  makes outfit pieces from resources; resources, stations and upkeep need a design.
+- **Outfits and crafting.** The user loves crafting their own gear. The first six outfits of
+  `outfits.md` are in the game, in the wardrobe in the town, with the icons of other items and no
+  pictures or worn models yet. Their later pieces (hat, belt, Briar's back) and the slots by level
+  wait for a level system. Crafting makes outfit pieces from resources; resources, stations and
+  upkeep need a design.
 - **Item images.** Generated images for items, in place of the drawn icons. `npm run images` makes
   them and `--keep` puts the chosen ones in the game. Items without a picture in
   `public/images/items/` need one, and an image `alt` first if they have none.
@@ -18,8 +19,8 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%
   of frames take up to 13.3 ms in `npm run perf`, and the target is 10.4.
 - **The town is empty.** It needs people; the stall has no keeper yet.
-- **The boss and side rooms give nothing,** and rare monsters only heal. Only the chest and the
-  curio cabinet in the town give items. Monster drops need rules for who they are reserved for.
+- **The boss and side rooms give nothing,** and rare monsters only heal. Only the chest, the
+  curio cabinet and the wardrobe in the town give items. Monster drops need rules for who they are reserved for.
 - **Rarity and affixes.** Items have fixed stats for now, and only the test chests give them. The
   curios in the cabinet are the first that do more than stats; their numbers are a first guess.
 - **Curios have no worn models,** and a follow-up hit, such as the cleaver's, shows no number.

@@ -57,10 +57,11 @@ export function getImageSize(
     return { width: toBlocks(cells.width), height: toBlocks(cells.height) };
 }
 
-/** The whole prompt: the style's around the item's `alt`. */
+/** The whole prompt: the style's around the item's `alt`, and its outfit's look before that. */
 export function getImagePrompt(def: ItemDef, style: ImageStyle): string {
     if (!def.image) throw new Error(`No image alt for ${def.name}`);
-    return [style.prefix, def.image.alt, style.suffix].filter(Boolean).join(' ');
+    const { look, alt } = def.image;
+    return [style.prefix, look, alt, style.suffix].filter(Boolean).join(' ');
 }
 
 /** The folder of a run, such as `2026-12-21_14-03-12-klein`, in local time like the reports. */

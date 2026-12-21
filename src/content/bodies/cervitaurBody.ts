@@ -61,14 +61,14 @@ export const cervitaurBody = defineBody({
         {
             name: 'frontHooves',
             label: 'Front hooves',
-            takes: 'feet',
+            takes: 'hooves',
             at: { x: 2.6, y: 7 },
             size: { width: 2, height: 2 },
         },
         {
             name: 'hindHooves',
             label: 'Hind hooves',
-            takes: 'feet',
+            takes: 'hooves',
             at: { x: 5.2, y: 7 },
             size: { width: 2, height: 2 },
         },

@@ -12,7 +12,7 @@ export const sparked: BuffDef = { seconds: 0.6 };
 /** Rubber soles on a carpet of copper wire. Nobody knows where it all goes. */
 export const staticSneakers = defineItem({
     name: 'Static Sneakers',
-    wornOn: 'feet',
+    wornOn: ['feet', 'hooves'],
     shape: ['#.', '##'],
     icon:
         'M4 4 L20 4 L21 26 L30 29 Q44 31 45 40 L45 43 L4 43 Z M3 44 L46 44 L46 47 L3 47 Z ' +

@@ -27,12 +27,14 @@ export const wither = definePlayerSkill({
     theme: CARD_THEMES.death,
     vfx: { cast: 'throw', flight: 'card', explosion: 'curse' },
 
+    lane: 'spell',
+    scales: { damage: 'spell' },
     windup: 0.12,
     recovery: 0.3,
     cooldown: 5,
     moveFactor: 0.7,
     area: { range: 1, arc: toRadians(60) },
-    values: { damage: 4, radius: 2.8, maxThrow: 11, flight: 0.4 },
+    values: { damage: 0.4, radius: 2.8, maxThrow: 11, flight: 0.4 },
     outlivesUser: true,
     async execute(ctx) {
         const { damage, radius, maxThrow, flight } = ctx.values;

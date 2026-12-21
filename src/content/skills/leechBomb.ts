@@ -2,10 +2,10 @@ import type { Actor, SkillContext } from '../../sim/api.ts';
 import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 
 const values = {
-    drained: 8,
+    drained: 0.8,
     /** The part of the drained health that heals the user. */
     healing: 0.5,
-    damage: 14,
+    damage: 1.4,
     radius: 2,
     /** Seconds until those drained explode. */
     delay: 1,
@@ -31,6 +31,8 @@ export const leechBomb = definePlayerSkill({
     theme: { hot: 0xff9af0, main: 0xb41cff, deep: 0x4208a0 },
     vfx: { windup: 'area', charge: 'charge', cast: 'nova', link: 'leech', explosion: 'void' },
 
+    lane: 'spell',
+    scales: { drained: 'spell', damage: 'spell' },
     windup: 0.4,
     recovery: 0.4,
     cooldown: 8,

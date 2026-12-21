@@ -8,6 +8,7 @@ import type { Content, SkillValues } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { hashToFloat } from './rng.ts';
+import { getIncrease, getSkillMix, getSkillValues, getStats } from './stats.ts';
 import type { Action } from './skills.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 
@@ -122,7 +123,6 @@ interface Waiting {
 const TINY = 1e-6;
 /** How close to its goal someone is dragged, in world units. */
 const DRAG_GAP = 0.6;
-const NO_CRITICAL = { chance: 0, bonus: 0 };
 
 /** A cancelled ability awaits this, and so never continues. */
 const never = <T>() => new Promise<T>(() => {});
@@ -177,14 +177,21 @@ export function createAbilities(
             return hashToFloat(ability.luck, target, count) < chance;
         };
 
+        const { lane } = getSkillDef(content, skill);
+        const stats = getStats(content, user);
+        const types = getSkillMix(content, user, skill);
+        const increase = getIncrease(stats, lane, types);
+
         const attack = (target: Actor, baseAmount: number, area?: Area) =>
             new Promise<Hit>((resolve) => {
-                const { chance, bonus } = getActorDef(content, user.kind).critical ?? NO_CRITICAL;
-                const critical = isCritical(target.id, chance);
+                const critical = isCritical(target.id, stats.precision);
                 const amount =
-                    baseAmount * getDamageDealt(content, user) * (critical ? 1 + bonus : 1);
+                    baseAmount *
+                    increase *
+                    getDamageDealt(content, user) *
+                    (critical ? 1 + stats.ferocity : 1);
                 const result = combat.attack(
-                    { source: user.id, target, amount, critical, ...(area && { area }) },
+                    { source: user.id, target, amount, types, critical, ...(area && { area }) },
                     (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
                 );
                 if (result) resolve(result);
@@ -200,7 +207,14 @@ export function createAbilities(
             stacks: Object.fromEntries(
                 Object.entries(buffs).map(([name, buff]) => [name, buff.stacks]),
             ),
-            values: getSkillDef(content, skill).values ?? {},
+            // The weapon rolls once for each use, and two of them take turns.
+            values: getSkillValues(
+                content,
+                user,
+                skill,
+                hashToFloat(ability.luck, -2),
+                ability.luck,
+            ),
             aim,
             targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
             friends(point, radius) {

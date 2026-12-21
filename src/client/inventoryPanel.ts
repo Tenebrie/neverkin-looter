@@ -6,6 +6,7 @@ import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from '../sim/items.
 import { getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
+import { listItemStats } from './statText.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** The size of a cell in icons, see `ItemDef.icon`. */
@@ -115,8 +116,7 @@ function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement 
         amount.className = 'value';
         stats.append(label, amount);
     };
-    if (def.armor !== undefined) stat('Armor', `${def.armor}`);
-    if (def.damage) stat('Damage', `${def.damage.min}–${def.damage.max}`);
+    for (const [name, value] of listItemStats(content, def)) stat(name, value);
     if (stats.childElementCount > 0) tooltip.append(stats);
     return tooltip;
 }

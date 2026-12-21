@@ -26,12 +26,14 @@ export const hindKick = definePlayerSkill({
     theme: THEME,
     vfx: { cast: 'kick', pose: 'kick' },
 
+    lane: 'attack',
+    scales: { damage: 'attack', tear: 'attack' },
     windup: 0.3,
     recovery: 0.32,
     cooldown: 4,
     moveFactor: 0.4,
     area: { range: RADIUS, arc: toRadians(110) },
-    values: { damage: 18, push: 7, seconds: 0.5, tear: 20 },
+    values: { damage: 2.25, push: 7, seconds: 0.5, tear: 2.5 },
     async execute(ctx) {
         const { damage, push, seconds, tear } = ctx.values;
         const { position, facing } = ctx.user;

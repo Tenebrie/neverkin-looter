@@ -15,7 +15,7 @@ export const player = defineActor({
     moveSpeed: 8,
     acceleration: 120,
     maxHealth: 100,
-    critical: { chance: 0.05, bonus: 0.5 },
+    stats: { attackDamage: 8, spellPower: 10, precision: 0.05, ferocity: 0.5 },
     // The last two are here to try out longer skills.
     skills: ['strike', 'jumpingGrenade', 'leechBomb'],
     dodge: 'dodgeRoll',

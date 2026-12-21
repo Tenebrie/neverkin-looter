@@ -7,11 +7,13 @@ export const strike = definePlayerSkill({
     theme: { hot: 0xe4fbff, main: 0x2fb4ff, deep: 0x1436b8 },
     vfx: { cast: 'slash' },
 
+    lane: 'attack',
+    scales: { damage: 'attack' },
     windup: 0.08,
     recovery: 0.24,
     moveFactor: 0.7,
     area: { range: 2.2, arc: toRadians(100) },
-    values: { damage: 12 },
+    values: { damage: 1.5 },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);
     },

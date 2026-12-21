@@ -1,0 +1,12 @@
+import { defineItem } from '../defineItem.ts';
+
+/** Old shield technology, patched up and worn at the hip. It hums when it fills up again. */
+export const emitterBelt = defineItem({
+    name: 'Emitter Belt',
+    wornOn: 'waist',
+    shape: ['###'],
+    icon:
+        'M2 9 L70 9 L70 15 L2 15 Z M27 4 L45 4 L45 20 L27 20 Z ' +
+        'M31 8 L41 8 L41 16 L31 16 Z M12 9 L14 9 L14 15 L12 15 Z M58 9 L60 9 L60 15 L58 15 Z',
+    stats: { armor: 1, barrier: 25 },
+});

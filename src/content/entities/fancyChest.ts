@@ -8,13 +8,13 @@ type ItemKind = keyof typeof items;
 /** What it gives for each kind of slot. */
 const GEAR: Record<Wearable, readonly ItemKind[]> = {
     head: ['pointedHat'],
-    torso: ['quiltedVest'],
-    waist: ['ropeBelt'],
+    torso: ['quiltedVest', 'firefightersCoat'],
+    waist: ['ropeBelt', 'emitterBelt'],
     legs: ['patchworkSkirt'],
-    hands: ['workGloves'],
+    hands: ['workGloves', 'frostMittens', 'weldingGloves'],
     feet: ['softBoots'],
     back: ['saddlebags'],
-    weapon: ['paringKnife', 'hatchet'],
+    weapon: ['paringKnife', 'hatchet', 'flarePistol', 'tarotDeck', 'ashSpear'],
 };
 
 const gold = { hot: 0xfff4c8, main: 0xffc65a, deep: 0x9a6a10 };
@@ -45,15 +45,15 @@ export const fancyChest: EntityDef = {
         );
         if (isLeft) return;
         const slots = actors[user.kind as keyof typeof actors]?.body?.slots ?? [];
-        const given = new Map<string, number>();
-        const kinds = slots.flatMap(({ takes }) => {
-            const count = given.get(takes) ?? 0;
-            given.set(takes, count + 1);
+        const counts = new Map<string, number>();
+        for (const { takes } of slots) counts.set(takes, (counts.get(takes) ?? 0) + 1);
+        // Everything of each kind, and the same again where there are more slots than that, such as
+        // boots for the hind hooves.
+        const kinds = [...counts].flatMap(([takes, count]) => {
             const gear = (GEAR as Record<string, readonly ItemKind[] | undefined>)[takes] ?? [];
-            // Slots that take the same get the next one, or the same again, such as boots for
-            // the hind hooves.
-            return gear[count % gear.length] ?? [];
+            const times = gear.length === 0 ? 0 : Math.max(gear.length, count);
+            return Array.from({ length: times }, (_, index) => gear[index % gear.length]!);
         });
-        ctx.dropItems([...kinds, 'ashSpear']);
+        ctx.dropItems(kinds);
     },
 };

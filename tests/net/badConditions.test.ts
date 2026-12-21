@@ -45,7 +45,7 @@ const createContent = (casts: number[]): Content => ({
             team: 'players',
             moveSpeed: 6,
             skills: ['jab'],
-            critical: { chance: 0.3, bonus: 0.5 },
+            stats: { precision: 0.3, ferocity: 0.5 },
         },
         runner: {
             ...body,

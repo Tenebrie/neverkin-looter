@@ -38,7 +38,7 @@ export function controlActor(
     const skill = actor.action && getSkillDef(content, actor.action.skill);
     if (actor.action?.executed && skill?.dash) {
         // The speed in the middle of this tick is closest to its average.
-        const pace = getSkillSpeed(content, actor);
+        const pace = getSkillSpeed(content, actor, actor.action.skill);
         const seconds = (actor.action.elapsed - pace / 2) / TICK_RATE - skill.windup;
         const speed = pace * skill.dash(Math.max(0, seconds), skill.values ?? {});
         const { steering, steerBy } = skill;

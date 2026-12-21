@@ -8,5 +8,5 @@ export const workGloves = defineItem({
     icon:
         'M4 22 L4 10 L6 4 L8 10 L9 3 L11 10 L12 3 L14 10 L15 4 L17 11 L20 8 L21 10 L17 17 L16 22 Z ' +
         'M44 22 L44 10 L42 4 L40 10 L39 3 L37 10 L36 3 L34 10 L33 4 L31 11 L28 8 L27 10 L31 17 L32 22 Z',
-    armor: 1,
+    stats: { armor: 1, attackDamage: 1 },
 });

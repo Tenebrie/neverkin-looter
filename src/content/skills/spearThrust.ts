@@ -12,17 +12,19 @@ export const rhythm: BuffDef = { seconds: 1, maxStacks: JABS };
 /** Quick and narrow. Every third one is a lunge. */
 export const spearThrust = definePlayerSkill({
     name: 'Spear Thrust',
-    description: ({ damage }) =>
-        `Jab with your spear for ${damage} damage. After ${JABS} jabs in a row, the next is a lunge that deals ${LUNGE_DAMAGE} and shoves enemies back.`,
+    description: ({ damage, lunge }) =>
+        `Jab with your spear for ${damage} damage. After ${JABS} jabs in a row, the next is a lunge that deals ${lunge} and shoves enemies back.`,
     icon: SPEAR_ICON,
     theme: LEAF_THEME,
     vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
 
+    lane: 'attack',
+    scales: { damage: 'attack', lunge: 'attack' },
     windup: 0.05,
     recovery: 0.24,
     moveFactor: 0.8,
     area: { range: 4.4, arc: toRadians(26) },
-    values: { damage: 9, push: 0.3, seconds: 0.08 },
+    values: { damage: 1.1, lunge: LUNGE_DAMAGE, push: 0.3, seconds: 0.08 },
     followUp: { skill: 'spearLunge', buff: 'rhythm', stacks: JABS },
     changeSelf: (self) => self.give('rhythm'),
     async execute(ctx) {

@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest';
+import { strictHost } from '../../tests/support/host.ts';
+import { getMaxHealth, getSkillSpeed } from './actorStats.ts';
+import { TICK_RATE } from './config.ts';
+import type { ActorDef, Content, SkillDef } from './content.ts';
+import type { SimEvent } from './events.ts';
+import type { BodyDef } from './items.ts';
+import { createSimulation } from './simulation.ts';
+import {
+    getAttackDamage,
+    getDamageMix,
+    getIncrease,
+    getSkillValues,
+    getStats,
+    TWO_WEAPONS_SPEED,
+} from './stats.ts';
+import type { Actor, ActorInput } from './world.ts';
+import { createWorld, spawnActor } from './world.ts';
+
+const body: BodyDef = {
+    size: { width: 4, height: 4 },
+    portrait: { at: { x: 0, y: 0 }, size: { width: 1, height: 1 }, facing: 0 },
+    slots: [
+        {
+            name: 'head',
+            label: 'Head',
+            takes: 'head',
+            at: { x: 0, y: 0 },
+            size: { width: 1, height: 1 },
+        },
+        {
+            name: 'main',
+            label: 'Main',
+            takes: 'weapon',
+            at: { x: 0, y: 0 },
+            size: { width: 1, height: 1 },
+        },
+        {
+            name: 'off',
+            label: 'Off',
+            takes: 'weapon',
+            at: { x: 0, y: 0 },
+            size: { width: 1, height: 1 },
+        },
+    ],
+};
+
+const hero: ActorDef = {
+    team: 'players',
+    body,
+    radius: 0.5,
+    moveSpeed: 6,
+    acceleration: 1000,
+    maxHealth: 100,
+    stats: { attackDamage: 2, spellPower: 10 },
+    skills: ['jab', 'bolt'],
+};
+
+const skill: Omit<SkillDef, 'execute'> = {
+    windup: 6 / TICK_RATE,
+    recovery: 6 / TICK_RATE,
+    cooldown: 1,
+    moveFactor: 1,
+    area: { range: 2, arc: Math.PI },
+};
+
+const content: Content = {
+    room: { width: 40, height: 40 },
+    actors: {
+        hero,
+        dummy: { ...hero, team: 'monsters', maxHealth: 1e6, stats: {}, skills: [] },
+    },
+    skills: {
+        jab: {
+            ...skill,
+            lane: 'attack',
+            scales: { damage: 'attack' },
+            values: { damage: 1.5, push: 2 },
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage!);
+            },
+        },
+        bolt: {
+            ...skill,
+            lane: 'spell',
+            scales: { damage: 'spell' },
+            damageType: 'cold',
+            values: { damage: 0.5 },
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage!);
+            },
+        },
+    },
+    buffs: {
+        inspired: { maxStacks: 3, stats: { spellPower: 2 } },
+        quick: { stats: { tempo: 1 } },
+    },
+    items: {
+        helmet: { name: 'Helmet', icon: '', wornOn: 'head', shape: ['#'], stats: { health: 20 } },
+        pike: {
+            name: 'Pike',
+            icon: '',
+            wornOn: 'weapon',
+            fills: 2,
+            shape: ['#'],
+            damage: { min: 4, max: 8 },
+            speed: 0.8,
+            stats: { spellPower: 3 },
+        },
+        knife: {
+            name: 'Knife',
+            icon: '',
+            wornOn: 'weapon',
+            shape: ['#'],
+            damage: { min: 2, max: 2 },
+            speed: 1.5,
+            types: { physical: 1 },
+        },
+        pistol: {
+            name: 'Pistol',
+            icon: '',
+            wornOn: 'weapon',
+            shape: ['#'],
+            damage: { min: 10, max: 10 },
+            speed: 0.5,
+            types: { kinetic: 0.5, fire: 0.5 },
+        },
+        charm: {
+            name: 'Charm',
+            icon: '',
+            wornOn: 'head',
+            shape: ['#'],
+            types: { cold: 0.5 },
+        },
+    },
+};
+
+function setup(worn: Record<string, string> = {}) {
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    const player = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    let id = 1000;
+    player.inventory = {
+        bag: [],
+        worn: Object.fromEntries(
+            Object.entries(worn).map(([slot, kind]) => [slot, { id: id++, kind }]),
+        ),
+    };
+    return { world, simulation, player };
+}
+
+/** Wears the same item in several slots, as something that fills both hands does. */
+const wearPike = (player: Actor) => {
+    const pike = { id: 1, kind: 'pike' };
+    player.inventory = { bag: [], worn: { main: pike, off: pike } };
+};
+
+describe('stats', () => {
+    it('add up from the class, what it wears and its buffs, counting each item once', () => {
+        const { player } = setup();
+        const pike = { id: 1, kind: 'pike' };
+        player.inventory = {
+            bag: [],
+            worn: { main: pike, off: pike, head: { id: 2, kind: 'helmet' } },
+        };
+        player.buffs = { inspired: { stacks: 2, ticksLeft: Infinity, source: 0 } };
+        const stats = getStats(content, player);
+        expect(stats.spellPower).toBe(10 + 3 + 2 * 2);
+        expect(stats.health).toBe(20);
+        expect(getMaxHealth(content, player)).toBe(120);
+    });
+
+    it('give attacks what the weapon rolls and attack damage, and spells spell power', () => {
+        const { player } = setup();
+        wearPike(player);
+        expect(getAttackDamage(content, player, 0)).toBe(4 + 2);
+        expect(getAttackDamage(content, player, 1)).toBe(8 + 2);
+        expect(getSkillValues(content, player, 'jab', 0.5)).toEqual({ damage: 1.5 * 8, push: 2 });
+        expect(getSkillValues(content, player, 'bolt')).toEqual({ damage: 0.5 * 13 });
+    });
+
+    it('let two weapons take turns, and swing faster than either alone', () => {
+        const { player } = setup({ main: 'knife', off: 'pistol' });
+        expect(getAttackDamage(content, player, 0, 0)).toBe(2 + 2);
+        expect(getAttackDamage(content, player, 0, 1)).toBe(10 + 2);
+        const speed = getSkillSpeed(content, player, 'jab');
+        expect(speed).toBeCloseTo(((1.5 + 0.5) / 2) * TWO_WEAPONS_SPEED);
+        // Spells don't go by the weapon.
+        expect(getSkillSpeed(content, player, 'bolt')).toBe(1);
+    });
+
+    it('share out the types of everything worn, or deal what the class does without', () => {
+        expect(getDamageMix(content, setup().player)).toEqual({ physical: 1 });
+        const { player } = setup({ main: 'pistol', head: 'charm' });
+        const mix = getDamageMix(content, player);
+        for (const type of ['kinetic', 'fire', 'cold'] as const)
+            expect(mix[type]).toBeCloseTo(1 / 3);
+    });
+
+    it('add up increases of the lane and of the types a hit is made of', () => {
+        const { player } = setup();
+        const stats = {
+            ...getStats(content, player),
+            increased: 0.1,
+            spellIncreased: 0.2,
+            fireIncreased: 0.4,
+        };
+        expect(getIncrease(stats, 'spell', { fire: 0.5, cold: 0.5 })).toBeCloseTo(1.5);
+        expect(getIncrease(stats, 'attack', { cold: 1 })).toBeCloseTo(1.1);
+    });
+});
+
+describe('using skills with stats', () => {
+    const attackRight: ActorInput = { move: { x: 0, y: 0 }, aim: { x: 10, y: 0 }, skill: 0 };
+    const wait: ActorInput = { move: { x: 0, y: 0 }, aim: { x: 10, y: 0 } };
+
+    it('deals a share of the lane, of the type the skill or the gear says', async () => {
+        const { world, simulation, player } = setup({ main: 'pistol' });
+        spawnActor(world, content, 'dummy', { x: 1, y: 0 });
+        const hits: Extract<SimEvent, { type: 'hit' }>[] = [];
+        // The pistol is slow, so its wind-up takes twice as long.
+        for (let tick = 0; tick < 20; tick++) {
+            const input = tick === 0 ? attackRight : wait;
+            for (const event of await simulation.step(new Map([[player.id, input]])))
+                if (event.type === 'hit') hits.push(event);
+        }
+        expect(hits).toHaveLength(1);
+        expect(hits[0]?.amount).toBeCloseTo(1.5 * (10 + 2));
+        expect(hits[0]?.damageType).toBe('kinetic');
+    });
+
+    it('recovers cooldowns faster with tempo', async () => {
+        const cooldownAfter = async (buffs: Actor['buffs']) => {
+            const { simulation, player } = setup();
+            player.buffs = buffs;
+            await simulation.step(new Map([[player.id, attackRight]]));
+            for (let i = 0; i < 30; i++) await simulation.step(new Map([[player.id, wait]]));
+            return player.cooldowns.jab ?? 0;
+        };
+        const usual = await cooldownAfter({});
+        const quick = await cooldownAfter({ quick: { stacks: 1, ticksLeft: Infinity, source: 0 } });
+        // Both have waited the same 25 ticks since the skill took effect, after its wind-up.
+        const waited = 31 - 6;
+        expect(TICK_RATE - usual).toBeCloseTo(waited);
+        expect(TICK_RATE - quick).toBeCloseTo(waited * 2);
+    });
+});

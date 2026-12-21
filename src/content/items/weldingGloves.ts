@@ -1,0 +1,13 @@
+import { defineItem } from '../defineItem.ts';
+
+/** Thick leather to the elbow. What doesn't burn through them, they shrug off quickly. */
+export const weldingGloves = defineItem({
+    name: 'Welding Gloves',
+    wornOn: 'hands',
+    shape: ['##'],
+    icon:
+        'M3 22 L3 10 L5 5 L8 10 L9 4 L12 10 L14 5 L16 11 L20 8 L21 11 L17 18 L17 22 Z ' +
+        'M45 22 L45 10 L43 5 L40 10 L39 4 L36 10 L34 5 L32 11 L28 8 L27 11 L31 18 L31 22 Z ' +
+        'M3 15 L17 15 L17 17 L3 17 Z M31 15 L45 15 L45 17 L31 17 Z',
+    stats: { armor: 2, fireResistance: 50, restoration: 0.5 },
+});

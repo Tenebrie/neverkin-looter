@@ -8,5 +8,5 @@ export const quiltedVest = defineItem({
     icon:
         'M12 4 L20 4 Q24 12 28 4 L36 4 L46 14 L42 26 L38 22 L40 68 L8 68 L10 22 L6 26 L2 14 Z ' +
         'M23 14 L25 14 L25 66 L23 66 Z M12 34 L36 34 L36 36 L12 36 Z M12 50 L36 50 L36 52 L12 52 Z',
-    armor: 5,
+    stats: { armor: 6, health: 10 },
 });

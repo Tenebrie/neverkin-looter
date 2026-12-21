@@ -18,13 +18,15 @@ export const stampede = definePlayerSkill({
     theme: SAP_THEME,
     vfx: { trail: 'hooves' },
 
+    lane: 'attack',
+    scales: { damage: 'attack' },
     windup: 0.08,
     // The shortest she can run.
     recovery: 0.35,
     cooldown: 1,
     moveFactor: 1,
     area: { range: 1.7, arc: toRadians(360) },
-    values: { damage: 16, width: 1.7, gap: 1.7, shove: 8, toss: 2.5 },
+    values: { damage: 2, width: 1.7, gap: 1.7, shove: 8, toss: 2.5 },
     ...costsSap(COST),
     channel: { every: UPKEEP.every, pay: paySap(UPKEEP.sap) },
     dash: () => SPEED,

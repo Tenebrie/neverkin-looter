@@ -34,9 +34,9 @@ const LAYOUTS: readonly (readonly (readonly [number, number])[])[] = [
 ];
 
 const values = {
-    tower: 20,
-    death: 9,
-    moon: 9,
+    tower: 2,
+    death: 0.9,
+    moon: 0.9,
     radius: 2.1,
     /** Between two cards. */
     spacing: 2.4,
@@ -70,6 +70,8 @@ export const theSpread = definePlayerSkill({
     theme: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
     vfx: { cast: 'throw', flight: 'card', explosion: 'burst', variants: CARD_VARIANTS },
 
+    lane: 'spell',
+    scales: { tower: 'spell', death: 'spell', moon: 'spell' },
     windup: 0.18,
     recovery: 0.32,
     moveFactor: 0.7,

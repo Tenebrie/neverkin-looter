@@ -1,4 +1,5 @@
 import type { Area } from './area.ts';
+import type { DamageType } from './stats.ts';
 import type { Vec2 } from './world.ts';
 
 /** One type of event. */
@@ -14,13 +15,21 @@ export type SimEvent =
           source: number;
           target: number;
           amount: number;
+          damageType: DamageType;
           area: Area;
       }
     | {
           type: 'hit';
           source: number;
           target: number;
+          /** What it took from barrier and health together, after armor and resistances. */
           amount: number;
+          /** The type of most of it. */
+          damageType: DamageType;
+          /** The part of the amount that the barrier took. */
+          shielded?: number;
+          /** What resistances took away before that, and so wore down. */
+          resisted?: number;
           /** Already included in the amount. */
           critical?: boolean;
           /** Set if the target was asked first. */

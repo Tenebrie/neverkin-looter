@@ -19,3 +19,11 @@ it('tooltips show the whole cast, and only the stats that apply', () => {
         ['Cooldown', '8 s'],
     ]);
 });
+
+it('tooltips say what a skill grows with', () => {
+    const both = {
+        ...skill,
+        scales: { damage: 'attack', burn: 'spell', other: 'attack' },
+    } as const;
+    expect(getSkillStats(both)[0]).toEqual(['Grows with', 'Attack damage and spell power']);
+});

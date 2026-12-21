@@ -1,6 +1,7 @@
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
+import { getStats, getWeaponSpeed } from './stats.ts';
 import type { Actor } from './world.ts';
 
 // What an actor's numbers come to, with everything its buffs change.
@@ -22,8 +23,11 @@ function multiply(
     return product;
 }
 
-export function getMaxHealth(content: Content, actor: Pick<Actor, 'kind' | 'buffs'>): number {
-    let { maxHealth } = getActorDef(content, actor.kind);
+export function getMaxHealth(
+    content: Content,
+    actor: Pick<Actor, 'kind' | 'buffs'> & Partial<Pick<Actor, 'inventory'>>,
+): number {
+    let maxHealth = getActorDef(content, actor.kind).maxHealth + getStats(content, actor).health;
     for (const name in actor.buffs) maxHealth += getBuffDef(content, name).healthAdded ?? 0;
     return maxHealth * multiply(content, actor, (def) => def.healthFactor);
 }
@@ -58,9 +62,17 @@ export function getMoveFactor(content: Content, actor: Actor): number {
     return factor < 1 && isHeavy(content, actor) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
 }
 
-/** How fast it uses skills. */
-export const getSkillSpeed = (content: Content, actor: Actor): number =>
-    multiply(content, actor, (def) => def.skillSpeed);
+/** How fast it uses a skill: attacks also go by the speed of its weapons. */
+export function getSkillSpeed(content: Content, actor: Actor, skill?: string): number {
+    const buffs = multiply(content, actor, (def) => def.skillSpeed);
+    const haste = 1 + getStats(content, actor).haste;
+    const isAttack = skill !== undefined && content.skills[skill]?.lane === 'attack';
+    return buffs * Math.max(0.1, haste) * (isAttack ? getWeaponSpeed(content, actor) : 1);
+}
+
+/** How fast its cooldowns recover, compared with usual. */
+export const getCooldownRate = (content: Content, actor: Actor): number =>
+    Math.max(0.1, 1 + getStats(content, actor).tempo);
 
 export const getDamageTaken = (content: Content, actor: Actor): number =>
     multiply(content, actor, (def) => def.damageTaken);

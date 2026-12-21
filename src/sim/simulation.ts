@@ -5,6 +5,9 @@ import { getMaxHealth, isStunned } from './actorStats.ts';
 import { createBuffEffects } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
+import { recover } from './defences.ts';
+import { getStats } from './stats.ts';
+import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import { controlActor } from './control.ts';
@@ -119,6 +122,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             hooks.update(actor);
             buffs.update(actor);
             combat.regainStamina(actor);
+            recover(content, world, actor);
+            const { regeneration } = getStats(content, actor);
+            if (regeneration > 0) combat.heal(actor, regeneration / TICK_RATE);
             if (actor.asleep) continue;
             if (!isStunned(content, actor)) buffs.cast(actor);
             const ground = groundFor(world);
@@ -137,7 +143,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 await abilities.finishTurn();
                 for (const verdict of turn?.verdicts ?? []) combat.judge(actor, verdict);
                 if (actor.health <= 0 || def.team !== 'players') continue;
-                if (turn?.item) loot.act(actor, turn.item);
+                if (turn?.item) {
+                    loot.act(actor, turn.item);
+                    // Taking off what gave health takes it away.
+                    actor.health = Math.min(actor.health, getMaxHealth(content, actor));
+                }
                 if (turn?.interact) rifts.interact(actor);
                 rifts.touch(actor);
             }
@@ -173,7 +183,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const actor = world.actors.find((other) => other.id === id);
             if (!actor || actor.kind === kind || actor.health <= 0 || rifts.isInside(actor)) return;
             abilities.cancel(id);
-            const { maxHealth, body, wears = [] } = getActorDef(content, kind);
+            const { body, wears = [] } = getActorDef(content, kind);
             if (actor.inventory && body) {
                 const fitted = fitToBody(content, body, actor.inventory);
                 loot.dropAt(fitted.left, actor);
@@ -181,11 +191,14 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 actor.inventory = dress(content, body, fitted.inventory, wears, createId);
             }
             Object.assign(actor, {
-                ...{ kind, health: maxHealth, action: null, leftover: 0 },
+                ...{ kind, action: null, leftover: 0 },
                 ...{ cooldowns: {}, buffs: {} },
             } satisfies Partial<Actor>);
+            actor.health = getMaxHealth(content, actor);
             delete actor.memory;
             delete actor.label;
+            delete actor.barrier;
+            delete actor.ablation;
         },
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);

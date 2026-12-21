@@ -17,11 +17,13 @@ export const fabulousDraw = definePlayerSkill({
     theme: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
     vfx: { cast: 'flourish', withBuff: NEXT_CARD_COLORS, variants: CARD_VARIANTS },
 
+    lane: 'spell',
+    scales: { damage: 'spell', tower: 'spell' },
     windup: 0.16,
     recovery: 0.42,
     moveFactor: 0.7,
     area: { range: 2.9, arc: toRadians(190) },
-    values: { damage: 14, tower: 8, radius: 2 },
+    values: { damage: 1.4, tower: 0.8, radius: 2 },
     async execute(ctx) {
         const { damage, tower, radius } = ctx.values;
         const card = getNextCard(ctx);

@@ -1,7 +1,9 @@
 import { TICK_RATE } from '../sim/config.ts';
-import type { ActorDef, Content, SkillDef } from '../sim/content.ts';
+import type { ActorDef, Content, SkillDef, SkillValues } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getCharges, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
+import type { Lane } from '../sim/stats.ts';
+import { getSkillValues } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
@@ -14,18 +16,27 @@ export interface SkillBar {
     show(player: Actor): void;
 }
 
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** Without floating point noise, so that 0.1 + 0.2 is 0.3. */
 const inSeconds = (seconds: number) => `${Number(seconds.toFixed(2))} s`;
 
-/** What sets a skill's pace. Leaves out what doesn't apply to it. */
+const LANE_NAMES: Record<Lane, string> = { attack: 'attack damage', spell: 'spell power' };
+
+/** What sets a skill's pace, and what it grows with. Leaves out what doesn't apply to it. */
 export function getSkillStats({
     windup,
     recovery,
     moveFactor,
     cooldown,
     charges = 1,
+    scales = {},
 }: SkillDef): [string, string][] {
+    const lanes = [...new Set(Object.values(scales) as Lane[])].map((lane) => LANE_NAMES[lane]);
     return [
+        ...(lanes.length > 0
+            ? [['Grows with', capitalize(lanes.join(' and '))] as [string, string]]
+            : []),
         ['Cast time', inSeconds(windup + recovery)],
         ...(windup >= NOTABLE_WINDUP
             ? [['Takes effect at', inSeconds(windup)] as [string, string]]
@@ -38,13 +49,24 @@ export function getSkillStats({
     ];
 }
 
-function addTooltip(slot: HTMLElement, name: string, def: SkillDef): void {
-    const tooltip = create('tooltip', slot);
-    tooltip.setAttribute('role', 'tooltip');
+/** What a skill would deal with what its user has now, in whole numbers where they grow. */
+function getShownValues(content: Content, player: Actor, skill: string, def: SkillDef) {
+    const values = getSkillValues(content, player, skill);
+    return Object.fromEntries(
+        Object.entries(values).map(([name, value]) => [
+            name,
+            def.scales?.[name] ? Math.round(value) : value,
+        ]),
+    );
+}
+
+function fillTooltip(tooltip: HTMLElement, name: string, def: SkillDef, values: SkillValues): void {
+    tooltip.replaceChildren();
     create('name', tooltip, name);
     const description = create('description', tooltip);
+    const text = def.description?.(values) ?? '';
     // Numbers are what players compare, so they stand out.
-    for (const part of (def.description?.(def.values ?? {}) ?? '').split(/(\d+(?:\.\d+)?%?)/)) {
+    for (const part of text.split(/(\d+(?:\.\d+)?%?)/)) {
         if (!/^\d/.test(part)) {
             description.append(part);
             continue;
@@ -79,7 +101,9 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 slot.style.setProperty('--main', css(main));
                 slot.style.setProperty('--hot', css(hot));
                 if (def.icon !== undefined) slot.append(createIcon(def.icon));
-                addTooltip(slot, name, def);
+                const tooltip = create('tooltip', slot);
+                tooltip.setAttribute('role', 'tooltip');
+                tooltips.push({ tooltip, name, skill, def });
             }
             const shade = create('shade', slot);
             const seconds = create('seconds', slot);
@@ -90,15 +114,27 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
             return { slot, skill, total, shade, seconds, count };
         });
 
+    let tooltips: { tooltip: HTMLElement; name: string; skill: string; def: SkillDef }[] = [];
     let kind: string | undefined;
     let slots: ReturnType<typeof createSlots> = [];
+    /** What the tooltips were last written for. */
+    let shownFor = '';
     return {
         show(player) {
             const { health, cooldowns } = player;
             if (kind !== player.kind) {
                 ({ kind } = player);
                 bar.replaceChildren();
+                tooltips = [];
                 slots = createSlots(getActorDef(content, kind));
+                shownFor = '';
+            }
+            // What they say depends on what the player wears.
+            const worn = JSON.stringify(player.inventory?.worn ?? {});
+            if (worn !== shownFor) {
+                shownFor = worn;
+                for (const { tooltip, name, skill, def } of tooltips)
+                    fillTooltip(tooltip, name, def, getShownValues(content, player, skill, def));
             }
             for (const { slot, skill, total, shade, seconds, count } of slots) {
                 if (skill === undefined) continue;

@@ -8,5 +8,5 @@ export const patchworkSkirt = defineItem({
     icon:
         'M12 4 L36 4 L38 10 L46 44 Q24 48 2 44 L10 10 Z M11 9 L37 9 L37 11 L11 11 Z ' +
         'M17 13 L19 13 L15 43 L13 43 Z M29 13 L31 13 L35 43 L33 43 Z M16 27 L32 27 L32 29 L16 29 Z',
-    armor: 3,
+    stats: { armor: 3, health: 5 },
 });

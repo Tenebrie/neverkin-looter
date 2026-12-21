@@ -3,6 +3,7 @@ import { TICK_RATE } from './config.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
+import type { StatLine } from './stats.ts';
 import type { Theme } from './theme.ts';
 import type { BuffVfx } from './vfx.ts';
 import { hashToFloat } from './rng.ts';
@@ -56,6 +57,10 @@ export interface BuffDef {
     size?: number;
     /** Added to their maximum health before it is multiplied. */
     healthAdded?: number;
+    /** Added to their stats, once for every stack. */
+    stats?: StatLine;
+    /** Multiplies their armor, once for every stack. */
+    armorFactor?: number;
     /** Makes them heavy, see `ActorDef.heavy`. */
     heavy?: boolean;
     /** What pushes then wear down, if it is more than what they have. */

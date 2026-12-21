@@ -7,5 +7,7 @@ export const ashSpear = defineItem({
     fills: 2,
     shape: ['#', '#', '#', '#'],
     icon: 'M11 18 L13 18 L13 94 L11 94 Z M12 2 Q18 12 15 20 L9 20 Q6 12 12 2 Z M9 20 L15 20 L15 24 L9 24 Z',
-    damage: { min: 5, max: 9 },
+    damage: { min: 3, max: 6 },
+    speed: 0.95,
+    types: { physical: 1 },
 });

@@ -41,7 +41,7 @@ export const bleeding: BuffDef = {
 /** Between two looks at what the spear touches. */
 const STEP = 0.05;
 
-const values = { damage: 8, speed: 32, width: 0.6, carry: 5, seconds: 0.3 };
+const values = { damage: 1.35, speed: 32, width: 0.6, carry: 5, seconds: 0.3 };
 
 async function pin(ctx: SkillContext<typeof values>, target: Actor, by: Vec2) {
     const { landed } = await ctx.damage(target, ctx.values.damage, { direct: true });
@@ -65,6 +65,8 @@ export const pinningSpear = definePlayerSkill({
     theme: LEAF_THEME,
     vfx: { cast: 'spear', pose: 'toss' },
 
+    lane: 'spell',
+    scales: { damage: 'spell' },
     windup: 0.22,
     recovery: 0.3,
     cooldown: 5,

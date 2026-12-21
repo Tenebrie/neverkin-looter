@@ -137,11 +137,11 @@ export function createSession(
         const judged = incoming;
         incoming = [];
         if (actor.health <= 0) return [];
-        return judged.map(({ hitId, source, target, amount, area }) => {
+        return judged.map(({ hitId, source, target, amount, damageType, area }) => {
             const { radius } = getActorDef(content, actor.kind);
             if (!isEvading(content, actor) && touches(area, actor.position, radius)) {
                 shownHits.add(hitId);
-                ownEvents.push({ type: 'hit', source, target, amount, hitId });
+                ownEvents.push({ type: 'hit', source, target, amount, damageType, hitId });
             }
             return { hitId, position: { ...actor.position } };
         });

@@ -1,5 +1,6 @@
 import type { Content } from './content.ts';
 import type { WornModel } from './models.ts';
+import type { DamageMix, StatLine } from './stats.ts';
 import type { Vec2 } from './world.ts';
 
 /**
@@ -29,10 +30,17 @@ export interface ItemDef {
     fills?: number;
     /** The cells it covers in a bag, as rows of `#` for covered and `.` for free. */
     shape: readonly string[];
-    /** Doesn't do anything yet. */
-    armor?: number;
-    /** Doesn't do anything yet. */
+    /** What it adds to whoever wears it. */
+    stats?: StatLine;
+    /** Makes it a weapon: what it deals to attacks, before attack damage is added. */
     damage?: { min: number; max: number };
+    /** How fast a weapon attacks: 1.2 is a fifth faster than bare hands. */
+    speed?: number;
+    /**
+     * The types of damage that its wearer deals, as weights that are added to those of the other
+     * items, and then shared out. A weapon gives its own, and other items add theirs.
+     */
+    types?: DamageMix;
 }
 
 /** A place on a body where something can be worn. */

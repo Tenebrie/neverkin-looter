@@ -7,6 +7,9 @@ import { TICK_RATE, toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
+import { defend } from './defences.ts';
+import type { DamageMix } from './stats.ts';
+import { getMainType } from './stats.ts';
 import { interrupt, findOpponents, isEvading } from './skills.ts';
 import { createSight } from './playerSight.ts';
 import { createTrust } from './trust.ts';
@@ -39,6 +42,8 @@ export interface Attack {
     source: number;
     target: Actor;
     amount: number;
+    /** What the amount is made of, as shares that add up to 1. Physical if missing. */
+    types?: DamageMix;
     /** Already included in the amount. */
     critical?: boolean;
     /** Only lands if the target touches this. Without it, it always lands. */
@@ -68,6 +73,7 @@ interface Pending {
 }
 
 const MISS: Hit = { landed: false, amount: 0 };
+const PHYSICAL: DamageMix = { physical: 1 };
 /** Smaller differences are floating point noise. */
 const SAME_PLACE = 0.001;
 
@@ -89,18 +95,27 @@ export function createCombat(
     const radiusOf = (actor: Actor) => getRadius(content, actor);
 
     const apply = (
-        { source, target, amount: baseAmount, critical = false }: Attack,
+        { source, target, amount: baseAmount, types = PHYSICAL, critical = false }: Attack,
         hitId?: number,
     ): Hit => {
         if (target.health <= 0) return MISS;
         const { invulnerable = false } = getActorDef(content, target.kind);
-        const amount = baseAmount * getDamageTaken(content, target);
-        if (!invulnerable) target.health = Math.max(0, target.health - amount);
+        const taken = baseAmount * getDamageTaken(content, target);
+        const {
+            dealt: amount,
+            shielded,
+            resisted,
+            mainType,
+        } = defend(content, world, target, taken, types);
+        if (!invulnerable) target.health = Math.max(0, target.health - (amount - shielded));
         emit({
             type: 'hit',
             source,
             target: target.id,
             amount,
+            damageType: mainType,
+            ...(shielded > 0 && { shielded }),
+            ...(resisted > 0 && { resisted }),
             ...(critical && { critical }),
             ...(hitId !== undefined && { hitId }),
         });
@@ -193,7 +208,8 @@ export function createCombat(
             const hitId = nextHitId++;
             const expiresAt = world.tick + toTicks(VERDICT_SECONDS);
             pending.push({ hitId, attack, area, expiresAt, onResult });
-            emit({ type: 'incoming', hitId, source, target: target.id, amount, area });
+            const damageType = getMainType(attack.types ?? PHYSICAL);
+            emit({ type: 'incoming', hitId, source, target: target.id, amount, damageType, area });
             return undefined;
         },
 

@@ -22,12 +22,14 @@ export const judgement = definePlayerSkill({
     theme,
     vfx: { cast: 'throw', explosion: 'burst' },
 
+    lane: 'spell',
+    scales: { damage: 'spell', blast: 'spell' },
     windup: 0.15,
     recovery: 0.3,
     cooldown: 8,
     moveFactor: 0.7,
     area: { range: 1, arc: toRadians(60) },
-    values: { damage: 15, blast: 35, radius: 2.9, maxThrow: 11, search: 4 },
+    values: { damage: 1.5, blast: 3.5, radius: 2.9, maxThrow: 11, search: 4 },
     outlivesUser: true,
     async execute(ctx) {
         const { damage, blast, radius, maxThrow, search } = ctx.values;

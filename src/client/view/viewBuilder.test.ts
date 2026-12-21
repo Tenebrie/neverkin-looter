@@ -207,7 +207,13 @@ describe('effects', () => {
         builder.view([hero, target], origin, 0);
         builder.record(
             [
-                { type: 'hit', source: hero.id, target: target.id, amount: 1 },
+                {
+                    type: 'hit',
+                    source: hero.id,
+                    target: target.id,
+                    amount: 1,
+                    damageType: 'physical',
+                },
                 { type: 'death', actor: target.id, kind: 'dummy', position: target.position },
             ],
             1,
@@ -231,6 +237,7 @@ it('damage numbers show critical hits and what we take, and then go away', () =>
         source: source.id,
         target: victim.id,
         amount,
+        damageType: 'physical',
         ...(critical && { critical }),
     });
     const hits = [

@@ -19,7 +19,7 @@ export const hexdealer = defineActor({
     moveSpeed: 8,
     acceleration: 120,
     maxHealth: 100,
-    critical: { chance: 0.05, bonus: 0.5 },
+    stats: { attackDamage: 4, spellPower: 10, precision: 0.05, ferocity: 0.5 },
     skills: ['fabulousDraw', 'wither', 'judgement', 'theDevil'],
     secondary: 'theSpread',
     dodge: 'dodgeRoll',

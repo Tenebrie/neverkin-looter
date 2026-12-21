@@ -1,0 +1,135 @@
+import { getMaxHealth } from './actorStats.ts';
+import { TICK_RATE } from './config.ts';
+import type { Content } from './content.ts';
+import { getBuffDef } from './content.ts';
+import type { DamageMix, DamageType } from './stats.ts';
+import { getStats, resistanceOf, WEAPON_TYPES } from './stats.ts';
+import type { Actor, World } from './world.ts';
+
+// What stands between a hit and someone's health: armor, resistances that wear down as they are
+// used, and a barrier that fills up again after a pause. In that order.
+
+/** Armor takes half off a hit this many times its size. */
+const ARMOR_SCALE = 5;
+/** The damage that a point of resistance holds, as a share of maximum health. */
+const RESISTANCE_FACTOR = 0.01;
+/** A resistance starts to refill after this long without a hit of its type. */
+const RESISTANCE_PAUSE = 3;
+/** How much of maximum health in damage a resistance refills each second, before regeneration. */
+const RESISTANCE_REFILL = 0.05;
+/** A barrier starts to fill up again after this long without a hit. */
+const BARRIER_PAUSE = 4;
+/** How long an empty barrier takes to fill up again. */
+const BARRIER_REFILL = 2;
+
+/** Its armor, after what its buffs melt away. */
+export function getArmor(content: Content, actor: Actor): number {
+    let armor = getStats(content, actor).armor;
+    for (const [name, { stacks }] of Object.entries(actor.buffs)) {
+        const factor = getBuffDef(content, name).armorFactor;
+        if (factor !== undefined) armor *= factor ** stacks;
+    }
+    return Math.max(0, armor);
+}
+
+/** What is left of a hit of this size after armor. */
+export const reduceByArmor = (armor: number, hit: number): number =>
+    hit <= 0 ? hit : hit * (1 - armor / (armor + ARMOR_SCALE * hit));
+
+/** How much damage each point of its resistances holds. */
+export const getResistanceFactor = (content: Content, actor: Actor): number =>
+    getMaxHealth(content, actor) * RESISTANCE_FACTOR * (1 + getStats(content, actor).fortitude);
+
+/** What its resistance to a type is now, after wearing down. Can be above 100. */
+export const getResistance = (content: Content, actor: Actor, type: DamageType): number =>
+    getStats(content, actor)[resistanceOf(type)] - (actor.ablation?.[type]?.lost ?? 0);
+
+/** All the damage that a resistance can still take away, whatever comes. */
+export const getResistanceLeft = (content: Content, actor: Actor, type: DamageType): number =>
+    Math.max(0, getResistance(content, actor, type)) * getResistanceFactor(content, actor);
+
+export const getMaxBarrier = (content: Content, actor: Actor): number =>
+    Math.max(0, getStats(content, actor).barrier);
+
+export const getBarrier = (content: Content, actor: Actor): number =>
+    Math.min(getMaxBarrier(content, actor), actor.barrier?.left ?? Infinity);
+
+/** What a hit did, after every defence. */
+export interface Defended {
+    /** What it took from barrier and health together. */
+    dealt: number;
+    /** The part of that which the barrier took. */
+    shielded: number;
+    /** What resistances took away, and so wore down. */
+    resisted: number;
+    /** The type of the largest part of it, before defences. */
+    mainType: DamageType;
+}
+
+/** Takes a hit through armor, resistances and barrier, which wear down as they do. */
+export function defend(
+    content: Content,
+    world: World,
+    target: Actor,
+    amount: number,
+    types: DamageMix,
+): Defended {
+    const armor = getArmor(content, target);
+    const factor = getResistanceFactor(content, target);
+    let dealt = 0;
+    let resisted = 0;
+    let mainType: DamageType = 'physical';
+    let mainPart = 0;
+    let ablation = target.ablation;
+    for (const [type, share] of Object.entries(types) as [DamageType, number][]) {
+        let part = amount * share;
+        if (part > mainPart) [mainType, mainPart] = [type, part];
+        if (WEAPON_TYPES.includes(type)) part = reduceByArmor(armor, part);
+        const resistance = getResistance(content, target, type);
+        if (resistance < 0) part *= 1 - resistance / 100;
+        else if (resistance > 0 && part > 0) {
+            const taken = (part * Math.min(100, resistance)) / 100;
+            part -= taken;
+            resisted += taken;
+            const lost = (ablation?.[type]?.lost ?? 0) + taken / factor;
+            ablation = { ...ablation, [type]: { lost, since: world.tick } };
+        }
+        dealt += part;
+    }
+    if (ablation) target.ablation = ablation;
+    const barrier = getBarrier(content, target);
+    const shielded = Math.min(barrier, dealt);
+    if (getMaxBarrier(content, target) > 0 && dealt > 0)
+        target.barrier = { left: barrier - shielded, since: world.tick };
+    return { dealt, shielded, resisted, mainType };
+}
+
+/** Call once per tick for the living: refills barrier and resistances. */
+export function recover(content: Content, world: World, actor: Actor): void {
+    const stats = getStats(content, actor);
+    if (actor.barrier) {
+        const max = getMaxBarrier(content, actor);
+        const { left, since } = actor.barrier;
+        if (left >= max) delete actor.barrier;
+        else if (world.tick - since >= BARRIER_PAUSE * TICK_RATE) {
+            const next = left + max / (BARRIER_REFILL * TICK_RATE);
+            actor.barrier = { left: Math.min(max, next), since };
+        }
+    }
+    if (actor.ablation) {
+        const refill =
+            ((getMaxHealth(content, actor) * RESISTANCE_REFILL + Math.max(0, stats.regeneration)) *
+                (1 + stats.restoration)) /
+            getResistanceFactor(content, actor) /
+            TICK_RATE;
+        const calm = world.tick - RESISTANCE_PAUSE * TICK_RATE;
+        type Worn = [string, { lost: number; since: number }];
+        const next = Object.entries(actor.ablation).flatMap(([type, worn]): Worn[] => {
+            if (worn.since > calm) return [[type, worn]];
+            const lost = worn.lost - refill;
+            return lost > 0 ? [[type, { ...worn, lost }]] : [];
+        });
+        if (next.length === 0) delete actor.ablation;
+        else actor.ablation = Object.fromEntries(next);
+    }
+}

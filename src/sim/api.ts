@@ -3,7 +3,15 @@ export { chase, hideBehindFriends, keepDistance } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { getNextFloat } from './rng.ts';
 export type { BuffDef, SelfContext } from './buffs.ts';
-export type { ActorDef, Content, RoomDef, SkillDef, SkillValues } from './content.ts';
+export type {
+    ActorDef,
+    Content,
+    DamageTypeDef,
+    RoomDef,
+    SkillDef,
+    SkillValues,
+} from './content.ts';
+export type { DamageMix, DamageType, Lane, StatLine, StatName } from './stats.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type { EntityContext, EntityDef, Placement, Prop, PropDef } from './entities.ts';
 export type { BodyDef, ItemDef, SlotDef } from './items.ts';

@@ -1,5 +1,5 @@
 import { TICK_RATE } from './config.ts';
-import { getSkillSpeed } from './actorStats.ts';
+import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -83,13 +83,14 @@ function isSustained(
     return channel.pay(createSelfContext(content, actor));
 }
 
-/** Counts down by one tick, and leaves out what is ready. */
-function coolDown(actor: Actor): void {
+/** Counts down by one tick, or more for someone faster, and leaves out what is ready. */
+function coolDown(content: Content, actor: Actor): void {
     const cooling = Object.entries(actor.cooldowns);
     if (cooling.length === 0) return;
+    const rate = getCooldownRate(content, actor);
     actor.cooldowns = Object.fromEntries(
         cooling
-            .map(([skill, ticks]) => [skill, ticks - 1] as const)
+            .map(([skill, ticks]) => [skill, ticks - rate] as const)
             .filter(([, ticks]) => ticks > TINY),
     );
 }
@@ -144,7 +145,7 @@ export function updateAction(
     input: ActorInput | undefined,
     onExecute: OnExecute,
 ): void {
-    coolDown(actor);
+    coolDown(content, actor);
     if (input?.skill !== undefined) {
         const skill = getNextSkill(content, actor, input.skill);
         if (skill !== undefined) startSkill(content, actor, skill, input);
@@ -156,7 +157,7 @@ export function updateAction(
     const def = getSkillDef(content, action.skill);
     const windup = def.windup * TICK_RATE;
     const end = windup + def.recovery * TICK_RATE;
-    const pace = getSkillSpeed(content, actor);
+    const pace = getSkillSpeed(content, actor, action.skill);
     action.elapsed += pace;
     const ticksOver = action.elapsed - end;
     const isOver = ticksOver >= -TINY;

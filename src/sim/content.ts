@@ -6,6 +6,7 @@ import type { Ground } from './ground.ts';
 import type { BodyDef, ItemDef } from './items.ts';
 import type { ActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
+import type { DamageMix, DamageType, Lane, StatLine } from './stats.ts';
 import type { Theme } from './theme.ts';
 import type { ActorVfx, SkillVfx } from './vfx.ts';
 import type { Actor, ActorInput, World } from './world.ts';
@@ -27,7 +28,15 @@ export interface Content {
     entities?: Readonly<Record<string, EntityDef>>;
     props?: Readonly<Record<string, PropDef>>;
     items?: Readonly<Record<string, ItemDef>>;
+    /** What each type of damage is called and looks like. */
+    damageTypes?: Readonly<Record<DamageType, DamageTypeDef>>;
     rift?: RiftDef;
+}
+
+export interface DamageTypeDef {
+    name: string;
+    /** Taken by skills of another type that deal this one instead. */
+    theme: Theme;
 }
 
 /** A rectangular room centred on the origin, in world units. */
@@ -61,8 +70,10 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     /** Units per second squared. Also used for stopping and turning. */
     acceleration: number;
     maxHealth: number;
-    /** Applies to everything its skills hit. `bonus` is extra damage, so 0.5 is half as much again. */
-    critical?: { chance: number; bonus: number };
+    /** What it has before it wears anything, such as a chance of critical hits. */
+    stats?: StatLine;
+    /** What its damage is made of when its items say nothing. Physical if missing. */
+    types?: DamageMix;
     /** Keys into `Content.skills`. Input refers to them by position in this list. */
     skills: readonly string[];
     // Skills with a place of their own, also as keys into `Content.skills`.
@@ -130,10 +141,21 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     description?(values: Values): string;
     /** An SVG path in a square from 0 to 24. */
     icon?: string;
+    /** Of its own type. When it takes another from the user's mix, it takes that type's theme. */
     theme?: Theme;
     vfx?: SkillVfx;
 
     // The rules.
+    /** Attacks grow with the weapon and are as fast as it is. Spells grow with spell power. */
+    lane?: Lane;
+    /**
+     * Values that are shares of a lane rather than numbers of their own: with `{ damage: 'attack' }`,
+     * a damage of 1.2 deals 120% of attack damage. The code and the description see what they come
+     * to.
+     */
+    scales?: Readonly<Partial<Record<keyof Values & string, Lane>>>;
+    /** A type of its own, rather than what the user's items make of it. */
+    damageType?: DamageType;
     /**
      * Seconds before it takes effect. The user can't turn during this, so it can be dodged, unless
      * it follows their aim.

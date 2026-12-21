@@ -13,6 +13,7 @@ import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { createRng, getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
+import type { DamageType } from './stats.ts';
 
 /** A point on the ground. +x is screen right, +y is towards the camera. */
 export interface Vec2 {
@@ -58,6 +59,13 @@ export interface Actor extends Entity {
     buffs: Readonly<Record<string, Buff>>;
     /** How much further it can be pushed before it breaks, see `ActorDef.stamina`. Full if missing. */
     stamina?: number;
+    /** What is left of its barrier, and the tick of the last hit on it. Full if missing. */
+    barrier?: { left: number; since: number };
+    /**
+     * How many points of each resistance have worn away, and the tick of the last hit of that type.
+     * Replaced, never changed. Whole if missing.
+     */
+    ablation?: Readonly<Partial<Record<DamageType, { lost: number; since: number }>>>;
     /** Being moved by someone else, in units per second, for this many more ticks. */
     drag?: { velocity: Vec2; ticksLeft: number };
     /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
@@ -123,7 +131,7 @@ export function spawnActor(
     position: Vec2,
     { buffs = {}, label }: Traits = {},
 ): Actor {
-    const { critical, body, wears = [] } = getActorDef(content, kind);
+    const { stats, body, wears = [] } = getActorDef(content, kind);
     const actor: Actor = {
         id: world.nextId++,
         kind,
@@ -136,7 +144,11 @@ export function spawnActor(
         cooldowns: {},
         buffs: {},
         leftover: 0,
-        luck: critical ? Math.floor(getNextFloat(world.rng) * 2 ** 31) : 0,
+        // Only those who can land critical hits need luck.
+        luck:
+            body || stats?.precision !== undefined
+                ? Math.floor(getNextFloat(world.rng) * 2 ** 31)
+                : 0,
         ...(label !== undefined && { label }),
     };
     for (const [buff, stacks] of Object.entries(buffs))

@@ -14,6 +14,8 @@ export const jumpingGrenade = definePlayerSkill({
     theme: { hot: 0xffe9a0, main: 0xff7a14, deep: 0x8a1604, warning: 0xffdf8a },
     vfx: { cast: 'throw', flight: 'orb', explosion: 'fire' },
 
+    lane: 'spell',
+    scales: { damage: 'spell' },
     windup: 0.15,
     recovery: 0.45,
     cooldown: 3,
@@ -21,7 +23,7 @@ export const jumpingGrenade = definePlayerSkill({
     area: { range: 1, arc: toRadians(60) },
     values: {
         /** Of the first explosion. The second does twice as much, and so on. */
-        damage: 8,
+        damage: 0.8,
         landings: 3,
         maxThrow: 10,
         bounce: 3,

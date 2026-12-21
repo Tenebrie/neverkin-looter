@@ -11,8 +11,8 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
 1. **Base items for levels 1–10:** the six outfits, in play rather than only in the test wardrobe.
 2. **Enemies drop loot:** base items of the area's level, at the rarities of `itemDesign.md`. This
    needs rarity and affixes.
-3. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with a legendary
-   effect. The curios' effects are the first legendary effects. A unique the player hasn't seen
+3. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with an extra
+   effect. The curios' effects are the first unique effects. A unique the player hasn't seen
    before drops unidentified, and its effect is revealed once, with a flourish the party sees;
    after that, that unique is known and drops identified. Discovery is
    shared: a reveal counts for everyone in the party, since partners share drops. Ordinary items

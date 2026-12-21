@@ -14,12 +14,12 @@ pieces 2×2; back pieces 3×2.
 
 ## Rarity
 
-| Rarity    | Colour | Prefixes and suffixes                                      |
-| --------- | ------ | ---------------------------------------------------------- |
-| Common    | white  | none                                                       |
-| Magic     | blue   | up to 1 and 1                                              |
-| Rare      | yellow | up to 2 and 2                                              |
-| Legendary | orange | up to 3 and 3, and a legendary effect in a slot of its own |
+| Rarity    | Colour | Prefixes and suffixes        |
+| --------- | ------ | ---------------------------- |
+| Common    | white  | none                         |
+| Magic     | blue   | up to 1 and 1                |
+| Rare      | yellow | up to 2 and 2                |
+| Legendary | orange | up to 3 and 3, 5 or 6 in all |
 
 - **A common item** has its base values (attack damage, spell power, armor, health and so on) and
   may have an **implicit**, which comes with its base, such as the Bartender's Waistcoat's. Implicits
@@ -52,15 +52,18 @@ feeling that there is always something to do and a safe way to improve.
 - **Rerolling an affix's value** within its level is the small gamble, always optional.
 - **Raising the item level** rescales the affixes, up to the base's cap. Early outfit pieces stop
   early, so that later outfits are worth moving to.
-- Later: moving affixes between items of the same slot, and extracting legendary effects.
+- Later: moving affixes between items of the same slot, and extracting unique effects.
 
-## Legendary effects and uniques
+## Uniques
 
-- **A legendary effect is an item reaction**, a module of behaviour like the curios' (see
+Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 5–6 legendary. A
+**unique** is an item with an extra effect on top of its affixes, whatever their count.
+
+- **A unique effect is an item reaction**, a module of behaviour like the curios' (see
   `src/sim/itemReactions.ts`). That is what makes moving and extracting them possible.
-- **A unique is a base with a fixed legendary effect,** and its affix slots stay open to crafting, so
-  unique boots can still have movement speed. No negative affix as a tax.
-- **A legendary may force some affixes,** such as burning ones for an effect about burning. An
+- **A unique is a base with a fixed effect,** and its affix slots stay open to crafting, so unique
+  boots can still have movement speed. No negative affix as a tax.
+- **A unique may force some affixes,** such as burning ones for an effect about burning. An
   exception, not the rule.
 
 ## Costs, not decided

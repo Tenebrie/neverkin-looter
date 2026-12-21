@@ -1,6 +1,9 @@
-// Runs in the browser for scripts/modelSheet.mjs: draws one model file at a time, lit like the
-// town, as it was delivered and the way the game shades its props. three.js comes from
-// node_modules through the script's server, and the page's import map names it 'three'.
+// Runs in the browser for scripts/modelSheet.mjs: loads one model file at a time, gives its
+// triangles to the script for scripts/meshReport.ts, and draws it. For the sheet, lit like the
+// town, as it was delivered and the way the game shades its props. For an inspection, from all
+// sides without the ground, our way under a light from the camera, and as a wireframe with what
+// the mesh report found marked on it. three.js comes from node_modules through the script's
+// server, and the page's import map names it 'three'.
 //
 // Our way, every face is flat, and the texture keeps only a few colours, picked from what the
 // faces show. Averaging each face to one colour, as the game's props are coloured, was tried and
@@ -12,6 +15,9 @@
 // of src/client/render/three/postProcessing.ts. The light map of the town's lanterns is one weak
 // light instead.
 import * as THREE from 'three';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /** Pixels on each side of a picture. */
@@ -261,19 +267,39 @@ function photograph(holder, turn) {
     return renderer.domElement.toDataURL('image/png');
 }
 
+/** The model that loadModel loaded last, for the drawing functions. */
+let loaded;
+
+/** Frees what the last loaded model and its drawings hold. */
+function disposeLoaded() {
+    if (!loaded) return;
+    for (const group of [loaded.model, loaded.ours]) {
+        group.traverse((child) => {
+            if (!child.isMesh) return;
+            child.geometry.dispose();
+            child.material.map?.dispose();
+            child.material.dispose();
+        });
+    }
+    loaded = undefined;
+}
+
 /**
- * Draws the model at this address from the game's angle and turned a quarter, as delivered and our
- * way, and counts its triangles.
+ * Loads the model at this address for drawModel and drawInspection, and gives its triangles: nine
+ * numbers to a triangle, its corners where the file puts them, in the order of its meshes.
  */
-export async function drawModel(url) {
+export async function loadModel(url) {
+    disposeLoaded();
     const { scene: model } = await loader.loadAsync(url);
     model.updateMatrixWorld(true);
     const meshes = [];
     model.traverse((child) => child.isMesh && meshes.push(child));
-    let triangles = 0;
+    const parts = [];
     for (const mesh of meshes) {
-        const { index, attributes } = mesh.geometry;
-        triangles += (index ? index.count : attributes.position.count) / 3;
+        const shape = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+        shape.applyMatrix4(mesh.matrixWorld);
+        parts.push(shape.getAttribute('position').array);
+        shape.dispose();
         mesh.castShadow = true;
         mesh.receiveShadow = true;
     }
@@ -284,20 +310,185 @@ export async function drawModel(url) {
         shaded.receiveShadow = true;
         ours.add(shaded);
     }
-    const delivered = standOnSpot(model);
-    const ourWay = standOnSpot(ours);
+    const positions = new Float32Array(parts.reduce((sum, part) => sum + part.length, 0));
+    let at = 0;
+    for (const part of parts) {
+        positions.set(part, at);
+        at += part.length;
+    }
+    loaded = { model, ours, positions };
+    return Array.from(positions);
+}
+
+/** Draws the loaded model from the game's angle and turned a quarter, as delivered and our way. */
+export function drawModel() {
+    renderer.setSize(TILE, TILE);
+    const delivered = standOnSpot(loaded.model);
+    const ourWay = standOnSpot(loaded.ours);
     const quarter = -Math.PI / 2;
-    const pictures = {
+    return {
         delivered: [photograph(delivered, 0), photograph(delivered, quarter)],
         ours: [photograph(ourWay, 0), photograph(ourWay, quarter)],
     };
-    for (const holder of [delivered, ourWay]) {
-        holder.traverse((child) => {
-            if (!child.isMesh) return;
-            child.geometry.dispose();
-            child.material.map?.dispose();
-            child.material.dispose();
-        });
+}
+
+/** Pixels on each side of a picture of an inspection, which has many. */
+export const INSPECTION_TILE = 300;
+const degrees = THREE.MathUtils.degToRad;
+/**
+ * Where an inspection looks from: around at eye level, from the front, which faces the game's
+ * camera, to the right; diagonally from low down, looking up; and from straight above and below.
+ */
+const VIEWS = [
+    ...[0, 45, 90, 135, 180, 225, 270, 315].map((turn) => ({
+        label: `eye level · ${turn}°${turn === 0 ? ', front' : ''}`,
+        turn,
+        rise: 0,
+    })),
+    ...[45, 135, 225, 315].map((turn) => ({ label: `low · ${turn}°`, turn, rise: -35 })),
+    { label: 'above', turn: 0, rise: 90 },
+    { label: 'below', turn: 0, rise: -90 },
+];
+/** The colours of the wireframe pictures, which the sheet's legend names. */
+export const WIRE_COLORS = {
+    fill: '#9aa0a6',
+    back: '#3d5cc4',
+    insideOut: '#2fd4b4',
+    loose: '#e8922c',
+    wire: '#1d2226',
+    hidden: '#f2f4f8',
+    open: '#ff3b30',
+    nonManifold: '#ff4dff',
+};
+const BACKGROUND = 0x26302c;
+
+// No ground, so that the model can be seen from below, and a light that comes from the camera, a
+// little from above and the left, so that every side is lit when it is looked at. The town's blue
+// ambient light stays.
+const inspectionScene = new THREE.Scene();
+inspectionScene.background = new THREE.Color(BACKGROUND);
+inspectionScene.add(new THREE.AmbientLight(0x90a0ff, 0.55));
+const inspectionCamera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 200);
+const headlight = new THREE.DirectionalLight(0xfff0e0, 2.6);
+headlight.position.set(-1, 1.2, 0);
+headlight.target.position.set(0, 0, -4);
+inspectionCamera.add(headlight, headlight.target);
+inspectionScene.add(inspectionCamera);
+
+/** The loaded model's triangles, in one colour, except for these faces in another. */
+function createColoredShape(color, faces, faceColor) {
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('position', new THREE.BufferAttribute(loaded.positions, 3));
+    const colors = new Float32Array(loaded.positions.length);
+    const [most, marked] = [color, faceColor].map((each) => new THREE.Color(each).toArray());
+    for (let corner = 0; corner < colors.length / 3; corner++) colors.set(most, corner * 3);
+    for (const face of faces) for (let i = 0; i < 3; i++) colors.set(marked, (face * 3 + i) * 3);
+    shape.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return shape;
+}
+
+/**
+ * The loaded model's triangles as a wireframe: every edge over a flat grey fill, with the inside of
+ * faces in blue, where a face is missing or seen from behind, and in green where meshReport.ts
+ * found the face inside out. Edges hidden behind faces show faintly, to find faces inside the
+ * model. Loose pieces are filled orange, and show faintly through the faces in front of them, as
+ * they are often inside. The edges of holes and the edges of more than two faces are drawn thick.
+ */
+function createWireframe({ looseFaces, insideOutFaces, openEdges, nonManifoldEdges }) {
+    const front = createColoredShape(WIRE_COLORS.fill, looseFaces, WIRE_COLORS.loose);
+    const back = createColoredShape(WIRE_COLORS.back, insideOutFaces, WIRE_COLORS.insideOut);
+    const offset = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+    const group = new THREE.Group();
+    group.add(
+        new THREE.Mesh(front, new THREE.MeshBasicMaterial({ vertexColors: true, ...offset })),
+        new THREE.Mesh(
+            back,
+            new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, ...offset }),
+        ),
+    );
+    if (looseFaces.length > 0) {
+        const corners = new Float32Array(looseFaces.length * 9);
+        for (const [i, face] of looseFaces.entries())
+            corners.set(loaded.positions.subarray(face * 9, face * 9 + 9), i * 9);
+        const shape = new THREE.BufferGeometry();
+        shape.setAttribute('position', new THREE.BufferAttribute(corners, 3));
+        const through = new THREE.Mesh(
+            shape,
+            new THREE.MeshBasicMaterial({
+                color: WIRE_COLORS.loose,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.45,
+                depthTest: false,
+                depthWrite: false,
+            }),
+        );
+        through.renderOrder = 1;
+        group.add(through);
     }
-    return { triangles, pictures };
+    const edges = new THREE.WireframeGeometry(front);
+    group.add(
+        new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: WIRE_COLORS.wire })),
+        new THREE.LineSegments(
+            edges,
+            new THREE.LineBasicMaterial({
+                color: WIRE_COLORS.hidden,
+                transparent: true,
+                opacity: 0.07,
+                depthFunc: THREE.GreaterDepth,
+                depthWrite: false,
+            }),
+        ),
+    );
+    for (const [segments, color] of [
+        [openEdges, WIRE_COLORS.open],
+        [nonManifoldEdges, WIRE_COLORS.nonManifold],
+    ]) {
+        if (segments.length === 0) continue;
+        const thick = new LineSegmentsGeometry().setPositions(segments);
+        const material = new LineMaterial({ color, linewidth: 3 });
+        material.resolution.set(INSPECTION_TILE, INSPECTION_TILE);
+        group.add(new LineSegments2(thick, material));
+    }
+    return group;
+}
+
+/** A picture of a model standing at SPOT from a view of VIEWS, near enough to fill the tile. */
+function photographView(holder, { turn, rise }) {
+    holder.updateMatrixWorld(true);
+    const sphere = new THREE.Box3().setFromObject(holder).getBoundingSphere(new THREE.Sphere());
+    const distance = (sphere.radius * 1.08) / Math.sin(degrees(FOV / 2));
+    const [around, up] = [degrees(turn), degrees(rise)];
+    inspectionCamera.position
+        .set(Math.sin(around) * Math.cos(up), Math.sin(up), Math.cos(around) * Math.cos(up))
+        .multiplyScalar(distance)
+        .add(sphere.center);
+    // Straight above or below, the front is at the bottom of the picture.
+    inspectionCamera.up.set(0, Math.abs(rise) === 90 ? 0 : 1, Math.abs(rise) === 90 ? -1 : 0);
+    inspectionCamera.lookAt(sphere.center);
+    inspectionScene.add(holder);
+    renderer.render(inspectionScene, inspectionCamera);
+    inspectionScene.remove(holder);
+    return renderer.domElement.toDataURL('image/png');
+}
+
+/**
+ * Draws the loaded model from every view of VIEWS, our way and as a wireframe with these marks of
+ * meshReport.ts.
+ */
+export function drawInspection(marks) {
+    renderer.setSize(INSPECTION_TILE, INSPECTION_TILE);
+    const ourWay = standOnSpot(loaded.ours);
+    const wireframe = createWireframe(marks);
+    const wired = standOnSpot(wireframe);
+    const views = VIEWS.map((view) => ({
+        label: view.label,
+        ours: photographView(ourWay, view),
+        wire: photographView(wired, view),
+    }));
+    wireframe.traverse((child) => {
+        child.geometry?.dispose();
+        child.material?.dispose();
+    });
+    return views;
 }

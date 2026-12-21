@@ -29,6 +29,10 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   `style`, `seed` and `size` to add to the item's `image`.
 - `npm run models:sheet -- <glb files or folders> [--out logs/models/sheet.png]`: 3D models as
   delivered and shaded like the game's props, lit like the town, from the game's camera angle.
+  `--inspect` gives each model a sheet of its own in `logs/models/inspect`, from all sides and below,
+  shaded and as a wireframe, to catch what generated models get wrong off-angle. Both print a mesh
+  report with a verdict (loose pieces, holes, faces inside out, slivers, the bottom's height) and
+  write it as JSON next to the sheet.
 - `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 
 ## Structure

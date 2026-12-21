@@ -2,16 +2,14 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
 import type { BagItem, BagSpot, Inventory, ItemAction } from '../sim/inventory.ts';
 import { BAG, findInTheWay, getCoveredCells, getSlotsFor } from '../sim/inventory.ts';
-import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from '../sim/items.ts';
-import { fitsSlot, getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
+import type { BodyDef, Cell, SlotDef, Turns } from '../sim/items.ts';
+import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
 import { markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
-import { appendKeywordText, getKeywords } from './keywords.ts';
-import { listItemStats } from './statText.ts';
-import { createRestPin } from './tooltipPin.ts';
+import { createItemTooltip } from './itemTooltip.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** The size of a cell in icons, see `ItemDef.icon`. */
@@ -30,10 +28,6 @@ const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: 3, KeyE: 1 };
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
-/** From the pointer to the item tooltip, in pixels. */
-const TOOLTIP_OFFSET = 12;
-/** How far from a pinned tooltip the pointer may stray between cells, and keep it, in pixels. */
-const PINNED_SLACK = 24;
 
 export interface InventoryPanel {
     readonly isOpen: boolean;
@@ -211,99 +205,6 @@ function createSvgElement<K extends keyof SVGElementTagNameMap>(
 }
 
 /**
- * Where an item goes on this body, such as `Worn as Hooves`. Slots of the same label, such as two
- * pairs of hooves, are named once. If this body can't wear it, where it goes on the others, such as
- * `Hooves`, which the tooltip shows in red as an unmet requirement. `bodies` are all of them.
- */
-export function describeFit(
-    def: Pick<ItemDef, 'wornOn' | 'fills'>,
-    body: Pick<BodyDef, 'slots'>,
-    bodies: readonly Pick<BodyDef, 'slots'>[],
-): { text: string; fits: boolean } {
-    const slots = body.slots.filter((slot) => fitsSlot(def, slot));
-    const { fills = 1 } = def;
-    if (slots.length < fills) {
-        const elsewhere = bodies
-            .map((other) => other.slots.filter((slot) => fitsSlot(def, slot)))
-            .filter((found) => found.length >= fills);
-        // Several at once, as the first body with enough of them names them.
-        const [first] = elsewhere;
-        if (fills > 1 && first) {
-            const labels = first.slice(0, fills).map(({ label }) => label);
-            return { text: labels.join(' and '), fits: false };
-        }
-        // What no body has yet is named after what it takes.
-        const named = first ? elsewhere.flat().map(({ label }) => label) : [def.wornOn].flat();
-        const labels = [...new Set(named)].map(
-            (label) => label.charAt(0).toUpperCase() + label.slice(1),
-        );
-        return { text: labels.join(' or '), fits: false };
-    }
-    if (fills > 1) {
-        const labels = slots.slice(0, fills).map(({ label }) => label);
-        return { text: `Takes ${labels.join(' and ')}`, fits: true };
-    }
-    const labels = [...new Set(slots.map(({ label }) => label))];
-    return { text: `Worn as ${labels.join(' or ')}`, fits: true };
-}
-
-/**
- * Its tooltip. A header with its picture on the left, and its name, where it goes on this body and
- * its base values to the right; below a line, what it does beyond them and its story.
- */
-function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement {
-    const def = getItemDef(content, item.kind);
-    const tooltip = document.createElement('div');
-    const line = (className: string, text: string, parent: HTMLElement) => {
-        const element = document.createElement('div');
-        element.className = className;
-        element.textContent = text;
-        parent.append(element);
-        return element;
-    };
-    const header = document.createElement('div');
-    header.className = 'header';
-    tooltip.append(header);
-    const picture = getItemPictureUrl(item.kind, def);
-    if (picture) {
-        tooltip.className = 'pictured';
-        const image = document.createElement('img');
-        image.className = 'picture';
-        image.src = picture;
-        image.alt = def.image?.alt ?? def.name;
-        header.append(image);
-    }
-    const heading = document.createElement('div');
-    heading.className = 'heading';
-    header.append(heading);
-    // What does more than its stats stands out.
-    line(def.effect ? 'name curio' : 'name', def.name, heading);
-    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
-    const fit = describeFit(def, body, bodies);
-    line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    const stats = document.createElement('div');
-    stats.className = 'stats';
-    const keywords = getKeywords(content);
-    const stat = (name: string, value: string) => {
-        const [label, amount] = [document.createElement('span'), document.createElement('span')];
-        appendKeywordText(label, name, keywords);
-        appendKeywordText(amount, value, keywords);
-        amount.className = 'value';
-        stats.append(label, amount);
-    };
-    for (const [name, value] of listItemStats(content, def)) stat(name, value);
-    if (stats.childElementCount > 0) heading.append(stats);
-    // Rolled affixes will go here too, before the effect.
-    if (!def.effect && !def.flavor) return tooltip;
-    const details = document.createElement('div');
-    details.className = 'details';
-    tooltip.append(details);
-    if (def.effect) appendKeywordText(line('effect', '', details), def.effect, keywords);
-    if (def.flavor) line('flavor', def.flavor, details);
-    return tooltip;
-}
-
-/**
  * The bag and what the player wears, in slots laid out as their body says. Items can be picked up, turned,
  * put down, worn and dropped, as in other games of the kind.
  */
@@ -349,17 +250,7 @@ export function createInventoryPanel(
     const heldIcon = create('div', '', host);
     heldIcon.id = 'held-item';
     heldIcon.hidden = true;
-    const tooltip = create('div', 'tooltip', host);
-    tooltip.id = 'item-tooltip';
-    markAsPanel(tooltip);
-    tooltip.hidden = true;
-    // It follows the pointer and lets it through, until the pointer rests on an item. Then it pins,
-    // and takes the pointer, so that its keywords can be clicked.
-    tooltip.dataset.ui = '';
-    tooltip.dataset.keywords = '';
-    const pin = createRestPin();
-    /** What the tooltip is pinned for, as a key like `tooltipFor`. */
-    let pinnedFor: string | undefined;
+    const tooltip = createItemTooltip(host, content, 'item-tooltip');
 
     let isOpen = false;
     let pointer: Vec2 = { x: 0, y: 0 };
@@ -377,24 +268,8 @@ export function createInventoryPanel(
     let shownInventory: Inventory | undefined;
     let shownHeld: string | undefined;
     let stowAsked: number | undefined;
-    let tooltipFor: string | undefined;
 
     const cellSize = () => bag.getBoundingClientRect().width / BAG.width;
-
-    /** How far the pointer is from an element, in pixels. Zero on it. */
-    const getDistanceTo = (element: HTMLElement) => {
-        const rect = element.getBoundingClientRect();
-        return Math.hypot(
-            Math.max(rect.left - pointer.x, 0, pointer.x - rect.right),
-            Math.max(rect.top - pointer.y, 0, pointer.y - rect.bottom),
-        );
-    };
-
-    const unpin = () => {
-        pin.unpin();
-        pinnedFor = undefined;
-        delete tooltip.dataset.pinned;
-    };
 
     const getBagCell = (): Cell | undefined => {
         const rect = bag.getBoundingClientRect();
@@ -545,32 +420,13 @@ export function createInventoryPanel(
             ? undefined
             : ((cell && occupants.get(cell[1] * BAG.width + cell[0])?.item) ??
               (slot && inventory?.worn[slot.name]));
-        const key = hovered && `${hovered.id}@${slot?.name ?? ''}`;
-        if (pinnedFor !== undefined) {
-            // Pinned, it stays while the pointer is on it or its item, or in between, and while it
-            // explains a keyword. Another item or cell is somewhere else.
-            const isBetween = !cell && !slot && getDistanceTo(tooltip) <= PINNED_SLACK;
-            const isOnIt = getDistanceTo(tooltip) === 0 || key === pinnedFor || isBetween;
-            if (!held && (isOnIt || tooltip.dataset.held !== undefined)) return;
-            unpin();
-        }
-        if (key !== tooltipFor) {
-            tooltipFor = key;
-            tooltip.hidden = !hovered;
-            if (hovered && body) tooltip.replaceChildren(describeItem(content, body, hovered));
-        }
-        if (pin.update(key, performance.now())) {
-            pinnedFor = key;
-            tooltip.dataset.pinned = '';
-            return;
-        }
-        if (!hovered) return;
-        // Close to the pointer, so that it is a short way to its keywords once it pins.
-        const { width, height } = tooltip.getBoundingClientRect();
-        const left = Math.min(pointer.x + TOOLTIP_OFFSET, window.innerWidth - width - 8);
-        tooltip.style.left = `${Math.max(8, left < pointer.x ? pointer.x - width - TOOLTIP_OFFSET : left)}px`;
-        const top = Math.min(pointer.y + TOOLTIP_OFFSET, window.innerHeight - height - 8);
-        tooltip.style.top = `${Math.max(8, top)}px`;
+        // Taking something in hand lets go of what it explained.
+        if (held) tooltip.unpin();
+        tooltip.update(
+            hovered && body && { key: `${hovered.id}@${slot?.name ?? ''}`, item: hovered, body },
+            pointer,
+            !cell && !slot,
+        );
     };
 
     /** Turns what is held clockwise, by quarter turns. */
@@ -661,9 +517,7 @@ export function createInventoryPanel(
         isOpen = open;
         panel.hidden = !open;
         if (!open) {
-            tooltip.hidden = true;
-            tooltipFor = undefined;
-            unpin();
+            tooltip.hide();
         }
     };
     // Escape closes the inventory before it opens the menu, and Q and E turn what is held rather
@@ -724,7 +578,7 @@ export function createInventoryPanel(
                 drawBag();
                 drawWorn();
                 // It may be about something that moved.
-                tooltipFor = 'stale';
+                tooltip.markStale();
             }
             drawHover();
         },

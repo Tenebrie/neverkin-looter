@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
+import { getItemDef } from '../../src/sim/items.ts';
 import type { Actor } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { BAG } from '../../src/sim/inventory.ts';
@@ -83,6 +84,57 @@ test('the item tooltip follows the pointer and lets it through, until the pointe
             return Math.min(Math.abs(box.x - secondX), Math.abs(box.x + box.width - secondX));
         })
         .toBeLessThan(13);
+});
+
+test('an item on the ground shows its tooltip above its label, which a click still picks it up from', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()?.inventory).toBeDefined();
+    const { x, y } = own()?.position ?? { x: 0, y: 0 };
+    const drop = (kind: string, position: { x: number; y: number }, owner?: number) => {
+        const id = game.world.nextId++;
+        return {
+            id,
+            item: { id, kind },
+            position,
+            from: position,
+            droppedAt: game.world.tick,
+            ...(owner !== undefined && { owner, freeAt: game.world.tick + 60 * 60 }),
+        };
+    };
+    // One for somebody else, who isn't here, and one for us, both within reach.
+    game.world.drops = [
+        drop('softBoots', { x: x + 2, y }, 999),
+        drop('kindlingPouch', { x: x - 2, y }),
+    ];
+    const tooltip = page.locator('#ground-tooltip');
+    const name = (kind: string) => getItemDef(content, kind).name;
+
+    // Somebody else's still says what it is.
+    const reserved = page.locator('.drop-label', { hasText: name('softBoots') });
+    await reserved.hover();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip.locator('.name')).toHaveText(name('softBoots'));
+
+    const label = page.locator('.drop-label', { hasText: name('kindlingPouch') });
+    await label.hover();
+    await expect(tooltip.locator('.name')).toHaveText(name('kindlingPouch'));
+    await expect(tooltip).toHaveCSS('pointer-events', 'none');
+    const [shown, under] = [await tooltip.boundingBox(), await label.boundingBox()];
+    if (!shown || !under) throw new Error('No tooltip or label');
+    expect(shown.y + shown.height).toBeLessThanOrEqual(under.y);
+    // Pinned, it takes the pointer, but never over its label, so a click there picks the item up.
+    await expect(tooltip).toHaveAttribute('data-pinned');
+    await expect(tooltip).toHaveCSS('pointer-events', 'auto');
+    await page.screenshot({ path: testInfo.outputPath('ground.png') });
+    await label.click();
+    await expect
+        .poll(() => own()?.inventory?.bag.map(({ item }) => item.kind))
+        .toEqual(['kindlingPouch']);
+    await expect(tooltip).toBeHidden();
 });
 
 test('buff tiles explain themselves without keeping clicks from the game', async ({

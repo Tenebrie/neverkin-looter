@@ -818,7 +818,7 @@
             #inventory[hidden],
             #item-catcher[hidden],
             #held-item[hidden],
-            #item-tooltip[hidden] {
+            .item-tooltip[hidden] {
                 display: none;
             }
             #inventory .title {
@@ -858,10 +858,14 @@
                 line-height: 1.1;
                 text-align: center;
             }
-            /* Faintly, the outline of what goes in an empty slot, see `SlotDef.silhouette`. */
+            /*
+             * Faintly, the outline of what goes in an empty slot, see `SlotDef.silhouette`. Inset by
+             * a share of the slot's smaller side, so that a low slot, such as the belt's, keeps room
+             * for it.
+             */
             #inventory .slot .silhouette {
                 position: absolute;
-                inset: calc(var(--cell) * 0.3);
+                inset: calc(min(var(--w), var(--h)) * var(--cell) * 0.15);
                 background: radial-gradient(
                     closest-side,
                     rgb(160 170 220 / 20%),
@@ -979,7 +983,7 @@
                 filter: drop-shadow(0 4px 10px #000);
                 pointer-events: none;
             }
-            #item-tooltip {
+            .item-tooltip {
                 position: fixed;
                 z-index: 4;
                 --text: max(14px, calc(var(--cell) * 0.36));
@@ -998,8 +1002,8 @@
                     border-color 0.15s,
                     box-shadow 0.15s;
             }
-            #item-tooltip[data-pinned],
-            #item-tooltip[data-held] {
+            .item-tooltip[data-pinned],
+            .item-tooltip[data-held] {
                 border-color: rgb(255 236 190 / 90%);
                 box-shadow:
                     0 0 0 1px rgb(255 236 190 / 30%),
@@ -1008,18 +1012,18 @@
                 pointer-events: auto;
             }
             /* With a picture, it takes the left third of the header, and the text the rest. */
-            #item-tooltip:has(.pictured) {
+            .item-tooltip:has(.pictured) {
                 width: calc(var(--text) * 25);
                 max-width: calc(100vw - 16px - var(--text) * 1.86);
             }
             /* The text starts level with the top of the picture. */
-            #item-tooltip .pictured .header {
+            .item-tooltip .pictured .header {
                 display: grid;
                 grid-template-columns: 1fr 2fr;
                 gap: calc(var(--text) * 0.8);
                 align-items: start;
             }
-            #item-tooltip .picture {
+            .item-tooltip .picture {
                 display: block;
                 box-sizing: border-box;
                 /* One size for every item, which the picture fills as far as it can, whole. */
@@ -1035,43 +1039,43 @@
                 object-fit: contain;
             }
             /* Its base values belong to the header, under its name. */
-            #item-tooltip .stats {
+            .item-tooltip .stats {
                 margin-top: 4px;
                 padding-top: 0;
                 border-top: none;
                 font-size: 0.93em;
             }
-            #item-tooltip .details {
+            .item-tooltip .details {
                 margin-top: 8px;
                 padding-top: 7px;
                 border-top: 1px solid rgb(160 170 220 / 18%);
             }
-            #item-tooltip .name {
+            .item-tooltip .name {
                 color: #f2f0ea;
             }
-            #item-tooltip .curio {
+            .item-tooltip .curio {
                 color: #ffc874;
             }
-            #item-tooltip .effect {
+            .item-tooltip .effect {
                 color: #f4dcb0;
             }
-            #item-tooltip .flavor {
+            .item-tooltip .flavor {
                 color: #9a9cad;
                 font-style: italic;
             }
-            #item-tooltip .effect + .flavor {
+            .item-tooltip .effect + .flavor {
                 margin-top: 8px;
             }
-            #item-tooltip .fit {
+            .item-tooltip .fit {
                 margin: 1px 0 6px;
                 color: #aab2d8;
                 font-size: 0.93em;
             }
             /* A slot this body lacks, named in red, as games show an unmet requirement. */
-            #item-tooltip .unfit {
+            .item-tooltip .unfit {
                 color: #ff5c5c;
             }
-            #item-tooltip .hint {
+            .item-tooltip .hint {
                 margin-top: 6px;
                 color: #8f97bd;
                 font-size: 0.86em;

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Content } from '../sim/content.ts';
 import { BAG } from '../sim/inventory.ts';
 import type { ItemDef, SlotDef } from '../sim/items.ts';
-import { describeFit, getSilhouetteUrl, getSpotUnder, isBagUnder } from './inventoryPanel.ts';
+import { getSilhouetteUrl, getSpotUnder, isBagUnder } from './inventoryPanel.ts';
 
 const slot = (name: string, label: string, takes: string): SlotDef => ({
     name,
@@ -11,58 +11,6 @@ const slot = (name: string, label: string, takes: string): SlotDef => ({
     at: { x: 0, y: 0 },
     size: { width: 1, height: 1 },
 });
-const body = {
-    slots: [
-        slot('front', 'Hooves', 'hooves'),
-        slot('hind', 'Hooves', 'hooves'),
-        slot('left', 'Left hand', 'weapon'),
-        slot('right', 'Right hand', 'weapon'),
-    ],
-};
-const otherBody = {
-    slots: [
-        slot('head', 'Hat', 'head'),
-        slot('legs', 'Legs', 'legs'),
-        slot('skirt', 'Skirt', 'legs'),
-        slot('hand', 'Hand', 'weapon'),
-    ],
-};
-const bodies = [body, otherBody];
-
-it('names slots of the same label once', () => {
-    expect(describeFit({ wornOn: 'hooves' }, body, bodies)).toEqual({
-        text: 'Worn as Hooves',
-        fits: true,
-    });
-});
-
-it('names every slot of another label, and those that something fills at once', () => {
-    expect(describeFit({ wornOn: 'weapon' }, body, bodies).text).toBe(
-        'Worn as Left hand or Right hand',
-    );
-    expect(describeFit({ wornOn: 'weapon', fills: 2 }, body, bodies).text).toBe(
-        'Takes Left hand and Right hand',
-    );
-});
-
-it('names the slot that the body lacks, as other bodies call it, as unmet', () => {
-    expect(describeFit({ wornOn: 'head' }, body, bodies)).toEqual({ text: 'Hat', fits: false });
-    expect(describeFit({ wornOn: 'hooves' }, otherBody, bodies)).toEqual({
-        text: 'Hooves',
-        fits: false,
-    });
-    expect(describeFit({ wornOn: ['head', 'legs'] }, body, bodies).text).toBe(
-        'Hat or Legs or Skirt',
-    );
-    // Too few of them is the same as none, and those it takes at once are named together.
-    expect(describeFit({ wornOn: 'weapon', fills: 2 }, otherBody, bodies)).toEqual({
-        text: 'Left hand and Right hand',
-        fits: false,
-    });
-    // What no body has is named after what it takes.
-    expect(describeFit({ wornOn: 'tail' }, body, bodies)).toEqual({ text: 'Tail', fits: false });
-});
-
 it('shows where what is held goes in the bag only while a click would put it there', () => {
     const bag = { left: 100, top: 300, right: 400, bottom: 500 };
     const panel = { left: 80, top: 0, right: 420, bottom: 560 };

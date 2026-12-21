@@ -1,0 +1,235 @@
+import type { Content } from '../sim/content.ts';
+import type { BodyDef, Item, ItemDef } from '../sim/items.ts';
+import { fitsSlot, getItemDef } from '../sim/items.ts';
+import type { Vec2 } from '../sim/world.ts';
+import { markAsPanel } from './elements.ts';
+import { getItemPictureUrl } from './itemPictures.ts';
+import { appendKeywordText, getKeywords } from './keywords.ts';
+import { listItemStats } from './statText.ts';
+import { createRestPin } from './tooltipPin.ts';
+
+/** From the pointer to the item tooltip, in pixels. */
+const OFFSET = 12;
+/** From what the tooltip explains, when it keeps clear of it, in pixels. */
+const GAP = 4;
+/** From the edges of the window, in pixels. */
+const MARGIN = 8;
+/** How far from a pinned tooltip the pointer may stray on its way there, and keep it, in pixels. */
+const PINNED_SLACK = 24;
+
+/** A box on screen, as `getBoundingClientRect` gives it. */
+type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+type Size = { width: number; height: number };
+
+/**
+ * Where an item goes on this body, such as `Worn as Hooves`. Slots of the same label, such as two
+ * pairs of hooves, are named once. If this body can't wear it, where it goes on the others, such as
+ * `Hooves`, which the tooltip shows in red as an unmet requirement. `bodies` are all of them.
+ */
+export function describeFit(
+    def: Pick<ItemDef, 'wornOn' | 'fills'>,
+    body: Pick<BodyDef, 'slots'>,
+    bodies: readonly Pick<BodyDef, 'slots'>[],
+): { text: string; fits: boolean } {
+    const slots = body.slots.filter((slot) => fitsSlot(def, slot));
+    const { fills = 1 } = def;
+    if (slots.length < fills) {
+        const elsewhere = bodies
+            .map((other) => other.slots.filter((slot) => fitsSlot(def, slot)))
+            .filter((found) => found.length >= fills);
+        // Several at once, as the first body with enough of them names them.
+        const [first] = elsewhere;
+        if (fills > 1 && first) {
+            const labels = first.slice(0, fills).map(({ label }) => label);
+            return { text: labels.join(' and '), fits: false };
+        }
+        // What no body has yet is named after what it takes.
+        const named = first ? elsewhere.flat().map(({ label }) => label) : [def.wornOn].flat();
+        const labels = [...new Set(named)].map(
+            (label) => label.charAt(0).toUpperCase() + label.slice(1),
+        );
+        return { text: labels.join(' or '), fits: false };
+    }
+    if (fills > 1) {
+        const labels = slots.slice(0, fills).map(({ label }) => label);
+        return { text: `Takes ${labels.join(' and ')}`, fits: true };
+    }
+    const labels = [...new Set(slots.map(({ label }) => label))];
+    return { text: `Worn as ${labels.join(' or ')}`, fits: true };
+}
+
+/**
+ * Its tooltip. A header with its picture on the left, and its name, where it goes on this body and
+ * its base values to the right; below a line, what it does beyond them and its story.
+ */
+function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement {
+    const def = getItemDef(content, item.kind);
+    const tooltip = document.createElement('div');
+    const line = (className: string, text: string, parent: HTMLElement) => {
+        const element = document.createElement('div');
+        element.className = className;
+        element.textContent = text;
+        parent.append(element);
+        return element;
+    };
+    const header = document.createElement('div');
+    header.className = 'header';
+    tooltip.append(header);
+    const picture = getItemPictureUrl(item.kind, def);
+    if (picture) {
+        tooltip.className = 'pictured';
+        const image = document.createElement('img');
+        image.className = 'picture';
+        image.src = picture;
+        image.alt = def.image?.alt ?? def.name;
+        header.append(image);
+    }
+    const heading = document.createElement('div');
+    heading.className = 'heading';
+    header.append(heading);
+    // What does more than its stats stands out.
+    line(def.effect ? 'name curio' : 'name', def.name, heading);
+    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
+    const fit = describeFit(def, body, bodies);
+    line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
+    const stats = document.createElement('div');
+    stats.className = 'stats';
+    const keywords = getKeywords(content);
+    const stat = (name: string, value: string) => {
+        const [label, amount] = [document.createElement('span'), document.createElement('span')];
+        appendKeywordText(label, name, keywords);
+        appendKeywordText(amount, value, keywords);
+        amount.className = 'value';
+        stats.append(label, amount);
+    };
+    for (const [name, value] of listItemStats(content, def)) stat(name, value);
+    if (stats.childElementCount > 0) heading.append(stats);
+    // Rolled affixes will go here too, before the effect.
+    if (!def.effect && !def.flavor) return tooltip;
+    const details = document.createElement('div');
+    details.className = 'details';
+    tooltip.append(details);
+    if (def.effect) appendKeywordText(line('effect', '', details), def.effect, keywords);
+    if (def.flavor) line('flavor', def.flavor, details);
+    return tooltip;
+}
+
+/**
+ * Where the item tooltip goes, by its top left corner: close to the pointer, so that it is a short way
+ * to its keywords once it pins, on whichever side of it has room in the window, which is `room` large. With `beside`, it
+ * keeps clear of that, above it or else below it, so that it never covers what it explains.
+ */
+export function placeItemTooltip(pointer: Vec2, size: Size, room: Size, beside?: Box): Vec2 {
+    const right = Math.min(pointer.x + OFFSET, room.width - size.width - MARGIN);
+    const x = Math.max(MARGIN, right < pointer.x ? pointer.x - size.width - OFFSET : right);
+    const bottom = room.height - size.height - MARGIN;
+    if (!beside) return { x, y: Math.max(MARGIN, Math.min(pointer.y + OFFSET, bottom)) };
+    const above = beside.top - GAP - size.height;
+    const y = above >= MARGIN ? above : Math.min(beside.bottom + GAP, bottom);
+    return { x, y: Math.max(MARGIN, y) };
+}
+
+/** What the pointer is on that has an item tooltip. */
+export interface ItemUnder {
+    /** Says what it is on, such as an item in a slot, so that moving to another starts the wait again. */
+    key: string;
+    item: Item;
+    /** Whose eyes it is seen through, which says where it goes. */
+    body: BodyDef;
+    /** What the tooltip keeps clear of, such as the label of an item on the ground. */
+    beside?: Box;
+}
+
+export interface ItemTooltip {
+    /** The key of what it is pinned for, if it is. */
+    readonly pinnedFor: string | undefined;
+    /**
+     * Call whenever the pointer moves and once a frame, with what it is on. `mayStray` is whether it
+     * is on nothing else that has a tooltip, such as an empty cell, so that it can stray a little from
+     * a pinned tooltip on its way there.
+     */
+    update(under: ItemUnder | undefined, pointer: Vec2, mayStray: boolean): void;
+    unpin(): void;
+    hide(): void;
+    /** Draws it again next time, as what it is about may have changed. */
+    markStale(): void;
+}
+
+/**
+ * The tooltip of an item, wherever it is. It follows the pointer and lets it through, until the
+ * pointer rests on the item. Then it pins, and takes the pointer, so that its keywords can be clicked.
+ * See `tooltipPin.ts`.
+ */
+export function createItemTooltip(host: HTMLElement, content: Content, id: string): ItemTooltip {
+    const element = document.createElement('div');
+    element.className = 'tooltip item-tooltip';
+    element.id = id;
+    element.hidden = true;
+    markAsPanel(element);
+    element.dataset.ui = '';
+    element.dataset.keywords = '';
+    host.append(element);
+    const pin = createRestPin();
+    /** What it is pinned for, as a key like `shownFor`. */
+    let pinnedFor: string | undefined;
+    let shownFor: string | undefined;
+    let shownBody: BodyDef | undefined;
+
+    /** How far the pointer is from it, in pixels. Zero on it. */
+    const getDistance = (pointer: Vec2) => {
+        const rect = element.getBoundingClientRect();
+        return Math.hypot(
+            Math.max(rect.left - pointer.x, 0, pointer.x - rect.right),
+            Math.max(rect.top - pointer.y, 0, pointer.y - rect.bottom),
+        );
+    };
+
+    const unpin = () => {
+        pin.unpin();
+        pinnedFor = undefined;
+        delete element.dataset.pinned;
+    };
+
+    return {
+        get pinnedFor() {
+            return pinnedFor;
+        },
+        update(under, pointer, mayStray) {
+            const key = under?.key;
+            if (pinnedFor !== undefined) {
+                // Pinned, it stays while the pointer is on it or what it explains, or on its way
+                // between them, and while it explains a keyword.
+                const distance = getDistance(pointer);
+                const isOnIt =
+                    distance === 0 || key === pinnedFor || (mayStray && distance <= PINNED_SLACK);
+                if (isOnIt || element.dataset.held !== undefined) return;
+                unpin();
+            }
+            if (key !== shownFor || under?.body !== shownBody) {
+                [shownFor, shownBody] = [key, under?.body];
+                element.hidden = !under;
+                if (under) element.replaceChildren(describeItem(content, under.body, under.item));
+            }
+            if (pin.update(key, performance.now())) {
+                pinnedFor = key;
+                element.dataset.pinned = '';
+                return;
+            }
+            if (!under) return;
+            const { width, height } = element.getBoundingClientRect();
+            const screen = { width: window.innerWidth, height: window.innerHeight };
+            const at = placeItemTooltip(pointer, { width, height }, screen, under.beside);
+            element.style.left = `${at.x}px`;
+            element.style.top = `${at.y}px`;
+        },
+        unpin,
+        hide() {
+            element.hidden = true;
+            shownFor = undefined;
+            unpin();
+        },
+        markStale() {
+            shownFor = 'stale';
+        },
+    };
+}

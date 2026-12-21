@@ -15,6 +15,7 @@ import { createCharacterSheet } from './characterSheet.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels } from './dropLabels.ts';
+import { createItemTooltip } from './itemTooltip.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
 import { createHitboxOverlay } from './hitboxOverlay.ts';
 import { createHud, findBoss } from './hud.ts';
@@ -115,7 +116,11 @@ const pickUp = (id: number, toHand = false) => {
 };
 // Clicked with the inventory open, it goes in the hand, to be put where it belongs. F is for
 // gathering quickly, into the bag.
-const dropLabels = createDropLabels(document.body, (id) => pickUp(id, inventory.isOpen));
+const dropLabels = createDropLabels(
+    document.body,
+    (id) => pickUp(id, inventory.isOpen),
+    createItemTooltip(document.body, content, 'ground-tooltip'),
+);
 const describeDrops = createDropViews();
 /** The class we have last asked for. */
 let wantedClass = getChosenClass();
@@ -342,6 +347,7 @@ function frame(time: number) {
                     ? [
                           {
                               id: drop.id,
+                              item: drop.item,
                               text: getItemDef(content, drop.item.kind).name,
                               at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),
                               isReserved: !canPickUp(drop, player, tick),
@@ -349,6 +355,7 @@ function frame(time: number) {
                       ]
                     : [],
             ),
+            getActorDef(content, player.kind).body,
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(

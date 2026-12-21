@@ -14,9 +14,10 @@ import type { Actor, Vec2 } from './world.ts';
 
 /**
  * What an item can see and do when it reacts to what its wearer does. Runs only on the server. What
- * an item deals leaves the effects of its damage types, but its hits set off no item, so that items
- * can't keep setting each other off. Its kills do count: everyone dies only once, so a chain of
- * them ends when the pack does.
+ * an item deals leaves the effects of its damage types, unless it is quiet. Its hits set off no item
+ * directly, but their static can charge an enemy, and the lightning that follows is the wearer's
+ * strike, which items react to. Such chains end, because lightning leaves no effects of its own.
+ * Kills count too: everyone dies only once, so a chain of them ends when the pack does.
  */
 export interface ItemContext {
     readonly wearer: Actor;
@@ -33,8 +34,8 @@ export interface ItemContext {
     opponentsNear(point: Vec2, radius: number): Actor[];
     /** Leaves the effects of this much damage of each type, as if it had landed, but harms nobody. */
     afflict(target: Actor, parts: Partial<Record<DamageType, number>>): void;
-    /** Hits one opponent for the wearer, wherever it is. */
-    damage(target: Actor, amount: number, types: DamageMix): void;
+    /** Hits one opponent for the wearer, wherever it is. A quiet hit leaves no effects of its types. */
+    damage(target: Actor, amount: number, types: DamageMix, options?: { quiet?: boolean }): void;
     /**
      * Hits every opponent in a circle, and everyone sees an explosion there: in the item's theme or
      * else its main type's, and as the style says or else as its main type explodes.
@@ -100,8 +101,20 @@ export function createItemReactions(
                 const [x, y] = [actor.position.x - point.x, actor.position.y - point.y];
                 return Math.hypot(x, y) <= radius + getRadius(content, actor);
             });
-        const damage = (target: Actor, amount: number, types: DamageMix) => {
-            const attack = { source: wearer.id, target, amount, types, cause: 'item' as const };
+        const damage = (
+            target: Actor,
+            amount: number,
+            types: DamageMix,
+            { quiet = false }: { quiet?: boolean } = {},
+        ) => {
+            const attack = {
+                source: wearer.id,
+                target,
+                amount,
+                types,
+                quiet,
+                cause: 'item' as const,
+            };
             combat().attack(attack, () => {});
         };
         return {

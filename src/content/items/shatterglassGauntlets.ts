@@ -1,7 +1,7 @@
 import { defineItem } from '../defineItem.ts';
 
 /** The most of a frozen enemy's health that the shards can deal. */
-const SHARE = 0.15;
+const SHARE = 1 / 7;
 /** So that a frozen boss doesn't take the room with it. */
 const MOST = 60;
 const RADIUS = 2.6;
@@ -17,7 +17,7 @@ export const shatterglassGauntlets = defineItem({
         'M3 17 L20 17 L20 19 L3 19 Z M28 17 L45 17 L45 19 L28 19 Z',
     stats: { armor: 2, coldResistance: 10 },
     types: { cold: 0.4 },
-    effect: 'Hitting a frozen enemy shatters it. It thaws at once, and the shards deal cold damage around it, worth a seventh of its health.',
+    effect: `Hitting a frozen enemy shatters it. It thaws at once, and the shards deal cold damage around it, worth a seventh of its health, up to ${MOST}.`,
     react: {
         hit(ctx, { target }) {
             if (ctx.stacksOf(target, 'frozen') === 0) return;

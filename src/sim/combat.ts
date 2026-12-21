@@ -66,9 +66,12 @@ export interface CombatHost {
     onTypes?: (actor: Actor, source: number, parts: Partial<Record<DamageType, number>>) => void;
     /** Someone lost health and lives. */
     onHurt?: (actor: Actor, hit: TakenHit) => void;
-    /** Someone landed a hit, before it could kill. */
+    /**
+     * Someone landed a hit. After the death of whoever it killed, and otherwise before its types
+     * leave their effects, so either way it finds the target as the hit found it.
+     */
     onLanded?: (attack: Attack, amount: number) => void;
-    /** Someone's resistances took this much of a hit, whose main type this was. */
+    /** Someone's resistance against a type took this much of a hit. */
     onAbsorbed?: (actor: Actor, type: DamageType, amount: number) => void;
     /** Someone died, who had these buffs. `killer` hurt them last. */
     onDeath?: (actor: Actor, had: Actor['buffs'], killer: number) => void;
@@ -133,6 +136,7 @@ export function createCombat(
             dealt: amount,
             shielded,
             resisted,
+            resistedByType,
             mainType,
             broken,
             parts,
@@ -151,17 +155,21 @@ export function createCombat(
             ...(attack.cause && { cause: attack.cause }),
         });
         for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
-        if (resisted > 0) onAbsorbed?.(target, mainType, resisted);
+        for (const [type, part] of Object.entries(resistedByType) as [DamageType, number][])
+            if (part > 0) onAbsorbed?.(target, type, part);
         onHit?.(target, { amount, source });
-        onLanded?.(attack, amount);
         if (target.health === 0) {
             die(target, source);
+            onLanded?.(attack, amount);
         } else {
             interrupt(content, target);
             onHurt?.(target, { amount, source });
+            // Before the types leave their effects, so that it sees the target as it was hit. What
+            // it does may kill, and then there is no one left for them.
+            onLanded?.(attack, amount);
             // What the barrier takes doesn't reach the body.
             const through = amount > 0 ? 1 - shielded / amount : 0;
-            if (!quiet && through > 0) {
+            if (!quiet && through > 0 && target.health > 0) {
                 const reached = Object.fromEntries(
                     Object.entries(parts).map(([type, part]) => [type, part * through]),
                 );

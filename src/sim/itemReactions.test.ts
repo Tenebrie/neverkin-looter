@@ -32,6 +32,18 @@ const items: Record<string, ItemDef> = {
             },
         },
     },
+    // Finishes off whatever its wearer hits, and notes every kill.
+    finisher: {
+        ...trinket,
+        react: {
+            hit(ctx, { target }) {
+                ctx.damage(target, 1000, { physical: 1 });
+            },
+            kill(_, { target }) {
+                heard.push(`kill ${target.kind}`);
+            },
+        },
+    },
     // Each kill blows up whoever is near, which may kill again.
     mine: {
         ...trinket,
@@ -74,6 +86,7 @@ const content: Content = {
     actors: {
         echoer: hero(['echo']),
         miner: hero(['mine']),
+        finisher: hero(['finisher']),
         twoEchoes: hero(['echo', 'echo']),
         sponge: { ...hero(['sponge']), stats: { fireResistance: 50 } },
         pacer: hero(['pacer']),
@@ -83,6 +96,15 @@ const content: Content = {
             team: 'monsters',
             moveSpeed: 0,
             skills: ['burn'],
+            think: () => ({ move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, skill: 0 }),
+        },
+        // Hits with mostly physical, and some fire.
+        mixer: {
+            ...fighter,
+            team: 'monsters',
+            moveSpeed: 0,
+            skills: ['jab'],
+            types: { physical: 0.6, fire: 0.4 },
             think: () => ({ move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, skill: 0 }),
         },
         weakling: { ...fighter, maxHealth: 5, team: 'monsters', moveSpeed: 0, skills: [] },
@@ -161,10 +183,25 @@ it('tells items about kills, with what the dead had, and items’ kills set off 
     expect(enemies.every(({ health }) => health === 0)).toBe(true);
 });
 
+it('lets someone that an item finishes off during a hit die once, and tells items once', async () => {
+    const { step, enemies } = setup('finisher', [['dummy', 1]]);
+    const events = await step({ skill: 0 });
+    expect(enemies[0]!.health).toBe(0);
+    expect(events.filter(({ type }) => type === 'death')).toHaveLength(1);
+    expect(heard).toEqual(['kill dummy']);
+});
+
 it('tells items how much their wearer’s resistances took', async () => {
     const { step } = setup('sponge', [['burner', 1]]);
     await step();
     expect(heard).toEqual(['absorbed fire 5']);
+});
+
+it('tells items which resistance took a mixed hit, not the hit’s main type', async () => {
+    const { step } = setup('sponge', [['mixer', 1]]);
+    await step();
+    // 4 of the 10 were fire, half of which the fire resistance took. Nothing resists physical.
+    expect(heard).toEqual(['absorbed fire 2']);
 });
 
 it('tells items every tick, and what their wearer is doing', async () => {

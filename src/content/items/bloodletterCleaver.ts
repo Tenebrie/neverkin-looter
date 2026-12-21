@@ -25,7 +25,8 @@ export const bloodletterCleaver = defineItem({
             if (stacks < LEAST) return;
             ctx.take(target, 'wounded');
             ctx.show(target.position, 1.2, 'physical', 'burst');
-            ctx.damage(target, getBleedingLeft(stacks) * BURST, { physical: 1 });
+            // Quiet, or the burst would open the wounds again that it just tore.
+            ctx.damage(target, getBleedingLeft(stacks) * BURST, { physical: 1 }, { quiet: true });
         },
     },
 });

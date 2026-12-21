@@ -170,8 +170,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   on the server alone, so clients show it from there.
 - **Items react to what their wearer does** through `react` in their own file: a hit, a kill, what
   resistances took, or every tick. `itemReactions.ts` calls them on the server and gives them a small
-  context, so systems never ask for a specific item. Hits that items deal set off no item, so two
-  items can't feed each other forever. Kills do count, because everyone dies only once. Hits and
+  context, so systems never ask for a specific item. Hits that items deal set off no item directly.
+  Their static can still charge an enemy, and the lightning that follows is the wearer's strike,
+  which items react to. Such chains end, because lightning leaves no effects of its own. Kills do
+  count, because everyone dies only once. Hit reactions see the target as the hit found it: after
+  its death, or before the hit's types leave their effects. Hits and
   explosions that items or effects cause are only known to the server, and the events say so.
 - **What makes a monster special is a buff.** Rank, modifiers and extra health for more players all
   are, so any monster can have any of them and clients already know. Buffs change numbers such as

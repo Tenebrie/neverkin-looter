@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../../tests/support/host.ts';
 import type { Actor, Content } from '../../sim/api.ts';
 import { giveBuff } from '../../sim/buffs.ts';
+import type { SimEvent } from '../../sim/events.ts';
 import { getItemDef } from '../../sim/items.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import type { SkillSlot } from '../../sim/world.ts';
@@ -46,13 +47,15 @@ async function fight(
         return enemy;
     });
     const still = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 } };
-    await simulation.step(new Map([[player.id, { ...still, skill: slot }]]));
-    for (let tick = 0; tick < ticks; tick++) await simulation.step(new Map([[player.id, still]]));
-    return { player, enemies };
+    const events = await simulation.step(new Map([[player.id, { ...still, skill: slot }]]));
+    for (let tick = 0; tick < ticks; tick++)
+        events.push(...(await simulation.step(new Map([[player.id, still]]))));
+    return { player, enemies, events };
 }
 
 const thrust = briar.skills.indexOf('spearThrust');
 const stacksOf = (actor: Actor, buff: string) => actor.buffs[buff]?.stacks ?? 0;
+const deathsIn = (events: SimEvent[]) => events.filter(({ type }) => type === 'death');
 /** Off to the side, out of reach of the thrust but near whoever it hits. */
 const BESIDE: [number, number] = [1.2, 1.6];
 
@@ -75,6 +78,22 @@ describe('Shatterglass Gauntlets', () => {
         expect(stacksOf(frozen.enemies[0]!, 'frozen')).toBe(0);
         expect(frozen.enemies[1]!.health).toBeLessThan(plain.enemies[1]!.health);
         expect(stacksOf(frozen.enemies[1]!, 'chilled')).toBeGreaterThan(0);
+    });
+
+    it('let a frozen enemy that the shards finish off die only once', async () => {
+        const options = { ticks: 20 };
+        const plain = await fight('shatterglassGauntlets', [{ at: [1.2, 0] }], thrust, options);
+        const thrustTook = 1000 - plain.enemies[0]!.health;
+        expect(thrustTook).toBeGreaterThan(0);
+        // Lives through the thrust, but not through the shards, worth about 6 of a grunt's 42.
+        const { enemies, events } = await fight(
+            'shatterglassGauntlets',
+            [{ at: [1.2, 0], buffs: { frozen: 1 }, health: thrustTook + 2 }],
+            thrust,
+            options,
+        );
+        expect(enemies[0]!.health).toBe(0);
+        expect(deathsIn(events)).toHaveLength(1);
     });
 });
 
@@ -131,6 +150,27 @@ describe('Bloodletter Cleaver', () => {
         const plain = await fight('bloodletterCleaver', [{ at: [1.2, 0] }], thrust, options);
         // A part of it would have bled anyway in that time, but far from all of it.
         expect(plain.enemies[0]!.health - bleeding.enemies[0]!.health).toBeGreaterThan(10);
+    });
+
+    it('lets a critical hit on someone who wasn’t bleeding only open wounds', async () => {
+        const { enemies, events } = await fight('bloodletterCleaver', [{ at: [1.2, 0] }], thrust, {
+            content: certain,
+            ticks: 20,
+        });
+        expect(events.some((event) => event.type === 'hit' && event.cause === 'item')).toBe(false);
+        expect(stacksOf(enemies[0]!, 'wounded')).toBeGreaterThan(0);
+    });
+
+    it('leaves no more bleeding than a plain hit would, once it tore the wounds open', async () => {
+        const options = { content: certain, ticks: 20 };
+        const torn = await fight(
+            'bloodletterCleaver',
+            [{ at: [1.2, 0], buffs: { wounded: 400 } }],
+            thrust,
+            options,
+        );
+        const plain = await fight('bloodletterCleaver', [{ at: [1.2, 0] }], thrust, options);
+        expect(stacksOf(torn.enemies[0]!, 'wounded')).toBe(stacksOf(plain.enemies[0]!, 'wounded'));
     });
 });
 

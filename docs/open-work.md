@@ -27,6 +27,9 @@ What is left to do or find out. Delete items when they are done; git keeps the h
 - **Items on the ground all look like the same bundle.** Each kind could have its own model there.
 - **Worn models exist for the hat and the saddlebags only,** as a proof of the mechanism. More wait
   for a lasting visual style.
+- **Kill credit for burning and poison** goes to whoever gave the buff last, because `giveBuff`
+  overwrites `source`. In co-op, a teammate's single stack can take a Kindling Pouch or Spore Crown
+  kill. It needs a design for shared credit.
 - **Storms strike inside walls** too, where nobody can stand. It only looks odd.
 - **More players who join later** don't make an open rift harder. It goes by who was there when it was
   opened.

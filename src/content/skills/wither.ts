@@ -10,6 +10,7 @@ const HEALING = 2;
 /** Also given by the Death card. */
 export const withered: BuffDef = {
     name: 'Withered',
+    icon: 'M8.6 23 L8.6 10 C8.6 2.5 19.5 2 19.5 9 L17.2 9 C17.2 4.8 10.9 5 10.9 10 L10.9 23 Z M13.6 9.6 L23 9.6 L22.3 15 L20.6 13.4 L18.4 16.8 L16.2 13.4 L14.4 15 Z M8 19.5 C4.5 19.8 1.6 17.6 1 14 C4.6 13.8 7.4 15.8 8 17.5 Z M19.5 19 L21 20.5 L19.5 22 L18 20.5 Z',
     description: 'Losing health. Heals whoever hits it.',
     theme: CARD_THEMES.death,
     vfx: { mark: 'wisps' },

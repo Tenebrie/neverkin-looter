@@ -21,7 +21,7 @@ import { identify } from './identity.ts';
 import { createInput } from './input.ts';
 import { createInventoryPanel } from './inventoryPanel.ts';
 import { createLabels } from './labels.ts';
-import { createLockOn, LOCK_ON_CODES } from './lockOn.ts';
+import { createLockOn, describeLockOn, LOCK_ON_CODES } from './lockOn.ts';
 import { createMenu } from './menu.ts';
 import { collectPageErrors } from './pageErrors.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
@@ -162,6 +162,8 @@ let focus = { x: 0, y: 0 };
 const lockOn = createLockOn();
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
+/** When the lock began, in the seconds of `View.time`. */
+let lockedSince = 0;
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
@@ -290,7 +292,25 @@ function frame(time: number) {
         const view = viewBuilder.view(shown.actors, focus, shown.time);
         const entities = describeEntities(content, plainEntities);
         const dropViews = describeDrops(drops, tick, view.time);
-        renderer.render({ ...view, entities, drops: dropViews, rift, isInRift });
+        // Before drawing, so that the mark is under whoever was just locked on to.
+        const isLooking = !inventory.isOpen && !menu.isOpen;
+        const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
+        const pointedAt = isLooking
+            ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen)
+            : undefined;
+        const isHeld = isLooking && input.isHeld(LOCK_ON_CODES);
+        const wasLockedOn = lockedOn?.id;
+        lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
+        if (lockedOn && lockedOn.id !== wasLockedOn) lockedSince = view.time;
+        const mark = lockedOn && describeLockOn(content, player, lockedOn, view.time - lockedSince);
+        renderer.render({
+            ...view,
+            entities,
+            drops: dropViews,
+            rift,
+            isInRift,
+            ...(mark && { lockOn: mark }),
+        });
         const body = player && getActorDef(content, player.kind).body;
         const own = inventory.isOpen && body && view.actors.find(({ id }) => id === player.id);
         portrait.show(own ? { ...own, facing: body.portrait.facing } : undefined, view.time);
@@ -324,13 +344,6 @@ function frame(time: number) {
         skillBar.show(player);
         buffBar.show(player);
         resistanceGauges.show(player);
-        const isLooking = !inventory.isOpen && !menu.isOpen;
-        const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
-        const pointedAt = isLooking
-            ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen)
-            : undefined;
-        const isHeld = isLooking && input.isHeld(LOCK_ON_CODES);
-        lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
         targetFrame.show(lockedOn ?? pointedAt);
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));
         hud.show({

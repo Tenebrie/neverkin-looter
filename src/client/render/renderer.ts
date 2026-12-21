@@ -53,6 +53,20 @@ export interface View {
     actors: readonly ActorView[];
     areas: readonly AreaView[];
     effects: readonly EffectView[];
+    /** The opponent our aim is locked on to, if any. */
+    lockOn?: LockOnView;
+}
+
+/** A mark on the ground under the opponent our aim is locked on to. */
+export interface LockOnView {
+    position: Vec2;
+    /** Of the one locked on to, in world units. */
+    radius: number;
+    /** Seconds since the lock began, in the same time as `View.time`. */
+    age: number;
+    /** Of whoever locks on: the colour of their body, and that of their light. */
+    color: number;
+    hot: number;
 }
 
 /** How far the ring of a shatter reaches, in its radius. */

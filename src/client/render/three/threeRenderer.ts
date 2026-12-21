@@ -91,6 +91,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
             actors,
             areas,
             effects: shown,
+            lockOn,
         }) {
             const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
             clock += step;
@@ -192,7 +193,12 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
 
             camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
             camera.updateMatrixWorld();
-            const { shake, waves } = effects.show(clock, { focus, areas, effects: shown });
+            const { shake, waves } = effects.show(clock, {
+                focus,
+                areas,
+                effects: shown,
+                ...(lockOn && { lockOn }),
+            });
 
             // Aiming uses the camera too, so put it back right after drawing.
             const sway = (speed: number) =>

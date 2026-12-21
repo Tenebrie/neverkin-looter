@@ -159,3 +159,32 @@ export const createSigils = (scene: THREE.Scene) =>
                 .mul(ramp(1, 0.98, distance)),
         };
     });
+
+/**
+ * The mark under whoever our aim is locked on to: a ring broken in four places, with a point facing
+ * in through each gap. The ring is at 0.8 of the radius. `state` is brightness.
+ */
+export const createLockOnMarks = (scene: THREE.Scene) =>
+    createGroundLayer(scene, 0.04, ['state', 'hot', 'main'], 4, (point) => {
+        const distance = point.length();
+        const quarter = TAU / 4;
+        // 0 in the middle of a gap, and a quarter of a turn between gaps.
+        const fromGap = abs(
+            atan(point.y, point.x)
+                .add(TAU)
+                .mod(quarter)
+                .sub(quarter / 2),
+        );
+        const ring = ramp(0.055, 0.025, abs(distance.sub(0.8))).mul(ramp(0.26, 0.34, fromGap));
+        const points = ramp(0, 0.03, distance.sub(0.66).mul(0.9).sub(fromGap)).mul(
+            ramp(1, 0.96, distance),
+        );
+        const lines = ring.add(points).clamp(0, 1);
+        const haze = ramp(0.2, 0.7, distance)
+            .mul(ramp(0.9, 0.7, distance))
+            .mul(0.18);
+        return {
+            color: mix(four('main').xyz, four('hot').xyz, lines.mul(0.7)),
+            opacity: lines.add(haze).mul(four('state').x),
+        };
+    });

@@ -130,6 +130,7 @@ export const tarotBuffs = {
     shuffling: { seconds: IDLE_DRAW_SECONDS, onEnd: drawIdly },
     moonstruck: {
         name: 'Moonstruck',
+        icon: 'M10.39 4.02 A9 9 0 1 0 19.63 15.56 A7.5 7.5 0 0 1 10.39 4.02 Z M18.5 1.5 L19.14 3.86 L21.5 4.5 L19.14 5.14 L18.5 7.5 L17.86 5.14 L15.5 4.5 L17.86 3.86 Z',
         description: 'Slowed.',
         theme: CARD_THEMES.moon,
         vfx: { mark: 'moons' },

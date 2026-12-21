@@ -1,5 +1,9 @@
+import { getRadius } from '../sim/actorStats.ts';
+import type { Content } from '../sim/content.ts';
+import { getActorDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
+import type { LockOnView } from './render/renderer.ts';
 
 /** The skill buttons on the mouse. Pressing one on an opponent locks on to them while it is held. */
 export const LOCK_ON_CODES: readonly string[] = SLOTS.flatMap(({ code }) =>
@@ -33,5 +37,23 @@ export function createLockOn(): LockOn {
             if (!locked || locked.health <= 0) lockedId = undefined;
             return lockedId === undefined ? undefined : locked;
         },
+    };
+}
+
+/** The mark under whoever `self` is locked on to, in `self`'s colours. `age` is in seconds. */
+export function describeLockOn(
+    content: Content,
+    self: Pick<Actor, 'kind'>,
+    locked: Pick<Actor, 'kind' | 'buffs' | 'position'>,
+    age: number,
+): LockOnView {
+    const model = getActorDef(content, self.kind).model;
+    const color = model?.color ?? 0xffffff;
+    return {
+        position: { ...locked.position },
+        radius: getRadius(content, locked),
+        age,
+        color,
+        hot: model?.light?.color ?? color,
     };
 }

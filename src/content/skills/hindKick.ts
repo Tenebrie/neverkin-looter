@@ -10,6 +10,7 @@ const THEME = { hot: 0xfff4dc, main: 0xd9a566, deep: 0x5a3818 };
 /** Helpless until it lands. */
 export const airborne: BuffDef = {
     name: 'Airborne',
+    icon: 'M4 9.5 L12 1.5 L20 9.5 L20 13 L12 5 L4 13 Z M4 16.5 L12 8.5 L20 16.5 L20 20 L12 12 L4 20 Z M7 21.5 L17 21.5 L17 23 L7 23 Z',
     description: 'In the air.',
     theme: THEME,
     vfx: { lifts: true },

@@ -7,6 +7,7 @@ const theme = { hot: 0xffffff, main: 0xffe27a, deep: 0x9a6a10 };
 
 export const judged: BuffDef = {
     name: 'Judged',
+    icon: 'M8.14 6.17 L17.33 15.36 L21.86 10.83 L12.67 1.64 Z M11.68 9.7 L3.47 17.9 L5.6 20.03 L13.8 11.82 Z',
     description: 'Explodes on death, or when its time is up.',
     theme,
     vfx: { mark: 'verdict' },

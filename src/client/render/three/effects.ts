@@ -1,6 +1,6 @@
 import { createFlames, createFrost, createIce } from './effects/ailmentMarks.ts';
 import type * as THREE from 'three/webgpu';
-import type { AreaView, EffectStyle, EffectView, View } from '../renderer.ts';
+import type { AreaView, EffectStyle, EffectView, LockOnView, View } from '../renderer.ts';
 import { createAfterimage } from './effects/afterimageEffect.ts';
 import { createBloom } from './effects/bloomEffect.ts';
 import {
@@ -48,10 +48,13 @@ import { createSlash } from './effects/slashEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
-import { createAreas } from './groundMarks.ts';
+import { createAreas, createLockOnMarks } from './groundMarks.ts';
 import { rgb } from './instances.ts';
 import type { Wave } from './postProcessing.ts';
-import { createStage } from './stage.ts';
+import { createStage, easeOut } from './stage.ts';
+
+/** How long the mark under whoever we lock on to takes to close in on them. */
+const LOCK_ON_SECONDS = 0.22;
 
 /** Draws one frame of an effect. `seconds` is how long the frame took. */
 type Draw = (effect: EffectView, seconds: number) => void;
@@ -75,6 +78,7 @@ interface Start {
 export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     const stage = createStage(scene, camera);
     const areaShapes = stage.layer(createAreas(scene));
+    const lockOnMarks = stage.layer(createLockOnMarks(scene));
     const styles: Record<EffectStyle, Effect> = {
         charge: createCharge(stage),
         slash: createSlash(stage),
@@ -128,11 +132,24 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     const showArea = ({ position, facing, radius, arc, color, opacity }: AreaView) =>
         areaShapes.add([position.x, position.y, radius, facing], [arc, opacity, 0, 0], rgb(color));
 
+    /** Closes in on them, bright and turning, when the lock begins, then glows gently. */
+    const showLockOn = ({ position, radius, age, color, hot }: LockOnView) => {
+        const closing = 1 - easeOut(Math.min(1, age / LOCK_ON_SECONDS));
+        const reach = ((radius + 0.35) / 0.8) * (1 + closing * 0.7);
+        const brightness = (1.1 + closing * 1.2 + Math.cos(age * 5) * 0.2) * (1 - closing ** 4);
+        lockOnMarks.add(
+            [position.x, position.y, reach, age * 0.5 - closing * 1.5],
+            [brightness, 0, 0, 0],
+            rgb(hot),
+            rgb(color),
+        );
+    };
+
     return {
         /** `now` is in seconds and never jumps. Returns what else the picture needs. */
         show(
             now: number,
-            { focus, areas, effects }: Pick<View, 'focus' | 'areas' | 'effects'>,
+            { focus, areas, effects, lockOn }: Pick<View, 'focus' | 'areas' | 'effects' | 'lockOn'>,
         ): { shake: number; waves: Wave[] } {
             const seconds = stage.beginFrame(now, focus);
 
@@ -157,6 +174,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
             running = next;
 
             for (const area of areas) showArea(area);
+            if (lockOn) showLockOn(lockOn);
             return stage.endFrame();
         },
     };

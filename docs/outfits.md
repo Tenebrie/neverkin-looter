@@ -15,14 +15,20 @@ pieces exist.
 
 - **Levels 1–10:** chest, gloves, legs and feet. Briar wears hoof pieces on her front and hind
   hooves, and has no legs slot.
+- **Hooves are their own kind of item.** Shoes fit feet and hoof pieces fit hooves; each outfit has
+  both. Uniques and curios for the feet fit both.
 - **Later:** hat, belt and back, and more outfits with more striking looks towards level 50 and
   beyond.
 
 ## Numbers
 
-An outfit has a statline for its whole set of pieces, shared out by slot: chest 40%, legs 25%,
-feet 20%, gloves 15%. A hoof piece takes 22.5%, so that Briar's two add up to what legs and feet
-give. These are first numbers for levels 1–10, in the range of the base items already in the game.
+An outfit has a statline for its whole set of pieces, shared out by slot: chest 45%, legs 35%,
+gloves 20%. A hoof piece takes 17.5%, so that Briar's two add up to what legs give. These are first
+numbers for levels 1–10, in the range of the base items already in the game.
+
+**Feet and hooves give movement speed first:** shoes 10%, and each hoof piece 5%, so that Briar's
+two add up to the same. Later, affixes on them always include movement speed, and a player may give
+up some of it for another stat of equal worth, such as 25% speed, or 20% with some damage.
 
 ## The first outfits, levels 1–10
 

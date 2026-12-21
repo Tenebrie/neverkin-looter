@@ -1,11 +1,11 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
-import type { ActorModel, ModelLight, StillModel } from '../../sim/models.ts';
+import type { ActorModel, ModelLight, StillModel, WornModel } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
 import type { Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { ActorModel, ModelLight, Pose, StillModel, Theme };
+export type { ActorModel, ModelLight, Pose, StillModel, Theme, WornModel };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -16,6 +16,16 @@ export interface Renderer {
     screenToGround(screen: Vec2): Vec2;
     /** The window position of a point this high above the ground, as of the last rendered view. */
     toScreen(ground: Vec2, height: number): Vec2;
+    /** A picture of one actor alone, such as the player in the inventory. */
+    createPortrait(host: HTMLElement): Portrait;
+}
+
+export interface Portrait {
+    /**
+     * Call every frame while it is seen, with nothing to stop drawing. `time` is in seconds. It stands
+     * still, whatever its pose and position.
+     */
+    show(actor: ActorView | undefined, time: number): void;
 }
 
 export type CreateRenderer = (host: HTMLElement, setup: RenderSetup) => Promise<Renderer>;
@@ -36,6 +46,8 @@ export interface View {
     isInRift: boolean;
     /** All but the actors. */
     entities: readonly EntityView[];
+    /** Items on the ground. Their names are on the page, not in the scene. */
+    drops: readonly DropView[];
     actors: readonly ActorView[];
     areas: readonly AreaView[];
     effects: readonly EffectView[];
@@ -130,6 +142,19 @@ export interface EntityView {
     model: StillModel;
 }
 
+export interface DropView {
+    id: number;
+    position: Vec2;
+    /** Where it flew from, while `age` is below `DROP_SECONDS`. */
+    from: Vec2;
+    /** Seconds since it dropped. */
+    age: number;
+    color: number;
+}
+
+/** How long something takes to land when it drops. */
+export const DROP_SECONDS = 0.55;
+
 export interface ActorView {
     id: number;
     kind: string;
@@ -150,6 +175,8 @@ export interface ActorView {
     size?: number;
     /** A colour that sets it apart from others of its kind. */
     tint?: number;
+    /** What it wears, drawn on its body. */
+    worn?: readonly WornModel[];
 }
 
 /** A glowing slice of a circle on the ground. */

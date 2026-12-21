@@ -1,3 +1,4 @@
+import { humanBody } from '../bodies/humanBody.ts';
 import { defineActor } from '../defineActor.ts';
 import { shuffleCards } from '../tarotCards.ts';
 
@@ -12,6 +13,8 @@ export const hexdealer = defineActor({
         light: { color: 0xc9a4ff, intensity: 12, range: 9 },
     },
     team: 'players',
+    body: humanBody,
+    wears: ['pointedHat'],
     radius: 0.5,
     moveSpeed: 8,
     acceleration: 120,

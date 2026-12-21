@@ -28,6 +28,7 @@ export interface StillModel extends Model {
         | 'riftstone'
         | 'portal'
         | 'statue'
+        | 'chest'
         | 'bonfire'
         | 'torch'
         | 'log'
@@ -40,4 +41,9 @@ export interface StillModel extends Model {
         | 'pillar'
         | 'crystal'
         | 'rubble';
+}
+
+/** Something worn, drawn on its wearer. Where it goes depends on the name. */
+export interface WornModel extends Model {
+    name: 'pointedHat' | 'saddlebags';
 }

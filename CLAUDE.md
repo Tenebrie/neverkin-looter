@@ -25,6 +25,8 @@ Lint enforces these boundaries.
 - `src/content/actors`: one file per player, monster or other character, also with its model.
 - `src/content/entities`: one file for everything else that can appear, disappear or be used, such as
   the riftstone and portals.
+- `src/content/items`: one file per kind of item, with its rules, numbers, icon and worn model.
+- `src/content/bodies`: one file per body, which decides what its owner can wear.
 - `src/content/allProps.ts`: static scenery.
 - `src/content/allBuffs.ts`: lists every buff. Each is defined in the file of the skill that gives it, or in
   a file that several skills share, such as `tarotCards.ts`.

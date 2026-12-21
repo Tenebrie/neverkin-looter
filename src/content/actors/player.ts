@@ -1,3 +1,4 @@
+import { humanBody } from '../bodies/humanBody.ts';
 import { defineActor } from '../defineActor.ts';
 
 export const player = defineActor({
@@ -9,6 +10,7 @@ export const player = defineActor({
         light: { color: 0x9fdcff, intensity: 12, range: 9 },
     },
     team: 'players',
+    body: humanBody,
     radius: 0.5,
     moveSpeed: 8,
     acceleration: 120,

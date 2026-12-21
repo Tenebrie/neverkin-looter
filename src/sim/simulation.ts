@@ -13,6 +13,8 @@ import { createGroundSource } from './ground.ts';
 import { spreadActors } from './movement.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
+import { dress, fitToBody } from './inventory.ts';
+import { createLoot } from './loot.ts';
 import { createRifts } from './rift.ts';
 import { updateSpawner } from './spawner.ts';
 import type { Actor, Inputs, World } from './world.ts';
@@ -81,7 +83,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         abilities.cancel(id);
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
-    const rifts = createRifts(content, world, combat, emit, removeActor);
+    const loot = createLoot(content, world);
+    const rifts = createRifts(content, world, combat, emit, removeActor, loot);
     const abilities = createAbilities(
         content,
         world,
@@ -134,6 +137,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 await abilities.finishTurn();
                 for (const verdict of turn?.verdicts ?? []) combat.judge(actor, verdict);
                 if (actor.health <= 0 || def.team !== 'players') continue;
+                if (turn?.item) loot.act(actor, turn.item);
                 if (turn?.interact) rifts.interact(actor);
                 rifts.touch(actor);
             }
@@ -169,7 +173,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const actor = world.actors.find((other) => other.id === id);
             if (!actor || actor.kind === kind || actor.health <= 0 || rifts.isInside(actor)) return;
             abilities.cancel(id);
-            const { maxHealth } = getActorDef(content, kind);
+            const { maxHealth, body, wears = [] } = getActorDef(content, kind);
+            if (actor.inventory && body) {
+                const fitted = fitToBody(content, body, actor.inventory);
+                loot.dropAt(fitted.left, actor);
+                const createId = () => world.nextId++;
+                actor.inventory = dress(content, body, fitted.inventory, wears, createId);
+            }
             Object.assign(actor, {
                 ...{ kind, health: maxHealth, action: null, leftover: 0 },
                 ...{ cooldowns: {}, buffs: {} },
@@ -180,6 +190,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);
             if (!actor) return undefined;
+            loot.act(actor, { type: 'stow' });
             const absence = recordAbsence(content, world, actor, rifts);
             rifts.forget(actor);
             removeActor(id);

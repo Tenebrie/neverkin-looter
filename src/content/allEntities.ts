@@ -1,5 +1,6 @@
 import type { EntityDef } from '../sim/api.ts';
 import { exitPortal } from './entities/exitPortal.ts';
+import { fancyChest } from './entities/fancyChest.ts';
 import { hugStatue } from './entities/hugStatue.ts';
 import { portal } from './entities/portal.ts';
 import { riftstone } from './entities/riftstone.ts';
@@ -10,4 +11,5 @@ export const entities = {
     portal,
     exitPortal,
     hugStatue,
+    fancyChest,
 } satisfies Record<string, EntityDef>;

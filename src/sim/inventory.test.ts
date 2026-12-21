@@ -1,0 +1,274 @@
+import { describe, expect, it } from 'vitest';
+import type { Content } from './content.ts';
+import type { BagSpot, Inventory } from './inventory.ts';
+import {
+    addToBag,
+    changeInventory,
+    EMPTY_INVENTORY,
+    findInTheWay,
+    findRoom,
+    fitToBody,
+    getWornItems,
+} from './inventory.ts';
+import type { BodyDef, Item } from './items.ts';
+import { getCells } from './items.ts';
+
+const look = { icon: '' };
+const content: Content = {
+    room: { width: 10, height: 10 },
+    actors: {},
+    skills: {},
+    items: {
+        cap: { ...look, name: 'Cap', wornOn: 'head', shape: ['##'] },
+        boot: { ...look, name: 'Boot', wornOn: 'feet', shape: ['#.', '##'] },
+        dagger: { ...look, name: 'Dagger', wornOn: 'hand', shape: ['#', '#'] },
+        pike: { ...look, name: 'Pike', wornOn: 'hand', fills: 2, shape: ['#', '#', '#', '#'] },
+        slab: { ...look, name: 'Slab', wornOn: 'none', shape: ['##########', '##########'] },
+        row: { ...look, name: 'Row', wornOn: 'none', shape: ['##########'] },
+    },
+};
+const slot = (name: string, takes: string) => ({
+    name,
+    label: name,
+    takes,
+    at: { x: 0, y: 0 },
+    size: { width: 2, height: 2 },
+});
+/** Two hands, a head and two pairs of feet. */
+const body: BodyDef = {
+    slots: [
+        slot('head', 'head'),
+        slot('front', 'feet'),
+        slot('hind', 'feet'),
+        slot('main', 'hand'),
+        slot('off', 'hand'),
+    ],
+    size: { width: 10, height: 9 },
+    portrait: { at: { x: 2, y: 0 }, size: { width: 6, height: 9 }, facing: 0 },
+};
+const smallBody: BodyDef = { ...body, slots: [slot('head', 'head'), slot('feet', 'feet')] };
+
+let nextId = 1;
+const make = (kind: string): Item => ({ id: nextId++, kind });
+const at = (x: number, y: number, turns: BagSpot['turns'] = 0): BagSpot => ({ x, y, turns });
+const change = (inventory: Inventory | undefined, action: Parameters<typeof changeInventory>[3]) =>
+    inventory && changeInventory(content, body, inventory, action);
+const holding = (item: Item, inventory = EMPTY_INVENTORY): Inventory => ({
+    ...inventory,
+    held: item,
+});
+
+describe('shapes', () => {
+    it('can have holes, and turn clockwise', () => {
+        expect(getCells(['#.', '##'])).toEqual([
+            [0, 0],
+            [0, 1],
+            [1, 1],
+        ]);
+        // ##
+        // #.
+        expect(getCells(['#.', '##'], 1)).toEqual([
+            [1, 0],
+            [0, 0],
+            [0, 1],
+        ]);
+        expect(getCells(['###'], 1)).toEqual([
+            [0, 0],
+            [0, 1],
+            [0, 2],
+        ]);
+        expect(getCells(['#.', '##'], 2)).toEqual([
+            [1, 1],
+            [1, 0],
+            [0, 0],
+        ]);
+    });
+});
+
+describe('the bag', () => {
+    it('lets shapes fit into each other’s holes', () => {
+        const first = make('boot');
+        const second = make('boot');
+        const bag = [{ item: first, ...at(0, 0) }];
+        // Turned twice, the second fills the hole in the first: ##, then .# below it.
+        expect(findInTheWay(content, bag, second, at(0, 0, 2))).toEqual(bag);
+        expect(findInTheWay(content, bag, second, at(1, 0, 2))).toEqual([]);
+    });
+
+    it('keeps everything inside', () => {
+        const pike = make('pike');
+        expect(findInTheWay(content, [], pike, at(0, 3))).toBeUndefined();
+        expect(findInTheWay(content, [], pike, at(0, 2))).toEqual([]);
+        expect(findInTheWay(content, [], pike, at(-1, 0))).toBeUndefined();
+        expect(findInTheWay(content, [], pike, at(6, 0, 1))).toEqual([]);
+        expect(findInTheWay(content, [], pike, at(7, 0, 1))).toBeUndefined();
+    });
+
+    it('swaps with exactly one item in the way, but not with two', () => {
+        const [cap, other, dagger] = [make('cap'), make('cap'), make('dagger')];
+        const inventory: Inventory = {
+            ...EMPTY_INVENTORY,
+            bag: [
+                { item: cap, ...at(0, 0) },
+                { item: other, ...at(0, 1) },
+            ],
+        };
+        expect(change(holding(dagger, inventory), { type: 'put', spot: at(1, 0) })).toBeUndefined();
+        const swapped = change(holding(dagger, inventory), { type: 'put', spot: at(1, 1) });
+        expect(swapped?.held).toBe(other);
+        expect(swapped?.bag.map(({ item }) => item)).toEqual([cap, dagger]);
+        const put = change(holding(dagger, inventory), { type: 'put', spot: at(5, 0) });
+        expect(put?.held).toBeUndefined();
+        expect(put?.bag).toHaveLength(3);
+    });
+
+    it('takes from anywhere, but only with a free hand', () => {
+        const [cap, dagger] = [make('cap'), make('dagger')];
+        const inventory: Inventory = {
+            bag: [{ item: cap, ...at(0, 0) }],
+            worn: { main: dagger },
+        };
+        expect(change(inventory, { type: 'take', item: cap.id })).toEqual({
+            bag: [],
+            worn: { main: dagger },
+            held: cap,
+        });
+        expect(change(inventory, { type: 'take', item: dagger.id })?.worn).toEqual({});
+        expect(change(holding(make('cap'), inventory), { type: 'take', item: cap.id })).toBe(
+            undefined,
+        );
+    });
+
+    it('finds room row by row, and turns things if that is the only way', () => {
+        const slab = { item: make('slab'), ...at(0, 0) };
+        const pike = make('pike');
+        expect(findRoom(content, [], pike)).toEqual(at(0, 0));
+        // Rows 2 to 5 are left: four rows, enough to stand upright.
+        expect(findRoom(content, [slab], pike)).toEqual(at(0, 2));
+        const other = { item: make('slab'), ...at(0, 2) };
+        expect(findRoom(content, [slab, other], pike)).toEqual(at(0, 4, 1));
+        const full = [slab, other, { item: make('slab'), ...at(0, 4) }];
+        expect(addToBag(content, { ...EMPTY_INVENTORY, bag: full }, pike)).toBeUndefined();
+    });
+});
+
+describe('wearing', () => {
+    it('only in slots that take it', () => {
+        const cap = make('cap');
+        expect(change(holding(cap), { type: 'wear', slot: 'main' })).toBeUndefined();
+        expect(change(holding(cap), { type: 'wear', slot: 'head' })).toEqual({
+            bag: [],
+            worn: { head: cap },
+        });
+    });
+
+    it('in any of several slots that take the same', () => {
+        const [first, second] = [make('boot'), make('boot')];
+        const worn = change(change(holding(first), { type: 'wear', slot: 'hind' }), {
+            type: 'equip',
+            item: second.id,
+        });
+        expect(worn).toBeUndefined();
+        const inBag = { ...EMPTY_INVENTORY, bag: [{ item: second, ...at(0, 0) }] };
+        const both = change(change(holding(first, inBag), { type: 'wear', slot: 'hind' }), {
+            type: 'equip',
+            item: second.id,
+        });
+        expect(both?.worn).toEqual({ hind: first, front: second });
+    });
+
+    it('swaps with what was worn there', () => {
+        const [old, cap] = [make('cap'), make('cap')];
+        const swapped = change(holding(cap, { bag: [], worn: { head: old } }), {
+            type: 'wear',
+            slot: 'head',
+        });
+        expect(swapped).toEqual({ bag: [], worn: { head: cap }, held: old });
+    });
+
+    it('fills both hands with something that takes two', () => {
+        const pike = make('pike');
+        const inventory = change(holding(pike), { type: 'wear', slot: 'off' });
+        expect(inventory?.worn).toEqual({ off: pike, main: pike });
+        expect(getWornItems(inventory ?? EMPTY_INVENTORY)).toEqual([pike]);
+        // Taking it from either hand empties both.
+        expect(change(inventory, { type: 'take', item: pike.id })?.worn).toEqual({});
+        // Something for one hand replaces it in both.
+        const dagger = make('dagger');
+        const replaced = change(inventory && holding(dagger, inventory), {
+            type: 'wear',
+            slot: 'main',
+        });
+        expect(replaced).toEqual({ bag: [], worn: { main: dagger }, held: pike });
+    });
+
+    it('holds the one in the slot, and puts the other hand’s in the bag', () => {
+        const [left, right, pike] = [make('dagger'), make('dagger'), make('pike')];
+        const inventory = holding(pike, { bag: [], worn: { main: left, off: right } });
+        const changed = change(inventory, { type: 'wear', slot: 'main' });
+        expect(changed?.worn).toEqual({ main: pike, off: pike });
+        expect(changed?.held).toBe(left);
+        expect(changed?.bag.map(({ item }) => item)).toEqual([right]);
+    });
+
+    it('from the bag in one go, where it fits best', () => {
+        const [first, second, cap] = [make('dagger'), make('dagger'), make('cap')];
+        const inventory: Inventory = {
+            bag: [
+                { item: first, ...at(3, 2) },
+                { item: second, ...at(5, 2) },
+            ],
+            worn: { head: cap },
+        };
+        const one = change(inventory, { type: 'equip', item: first.id });
+        const two = change(one, { type: 'equip', item: second.id });
+        expect(two?.worn).toEqual({ head: cap, main: first, off: second });
+        // A third takes the place of the first, which goes where the third was.
+        const third = make('dagger');
+        const three = change(two && { ...two, bag: [{ item: third, ...at(8, 0) }] }, {
+            type: 'equip',
+            item: third.id,
+        });
+        expect(three?.worn.main).toBe(third);
+        expect(three?.bag).toEqual([{ item: first, ...at(8, 0) }]);
+    });
+
+    it('takes things off into the bag, if there is room', () => {
+        const cap = make('cap');
+        expect(change({ bag: [], worn: { head: cap } }, { type: 'unequip', slot: 'head' })).toEqual(
+            { bag: [{ item: cap, ...at(0, 0) }], worn: {} },
+        );
+        const full = [0, 2, 4].map((y) => ({ item: make('slab'), ...at(0, y) }));
+        expect(change({ bag: full, worn: { head: cap } }, { type: 'unequip', slot: 'head' })).toBe(
+            undefined,
+        );
+    });
+});
+
+describe('another body', () => {
+    it('keeps what it can wear, and packs or leaves the rest', () => {
+        const [cap, front, hind, pike, held] = ['cap', 'boot', 'boot', 'pike', 'dagger'].map(
+            make,
+        ) as [Item, Item, Item, Item, Item];
+        const inventory: Inventory = {
+            bag: [
+                ...[0, 2].map((y) => ({ item: make('slab'), ...at(0, y) })),
+                { item: make('row'), ...at(0, 4) },
+            ],
+            worn: { head: cap, front, hind, main: pike, off: pike },
+            held,
+        };
+        const { inventory: fitted, left } = fitToBody(content, smallBody, inventory);
+        expect(fitted.worn).toEqual({ head: cap });
+        expect(fitted.held).toBeUndefined();
+        // One row is left: room for the dagger and the pike on their sides, but not for boots.
+        expect(fitted.bag.map(({ item }) => item.kind)).toEqual([
+            'slab',
+            'slab',
+            'row',
+            'dagger',
+            'pike',
+        ]);
+        expect(left).toEqual([front, hind]);
+    });
+});

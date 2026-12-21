@@ -3,6 +3,7 @@ import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight } from '../renderer.ts';
 import { createDryad } from './dryadModel.ts';
 import { createBrute, createMender, createSpitter } from './monsterModels.ts';
+import type { Anchor } from './wornModels.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
 
@@ -11,6 +12,8 @@ export interface BuiltActor {
     body: THREE.Group;
     /** Lit up when it is hit. */
     materials: readonly THREE.MeshStandardNodeMaterial[];
+    /** Where worn things go, on those that can wear them. They move along with the body. */
+    anchors?: Partial<Record<Anchor, THREE.Object3D>>;
     /** Moves parts of the body, if they can. `step` is the time since the last call. */
     sway?: (clock: number, step: number, flash: number, pose: ActorView['pose']) => void;
     height: number;
@@ -22,7 +25,7 @@ export interface BuiltActor {
     barChange: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
 
-type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway'>;
+type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'anchors'>;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
 export type CreateShape = (
     model: ActorModel,
@@ -118,7 +121,7 @@ function createDummy(model: ActorModel, _radius: number, createMaterial: CreateM
     };
 }
 
-/** A robe, a hat that has seen better days, and a hand of cards held out in front. */
+/** A robe and a hand of cards held out in front. Her hat is worn, see `wornModels.ts`. */
 function createWitch(model: ActorModel, radius: number, createMaterial: CreateMaterial): Shape {
     const body = new THREE.Group();
     const robe = createMaterial(model.color);
@@ -140,16 +143,10 @@ function createWitch(model: ActorModel, radius: number, createMaterial: CreateMa
         Math.PI / 2;
     add(new THREE.SphereGeometry(radius * 0.56, 18, 14), skin, 0, 1.28, 0);
 
-    add(new THREE.CylinderGeometry(radius * 1.25, radius * 1.3, 0.05, 24), dark, 0, 1.46, 0);
-    add(new THREE.CylinderGeometry(radius * 0.6, radius * 0.64, 0.1, 18), gold, 0, 1.53, 0);
-    add(
-        new THREE.CylinderGeometry(radius * 0.3, radius * 0.6, 0.4, 18),
-        dark,
-        -0.03,
-        1.74,
-        0,
-    ).rotation.z = 0.12;
-    add(new THREE.ConeGeometry(radius * 0.3, 0.42, 14), dark, -0.16, 2.04, 0).rotation.z = 0.75;
+    const head = new THREE.Group();
+    head.position.set(0, 1.46, 0);
+    head.scale.setScalar(radius / 0.5);
+    body.add(head);
 
     for (const side of [-1, 0, 1]) {
         const card = add(
@@ -161,7 +158,7 @@ function createWitch(model: ActorModel, radius: number, createMaterial: CreateMa
         );
         card.rotation.x = side * 0.4;
     }
-    return { body, materials: [robe, dark, skin, gold] };
+    return { body, materials: [robe, dark, skin, gold], anchors: { head } };
 }
 
 const MODELS = {

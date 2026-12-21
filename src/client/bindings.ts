@@ -40,5 +40,10 @@ export const SLOTS: readonly SkillBinding[] = [
 
 /** Returns to the town. */
 export const RECALL: SkillBinding = { code: 'KeyT', label: 'T', slot: 'recall', once: true };
-/** Uses the closest object. */
+/** Uses the closest object, or picks up the closest item. */
 export const INTERACT: Binding = { code: 'KeyF', label: 'F' };
+/** Open and close the inventory. */
+export const INVENTORY: readonly Binding[] = [
+    { code: 'KeyI', label: 'I' },
+    { code: 'KeyB', label: 'B' },
+];

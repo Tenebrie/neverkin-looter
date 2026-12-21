@@ -55,6 +55,26 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   deflect it.
 - **`Thing` is one of them, and `ThingDef` describes the kind:** `Actor` and `ActorDef`, `Prop` and
   `PropDef`. Instances are plain data, and find their definition by `kind`.
+- **An item is plain data, always in exactly one place:** on the ground, in a bag, worn, or held while
+  it is being moved. Its id goes with it. `ItemDef` describes the kind. On the ground it is an
+  `ItemDrop`, in `World.drops`, since everything about it comes from its item.
+- **Picking up goes to the bag, but a name clicked with the inventory open goes to the hand,** to be
+  put somewhere chosen. F is for gathering quickly. With the bag full, it goes to the hand and the inventory opens. What is held when a player
+  leaves goes in the bag, or falls at their feet if there is no room.
+- **The inventory shows the player's own model,** drawn by the renderer as a portrait on its own
+  canvas, turned as the body says. Slots are laid out around it.
+- **A body decides what can be worn.** Its slots say what they take, and an item only says what it
+  is worn on and how many slots of that kind it fills. So a cervitaur has two slots for boots and a
+  back, a human has legs, and a two-handed weapon fills both hands.
+- **Bags are grids, and items have any shape,** holes included, turned in quarter turns. One item in
+  the way of putting something down swaps with it.
+- **Item actions travel with the input,** and the client predicts them like movement, so the
+  inventory answers at once at any lag. Picking up with F is decided by the client for the same
+  reason. Only the owner hears about their bag and what they hold; others see what they wear.
+- **Drops are seen by everyone, but may be reserved** for one player for a while, as in Path of
+  Exile. What a player drops themselves is free for anyone, which is how things are handed over.
+- **A class wears what it starts with once.** Switching gives it only what the player doesn't
+  already carry.
 - **Events only report what happened.** They never create anything. The simulation does that, and then
   reports it.
 - **What something looks like has three names.** Its `model` is the 3D thing in the world, its `icon` the

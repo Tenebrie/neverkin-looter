@@ -63,7 +63,7 @@ async function fight(
         }
         if (i % 2 === 1) continue;
         const { tick, actors, plainEntities } = world;
-        const sent = { tick, paused: false, ack: i, actors, plainEntities, events };
+        const sent = { tick, paused: false, ack: i, actors, plainEntities, drops: [], events };
         const bytes = encode(sent);
         check(sent, decode(bytes), bytes.length);
         events = [];
@@ -154,6 +154,7 @@ describe('snapshots', () => {
                     ack: 0,
                     actors: world.actors,
                     plainEntities: [],
+                    drops: [],
                     events: [],
                 }),
             );
@@ -181,7 +182,15 @@ describe('snapshots', () => {
         const receive = () => {
             const { tick, actors } = world;
             world.tick++;
-            const sent = { tick, paused: false, ack: 0, actors, plainEntities: [], events: [] };
+            const sent = {
+                tick,
+                paused: false,
+                ack: 0,
+                actors,
+                plainEntities: [],
+                drops: [],
+                events: [],
+            };
             return decode(encode(sent)).actors;
         };
         giveBuff(buffed, hero, 'cards', hero.id, { stacks: 3 });
@@ -212,7 +221,15 @@ describe('snapshots', () => {
             const { tick, actors, plainEntities } = world;
             world.tick++;
             return decode(
-                encode({ tick, paused: false, ack: 0, actors, plainEntities, events: [] }),
+                encode({
+                    tick,
+                    paused: false,
+                    ack: 0,
+                    actors,
+                    plainEntities,
+                    drops: [],
+                    events: [],
+                }),
             ).plainEntities;
         };
         expect(receive()).toEqual([]);
@@ -230,6 +247,67 @@ describe('snapshots', () => {
         expect(receive()).toEqual(world.plainEntities);
     });
 
+    it('carry drops and the own inventory exactly, and what others wear', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const other = spawnActor(world, content, 'hero', { x: 2, y: 0 });
+        const encode = createSnapshotEncoder(hero.id);
+        const decode = createSnapshotDecoder();
+        const receive = () => {
+            const { tick, actors, plainEntities, drops } = world;
+            world.tick++;
+            return decode(
+                encode({ tick, paused: false, ack: 0, actors, plainEntities, drops, events: [] }),
+            );
+        };
+        const hat = { id: 50, kind: 'hat' };
+        const spear = { id: 51, kind: 'spear' };
+        hero.inventory = {
+            bag: [{ item: { id: 52, kind: 'boots' }, x: 3, y: 1, turns: 1 }],
+            worn: { head: hat },
+            held: { id: 53, kind: 'belt' },
+        };
+        other.inventory = {
+            bag: [{ item: { id: 54, kind: 'boots' }, x: 0, y: 0, turns: 0 }],
+            worn: { main: spear, off: spear },
+        };
+        world.drops = [
+            {
+                id: 60,
+                item: { id: 60, kind: 'hat' },
+                position: { x: 1 / 3, y: -2 },
+                from: { x: 0, y: 0 },
+                droppedAt: 4,
+            },
+            {
+                id: 61,
+                item: { id: 61, kind: 'cape' },
+                position: { x: 5, y: 1000.1 },
+                from: { x: 4, y: 1001 },
+                droppedAt: 7,
+                owner: hero.id,
+                freeAt: 900,
+            },
+        ];
+        const first = receive();
+        expect(first.drops).toEqual(world.drops);
+        const [own, seen] = first.actors;
+        expect(own?.inventory).toEqual(hero.inventory);
+        // Nobody else hears what is in their bag.
+        expect(seen?.inventory).toEqual({ bag: [], worn: other.inventory.worn });
+
+        const second = receive();
+        expect(second.drops).toBe(first.drops);
+        expect(second.actors[0]?.inventory).toBe(own?.inventory);
+        world.drops = world.drops.slice(1);
+        hero.inventory = { bag: [], worn: {} };
+        other.inventory = { bag: [], worn: {} };
+        const third = receive();
+        expect(third.drops).toEqual(world.drops);
+        expect(third.actors[0]?.inventory).toEqual(hero.inventory);
+        expect(third.actors[1]).not.toHaveProperty('inventory');
+    });
+
     it('are next to nothing when nothing happens', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
@@ -238,7 +316,15 @@ describe('snapshots', () => {
         for (let i = 0; i < 100; i++)
             spawnEntity(world, { kind: 'stone', position: { x: i, y: 0 } });
         const { actors, plainEntities } = world;
-        const snapshot = { tick: 1, paused: false, ack: 1, actors, plainEntities, events: [] };
+        const snapshot = {
+            tick: 1,
+            paused: false,
+            ack: 1,
+            actors,
+            plainEntities,
+            drops: [],
+            events: [],
+        };
         encode(snapshot);
         expect(encode({ ...snapshot, tick: 3 }).length).toBeLessThan(12);
     });

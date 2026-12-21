@@ -1,5 +1,6 @@
 import type { StillModel } from '../renderer.ts';
 import { bonfire, crate, lantern, log, stall, tent, torch } from './models/campModels.ts';
+import { chest } from './models/chestModel.ts';
 import { mushrooms, tree } from './models/natureModels.ts';
 import type { BuildModel } from './modelParts.ts';
 import { portal } from './models/portalModel.ts';
@@ -12,6 +13,7 @@ export const stillModels: Record<StillModel['name'], BuildModel> = {
     riftstone,
     portal,
     statue,
+    chest,
     bonfire,
     torch,
     log,

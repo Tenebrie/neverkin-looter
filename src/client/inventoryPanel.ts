@@ -1,0 +1,498 @@
+import type { Content } from '../sim/content.ts';
+import { getActorDef } from '../sim/content.ts';
+import type { BagItem, BagSpot, Inventory, ItemAction } from '../sim/inventory.ts';
+import { BAG, findInTheWay, getCoveredCells, getSlotsFor } from '../sim/inventory.ts';
+import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from '../sim/items.ts';
+import { getCells, getItemDef, getSize } from '../sim/items.ts';
+import type { Actor, Vec2 } from '../sim/world.ts';
+import { INVENTORY } from './bindings.ts';
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** The size of a cell in icons, see `ItemDef.icon`. */
+const ICON_CELL = 24;
+/** The gap around an item's shape, in icon units, so that neighbours stay apart. */
+const INSET = 1.5;
+/** Turn what is held, while the inventory is open, by quarter turns clockwise. */
+const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: 3, KeyE: 1 };
+/** How far to scroll to turn what is held, in pixels, and how often it can turn. */
+const WHEEL_STEP = 40;
+const TURN_MS = 160;
+
+export interface InventoryPanel {
+    readonly isOpen: boolean;
+    toggle(): void;
+    open(): void;
+    /** Where to draw the player, behind the slots. Empty while the inventory is closed. */
+    readonly portrait: HTMLElement;
+    /** Cheap to call every frame. */
+    show(player: Actor): void;
+}
+
+/** Which cell of the held item is under the pointer, and how it is turned. */
+interface Grip {
+    cell: Cell;
+    turns: Turns;
+}
+
+const turn = (turns: Turns, by: number) => ((turns + by) % 4) as Turns;
+
+/** An item's icon on its cells, turned. */
+export function createItemIcon(def: ItemDef, turns: Turns = 0): SVGSVGElement {
+    const cells = getCells(def.shape);
+    const { width, height } = getSize(cells);
+    const [w, h] = [width * ICON_CELL, height * ICON_CELL];
+    const svg = document.createElementNS(SVG, 'svg');
+    const [boxW, boxH] = turns % 2 === 0 ? [w, h] : [h, w];
+    svg.setAttribute('viewBox', `0 0 ${boxW} ${boxH}`);
+    const group = document.createElementNS(SVG, 'g');
+    const transforms = ['', `translate(${h} 0) rotate(90)`, `translate(${w} ${h}) rotate(180)`];
+    group.setAttribute('transform', transforms[turns] ?? `translate(0 ${w}) rotate(270)`);
+    // One shape: the cells touch inside it, and only its outer edges are drawn, a little inside.
+    const has = (x: number, y: number) => cells.some(([cx, cy]) => cx === x && cy === y);
+    let fill = '';
+    let edges = '';
+    for (const [x, y] of cells) {
+        const left = x * ICON_CELL + (has(x - 1, y) ? 0 : INSET);
+        const right = (x + 1) * ICON_CELL - (has(x + 1, y) ? 0 : INSET);
+        const top = y * ICON_CELL + (has(x, y - 1) ? 0 : INSET);
+        const bottom = (y + 1) * ICON_CELL - (has(x, y + 1) ? 0 : INSET);
+        fill += `M${left} ${top}H${right}V${bottom}H${left}Z`;
+        if (!has(x - 1, y)) edges += `M${left} ${top}V${bottom}`;
+        if (!has(x + 1, y)) edges += `M${right} ${top}V${bottom}`;
+        if (!has(x, y - 1)) edges += `M${left} ${top}H${right}`;
+        if (!has(x, y + 1)) edges += `M${left} ${bottom}H${right}`;
+    }
+    for (const [className, d] of [
+        ['cells', fill],
+        ['edges', edges],
+    ] as const) {
+        const path = document.createElementNS(SVG, 'path');
+        path.setAttribute('class', className);
+        path.setAttribute('d', d);
+        group.append(path);
+    }
+    const art = document.createElementNS(SVG, 'path');
+    art.setAttribute('class', 'art');
+    // Overlapping parts of the path cut holes, for details.
+    art.setAttribute('fill-rule', 'evenodd');
+    art.setAttribute('d', def.icon);
+    group.append(art);
+    svg.append(group);
+    return svg;
+}
+
+/** The cell nearest the middle of an item, to hold it by. */
+function getMiddleCell(def: ItemDef): Cell {
+    const cells = getCells(def.shape);
+    const { width, height } = getSize(cells);
+    const distance = ([x, y]: Cell) => Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2);
+    return cells.reduce((best, cell) => (distance(cell) < distance(best) ? cell : best));
+}
+
+/** What it is, where it goes on this body, and its numbers. */
+function describeItem(content: Content, body: BodyDef, item: Item): HTMLElement {
+    const def = getItemDef(content, item.kind);
+    const tooltip = document.createElement('div');
+    const line = (className: string, text: string) => {
+        const element = document.createElement('div');
+        element.className = className;
+        element.textContent = text;
+        tooltip.append(element);
+    };
+    line('name', def.name);
+    const slots = body.slots.filter(({ takes }) => takes === def.wornOn);
+    const { fills = 1 } = def;
+    const labels = slots.map(({ label }) => label);
+    if (slots.length < fills) line('fit unfit', 'Your body can’t wear this');
+    else if (fills > 1) line('fit', `Takes ${labels.slice(0, fills).join(' and ')}`);
+    else line('fit', `Worn as ${labels.join(' or ')}`);
+    const stats = document.createElement('div');
+    stats.className = 'stats';
+    const stat = (name: string, value: string) => {
+        const [label, amount] = [document.createElement('span'), document.createElement('span')];
+        label.textContent = name;
+        amount.textContent = value;
+        amount.className = 'value';
+        stats.append(label, amount);
+    };
+    if (def.armor !== undefined) stat('Armor', `${def.armor}`);
+    if (def.damage) stat('Damage', `${def.damage.min}–${def.damage.max}`);
+    if (stats.childElementCount > 0) tooltip.append(stats);
+    return tooltip;
+}
+
+/**
+ * The bag and what the player wears, on a picture of their body. Items can be picked up, turned,
+ * put down, worn and dropped, as in other games of the kind.
+ */
+export function createInventoryPanel(
+    host: HTMLElement,
+    content: Content,
+    act: (action: ItemAction) => void,
+): InventoryPanel {
+    const create = <K extends keyof HTMLElementTagNameMap>(
+        tag: K,
+        className: string,
+        parent: HTMLElement,
+    ) => {
+        const element = document.createElement(tag);
+        element.className = className;
+        parent.append(element);
+        return element;
+    };
+    // Clicks outside the panel while holding something drop it.
+    const catcher = create('div', '', host);
+    catcher.id = 'item-catcher';
+    catcher.dataset.ui = '';
+    catcher.hidden = true;
+    const panel = create('div', '', host);
+    panel.id = 'inventory';
+    panel.dataset.ui = '';
+    panel.hidden = true;
+    const title = create('div', 'title', panel);
+    title.textContent = 'Inventory';
+    const doll = create('div', 'doll', panel);
+    /** Where the renderer draws the player. */
+    const portrait = document.createElement('div');
+    portrait.className = 'portrait';
+    const bag = create('div', 'bag', panel);
+    bag.style.setProperty('--width', `${BAG.width}`);
+    bag.style.setProperty('--height', `${BAG.height}`);
+    const help = create('div', 'help', panel);
+    help.textContent = `Q and E or scroll to turn what you hold · ${INVENTORY.map(({ label }) => label).join(' or ')} to close`;
+    const heldIcon = create('div', '', host);
+    heldIcon.id = 'held-item';
+    heldIcon.hidden = true;
+    const tooltip = create('div', 'tooltip', host);
+    tooltip.id = 'item-tooltip';
+    tooltip.hidden = true;
+
+    let isOpen = false;
+    let pointer: Vec2 = { x: 0, y: 0 };
+    let player: Actor | undefined;
+    let body: BodyDef | undefined;
+    let inventory: Inventory | undefined;
+    /** How the held item is held, by its id. */
+    let grip: (Grip & { id: number }) | undefined;
+    /** How items about to be picked up will be held, by their ids. */
+    const nextGrips = new Map<number, Grip>();
+    /** Bag items by the cells they cover, as `y * BAG.width + x`. */
+    let occupants = new Map<number, BagItem>();
+    const slotElements = new Map<string, HTMLElement>();
+    let shownBody: BodyDef | undefined;
+    let shownInventory: Inventory | undefined;
+    let shownHeld: string | undefined;
+    let stowAsked: number | undefined;
+    let tooltipFor: string | undefined;
+
+    const cellSize = () => bag.getBoundingClientRect().width / BAG.width;
+
+    const getBagCell = (): Cell | undefined => {
+        const rect = bag.getBoundingClientRect();
+        const size = cellSize();
+        const x = Math.floor((pointer.x - rect.left) / size);
+        const y = Math.floor((pointer.y - rect.top) / size);
+        const isNear = x >= -2 && y >= -2 && x < BAG.width + 2 && y < BAG.height + 2;
+        const isOver =
+            pointer.x >= rect.left &&
+            pointer.y >= rect.top &&
+            pointer.x < rect.right &&
+            pointer.y < rect.bottom;
+        return isOver || (grip && isNear) ? [x, y] : undefined;
+    };
+
+    const getSlotUnder = (): SlotDef | undefined =>
+        body?.slots.find(({ name }) => {
+            const rect = slotElements.get(name)?.getBoundingClientRect();
+            return (
+                rect &&
+                pointer.x >= rect.left &&
+                pointer.x < rect.right &&
+                pointer.y >= rect.top &&
+                pointer.y < rect.bottom
+            );
+        });
+
+    /** Where the held item would go in the bag. */
+    const getSpot = (cell: Cell): BagSpot | undefined =>
+        grip && { x: cell[0] - grip.cell[0], y: cell[1] - grip.cell[1], turns: grip.turns };
+
+    const drawBag = () => {
+        for (const element of [...bag.querySelectorAll('.item')]) element.remove();
+        occupants = new Map();
+        for (const placed of inventory?.bag ?? []) {
+            const def = getItemDef(content, placed.item.kind);
+            const element = create('div', 'item', bag);
+            const turned = getSize(getCells(def.shape, placed.turns));
+            element.style.setProperty('--x', `${placed.x}`);
+            element.style.setProperty('--y', `${placed.y}`);
+            element.style.setProperty('--w', `${turned.width}`);
+            element.style.setProperty('--h', `${turned.height}`);
+            element.append(createItemIcon(def, placed.turns));
+            for (const [x, y] of getCoveredCells(content, placed.item, placed))
+                occupants.set(y * BAG.width + x, placed);
+        }
+    };
+
+    const drawDoll = () => {
+        doll.replaceChildren();
+        slotElements.clear();
+        if (!body) return;
+        doll.style.setProperty('--width', `${body.size.width}`);
+        doll.style.setProperty('--height', `${body.size.height}`);
+        const { at, size } = body.portrait;
+        portrait.style.setProperty('--x', `${at.x}`);
+        portrait.style.setProperty('--y', `${at.y}`);
+        portrait.style.setProperty('--w', `${size.width}`);
+        portrait.style.setProperty('--h', `${size.height}`);
+        doll.append(portrait);
+        for (const slot of body.slots) {
+            const element = create('div', 'slot', doll);
+            element.dataset.slot = slot.name;
+            element.style.setProperty('--x', `${slot.at.x}`);
+            element.style.setProperty('--y', `${slot.at.y}`);
+            element.style.setProperty('--w', `${slot.size.width}`);
+            element.style.setProperty('--h', `${slot.size.height}`);
+            const label = create('span', 'label', element);
+            label.textContent = slot.label;
+            slotElements.set(slot.name, element);
+        }
+    };
+
+    const drawWorn = () => {
+        for (const [name, element] of slotElements) {
+            const item = inventory?.worn[name];
+            element.querySelector('svg')?.remove();
+            element.dataset.state = item ? 'worn' : 'empty';
+            if (!item) continue;
+            const first = Object.keys(inventory?.worn ?? {}).find(
+                (other) => inventory?.worn[other]?.id === item.id,
+            );
+            // The other hand only shows the two-handed weapon in the first.
+            if (first !== name) element.dataset.state = 'echo';
+            element.append(createItemIcon(getItemDef(content, item.kind)));
+        }
+    };
+
+    /** Shows where the held item would go, and what is under the pointer. */
+    const drawHover = () => {
+        for (const element of [...bag.querySelectorAll('.preview')]) element.remove();
+        for (const element of slotElements.values()) delete element.dataset.drop;
+        const held = inventory?.held;
+        const cell = isOpen ? getBagCell() : undefined;
+        const slot = isOpen ? getSlotUnder() : undefined;
+        if (held && grip) {
+            const size = getSize(getCells(getItemDef(content, held.kind).shape, grip.turns));
+            heldIcon.style.left = `${pointer.x - (grip.cell[0] + 0.5) * cellSize()}px`;
+            heldIcon.style.top = `${pointer.y - (grip.cell[1] + 0.5) * cellSize()}px`;
+            heldIcon.style.setProperty('--w', `${size.width}`);
+            heldIcon.style.setProperty('--h', `${size.height}`);
+            const spot = cell && getSpot(cell);
+            if (spot && inventory) {
+                const inTheWay = findInTheWay(content, inventory.bag, held, spot);
+                const state =
+                    !inTheWay || inTheWay.length > 1
+                        ? 'blocked'
+                        : inTheWay.length === 1
+                          ? 'swap'
+                          : 'free';
+                for (const [x, y] of getCoveredCells(content, held, spot)) {
+                    if (x < 0 || y < 0 || x >= BAG.width || y >= BAG.height) continue;
+                    const preview = create('div', 'preview', bag);
+                    preview.dataset.state = state;
+                    preview.style.setProperty('--x', `${x}`);
+                    preview.style.setProperty('--y', `${y}`);
+                }
+            }
+            if (slot && body && inventory) {
+                const fits = getSlotsFor(content, body, inventory, held, slot.name);
+                const element = slotElements.get(slot.name);
+                if (element) element.dataset.drop = fits ? 'free' : 'blocked';
+            }
+        }
+        // What the pointer is on, when the hand is free.
+        const hovered = held
+            ? undefined
+            : ((cell && occupants.get(cell[1] * BAG.width + cell[0])?.item) ??
+              (slot && inventory?.worn[slot.name]));
+        const key = hovered && `${hovered.id}@${slot?.name ?? ''}`;
+        if (key !== tooltipFor) {
+            tooltipFor = key;
+            tooltip.hidden = !hovered;
+            if (hovered && body) tooltip.replaceChildren(describeItem(content, body, hovered));
+        }
+        if (hovered) {
+            const { width, height } = tooltip.getBoundingClientRect();
+            const left = Math.min(pointer.x + 18, window.innerWidth - width - 8);
+            tooltip.style.left = `${Math.max(8, left < pointer.x ? pointer.x - width - 18 : left)}px`;
+            tooltip.style.top = `${Math.min(pointer.y + 18, window.innerHeight - height - 8)}px`;
+        }
+    };
+
+    /** Turns what is held clockwise, by quarter turns. */
+    const rotate = (by = 1) => {
+        for (let turn = 0; turn < by; turn++) rotateOnce();
+    };
+
+    const rotateOnce = () => {
+        if (!grip) return;
+        const held = inventory?.held;
+        if (!held) return;
+        const { height } = getSize(getCells(getItemDef(content, held.kind).shape, grip.turns));
+        const [x, y] = grip.cell;
+        grip = { ...grip, cell: [height - 1 - y, x], turns: turn(grip.turns, 1) };
+        shownHeld = undefined;
+    };
+
+    /** `isQuick` is a right click, or a click with Shift for trackpads without one. */
+    const click = (isQuick: boolean) => {
+        if (!inventory || !body) return;
+        const { held } = inventory;
+        if (isQuick && held) {
+            rotate();
+            return;
+        }
+        const cell = getBagCell();
+        const slot = getSlotUnder();
+        if (cell) {
+            const spot = getSpot(cell);
+            if (held && spot) {
+                const inTheWay = findInTheWay(content, inventory.bag, held, spot);
+                if (!inTheWay || inTheWay.length > 1) return;
+                const [swapped] = inTheWay;
+                if (swapped) {
+                    const covered = getCoveredCells(content, swapped.item, swapped);
+                    const under = covered.find(([x, y]) => x === cell[0] && y === cell[1]);
+                    const [x, y] = under ?? covered[0] ?? [swapped.x, swapped.y];
+                    nextGrips.set(swapped.item.id, {
+                        cell: [x - swapped.x, y - swapped.y],
+                        turns: swapped.turns,
+                    });
+                }
+                act({ type: 'put', spot });
+                return;
+            }
+            const occupant = occupants.get(cell[1] * BAG.width + cell[0]);
+            if (!occupant) return;
+            if (isQuick) {
+                act({ type: 'equip', item: occupant.item.id });
+                return;
+            }
+            nextGrips.set(occupant.item.id, {
+                cell: [cell[0] - occupant.x, cell[1] - occupant.y],
+                turns: occupant.turns,
+            });
+            act({ type: 'take', item: occupant.item.id });
+            return;
+        }
+        if (!slot) return;
+        if (held) {
+            act({ type: 'wear', slot: slot.name });
+            return;
+        }
+        const worn = inventory.worn[slot.name];
+        if (!worn) return;
+        act(isQuick ? { type: 'unequip', slot: slot.name } : { type: 'take', item: worn.id });
+    };
+
+    window.addEventListener('pointermove', (event) => {
+        pointer = { x: event.clientX, y: event.clientY };
+        if (isOpen) drawHover();
+    });
+    const isQuick = (event: PointerEvent) => event.button === 2 || event.shiftKey;
+    panel.addEventListener('pointerdown', (event) => click(isQuick(event)));
+    catcher.addEventListener('pointerdown', (event) => {
+        if (isQuick(event)) rotate();
+        else act({ type: 'drop' });
+    });
+    // Trackpads send many small steps, so it takes a few to turn once.
+    let scrolled = 0;
+    let lastTurn = 0;
+    window.addEventListener(
+        'wheel',
+        (event) => {
+            if (!isOpen || !inventory?.held) return;
+            scrolled += event.deltaY;
+            if (Math.abs(scrolled) < WHEEL_STEP || event.timeStamp - lastTurn < TURN_MS) return;
+            scrolled = 0;
+            lastTurn = event.timeStamp;
+            rotate();
+        },
+        { passive: true },
+    );
+
+    const setOpen = (open: boolean) => {
+        isOpen = open;
+        panel.hidden = !open;
+        if (!open) {
+            tooltip.hidden = true;
+            tooltipFor = undefined;
+        }
+    };
+    // Escape closes the inventory before it opens the menu, and Q and E turn what is held rather
+    // than using skills.
+    window.addEventListener(
+        'keydown',
+        (event) => {
+            if (!isOpen) return;
+            if (event.code === 'Escape') setOpen(false);
+            else if (event.code in TURN_KEYS && inventory?.held) {
+                if (!event.repeat) rotate(TURN_KEYS[event.code]);
+            } else return;
+            event.stopImmediatePropagation();
+        },
+        { capture: true },
+    );
+
+    return {
+        get isOpen() {
+            return isOpen;
+        },
+        toggle: () => setOpen(!isOpen),
+        open: () => setOpen(true),
+        portrait,
+        show(shown) {
+            player = shown;
+            body = getActorDef(content, player.kind).body;
+            inventory = player.inventory;
+            const held = inventory?.held;
+            if (held?.id !== grip?.id) {
+                const next = held && nextGrips.get(held.id);
+                const def = held && getItemDef(content, held.kind);
+                grip = held &&
+                    def && { id: held.id, ...(next ?? { cell: getMiddleCell(def), turns: 0 }) };
+                nextGrips.clear();
+            }
+            // Nothing stays in hand with the panel closed.
+            if (!isOpen && held && stowAsked !== held.id) {
+                stowAsked = held.id;
+                act({ type: 'stow' });
+            }
+            catcher.hidden = !isOpen || !held;
+            heldIcon.hidden = !isOpen || !held;
+            const heldKey = held && grip ? `${held.id}@${grip.turns}` : undefined;
+            if (heldKey !== shownHeld) {
+                shownHeld = heldKey;
+                heldIcon.replaceChildren(
+                    ...(held && grip
+                        ? [createItemIcon(getItemDef(content, held.kind), grip.turns)]
+                        : []),
+                );
+            }
+            if (!isOpen) return;
+            if (body !== shownBody) {
+                shownBody = body;
+                drawDoll();
+                shownInventory = undefined;
+            }
+            if (inventory !== shownInventory) {
+                shownInventory = inventory;
+                drawBag();
+                drawWorn();
+                // It may be about something that moved.
+                tooltipFor = 'stale';
+            }
+            drawHover();
+        },
+    };
+}

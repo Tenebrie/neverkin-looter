@@ -2,6 +2,7 @@ import type { Content } from '../sim/api.ts';
 import { actors } from './allActors.ts';
 import { buffs } from './allBuffs.ts';
 import { entities } from './allEntities.ts';
+import { items } from './allItems.ts';
 import { props } from './allProps.ts';
 import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
@@ -15,5 +16,6 @@ export const content = {
     buffs,
     entities,
     props,
+    items,
     rift,
 } satisfies Content;

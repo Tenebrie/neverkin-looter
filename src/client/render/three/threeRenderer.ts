@@ -4,11 +4,15 @@ import type { ActorModel, CreateRenderer } from '../renderer.ts';
 import { layerBar } from '../../barGhosts.ts';
 import type { BuiltActor } from './actorModels.ts';
 import { createActorModel, disposeActorModel, fillBar, placeBody } from './actorModels.ts';
+import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
 import { createPlaces } from './places.ts';
+import { createPortrait } from './portrait.ts';
 import { createPost } from './postProcessing.ts';
+import type { BuiltWorn } from './wornModels.ts';
+import { dressActor } from './wornModels.ts';
 
 const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
 /** The longest step effects take at once, if time jumps or the game was stalled. */
@@ -41,7 +45,23 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
     resize();
     camera.updateMatrixWorld();
 
-    const models = new Map<number, BuiltActor & { source: ActorModel }>();
+    /** `wearing` says what `worn` was built from. */
+    const models = new Map<
+        number,
+        BuiltActor & {
+            source: ActorModel;
+            worn: BuiltWorn[];
+            wearing: string;
+            /** Its own materials and those of what it wears, which all light up when it is hit. */
+            lit: readonly THREE.MeshStandardNodeMaterial[];
+        }
+    >();
+    const createMaterial = (color: number) => {
+        const material = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
+        material.emissiveNode = glow;
+        return material;
+    };
+    const drops = createDropModels(scene, glow);
     const raycaster = new THREE.Raycaster();
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const pointer = new THREE.Vector2();
@@ -57,11 +77,22 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
     return {
         name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
 
-        render({ time, focus, rift, isInRift, entities, actors, areas, effects: shown }) {
+        render({
+            time,
+            focus,
+            rift,
+            isInRift,
+            entities,
+            drops: dropViews,
+            actors,
+            areas,
+            effects: shown,
+        }) {
             const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
             clock += step;
             lastTime = time;
             places.show({ rift, isInRift, entities, focus }, clock);
+            drops.show(dropViews, clock);
             const lights: PlacedLight[] = [];
             const unused = new Set(models.keys());
             for (const {
@@ -77,6 +108,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                 lift = 0,
                 size = 1,
                 tint,
+                worn = [],
             } of actors) {
                 unused.delete(id);
                 const radius = content.actors[kind]?.radius ?? 0;
@@ -87,9 +119,20 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                     model = undefined;
                 }
                 if (!model) {
-                    model = { ...createActorModel(source, radius, glow), source };
+                    model = {
+                        ...createActorModel(source, radius, glow),
+                        source,
+                        worn: [],
+                        wearing: '',
+                        lit: [],
+                    };
                     models.set(id, model);
                     scene.add(model.body, model.bar);
+                }
+                const wearing = worn.map(({ name, color }) => `${name}:${color}`).join();
+                if (wearing !== model.wearing || model.lit.length === 0) {
+                    model.wearing = wearing;
+                    dressActor(model, worn, createMaterial);
                 }
                 placeBody(model, position, facing, radius, pose);
                 model.body.position.y += lift;
@@ -97,7 +140,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
                 model.body.rotation.z += lift * 0.35;
                 // Flatten the dead.
                 if (health <= 0) model.body.scale.y = 0.2 * size;
-                for (const { emissive } of model.materials) {
+                for (const { emissive } of model.lit) {
                     // The same colour as its health bar, but only a hint of it.
                     if (tint === undefined) emissive.setScalar(flash * 0.7);
                     else
@@ -152,6 +195,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
             camera.quaternion.copy(straight);
             camera.updateMatrixWorld();
         },
+
+        createPortrait: (portraitHost) => createPortrait(portraitHost, content, usesWebGpu),
 
         toScreen(position, height) {
             hit.set(position.x, height, position.y).project(camera);

@@ -1,3 +1,5 @@
+import { getWornItems } from '../../sim/inventory.ts';
+import { getItemDef } from '../../sim/items.ts';
 import { getMaxHealth, getSize } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
@@ -28,6 +30,11 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const lift = lifts.update(actor, time);
         const size = getSize(content, actor);
         const tint = getTint(content, actor);
+        const worn = actor.inventory
+            ? getWornItems(actor.inventory).flatMap(
+                  ({ kind: item }) => getItemDef(content, item).wornModel ?? [],
+              )
+            : [];
         return {
             id,
             kind,
@@ -41,6 +48,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             ...(lift > 0 && { lift }),
             ...(size !== 1 && { size }),
             ...(tint !== undefined && { tint }),
+            ...(worn.length > 0 && { worn }),
         };
     };
 

@@ -4,6 +4,8 @@ import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findEntityInReach } from '../sim/entities.ts';
+import { getItemDef } from '../sim/items.ts';
+import { findDropInReach } from '../sim/loot.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerBar } from './barGhosts.ts';
@@ -24,11 +26,16 @@ export interface Hud {
         /** Everyone, as shown on screen. */
         actors: readonly Actor[];
         /** As of the last snapshot. */
-        world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'rift'>;
+        world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift'>;
         /** The ghost of their health bar, see `createBarGhosts`. */
         healthGhostOf: (id: number) => number | undefined;
     }): void;
+    /** Shows a short message for a moment, such as why something can't be done. */
+    say(text: string): void;
 }
+
+/** How long `say` shows a message. */
+const MESSAGE_SECONDS = 1.6;
 
 /** Text on top of the game: what can be done here, and what is about to happen. */
 export function createHud(host: HTMLElement, content: Content): Hud {
@@ -64,6 +71,8 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     victoryTime.className = 'time';
     document.getElementById('victory')?.append(victoryTime);
     const showFallen = createLine('fallen');
+    const showMessage = createLine('message');
+    let message: { text: string; until: number } | undefined;
     const bar = document.createElement('div');
     bar.className = 'bar';
     const [change, fill] = [document.createElement('div'), document.createElement('div')];
@@ -89,10 +98,16 @@ export function createHud(host: HTMLElement, content: Content): Hud {
         show({ player, actors, world, healthGhostOf }) {
             const { rift, tick } = world;
             const isAlive = player.health > 0;
+            const drop = isAlive ? findDropInReach(world.drops, player, tick) : undefined;
             const usable =
                 isAlive &&
+                !drop &&
                 findEntityInReach(content, world, player, ({ prompt }) => prompt !== undefined);
-            showPrompt(usable ? usable.def.prompt?.(rift) : undefined);
+            const pickUp = drop && `Pick up ${getItemDef(content, drop.item.kind).name}`;
+            showPrompt(pickUp ?? (usable ? usable.def.prompt?.(rift) : undefined));
+            const now = performance.now();
+            if (message && now > message.until) message = undefined;
+            showMessage(message?.text);
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
@@ -146,6 +161,9 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                     if (stamina.dataset.state !== state) stamina.dataset.state = state;
                 }
             }
+        },
+        say(text) {
+            message = { text, until: performance.now() + MESSAGE_SECONDS * 1000 };
         },
     };
 }

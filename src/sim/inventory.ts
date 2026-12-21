@@ -1,0 +1,320 @@
+import type { Content } from './content.ts';
+import type { BodyDef, Cell, Item, SlotDef, Turns } from './items.ts';
+import { getCells, getItemDef } from './items.ts';
+
+/** The size of every bag, in cells. */
+export const BAG = { width: 10, height: 6 };
+
+/** Where an item lies in a bag: the top left of its box, after it is turned. */
+export interface BagSpot {
+    x: number;
+    y: number;
+    turns: Turns;
+}
+
+export interface BagItem extends BagSpot {
+    item: Item;
+}
+
+/** What someone carries. Replaced, never changed. */
+export interface Inventory {
+    bag: readonly BagItem[];
+    /** By slot name. Something that fills several slots is under each of them. */
+    worn: Readonly<Record<string, Item>>;
+    /** Picked up and on its way somewhere else. Others don't hear about it. */
+    held?: Item;
+}
+
+/** What a player does with their items. Done in the order given, one at a time. */
+export type ItemAction =
+    /**
+     * Picks up something from the ground: into the hand if asked to, or else into the bag. If the
+     * bag is full, into the hand after all.
+     */
+    | { type: 'pickUp'; drop: number; toHand?: boolean }
+    /** Picks up something from the bag or the body, by its id. */
+    | { type: 'take'; item: number }
+    /** Puts what is held in the bag. If one item is in the way, that is held instead. */
+    | { type: 'put'; spot: BagSpot }
+    /** Wears what is held. Whatever was in the way is held instead. */
+    | { type: 'wear'; slot: string }
+    /** Wears something from the bag, where it fits. What it replaces goes in the bag. */
+    | { type: 'equip'; item: number }
+    /** Puts something that is worn in the bag. */
+    | { type: 'unequip'; slot: string }
+    /** Puts what is held on the ground. */
+    | { type: 'drop' }
+    /** Puts what is held in the bag where there is room, or else on the ground. */
+    | { type: 'stow' };
+
+export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
+
+const getShape = (content: Content, item: Item) => getItemDef(content, item.kind).shape;
+
+/** The bag cells that something covers, if it lies there. */
+export function getCoveredCells(content: Content, item: Item, spot: BagSpot): Cell[] {
+    return getCells(getShape(content, item), spot.turns).map(([x, y]) => [spot.x + x, spot.y + y]);
+}
+
+/**
+ * What would be in the way of putting something in a bag at this spot, or undefined if it doesn't
+ * fit in the bag at all.
+ */
+export function findInTheWay(
+    content: Content,
+    bag: readonly BagItem[],
+    item: Item,
+    spot: BagSpot,
+): BagItem[] | undefined {
+    const cells = getCoveredCells(content, item, spot);
+    const isOut = ([x, y]: Cell) => x < 0 || y < 0 || x >= BAG.width || y >= BAG.height;
+    if (cells.some(isOut)) return undefined;
+    const covered = new Set(cells.map(([x, y]) => y * BAG.width + x));
+    return bag.filter((other) =>
+        getCoveredCells(content, other.item, other).some(([x, y]) =>
+            covered.has(y * BAG.width + x),
+        ),
+    );
+}
+
+/** The first spot that is free, row by row, preferring the way it is drawn. */
+export function findRoom(
+    content: Content,
+    bag: readonly BagItem[],
+    item: Item,
+): BagSpot | undefined {
+    for (const turns of [0, 1, 2, 3] as const) {
+        for (let y = 0; y < BAG.height; y++) {
+            for (let x = 0; x < BAG.width; x++) {
+                const spot = { x, y, turns };
+                if (findInTheWay(content, bag, item, spot)?.length === 0) return spot;
+            }
+        }
+    }
+    return undefined;
+}
+
+/** Puts something in the first free spot of the bag, if there is one. */
+export function addToBag(
+    content: Content,
+    inventory: Inventory,
+    item: Item,
+): Inventory | undefined {
+    const spot = findRoom(content, inventory.bag, item);
+    return spot && { ...inventory, bag: [...inventory.bag, { item, ...spot }] };
+}
+
+/** The same, with nothing held. */
+const withoutHeld = ({ bag, worn }: Inventory): Inventory => ({ bag, worn });
+
+const removeFromBag = (inventory: Inventory, id: number): Inventory => ({
+    ...inventory,
+    bag: inventory.bag.filter(({ item }) => item.id !== id),
+});
+
+const takeOff = (inventory: Inventory, id: number): Inventory => ({
+    ...inventory,
+    worn: Object.fromEntries(Object.entries(inventory.worn).filter(([, item]) => item.id !== id)),
+});
+
+/** Everything worn, each once. */
+export function getWornItems(inventory: Inventory): Item[] {
+    const seen = new Set<number>();
+    return Object.values(inventory.worn).filter(({ id }) => !seen.has(id) && !!seen.add(id));
+}
+
+/**
+ * The slots something would fill if worn in this one: that slot, and if it fills more, the others
+ * that take the same, the empty ones first. Undefined if it can't be worn there.
+ */
+export function getSlotsFor(
+    content: Content,
+    body: BodyDef,
+    inventory: Inventory,
+    item: Item,
+    slotName: string,
+): SlotDef[] | undefined {
+    const { wornOn, fills = 1 } = getItemDef(content, item.kind);
+    const slot = body.slots.find(({ name }) => name === slotName);
+    if (!slot || slot.takes !== wornOn) return undefined;
+    const others = body.slots
+        .filter((other) => other !== slot && other.takes === wornOn)
+        .sort((a, b) => Number(a.name in inventory.worn) - Number(b.name in inventory.worn));
+    const slots = [slot, ...others.slice(0, fills - 1)];
+    return slots.length === fills ? slots : undefined;
+}
+
+/**
+ * Wears something that is in neither the bag nor the hand. Returns what it replaced, the one in the
+ * slot first, or undefined if it can't be worn there.
+ */
+function wearIn(
+    content: Content,
+    body: BodyDef,
+    inventory: Inventory,
+    item: Item,
+    slotName: string,
+): { inventory: Inventory; replaced: Item[] } | undefined {
+    const slots = getSlotsFor(content, body, inventory, item, slotName);
+    if (!slots) return undefined;
+    const replaced: Item[] = [];
+    for (const { name } of slots) {
+        const old = inventory.worn[name];
+        if (old && !replaced.some(({ id }) => id === old.id)) replaced.push(old);
+    }
+    let changed = inventory;
+    for (const { id } of replaced) changed = takeOff(changed, id);
+    const worn = { ...changed.worn };
+    for (const { name } of slots) worn[name] = item;
+    return { inventory: { ...changed, worn }, replaced };
+}
+
+/** Where something from the bag is best worn: the first slot it fills with nothing in the way. */
+function chooseSlot(
+    content: Content,
+    body: BodyDef,
+    inventory: Inventory,
+    item: Item,
+): string | undefined {
+    const fitting = body.slots.flatMap(
+        ({ name }) => getSlotsFor(content, body, inventory, item, name) ?? [],
+    );
+    const isFree = (slot: SlotDef) =>
+        getSlotsFor(content, body, inventory, item, slot.name)?.every(
+            ({ name }) => !(name in inventory.worn),
+        );
+    return (fitting.find(isFree) ?? fitting[0])?.name;
+}
+
+/**
+ * The inventory after an action that stays within it, or undefined if the action isn't possible.
+ * Picking up and dropping also involve the ground, see `createLoot`.
+ */
+export function changeInventory(
+    content: Content,
+    body: BodyDef,
+    inventory: Inventory,
+    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' }>,
+): Inventory | undefined {
+    const { held } = inventory;
+    if (action.type === 'take') {
+        if (held) return undefined;
+        const inBag = inventory.bag.find(({ item }) => item.id === action.item);
+        const worn = getWornItems(inventory).find(({ id }) => id === action.item);
+        if (inBag) return { ...removeFromBag(inventory, action.item), held: inBag.item };
+        if (worn) return { ...takeOff(inventory, action.item), held: worn };
+        return undefined;
+    }
+    if (action.type === 'put') {
+        if (!held) return undefined;
+        const inTheWay = findInTheWay(content, inventory.bag, held, action.spot);
+        if (!inTheWay || inTheWay.length > 1) return undefined;
+        const [swapped] = inTheWay;
+        const bag = inventory.bag.filter((other) => other !== swapped);
+        const rest = withoutHeld(inventory);
+        return {
+            ...rest,
+            bag: [...bag, { item: held, ...action.spot }],
+            ...(swapped && { held: swapped.item }),
+        };
+    }
+    if (action.type === 'wear') {
+        if (!held) return undefined;
+        const rest = withoutHeld(inventory);
+        const result = wearIn(content, body, rest, held, action.slot);
+        if (!result) return undefined;
+        const [first, ...others] = result.replaced;
+        let changed: Inventory | undefined = first
+            ? { ...result.inventory, held: first }
+            : result.inventory;
+        for (const other of others) changed = changed && addToBag(content, changed, other);
+        return changed;
+    }
+    if (action.type === 'equip') {
+        const inBag = inventory.bag.find(({ item }) => item.id === action.item);
+        if (!inBag) return undefined;
+        const without = removeFromBag(inventory, action.item);
+        const slot = chooseSlot(content, body, without, inBag.item);
+        const result = slot && wearIn(content, body, without, inBag.item, slot);
+        if (!result) return undefined;
+        let changed: Inventory | undefined = result.inventory;
+        // The first one goes where the new one was, if it fits there.
+        const [first, ...others] = result.replaced;
+        if (first) {
+            const inTheWay = findInTheWay(content, changed.bag, first, inBag);
+            changed =
+                inTheWay?.length === 0
+                    ? { ...changed, bag: [...changed.bag, { ...inBag, item: first }] }
+                    : addToBag(content, changed, first);
+        }
+        for (const other of others) changed = changed && addToBag(content, changed, other);
+        return changed;
+    }
+    if (action.type === 'unequip') {
+        const worn = inventory.worn[action.slot];
+        return worn && addToBag(content, takeOff(inventory, worn.id), worn);
+    }
+    // Stowing: whatever can't go in the bag is for the caller to drop.
+    if (!held) return undefined;
+    const rest = withoutHeld(inventory);
+    return addToBag(content, rest, held);
+}
+
+/** Fits what someone carries to a new body. Returns what no longer fits anywhere. */
+export function fitToBody(
+    content: Content,
+    body: BodyDef,
+    inventory: Inventory,
+): { inventory: Inventory; left: Item[] } {
+    const { held, ...rest } = inventory;
+    let fitted: Inventory = { ...rest, worn: {} };
+    const left: Item[] = [];
+    const items = [...(held ? [held] : []), ...getWornItems(inventory)];
+    for (const item of items) {
+        const wasIn = Object.keys(inventory.worn).find((slot) => inventory.worn[slot] === item);
+        const worn =
+            wasIn !== undefined &&
+            (getSlotsFor(content, body, fitted, item, wasIn)?.every(
+                ({ name }) => !(name in fitted.worn),
+            ) ??
+                false)
+                ? wearIn(content, body, fitted, item, wasIn)?.inventory
+                : undefined;
+        const changed = worn ?? addToBag(content, fitted, item);
+        if (changed) fitted = changed;
+        else left.push(item);
+    }
+    return { inventory: fitted, left };
+}
+
+/**
+ * Wears new items of these kinds, each in the first free slot that takes it, unless one of the kind
+ * is already carried. So a class gets what it starts with only once.
+ */
+export function dress(
+    content: Content,
+    body: BodyDef,
+    inventory: Inventory,
+    kinds: readonly string[],
+    createId: () => number,
+): Inventory {
+    let dressed = inventory;
+    const carried = new Set(
+        [...dressed.bag.map(({ item }) => item), ...getWornItems(dressed), dressed.held].map(
+            (item) => item?.kind,
+        ),
+    );
+    for (const kind of kinds) {
+        if (carried.has(kind)) continue;
+        const { wornOn } = getItemDef(content, kind);
+        const slot = body.slots.find(
+            ({ name, takes }) => takes === wornOn && !(name in dressed.worn),
+        );
+        if (slot)
+            dressed = {
+                ...dressed,
+                worn: { ...dressed.worn, [slot.name]: { id: createId(), kind } },
+            };
+    }
+    return dressed;
+}

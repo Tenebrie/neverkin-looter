@@ -1,5 +1,6 @@
 import type { Content } from './content.ts';
 import type { Model, StillModel } from './models.ts';
+import type { ItemDrop } from './loot.ts';
 import type { Rift } from './rift.ts';
 import type { EntityVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -31,7 +32,15 @@ export interface Placement {
 
 /** What using or touching an entity can see and do. */
 export interface EntityContext {
+    /** The one being used or touched. */
+    readonly entity: Readonly<Entity>;
+    /** Whoever uses or touches it. */
+    readonly user: Readonly<Actor>;
+    /** Items on the ground. */
+    readonly drops: readonly ItemDrop[];
     readonly rift: Rift | null;
+    /** Makes items of these kinds, keys into `Content.items`, and drops them around the entity for the user. */
+    dropItems(kinds: readonly string[]): void;
     openRift(): void;
     /** Closes it at once if nobody is inside. Otherwise it waits a moment. */
     closeRift(): void;

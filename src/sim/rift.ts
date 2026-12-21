@@ -6,8 +6,9 @@ import { getActorDef } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
-import type { EntityContext, Placement, Prop } from './entities.ts';
+import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
 import { findEntityInReach, removeEntities, spawnEntity } from './entities.ts';
+import type { Loot } from './loot.ts';
 import type { Rng } from './rng.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
@@ -72,6 +73,7 @@ export function createRifts(
     combat: Pick<Combat, 'forget' | 'heal'>,
     emit: (event: SimEvent) => void,
     removeActor: (id: number) => void,
+    loot: Pick<Loot, 'drop'>,
 ) {
     let boss: { actor: Actor; home: Vec2 } | undefined;
     let portalId: number | undefined;
@@ -130,6 +132,7 @@ export function createRifts(
             world,
             ({ id, position }) => id === portalId || isInside(rift.dungeon, position),
         );
+        world.drops = world.drops.filter(({ position }) => !isInside(rift.dungeon, position));
         world.rift = null;
         world.returnTo = {};
         boss = undefined;
@@ -166,8 +169,13 @@ export function createRifts(
         combat.heal(actor, getMaxHealth(content, actor));
     };
 
-    const contextFor = (actor: Actor): EntityContext => ({
+    const contextFor = (actor: Actor, entity: Entity): EntityContext => ({
+        entity,
+        user: actor,
+        drops: world.drops,
         rift: world.rift,
+        dropItems: (kinds) =>
+            loot.drop(kinds, entity.position, actor.id, content.entities?.[entity.kind]?.solid),
         openRift: open,
         closeRift: close,
         keepRift: keep,
@@ -194,7 +202,7 @@ export function createRifts(
             const { entity, def } = found;
             const { kind, position } = entity;
             emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
-            def.interact?.(contextFor(actor));
+            def.interact?.(contextFor(actor, entity));
         },
 
         /** Call after a player has moved. */
@@ -206,7 +214,7 @@ export function createRifts(
                 return;
             }
             touching.set(actor.id, now.entity.id);
-            now.def.touch?.(contextFor(actor));
+            now.def.touch?.(contextFor(actor, now.entity));
         },
 
         /** Where a dead player returns: the start of the rift they died in, or the town. */

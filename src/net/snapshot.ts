@@ -1,5 +1,7 @@
 import type { Entity } from '../sim/entities.ts';
 import type { SimEvent } from '../sim/events.ts';
+import type { Inventory } from '../sim/inventory.ts';
+import type { ItemDrop } from '../sim/loot.ts';
 import type { Actor } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
 
@@ -11,11 +13,14 @@ export interface Snapshot {
     /**
      * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
      * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders,
-     * as is everything about their buffs but the stacks.
+     * as is everything about their buffs but the stacks. Of their inventory, only what they wear
+     * is there.
      */
     actors: Actor[];
     /** See `World.plainEntities`. Exact, because players bump into them. */
     plainEntities: readonly Entity[];
+    /** See `World.drops`. */
+    drops: readonly ItemDrop[];
     /** Everything that happened since the previous snapshot. */
     events: TimedEvent[];
 }
@@ -43,12 +48,15 @@ const ACTION = 16;
 const LABEL = 32;
 const BUFFS = 64;
 const STAMINA = 128;
+const WORN = 256;
 
 // What follows about the receiving player.
 const OWN = 1;
 const OWN_LABEL = 2;
 /** Also in that byte: whether any of the entities that aren't actors came, went or changed. */
 const ENTITIES = 4;
+const OWN_INVENTORY = 8;
+const DROPS = 16;
 
 /** An actor in whole steps. `kind` and `skill` are positions in the list of names. */
 interface Rough {
@@ -67,6 +75,8 @@ interface Rough {
     buffs: string;
     /** One more than the steps left. 0 means that it is full, or that there is none. */
     stamina: number;
+    /** Triples of the positions of a slot's name and the item's kind, and the item's id. */
+    worn: string;
 }
 
 const UNKNOWN: Rough = {
@@ -81,6 +91,7 @@ const UNKNOWN: Rough = {
     label: '',
     buffs: '',
     stamina: 0,
+    worn: '',
 };
 
 /** Both sides assume that actions progress by one per tick, so only exceptions are sent. */
@@ -97,6 +108,8 @@ export function createSnapshotEncoder(ownId: number) {
     let knownExact: number[] = [];
     let knownLabel = '';
     let knownEntities: Snapshot['plainEntities'] = [];
+    let knownDrops: Snapshot['drops'] = [];
+    let knownInventory: Inventory | undefined;
     let lastTick = 0;
 
     const nameOf = (name: string) => names.get(name) ?? 0;
@@ -132,6 +145,7 @@ export function createSnapshotEncoder(ownId: number) {
         buffs,
         stamina,
         label = '',
+        inventory,
     }: Actor): Rough => {
         const turn = Math.round((facing / (Math.PI * 2)) * FACING_STEPS);
         return {
@@ -149,11 +163,14 @@ export function createSnapshotEncoder(ownId: number) {
                 .map(([name, { stacks }]) => `${nameOf(name)}:${stacks}`)
                 .join(),
             stamina: stamina === undefined ? 0 : Math.ceil(stamina * STAMINA_STEPS) + 1,
+            worn: Object.entries(inventory?.worn ?? {})
+                .map(([slot, item]) => `${nameOf(slot)}:${nameOf(item.kind)}:${item.id}`)
+                .join(),
         };
     };
 
     return (snapshot: Snapshot): Uint8Array<ArrayBuffer> => {
-        const { tick, paused, ack, actors, plainEntities, events } = snapshot;
+        const { tick, paused, ack, actors, plainEntities, drops, events } = snapshot;
         const writer = createWriter();
         writer.uint(tick);
         writer.byte(paused ? 1 : 0);
@@ -161,10 +178,14 @@ export function createSnapshotEncoder(ownId: number) {
 
         const newNames = new Set<string>();
         for (const { kind } of plainEntities) if (!names.has(kind)) newNames.add(kind);
-        for (const { id, kind, action, cooldowns, buffs } of actors) {
+        for (const { item } of drops) if (!names.has(item.kind)) newNames.add(item.kind);
+        for (const { id, kind, action, cooldowns, buffs, inventory } of actors) {
             if (!names.has(kind)) newNames.add(kind);
             const used = [
                 ...Object.keys(buffs),
+                ...Object.entries(inventory?.worn ?? {})
+                    .flat()
+                    .map((part) => (typeof part === 'string' ? part : part.kind)),
                 ...(action ? [action.skill] : []),
                 ...(id === ownId ? Object.keys(cooldowns) : []),
             ];
@@ -182,10 +203,13 @@ export function createSnapshotEncoder(ownId: number) {
             Object.is(value, knownExact[index]) ? [] : [{ value, index }],
         );
         const label = own?.label ?? '';
+        const inventory = own?.inventory;
         writer.byte(
             (own ? OWN : 0) |
                 (label !== knownLabel ? OWN_LABEL : 0) |
-                (plainEntities !== knownEntities ? ENTITIES : 0),
+                (plainEntities !== knownEntities ? ENTITIES : 0) |
+                (inventory !== knownInventory ? OWN_INVENTORY : 0) |
+                (drops !== knownDrops ? DROPS : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -204,6 +228,27 @@ export function createSnapshotEncoder(ownId: number) {
             }
             knownEntities = plainEntities;
         }
+        if (drops !== knownDrops) {
+            const staying = new Set(drops.map(({ id }) => id));
+            const gone = knownDrops.filter(({ id }) => !staying.has(id));
+            writer.uint(gone.length);
+            for (const { id } of gone) writer.uint(id);
+            const before = new Set(knownDrops);
+            const changed = drops.filter((drop) => !before.has(drop));
+            writer.uint(changed.length);
+            for (const { item, position, from, droppedAt, owner, freeAt } of changed) {
+                writer.uint(item.id);
+                writer.uint(nameOf(item.kind));
+                for (const value of [position.x, position.y, from.x, from.y]) writer.float(value);
+                writer.uint(droppedAt);
+                writer.uint(owner === undefined ? 0 : owner + 1);
+                if (owner !== undefined) writer.uint(freeAt ?? 0);
+            }
+            knownDrops = drops;
+        }
+        // Rarely changes, and only one player hears about it.
+        if (inventory !== knownInventory) writer.text(inventory ? JSON.stringify(inventory) : '');
+        knownInventory = inventory;
         if (label !== knownLabel) writer.text(label);
         knownLabel = label;
         writer.uint(changes.reduce((mask, { index }) => mask | (1 << index), 0));
@@ -240,6 +285,7 @@ export function createSnapshotEncoder(ownId: number) {
                 (now.label !== before.label ? LABEL : 0) |
                 (now.buffs !== before.buffs ? BUFFS : 0) |
                 (now.stamina !== before.stamina ? STAMINA : 0) |
+                (now.worn !== before.worn ? WORN : 0) |
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
                 now.elapsed !== before.elapsed
@@ -252,7 +298,7 @@ export function createSnapshotEncoder(ownId: number) {
         for (const { id, now, before, parts } of updates) {
             writer.uint(id - previousId);
             previousId = id;
-            writer.byte(parts);
+            writer.uint(parts);
             if (parts & KIND) writer.uint(now.kind);
             if (parts & POSITION) {
                 writer.int(now.x - before.x);
@@ -268,6 +314,12 @@ export function createSnapshotEncoder(ownId: number) {
                     writer.uint(Number(number));
             }
             if (parts & STAMINA) writer.uint(now.stamina);
+            if (parts & WORN) {
+                const worn = now.worn === '' ? [] : now.worn.split(',');
+                writer.uint(worn.length);
+                for (const number of worn.flatMap((one) => one.split(':')))
+                    writer.uint(Number(number));
+            }
             if (parts & ACTION) {
                 writer.uint(now.skill);
                 if (now.skill > 0) {
@@ -296,6 +348,8 @@ export function createSnapshotDecoder() {
     let ownBuffs: Actor['buffs'] = {};
     let label = '';
     let plainEntities: Snapshot['plainEntities'] = [];
+    let drops: Snapshot['drops'] = [];
+    let inventory: Inventory | undefined;
     let lastTick = 0;
 
     const nameAt = (index: number) => names[index] ?? '';
@@ -316,6 +370,7 @@ export function createSnapshotDecoder() {
             cooldowns,
             buffs: ownBuffs,
             ...(label && { label }),
+            ...(inventory && { inventory }),
             action:
                 skill > 0
                     ? {
@@ -338,6 +393,14 @@ export function createSnapshotDecoder() {
         );
     };
 
+    const toWorn = (text: string): Inventory['worn'] =>
+        Object.fromEntries(
+            text.split(',').map((one) => {
+                const [slot = 0, kind = 0, itemId = 0] = one.split(':').map(Number);
+                return [nameAt(slot), { id: itemId, kind: nameAt(kind) }];
+            }),
+        );
+
     const fromRough = (id: number, rough: Rough): Actor => {
         const position = { x: rough.x / POSITION_STEPS, y: rough.y / POSITION_STEPS };
         return {
@@ -354,6 +417,7 @@ export function createSnapshotDecoder() {
             buffs: toBuffs(rough.buffs),
             ...(rough.stamina > 0 && { stamina: (rough.stamina - 1) / STAMINA_STEPS }),
             ...(rough.label && { label: rough.label }),
+            ...(rough.worn && { inventory: { bag: [], worn: toWorn(rough.worn) } }),
             action:
                 rough.skill > 0
                     ? {
@@ -386,6 +450,24 @@ export function createSnapshotDecoder() {
             }
             plainEntities = [...entities.values()];
         }
+        if (ownParts & DROPS) {
+            const known = new Map(drops.map((drop) => [drop.id, drop]));
+            for (let left = reader.uint(); left > 0; left--) known.delete(reader.uint());
+            for (let left = reader.uint(); left > 0; left--) {
+                const item = { id: reader.uint(), kind: nameAt(reader.uint()) };
+                const position = { x: reader.float(), y: reader.float() };
+                const from = { x: reader.float(), y: reader.float() };
+                const droppedAt = reader.uint();
+                const owner = reader.uint() - 1;
+                const reserved = owner >= 0 && { owner, freeAt: reader.uint() };
+                known.set(item.id, { id: item.id, item, position, from, droppedAt, ...reserved });
+            }
+            drops = [...known.values()];
+        }
+        if (ownParts & OWN_INVENTORY) {
+            const text = reader.text();
+            inventory = text ? (JSON.parse(text) as Inventory) : undefined;
+        }
         if (ownParts & OWN_LABEL) label = reader.text();
         const mask = reader.uint();
         if (!hasOwn) exact = [];
@@ -412,7 +494,7 @@ export function createSnapshotDecoder() {
         let id = 0;
         for (let left = reader.uint(); left > 0; left--) {
             id += reader.uint();
-            const parts = reader.byte();
+            const parts = reader.uint();
             const rough = { ...(known.get(id) ?? UNKNOWN) };
             if (parts & KIND) rough.kind = reader.uint();
             if (parts & POSITION) {
@@ -429,6 +511,12 @@ export function createSnapshotDecoder() {
                 rough.buffs = pairs.join();
             }
             if (parts & STAMINA) rough.stamina = reader.uint();
+            if (parts & WORN) {
+                const triples: string[] = [];
+                for (let left = reader.uint(); left > 0; left--)
+                    triples.push(`${reader.uint()}:${reader.uint()}:${reader.uint()}`);
+                rough.worn = triples.join();
+            }
             if (parts & ACTION) {
                 rough.skill = reader.uint();
                 rough.executed = rough.skill > 0 ? reader.byte() : 0;
@@ -445,6 +533,7 @@ export function createSnapshotDecoder() {
             ack,
             actors: hasOwn ? [fromExact(), ...others] : others,
             plainEntities,
+            drops,
             events: events ? (JSON.parse(events) as TimedEvent[]) : [],
         };
     };

@@ -43,8 +43,8 @@ export const bartendersOutfit = defineOutfit({
         bartendersHoofCovers: {
             name: 'Hoof Covers',
             wornOn: 'hooves',
-            alt: 'A pair of small felt hoof covers, each a low split cap shaped like a deer’s cloven hoof with its two toes, open at the top, with a brass-buckled strap, so the wearer doesn’t clatter on the bar floor.',
-            picture: { style: 'facetedFantasy', seed: 41, size: 512 },
+            alt: 'Two small felt hoof covers standing upright side by side, each a short split cap that fits over a deer’s cloven hoof, two rounded toes at the bottom and a brass-buckled strap around the top, so the wearer doesn’t clatter on the bar floor.',
+            picture: { style: 'facetedFantasy', seed: 51, size: 512 },
         },
     },
 });

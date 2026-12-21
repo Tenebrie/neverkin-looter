@@ -41,8 +41,8 @@ export const lineworkersOutfit = defineOutfit({
         lineworkersHoofSpikes: {
             name: 'Hoof Spikes',
             wornOn: 'hooves',
-            alt: 'A pair of small steel crampons for a deer’s cloven hooves, each a split two-toed steel frame with short climbing spikes underneath and a leather strap.',
-            picture: { style: 'facetedFantasy', seed: 41, size: 512 },
+            alt: 'Two small hoof covers standing upright side by side, each a short split cap that fits over a deer’s cloven hoof, two rounded toes at the bottom, on a flat steel sole plate set with short spikes for climbing poles.',
+            picture: { style: 'facetedFantasy', seed: 58, size: 512 },
         },
     },
 });

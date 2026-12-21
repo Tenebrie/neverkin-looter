@@ -39,8 +39,8 @@ export const gardenersOutfit = defineOutfit({
         gardenersHoofSocks: {
             name: 'Hoof Socks',
             wornOn: 'hooves',
-            alt: 'A pair of knitted woollen socks, small and narrow, shaped for a deer’s cloven hooves with two toes each, and a leather sole.',
-            picture: { style: 'facetedFantasy', seed: 41, size: 512 },
+            alt: 'Two knitted woollen socks standing upright side by side, short and narrow, each shaped for a deer’s cloven hoof with two rounded toes and a leather sole.',
+            picture: { style: 'facetedFantasy', seed: 52, size: 512 },
         },
     },
 });

@@ -41,8 +41,8 @@ export const galaOutfit = defineOutfit({
         galaHoofRibbons: {
             name: 'Hoof Ribbons',
             wornOn: 'hooves',
-            alt: 'A pair of velvet ribbon anklets tied in bows, with tiny LED beads, small enough for a deer’s slender ankles.',
-            picture: { style: 'facetedFantasy', seed: 40, size: 512 },
+            alt: 'Two velvet ribbon anklets standing upright side by side, each a narrow velvet band tied in a large bow, with tiny LED beads, small enough for a deer’s slender ankles.',
+            picture: { style: 'facetedFantasy', seed: 55, size: 512 },
         },
     },
 });

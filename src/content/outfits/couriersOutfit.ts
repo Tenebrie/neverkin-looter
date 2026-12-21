@@ -39,8 +39,8 @@ export const couriersOutfit = defineOutfit({
         couriersHoofWraps: {
             name: 'Hoof Wraps',
             wornOn: 'hooves',
-            alt: 'A pair of small padded hoof wraps, each a low split cap shaped like a deer’s cloven hoof with its two toes, open at the top, wrapped with reflective tape, for long distances.',
-            picture: { style: 'facetedFantasy', seed: 41, size: 512 },
+            alt: 'Two small padded hoof wraps standing upright side by side, each a short split cap that fits over a deer’s cloven hoof, two rounded toes at the bottom, wound with reflective tape, for long distances.',
+            picture: { style: 'facetedFantasy', seed: 50, size: 512 },
         },
     },
 });

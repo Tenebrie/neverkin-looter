@@ -45,9 +45,9 @@ export const dredgersOutfit = defineOutfit({
             name: 'Hoof Guards',
             wornOn: 'hooves',
             alt:
-                'A pair of wide, flat steel soles shaped like a deer’s cloven hooves with two toes, ' +
-                'each with a short rubber cuff, like small snowshoes that keep the wearer from sinking.',
-            picture: { style: 'facetedFantasy', seed: 41, size: 512 },
+                'Two wide, flat round steel plates side by side, each much wider than a deer’s hoof, like ' +
+                'a small snowshoe, with a short rubber sleeve rising from its centre, to keep the wearer from sinking.',
+            picture: { style: 'facetedFantasy', seed: 52, size: 512 },
         },
     },
 });

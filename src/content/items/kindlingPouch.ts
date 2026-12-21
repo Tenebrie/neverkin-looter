@@ -16,6 +16,9 @@ export const kindlingPouch = defineItem({
             'A small drawstring pouch of patched, soot-stained waxed canvas, tied shut with a leather cord. ' +
             'Dry green moss and curled wood shavings poke out of its mouth, and an old steel fire striker ' +
             'hangs from the cord. A few orange embers glow warmly in the moss.',
+        style: 'facetedFantasy',
+        seed: 30,
+        size: 512,
     },
     stats: { fireResistance: 15 },
     types: { fire: 0.3 },

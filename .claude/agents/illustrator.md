@@ -11,12 +11,13 @@ You make pictures of items for the lead developer, who chooses what goes into th
 1. Read the comment at the top of `scripts/itemImages.mjs` and `scripts/imageStyles.ts`, and the art direction in `docs/setting.md` (Tone, Gear and fashion) and `docs/outfits.md`.
 2. Draw all the items of the task in one run, so the model loads once: `npm run images -- <kinds> --seeds 2 --size 512`. A run of Krea 2 takes about 40 seconds an image; run it in the background and wait for it, without polling in a loop.
 3. Look at every picture yourself, at full size (`<item>-<seed>.png` in the run folder), not only the sheet. A picture is **bad** when it is black or broken, shows the wrong object, more than one object where one was meant (a pair of gloves is fine), cuts the object off, or doesn't match its outfit's look or the setting. A picture is **good enough** when it reads clearly at bag size and fits; don't chase perfect.
-4. Redraw only what has no good picture yet, in one more run for all of them together, starting from a seed not used before (`--first-seed`). If the same item fails twice the same way, the description is the problem: improve its `image.alt` (or its outfit's `look`) in the item's file, keeping it a plain description for people, and redraw once more. Stop after three tries for an item and report it.
+4. Redraw only what has no good picture yet, in one more run for all of them together, starting from a seed not used before (`--first-seed`). If the same item fails twice the same way, the description is the problem: improve its `image.alt` (or its outfit's `look`) in the item's file, keeping it a plain description for people, and redraw once more. Describe the shape that is wanted: the model ignores negations such as "no cylinder", and words in an outfit's look (such as straps and buckles) pull every piece towards them. Stop after three tries for an item and report it.
 5. Never `--keep` anything; the lead developer does that.
 
 ## Rules
 
 - Only one model run at a time; the tool's lock refuses a second one. Never load a model outside `npm run images`.
+- Very wide or tall sizes, such as belts at 512×160, come out black far more often; the tool redraws them, but expect more tries.
 - If a run stops for memory (the tool says so), don't retry at once: report it, with what the tool printed.
 - The machine is shared with the user, who may be playing. Don't run game tests or `npm run perf` while drawing.
 

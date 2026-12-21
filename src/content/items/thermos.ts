@@ -18,6 +18,9 @@ export const thermos = defineItem({
             'An old steel vacuum flask standing upright, with its cup lid screwed on top. Dented and scratched, ' +
             'with a faded camping sticker and a long crack running down the middle. The left half is frosted ' +
             'over with ice crystals, and a wisp of steam rises from the warm right half.',
+        style: 'facetedFantasy',
+        seed: 30,
+        size: 512,
     },
     stats: { fireResistance: 10, coldResistance: 10 },
     types: { fire: 0.2, cold: 0.2 },

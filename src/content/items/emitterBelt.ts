@@ -3,6 +3,12 @@ import { defineItem } from '../defineItem.ts';
 export const emitterBelt = defineItem({
     name: 'Emitter Belt',
     flavor: 'Old shield technology, patched up and worn at the hip. It hums when it fills up again.',
+    image: {
+        alt: 'A wide belt of worn black webbing laid out straight, with a chunky salvaged metal box at the buckle and a round lens on it that glows faint blue. Patched with tape, with thin wires stitched along the webbing.',
+        style: 'facetedFantasy',
+        seed: 35,
+        size: 512,
+    },
     wornOn: 'waist',
     shape: ['###'],
     icon:

@@ -19,6 +19,9 @@ export const bloodletterCleaver = defineItem({
             'A heavy rectangular steel blade with a dark worn patina and a hole in its corner, and a small ' +
             'hooked notch cut into the spine. The wooden handle is wrapped in old black electrical tape, and ' +
             'dark red blood stains the edge.',
+        style: 'facetedFantasy',
+        seed: 30,
+        size: 512,
     },
     damage: { min: 3, max: 6 },
     speed: 0.9,

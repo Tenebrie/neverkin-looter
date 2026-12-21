@@ -21,6 +21,9 @@ export const shatterglassGauntlets = defineItem({
             'Scuffed dark leather, stitched and patched, with jagged shards of thick green-tinted car windscreen ' +
             'glass riveted over the knuckles like teeth. Frost creeps over the glass and the cuff, and a faint ' +
             'pale blue cold glows in the cracks.',
+        style: 'facetedFantasy',
+        seed: 30,
+        size: 512,
     },
     stats: { armor: 2, coldResistance: 10 },
     types: { cold: 0.4 },

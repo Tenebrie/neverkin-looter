@@ -3,6 +3,12 @@ import { defineItem } from '../defineItem.ts';
 export const flarePistol = defineItem({
     name: 'Flare Pistol',
     flavor: 'Made for distress signals, and it still sends one. Half the shot is the shot, half is the fire.',
+    image: {
+        alt: 'An old orange emergency flare gun from a lifeboat kit, seen from the side, the barrel pointing right and the grip pointing down. Chunky moulded plastic, with one fat, smooth round tube for a barrel and the brass rim of a flare cartridge showing at its back end, behind a simple hammer. Scuffed and faded, the cracked grip wrapped in black tape, and a wisp of red smoke curling from the wide mouth of the barrel.',
+        style: 'facetedFantasy',
+        seed: 36,
+        size: 512,
+    },
     wornOn: 'weapon',
     shape: ['##', '#.'],
     icon:

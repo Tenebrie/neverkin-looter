@@ -3,6 +3,12 @@ import { defineItem } from '../defineItem.ts';
 export const quiltedVest = defineItem({
     name: 'Quilted Vest',
     flavor: 'Warm, and better than nothing when something bites.',
+    image: {
+        alt: 'A padded sleeveless quilted vest seen from the front, as if worn by someone invisible. Faded rust-red cloth with diamond stitching, a few mismatched patches, and a broken zip held shut with a safety pin.',
+        style: 'facetedFantasy',
+        seed: 31,
+        size: 512,
+    },
     wornOn: 'torso',
     shape: ['##', '##', '##'],
     icon:

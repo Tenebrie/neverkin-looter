@@ -14,6 +14,9 @@ export const copperAntenna = defineItem({
             'A wide curved headband of worn grey fabric, shaped like an upside-down U as if around an ' +
             'invisible head. From its top, a thin metal rod stands straight up, wound tightly with bright ' +
             'copper wire and topped with a small glass bulb, where a tiny spark of lightning jumps.',
+        style: 'facetedFantasy',
+        seed: 31,
+        size: 512,
     },
     stats: { staticResistance: 15 },
     types: { static: 0.3 },

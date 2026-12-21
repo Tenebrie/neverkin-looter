@@ -248,6 +248,8 @@ let lastTime = performance.now();
 /** Whether a report from before a reload has had its chance to go on. */
 let resumedReport = false;
 let lastDraw = -Infinity;
+/** The picture of the report being written, which may still be taken when the next one starts. */
+let reportPicture: Promise<unknown> | undefined;
 
 /** Takes a picture of the game and the interface at once, then asks what happened. */
 function startReport() {
@@ -265,17 +267,29 @@ function startReport() {
     void renderer.capture().then((scene) => {
         // Before the box opens, which the picture leaves out all the same.
         const picture = captureScreen(scene, ({ id }) => id === 'report');
+        reportPicture = picture;
         reportBox.open((note) => {
             const client = {
                 ...diagnostics.describe(),
                 url: window.location.href,
                 errors: getPageErrors(),
             };
-            void picture
-                .then((image) => session.report({ note, image, client, ui }))
-                .then((name) =>
-                    hud.say(name === null ? 'The report was not saved' : `Report saved: ${name}`),
+            void picture.then(async ({ image, ...capture }) => {
+                const name = await session.report({
+                    note,
+                    image,
+                    client,
+                    ui: { ...ui, ...capture },
+                });
+                const without = capture.capture === 'plain' ? ', without the interface' : '';
+                hud.say(
+                    name === null ? 'The report was not saved' : `Report saved: ${name}${without}`,
                 );
+            });
+        });
+        void picture.then(({ capture }) => {
+            if (capture === 'plain' && reportPicture === picture)
+                reportBox.mention('The picture shows the game without the interface');
         });
     });
 }

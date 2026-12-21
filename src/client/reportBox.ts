@@ -10,6 +10,8 @@ export interface ReportBox {
     readonly hasDraft: boolean;
     /** Asks what happened, and calls `onSend` with the answer unless the player cancels. */
     open(onSend: (note: string) => void): void;
+    /** Says what the picture leaves out, such as the interface, until the box closes. */
+    mention(text: string): void;
 }
 
 /** Where a note being written is kept, so that a reload of the page doesn't lose it. */
@@ -32,11 +34,14 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
     field.autocomplete = 'off';
     field.spellcheck = false;
     box.append(field);
+    const mentioned = create('mentioned', box);
+    mentioned.hidden = true;
     create('keys', box, 'Enter sends · Esc cancels');
     let send: ((note: string) => void) | undefined;
 
     const close = () => {
         box.hidden = true;
+        mentioned.hidden = true;
         send = undefined;
         sessionStorage.removeItem(DRAFT_KEY);
         field.blur();
@@ -73,6 +78,11 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
             sessionStorage.setItem(DRAFT_KEY, field.value);
             box.hidden = false;
             field.focus();
+        },
+        mention(text) {
+            if (box.hidden) return;
+            mentioned.textContent = text;
+            mentioned.hidden = false;
         },
     };
 }

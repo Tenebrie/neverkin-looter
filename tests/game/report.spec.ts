@@ -208,3 +208,99 @@ test('the picture shows the interface, and the report says what it showed', asyn
     );
     expect(difference).toBeGreaterThan(30);
 });
+
+/** Where a report's picture and what is known about it are kept, after it was saved. */
+function readReport() {
+    const folder = test.info().outputPath('reports');
+    const [name] = readdirSync(folder);
+    const saved = join(folder, name ?? '');
+    const about = JSON.parse(readFileSync(join(saved, 'report.json'), 'utf8')) as {
+        ui: Record<string, unknown>;
+    };
+    return { about, picture: readFileSync(join(saved, 'screenshot.jpg')) };
+}
+
+test.describe('as on the screen where the interface was once left out', () => {
+    test.use({ viewport: { width: 1728, height: 909 }, deviceScaleFactor: 2 });
+
+    test('the picture shows the interface over the game, even with the dev server out of reach', async ({
+        page,
+        game,
+    }) => {
+        await page.addInitScript(() => localStorage.setItem('entailorment-class', 'briar'));
+        // The 3D view, with WebGPU where the browser has it.
+        await page.goto('/');
+        expect(await page.evaluate(() => 'gpu' in navigator)).toBe(true);
+        const briar = () => game.world.actors.find(({ kind }) => kind === 'briar');
+        await expect.poll(() => briar()?.inventory).toBeDefined();
+        const worn = Object.fromEntries(
+            Object.entries({
+                back: 'galaCaparison',
+                hands: 'galaGloves',
+                hindHooves: 'galaHoofRibbons',
+                torso: 'galaGown',
+                frontHooves: 'gardenersHoofSocks',
+            }).map(([slot, kind]) => [slot, { id: game.world.nextId++, kind }]),
+        );
+        Object.assign(briar() ?? {}, { inventory: { bag: [], worn } });
+        await page.keyboard.press('KeyI');
+        await expect(page.locator('#inventory .worn')).toHaveCount(5);
+        // As when the dev server's live updates stall: whatever the page asks for from now on never
+        // comes. The game's own connection goes on.
+        await page.route('**/*', (route) => route.abort());
+
+        await page.keyboard.press('F8');
+        await expect(page.locator('#report input')).toBeFocused();
+        await page.keyboard.press('Enter');
+        const message = page.locator('#message');
+        await expect(message).toContainText('Report saved: ');
+        await expect(message).not.toContainText('without');
+        const { about, picture } = readReport();
+        expect(about.ui).toMatchObject({ open: ['inventory'], capture: 'composite' });
+        expect(about.ui).not.toHaveProperty('captureError');
+        // JPEG, at the screen's own density.
+        expect([...picture.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+        const { width } = await page.evaluate(
+            async (data) => {
+                const image = new Image();
+                image.src = data;
+                await image.decode();
+                return { width: image.naturalWidth };
+            },
+            `data:image/jpeg;base64,${picture.toString('base64')}`,
+        );
+        expect(width).toBe(1728 * 2);
+    });
+});
+
+test('when the interface cannot be drawn, the box says so and the report says why', async ({
+    page,
+}) => {
+    await page.goto('/?renderer=flat');
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory')).toBeVisible();
+    // The copy of the page goes through SVG as text.
+    await page.evaluate(() => {
+        XMLSerializer.prototype.serializeToString = () => {
+            throw new Error('No SVG today');
+        };
+    });
+
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report input')).toBeFocused();
+    const mentioned = page.locator('#report .mentioned');
+    await expect(mentioned).toBeVisible();
+    await expect(mentioned).toContainText('without the interface');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#message')).toContainText('without the interface');
+    expect(readReport().about.ui).toMatchObject({
+        open: ['inventory'],
+        capture: 'plain',
+        captureError: 'Error: No SVG today',
+    });
+
+    // The next report starts without the note.
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report input')).toBeFocused();
+    await expect(mentioned).toBeHidden();
+});

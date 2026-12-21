@@ -1,3 +1,7 @@
+// With the page rather than once someone reports. The dev server builds a module imported later only
+// when it is asked for, and hands it over through its live updates, which can stall. A report is
+// needed most when something is broken.
+import { domToJpeg } from 'modern-screenshot';
 import { getItemDef } from '../sim/items.ts';
 import type { Content } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
@@ -5,6 +9,16 @@ import { JPEG_QUALITY, SCENE_CANVAS } from './render/frameCapture.ts';
 
 /** How long the page may take to become a picture, before the report makes do with the game alone. */
 const PAGE_TIMEOUT_MS = 8000;
+/** How long the copy of the page waits for one of its pictures, which is left out after that. */
+const RESOURCE_TIMEOUT_MS = 3000;
+
+/**
+ * A picture for a report. `composite` is the game with the page on top of it, and `plain` the game
+ * alone, with `captureError` saying why the page was left out.
+ */
+export type ScreenCapture = { image: string } & (
+    { capture: 'composite' } | { capture: 'plain'; captureError: string }
+);
 
 /**
  * What the player sees, for a report: `scene`, the renderer's last frame as a JPEG data URL, with the
@@ -12,9 +26,12 @@ const PAGE_TIMEOUT_MS = 8000;
  * was drawn, before the browser shows it: canvases drawn on the GPU may be cleared then, so they
  * are copied at once. The rest is drawn from a copy of the page through SVG, which takes a moment.
  * `leaveOut` says which elements are not part of the picture, such as the box the note is written
- * in. Resolves with `scene` alone if the page can't be drawn.
+ * in. Resolves with `scene` alone, and why, if the page can't be drawn.
  */
-export function captureScreen(scene: string, leaveOut: (element: Element) => boolean) {
+export function captureScreen(
+    scene: string,
+    leaveOut: (element: Element) => boolean,
+): Promise<ScreenCapture> {
     const canvases = [...document.querySelectorAll('canvas')].filter((canvas) =>
         canvas.checkVisibility(),
     );
@@ -31,11 +48,10 @@ export function captureScreen(scene: string, leaveOut: (element: Element) => boo
             });
         }
         try {
-            // Only once someone reports, as it is needed for nothing else.
-            const { domToJpeg } = await import('modern-screenshot');
             return await domToJpeg(document.body, {
                 scale: Math.min(window.devicePixelRatio, 2),
                 quality: JPEG_QUALITY,
+                timeout: RESOURCE_TIMEOUT_MS,
                 // Its margins are left out of the copy, which would then have the default ones.
                 style: { margin: '0' },
                 // Fonts are the system's own, and nothing has to be fetched for them.
@@ -47,12 +63,18 @@ export function captureScreen(scene: string, leaveOut: (element: Element) => boo
         }
     };
     const timeout = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Timed out')), PAGE_TIMEOUT_MS),
+        setTimeout(
+            () => reject(new Error(`Timed out after ${PAGE_TIMEOUT_MS} ms`)),
+            PAGE_TIMEOUT_MS,
+        ),
     );
-    return Promise.race([draw(), timeout]).catch((error: unknown) => {
-        console.warn('The report shows the game without the page:', error);
-        return scene;
-    });
+    return Promise.race([draw(), timeout]).then(
+        (image): ScreenCapture => ({ image, capture: 'composite' }),
+        (error: unknown): ScreenCapture => {
+            console.warn('The report shows the game without the page:', error);
+            return { image: scene, capture: 'plain', captureError: String(error) };
+        },
+    );
 }
 
 /** What the interface showed, for a report, such as what was open and the text of tooltips. */

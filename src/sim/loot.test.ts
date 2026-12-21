@@ -3,6 +3,7 @@ import { strictHost } from '../../tests/support/host.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import type { ItemAction } from './inventory.ts';
+import { BAG } from './inventory.ts';
 import type { BodyDef } from './items.ts';
 import { createGround } from './ground.ts';
 import { createLoot, findDropInReach, PICK_UP_REACH } from './loot.ts';
@@ -57,7 +58,7 @@ const content: Content = {
             ...look,
             name: 'Crate',
             wornOn: 'back',
-            shape: Array<string>(6).fill('#'.repeat(10)),
+            shape: Array<string>(BAG.height).fill('#'.repeat(BAG.width)),
         },
     },
     skills: {},

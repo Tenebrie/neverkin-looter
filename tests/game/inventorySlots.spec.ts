@@ -1,6 +1,7 @@
 import { content } from '../../src/content/gameContent.ts';
 import { getActorDef } from '../../src/sim/content.ts';
 import { fitsSlot } from '../../src/sim/items.ts';
+import { BAG } from '../../src/sim/inventory.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ spawns: false });
@@ -32,7 +33,7 @@ test('what is held goes into any slot it is clicked on, also those just above th
         await expect(page.locator('#inventory .item')).toHaveCount(1);
         const bag = await page.locator('#inventory .bag').boundingBox();
         if (!bag) throw new Error('No bag');
-        const cell = bag.width / 10;
+        const cell = bag.width / BAG.width;
         await page.mouse.click(bag.x + cell / 2, bag.y + cell / 2);
         await expect(page.locator('#held-item')).toBeVisible();
         // Low in the slot, which for the bottom row is within reach of the bag.

@@ -56,10 +56,10 @@ export const HOOF_SPEED = FEET_SPEED;
 
 const SHAPES: Record<PieceSlot, readonly string[]> = {
     torso: ['##', '##', '##'],
-    hands: ['##'],
-    legs: ['##', '##'],
+    hands: ['##', '##'],
+    legs: ['##', '##', '##'],
     back: ['###', '###'],
-    feet: ['#.', '##'],
+    feet: ['##', '##'],
     // One cell for each hoof: their pictures aren't shaped like a boot.
     hooves: ['##'],
 };

@@ -12,6 +12,46 @@ import { getTypeName } from './statText.ts';
 /** How far from a body the pointer may be and still be on it, in pixels. */
 const SLACK = 10;
 
+/**
+ * Where the pointer is on an actor's body on screen, in pixels: a rectangle from a little above its
+ * head to a little below its feet, as wide as its body there. `middle` is how close to it the
+ * pointer is, when it is on several.
+ */
+export interface PickArea {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+    middle: Vec2;
+}
+
+/** Whether the pointer can be on this actor at all: an opponent of the player, alive. */
+export function isPickable(content: Content, player: Actor, actor: Actor): boolean {
+    const { team } = getActorDef(content, player.kind);
+    return actor.health > 0 && getActorDef(content, actor.kind).team !== team;
+}
+
+/** An actor's `PickArea`, which `findPointedAt` uses, and so does the overlay that shows them. */
+export function getPickArea(
+    content: Content,
+    actor: Actor,
+    toScreen: (ground: Vec2, height: number) => Vec2,
+): PickArea {
+    const def = getActorDef(content, actor.kind);
+    const height = (def.model?.height ?? 1) * getSize(content, actor);
+    const foot = toScreen(actor.position, 0);
+    const head = toScreen(actor.position, height);
+    const tall = Math.max(1, foot.y - head.y);
+    const wide = (tall * def.radius * getSize(content, actor)) / height + SLACK;
+    return {
+        left: foot.x - wide,
+        top: head.y - SLACK,
+        right: foot.x + wide,
+        bottom: foot.y + SLACK,
+        middle: { x: foot.x, y: (foot.y + head.y) / 2 },
+    };
+}
+
 /** Who the pointer is on, if anyone: the closest opponent whose body it touches on screen. */
 export function findPointedAt(
     content: Content,
@@ -20,20 +60,14 @@ export function findPointedAt(
     pointer: Vec2,
     toScreen: (ground: Vec2, height: number) => Vec2,
 ): Actor | undefined {
-    const { team } = getActorDef(content, player.kind);
     let found: Actor | undefined;
     let closest = Infinity;
     for (const actor of actors) {
-        const def = getActorDef(content, actor.kind);
-        if (actor.health <= 0 || def.team === team) continue;
-        const height = (def.model?.height ?? 1) * getSize(content, actor);
-        const foot = toScreen(actor.position, 0);
-        const head = toScreen(actor.position, height);
-        const tall = Math.max(1, foot.y - head.y);
-        const wide = (tall * def.radius * getSize(content, actor)) / height + SLACK;
-        const dx = Math.abs(pointer.x - foot.x);
-        if (dx > wide || pointer.y < head.y - SLACK || pointer.y > foot.y + SLACK) continue;
-        const distance = Math.hypot(dx, pointer.y - (foot.y + head.y) / 2);
+        if (!isPickable(content, player, actor)) continue;
+        const { left, top, right, bottom, middle } = getPickArea(content, actor, toScreen);
+        if (pointer.x < left || pointer.x > right || pointer.y < top || pointer.y > bottom)
+            continue;
+        const distance = Math.hypot(pointer.x - middle.x, pointer.y - middle.y);
         if (distance < closest) [found, closest] = [actor, distance];
     }
     return found;

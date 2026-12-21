@@ -3,6 +3,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import type { Actor } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
+import { BAG } from '../../src/sim/inventory.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ spawns: false });
@@ -34,7 +35,7 @@ test('the item tooltip follows the pointer and lets it through, until the pointe
     await expect(page.locator('#inventory .item')).toHaveCount(2);
     const bag = await page.locator('#inventory .bag').boundingBox();
     if (!bag) throw new Error('No bag');
-    const cell = bag.width / 10;
+    const cell = bag.width / BAG.width;
     const at = (x: number, y: number) => [bag.x + (x + 0.5) * cell, bag.y + (y + 0.5) * cell];
     const tooltip = page.locator('#item-tooltip');
 

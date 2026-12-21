@@ -28,9 +28,11 @@ function fillExplanation(level: HTMLElement, keyword: Keyword, content: Content)
 /**
  * Explanations of keywords, as in Paradox games. Clicking a marked word in a tooltip, or anywhere
  * else marked as `data-keywords`, opens what it means beside it, and keeps that tooltip open. A
- * keyword in an explanation opens the next beside that one. They stay until a click elsewhere, on
- * the faint screen behind them, which closes them all. A click on an explanation closes those opened
- * after it, and Escape closes the last one. Clicking never does anything in the game meanwhile.
+ * keyword in an explanation opens the next beside that one. Each lays a faint screen over everything
+ * behind it, also the explanations before it, so that the stack darkens a little with each. They stay
+ * until a click elsewhere, which lands on the last one's screen and closes only that one, as Escape
+ * does. Keywords under the screens can still be clicked. Clicking never does anything in the game
+ * meanwhile.
  *
  * Create it before other panels, so that Escape closes it before it closes them.
  */
@@ -38,18 +40,19 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
     const stack = create('', host);
     stack.id = 'keyword-stack';
     stack.dataset.ui = '';
-    /** Behind the explanations, over everything else, so that a click there only closes them. */
-    const screen = create('screen', stack);
-    screen.hidden = true;
     const levels: HTMLElement[] = [];
+    /**
+     * Behind each explanation, over everything before it, so that a click there only closes it. By
+     * the same index as `levels`.
+     */
+    const screens: HTMLElement[] = [];
     /** What the first explanation was opened from, kept open while the stack is. */
     let origin: HTMLElement | undefined;
 
     /** Closes the explanations from this depth on, and lets go of their origin once all are gone. */
     const closeFrom = (depth: number) => {
-        for (const level of levels.splice(depth)) level.remove();
+        for (const element of [...levels.splice(depth), ...screens.splice(depth)]) element.remove();
         if (levels.length > 0) return;
-        screen.hidden = true;
         if (origin) delete origin.dataset.held;
         origin = undefined;
     };
@@ -75,17 +78,22 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
             close();
             origin = word.closest<HTMLElement>('[data-keywords]') ?? word;
             origin.dataset.held = '';
+        } else {
+            // A keyword in an earlier explanation replaces those opened after it.
+            closeFrom(depth + 1);
         }
-        // A keyword in an earlier explanation replaces those opened after it.
-        for (const level of levels.splice(depth + 1)) level.remove();
         const beside = depth < 0 ? origin : levels[depth];
+        const screen = create('screen', stack);
+        screen.addEventListener('click', ({ clientX, clientY }) =>
+            clickScreen(screen, clientX, clientY),
+        );
+        screens.push(screen);
         const level = create('tooltip explanation', stack);
         level.setAttribute('role', 'tooltip');
         level.dataset.keywords = '';
         level.dataset.explains = keyword.name;
         fillExplanation(level, keyword, content);
         levels.push(level);
-        screen.hidden = false;
         place(level, (beside ?? word).getBoundingClientRect(), word.getBoundingClientRect());
     };
 
@@ -111,20 +119,19 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         },
         { capture: true },
     );
-    // The tooltip they came from is under the screen, but its keywords still open explanations.
-    screen.addEventListener('click', ({ clientX, clientY }) => {
+    /**
+     * The tooltip they came from and the explanations before the last are under its screen, but
+     * their keywords still open explanations. Anywhere else closes the explanation of the screen.
+     */
+    const clickScreen = (screen: HTMLElement, x: number, y: number) => {
         const under = document
-            .elementsFromPoint(clientX, clientY)
-            .find((element) => !stack.contains(element));
+            .elementsFromPoint(x, y)
+            .find((element) => element !== stack && !screens.some((other) => other === element));
         const word = under?.closest<HTMLElement>('[data-keyword]');
-        if (word && origin?.contains(word)) open(word);
-        else close();
-    });
-    stack.addEventListener('click', ({ target }) => {
-        if (isKeyword(target) || !(target instanceof Node)) return;
-        const depth = levels.findIndex((level) => level.contains(target));
-        if (depth >= 0) closeFrom(depth + 1);
-    });
+        if (word && (origin?.contains(word) || levels.some((level) => level.contains(word))))
+            open(word);
+        else closeFrom(screens.indexOf(screen));
+    };
     window.addEventListener(
         'keydown',
         (event) => {

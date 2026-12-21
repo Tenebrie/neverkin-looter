@@ -16,6 +16,7 @@ import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels } from './dropLabels.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
+import { createHitboxOverlay } from './hitboxOverlay.ts';
 import { createHud } from './hud.ts';
 import { identify } from './identity.ts';
 import { createInput } from './input.ts';
@@ -77,6 +78,7 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
     renderer.toScreen(ground, height),
 );
 const labels = createLabels(document.body);
+const hitboxes = createHitboxOverlay(document.body, content, params.has('hitboxes'));
 const hud = createHud(document.body, content);
 const skillBar = createSkillBar(document.body, content);
 const buffBar = createBuffBar(document.body, content);
@@ -310,6 +312,7 @@ function frame(time: number) {
         const pointedAt = isLooking
             ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen)
             : undefined;
+        hitboxes.show(player, shown.actors, pointedAt, toScreen);
         const isHeld = isLooking && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
         const mark = lockOnMark.update(player, lockedOn, view.time);

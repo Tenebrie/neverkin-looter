@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { getItemDef } from '../../src/sim/items.ts';
+import { BAG } from '../../src/sim/inventory.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ spawns: false, lag: 150 });
@@ -83,7 +84,7 @@ for (const renderer of ['three', 'flat']) {
         const skirt = witch()?.inventory?.bag.find(({ item }) => item.kind === 'patchworkSkirt');
         const bag = await page.locator('#inventory .bag').boundingBox();
         if (!skirt || !bag) throw new Error('No skirt');
-        const cell = bag.width / 10;
+        const cell = bag.width / BAG.width;
         await page.keyboard.down('Shift');
         await page.mouse.click(bag.x + (skirt.x + 0.5) * cell, bag.y + (skirt.y + 0.5) * cell);
         await page.keyboard.up('Shift');
@@ -143,4 +144,52 @@ test('walks to an item that is clicked out of reach, and picks it up there, desp
     await expect.poll(() => game.world.drops.length).toBe(dropped - 1);
     await expect.poll(() => hero()?.inventory?.bag.map(({ item }) => item.kind)).toEqual([kind]);
     expect(distanceTo(hero() ?? { position: start })).toBeGreaterThan(2);
+});
+
+test('holds what it picks up by its middle, and puts it down by it, also turned', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const hero = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => hero()?.inventory).toBeDefined();
+    const id = game.world.nextId++;
+    Object.assign(hero() ?? {}, {
+        inventory: {
+            bag: [{ item: { id, kind: 'firefightersCoat' }, x: 0, y: 0, turns: 0 }],
+            worn: {},
+        },
+    });
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .item')).toHaveCount(1);
+    const bag = await page.locator('#inventory .bag').boundingBox();
+    if (!bag) throw new Error('No bag');
+    const cell = bag.width / BAG.width;
+    const at = (x: number, y: number) => [bag.x + x * cell, bag.y + y * cell] as const;
+
+    // Taken by its corner, two cells wide and three tall, it hangs from its middle.
+    await page.mouse.click(...at(0.2, 0.2));
+    const held = page.locator('#held-item');
+    await expect(held).toBeVisible();
+    await page.mouse.move(...at(5, 3.2));
+    await expect
+        .poll(async () => {
+            const box = await held.boundingBox();
+            return box && [box.x + box.width / 2, box.y + box.height / 2].map(Math.round);
+        })
+        .toEqual(at(5, 3.2).map(Math.round));
+    // The cells under its middle are where it goes.
+    await page.mouse.click(...at(5, 3.2));
+    await expect
+        .poll(() => hero()?.inventory?.bag.map(({ x, y, turns }) => ({ x, y, turns })))
+        .toEqual([{ x: 4, y: 2, turns: 0 }]);
+
+    // Turned, three wide and two tall, around its middle.
+    await page.mouse.click(...at(4.5, 2.5));
+    await expect(held).toBeVisible();
+    await page.keyboard.press('KeyE');
+    await page.mouse.click(...at(2.5, 1.1));
+    await expect
+        .poll(() => hero()?.inventory?.bag.map(({ x, y, turns }) => ({ x, y, turns })))
+        .toEqual([{ x: 1, y: 0, turns: 1 }]);
 });

@@ -38,6 +38,17 @@
             #damage-numbers[hidden] {
                 display: none;
             }
+            /* Over the game and under the panels, see hitboxOverlay.ts. */
+            #hitboxes {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+            }
+            #hitboxes[hidden] {
+                display: none;
+            }
             .overhead {
                 position: fixed;
                 left: 0;
@@ -473,16 +484,16 @@
                 z-index: 6;
                 pointer-events: none;
             }
-            /* Faintly over the game while explanations are open. A click on it closes them. */
+            /*
+             * Faintly over everything behind an explanation, one for each, so that a stack of them
+             * darkens a little with each level. A click on one closes its explanation.
+             */
             #keyword-stack .screen {
                 position: fixed;
                 inset: 0;
-                background: rgb(6 4 18 / 24%);
+                background: rgb(6 4 18 / 15%);
                 pointer-events: auto;
                 animation: screen-in 0.15s ease-out;
-            }
-            #keyword-stack .screen[hidden] {
-                display: none;
             }
             @keyframes screen-in {
                 from {
@@ -722,7 +733,7 @@
              * but leaves the left half of the window to the game.
              */
             :root {
-                --cell: max(22px, min(calc((88vh - 40px) / 17.5), calc((50vw - 48px) / 10.7)));
+                --cell: max(22px, min(calc((88vh - 40px) / 17.5), calc((50vw - 48px) / 12.7)));
             }
             #message {
                 bottom: max(28%, 190px);
@@ -803,8 +814,9 @@
                 width: calc(var(--width) * var(--cell));
                 height: calc(var(--height) * var(--cell));
             }
+            /* Narrower than the bag, in the middle above it. */
             #inventory .doll {
-                margin-bottom: calc(var(--cell) * 0.35);
+                margin: 0 auto calc(var(--cell) * 0.35);
             }
             #inventory .portrait {
                 position: absolute;
@@ -845,16 +857,32 @@
                 line-height: 1.1;
                 text-align: center;
             }
-            #inventory .slot:not([data-state='empty']) .label {
+            /* Faintly, the outline of what goes in an empty slot, see `SlotDef.silhouette`. */
+            #inventory .slot .silhouette {
+                position: absolute;
+                inset: calc(var(--cell) * 0.3);
+                background: radial-gradient(
+                    closest-side,
+                    rgb(160 170 220 / 20%),
+                    rgb(160 170 220 / 11%)
+                );
+                mask: center / contain no-repeat;
+                pointer-events: none;
+            }
+            #inventory .slot:not([data-state='empty']) .label,
+            #inventory .slot:not([data-state='empty']) .silhouette {
                 display: none;
             }
-            /* What is worn fills its slot, which frames it. */
+            /*
+             * What is worn fills its slot, which frames it, a few pixels inside its border. It is
+             * as large as the slot inside the border.
+             */
             #inventory .slot .worn {
                 display: block;
                 box-sizing: border-box;
                 width: 100%;
                 height: 100%;
-                padding: calc(var(--cell) * 0.12);
+                padding: 2px;
                 object-fit: contain;
                 filter: drop-shadow(0 2px 5px rgb(0 0 0 / 60%));
             }

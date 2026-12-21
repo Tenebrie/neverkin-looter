@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 
 test.use({ spawns: false });
@@ -37,7 +38,7 @@ test('clicking a keyword explains it beside, deeper with each click, and Escape 
     await expect(page.locator('#inventory')).toBeVisible();
 });
 
-test('explanations stay until a click elsewhere, which does nothing else, and open level with their word', async ({
+test('explanations stay until a click elsewhere, which closes the last and does nothing else, and open level with their word', async ({
     page,
 }, testInfo) => {
     await page.addInitScript(() => localStorage.setItem('entailorment-class', 'hexdealer'));
@@ -49,13 +50,13 @@ test('explanations stay until a click elsewhere, which does nothing else, and op
         });
     await page.keyboard.press('KeyI');
     const explanations = page.locator('#keyword-stack .explanation');
-    const screen = page.locator('#keyword-stack .screen');
-    await expect(screen).toBeHidden();
+    const screens = page.locator('#keyword-stack .screen');
+    await expect(screens).toHaveCount(0);
 
     const word = page.locator('#character .keyword[data-keyword="Precision"]');
     await word.click();
     await expect(explanations).toHaveCount(1);
-    await expect(screen).toBeVisible();
+    await expect(screens).toBeVisible();
     // Beside the sheet, with its middle level with the word, unless the window is in the way.
     const [wordBox, firstBox] = await Promise.all([
         word.boundingBox(),
@@ -74,20 +75,39 @@ test('explanations stay until a click elsewhere, which does nothing else, and op
     if (!deeperBox || !secondBox) throw new Error('Nothing to measure');
     expect(secondBox.y + secondBox.height / 2).toBeCloseTo(deeperBox.y + deeperBox.height / 2, 0);
     expect(secondBox.x).toBeGreaterThan(firstBox.x + firstBox.width);
+
+    // Each lays a screen of its own over everything before it.
+    await explanations.nth(1).locator('.keyword[data-keyword="Ferocity"]').click();
+    await expect(explanations).toHaveCount(3);
+    await expect(screens).toHaveCount(3);
     await page.screenshot({ path: testInfo.outputPath('explanations.png') });
+    const clickOn = async (element: Locator) => {
+        const box = await element.boundingBox();
+        if (!box) throw new Error('Nothing to click');
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
 
     // Far away, they stay.
     await page.mouse.move(5, 5, { steps: 5 });
     await page.waitForTimeout(200);
+    await expect(explanations).toHaveCount(3);
+    // The first is under the screens of those after it, and a click there closes only the last.
+    await clickOn(explanations.first().locator('.name'));
     await expect(explanations).toHaveCount(2);
-    // A click on the first closes the one after it.
-    await explanations.first().locator('.name').click();
-    await expect(explanations).toHaveCount(1);
-    // A click elsewhere closes them all, and doesn't attack.
+    await expect(screens).toHaveCount(2);
+    // Its keywords still open explanations through the screens.
+    await clickOn(explanations.nth(1).locator('.keyword[data-keyword="Ferocity"]'));
+    await expect(explanations).toHaveCount(3);
+    await clickOn(explanations.first().locator('.keyword[data-keyword="Critical hit"]'));
+    await expect(explanations).toHaveCount(2);
+    await expect(explanations.nth(1)).toHaveAttribute('data-explains', 'Critical hit');
+    // A click elsewhere closes them one at a time, and doesn't attack.
     const size = page.viewportSize() ?? { width: 800, height: 600 };
     await page.mouse.click(size.width - 20, size.height / 2);
+    await expect(explanations).toHaveCount(1);
+    await page.mouse.click(size.width - 20, size.height / 2);
     await expect(explanations).toHaveCount(0);
-    await expect(screen).toBeHidden();
+    await expect(screens).toHaveCount(0);
     expect(await isBusy()).toBe(false);
     await expect(page.locator('#inventory')).toBeVisible();
 });

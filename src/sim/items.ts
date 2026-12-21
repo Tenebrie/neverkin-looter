@@ -74,6 +74,11 @@ export interface SlotDef {
     label: string;
     /** What it takes, as in `ItemDef.wornOn`. Several slots can take the same. */
     takes: string;
+    /**
+     * A kind of item it typically takes, whose picture's outline shows in it while it is empty, so
+     * that it reads as what goes there.
+     */
+    silhouette?: string;
     // Where it is drawn on the body's picture, in bag cells.
     at: Vec2;
     size: { width: number; height: number };

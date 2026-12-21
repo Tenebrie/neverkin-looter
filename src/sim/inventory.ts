@@ -3,7 +3,7 @@ import type { BodyDef, Cell, Item, SlotDef, Turns } from './items.ts';
 import { fitsSlot, getCells, getItemDef } from './items.ts';
 
 /** The size of every bag, in cells. */
-export const BAG = { width: 10, height: 6 };
+export const BAG = { width: 12, height: 6 };
 
 /** Where an item lies in a bag: the top left of its box, after it is turned. */
 export interface BagSpot {

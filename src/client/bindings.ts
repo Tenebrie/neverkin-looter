@@ -49,3 +49,5 @@ export const INVENTORY: readonly Binding[] = [
 ];
 /** Reports a problem, with a picture of the game. */
 export const REPORT: Binding = { code: 'F8', label: 'F8' };
+/** Shows where the pointer is on each monster, for debugging. */
+export const HITBOXES: Binding = { code: 'F9', label: 'F9' };

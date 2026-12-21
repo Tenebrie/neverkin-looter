@@ -3,6 +3,7 @@ import type { Content } from './content.ts';
 import type { BagSpot, Inventory } from './inventory.ts';
 import {
     addToBag,
+    BAG,
     changeInventory,
     EMPTY_INVENTORY,
     findInTheWay,
@@ -24,8 +25,14 @@ const content: Content = {
         wrap: { ...look, name: 'Wrap', wornOn: ['feet', 'head'], shape: ['#'] },
         dagger: { ...look, name: 'Dagger', wornOn: 'hand', shape: ['#', '#'] },
         pike: { ...look, name: 'Pike', wornOn: 'hand', fills: 2, shape: ['#', '#', '#', '#'] },
-        slab: { ...look, name: 'Slab', wornOn: 'none', shape: ['##########', '##########'] },
-        row: { ...look, name: 'Row', wornOn: 'none', shape: ['##########'] },
+        // As wide as the bag.
+        slab: {
+            ...look,
+            name: 'Slab',
+            wornOn: 'none',
+            shape: ['#'.repeat(BAG.width), '#'.repeat(BAG.width)],
+        },
+        row: { ...look, name: 'Row', wornOn: 'none', shape: ['#'.repeat(BAG.width)] },
     },
 };
 const slot = (name: string, takes: string) => ({
@@ -101,8 +108,8 @@ describe('the bag', () => {
         expect(findInTheWay(content, [], pike, at(0, 3))).toBeUndefined();
         expect(findInTheWay(content, [], pike, at(0, 2))).toEqual([]);
         expect(findInTheWay(content, [], pike, at(-1, 0))).toBeUndefined();
-        expect(findInTheWay(content, [], pike, at(6, 0, 1))).toEqual([]);
-        expect(findInTheWay(content, [], pike, at(7, 0, 1))).toBeUndefined();
+        expect(findInTheWay(content, [], pike, at(BAG.width - 4, 0, 1))).toEqual([]);
+        expect(findInTheWay(content, [], pike, at(BAG.width - 3, 0, 1))).toBeUndefined();
     });
 
     it('swaps with exactly one item in the way, but not with two', () => {

@@ -17,6 +17,13 @@ const SVG = 'http://www.w3.org/2000/svg';
 const ICON_CELL = 24;
 /** The gap around an item's shape, in icon units, so that neighbours stay apart. */
 const INSET = 1.5;
+/** How wide the outline of an item's shape is, in icon units. */
+const EDGE_WIDTH = 1;
+/**
+ * Between a picture and the inside of its outline, in pixels on screen, so that its edges never
+ * touch it. Pictures are trimmed tight.
+ */
+const PICTURE_GAP = 2;
 /** Turn what is held, while the inventory is open, by quarter turns clockwise. */
 const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: 3, KeyE: 1 };
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
@@ -37,22 +44,40 @@ export interface InventoryPanel {
     show(player: Actor): void;
 }
 
-/** Which cell of the held item is under the pointer, and how it is turned. */
-interface Grip {
-    cell: Cell;
-    turns: Turns;
-}
-
 const turn = (turns: Turns, by: number) => ((turns + by) % 4) as Turns;
+
+/**
+ * Where something held by its middle goes in the bag: on the cells nearest to where it is drawn,
+ * which are those under its middle. `at` is the pointer, in cells from the bag's corner, and `size`
+ * the item's as turned. A little past an edge, it stays in the bag.
+ */
+export function getSpotUnder(
+    at: Vec2,
+    size: { width: number; height: number },
+    turns: Turns,
+): BagSpot {
+    const fit = (middle: number, wide: number, room: number) =>
+        Math.max(0, Math.min(room - wide, Math.floor(middle - wide / 2 + 0.5)));
+    return {
+        x: fit(at.x, size.width, BAG.width),
+        y: fit(at.y, size.height, BAG.height),
+        turns,
+    };
+}
 
 /** How many pictures have been drawn, so that the ids of each one's backing and clip are its own. */
 let pictures = 0;
 
 /**
  * An item on its cells, turned: its picture if it has one, on a lighter backing so that dark items
- * stand out from the bag, or else its icon.
+ * stand out from the bag, or else its icon. `cellPixels` is how large a cell is on screen.
  */
-export function createItemIcon(content: Content, kind: string, turns: Turns = 0): SVGSVGElement {
+export function createItemIcon(
+    content: Content,
+    kind: string,
+    turns: Turns,
+    cellPixels: number,
+): SVGSVGElement {
     const def = getItemDef(content, kind);
     const picture = getItemPictureUrl(kind, def);
     const cells = getCells(def.shape);
@@ -80,7 +105,7 @@ export function createItemIcon(content: Content, kind: string, turns: Turns = 0)
         if (!has(x, y + 1)) edges += `M${left} ${bottom}H${right}`;
     }
     const cellsPath = createSvgElement('path', { class: 'cells', d: fill }, group);
-    createSvgElement('path', { class: 'edges', d: edges }, group);
+    createSvgElement('path', { class: 'edges', d: edges, 'stroke-width': `${EDGE_WIDTH}` }, group);
     svg.append(group);
     if (!picture) {
         // Overlapping parts of the path cut holes, for details.
@@ -103,9 +128,11 @@ export function createItemIcon(content: Content, kind: string, turns: Turns = 0)
         createSvgElement('clipPath', { id: `${id}-cells` }, defs),
     );
     cellsPath.style.setProperty('fill', `url(#${id}-backing)`);
-    const size = { width: `${w}`, height: `${h}` };
+    // As deep as the outline reaches in, and a few pixels more, the same on every side.
+    const pad = INSET + EDGE_WIDTH / 2 + (PICTURE_GAP * ICON_CELL) / cellPixels;
+    const box = { x: `${pad}`, y: `${pad}`, width: `${w - 2 * pad}`, height: `${h - 2 * pad}` };
     const clip = { 'clip-path': `url(#${id}-cells)` };
-    createSvgElement('image', { class: 'picture', href: picture, ...size, ...clip }, group);
+    createSvgElement('image', { class: 'picture', href: picture, ...box, ...clip }, group);
     return svg;
 }
 
@@ -131,6 +158,15 @@ function createWornPicture(content: Content, kind: string): Element {
     return svg;
 }
 
+/**
+ * The picture whose outline shows in a slot while it is empty, from the item its body names for it,
+ * or nothing if it names none or that has no picture.
+ */
+export function getSilhouetteUrl(content: Content, slot: SlotDef): string | undefined {
+    const kind = slot.silhouette;
+    return kind === undefined ? undefined : getItemPictureUrl(kind, getItemDef(content, kind));
+}
+
 /** An SVG element with these attributes, added to the end of its parent. */
 function createSvgElement<K extends keyof SVGElementTagNameMap>(
     tag: K,
@@ -141,14 +177,6 @@ function createSvgElement<K extends keyof SVGElementTagNameMap>(
     for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
     parent.append(element);
     return element;
-}
-
-/** The cell nearest the middle of an item, to hold it by. */
-function getMiddleCell(def: ItemDef): Cell {
-    const cells = getCells(def.shape);
-    const { width, height } = getSize(cells);
-    const distance = ([x, y]: Cell) => Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2);
-    return cells.reduce((best, cell) => (distance(cell) < distance(best) ? cell : best));
 }
 
 /**
@@ -283,10 +311,10 @@ export function createInventoryPanel(
     let player: Actor | undefined;
     let body: BodyDef | undefined;
     let inventory: Inventory | undefined;
-    /** How the held item is held, by its id. */
-    let grip: (Grip & { id: number }) | undefined;
-    /** How items about to be picked up will be held, by their ids. */
-    const nextGrips = new Map<number, Grip>();
+    /** How the held item is turned, by its id. It is held by its middle. */
+    let grip: { id: number; turns: Turns } | undefined;
+    /** How items about to be picked up are turned, by their ids. */
+    const nextTurns = new Map<number, Turns>();
     /** Bag items by the cells they cover, as `y * BAG.width + x`. */
     let occupants = new Map<number, BagItem>();
     const slotElements = new Map<string, HTMLElement>();
@@ -341,9 +369,24 @@ export function createInventoryPanel(
             );
         });
 
-    /** Where the held item would go in the bag. */
-    const getSpot = (cell: Cell): BagSpot | undefined =>
-        grip && { x: cell[0] - grip.cell[0], y: cell[1] - grip.cell[1], turns: grip.turns };
+    /** The size of what is held, as turned. */
+    const getHeldSize = () => {
+        const held = inventory?.held;
+        if (!held || !grip) return undefined;
+        return getSize(getCells(getItemDef(content, held.kind).shape, grip.turns));
+    };
+
+    /** Where the held item would go in the bag, by its middle, which is under the pointer. */
+    const getSpot = (): BagSpot | undefined => {
+        const size = getHeldSize();
+        if (!size || !grip) return undefined;
+        const rect = bag.getBoundingClientRect();
+        const at = {
+            x: (pointer.x - rect.left) / cellSize(),
+            y: (pointer.y - rect.top) / cellSize(),
+        };
+        return getSpotUnder(at, size, grip.turns);
+    };
 
     const drawBag = () => {
         for (const element of [...bag.querySelectorAll('.item')]) element.remove();
@@ -356,7 +399,7 @@ export function createInventoryPanel(
             element.style.setProperty('--y', `${placed.y}`);
             element.style.setProperty('--w', `${turned.width}`);
             element.style.setProperty('--h', `${turned.height}`);
-            element.append(createItemIcon(content, placed.item.kind, placed.turns));
+            element.append(createItemIcon(content, placed.item.kind, placed.turns, cellSize()));
             for (const [x, y] of getCoveredCells(content, placed.item, placed))
                 occupants.set(y * BAG.width + x, placed);
         }
@@ -381,8 +424,12 @@ export function createInventoryPanel(
             element.style.setProperty('--y', `${slot.at.y}`);
             element.style.setProperty('--w', `${slot.size.width}`);
             element.style.setProperty('--h', `${slot.size.height}`);
-            const label = create('span', 'label', element);
-            label.textContent = slot.label;
+            element.setAttribute('aria-label', slot.label);
+            // While empty, the outline of what goes there, or else its name.
+            const silhouette = getSilhouetteUrl(content, slot);
+            if (silhouette)
+                create('div', 'silhouette', element).style.maskImage = `url("${silhouette}")`;
+            else create('span', 'label', element).textContent = slot.label;
             slotElements.set(slot.name, element);
         }
     };
@@ -392,6 +439,10 @@ export function createInventoryPanel(
             const item = inventory?.worn[name];
             element.querySelector('.worn')?.remove();
             element.dataset.state = item ? 'worn' : 'empty';
+            // Its name, for a slot that shows an outline, but not over the tooltip of what is worn.
+            const label = body?.slots.find((slot) => slot.name === name)?.label;
+            if (item || label === undefined) element.removeAttribute('title');
+            else element.title = label;
             if (!item) continue;
             const first = Object.keys(inventory?.worn ?? {}).find(
                 (other) => inventory?.worn[other]?.id === item.id,
@@ -411,13 +462,13 @@ export function createInventoryPanel(
         const held = inventory?.held;
         const cell = isOpen ? getBagCell() : undefined;
         const slot = isOpen ? getSlotUnder() : undefined;
-        if (held && grip) {
-            const size = getSize(getCells(getItemDef(content, held.kind).shape, grip.turns));
-            heldIcon.style.left = `${pointer.x - (grip.cell[0] + 0.5) * cellSize()}px`;
-            heldIcon.style.top = `${pointer.y - (grip.cell[1] + 0.5) * cellSize()}px`;
+        const size = getHeldSize();
+        if (held && size) {
+            heldIcon.style.left = `${pointer.x - (size.width / 2) * cellSize()}px`;
+            heldIcon.style.top = `${pointer.y - (size.height / 2) * cellSize()}px`;
             heldIcon.style.setProperty('--w', `${size.width}`);
             heldIcon.style.setProperty('--h', `${size.height}`);
-            const spot = cell && getSpot(cell);
+            const spot = cell && getSpot();
             if (spot && inventory) {
                 const inTheWay = findInTheWay(content, inventory.bag, held, spot);
                 const state =
@@ -478,13 +529,10 @@ export function createInventoryPanel(
         for (let turn = 0; turn < by; turn++) rotateOnce();
     };
 
+    // Around its middle, which stays under the pointer.
     const rotateOnce = () => {
-        if (!grip) return;
-        const held = inventory?.held;
-        if (!held) return;
-        const { height } = getSize(getCells(getItemDef(content, held.kind).shape, grip.turns));
-        const [x, y] = grip.cell;
-        grip = { ...grip, cell: [height - 1 - y, x], turns: turn(grip.turns, 1) };
+        if (!grip || !inventory?.held) return;
+        grip = { ...grip, turns: turn(grip.turns, 1) };
         shownHeld = undefined;
     };
 
@@ -499,20 +547,12 @@ export function createInventoryPanel(
         const cell = getBagCell();
         const slot = getSlotUnder();
         if (cell) {
-            const spot = getSpot(cell);
+            const spot = getSpot();
             if (held && spot) {
                 const inTheWay = findInTheWay(content, inventory.bag, held, spot);
                 if (!inTheWay || inTheWay.length > 1) return;
                 const [swapped] = inTheWay;
-                if (swapped) {
-                    const covered = getCoveredCells(content, swapped.item, swapped);
-                    const under = covered.find(([x, y]) => x === cell[0] && y === cell[1]);
-                    const [x, y] = under ?? covered[0] ?? [swapped.x, swapped.y];
-                    nextGrips.set(swapped.item.id, {
-                        cell: [x - swapped.x, y - swapped.y],
-                        turns: swapped.turns,
-                    });
-                }
+                if (swapped) nextTurns.set(swapped.item.id, swapped.turns);
                 act({ type: 'put', spot });
                 return;
             }
@@ -522,10 +562,7 @@ export function createInventoryPanel(
                 act({ type: 'equip', item: occupant.item.id });
                 return;
             }
-            nextGrips.set(occupant.item.id, {
-                cell: [cell[0] - occupant.x, cell[1] - occupant.y],
-                turns: occupant.turns,
-            });
+            nextTurns.set(occupant.item.id, occupant.turns);
             act({ type: 'take', item: occupant.item.id });
             return;
         }
@@ -565,6 +602,12 @@ export function createInventoryPanel(
         { passive: true },
     );
 
+    // The gap around pictures is in pixels, and cells change size with the window.
+    window.addEventListener('resize', () => {
+        shownInventory = undefined;
+        shownHeld = undefined;
+    });
+
     const setOpen = (open: boolean) => {
         isOpen = open;
         panel.hidden = !open;
@@ -602,11 +645,8 @@ export function createInventoryPanel(
             inventory = player.inventory;
             const held = inventory?.held;
             if (held?.id !== grip?.id) {
-                const next = held && nextGrips.get(held.id);
-                const def = held && getItemDef(content, held.kind);
-                grip = held &&
-                    def && { id: held.id, ...(next ?? { cell: getMiddleCell(def), turns: 0 }) };
-                nextGrips.clear();
+                grip = held && { id: held.id, turns: nextTurns.get(held.id) ?? 0 };
+                nextTurns.clear();
             }
             // Nothing stays in hand with the panel closed.
             if (!isOpen && held && stowAsked !== held.id) {
@@ -615,11 +655,14 @@ export function createInventoryPanel(
             }
             catcher.hidden = !isOpen || !held;
             heldIcon.hidden = !isOpen || !held;
-            const heldKey = held && grip ? `${held.id}@${grip.turns}` : undefined;
+            // Only open, where cells have a size.
+            const heldKey = isOpen && held && grip ? `${held.id}@${grip.turns}` : undefined;
             if (heldKey !== shownHeld) {
                 shownHeld = heldKey;
                 heldIcon.replaceChildren(
-                    ...(held && grip ? [createItemIcon(content, held.kind, grip.turns)] : []),
+                    ...(heldKey !== undefined && held && grip
+                        ? [createItemIcon(content, held.kind, grip.turns, cellSize())]
+                        : []),
                 );
             }
             if (!isOpen) return;

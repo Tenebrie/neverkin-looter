@@ -10,7 +10,11 @@ The scope the user set on 2026-12-21. The game becomes a looter: what drops is w
 2. **Enemies drop loot:** base items of the area's level, at the rarities of `itemDesign.md`. This
    needs rarity and affixes.
 3. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with a legendary
-   effect. The curios' effects are the first legendary effects.
+   effect. The curios' effects are the first legendary effects. A unique the player hasn't seen
+   before drops unidentified, and its effect is revealed once, with a flourish the party sees;
+   after that, that unique is known and drops identified (the user, 2026-12-21). Ordinary items
+   are never unidentified. Rolls are stored, not derived from a seed, so balance changes don't
+   rewrite items players own.
 4. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`.
 5. **The drowned harbour:** one improved tileset for the rift.
 6. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).

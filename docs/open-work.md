@@ -8,16 +8,11 @@ While the board in `backlog/` is on trial, the board is kept current and this li
 
 The scope the user set. The game becomes a looter: what drops is worth looking at.
 
-1. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`. Meshy suits large
-   composite pieces (its stall fits once shaded our way; its bollards don't, see
-   `npm run models:sheet`), and the game's prop material would need textures for them.
-2. **The drowned harbour:** one improved tileset for the rift.
-3. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
+1. **The drowned harbour:** one improved tileset for the rift.
+2. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
 
 ## To build
 
-- **Save and load.** The world is plain data and issue reports already write and read it, but
-  nothing saves a game to continue later. With it, a reload while playing would cost little.
 - **Outfits and crafting.** The user loves crafting their own gear. The first six outfits of
   `outfits.md` are in the game and drop in rifts, with pictures but no
   worn models yet. Their later pieces (hat, belt) and the slots by level

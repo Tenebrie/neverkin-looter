@@ -12,10 +12,10 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   http://localhost:3100, beside `npm run dev`. Nothing restarts or reloads when code changes, so it
   suits playing while someone works. Takes `--host`, `--load`, `--rift-level` and `--level` as `dev`
   does.
-- The key left of 1 in game: a terminal, in `dev` and `play` only. The world waits while it is open. `help` lists its commands, such as
-  `spawn swarmRat rare`, `rift 2`, `tune light.lamps 1.2` and, in `play`, `branch <name>` and `reload`, which
-  gets the latest commit of what is being played. Game tests
-  and photo scenes run the same lines, with `runCommand(page, line)` and `run(line)`.
+- The key left of 1 in game: a terminal, in `dev` and `play` only. The world waits while it
+  is open. `help` lists its commands, such as `spawn swarmRat rare`, `rift 2`, `tune light.lamps 1.2`
+  and, in `play`, `branch <name>` and `reload`, which gets the latest commit of what is being played.
+  Game tests and photo scenes run the same lines, with `runCommand(page, line)` and `run(line)`.
 - F9 in game, or `?hitboxes` in the address: the areas where a click picks each enemy.
 - `edit` in the game's terminal: edit mode, in which the user rewords texts and pins notes to elements.
   Every F8 report lists the edits as `client.edits` in `report.json`, with the old text, the new one and
@@ -58,7 +58,7 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   models repaired in Blender to fit the props: loose bits gone, one colour per face, simplified, standing
   on y = 0. Inspects them as `models:sheet -- --inspect` does, and prints each verdict before and after.
 - `npm run models:slackwater`: builds the Slackwater Row kit in Blender, one GLB per piece in
-  `public/models/slackwater`, see `scripts/slackwaterKit.py`.
+  `public/models/slackwater`, see `scripts/buildSlackwater.py`.
 - `npm run town:paths`: how far it is to walk between everything useful in town, and what stands in the
   way. Run it after moving or adding something there.
 - `npm run board`: the Backlog.md board of open work, at http://127.0.0.1:6420.

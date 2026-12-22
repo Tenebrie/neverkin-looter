@@ -1,8 +1,8 @@
 # The Barges and the rift
 
 The hub and the rift, from the lore in `docs/setting.md`. The user accepted the direction and left
-the details to the lead developer (2026-12-21). Today the hub is a forest clearing with tents, and
-the rift is caves of rooms and passages.
+the details to the lead developer (2026-12-21). The hub is built, as mapped in
+`slackwaterRow.md`. The rift is still caves of rooms and passages.
 
 ## The hub: Slackwater Row
 
@@ -12,7 +12,7 @@ are. Slack water is the still moment between tides, when barges can be moved and
 team has anchored the conduit into the Bloom here. Small, crowded and warm, with the strangest thing
 in the world in the middle of it. The game's own tone: the world is in a bad way, and people here live anyway.
 
-**Ground.** Decks of different heights and materials, joined for good with plates and planks:
+**Ground.** Decks of different materials, joined for good with plates and planks:
 rusty steel, tarred planks, a ferry's painted deck.
 
 **One large floating city, not islands** (the user's, 2026-12-22). The Barges have been joined for years,

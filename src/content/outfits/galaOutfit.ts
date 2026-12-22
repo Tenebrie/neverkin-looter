@@ -12,18 +12,21 @@ export const galaOutfit = defineOutfit({
             name: 'Gown',
             wornOn: 'torso',
             alt: 'A fitted velvet bodice with a silk overlay, LED thread along the neckline.',
+            wornModel: { name: 'gown', color: 0x43285c, trim: 0x1f1a28 },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         galaGloves: {
             name: 'Gloves',
             wornOn: 'hands',
             alt: 'Long silk opera gloves, one with a burn mark at the wrist.',
+            wornModel: { name: 'operaGloves', color: 0x1f1a28, trim: 0x7a5a9c },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         galaSkirt: {
             name: 'Skirt',
             wornOn: 'legs',
             alt: 'A floor-length silk skirt, cut off at the knee for running, the cut edge frayed.',
+            wornModel: { name: 'kneeSkirt', color: 0x3a2350, trim: 0x7a5a9c },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         galaCaparison: {
@@ -36,6 +39,7 @@ export const galaOutfit = defineOutfit({
             name: 'Heels',
             wornOn: 'feet',
             alt: 'Satin heels with the heels sawn down to something one can fight in.',
+            wornModel: { name: 'heels', color: 0x4d2f68, trim: 0x1f1a28 },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         galaHoofRibbons: {

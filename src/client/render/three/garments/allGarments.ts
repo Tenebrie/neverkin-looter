@@ -7,21 +7,46 @@ import {
     createPouchBelt,
     createRopeBelt,
 } from './beltGarments.ts';
-import { createLacedBoots, createSneakers, createSoftBoots } from './footGarments.ts';
+import {
+    createClimbingBoots,
+    createClogs,
+    createHeels,
+    createLacedBoots,
+    createRubberBoots,
+    createRunners,
+    createShoes,
+    createSneakers,
+    createSoftBoots,
+} from './footGarments.ts';
 import type { Dyes } from './garmentShapes.ts';
 import { color, darken } from './garmentShapes.ts';
 import {
+    createFingerlessGloves,
     createGauntlets,
     createLongGloves,
     createMittens,
+    createOperaGloves,
+    createSleeveGarters,
     createWorkGloves,
 } from './handGarments.ts';
-import { createPatchworkSkirt, createSplitSkirt, createTrousers } from './legGarments.ts';
+import {
+    createHitchedSkirt,
+    createKneeSkirt,
+    createPaddedTrousers,
+    createPatchworkSkirt,
+    createSplitSkirt,
+    createTrousers,
+    createWaders,
+} from './legGarments.ts';
 import {
     createApron,
     createCapedBodice,
+    createGown,
+    createJacket,
     createLongCoat,
+    createSmock,
     createVest,
+    createWaistcoat,
     createWiredVest,
 } from './torsoGarments.ts';
 
@@ -47,6 +72,23 @@ const GARMENTS: Readonly<Record<GarmentName, (dyes: Dyes) => Garment>> = {
     emitterBelt: createEmitterBelt,
     pouchBelt: createPouchBelt,
     flaskBelt: createFlaskBelt,
+    waistcoat: createWaistcoat,
+    jacket: createJacket,
+    smock: createSmock,
+    gown: createGown,
+    sleeveGarters: createSleeveGarters,
+    fingerlessGloves: createFingerlessGloves,
+    operaGloves: createOperaGloves,
+    paddedTrousers: createPaddedTrousers,
+    waders: createWaders,
+    kneeSkirt: createKneeSkirt,
+    hitchedSkirt: createHitchedSkirt,
+    shoes: createShoes,
+    runners: createRunners,
+    rubberBoots: createRubberBoots,
+    heels: createHeels,
+    clogs: createClogs,
+    climbingBoots: createClimbingBoots,
 };
 
 const isGarment = (name: string): name is GarmentName => Object.hasOwn(GARMENTS, name);

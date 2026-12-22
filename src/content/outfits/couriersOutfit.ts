@@ -10,18 +10,21 @@ export const couriersOutfit = defineOutfit({
             name: 'Windbreaker',
             wornOn: 'torso',
             alt: 'A thin, many-times-patched windbreaker with a phone mount on the chest strap.',
+            wornModel: { name: 'jacket', color: 0x3f6e6c, trim: 0xb9c45a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         couriersGripGloves: {
             name: 'Grip Gloves',
             wornOn: 'hands',
             alt: 'Fingerless cycling gloves with padded palms.',
+            wornModel: { name: 'fingerlessGloves', color: 0x26282a, trim: 0xb9c45a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         couriersLeggings: {
             name: 'Leggings',
             wornOn: 'legs',
             alt: 'Patched running leggings with knee guards and a phone strapped to the thigh.',
+            wornModel: { name: 'paddedTrousers', color: 0x26302f, trim: 0x4f8481 },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         couriersPanniers: {
@@ -34,6 +37,7 @@ export const couriersOutfit = defineOutfit({
             name: 'Runners',
             wornOn: 'feet',
             alt: 'Worn running shoes, their soles glued back on.',
+            wornModel: { name: 'runners', color: 0x3f6e6c, trim: 0xb0aa9a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         couriersHoofWraps: {

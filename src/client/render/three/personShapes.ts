@@ -265,7 +265,9 @@ function tuckCloth(cloth: readonly ClothSpec[]): ClothSpec[] {
         const rows = under.rows.map((row) => {
             const outer = over.rows.find(({ y }) => y <= row.y) ?? over.rows.at(-1);
             if (!outer) return row;
-            const fit = (one: number, limit: number) => Math.min(one, limit - 0.02);
+            // Below the hem it widens again.
+            const free = Math.max(0, outer.y - row.y) * 0.6;
+            const fit = (one: number, limit: number) => Math.min(one, limit - 0.02 + free);
             return {
                 y: row.y,
                 front: fit(row.front, outer.front),

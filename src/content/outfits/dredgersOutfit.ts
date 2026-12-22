@@ -15,18 +15,21 @@ export const dredgersOutfit = defineOutfit({
             name: 'Oilskin',
             wornOn: 'torso',
             alt: 'A heavy oilskin smock with a hood down and a steel-buckled harness.',
+            wornModel: { name: 'smock', color: 0x94803a, trim: 0x59604c },
             picture: { style: 'facetedFantasy', seed: 21, size: 512 },
         },
         dredgersGauntlets: {
             name: 'Gauntlets',
             wornOn: 'hands',
             alt: 'A pair of long, thick rubber gloves with five fingers each, the cuffs reaching up to the elbow, the fingers worn smooth.',
+            wornModel: { name: 'longGloves', color: 0x59604c, trim: 0x3c4034 },
             picture: { style: 'facetedFantasy', seed: 20, size: 512 },
         },
         dredgersWaders: {
             name: 'Waders',
             wornOn: 'legs',
             alt: 'Chest-high rubber waders held up by braces, patched at the knees.',
+            wornModel: { name: 'waders', color: 0x59604c, trim: 0x94803a },
             picture: { style: 'facetedFantasy', seed: 20, size: 512 },
         },
         dredgersBarding: {
@@ -39,6 +42,7 @@ export const dredgersOutfit = defineOutfit({
             name: 'Boots',
             wornOn: 'feet',
             alt: 'Steel-toed rubber boots with deep treads full of mud.',
+            wornModel: { name: 'rubberBoots', color: 0x4a4f3f, trim: 0x85868a },
             picture: { style: 'facetedFantasy', seed: 21, size: 512 },
         },
         dredgersHoofGuards: {

@@ -10,18 +10,21 @@ export const gardenersOutfit = defineOutfit({
             name: 'Smock',
             wornOn: 'torso',
             alt: 'A loose linen smock with many seed pockets, a sprig of herbs in one.',
+            wornModel: { name: 'smock', color: 0xa09676, trim: 0x6f7d5a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         gardenersGloves: {
             name: 'Gloves',
             wornOn: 'hands',
             alt: 'Soft leather gardening gloves, stained green at the fingertips.',
+            wornModel: { name: 'workGloves', color: 0x86684a, trim: 0x586b40 },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         gardenersSkirt: {
             name: 'Skirt',
             wornOn: 'legs',
             alt: 'A long, practical linen skirt, hitched up at one side with twine.',
+            wornModel: { name: 'hitchedSkirt', color: 0x6f7d5a, trim: 0x5e5a42 },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         gardenersBaskets: {
@@ -34,6 +37,7 @@ export const gardenersOutfit = defineOutfit({
             name: 'Clogs',
             wornOn: 'feet',
             alt: 'Wooden clogs with a painted flower, crusted with soil.',
+            wornModel: { name: 'clogs', color: 0xa37c4e, trim: 0xa0463a },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         gardenersHoofSocks: {

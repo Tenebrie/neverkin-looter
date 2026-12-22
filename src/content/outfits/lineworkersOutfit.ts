@@ -12,18 +12,21 @@ export const lineworkersOutfit = defineOutfit({
             alt:
                 'An insulated orange jacket with reflective strips and a coil of copper wire ' +
                 'clipped to one shoulder.',
+            wornModel: { name: 'jacket', color: 0xa85a26, trim: 0xb8b8a4 },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         lineworkersGloves: {
             name: 'Gloves',
             wornOn: 'hands',
             alt: 'A pair of thick rubber electrician’s gloves with five fingers, long flared cuffs and leather palm patches.',
+            wornModel: { name: 'longGloves', color: 0x2e2c2c, trim: 0xa85a26 },
             picture: { style: 'facetedFantasy', seed: 12, size: 512 },
         },
         lineworkersTrousers: {
             name: 'Trousers',
             wornOn: 'legs',
             alt: 'Canvas trousers with a tool loop and padded knees.',
+            wornModel: { name: 'paddedTrousers', color: 0x8a5530, trim: 0x3a3634 },
             picture: { style: 'facetedFantasy', seed: 3, size: 512 },
         },
         lineworkersCableSaddle: {
@@ -36,6 +39,7 @@ export const lineworkersOutfit = defineOutfit({
             name: 'Climbing Boots',
             wornOn: 'feet',
             alt: 'Leather boots with steel climbing spikes strapped to the insides.',
+            wornModel: { name: 'climbingBoots', color: 0x4a3626, trim: 0x6a4c34 },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         lineworkersHoofSpikes: {

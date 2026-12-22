@@ -98,7 +98,24 @@ export type GarmentName =
     | 'ropeBelt'
     | 'emitterBelt'
     | 'pouchBelt'
-    | 'flaskBelt';
+    | 'flaskBelt'
+    | 'waistcoat'
+    | 'jacket'
+    | 'smock'
+    | 'gown'
+    | 'sleeveGarters'
+    | 'fingerlessGloves'
+    | 'operaGloves'
+    | 'paddedTrousers'
+    | 'waders'
+    | 'kneeSkirt'
+    | 'hitchedSkirt'
+    | 'shoes'
+    | 'runners'
+    | 'rubberBoots'
+    | 'heels'
+    | 'clogs'
+    | 'climbingBoots';
 
 /**
  * Something worn, drawn on its wearer. Where it goes depends on the name. A body without a way to

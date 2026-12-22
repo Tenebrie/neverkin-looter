@@ -1,4 +1,4 @@
-import type { ItemDef, StatLine, StatName } from '../sim/api.ts';
+import type { ItemDef, StatLine, StatName, WornModel } from '../sim/api.ts';
 import { FLAT_STATS } from '../sim/api.ts';
 import type { Wearable } from './defineItem.ts';
 import type { BaseStatLine } from './glossary.ts';
@@ -20,6 +20,8 @@ interface PieceDef {
     wornOn: PieceSlot;
     /** What it shows, as in `ItemDef.image`. The outfit's look goes before it when it is drawn. */
     alt: string;
+    /** What it looks like on whoever wears it, as in `ItemDef.wornModel`. */
+    wornModel?: WornModel;
     /** An SVG path, as in `ItemDef.icon`, if not the usual one for its slot. */
     icon?: string;
     /** Its kept picture, as `npm run images -- --keep` prints it. */
@@ -121,7 +123,14 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
     };
     const items = Object.fromEntries(
         kinds.map((kind) => {
-            const { name, wornOn, alt, icon = ICONS[wornOn], picture } = def.pieces[kind];
+            const {
+                name,
+                wornOn,
+                alt,
+                icon = ICONS[wornOn],
+                picture,
+                wornModel,
+            } = def.pieces[kind];
             const item: ItemDef & { wornOn: Wearable } = {
                 name: `${def.name} ${name}`,
                 wornOn,
@@ -130,6 +139,7 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 image: { alt, look: def.look, ...picture },
                 stats: statsOf(wornOn),
                 drop: 1,
+                ...(wornModel && { wornModel }),
             };
             return [kind, item];
         }),

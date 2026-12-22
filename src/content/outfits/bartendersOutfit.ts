@@ -12,6 +12,7 @@ export const bartendersOutfit = defineOutfit({
             name: 'Waistcoat',
             wornOn: 'torso',
             alt: 'A brocade waistcoat with a brass bottle opener on a watch chain.',
+            wornModel: { name: 'waistcoat', color: 0x5a2430, trim: 0xa8874a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         bartendersSleeveGarters: {
@@ -20,12 +21,14 @@ export const bartendersOutfit = defineOutfit({
             alt:
                 'Elastic garters with brass clasps that keep the sleeves out of the drinks, worn ' +
                 'over rolled-up white sleeves.',
+            wornModel: { name: 'sleeveGarters', color: 0x5a2430, trim: 0xa8874a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         bartendersSlacks: {
             name: 'Slacks',
             wornOn: 'legs',
             alt: 'A pair of pressed black trousers laid out flat, both legs straight and full length, a little shiny at the knees.',
+            wornModel: { name: 'trousers', color: 0x29282c, trim: 0x36353a },
             picture: { style: 'facetedFantasy', seed: 20, size: 512 },
         },
         bartendersPortableBar: {
@@ -38,6 +41,7 @@ export const bartendersOutfit = defineOutfit({
             name: 'Work Shoes',
             wornOn: 'feet',
             alt: 'Polished black shoes, resoled with non-slip rubber.',
+            wornModel: { name: 'shoes', color: 0x1e1c1e, trim: 0x4a4440 },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         bartendersHoofCovers: {

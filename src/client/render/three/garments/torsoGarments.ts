@@ -197,6 +197,35 @@ export function createWiredVest({ main, trim }: Dyes): Garment {
     };
 }
 
+/** Long and straight, with a band around the cuff. */
+const createSleeves = (main: THREE.Color, band: THREE.Color) => ({
+    upperArm: [
+        createTube(
+            [
+                [-0.17, 0, 0.066, 0.066, 0.064],
+                [-0.05, 0, 0.066, 0.064, 0.064],
+                [0.15, 0, 0.056, 0.056, 0.056],
+            ],
+            7,
+            paintPlain(main),
+            { start: 0.03, end: 0.03 },
+        ),
+    ],
+    lowerArm: [
+        createTube(
+            [
+                [-0.15, 0, 0.056, 0.056, 0.056],
+                [0.02, 0, 0.056, 0.056, 0.055],
+                [0.115, 0, 0.056, 0.056, 0.054],
+            ],
+            7,
+            paintPlain(main),
+            { start: 0.03, end: -0.01 },
+        ),
+        createBand(0.075, 0.03, [0.06, 0.06, 0.058], band, 7),
+    ],
+});
+
 /** Heavy and straight, down to the knees, with bright tape around the hem, chest and cuffs. */
 export function createLongCoat({ main, trim }: Dyes): Garment {
     const [dark, lining] = [darken(main, 0.6), mute(0x8a6a44, 0.7, 0.8)];
@@ -234,31 +263,7 @@ export function createLongCoat({ main, trim }: Dyes): Garment {
                 ),
                 createBlock([0.158, 0.425, 0.085], [0.016, 0.06, 0.075], dark, [0, -0.35, 0]),
             ],
-            upperArm: [
-                createTube(
-                    [
-                        [-0.17, 0, 0.066, 0.066, 0.064],
-                        [-0.05, 0, 0.066, 0.064, 0.064],
-                        [0.15, 0, 0.056, 0.056, 0.056],
-                    ],
-                    7,
-                    cloth,
-                    { start: 0.03, end: 0.03 },
-                ),
-            ],
-            lowerArm: [
-                createTube(
-                    [
-                        [-0.15, 0, 0.056, 0.056, 0.056],
-                        [0.02, 0, 0.056, 0.056, 0.055],
-                        [0.115, 0, 0.056, 0.056, 0.054],
-                    ],
-                    7,
-                    cloth,
-                    { start: 0.03, end: -0.01 },
-                ),
-                createBand(0.075, 0.03, [0.06, 0.06, 0.058], trim, 7),
-            ],
+            ...createSleeves(main, trim),
         },
         cloth: [
             {
@@ -313,5 +318,167 @@ export function createApron({ main, trim }: Dyes): Garment {
                     paint.copy(main).multiplyScalar((isInside ? 0.55 : 1) * (row > 4 ? 0.75 : 1)),
             },
         ],
+    };
+}
+
+/** Fitted, over a shirt that shows at the neck, with buttons and a watch chain. */
+export function createWaistcoat({ main, trim }: Dyes): Garment {
+    const shirt = color(0xbfb6a6);
+    return {
+        slot: 'torso',
+        cover: {
+            chest: (_corner, _normal, middle) => (middle.y < 0.57 ? paint.copy(shirt) : undefined),
+            upperArm: () => paint.copy(shirt),
+        },
+        add: {
+            chest: [
+                createTube(
+                    [
+                        [0.11, 0, 0.128, 0.122, 0.152],
+                        [0.27, 0, 0.126, 0.115, 0.151],
+                        [0.36, 0.01, 0.15, 0.125, 0.176],
+                        [0.43, 0.005, 0.146, 0.13, 0.19],
+                        [0.5, 0, 0.114, 0.12, 0.17],
+                    ],
+                    10,
+                    (corner, normal, middle) => {
+                        // Open down to a point.
+                        const isOpen =
+                            normal.x > 0.5 && middle.y > 0.4 && Math.abs(middle.z) < 0.07;
+                        return isOpen
+                            ? paint.copy(shirt)
+                            : paintPlain(main)(corner, normal, middle);
+                    },
+                ),
+                ...[0.2, 0.27, 0.34].map((y) =>
+                    createBlock([y > 0.3 ? 0.155 : 0.13, y, 0], [0.014, 0.02, 0.02], trim),
+                ),
+                createBlock([0.128, 0.235, 0.05], [0.012, 0.01, 0.085], trim, [0.35, -0.3, 0]),
+            ],
+        },
+    };
+}
+
+/** Zipped, down to the hips, with a bright strip across the chest and around the cuffs. */
+export const createJacket = ({ main, trim }: Dyes): Garment => ({
+    slot: 'torso',
+    cover: { chest: coverChest(main) },
+    add: {
+        hips: [
+            createTube(
+                [
+                    [0.03, 0, 0.148, 0.15, 0.188],
+                    [0.07, 0, 0.15, 0.15, 0.19],
+                    [0.17, 0, 0.133, 0.13, 0.162],
+                ],
+                10,
+                (corner, normal) =>
+                    paintPlain(corner.y < 0.06 ? darken(main, 0.6) : main)(corner, normal, corner),
+            ),
+        ],
+        chest: [
+            createTube(
+                [
+                    [0.15, 0, 0.133, 0.13, 0.162],
+                    [0.27, 0, 0.15, 0.142, 0.178],
+                    [0.38, 0.005, 0.165, 0.146, 0.2],
+                    [0.47, 0, 0.146, 0.14, 0.215],
+                    [0.52, 0, 0.115, 0.115, 0.185],
+                    [0.56, 0, 0.08, 0.085, 0.11],
+                ],
+                10,
+                paintPlain(main),
+            ),
+            createBand(0.36, 0.034, [0.17, 0.152, 0.2], trim),
+            createBlock([0.158, 0.32, 0], [0.03, 0.3, 0.014], IRON, [0, 0, -0.06]),
+            ...createCollar(0.09, main, darken(main, 0.6)),
+        ],
+        ...createSleeves(main, trim),
+    },
+});
+
+/** Loose and pulled over the head, down over the hips, with pockets. */
+export const createSmock = ({ main, trim }: Dyes): Garment => ({
+    slot: 'torso',
+    cover: {
+        chest: coverChest(main),
+        hips: (_corner, _normal, middle) => (middle.y > 0 ? paint.copy(main) : undefined),
+    },
+    add: {
+        chest: [
+            createTube(
+                [
+                    [0.13, 0, 0.132, 0.128, 0.16],
+                    [0.25, 0, 0.158, 0.15, 0.185],
+                    [0.38, 0.005, 0.168, 0.15, 0.202],
+                    [0.47, 0, 0.146, 0.14, 0.215],
+                    [0.52, 0, 0.115, 0.115, 0.185],
+                    [0.56, 0, 0.08, 0.085, 0.11],
+                ],
+                10,
+                paintPlain(main),
+            ),
+            createBlock([0.163, 0.4, 0.08], [0.018, 0.075, 0.08], trim, [0, -0.35, 0]),
+            createBlock([0.163, 0.4, -0.08], [0.018, 0.075, 0.08], trim, [0, 0.35, 0]),
+            // A hood that is down.
+            createTube(
+                [
+                    [0.5, -0.06, 0.05, 0.13, 0.15],
+                    [0.56, -0.05, 0.05, 0.13, 0.15],
+                    [0.6, -0.03, 0.06, 0.1, 0.12],
+                ],
+                9,
+                paintPlain(darken(main, 0.8)),
+                { start: 0.02, end: -0.04 },
+            ),
+        ],
+        ...createSleeves(main, trim),
+    },
+    cloth: [
+        {
+            ...{ from: 0, to: Math.PI * 2, columns: 14 },
+            rows: createSkirtRows(0.36, 0.07, 0.022),
+            stiffness: 1.5,
+            legRoom: 0.125,
+            paint: (_column, row, isInside) =>
+                paint.copy(row === 5 ? trim : main).multiplyScalar(isInside ? 0.5 : 1 - 0.04 * row),
+        },
+    ],
+});
+
+/** A velvet bodice that leaves the shoulders bare, with a neckline of thread that still lights. */
+export function createGown({ main, trim }: Dyes): Garment {
+    const [neckline, hem] = [
+        [0.142, 0.126, 0.187],
+        [0.133, 0.128, 0.156],
+    ] as const;
+    return {
+        slot: 'torso',
+        cover: {
+            chest: (_corner, _normal, middle) => (middle.y < 0.44 ? paint.copy(main) : undefined),
+        },
+        add: {
+            chest: [
+                createTube(
+                    [
+                        [0.12, 0, ...hem],
+                        [0.26, 0, 0.115, 0.108, 0.14],
+                        [0.36, 0.01, 0.15, 0.123, 0.174],
+                        [0.44, 0.005, ...neckline],
+                    ],
+                    10,
+                    (corner, normal, middle) => {
+                        const isSilk = Math.abs(middle.z) < 0.06 && normal.x > 0.4;
+                        return paintPlain(isSilk ? trim : main)(corner, normal, middle);
+                    },
+                ),
+            ],
+        },
+        shine: {
+            chest: [
+                createBand(0.442, 0.009, [0.147, 0.124, 0.19], color(0xc79aff)),
+                createBlock([0.158, 0.36, 0], [0.008, 0.15, 0.006], color(0xc79aff), [0, 0, 0.06]),
+            ],
+        },
     };
 }

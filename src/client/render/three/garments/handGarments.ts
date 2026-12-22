@@ -120,3 +120,48 @@ export function createGauntlets({ main, trim }: Dyes): Garment {
         shine: { lowerArm: [createBand(0.075, 0.008, [0.061, 0.061, 0.057], color(0x9fdcf0), 6)] },
     };
 }
+
+/** Rolled-up sleeves, kept out of the drinks by a garter with a clasp. */
+export const createSleeveGarters = ({ main, trim }: Dyes): Garment => ({
+    slot: 'hands',
+    add: {
+        upperArm: [
+            createBand(0.0, 0.032, [0.068, 0.068, 0.067], main, 7),
+            createBand(0.0, 0.012, [0.071, 0.071, 0.07], trim, 7),
+        ],
+        lowerArm: [createBand(-0.07, 0.05, [0.062, 0.062, 0.061], color(0xbfb6a6), 7)],
+    },
+});
+
+/** Bare fingers, a padded palm and a strap around the wrist. */
+export const createFingerlessGloves = ({ main, trim }: Dyes): Garment => ({
+    slot: 'hands',
+    cover: {
+        lowerArm: (_corner, _normal, middle) =>
+            middle.y > WRIST && middle.y < 0.2 ? paint.copy(main) : undefined,
+    },
+    add: {
+        lowerArm: [
+            createTube(
+                [
+                    [WRIST - 0.02, 0, 0.038, 0.038, 0.034],
+                    [WRIST + 0.035, 0, 0.044, 0.041, 0.029],
+                    [WRIST + 0.06, 0, 0.042, 0.038, 0.026],
+                ],
+                6,
+                (_corner, normal) => paint.copy(main).multiplyScalar(0.95 + 0.15 * normal.y),
+            ),
+            createBand(WRIST - 0.01, 0.03, [0.043, 0.043, 0.039], trim, 7),
+        ],
+    },
+});
+
+/** Silk, past the elbow. */
+export const createOperaGloves = ({ main, trim }: Dyes): Garment => ({
+    slot: 'hands',
+    cover: {
+        lowerArm: () => paint.copy(main),
+        upperArm: (_corner, _normal, middle) => (middle.y > 0.05 ? paint.copy(main) : undefined),
+    },
+    add: { upperArm: [createBand(0.045, 0.018, [0.051, 0.048, 0.049], trim, 7)] },
+});

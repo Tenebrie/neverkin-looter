@@ -117,7 +117,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   pointer through until it rests on what they explain, and only then pin and take clicks, so that
   they never get in the way of a fight. See `tooltipPin.ts`. A keyword can also be an icon alone, as
   in the monster's frame, see `createKeywordTile`: that one explains itself as soon as the pointer is
-  on it, with a line about what it is on, such as how much this monster resists.
+  on it, with a line about what it is on, such as how much this monster resists. So do the base stats
+  in an item's tooltip, with `explainOnHover`.
+- **A base item can only have stats with an icon.** `BaseStat` in `glossary.ts` is worked out from the
+  entries that have one, so an item with any other stat doesn't compile. Resistances have the icon of
+  their damage type.
 - **Conditions belong to no skill.** Airborne, Pinned and Immobilized are buffs in `conditions.ts`, with
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about
   one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds

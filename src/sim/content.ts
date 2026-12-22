@@ -61,6 +61,8 @@ export interface GlossaryEntry {
     /** An SVG path in a square from 0 to 24. */
     icon?: string;
     theme?: Theme;
+    /** The colour of its icon where that stands for a stat, if not its theme's. Words keep theirs. */
+    iconColor?: number;
     /** Found only where text marks it, because the word also has an everyday meaning. */
     onlyWhereMarked?: boolean;
 }

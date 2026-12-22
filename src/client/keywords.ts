@@ -13,6 +13,8 @@ export interface Keyword {
     /** An SVG path in a square from 0 to 24, shown before its name. */
     icon?: string;
     color?: number;
+    /** That of its icon where it stands for a stat, if not `color`. */
+    iconColor?: number;
     onlyWhereMarked: boolean;
 }
 
@@ -31,14 +33,18 @@ const MARKUP = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** What the resistance to a type is called, by the type's name. */
+export const getResistanceName = (typeName: string) => `${typeName} Resistance`;
+
 /** Every keyword, from the glossary first, then damage types, then buffs. The first of a name wins. */
 export function collectKeywords(content: Content): Keyword[] {
     const fromGlossary = Object.values(content.glossary ?? {}).map(
-        ({ name, description, icon, theme, onlyWhereMarked = false }): Keyword => ({
+        ({ name, description, icon, theme, iconColor, onlyWhereMarked = false }): Keyword => ({
             name,
             description,
             ...(icon !== undefined && { icon }),
             ...(theme && { color: theme.main }),
+            ...(iconColor !== undefined && { iconColor }),
             onlyWhereMarked,
         }),
     );
@@ -48,13 +54,15 @@ export function collectKeywords(content: Content): Keyword[] {
         const left = def.ailment && content.buffs?.[def.ailment]?.name;
         const leaves = left ? `Hits leave [[${left}]].` : 'It leaves nothing behind.';
         const description = [def.description, leaves].filter(Boolean).join(' ');
+        const look = { ...(def.icon !== undefined && { icon: def.icon }), color: def.theme.main };
         return [
+            { name: def.name, description, ...look, onlyWhereMarked: false },
             {
-                name: def.name,
-                description,
-                ...(def.icon !== undefined && { icon: def.icon }),
-                color: def.theme.main,
-                onlyWhereMarked: false,
+                name: getResistanceName(def.name),
+                description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
+                ...look,
+                // Texts mark the type and the resistance as words of their own.
+                onlyWhereMarked: true,
             },
         ];
     });
@@ -162,6 +170,16 @@ export function createKeywordTile(keyword: Keyword): HTMLElement {
     element.dataset.peek = '';
     if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
     return element;
+}
+
+/**
+ * Makes an element of its own explain a keyword as a tile does, such as a stat with its icon and value.
+ * Unlike in a tile, what it says stays a text of its own, which edit mode can reword.
+ */
+export function explainOnHover(element: HTMLElement, keyword: Keyword, detail?: string): void {
+    element.dataset.keyword = keyword.name;
+    element.dataset.peek = '';
+    if (detail !== undefined) element.dataset.detail = detail;
 }
 
 /**

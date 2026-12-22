@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { attribute, color, uniform } from 'three/tsl';
+import { attribute, color } from 'three/tsl';
+import { addSharedShine } from '../sharedShine.ts';
 import { mergeShapes } from '../loftShapes.ts';
 import type { Place } from './monsterShapes.ts';
 
@@ -77,12 +78,9 @@ export function createBoneFigure<Bone extends string>(
  */
 export function addShine(material: THREE.MeshStandardNodeMaterial, hex: number) {
     material.vertexColors = true;
-    const strength = uniform(1);
-    const shine = attribute<'float'>('shine', 'float').mul(color(hex)).mul(strength);
-    // On top of how the fixed lights reach it, see `createActorModel`.
-    const lit = material.emissiveNode as THREE.Node<'vec3'> | null;
-    material.emissiveNode = lit ? shine.add(lit) : shine;
-    return strength;
+    return addSharedShine(material, `bone figure ${hex}`, (strength) =>
+        attribute<'float'>('shine', 'float').mul(color(hex)).mul(strength),
+    );
 }
 
 /** How fast a body gets about, and how far along its stride it is, from where it is each time. */

@@ -391,6 +391,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   Actors that shine share a small pool.
 - **Everything is drawn once while loading,** hidden, because preparing a shader in the middle of the
   game is a noticeable pause. Materials and their shader code are shared for the same reason.
+  Shader nodes made anew for each monster make three.js work the shader out again, so whatever shines
+  uses `addSharedShine`.
+- **What everyone has many of is drawn at once,** such as health bars and items on the ground: each thing
+  drawn on its own costs CPU time, which is what limits crowded fights.
 - **Lamps show the way, for now.** Amber ones stand where the way to the boss goes on, blue ones at
   side rooms. Other lights in a rift must not look like either.
 - **How a rift looks is a tileset, which is data.** `src/content/tilesets` has one file per memory of the

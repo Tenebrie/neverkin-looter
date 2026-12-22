@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { addSharedShine } from './sharedShine.ts';
 import { attribute, color } from 'three/tsl';
 import type { ActorView, RatModel } from '../renderer.ts';
 import type { CreateShape } from './actorModels.ts';
@@ -71,10 +72,9 @@ export const createRat: CreateShape<RatModel> = (model, _radius, createMaterial)
     // Bloom on it glows by itself.
     const painted = createMaterial(0xffffff);
     painted.vertexColors = true;
-    const shine = attribute('shine', 'float').mul(color(model.color)).mul(SHINE);
-    // On top of how the fixed lights reach it, see `createActorModel`.
-    const lit = painted.emissiveNode as THREE.Node<'vec3'> | null;
-    painted.emissiveNode = lit ? shine.add(lit) : shine;
+    addSharedShine(painted, `rat ${model.color}`, () =>
+        attribute<'float'>('shine', 'float').mul(color(model.color)).mul(SHINE),
+    );
     const shapes = getRatShapes(model);
     /** A bone at a spot, to turn what it holds around there. */
     const joint = (parent: THREE.Object3D, at: readonly number[] = [0, 0, 0]) => {

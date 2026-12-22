@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { attribute, uniform } from 'three/tsl';
+import { attribute } from 'three/tsl';
+import { addSharedShine } from '../sharedShine.ts';
 import type { CreateShape } from '../actorModels.ts';
 import type { Paint } from '../loftShapes.ts';
 import { mergeShapes, paintShape } from '../loftShapes.ts';
@@ -32,12 +33,10 @@ export function paintPart(
 export function createPaintedMaterial(createMaterial: Parameters<CreateShape>[2]) {
     const material = createMaterial(0xffffff);
     material.vertexColors = true;
-    const beat = uniform(1);
-    const shine = attribute<'vec2'>('shine', 'vec2');
-    const own = attribute<'vec3'>('color', 'vec3').mul(shine.x.add(shine.y.mul(beat)));
-    // On top of how the fixed lights reach it, see `createActorModel`.
-    const lit = material.emissiveNode as THREE.Node<'vec3'> | null;
-    material.emissiveNode = lit ? own.add(lit) : own;
+    const beat = addSharedShine(material, 'bone skin', (strength) => {
+        const shine = attribute<'vec2'>('shine', 'vec2');
+        return attribute<'vec3'>('color', 'vec3').mul(shine.x.add(shine.y.mul(strength)));
+    });
     return { material, beat };
 }
 

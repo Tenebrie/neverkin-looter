@@ -1,15 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { ActorModel, CreateRenderer } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
-import { layerBar } from '../../barGhosts.ts';
 import type { BuiltActor } from './actorModels.ts';
-import {
-    createActorModel,
-    disposeActorModel,
-    fillBar,
-    measureBody,
-    placeBody,
-} from './actorModels.ts';
+import { createActorModel, disposeActorModel, measureBody, placeBody } from './actorModels.ts';
+import { createActorBars } from './actorBars.ts';
 import { createBodyGhosts } from './bodyGhosts.ts';
 import { createBodyOutline } from './bodyOutline.ts';
 import { createDropModels } from './dropModels.ts';
@@ -111,6 +105,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
         }
     >();
     const drops = createDropModels(scene, glow);
+    const bars = createActorBars(scene);
     const ghosts = createBodyGhosts(scene);
     const outline = createBodyOutline();
     /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
@@ -135,6 +130,18 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const post = createPost(renderer, scene, camera);
     /** Reused, to tell the colour of a glow. */
     const glowing = new THREE.Color();
+    // Preparing a shader takes long enough to notice, so one of every actor is drawn while loading, as
+    // `places.ts` does with everything else. They stay around, or the shaders would be thrown away.
+    const samples = new THREE.Group();
+    const sampleModels = Object.values(content.actors).flatMap(({ model, radius }) =>
+        model ? [createActorModel(model, radius, glow)] : [],
+    );
+    for (const { body } of sampleModels) samples.add(body);
+    samples.position.y = -50;
+    samples.traverse((child) => (child.frustumCulled = false));
+    scene.add(samples);
+    let isFirstFrame = true;
+
     let lastTime = 0;
     let clock = 0;
     const usesWebGpu = renderer.backend instanceof THREE.WebGPUBackend;
@@ -211,7 +218,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                         extent: new THREE.Box3(),
                     };
                     models.set(id, model);
-                    scene.add(model.body, model.bar);
+                    scene.add(model.body);
                 }
                 const wearing = worn
                     .map(({ name, color, trim, slot }) => `${name}:${color}:${trim}:${slot}`)
@@ -253,24 +260,17 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                         z: position.y,
                     });
 
-                const { solid, changing, color } = layerBar(health, healthGhost);
-                model.bar.visible =
-                    health > 0 && (solid < 1 || (barrier ?? 1) < 1 || meter !== undefined);
-                model.barrier.visible = barrier !== undefined;
-                fillBar(model.barrierFill, barrier ?? 0);
-                model.meter.visible = meter !== undefined;
-                if (meter) {
-                    fillBar(model.meterFill, meter.value);
-                    model.meterFill.material.color.setHex(meter.color);
-                }
-                model.bar.position.set(position.x, model.height * size + 0.5 + lift, position.y);
-                model.bar.scale.setScalar(Math.sqrt(size));
-                model.barFill.material.color.setHex(tint ?? model.color);
-                model.bar.quaternion.copy(camera.quaternion);
-                fillBar(model.barFill, solid);
-                fillBar(model.barChange, changing);
-                model.barChange.visible = changing > solid;
-                model.barChange.material.color.setHex(color);
+                bars.add({
+                    x: position.x,
+                    height: model.height * size + 0.5 + lift,
+                    z: position.y,
+                    scale: Math.sqrt(size),
+                    color: tint ?? model.color,
+                    health,
+                    healthGhost,
+                    ...(barrier !== undefined && { barrier }),
+                    ...(meter && { meter }),
+                });
             }
             for (const id of unused) {
                 const model = models.get(id);
@@ -282,7 +282,10 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 ghosts.forget(id);
             }
 
-            outline.show(outlined);
+            bars.flush();
+            samples.visible = isFirstFrame;
+            outline.show(isFirstFrame ? sampleModels[0]?.body : outlined);
+            isFirstFrame = false;
             ghosts.advance(clock);
             lightPool.show(lights, focus);
 

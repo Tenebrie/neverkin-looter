@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { addSharedShine } from '../sharedShine.ts';
 import { attribute } from 'three/tsl';
 import type { Paint } from '../loftShapes.ts';
 import { createLoft, mergeShapes, paintShape } from '../loftShapes.ts';
@@ -64,14 +65,12 @@ export function createLump([x, y, z]: Place, radius: number, sides = 5): THREE.B
 /** The one material of a worker: its painted colours, of which some shine. */
 export function createPaintedMaterial(
     createMaterial: (color: number) => THREE.MeshStandardNodeMaterial,
-    strength: number | THREE.Node<'float'> = 1,
 ): THREE.MeshStandardNodeMaterial {
     const material = createMaterial(0xffffff);
     material.vertexColors = true;
-    const shine = attribute('color', 'vec3').mul(attribute('shine', 'float')).mul(strength);
-    // On top of how the fixed lights reach it, see `createActorModel`.
-    const lit = material.emissiveNode as THREE.Node<'vec3'> | null;
-    material.emissiveNode = lit ? shine.add(lit) : shine;
+    addSharedShine(material, 'dock rig', () =>
+        attribute<'vec3'>('color', 'vec3').mul(attribute<'float'>('shine', 'float')),
+    );
     return material;
 }
 

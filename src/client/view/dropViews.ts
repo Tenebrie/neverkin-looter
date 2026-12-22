@@ -5,7 +5,7 @@ import type { Content } from '../../sim/content.ts';
 import { getItemDef } from '../../sim/items.ts';
 import type { ItemDrop } from '../../sim/loot.ts';
 import type { Theme } from '../../sim/theme.ts';
-import type { DropView, EffectView } from '../render/renderer.ts';
+import type { DropShine, DropView, EffectView } from '../render/renderer.ts';
 import { DROP_SECONDS, EFFECT_SECONDS } from '../render/renderer.ts';
 
 /** The colours of the rarities, as the page's `--common` and the others are. */
@@ -21,8 +21,8 @@ export const UNIQUE_COLOR = 0x6fe0b4;
 /** What a unique landing or being discovered looks like. */
 export const UNIQUE_THEME: Theme = { hot: 0xe0fff2, main: UNIQUE_COLOR, deep: 0x0e5a46 };
 
-/** Rarities that get a beam of light, so that they are seen from afar. Uniques get one too. */
-const BEAMS: ReadonlySet<Rarity> = new Set(['rare', 'legendary']);
+/** The better something is, the more light stands over it, so that it is seen from afar. */
+const SHINES: Readonly<Record<Rarity, DropShine>> = { common: 0, magic: 1, rare: 2, legendary: 3 };
 
 /** What a legendary landing looks like. */
 const WINDFALL: Theme = { hot: 0xffe8c0, main: RARITY_COLORS.legendary, deep: 0x8a3008 };
@@ -76,7 +76,7 @@ export function createDropViews(content: Content) {
                 from,
                 age,
                 color: unique ? UNIQUE_COLOR : RARITY_COLORS[rarity],
-                hasBeam: unique || BEAMS.has(rarity),
+                shine: unique ? 3 : SHINES[rarity],
             };
         });
         seen = next;

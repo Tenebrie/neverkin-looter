@@ -217,6 +217,9 @@ export interface EntityView {
     model: StillModel;
 }
 
+/** From a glint now and then to the tallest light. */
+export type DropShine = 0 | 1 | 2 | 3;
+
 export interface DropView {
     id: number;
     position: Vec2;
@@ -226,8 +229,8 @@ export interface DropView {
     age: number;
     /** Its rarity's. */
     color: number;
-    /** A beam of light in its colour rises from it once it lands, and then stays as a glow. */
-    hasBeam: boolean;
+    /** How much light in its colour stands over it once it lands. */
+    shine: DropShine;
     /** The pointer is on it, so it lights up. */
     isPointedAt?: boolean;
 }

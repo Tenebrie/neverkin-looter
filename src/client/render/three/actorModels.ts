@@ -13,15 +13,6 @@ import { createWitch } from './witchModel.ts';
 import type { Garment } from './personShapes.ts';
 import type { Anchor } from './wornModels.ts';
 
-const HEALTH_BAR_WIDTH = 1.2;
-// The barrier's bar, just above the health bar.
-const BARRIER_OFFSET = 0.12;
-const BARRIER_THICKNESS = 0.08;
-const BARRIER_COLOR = 0xc4ecff;
-// A buff that fills up, such as static buildup, just below it.
-const METER_OFFSET = -0.12;
-const METER_THICKNESS = 0.07;
-
 /** An actor as it stands in the scene. */
 export interface BuiltActor {
     body: THREE.Group;
@@ -45,16 +36,6 @@ export interface BuiltActor {
     height: number;
     color: number;
     light: ModelLight | undefined;
-    bar: THREE.Group;
-    barFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-    /** Behind the fill, for health that is being lost or gained. */
-    barChange: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-    /** A thinner bar on top, for those with a barrier. */
-    barrier: THREE.Group;
-    barrierFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-    /** A thinner bar below, for a buff that fills up, see `ActorView.meter`. */
-    meter: THREE.Group;
-    meterFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
 
 type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'wear' | 'anchors'>;
@@ -195,43 +176,12 @@ export function createActorModel(
         child.receiveShadow = true;
     });
 
-    const bar = new THREE.Group();
-    const barPart = (color: number, renderOrder: number, parent = bar, thickness = 0.14) => {
-        const part = new THREE.Mesh(
-            new THREE.PlaneGeometry(HEALTH_BAR_WIDTH, thickness),
-            new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }),
-        );
-        part.renderOrder = renderOrder;
-        parent.add(part);
-        return part;
-    };
-    barPart(0x101018, 1);
-    const barChange = barPart(0xffffff, 2);
-    const barFill = barPart(model.color, 3);
-    const barrier = new THREE.Group();
-    barrier.position.y = BARRIER_OFFSET;
-    bar.add(barrier);
-    barPart(0x101018, 1, barrier, BARRIER_THICKNESS).material.opacity = 0.8;
-    const barrierFill = barPart(BARRIER_COLOR, 3, barrier, BARRIER_THICKNESS * 0.6);
-    const meter = new THREE.Group();
-    meter.position.y = METER_OFFSET;
-    bar.add(meter);
-    barPart(0x101018, 1, meter, METER_THICKNESS).material.opacity = 0.8;
-    const meterFill = barPart(0xffffff, 3, meter, METER_THICKNESS * 0.6);
-
     const { height, color, light } = model;
     return {
         ...shape,
         height,
         color,
         light,
-        bar,
-        barFill,
-        barChange,
-        barrier,
-        barrierFill,
-        meter,
-        meterFill,
     };
 }
 
@@ -308,21 +258,13 @@ export function measureBody(body: THREE.Object3D, box = new THREE.Box3()): THREE
     return box;
 }
 
-/** Fills a part of the health bar from the left. */
-export function fillBar(part: THREE.Object3D, amount: number): void {
-    part.scale.x = Math.max(amount, 0.001);
-    part.position.x = ((amount - 1) * HEALTH_BAR_WIDTH) / 2;
-}
-
-export function disposeActorModel({ body, bar }: BuiltActor) {
-    for (const root of [body, bar]) {
-        root.removeFromParent();
-        root.traverse((child) => {
-            if (!(child instanceof THREE.Mesh)) return;
-            const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
-            mesh.geometry.dispose();
-            mesh.material.dispose();
-            if (child instanceof THREE.SkinnedMesh) (child as THREE.SkinnedMesh).skeleton.dispose();
-        });
-    }
+export function disposeActorModel({ body }: Pick<BuiltActor, 'body'>) {
+    body.removeFromParent();
+    body.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        if (child instanceof THREE.SkinnedMesh) (child as THREE.SkinnedMesh).skeleton.dispose();
+    });
 }

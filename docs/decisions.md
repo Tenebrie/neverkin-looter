@@ -136,7 +136,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   entries that have one, so an item with any other stat doesn't compile. Resistances have the icon of
   their damage type.
 - **A rift rolls a small cast.** At most three kinds live in one, with someone who comes at you and
-  someone who keeps away. Each rift level brings one new kind and one variant, which stay in the pool.
+  someone who keeps away. Each rift level brings one new kind and one variant, which stay in the pool,
+  except that the runts of level 1 grow up into swarms.
   `riftCasts.ts` lists who comes when, and packs only draw from the cast.
 - **Conditions belong to no skill.** Those such as Airborne and Slowed are buffs in `conditions.ts`, with
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about

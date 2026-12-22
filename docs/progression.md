@@ -43,7 +43,7 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
   magic items expected, and a 27% chance of a rare or better.
 - **The boss** gives every player in the rift one rare and one legendary. The legendary has a 30%
   chance to be a unique, which then has 5–6 affixes as well as its effect.
-- **Affixes grow with item level** along the curve below, from today's numbers at level 1.
+- **Affixes grow with item level** along the curve above, from today's numbers at level 1.
 - **The gear chests in the town go away.** Everything worn comes from rifts.
 
 ## Experience and levels

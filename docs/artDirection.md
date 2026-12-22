@@ -38,7 +38,7 @@ to be reviewed after MVP-2 in case it needs a pivot.
 
 - **Warm against cold:** lamps, string lights and fire barrels in orange, against the green glow of the
   sea and the conduit, and a dim blue night.
-- **Pools of light** define where to walk, as torches do in the rift.
+- **Pools of light** define where to walk, as lamps do in the rift.
 - **Emissive bits** (bulbs, windows, the sea's glow) carry colour into the dark.
 
 ## How we check

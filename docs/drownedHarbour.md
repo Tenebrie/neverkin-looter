@@ -1,4 +1,4 @@
-# Building the drowned harbour
+# The drowned harbour
 
 The first memory of the Bloom, and the first look of a rift. For everyone who builds a part of it. What
 the Bloom and its memories are is in `setting.md` and `barges.md`, and how things look in
@@ -28,8 +28,8 @@ more of it the further from the entrance.
 | Brick, piling, timber          | muted plum-brown, slate blue, grey-green                           |
 | Containers, hulls, signs       | faded coral, mustard, teal: the accents, a few in view, never many |
 | The Bloom                      | green, glowing faintly                                             |
-| Lamps on the way to the boss   | amber, as the torches of today                                     |
-| Lamps on the way to side rooms | blue, as the torches of today                                      |
+| Lamps on the way to the boss   | amber                                                              |
+| Lamps on the way to side rooms | blue                                                               |
 
 Players read the way from these two lamp colours, so nothing else shines amber or blue.
 
@@ -49,8 +49,3 @@ Detail belongs on walls, in corners and along edges.
 - **Pillars** fit a circle of 0.85 m: a crane's leg, a stack of drums, a mooring post as thick as a tree.
 - **The kit** is `scripts/harbour*.py`, built with `npm run models:harbour`, made of the shapes in
   `slackwaterKit.py`. Pieces of Slackwater Row may be used again where they fit.
-
-## The first sample
-
-One room, its passages and a few monsters, photographed with the game's camera and light, for the user to
-judge before the rest is built.

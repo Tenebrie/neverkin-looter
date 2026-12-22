@@ -21,6 +21,8 @@ export interface LoftOptions {
     angles?: readonly number[];
     /** How much narrower the half away from `up` is, from 0 to 1, as a keel or a belly. */
     pinch?: number;
+    /** How much further the corners near `up` reach, as a ridge along the top. */
+    ridge?: number;
     /**
      * How far each end comes to a point beyond its ring. 0 closes it flat, and an end without one
      * stays open.
@@ -37,7 +39,7 @@ export function createLoft(
     rings: readonly Ring[],
     options: LoftOptions = {},
 ): THREE.BufferGeometry {
-    const { up = [0, 1, 0], sides = 8, pinch = 0, start, end } = options;
+    const { up = [0, 1, 0], sides = 8, pinch = 0, ridge = 0, start, end } = options;
     const angles =
         options.angles ??
         Array.from({ length: sides }, (_, index) => (index / sides) * Math.PI * 2);
@@ -55,7 +57,10 @@ export function createLoft(
             const width = size[1] * (1 - pinch * Math.max(0, -cos) ** 2);
             return middle
                 .clone()
-                .addScaledVector(towards, cos * (cos >= 0 ? size[0] : below))
+                .addScaledVector(
+                    towards,
+                    cos >= 0 ? cos * size[0] * (1 + ridge * cos ** 4) : cos * below,
+                )
                 .addScaledVector(side, sin * width);
         });
         /** Each corner with the next one around. */

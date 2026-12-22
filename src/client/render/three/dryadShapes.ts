@@ -137,49 +137,32 @@ function createDryadShapes<Leg extends Spot>({
     const leafDark = mute(leafColor, 0.6, 0.55);
     const top = new THREE.Vector3(waist.x, 1.34, 0);
 
-    // The deer, from the side three masses that overlap: a deep chest with the shoulders at the
-    // front, a barrel whose belly rises to the flank, and a haunch as high as the withers. Each is
-    // a few rings along x, with the top, the bottom and the width of each, and few sides, so that
-    // the faces catch the light as planes.
-    const createMass = (
-        rings: readonly (readonly [x: number, high: number, low: number, side: number])[],
-        ends: { start: number; end: number },
-    ) =>
-        createLoft(
-            rings.map(([x, high, low, side]) => {
-                const middle = low + (high - low) * 0.55;
-                return { at: [x, middle, 0], size: [high - middle, side], below: middle - low };
-            }),
-            { angles: around, pinch: 0.25, ...ends },
-        );
-    // A ridge along the top, two planes on each flank, and two underneath.
+    // The deer, in one loft whose rings make its masses: from above, a rounded haunch, a waist
+    // where the belly tucks up, the ribcage widest, and narrower shoulders; from the side, a deep
+    // chest and a haunch as high as the withers. Along x, with the top, the bottom and the width
+    // of each ring. Few rings and sides, so that the faces catch the light as planes, and a ridge
+    // along the spine.
     const around = [0, 50, 100, 155, 205, 260, 310].map((degrees) => (degrees * Math.PI) / 180);
-    const chestMass = createMass(
-        [
-            [-0.22, 1.27, 0.8, 0.2],
-            [-0.05, 1.34, 0.74, 0.245],
-            [0.1, 1.35, 0.74, 0.235],
-            [0.2, 1.28, 0.79, 0.19],
-        ],
-        { start: 0.02, end: 0.07 },
-    );
-    const barrel = createMass(
-        [
-            [-0.66, 1.33, 0.93, 0.2],
-            [-0.45, 1.315, 0.87, 0.225],
-            [-0.25, 1.31, 0.78, 0.245],
-            [-0.08, 1.325, 0.76, 0.235],
-        ],
-        { start: 0.02, end: 0.04 },
-    );
-    const haunch = createMass(
-        [
-            [-0.97, 1.26, 1.0, 0.13],
-            [-0.86, 1.345, 0.86, 0.22],
-            [-0.7, 1.36, 0.84, 0.235],
-            [-0.56, 1.34, 0.88, 0.215],
-        ],
-        { start: 0.035, end: 0.1 },
+    const body = createLoft(
+        (
+            [
+                [-0.97, 1.26, 1, 0.13],
+                [-0.87, 1.345, 0.87, 0.215],
+                [-0.74, 1.36, 0.84, 0.25],
+                [-0.6, 1.345, 0.87, 0.22],
+                [-0.48, 1.325, 0.89, 0.195],
+                [-0.32, 1.315, 0.81, 0.235],
+                [-0.16, 1.32, 0.765, 0.26],
+                [-0.02, 1.34, 0.745, 0.245],
+                [0.1, 1.35, 0.745, 0.215],
+                [0.2, 1.28, 0.79, 0.17],
+            ] as const
+        ).map(([x, high, low, side]) => {
+            const middle = low + (high - low) * 0.6;
+            const reach = (high - middle) / 1.15;
+            return { at: [x, middle, 0], size: [reach, side], below: middle - low };
+        }),
+        { angles: around, pinch: 0.25, ridge: 0.15, start: 0.035, end: 0.07 },
     );
     // Shoulder blades, slanting down and forward from the withers.
     const blades = [-1, 1].map((side) =>
@@ -200,7 +183,7 @@ function createDryadShapes<Leg extends Spot>({
         const belly = ramp(normal.y, -0.15, -0.6) * ramp(corner.y, 1, 0.86);
         paint.lerp(cream, belly);
         const rump = ramp(normal.x, -0.5, -0.85) * ramp(corner.y, 1.26, 1.16);
-        paint.lerp(white, rump * 0.85);
+        paint.lerp(white, rump * 0.6);
         const spot = Math.max(
             ...SPOTS.map(([x, side]) =>
                 ramp(Math.hypot(corner.x - x, corner.z - side * 0.13), 0.1, 0.02),
@@ -216,7 +199,7 @@ function createDryadShapes<Leg extends Spot>({
         shade -= 0.4 * ramp(corner.distanceTo(top), 0.3, 0.12);
         return paint.multiplyScalar(Math.max(0.3, shade));
     };
-    const deer = paintShape(mergeShapes([chestMass, barrel, haunch, ...blades]), paintDeer);
+    const deer = paintShape(mergeShapes([body, ...blades]), paintDeer);
 
     /**
      * A faceted ball where two parts bend against each other, so that they meet at every angle.
@@ -224,22 +207,18 @@ function createDryadShapes<Leg extends Spot>({
      */
     const createKnob = (at: Three, radius: number, back = radius, sides = 6) => {
         const [x, y, z] = at;
-        return createLoft(
-            [
-                {
-                    at: [x, y - radius * 0.6, z],
-                    size: [radius * 0.75, radius * 0.75],
-                    below: back * 0.75,
-                },
-                { at: [x, y, z], size: [radius, radius], below: back },
-                {
-                    at: [x, y + radius * 0.6, z],
-                    size: [radius * 0.75, radius * 0.75],
-                    below: back * 0.75,
-                },
-            ],
-            { up: [1, 0, 0], sides, start: radius * 0.35, end: radius * 0.35 },
-        );
+        // Long and tapered, so that it runs into both parts rather than sitting on them.
+        const ring = (height: number, part: number) => ({
+            at: [x, y + height, z] as const,
+            size: [radius * part, radius * part] as const,
+            below: back * part,
+        });
+        return createLoft([ring(-radius * 1.4, 0.8), ring(0, 1), ring(radius * 1.4, 0.8)], {
+            up: [1, 0, 0],
+            sides,
+            start: radius * 0.6,
+            end: radius * 0.6,
+        });
     };
 
     // A tail long enough to see from above, brown above and white beneath.
@@ -252,7 +231,11 @@ function createDryadShapes<Leg extends Spot>({
             ],
             { up: [1, 0, 0], sides: 6, start: 0, end: 0.1 },
         ),
-        (_corner, normal) => paint.copy(normal.x > 0 ? furDark : white),
+        (corner, normal) =>
+            normal.x > 0
+                ? paint.copy(furDark)
+                : // White under the root, fading to fur towards the tip, so it isn't a pale spike.
+                  paint.copy(fur).lerp(white, 0.75 * ramp(corner.y, 0.24, 0.04)),
     );
 
     // Legs that taper to a knee or a hock, slender cannons, and split hooves.
@@ -267,13 +250,18 @@ function createDryadShapes<Leg extends Spot>({
             if (isShin && middle.y < -0.415) paint.copy(hoof).multiplyScalar(1 + normal.y * 0.4);
             // Under the deer.
             const under = isShin ? 0 : ramp(corner.y, -0.12, 0.05);
-            return paint.multiplyScalar(1 - 0.3 * under);
+            // The tops of the knee and hock sit under the thigh, so they don't catch the light.
+            // Nor do the tops of the thighs, which sit under the deer.
+            const capped = isShin
+                ? ramp(normal.y, 0.2, 0.7) * ramp(corner.y, -0.1, 0)
+                : ramp(normal.y, 0.15, 0.6) * 1.2;
+            return paint.multiplyScalar(1 - 0.3 * under - 0.35 * capped);
         };
     const shin = (side: number, isHind: boolean) =>
         paintShape(
             mergeShapes([
                 // The knee, or the hock, which reaches further back.
-                isHind ? createKnob([-0.01, 0, 0], 0.046, 0.062) : createKnob([0, 0, 0], 0.047),
+                isHind ? createKnob([-0.01, 0, 0], 0.043, 0.056) : createKnob([0, 0, 0], 0.043),
                 createUpright(
                     [
                         [0.02, 0, 0.04, 0.04, 0.035],
@@ -302,8 +290,8 @@ function createDryadShapes<Leg extends Spot>({
             createUpright(
                 isHind
                     ? [
-                          [0.06, -0.02, 0.16, 0.18, 0.11],
-                          [-0.13, -0.03, 0.1, 0.13, 0.085],
+                          [0.06, -0.02, 0.16, 0.18, 0.09],
+                          [-0.13, -0.03, 0.1, 0.13, 0.068],
                           [-0.3, -0.02, 0.045, 0.06, 0.04],
                           [-0.455, -0.03, 0.036, 0.06, 0.036],
                       ]
@@ -362,7 +350,7 @@ function createDryadShapes<Leg extends Spot>({
             paint.copy(isBark ? bark : skin);
             let shade = 1;
             // Darker under the bodice, under her arms, and under her jaw.
-            shade -= 0.25 * ramp(corner.y, 0.38, 0.34) * (isBark ? 0 : 1);
+            shade -= 0.12 * ramp(corner.y, 0.38, 0.34) * (isBark ? 0 : 1);
             shade -= 0.3 * ramp(Math.abs(normal.z), 0.5, 0.9) * ramp(corner.y, 0.4, 0.55);
             shade -= 0.4 * ramp(corner.y, 0.68, 0.78);
             return paint.multiplyScalar(shade);
@@ -589,16 +577,16 @@ function createDryadShapes<Leg extends Spot>({
         mergeShapes([
             createUpright(
                 [
-                    [-0.18, 0, 0.036, 0.036, 0.035],
-                    [-0.13, 0, 0.044, 0.042, 0.04],
-                    [-0.08, 0, 0.046, 0.043, 0.041],
-                    [-0.025, 0, 0.044, 0.044, 0.04],
-                    [0.1, 0, 0.034, 0.034, 0.031],
-                    [0.135, 0, 0.026, 0.026, 0.024],
-                    [0.155, 0, 0.044, 0.044, 0.026],
-                    [half + 0.03, 0, 0.04, 0.04, 0.02],
+                    [-0.18, 0, 0.037, 0.037, 0.037],
+                    [-0.13, 0, 0.043, 0.043, 0.043],
+                    [-0.06, 0, 0.043, 0.043, 0.042],
+                    [0.02, 0, 0.038, 0.038, 0.037],
+                    [0.1, 0, 0.031, 0.031, 0.03],
+                    [0.135, 0, 0.026, 0.026, 0.025],
+                    [0.155, 0, 0.036, 0.036, 0.024],
+                    [half + 0.03, 0, 0.033, 0.033, 0.02],
                 ],
-                6,
+                7,
                 { start: 0.02, end: 0.02 },
             ),
             // The elbow.

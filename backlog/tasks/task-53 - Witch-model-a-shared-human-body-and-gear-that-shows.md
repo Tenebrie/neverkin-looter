@@ -1,18 +1,22 @@
 ---
 id: TASK-53
 title: Witch model, a shared human body, and gear that shows
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-22T17:23:35Z'
-updated_date: '2026-12-22T17:24:23Z'
+updated_date: '2026-12-22T19:10:07Z'
 field_updated_at:
-  content: '2026-12-22T17:24:23.827Z'
+  content: '2026-12-22T19:10:07.504Z'
+  status: '2026-12-22T19:10:07.504Z'
 labels: []
 dependencies: []
 ordinal: 23040
 workflow_history:
   - at: '2026-12-22T17:23:35Z'
     status: Acceptance
+  - at: '2026-12-22T19:10:07Z'
+    from: Acceptance
+    status: Done
 ---
 
 ## Description
@@ -25,4 +29,6 @@ On branch people. Clothes by slot, with loose cloth, for every armour item. Bria
 
 <!-- SECTION:NOTES:BEGIN -->
 When merging: narrow TASK-23 and look at TASK-16.
+
+Merged into main (2026-12-22). Frame times not measured yet.
 <!-- SECTION:NOTES:END -->

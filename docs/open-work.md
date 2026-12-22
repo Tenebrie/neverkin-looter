@@ -26,14 +26,6 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
 
 ## To build
 
-- **Shock, as the user designed it,** the first status with two halves (see
-  `statDraft.md`). Every lightning hit adds static build-up, a base amount plus more from attack
-  damage, so attack speed fills it faster. The first fill gives Shock, which does no damage: while
-  shocked, static builds twice as fast. Every fill while shocked strikes the target and those near
-  it, with damage and reach from the spell power of whoever completed the fill, and refreshes
-  Shock. The build-up is shared, so one player can prime and another strike. Small enemies die
-  before shock; big ones strike again and again. Bosses build up half as fast. Dodging sheds the
-  build-up, not Shock. The Static Sneakers' text changes with it.
 - **Save and load.** The world is plain data and issue reports already write and read it, but
   nothing saves a game to continue later. With it, a reload while playing would cost little.
 - **Outfits and crafting.** The user loves crafting their own gear. The first six outfits of
@@ -48,8 +40,6 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
 - **The town is empty.** It needs people; the stall has no keeper yet.
 - **The boss and side rooms give nothing,** and rare monsters only heal. Only the chest, the
   curio cabinet and the wardrobe in the town give items. Monster drops need rules for who they are reserved for.
-- **Rarity and affixes.** Items have fixed stats for now, and only the test chests give them. The
-  curios in the cabinet are the first that do more than stats; their numbers are a first guess.
 - **Curios have no worn models,** and a follow-up hit, such as the cleaver's, shows no number.
 - **Force and spirit** have no effect yet. Soulrend waits for the user's thoughts on resources.
 - **More monsters with types.** Fire, cold, nature and static have monsters now; kinetic, force and

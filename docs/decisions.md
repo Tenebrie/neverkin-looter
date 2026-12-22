@@ -201,10 +201,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   by nature when no item has types), a build-up stat for each type (`AilmentContext.buildUp`), and
   item reactions to the barrier breaking and filling up again (`barrier`) and to an opponent's hit
   (`struck`). What a hit came from isn't known, so "in melee" is a hit from a monster within reach.
-- **Items keep what they rolled,** level, affixes with their values and a rare's name, so balance
-  changes never rewrite them. Rarity is counted from the affixes, never stored. A unique is an item
-  with a reaction of its own, whatever its rarity. Affixes are content, one file per family, and
-  `rollItem` rolls them in the simulation, so the server decides.
+- **Items keep what they rolled,** level, affixes with their values and the name of a rare or
+  better, so balance changes never rewrite them. Rarity is counted from the affixes, never stored. A
+  unique is an item with a reaction of its own, whatever its rarity. Affixes are content, one file
+  per family, and `rollItem` rolls them in the simulation, so the server decides.
 - **What an affix remembers lives on its item,** as `item.state`, the one part of an item that
   changes in place, with a version that grows with every change. The affix declares it with
   defaults, and its reactions read and write it as they like, the same object also for reactions
@@ -230,10 +230,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   resistances took, or every tick. `itemReactions.ts` calls them on the server and gives them a small
   context, so systems never ask for a specific item. Hits that items deal set off no item directly.
   Their static can still fill a shocked enemy's build-up, and the lightning that follows is the
-  wearer's strike, which items react to. Such chains end, because lightning leaves no effects of its own. Kills do
-  count, because everyone dies only once. Hit reactions see the target as the hit found it: after
-  its death, or before the hit's types leave their effects. Hits and
-  explosions that items or effects cause are only known to the server, and the events say so.
+  wearer's strike, which items react to. Such chains end, because lightning leaves no effects of
+  its own. Kills do count, because everyone dies only once. Hit reactions see the target as the hit
+  found it: after its death, or before the hit's types leave their effects. Hits and explosions that
+  items or effects cause are only known to the server, and the events say so.
 - **What makes a monster special is a buff.** Rank, modifiers and extra health for more players all
   are, so any monster can have any of them and clients already know. Buffs change numbers such as
   health and size, and can set off skills regularly or on death. `actorStats.ts` adds it all up.

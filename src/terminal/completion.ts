@@ -2,7 +2,7 @@ import { quoteWord, splitLine } from './commandLine.ts';
 import type { Argument, Command, Vocabulary } from './defineCommand.ts';
 import type { Suggestion } from './matching.ts';
 import { findMatches } from './matching.ts';
-import { describeUsage, getAvailable, isFlag } from './runCommand.ts';
+import { describeUsage, getAvailable, isFlag, readName } from './runCommand.ts';
 
 /** What could come where the cursor is. */
 export interface Completion {
@@ -37,9 +37,9 @@ export function complete(
 
     if (name === undefined) {
         const options = available.map((one) => ({ value: one.name, note: one.help }));
-        return { ...place, suggestions: findMatches(typed, options) };
+        return { ...place, suggestions: findMatches(readName(typed), options) };
     }
-    const command = available.find((one) => one.name === name.toLowerCase());
+    const command = available.find((one) => one.name === readName(name));
     if (!command) return { ...place, suggestions: [] };
     const usage = describeUsage(command);
     const { args, flags } = command;

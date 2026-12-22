@@ -46,3 +46,9 @@ it('goes on as before if there is no build', async () => {
     expect(announce).not.toHaveBeenCalled();
     expect(sent).toHaveLength(1);
 });
+
+it('asks for the latest of what is being played by leaving out the name', () => {
+    const { sent, builds } = setup();
+    void builds.switchTo(undefined, { anyway: false });
+    expect(sent).toEqual([{ type: 'prepareBuild', id: 1, anyway: false }]);
+});

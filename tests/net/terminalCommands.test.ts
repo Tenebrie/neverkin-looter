@@ -157,7 +157,7 @@ describe('outside development', () => {
         const live = createGame(content, 'hero', () => 5, strictHost);
         const player = join(live);
         const before = structuredClone(live.world);
-        for (const line of ['spawn wolf', 'god', 'reset', 'play main'])
+        for (const line of ['spawn wolf', 'god', 'reset', 'branch main'])
             expect(player.fail(line)).toBe('Commands are for development only');
         expect(live.world).toEqual(before);
         expect(player.told.map(({ type }) => type)).not.toContain('terminal');
@@ -379,13 +379,13 @@ it('tells in reports which commands were used since the world began', async () =
     expect(reports[1]?.commands?.at(-1)).toMatchObject({ player: client.getActor().id });
 });
 
-describe('play', () => {
+describe('branch', () => {
     it('is only there where builds can be switched', () => {
-        expect(client.fail('play main')).toContain('There is no command "play"');
+        expect(client.fail('branch main')).toContain('There is no command "branch"');
     });
 
     it('offers names, says that it builds, and passes on what went wrong', async () => {
-        const switchTo = vi.fn((name: string) =>
+        const switchTo = vi.fn((name: string | undefined) =>
             name === 'main'
                 ? Promise.resolve('abc123 A commit')
                 : Promise.reject(new CommandError("It doesn't build")),
@@ -396,17 +396,21 @@ describe('play', () => {
         await vi.waitFor(() =>
             expect(last()).toEqual({ type: 'terminal', builds: ['main', 'rats'] }),
         );
-        const [first] = client.type('play main');
+        const [first] = client.type('branch main');
         expect(first?.lines[0]).toContain('Building main');
         expect(first?.done).toBeUndefined();
         await vi.waitFor(() =>
             expect(last()).toMatchObject({ lines: ['Switching to abc123 A commit'], done: true }),
         );
         expect(switchTo).toHaveBeenCalledWith('main', { anyway: false });
-        client.type('play rats --anyway');
+        client.type('branch rats --anyway');
         await vi.waitFor(() =>
             expect(last()).toMatchObject({ lines: ["It doesn't build"], failed: true }),
         );
+        // The slash is a habit from elsewhere.
+        client.type('/reload');
+        await vi.waitFor(() => expect(switchTo).toHaveBeenCalledTimes(3));
+        expect(switchTo).toHaveBeenLastCalledWith(undefined, { anyway: false });
         game.announceRestart();
         expect(last()).toEqual({ type: 'restarting' });
     });

@@ -7,8 +7,8 @@ import type { BuildSwitch } from '../terminal/worldContext.ts';
 /** What the server asks of `scripts/play.mjs`. */
 export type SwitchRequest =
     | { type: 'listBuilds'; id: number }
-    /** Get a branch or commit ready. */
-    | { type: 'prepareBuild'; id: number; name: string; anyway: boolean }
+    /** Get a branch or commit ready, or without a name the latest of what is being played. */
+    | { type: 'prepareBuild'; id: number; name?: string; anyway: boolean }
     /** Everyone knows, so replace this server with what was prepared. */
     | { type: 'restart' };
 
@@ -49,11 +49,14 @@ export function createBuildSwitch(channel: Channel, announce: () => void): Build
             return 'names' in reply ? reply.names : [];
         },
         async switchTo(name, { anyway }) {
-            const reply = await ask((id) => ({ type: 'prepareBuild', id, name, anyway }));
+            const reply = await ask((id) => ({
+                type: 'prepareBuild',
+                ...{ id, anyway, ...(name !== undefined && { name }) },
+            }));
             // After whoever asked has their answer.
             setTimeout(announce, 0);
             setTimeout(() => channel.send({ type: 'restart' }), FAREWELL_MS);
-            return 'ready' in reply ? reply.ready : name;
+            return 'ready' in reply ? reply.ready : 'it';
         },
     };
 }

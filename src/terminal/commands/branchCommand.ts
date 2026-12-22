@@ -2,14 +2,14 @@ import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
 import { isSet } from '../argumentTypes.ts';
 
-export const playCommand = defineWorldCommand({
-    name: 'play',
+export const branchCommand = defineWorldCommand({
+    name: 'branch',
     help: 'Switches the game to another branch or commit, for everyone',
     details: [
         'It builds first, which takes a few seconds, and the game goes on meanwhile.',
         'The world starts over. If the build fails, nothing changes.',
     ],
-    examples: ['play main', 'play 3cbaf3d', 'play rats --anyway'],
+    examples: ['branch main', 'branch 3cbaf3d', 'branch rats --anyway'],
     args: {
         commit: optional({
             label: 'branch or commit',

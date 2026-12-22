@@ -66,3 +66,9 @@ Proposals that came with it, still to discuss:
    node every few levels and stats between them.
 2. **Better bases and good affixes.** If power is in the base, a better base must not mean giving up
    the affixes a build relies on. Moving affixes to a new base could be part of rarity as investment.
+
+## Too good is fine
+
+The user's rule (2026-12-22): a combination that is fun to abuse stays. It is only weakened when it
+causes a real problem, such as frame rates that collapse. So a skill that rains stars because of one
+long cooldown is a find, and not a bug.

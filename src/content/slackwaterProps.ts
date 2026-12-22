@@ -7,7 +7,9 @@ const kit = (file: string) => ({
     color: 0xffffff,
 });
 
-/** Decks and what stands on them, until the artists' pieces take their place. */
+const STALL = { width: 2.5, depth: 2 };
+
+/** Decks, what stands on them, and what floats around them. */
 export const slackwaterProps = {
     plankDeck: { model: kit('plankDeck') },
     pontoon: { model: kit('pontoon') },
@@ -34,7 +36,7 @@ export const slackwaterProps = {
     },
     washingLine: { model: kit('washingLine') },
     clutter: { model: kit('clutter') },
-    /** The five decks of the map in docs/slackwaterRow.md, not turned yet. */
+    /** The five decks of the map in docs/slackwaterRow.md. */
     squareDeck: { model: kit('squareDeck') },
     ferryDeck: { model: kit('ferryDeck') },
     yardDeck: { model: kit('yardDeck') },
@@ -57,7 +59,7 @@ export const slackwaterProps = {
     },
     bloomFringe: { model: kit('bloomFringe') },
     waterLadder: { model: kit('waterLadder') },
-    /** Out in the water, where nobody walks. Their light shines from their origin. */
+    /** Out in the water, where nobody walks. */
     neighbourBarge: {
         model: { ...kit('neighbourBarge'), light: { color: 0xffb060, intensity: 40, range: 11 } },
     },
@@ -72,6 +74,13 @@ export const slackwaterProps = {
     },
     sunkenWreck: {
         model: { ...kit('sunkenWreck'), light: { color: 0x58e0a0, intensity: 16, range: 7 } },
+    },
+
+    /** Walls and furniture of the workshop, which one can walk into. */
+    workshopBack: { solid: { width: 7.9, depth: 0.7 } },
+    workshopSide: { solid: { width: 0.4, depth: 4 } },
+    workshopBench: { solid: { width: 2.8, depth: 0.8 } },
+    workshopTools: { solid: { width: 1.6, depth: 1.6 } },
     workshop: {
         model: { ...kit('workshop'), light: { color: 0xffe4c4, intensity: 55, range: 11 } },
     },
@@ -80,15 +89,19 @@ export const slackwaterProps = {
         model: { ...kit('tailorBarge'), light: { color: 0xffb890, intensity: 40, range: 9 } },
     },
     marketStallFood: {
+        solid: STALL,
         model: { ...kit('marketStallFood'), light: { color: 0xffd09a, intensity: 35, range: 8 } },
     },
     marketStallParts: {
+        solid: STALL,
         model: { ...kit('marketStallParts'), light: { color: 0xffd8b0, intensity: 35, range: 8 } },
     },
     marketStallGreens: {
+        solid: STALL,
         model: { ...kit('marketStallGreens'), light: { color: 0xffd09a, intensity: 35, range: 8 } },
     },
     curioStall: {
+        solid: { width: 2.4, depth: 2.3 },
         model: { ...kit('curioStall'), light: { color: 0xc4c8ff, intensity: 35, range: 8 } },
     },
 } satisfies Record<string, PropDef>;

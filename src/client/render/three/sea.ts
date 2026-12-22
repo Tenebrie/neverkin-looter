@@ -21,7 +21,7 @@ const FACET = 0.7;
 const LEVEL = -0.6;
 /** How far from the town it starts to fade into the dark of the night, and where it is gone. */
 const FADE = { from: 7, to: 21 };
-const GREEN = 0x2a7a55;
+const GREEN = 0x1c5a4a;
 /** Any smoother, and it mirrors the lamp above the town in a patch of glaring facets. */
 const ROUGHNESS = 0.6;
 
@@ -62,8 +62,8 @@ export function createSea(light: LightMap, town: { width: number; height: number
     // Lamps on the decks shine on it a little, and its own glow is strongest on the crests.
     material.emissiveNode = body
         .mul(light.at().rgb.mul(0.8))
-        .add(tint(GREEN).mul(crest.mul(0.2).add(0.05)).mul(night))
-        .add(tint(0x4fd89a).mul(towards.mul(crest).mul(0.22)).mul(night));
+        .add(tint(GREEN).mul(crest.mul(0.1).add(0.03)).mul(night))
+        .add(tint(0x4fd89a).mul(towards.mul(crest).mul(0.09)).mul(night));
     const object = new THREE.Mesh(shape, material);
     object.receiveShadow = true;
     return { object, setTime: (clock: number) => (time.value = clock) };

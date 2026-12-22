@@ -24,44 +24,34 @@ export interface DeckPlan<Prop extends string, Entity extends string, Actor exte
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
-/** Where everything on these decks is in the world. */
+/** Where everything on these decks is in the world. `around` is what stands on none of them. */
 export function layDecks<Prop extends string, Entity extends string, Actor extends string>(
     plans: readonly DeckPlan<Prop, Entity, Actor>[],
+    around: Pick<DeckPlan<Prop, Entity, Actor>, 'at' | 'turn' | 'props'>,
 ) {
-    const place = (pick: (plan: (typeof plans)[number]) => readonly Spot<string>[] | undefined) =>
-        plans.flatMap((plan) => {
-            const [middleX, middleY] = plan.at;
-            const deckTurn = toRadians(plan.turn ?? 0);
-            return (pick(plan) ?? []).map(([kind, x, y, turn = 0]): Placement => {
-                const from = turnBy({ x, y }, deckTurn);
-                return {
-                    kind,
-                    position: { x: middleX + from.x, y: middleY + from.y },
-                    turn: deckTurn + toRadians(turn),
-                };
-            });
+    type Place = Pick<DeckPlan<Prop, Entity, Actor>, 'at' | 'turn'>;
+    const placeOn = (
+        { at: [middleX, middleY], turn: degrees = 0 }: Place,
+        spots: readonly Spot<string>[] = [],
+    ) => {
+        const deckTurn = toRadians(degrees);
+        return spots.map(([kind, x, y, turn = 0]): Placement => {
+            const from = turnBy({ x, y }, deckTurn);
+            return {
+                kind,
+                position: { x: middleX + from.x, y: middleY + from.y },
+                turn: deckTurn + toRadians(turn),
+            };
         });
+    };
+    const place = (pick: (plan: (typeof plans)[number]) => readonly Spot<string>[] | undefined) =>
+        plans.flatMap((plan) => placeOn(plan, pick(plan)));
     return {
         decks: plans.map(({ at: [x, y], size: [width, depth], turn = 0 }): Deck => ({
             ...{ position: { x, y }, width, depth, turn: toRadians(turn) },
         })),
-        props: place(({ props }) => props),
+        props: [...place(({ props }) => props), ...placeOn(around, around.props)],
         entities: place(({ entities }) => entities),
         actors: place(({ actors }) => actors),
     } satisfies Partial<RoomDef>;
-}
-
-/** Pieces of floor, each `size` metres square, side by side over a whole deck. */
-export function coverWith<Kind extends string>(
-    kind: Kind,
-    size: number,
-    [width, depth]: readonly [width: number, depth: number],
-): Spot<Kind>[] {
-    // Where they don't fit exactly, they overlap a little, rather than reach past the edge.
-    const spread = (length: number) => {
-        const count = Math.max(1, Math.ceil(length / size));
-        const step = count > 1 ? (length - size) / (count - 1) : 0;
-        return Array.from({ length: count }, (_, index) => (index - (count - 1) / 2) * step);
-    };
-    return spread(depth).flatMap((y) => spread(width).map((x) => [kind, x, y] as const));
 }

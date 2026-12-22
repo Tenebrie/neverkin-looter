@@ -17,20 +17,26 @@ import { tunable, tunableColor } from '../../tuning.ts';
 import { createWind } from './wind.ts';
 
 const bright = { least: 0, most: 3000 };
-const townMain = tunable('light.town.main', 420, {
+const townMain = tunable('light.town.main', 3600, {
     ...bright,
-    help: 'The lamp above the middle of the town',
+    most: 9000,
+    help: 'The moon above the town',
 });
 const townColor = tunableColor(
     'light.town.color',
-    0xffc48c,
-    'The colour of the main lamp in the town',
+    0xdfe2f2,
+    'The colour of the moon above the town',
 );
-const townAmbient = tunable('light.town.ambient', 0.55, {
+const townAmbient = tunable('light.town.ambient', 0.8, {
     least: 0,
     most: 10,
     help: 'Light from everywhere in the town',
 });
+/**
+ * High and to the south-east, so that it reaches every deck about equally, lights the fronts of
+ * buildings, and throws their shadows behind them.
+ */
+const MOON = { x: 9, y: 25, z: 15 };
 const riftMain = tunable('light.rift.main', 170, {
     ...bright,
     help: 'The lamp above our character in rifts',
@@ -156,7 +162,7 @@ export function createPlaces(
 
     const ambient = new THREE.AmbientLight(ambientColor.value, 0.5);
     scene.add(ambient);
-    const main = new THREE.PointLight(0xffc080, 500, 46);
+    const main = new THREE.PointLight(0xffc080, 500, 70);
     main.castShadow = true;
     scene.add(main);
 
@@ -278,7 +284,7 @@ export function createPlaces(
                 main.intensity = riftMain.value;
                 ambient.intensity = riftAmbient.value;
             } else {
-                main.position.set(1, 9, 1);
+                main.position.set(MOON.x, MOON.y, MOON.z);
                 main.color.set(townColor.value);
                 main.intensity = townMain.value;
                 ambient.intensity = townAmbient.value;

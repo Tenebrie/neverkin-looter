@@ -53,6 +53,7 @@ export const slackwaterProps = {
     /** Plates and boards over the gap between two decks, from north to south. */
     longSeam: { model: kit('longSeam') },
     shortSeam: { model: kit('shortSeam') },
+    seamPatch: { model: kit('seamPatch') },
     plankGangway: { model: kit('plankGangway') },
     steelGangway: { model: kit('steelGangway') },
     tyreFenders: { model: kit('tyreFenders') },

@@ -2,6 +2,7 @@ import { giveBuff } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import { turnActor } from './movement.ts';
 import type { Actor, World } from './world.ts';
 
 /** How far away actors notice what happens to their friends. About as far as players can see. */
@@ -18,6 +19,10 @@ export interface ActorContext<Memory extends object = object> {
     readonly setLabel: (text: string | undefined) => void;
     /** Gives it a buff, or more stacks of one. */
     readonly give: (buff: string, stacks?: number) => void;
+    /**
+     * Turns towards the nearest living enemy, if one is this close, at this many radians per second.
+     */
+    readonly watchEnemy: (within: number, speed: number) => void;
 }
 
 /** A hit that an actor took. */
@@ -36,6 +41,19 @@ export function createActorHooks(content: Content, world: World) {
         setLabel(text) {
             if (text === undefined) delete self.label;
             else self.label = text;
+        },
+        watchEnemy(within, speed) {
+            const { team } = getActorDef(content, self.kind);
+            const { x, y } = self.position;
+            let nearest: Actor | undefined;
+            let closest = within;
+            for (const other of world.actors) {
+                if (other.health <= 0 || getActorDef(content, other.kind).team === team) continue;
+                const distance = Math.hypot(other.position.x - x, other.position.y - y);
+                if (distance > closest || (nearest && distance === closest)) continue;
+                [nearest, closest] = [other, distance];
+            }
+            if (nearest) turnActor(self, nearest.position, speed);
         },
         give: (buff, stacks) => giveBuff(content, self, buff, self.id, { stacks }),
     });

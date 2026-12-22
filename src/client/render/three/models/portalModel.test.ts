@@ -2,22 +2,23 @@ import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import { createPortalSheet } from './portalModel.ts';
 
-/** How much space the sheet takes up after this long. */
-function measureAfter(seconds: number): THREE.Vector3 {
+it('tears open in place, without being stretched', () => {
     const { object, update } = createPortalSheet(0x6fe08a);
+    const measureAt = (clock: number) => {
+        update(clock);
+        object.updateMatrixWorld(true);
+        const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
+        let open = 0;
+        object.traverse((part) => (open = Math.max(open, Number(part.userData['open'] ?? 0))));
+        return { open, width: size.x };
+    };
     // A game that has been running for a while.
-    update(100);
-    update(100 + seconds);
-    object.updateMatrixWorld(true);
-    return new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
-}
-
-it('opens from a slit to its full width', () => {
-    const [slit, half, open] = [0, 0.4, 5].map((seconds) => measureAfter(seconds).x);
-    expect(slit).toBeLessThan(0.1);
-    expect(half).toBeGreaterThan(slit!);
-    expect(half).toBeLessThan(open!);
-    expect(open).toBeCloseTo(2.6);
+    const [start, half, end] = [100, 100.5, 105].map(measureAt);
+    expect(start?.open).toBe(0);
+    expect(half?.open).toBeGreaterThan(0.1);
+    expect(half?.open).toBeLessThan(0.9);
+    expect(end?.open).toBe(1);
+    for (const at of [start, half, end]) expect(at?.width).toBeCloseTo(2.6);
 });
 
 it('stands on the floor and leans back', () => {

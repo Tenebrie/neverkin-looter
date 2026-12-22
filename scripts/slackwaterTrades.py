@@ -959,16 +959,7 @@ def add_pot(piece, x, z):
     for side in (-1, 1):
         piece.add(ring(0.07, 0.018, 6, 4), IRON, at=(x + 0.44 * side, rim - 0.1, z), turn=(0, math.pi / 2, 0))
     tube(piece, [(x + 0.1, rim - 0.03, z + 0.05), (x + 0.4, rim + 0.34, z + 0.2)], 0.018, PALE_WOOD, sides=4)
-    # Steam, in soft curls.
-    for dx, dz, lean, size in ((-0.12, -0.05, 0.6, 1.0), (0.14, 0.05, -0.4, 0.8), (0.02, -0.14, 0.2, 1.15)):
-
-        def curl(u, v, dx=dx, dz=dz, lean=lean, size=size):
-            wide = 0.13 * size * math.sin(math.pi * (0.08 + 0.87 * v)) * (u - 0.5)
-            middle = x + dx + 0.09 * math.sin(v * 5 + lean * 4)
-            return (middle + wide, rim + 0.85 * size * (1 - v), z + dz + 0.05 * math.sin(v * 6) + wide * 0.4)
-
-        steam = Sway((x + dx, rim, z + dz), 0.1, 0.9)
-        piece.add(sheet(curl, 1, 7, 0.01), 0xD8D4C8, glow=0.28, sway=steam)
+    piece.mark("steam", (x, rim - 0.05, z))
 
 
 def add_drying_things(piece, y, z):

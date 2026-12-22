@@ -28,7 +28,7 @@ The user accepted the corner as the direction. Compared with it, the town should
 The kit's metres, x to the east and y to the south, as in `town.ts`. The camera looks from the south,
 from above. Players start at (0, 0). Turns are counterclockwise as seen from above.
 
-**Everything is 1.2 times larger in the world,** see `SCALE` in `town.ts`, because Briar is wide and the
+**Everything is 1.3 times larger in the world,** see `TOWN_SCALE` in `townScale.ts`, because Briar is wide and the
 town felt tiny around her. Pieces are still built, and placed, in the kit's own metres. Lamp posts are
 larger again, so that nobody walks into the lantern with their antlers.
 The decks, as rectangles by their middle:
@@ -38,7 +38,7 @@ The decks, as rectangles by their middle:
 | The square | 0, -3      | 12 × 18 | 0°    | steel pontoon               | the conduit at (0, -8), the rift gate, the storage       |
 | The ferry  | -13.1, -4  | 13 × 12 | -1°   | a ferry's worn painted deck | Innsmouth along the north, its terrace                   |
 | The yard   | 12.6, -4   | 12 × 12 | 1°    | tarred planks               | the workshop along the north, the dummy, the curio stall |
-| The market | 12.9, 6.7  | 12 × 8  | -1.5° | pale planks                 | stalls in a crescent, open to the square                 |
+| The market | 12.9, 6.7  | 12 × 8  | -1.5° | pale planks                 | stalls around an open middle                             |
 | Home       | -12.6, 7.2 | 12 × 9  | 1.5°  | mixed planks and plates     | three cabins around a fire                               |
 
 The tailor's narrowboat lies south of the square. The decks are joined along their whole sides, and the
@@ -51,7 +51,8 @@ the town's flavour. It also names places that one fits into only just, and gets 
 or open it. Decoration belongs along edges, never in front of a counter or where decks meet.
 
 **Tall things stand along the north edge of their deck,** with their fronts to the south, so they never
-hide a player. What stands along the south edge is lower than a metre.
+hide a player. What stands along the south edge is lower than a metre. The food stall is the exception: it faces north,
+and its keeper will have to stand beside the awning to be seen.
 
 ## Who works here, and where
 

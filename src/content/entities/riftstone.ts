@@ -1,5 +1,6 @@
 import type { EntityDef } from '../../sim/api.ts';
 import { BLOOM_THEME } from '../bloomTheme.ts';
+import { TOWN_SCALE } from '../townScale.ts';
 import { describeRiftPower } from '../riftPower.ts';
 
 /** The conduit: a rig around a hole in the deck, down to the Bloom. Opens and closes rifts. */
@@ -8,14 +9,14 @@ export const riftstone: EntityDef = {
         name: 'file',
         file: 'slackwater/conduit',
         // As the town around it.
-        scale: 1.2,
+        scale: TOWN_SCALE,
         color: BLOOM_THEME.main,
         // Paler than the column, so that yellow steel stays yellow in it.
         light: { color: 0xa8ffc0, intensity: 60, range: 12 },
     },
     vfx: { use: { style: 'nova', theme: BLOOM_THEME, radius: 3 } },
     solid: 1.5,
-    reach: 3.8,
+    reach: 3.2 * TOWN_SCALE,
     prompt(rift) {
         if (!rift) return 'Open a rift';
         if (rift.closesAt !== undefined) return 'Keep the rift open';

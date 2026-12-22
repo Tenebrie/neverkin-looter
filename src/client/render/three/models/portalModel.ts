@@ -13,7 +13,10 @@ const CORNER = { width: 0.55, height: 0.6 };
 const LEAN = -0.35;
 
 /** How long it takes to open, in seconds. */
-const OPENING = 0.9;
+const OPENING = 1.1;
+/** How far its torn edge glows, in halves of the opening, and how uneven it is. */
+const RIM = 0.22;
+const RAGGED = 0.45;
 
 const waters = new Map<number, ReturnType<typeof createWater>>();
 
@@ -27,6 +30,8 @@ function getWater(color: number) {
 /** The sea stood upright: dark and slowly turning, with light behind it that comes through its folds. */
 function createWater(color: number) {
     const time = uniform(0);
+    // How far each sheet has opened, from 0 to 1, though they share the material.
+    const open = uniform(0).onObjectUpdate(({ object }) => Number(object?.userData['open'] ?? 1));
     const point = positionGeometry.xy.div(vec3(HALF_WIDTH, HEIGHT / 2, 1).xy);
     const distance = point.length();
     const clouds = mx_noise_float(vec3(point.mul(vec3(1.7, 2.1, 1).xy), time.mul(0.35)));
@@ -53,9 +58,21 @@ function createWater(color: number) {
     const deep = tint(color).pow(1.7);
     const lit = mix(deep.mul(0.1), deep.mul(1.35), light.clamp(0, 1));
     const bright = heart.mul(arms).mul(0.45).add(glints.mul(arms).mul(0.22));
-    material.colorNode = mix(lit, vec3(0.8, 1, 0.78), bright.clamp(0, 0.7));
+    // It tears from a crack in the middle, and the tear eats its way outwards.
+    const tear = vec3(point.x.mul(mix(float(5), float(1), open)), point.y.mul(0.85), 0).length();
+    const torn = mx_noise_float(vec3(point.mul(vec3(2.6, 3.2, 1).xy), time.mul(0.6))).mul(RAGGED);
+    // More than the farthest corner, so that nothing of the edge is left in the end.
+    const front = open.mul(1.4 + RAGGED + RIM).sub(tear.add(torn));
+    const rim = ramp(RIM, 0.03, front).mul(ramp(1, 0.85, open));
+    const water = mix(lit, vec3(0.8, 1, 0.78), bright.clamp(0, 0.7));
+    material.colorNode = mix(water, vec3(0.75, 1.5, 0.8), rim);
     // One can almost see through where it is dark.
-    material.opacityNode = light.mul(0.5).add(0.78).clamp(0, 1);
+    material.opacityNode = light
+        .mul(0.5)
+        .add(0.78)
+        .add(rim)
+        .clamp(0, 1)
+        .mul(ramp(0, 0.04, front));
     return { material, time };
 }
 
@@ -73,7 +90,7 @@ function createOutline(): THREE.Shape {
 }
 
 /**
- * A standing sheet of the sea with light behind it, from the origin up. It parts from a slit in the
+ * A standing sheet of the sea with light behind it, from the origin up. It tears open from the
  * middle when it is first drawn.
  */
 export function createPortalSheet(color: number): NonNullable<BuiltModel['moving']> {
@@ -93,9 +110,8 @@ export function createPortalSheet(color: number): NonNullable<BuiltModel['moving
             time.value = clock;
             start ??= clock;
             const part = Math.min(1, Math.max(0, (clock - start) / OPENING));
-            // First a line of light, then wide.
-            const eased = 1 - (1 - part) ** 3;
-            sheet.scale.set(Math.max(0.02, eased ** 2), Math.min(1, 0.2 + eased * 1.2), 1);
+            // It hesitates, and then gives way.
+            sheet.userData['open'] = part * part * (3 - 2 * part);
         },
     };
 }

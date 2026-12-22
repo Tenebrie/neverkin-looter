@@ -3,6 +3,8 @@ import { defineActor } from '../defineActor.ts';
 
 /** Seconds without a hit until a fight counts as over. */
 const FIGHT_TIMEOUT = 3;
+/** How close someone has to be for it to look at them, and how fast it turns, in radians per second. */
+const ATTENTION = { distance: 7, speed: 4 };
 
 const noFight = { damage: 0, firstHitAt: 0, lastHitAt: 0 };
 
@@ -37,7 +39,8 @@ export const targetDummy = defineActor({
         showDps(ctx);
     },
     update(ctx) {
-        const { memory, now, setLabel } = ctx;
+        const { memory, now, setLabel, watchEnemy } = ctx;
+        watchEnemy(ATTENTION.distance, ATTENTION.speed);
         if (memory.damage === 0) return;
         if (now - memory.lastHitAt < FIGHT_TIMEOUT) {
             showDps(ctx);

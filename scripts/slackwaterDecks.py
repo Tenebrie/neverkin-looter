@@ -751,7 +751,7 @@ def build_market_deck():
     for x in (-2.02, 2.02):
         piece.add(open_below(box(0.1, 0.014, bottom - top, chamfer=0.004)), (0.55, 0.58, 0.61), at=(x, 0.002, 0), vary=0.02)
         add_bolts(piece, [(x, 0.012, z) for z in steps(top, bottom, 0.8)], color=0x4A4C50, size=0.04)
-    add_hopscotch(piece, -2.6, 1.3, 0.09)
+    add_hopscotch(piece, -3.4, 0.7, 0.09)
     # Planks from somewhere else, still in their old paint.
     for x, z, long, color in ((-5.35, 2.5, 1.7, (0.46, 0.58, 0.60)), (0.9, 3.0, 1.2, (0.64, 0.54, 0.55)), (3.0, -2.9, 1.4, (0.46, 0.58, 0.60))):
         piece.add(open_below(box(0.27, 0.02, long, chamfer=0.006)), color, at=(x, 0.002, z), vary=0.02)
@@ -886,6 +886,18 @@ def build_short_seam():
     piece = Piece("shortSeam", ground=None)
     piece.wet = wet_deck_edge
     add_seam(piece, 2, ("steel", "boards"))
+    return piece
+
+
+def build_seam_patch():
+    """Boards over the corner where three decks meet, 1.4 m long."""
+    piece = Piece("seamPatch", ground=None)
+    piece.wet = wet_deck_edge
+    # Above the seams whose ends it covers.
+    for i in range(5):
+        color = piece.random.choice(((0.60, 0.56, 0.50), (0.54, 0.50, 0.46), (0.64, 0.60, 0.53)))
+        at = (piece.jitter(0.05), 0.075, (i - 2) * 0.29)
+        piece.add(open_below(box(2.1 - piece.random.uniform(0, 0.2), 0.06, 0.27, chamfer=0.01)), color, at=at, turn=(piece.jitter(0.02), 0, 0), vary=0.04)
     return piece
 
 
@@ -1537,6 +1549,7 @@ PIECES = [
     build_home_deck,
     build_long_seam,
     build_short_seam,
+    build_seam_patch,
     build_plank_gangway,
     build_steel_gangway,
     build_tyre_fenders,

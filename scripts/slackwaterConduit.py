@@ -590,6 +590,51 @@ def add_lamp(piece, at):
     piece.add(ball(0.09), 0xFFD28A, at=(x, y, z + 0.09), glow=2.4)
 
 
+def add_shark(piece, at):
+    """A big soft toy shark, its front half out of a window, its chin on its fins."""
+    nest = Nest(piece, at, (math.pi / 2 - 0.25, 0, 0.12))
+    blue, belly = 0x5E94B8, 0xF0EEE6
+    # Along x, its nose towards -x: how far, how high, half as tall, half as wide.
+    body = [
+        (-0.62, 0.0, 0.03, 0.04),
+        (-0.56, 0.01, 0.09, 0.11),
+        (-0.42, 0.02, 0.145, 0.165),
+        (-0.22, 0.03, 0.175, 0.19),
+        (0.0, 0.02, 0.17, 0.18),
+        (0.12, 0.02, 0.15, 0.16),
+    ]
+    sides = 12
+    rings = [
+        [(x, y + tall * math.cos(math.tau * i / sides), wide * math.sin(math.tau * i / sides)) for i in range(sides)]
+        for x, y, tall, wide in body
+    ]
+    for color, start, end in ((blue, -4, 4), (belly, 4, 8)):
+        shape = bmesh.new()
+        for here, there in zip(rings, rings[1:]):
+            for j in range(start, end):
+                k = j + 1
+                corners = (here[j % sides], here[k % sides], there[k % sides], there[j % sides])
+                shape.faces.new([shape.verts.new(corner) for corner in corners])
+        bmesh.ops.remove_doubles(shape, verts=shape.verts, dist=0.0001)
+        nest.add(shape, color, vary=0.02)
+    nest.add(ball(0.035), blue, at=(-0.62, 0.005, 0))
+    for side in (-1, 1):
+        nest.add(ball(0.032), 0x1C1E24, at=(-0.45, 0.075, 0.14 * side), vary=0)
+        # Gills, and a fin hanging over the sill.
+        for i in range(3):
+            bar_at = -0.27 + i * 0.045
+            nest.add(line([(bar_at, 0.07, 0.186 * side), (bar_at, -0.03, 0.195 * side)], 0.008, 3), 0x3E6C8C)
+        nest.add(box(0.15, 0.04, 0.3, chamfer=0.015), blue, at=(-0.16, -0.08, 0.25 * side), turn=(0.45 * side, 0.5 * side, 0))
+    # A mouth that is about to say something.
+    mouth = [(-0.47, -0.06, -0.13), (-0.575, -0.045, -0.06), (-0.6, -0.04, 0), (-0.575, -0.045, 0.06), (-0.47, -0.06, 0.13)]
+    nest.add(line(mouth, 0.014, 3), 0xD8808C)
+    fin = prism([(-0.12, 0), (0.1, 0), (0.12, 0.2), (0.05, 0.2)], 0.045)
+    # The prism stands along y, and the fin along the shark.
+    fin.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
+    bmesh.ops.recalc_face_normals(fin, faces=fin.faces)
+    nest.add(fin, blue, at=(-0.08, 0.18, 0.02))
+
+
 def add_cat(piece, at, turn, color=0x6A6672, white=0xE0DCD0):
     """Asleep, curled up around its white paws, wherever it is warm."""
     nest = Nest(piece, at, (turn, 0, 0))
@@ -791,6 +836,7 @@ def build_container_home():
         piece.add(box(0.3, 0.2, 0.3), (0x7A6448, 0xB8543E, 0x4E8088)[i], at=(x, top + 0.1, -0.75), turn=(piece.jitter(0.2), 0, 0))
         add_plant(piece, (x, top + 0.2, -0.75), 0.17, (0xC8402E, None, 0xE0C050)[i], 4)
     add_stovepipe(piece, (1.25, height + 0.05, -0.55), 3.2)
+    piece.mark("steam", (1.25, 3.2, -0.55))
     piece.mark("light", (door, 1.9, front + 0.5))
     return piece
 
@@ -892,12 +938,15 @@ def build_doors_home():
     roof.add(box(0.24, 0.1, 0.12), 0xA8604A, at=(0.3, 0.14, 0.85), turn=(0.5, 0, 0))
     pipe = roof.spot((0.75, 0.06, -0.75))
     add_stovepipe(piece, pipe, 3.2 + 0.25)
+    piece.mark("steam", (pipe.x, 3.45, pipe.z))
     # The real door: a mat, a step, a lamp, and slippers rather than boots.
     door = doors[real][0]
     add_doormat(piece, (door, 0, front + 0.38), 0x5E7E84, 0xD8C8A0, 0.04)
     add_lamp(piece, (door, 2.2, front + 0.05))
     add_tins(piece, (-1.05, 0.34, front + 0.06), 1.2, (0xE8E0D0, 0xD87090, 0xE8E0D0, 0xD87090))
     add_boots(piece, (0.62, 0, front + 0.22), 0.2, 0x4E7A8A)
+    # A soft shark leans out of the first window, to see who comes home.
+    add_shark(piece, (doors[0][0], 1.36, front + 0.02))
     # A rose, trained up the corner.
     stem = [(1.66, 0, front + 0.16), (1.72, 0.7, front + 0.12), (1.6, 1.4, front + 0.1), (1.7, 2.1, front + 0.1), (1.45, 2.62, front + 0.1)]
     piece.add(cylinder(0.17, 0.2, 0.3, 8), 0xB8BCB4, at=(1.66, 0.15, front + 0.2))

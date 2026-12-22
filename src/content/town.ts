@@ -4,15 +4,11 @@ import type { entities } from './allEntities.ts';
 import type { props } from './allProps.ts';
 import type { DeckPlan } from './deckLayout.ts';
 import { layDecks } from './deckLayout.ts';
+import { TOWN_SCALE } from './townScale.ts';
 
 // Slackwater Row: a block of the Barges, as mapped in `docs/slackwaterRow.md`. North is up, which is towards
 // -y. Everything is placed from the middle of its deck, and turns with it, see `deckLayout.ts`.
 
-/**
- * Everything here is in the kit's own metres, and becomes this much larger in the world. Briar is wide,
- * and the town was made for people.
- */
-const SCALE = 1.2;
 /** Lamp posts are taller still, so that nobody walks into the lantern with their antlers. */
 const LAMP = 1.15;
 
@@ -88,18 +84,18 @@ const yard: Plan = {
     ],
 };
 
-/** The stalls stand in a crescent that opens to whoever comes from the square. */
+/** The stalls stand around an open middle. The food stall turns its back to the south. */
 const market: Plan = {
     at: [12.9, 6.7],
     size: [12, 8],
     turn: -1.5,
     props: [
         ['marketDeck', 0, 0],
-        ['marketStallFood', -2.4, -2.5, -8],
+        ['marketStallFood', -0.6, 2.7, 176],
         ['marketStallParts', 2.6, -2.1, -34],
         ['marketStallGreens', 4.5, 1.3, -75],
         ['lampPost', -5.4, 3.4, 0, LAMP],
-        ['lowRail', -1, 3.75],
+        ['lowRail', 3.4, 3.75],
     ],
 };
 
@@ -123,11 +119,14 @@ const home: Plan = {
     ],
 };
 
+/** How long one can walk on each, in metres. */
+const SEAMS = { longSeam: 11.6, shortSeam: 4.6, seamPatch: 1.6 };
+
 /** Where two decks are joined, from north to south. With a turn of 90, from west to east. */
-const seam = (kind: 'longSeam' | 'shortSeam', x: number, y: number, turn = 0): Plan => ({
+const seam = (kind: keyof typeof SEAMS, x: number, y: number, turn = 0): Plan => ({
     at: [x, y],
     // Wider than it looks, so that it reaches well onto both decks.
-    size: [3, kind === 'longSeam' ? 11.6 : 4.6],
+    size: [3, SEAMS[kind]],
     turn,
     props: [[kind, 0, 0]],
 });
@@ -137,6 +136,9 @@ const seams = [
     seam('longSeam', 6.3, -4, 0.5),
     seam('shortSeam', -6.3, 4.1, 1),
     seam('shortSeam', 6.4, 4.1, -1),
+    // Where three decks meet.
+    seam('seamPatch', -6.4, 1.75),
+    seam('seamPatch', 6.4, 1.75),
     seam('longSeam', -12.8, 2.35, 90),
     seam('longSeam', 12.8, 2.35, 90),
 ];
@@ -196,7 +198,7 @@ const city: Pick<Plan, 'at' | 'props'> = {
 
 export const town = {
     // Everything one can walk on has to be within this.
-    width: 54,
-    height: 36,
-    ...layDecks([square, ferry, yard, market, home, tailor, ...seams], city, SCALE),
+    width: 60,
+    height: 40,
+    ...layDecks([square, ferry, yard, market, home, tailor, ...seams], city, TOWN_SCALE),
 } satisfies RoomDef;

@@ -76,14 +76,13 @@ test('the item tooltip follows the pointer and lets it through, until the pointe
     await expect(page.locator('#keyword-stack .explanation')).toHaveCount(0);
     await page.mouse.move(secondX, secondY, { steps: 3 });
     await expect(tooltip).not.toHaveAttribute('data-pinned');
-    // Beside the pointer again, on whichever side has room.
+    // Left of the pointer again.
     await expect
         .poll(async () => {
             const box = await tooltip.boundingBox();
-            if (!box) return Infinity;
-            return Math.min(Math.abs(box.x - secondX), Math.abs(box.x + box.width - secondX));
+            return box ? secondX - box.x - box.width : Infinity;
         })
-        .toBeLessThan(13);
+        .toBeCloseTo(12, 0);
 });
 
 test('an item on the ground shows its tooltip above its label, which a click still picks it up from', async ({
@@ -205,12 +204,19 @@ test('the target frame lets clicks through to monsters, except while locked on b
     await page.keyboard.down('KeyQ');
     await expect(frame).toHaveAttribute('data-locked');
     await expect(keyword).toHaveCSS('pointer-events', 'auto');
+    // Its icons explain themselves under the pointer, and stop as soon as it leaves.
+    const explanation = page.locator('#keyword-stack .explanation');
+    await frame.locator('.guard[data-keyword="Armor"]').hover();
+    await expect(explanation).toHaveAttribute('data-explains', 'Armor');
+    await expect(explanation.locator('.detail')).toHaveText('Heavily Armored');
+    await toBrute();
+    await expect(explanation).toHaveCount(0);
     await page.keyboard.up('KeyQ');
     await expect(frame).not.toHaveAttribute('data-locked');
     await expect(keyword).toHaveCSS('pointer-events', 'none');
 });
 
-test('static build-up fills a line in the target frame, and its tile names its lane with an icon', async ({
+test('static buildup fills a line in the target frame, and its tile names its lane with an icon', async ({
     page,
     game,
 }) => {
@@ -233,7 +239,7 @@ test('static build-up fills a line in the target frame, and its tile names its l
     }
     const tile = page.locator('.buff[data-buff="staticBuildUp"]');
     await tile.hover();
-    const share = tile.locator('.tooltip .keyword.scaling[data-keyword="Attack damage"]');
+    const share = tile.locator('.tooltip .keyword.scaling[data-keyword="Attack Damage"]');
     await expect(share).toHaveText('(150%)');
     await expect(share.locator('svg.inline-icon')).toHaveCount(1);
 

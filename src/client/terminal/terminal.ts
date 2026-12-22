@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content.ts';
+import type { Vec2 } from '../../sim/world.ts';
 import { worldCommands } from '../../terminal/allWorldCommands.ts';
 import { splitLine } from '../../terminal/commandLine.ts';
 import { complete } from '../../terminal/completion.ts';
@@ -18,6 +19,10 @@ import { tuneCommand } from './tuneCommand.ts';
 
 export interface Terminal {
     readonly isOpen: boolean;
+    /** Whether it dims the game, which then doesn't react to the pointer. */
+    readonly isShading: boolean;
+    /** Whether it does so while it is open. */
+    setShading: (isWanted: boolean) => void;
     /**
      * Runs a line as if it was typed, for tests and photo scenes. Resolves with what it says, and
      * rejects if it fails.
@@ -46,6 +51,7 @@ export function createTerminal(
         isAside: () => boolean;
         onReport: () => void;
         onToggle: (open: boolean) => void;
+        onPoint: (at: Vec2) => void;
     },
 ): Terminal {
     const getKnown = (): Vocabulary => ({ content, builds: getAccess()?.builds });
@@ -118,6 +124,10 @@ export function createTerminal(
         get isOpen() {
             return view.isOpen;
         },
+        get isShading() {
+            return view.isShading;
+        },
+        setShading: view.setShading,
         run,
     };
 }

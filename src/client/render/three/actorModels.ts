@@ -11,7 +11,7 @@ const HEALTH_BAR_WIDTH = 1.2;
 const BARRIER_OFFSET = 0.12;
 const BARRIER_THICKNESS = 0.08;
 const BARRIER_COLOR = 0xc4ecff;
-// A buff that fills up, such as static build-up, just below it.
+// A buff that fills up, such as static buildup, just below it.
 const METER_OFFSET = -0.12;
 const METER_THICKNESS = 0.07;
 

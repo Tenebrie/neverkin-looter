@@ -204,7 +204,7 @@ describe('static on players', () => {
         expect(storm.health).toBe(1000);
     });
 
-    it('sheds the build-up with a dodge, but stays shocked', async () => {
+    it('sheds the buildup with a dodge, but stays shocked', async () => {
         const { add, run } = setup();
         const dodger = add('primer', 0);
         dodger.buffs = {

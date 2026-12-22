@@ -118,8 +118,13 @@ export interface ItemDef {
 export interface SlotDef {
     /** Unique within its body. */
     name: string;
-    /** What players see. */
+    /** The place on the body, as players see it, such as `Hands`. */
     label: string;
+    /**
+     * What players call an item that fits this slot and others like it, rather than by their labels:
+     * one that fills one of them, one that fills two, and so on.
+     */
+    itemNames?: readonly string[];
     /** What it takes, as in `ItemDef.wornOn`. Several slots can take the same. */
     takes: string;
     /**

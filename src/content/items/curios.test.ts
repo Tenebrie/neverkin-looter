@@ -111,7 +111,7 @@ describe('Kindling Pouch', () => {
 });
 
 describe('Static Sneakers', () => {
-    it('leave static build-up on whoever a leap passes', async () => {
+    it('leave static buildup on whoever a leap passes', async () => {
         const { enemies } = await fight('staticSneakers', [{ at: [2.5, 0] }], 'dodge', {
             ticks: 30,
         });

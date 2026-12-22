@@ -1,22 +1,9 @@
-import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 
-const AIR_SECONDS = 1.2;
 /** It hits a circle of this radius, whose middle is half as far ahead of her. So does its effect. */
 const RADIUS = 3.4;
 const THEME = { hot: 0xfff4dc, main: 0xd9a566, deep: 0x5a3818 };
-
-/** Helpless until it lands. */
-export const airborne: BuffDef = {
-    name: 'Airborne',
-    icon: 'M4 9.5 L12 1.5 L20 9.5 L20 13 L12 5 L4 13 Z M4 16.5 L12 8.5 L20 16.5 L20 20 L12 12 L4 20 Z M7 21.5 L17 21.5 L17 23 L7 23 Z',
-    description: 'In the air.',
-    theme: THEME,
-    vfx: { lifts: true },
-    seconds: AIR_SECONDS,
-    stuns: true,
-};
 
 /** Turns around and kicks with both hind legs. Everyone flies the same way, so they stay together. */
 export const hindKick = definePlayerSkill({
@@ -49,12 +36,15 @@ export const hindKick = definePlayerSkill({
         const spot = { x: position.x + middle.x, y: position.y + middle.y };
         await Promise.all(
             ctx.opponents(spot, RADIUS).map(async (target) => {
-                const isHeld = 'pinned' in target.buffs || 'impaled' in target.buffs;
-                const { landed } = await ctx.damage(target, damage + (isHeld ? tear : 0), {
-                    direct: true,
-                });
+                const { landed } = await ctx.damage(
+                    target,
+                    damage + (ctx.isHeld(target) ? tear : 0),
+                    {
+                        direct: true,
+                    },
+                );
                 if (!landed) return;
-                for (const buff of ['pinned', 'impaled']) ctx.takeFrom(target, buff);
+                ctx.release(target);
                 if (ctx.push(target, by, seconds)) ctx.give(target, 'airborne');
             }),
         );

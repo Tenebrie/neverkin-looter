@@ -34,7 +34,7 @@ health belong to bases. What stays a plain number is either situational (one res
 | Family      | Members (one per item)                                                                                                                                                                        | Slots                                     |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                               | weapon, off hand, gloves                  |
-| Build-up    | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% build-up of that status                      | weapon, gloves, hat, belt                 |
+| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% buildup of that status                       | weapon, gloves, hat, belt                 |
 | Opportunist | Against an enemy with a status: **Keen-eyed** +8% precision · **Cruel** +25% ferocity · **Exploiting** 10% more damage against one with two or more                                           | weapon, gloves, hat                       |
 | Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you  | weapon, off hand, chest, legs, back, belt |
 | Reprisal    | When a monster hits you in melee: **Spiked** it takes 4 + 20% of your armor as physical · **Bracing** your next hit within 2 s deals 15% more · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves     |
@@ -42,7 +42,7 @@ health belong to bases. What stays a plain number is either situational (one res
 
 Alignment is the flagship: it doesn't add damage, it moves damage. A spear with a Galvanised glove is
 part static, so it starts building shock, and its effects draw blue. Three Galvanised items make
-90% of it static, without a new skill. Build-up and Opportunist then turn what alignment
+90% of it static, without a new skill. Buildup and Opportunist then turn what alignment
 reaches into a build.
 
 Every slot reaches at least three prefix families, so every slot can roll legendary.
@@ -107,11 +107,11 @@ so the same status means different things for different builds.
 
 | Suffix                 | Half   | Habit                                                           |
 | ---------------------- | ------ | --------------------------------------------------------------- |
-| **of the Storm Front** | attack | Static build-up +30%.                                           |
+| **of the Storm Front** | attack | Static buildup +30%.                                            |
 | **of the Thunderhead** | spell  | Lightning strikes reach 30% farther and deal 15% more.          |
-| **of the Open Wound**  | attack | Bleeding build-up +30%.                                         |
+| **of the Open Wound**  | attack | Bleeding buildup +30%.                                          |
 | **of Haemorrhage**     | spell  | Bleeding lasts 40% longer.                                      |
-| **of Kindling**        | attack | Burning build-up +30%.                                          |
+| **of Kindling**        | attack | Burning buildup +30%.                                           |
 | **of the Wildfire**    | spell  | Burning spreads to one enemy nearby when its target dies.       |
 | **of the Deep Freeze** | spell  | Frozen enemies take 20% more from the hit that ends the freeze. |
 
@@ -122,14 +122,14 @@ The others follow the statuses as they are built, so none of these is built befo
 Co-op affixes protect, heal, control and move, and never multiply damage, as agreed. They are what
 makes two players' gear talk to each other.
 
-| Suffix                  | Habit                                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| **of the Lifeline**     | When a friend within 8 m falls below 30% health, you both gain 20 barrier. Once per 15 s.    |
-| **of Last Orders**      | Your kills heal friends within 8 m for 3 (a round on the house).                             |
-| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% movement speed for 2 s.                    |
-| **of the Relay**        | Your static build-up on an enemy also counts when your friend completes the fill.            |
-| **of the Tow Line**     | Your pushes pull enemies towards your nearest friend instead of away from you.               |
-| **of the Lookout**      | Enemies you hit are marked for 4 s: your friends' first hit on them can't miss its build-up. |
+| Suffix                  | Habit                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| **of the Lifeline**     | When a friend within 8 m falls below 30% health, you both gain 20 barrier. Once per 15 s.   |
+| **of Last Orders**      | Your kills heal friends within 8 m for 3 (a round on the house).                            |
+| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% movement speed for 2 s.                   |
+| **of the Relay**        | Your static buildup on an enemy also counts when your friend completes the fill.            |
+| **of the Tow Line**     | Your pushes pull enemies towards your nearest friend instead of away from you.              |
+| **of the Lookout**      | Enemies you hit are marked for 4 s: your friends' first hit on them can't miss its buildup. |
 
 The Relay and Lookout are for shock as the user designed it: one player primes, the other strikes.
 
@@ -158,7 +158,7 @@ Implicits come with a base and make it a sidegrade rather than a number. Ideas f
 | Bartender's Waistcoat | (exists)                                                        |
 | Courier's Runners     | The first 2 s after leaving a rift's start: +30% movement speed |
 | Dredger's Waders      | Slowing ground (water, chill) slows you 50% less                |
-| Lineworker's Gloves   | +20 static resistance; static build-up on you is 25% slower     |
+| Lineworker's Gloves   | +20 static resistance; static buildup on you is 25% slower      |
 | Gardener's Smock      | Healing you receive is 10% stronger (Mending)                   |
 | Gala Gown             | Enemies that hit you are taunted towards you for 1 s            |
 | Any back piece        | +2 bag cells (saddlebags carry)                                 |
@@ -201,7 +201,7 @@ Kept here because the user asked for fun, not because they are ready:
 
 For MVP-2's drops, the smallest set that already plays differently:
 
-- Prefixes: Alignment, Build-up, Opportunist, Ward, Reprisal, Weather, and Movement on feet and
+- Prefixes: Alignment, Buildup, Opportunist, Ward, Reprisal, Weather, and Movement on feet and
   hooves (reshaped on 2026-12-22; the first build had plain-stat prefixes).
 - Suffixes: of the Sidestep, of Planting, of the Opening, of Nerve, of the Harvest, of the Leech, of
   Last Orders, of the Lifeline. Rhythm, state, recovery and co-op, two each.
@@ -209,10 +209,10 @@ For MVP-2's drops, the smallest set that already plays differently:
 
 Shock's halves and the rest come with the systems they need.
 
-Built (2026-12-22), with the numbers above at level 1, from where flat ones grow with item level: the six of Alignment, Build-up
+Built (2026-12-22), with the numbers above at level 1, from where flat ones grow with item level: the six of Alignment, Buildup
 and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
 Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
-makes that much of the damage its type, see `statDraft.md`. Build-up multiplies what each type's effect builds up: wounds (also those that kinetic
+makes that much of the damage its type, see `statDraft.md`. Buildup multiplies what each type's effect builds up: wounds (also those that kinetic
 hits tear open, by kinetic's), the daze's stagger, burning, chill, static (before Shock's rate) and
 poison. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
 lead to, each type once; Opportunist goes by the target as each hit lands, and the critical roll

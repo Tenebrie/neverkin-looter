@@ -134,6 +134,7 @@ const terminal = createTerminal(document.body, content, {
         updateMenu();
         input.forget();
     },
+    onPoint: input.movePointer,
 });
 // After the terminal, whose keys come first, and before everything that can be clicked.
 const editMode = createEditMode(document.body, {
@@ -141,7 +142,9 @@ const editMode = createEditMode(document.body, {
     onReport: () => {
         if (session.player && !reportBox.isOpen) startReport();
     },
-    onToggle() {
+    onToggle(isOn) {
+        // It works on what is behind the terminal, as it does without it.
+        terminal.setShading(!isOn);
         updateMenu();
         input.forget();
         // What was clicked in the bag while the world waited is long past.
@@ -266,6 +269,8 @@ const lockOn = createLockOn();
 let lockedOn: Actor | undefined;
 /** The opponent under the pointer, as last shown. */
 let pointedAt: Actor | undefined;
+/** Where the pointer is for the world, which it leaves as it is while the terminal dims it. */
+let worldPointer: Vec2 = input.pointer();
 const lockOnMark = createLockOnMark(content);
 const aimEase = createAimEase();
 
@@ -290,9 +295,9 @@ const advance = createFixedStep(() => {
     }
     if (terminal.isOpen || editMode.isOn) {
         walkToDrop.cancel();
-        // Stands still, but goes on aiming in the terminal, as commands go by the pointer.
+        // Stands still, as above. Commands are told where the pointer is, see `send`.
         const item = itemActions.shift();
-        const aim = terminal.isOpen ? getAimOf(player) : { ...player.position };
+        const aim = { ...player.position };
         session.tick({ move: { x: 0, y: 0 }, aim, ...(item && { item }) });
         return;
     }
@@ -486,8 +491,9 @@ function frame(time: number) {
         const isLooking = !inventory.isOpen && !menu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
+        if (!terminal.isShading) worldPointer = input.pointer();
         pointedAt = isLooking
-            ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen, getBounds)
+            ? findPointedAt(content, player, shown.actors, worldPointer, toScreen, getBounds)
             : undefined;
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
         const isHeld = isLooking && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);

@@ -6,7 +6,6 @@ import { getOpeningLevel } from '../sim/levels.ts';
 import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
 import type { Lane, StatName } from '../sim/stats.ts';
 import { getIncrease, getSkillMix, getSkillValues, getStats } from '../sim/stats.ts';
-import { describeMix } from './statText.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css, markAsAbout, markAsValue } from './elements.ts';
@@ -25,12 +24,8 @@ export interface SkillBar {
     show(player: Actor): void;
 }
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 /** Without floating point noise, so that 0.1 + 0.2 is 0.3. */
 const inSeconds = (seconds: number) => `${Number(seconds.toFixed(2))} s`;
-
-const LANE_NAMES: Record<Lane, string> = { attack: 'attack damage', spell: 'spell power' };
 
 /** How much faster its user casts it and gets it back, from haste, weapons and tempo. */
 export interface SkillPace {
@@ -39,19 +34,15 @@ export interface SkillPace {
 }
 
 /**
- * What sets a skill's pace, and what it grows with. Leaves out what doesn't apply to it. Times are
- * as fast as `pace` makes them.
+ * What sets a skill's pace. Leaves out what doesn't apply to it. Times are as fast as `pace` makes
+ * them.
  */
 export function getSkillStats(
-    { windup: baseWindup, recovery, moveFactor, cooldown, charges = 1, scales = {} }: SkillDef,
+    { windup: baseWindup, recovery, moveFactor, cooldown, charges = 1 }: SkillDef,
     { speed, cooldownRate }: SkillPace = { speed: 1, cooldownRate: 1 },
 ): [string, string][] {
     const windup = baseWindup / speed;
-    const lanes = [...new Set(Object.values(scales) as Lane[])].map((lane) => LANE_NAMES[lane]);
     return [
-        ...(lanes.length > 0
-            ? [['Grows with', capitalize(lanes.join(' and '))] as [string, string]]
-            : []),
         ['Cast time', inSeconds(windup + recovery / speed)],
         ...(windup >= NOTABLE_WINDUP
             ? [['Takes effect at', inSeconds(windup)] as [string, string]]
@@ -79,10 +70,6 @@ function getShownValues(content: Content, player: Actor, skill: string, def: Ski
         }),
     );
 }
-
-/** The damage types a skill deals. What each leaves is part of their own explanations. */
-export const getSkillDeals = (content: Content, player: Actor, skill: string): string =>
-    describeMix(content, getSkillMix(content, player, skill));
 
 /** A value in a skill's text that grows with a lane: what it comes to now, and its share. */
 export interface ScaledValue {
@@ -153,7 +140,6 @@ function fillTooltip(
     def: SkillDef,
     values: SkillValues,
     pace: SkillPace,
-    deals: string | undefined,
     /** The level at which it opens, while it is locked. */
     opensAt: number | undefined,
 ): void {
@@ -161,23 +147,25 @@ function fillTooltip(
     tooltip.replaceChildren();
     create('name', tooltip, name);
     if (opensAt !== undefined) create('opens', tooltip, `Opens at level ${opensAt}`);
-    const description = create('description', tooltip);
+    let description = create('description', tooltip);
     for (const part of getSkillText(def, values)) {
-        if (typeof part === 'string')
-            appendKeywordText(description, part, keywords, { boldNumbers: true });
-        else appendScaled(description, content, part);
+        if (typeof part !== 'string') {
+            appendScaled(description, content, part);
+            continue;
+        }
+        // Each new line starts a paragraph.
+        part.split('\n').forEach((text, index) => {
+            if (index > 0) description = create('description', tooltip);
+            appendKeywordText(description, text, keywords, { boldNumbers: true });
+        });
     }
     const stats = create('stats', tooltip);
     const row = (label: string, value: string) => {
         appendKeywordText(create('label', stats), label, keywords);
         appendKeywordText(create('value', stats), value, keywords);
     };
-    if (deals !== undefined) row('Deals', deals);
     for (const [label, value] of getSkillStats(def, pace)) row(label, value);
 }
-
-/** Whether a skill hurts anyone, so that its damage types mean something. */
-const isHarmful = (def: SkillDef) => def.scales !== undefined || def.damageType !== undefined;
 
 /** Our skills, with their keys, cooldowns and tooltips. */
 export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
@@ -248,13 +236,10 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                         cooldownRate: getCooldownRate(content, player),
                     };
                     const values = getShownValues(content, player, skill, def);
-                    const deals = isHarmful(def)
-                        ? getSkillDeals(content, player, skill)
-                        : undefined;
                     const opensAt = locked.includes(one)
                         ? getOpeningLevel(getActorDef(content, player.kind), skill)
                         : undefined;
-                    fillTooltip(tooltip, content, name, def, values, pace, deals, opensAt);
+                    fillTooltip(tooltip, content, name, def, values, pace, opensAt);
                 }
             }
             for (const { slot, skill, total, shade, seconds, count } of slots) {

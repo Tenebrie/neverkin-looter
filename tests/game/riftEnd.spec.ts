@@ -56,7 +56,7 @@ test('shows how a friend is doing, what dying means, and how a rift ends', async
     Object.assign(friend, { health: 0, respawnIn: 6000 });
     await expect(bar).toContainText('Fallen');
     boss.health = 0.01;
-    giveBuff(content, boss, 'bleeding', self.id);
+    giveBuff(content, boss, 'withered', self.id);
     await expect(page.locator('#victory')).toContainText('finally been hugged');
     await expect(friendPage.locator('#victory')).toContainText(/Rift completed in \d+:\d\d/);
     await page.waitForTimeout(700);

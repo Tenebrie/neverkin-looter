@@ -69,6 +69,8 @@ export interface DamageTypeDef {
     name: string;
     /** What tooltips say about it, before what it leaves. */
     description?: string;
+    /** An SVG path in a square from 0 to 24. */
+    icon?: string;
     /** Taken by skills of another type that deal this one instead. */
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
@@ -203,7 +205,7 @@ export type SkillValues = Readonly<Record<string, number>>;
 export interface SkillDef<Values extends SkillValues = SkillValues> {
     // What players see.
     name?: string;
-    /** Gets the same numbers as the rules, so the two can't differ. */
+    /** Gets the same numbers as the rules, so the two can't differ. A new line starts a paragraph. */
     description?(values: Values): string;
     /** An SVG path in a square from 0 to 24. */
     icon?: string;

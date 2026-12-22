@@ -43,10 +43,10 @@ for (const renderer of ['three', 'flat']) {
         // Once the kick is over, so that the throw starts at once.
         await untilFree(page);
         await page.keyboard.press('KeyC');
-        await expect.poll(() => 'impaled' in grunt.buffs, { intervals: [10] }).toBe(true);
+        await expect.poll(() => 'immobilized' in grunt.buffs, { intervals: [10] }).toBe(true);
         expect(grunt.buffs).not.toHaveProperty('airborne');
         await page.waitForTimeout(350);
-        await photograph('impaled');
+        await photograph('immobilized');
         await expect.poll(() => grunt.position.x - start).toBeGreaterThan(6);
         await expect(page.locator('.slot[data-skill="pinningSpear"] .charges')).toHaveText('2');
 

@@ -233,7 +233,7 @@ export interface ActorView {
     healthGhost?: number;
     /** What is left of its barrier, from 0 to 1, for those that have one. */
     barrier?: number;
-    /** A buff that fills up, such as static build-up, as a thin line under the health bar. */
+    /** A buff that fills up, such as static buildup, as a thin line under the health bar. */
     meter?: { value: number; color: number };
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;

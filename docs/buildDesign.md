@@ -48,6 +48,9 @@ Proposals that came with it, still to discuss:
 - **A small, shared vocabulary of mechanics.** Items can only name mechanics that many skills share:
   damage types, their effects (bleeding, burning, chill and freeze, charge, poison, daze), areas,
   projectiles, curses, summons, dodges, kills. A mechanic only one skill has can't be built around.
+- **A mechanic is the same whoever applied it.** What interacts with a mechanic also interacts with it
+  when another player, an item or a monster applied it. A skill or item that cares whose it is says
+  so in its text, such as "enemies you pinned".
 - **Mechanics are visible.** A player can only notice a combination if skills and monsters show what
   they deal and apply. Tooltips list a skill's mechanics, in the same words that items use, and show
   its numbers with every stat counted.
@@ -58,6 +61,16 @@ Proposals that came with it, still to discuss:
 - **In code,** skills declare their mechanics as data, and the engine announces when one happens
   (something was burned, a cursed enemy died). Talents and items listen and react, each defining its
   own behaviour, the way `DamageTypeDef.onHit` and buff hooks already do.
+
+## How a skill's text reads
+
+The user is still working this style out (2026-12-22). Pinning Spear is the first in it.
+
+- Short sentences, with what the skill does first.
+- Named effects are keywords, such as Pinned, and aren't explained in place. Whatever shows as a
+  keyword is a general mechanic that any skill, item or monster can use.
+- No base durations: a keyword's explanation says how long it lasts. A skill that changes that says so.
+- A special case, such as what happens to airborne enemies, gets a paragraph of its own.
 
 ## Open questions
 

@@ -48,7 +48,15 @@ export function collectKeywords(content: Content): Keyword[] {
         const left = def.ailment && content.buffs?.[def.ailment]?.name;
         const leaves = left ? `Hits leave [[${left}]].` : 'It leaves nothing behind.';
         const description = [def.description, leaves].filter(Boolean).join(' ');
-        return [{ name: def.name, description, color: def.theme.main, onlyWhereMarked: false }];
+        return [
+            {
+                name: def.name,
+                description,
+                ...(def.icon !== undefined && { icon: def.icon }),
+                color: def.theme.main,
+                onlyWhereMarked: false,
+            },
+        ];
     });
     const fromBuffs = Object.values(content.buffs ?? {}).flatMap(
         ({ name, description, icon, theme, onlyWhereMarked = false }): Keyword[] =>
@@ -142,6 +150,17 @@ export function createKeywordElement(keyword: Keyword, text: string): HTMLElemen
     element.dataset.keyword = keyword.name;
     element.textContent = text;
     if (keyword.color !== undefined) element.style.setProperty('--keyword', css(keyword.color));
+    return element;
+}
+
+/**
+ * A keyword that is only its icon, such as a resistance of a monster. Its explanation also says
+ * `data-detail`, which is about the one it is on, and shows as soon as the pointer is on it.
+ */
+export function createKeywordTile(keyword: Keyword): HTMLElement {
+    const element = createKeywordElement(keyword, '');
+    element.dataset.peek = '';
+    if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
     return element;
 }
 

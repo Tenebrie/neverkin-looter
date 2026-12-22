@@ -23,9 +23,9 @@ test('clicking a keyword explains it beside, deeper with each click, and Escape 
     await page.locator('#character .keyword[data-keyword="Precision"]').click();
     await expect(explanations).toHaveCount(1);
     await expect(explanations.first()).toContainText('critical hit');
-    await explanations.first().locator('.keyword[data-keyword="Critical hit"]').click();
+    await explanations.first().locator('.keyword[data-keyword="Critical Hit"]').click();
     await expect(explanations).toHaveCount(2);
-    await expect(explanations.nth(1)).toContainText('Critical hit');
+    await expect(explanations.nth(1)).toContainText('Critical Hit');
     await expect(explanations.nth(1)).toContainText('ferocity');
     // Clicking keywords does nothing in the game.
     expect(await isBusy()).toBe(false);
@@ -65,7 +65,7 @@ test('explanations stay until a click elsewhere, which closes the last and does 
     if (!wordBox || !firstBox) throw new Error('Nothing to measure');
     expect(firstBox.y + firstBox.height / 2).toBeCloseTo(wordBox.y + wordBox.height / 2, 0);
 
-    const deeper = explanations.first().locator('.keyword[data-keyword="Critical hit"]');
+    const deeper = explanations.first().locator('.keyword[data-keyword="Critical Hit"]');
     await deeper.click();
     await expect(explanations).toHaveCount(2);
     const [deeperBox, secondBox] = await Promise.all([
@@ -98,9 +98,9 @@ test('explanations stay until a click elsewhere, which closes the last and does 
     // Its keywords still open explanations through the screens.
     await clickOn(explanations.nth(1).locator('.keyword[data-keyword="Ferocity"]'));
     await expect(explanations).toHaveCount(3);
-    await clickOn(explanations.first().locator('.keyword[data-keyword="Critical hit"]'));
+    await clickOn(explanations.first().locator('.keyword[data-keyword="Critical Hit"]'));
     await expect(explanations).toHaveCount(2);
-    await expect(explanations.nth(1)).toHaveAttribute('data-explains', 'Critical hit');
+    await expect(explanations.nth(1)).toHaveAttribute('data-explains', 'Critical Hit');
     // A click elsewhere closes them one at a time, and doesn't attack.
     const size = page.viewportSize() ?? { width: 800, height: 600 };
     await page.mouse.click(size.width - 20, size.height / 2);

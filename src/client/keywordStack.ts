@@ -9,8 +9,16 @@ const GAP = 8;
 /** From the edges of the window, in pixels. */
 const MARGIN = 8;
 
-/** Its name, with its icon if it has one, and what it means, with the keywords in that marked. */
-function fillExplanation(level: HTMLElement, keyword: Keyword, content: Content): void {
+/**
+ * Its name, with its icon if it has one, and what it means, with the keywords in that marked. `detail`
+ * is what `createKeywordTile` knows about whatever it is on, which goes between them.
+ */
+function fillExplanation(
+    level: HTMLElement,
+    keyword: Keyword,
+    content: Content,
+    detail: string | undefined,
+): void {
     const name = create('name', level);
     if (keyword.color !== undefined) level.style.setProperty('--main', css(keyword.color));
     if (keyword.icon !== undefined) {
@@ -19,6 +27,11 @@ function fillExplanation(level: HTMLElement, keyword: Keyword, content: Content)
         name.append(icon);
     }
     name.append(keyword.name);
+    if (detail !== undefined)
+        appendKeywordText(create('detail', level), detail, getKeywords(content), {
+            except: keyword.name,
+            boldNumbers: true,
+        });
     const description = create('description', level);
     appendKeywordText(description, keyword.description, getKeywords(content), {
         except: keyword.name,
@@ -32,7 +45,8 @@ function fillExplanation(level: HTMLElement, keyword: Keyword, content: Content)
  * behind it, also the explanations before it, so that the stack darkens a little with each. They stay
  * until a click elsewhere, which lands on the last one's screen and closes only that one, as Escape
  * does. Keywords under the screens can still be clicked. Clicking never does anything in the game
- * meanwhile.
+ * meanwhile. A keyword that is an icon, see `createKeywordTile`, also shows its explanation while the
+ * pointer is on it, without a screen, and gone as soon as the pointer is.
  *
  * Create it before other panels, so that Escape closes it before it closes them.
  */
@@ -70,9 +84,47 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         level.style.top = `${Math.max(MARGIN, top)}px`;
     };
 
+    const createLevel = (word: HTMLElement, keyword: Keyword, beside: DOMRect): HTMLElement => {
+        const level = create('tooltip explanation', stack);
+        markAsPanel(level);
+        level.setAttribute('role', 'tooltip');
+        level.dataset.explains = keyword.name;
+        fillExplanation(level, keyword, content, word.dataset.detail);
+        place(level, beside, word.getBoundingClientRect());
+        return level;
+    };
+
+    /** What the pointer is on, if that explains itself without a click. */
+    let peeked: { word: HTMLElement; level: HTMLElement } | undefined;
+    const endPeek = () => {
+        peeked?.level.remove();
+        peeked = undefined;
+    };
+    /** The word may also go away under a pointer that rests, such as with the monster it is about. */
+    const watchPeek = () => {
+        if (!peeked) return;
+        if (peeked.word.matches(':hover') && peeked.word.checkVisibility())
+            requestAnimationFrame(watchPeek);
+        else endPeek();
+    };
+    window.addEventListener('pointerover', ({ target }) => {
+        const word =
+            target instanceof Element ? target.closest<HTMLElement>('[data-peek]') : undefined;
+        if (!word || word === peeked?.word || levels.length > 0) return;
+        const keyword = getKeyword(getKeywords(content), word.dataset.keyword ?? '');
+        if (!keyword) return;
+        endPeek();
+        const beside = word.closest('[data-keywords]') ?? word;
+        const level = createLevel(word, keyword, beside.getBoundingClientRect());
+        level.dataset.peeking = '';
+        peeked = { word, level };
+        requestAnimationFrame(watchPeek);
+    });
+
     const open = (word: HTMLElement) => {
         const keyword = getKeyword(getKeywords(content), word.dataset.keyword ?? '');
         if (!keyword) return;
+        endPeek();
         const depth = levels.findIndex((level) => level.contains(word));
         if (depth < 0) {
             close();
@@ -88,14 +140,9 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
             clickScreen(screen, clientX, clientY),
         );
         screens.push(screen);
-        const level = create('tooltip explanation', stack);
-        markAsPanel(level);
-        level.setAttribute('role', 'tooltip');
+        const level = createLevel(word, keyword, (beside ?? word).getBoundingClientRect());
         level.dataset.keywords = '';
-        level.dataset.explains = keyword.name;
-        fillExplanation(level, keyword, content);
         levels.push(level);
-        place(level, (beside ?? word).getBoundingClientRect(), word.getBoundingClientRect());
     };
 
     const isKeyword = (target: EventTarget | null): target is Element =>

@@ -28,6 +28,8 @@ export interface Input {
     move(): Vec2;
     /** The mouse position in the window. */
     pointer(): Vec2;
+    /** Moves it there, for a move that nothing else hears of, such as while the terminal is open. */
+    movePointer: (to: Vec2) => void;
     /** Whether any of these keys or buttons is held down, by `Binding.code`. */
     isHeld(codes: readonly string[]): boolean;
     /**
@@ -100,6 +102,9 @@ export function createInput(): Input {
             return move;
         },
         pointer: () => pointer,
+        movePointer(to) {
+            pointer = to;
+        },
         isHeld: (codes) => codes.some((code) => held.has(code)),
         skill(isReady) {
             const wanted = isOverUi

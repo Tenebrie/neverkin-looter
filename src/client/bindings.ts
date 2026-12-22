@@ -47,6 +47,11 @@ export const INVENTORY: readonly Binding[] = [
     { code: 'KeyI', label: 'I' },
     { code: 'KeyB', label: 'B' },
 ];
+/** Turn what is held, while the inventory is open, by quarter turns clockwise. The wheel does too. */
+export const TURN: readonly (Binding & { turns: number })[] = [
+    { code: 'KeyQ', label: 'Q', turns: 3 },
+    { code: 'KeyE', label: 'E', turns: 1 },
+];
 /** Reports a problem, with a picture of the game. */
 export const REPORT: Binding = { code: 'F8', label: 'F8' };
 /** Shows where the pointer is on each monster, for debugging. */

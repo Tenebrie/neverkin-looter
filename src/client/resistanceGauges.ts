@@ -44,7 +44,7 @@ export function createResistanceGauges(host: HTMLElement, content: Content) {
                         '--main',
                         css(content.damageTypes?.[type].theme.main ?? 0xffffff),
                     );
-                    element.title = `${getTypeName(content, type)} resistance`;
+                    element.title = `${getTypeName(content, type)} Resistance`;
                     const track = create('track', element);
                     const fill = create('fill', track);
                     if (full > 100) create('mark', track).style.left = `${(100 / full) * 100}%`;

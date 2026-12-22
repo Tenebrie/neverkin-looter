@@ -27,7 +27,7 @@ export const staticSneakers = defineItem({
         size: 512,
     },
     stats: { armor: 1, staticResistance: 15 },
-    effect: 'Dodging past enemies leaves static build-up on them, as much as a static hit of yours.',
+    effect: 'Dodging past enemies leaves Static Buildup on them, as much as a static hit of yours.',
     flavor: 'A courier wore these through the first storm after the Awakening, and delivered on time.',
     react: {
         update(ctx) {

@@ -1,4 +1,4 @@
-import { defineBody } from '../defineItem.ts';
+import { defineBody, WEAPON_NAMES } from '../defineItem.ts';
 
 /**
  * Two arms and two legs, with room for a skirt. A paper doll: what is worn down the middle, the
@@ -9,7 +9,7 @@ export const humanBody = defineBody({
     slots: [
         {
             name: 'head',
-            label: 'Hat',
+            label: 'Head',
             takes: 'head',
             silhouette: 'pointedHat',
             at: { x: 2.75, y: 0 },
@@ -25,7 +25,7 @@ export const humanBody = defineBody({
         },
         {
             name: 'waist',
-            label: 'Belt',
+            label: 'Waist',
             takes: 'waist',
             silhouette: 'ropeBelt',
             at: { x: 2.25, y: 5.5 },
@@ -41,7 +41,8 @@ export const humanBody = defineBody({
         },
         {
             name: 'mainHand',
-            label: 'Main hand',
+            label: 'Main Hand',
+            itemNames: WEAPON_NAMES,
             takes: 'weapon',
             silhouette: 'ashSpear',
             // Both hands alike, as the same weapons go in either.
@@ -50,7 +51,8 @@ export const humanBody = defineBody({
         },
         {
             name: 'offHand',
-            label: 'Off hand',
+            label: 'Off Hand',
+            itemNames: WEAPON_NAMES,
             takes: 'weapon',
             silhouette: 'tarotDeck',
             at: { x: 5.5, y: 2.75 },
@@ -58,7 +60,7 @@ export const humanBody = defineBody({
         },
         {
             name: 'hands',
-            label: 'Gloves',
+            label: 'Hands',
             takes: 'hands',
             silhouette: 'workGloves',
             at: { x: 0, y: 7.75 },

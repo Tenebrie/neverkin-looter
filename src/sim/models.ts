@@ -77,7 +77,35 @@ export interface FileModel extends StillModelBase {
 /** Anything that stands still: props, and entities that aren't actors. */
 export type StillModel = DrawnModel | ChestModel | FileModel;
 
-/** Something worn, drawn on its wearer. Where it goes depends on the name. */
+/** Clothes that take the shape of whoever wears them. Several items may share one, in other colours. */
+export type GarmentName =
+    | 'capedBodice'
+    | 'vest'
+    | 'wiredVest'
+    | 'longCoat'
+    | 'apron'
+    | 'splitSkirt'
+    | 'patchworkSkirt'
+    | 'trousers'
+    | 'lacedBoots'
+    | 'softBoots'
+    | 'sneakers'
+    | 'workGloves'
+    | 'longGloves'
+    | 'mittens'
+    | 'gauntlets'
+    | 'deckBelt'
+    | 'ropeBelt'
+    | 'emitterBelt'
+    | 'pouchBelt'
+    | 'flaskBelt';
+
+/**
+ * Something worn, drawn on its wearer. Where it goes depends on the name. A body without a way to
+ * wear it shows nothing.
+ */
 export interface WornModel extends Model {
-    name: 'pointedHat' | 'saddlebags';
+    name: 'pointedHat' | 'headband' | 'crown' | 'saddlebags' | GarmentName;
+    /** For hems, cuffs and patches. A darker `color` unless told. */
+    trim?: number;
 }

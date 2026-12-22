@@ -7,6 +7,7 @@ import type {
     PlainActorModel,
     RatModel,
     StillModel,
+    GarmentName,
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
@@ -22,6 +23,7 @@ export type {
     RatModel,
     StillModel,
     Theme,
+    GarmentName,
     WornModel,
 };
 

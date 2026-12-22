@@ -12,6 +12,7 @@ export const kindlingPouch = defineItem({
     shape: ['#'],
     // As a unique, among uniques.
     drop: 1,
+    wornModel: { name: 'pouchBelt', color: 0x6e6048, trim: 0x55683a },
     icon: 'M5 10 Q3 22 12 22 Q21 22 19 10 Z M6 7 L18 7 L18 9 L6 9 Z M12 6 C9 4 11 2 12 0.5 C13 3 16 4 12 6 Z',
     image: {
         alt:

@@ -5,6 +5,7 @@ import { createDryad } from './dryadModel.ts';
 import { createBrute, createMender, createSpitter } from './monsterModels.ts';
 import { createRat } from './ratModel.ts';
 import { createWitch } from './witchModel.ts';
+import type { Garment } from './personShapes.ts';
 import type { Anchor } from './wornModels.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
@@ -23,6 +24,8 @@ export interface BuiltActor {
     materials: readonly THREE.MeshStandardNodeMaterial[];
     /** Where worn things go, on those that can wear them. They move along with the body. */
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
+    /** Puts on garments, on those whose clothes can change. */
+    wear?: (garments: readonly Garment[]) => void;
     /** Moves parts of the body, if they can. `step` is the time since the last call. */
     sway?: (clock: number, step: number, flash: number, pose: ActorView['pose']) => void;
     height: number;
@@ -40,7 +43,7 @@ export interface BuiltActor {
     meterFill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 }
 
-type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'anchors'>;
+type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'wear' | 'anchors'>;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
 export type CreateShape<Model extends ActorModel = ActorModel> = (
     model: Model,

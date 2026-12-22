@@ -190,7 +190,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     models.set(id, model);
                     scene.add(model.body, model.bar);
                 }
-                const wearing = worn.map(({ name, color }) => `${name}:${color}`).join();
+                const wearing = worn
+                    .map(({ name, color, trim }) => `${name}:${color}:${trim}`)
+                    .join();
                 if (wearing !== model.wearing || model.lit.length === 0) {
                     model.wearing = wearing;
                     dressActor(model, worn, createMaterial);

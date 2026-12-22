@@ -1,5 +1,15 @@
 import * as THREE from 'three/webgpu';
-import type { WornModel } from '../renderer.ts';
+import type { GarmentName, WornModel } from '../renderer.ts';
+import { getGarments } from './garments/allGarments.ts';
+import {
+    color,
+    createBand,
+    createBlock,
+    createTube,
+    darken,
+    paintPlain,
+} from './garments/garmentShapes.ts';
+import type { Garment } from './personShapes.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createLoft,
@@ -42,7 +52,7 @@ function addMesh(
  * anchor, and scaled to whoever wears it.
  */
 const pointedHat: BuildWorn = ({ color }, createMaterial) => {
-    const [felt, dark] = [mute(color, 0.75, 1.35), mute(color, 0.7, 0.8)];
+    const [felt, dark] = [mute(color, 0.62, 1.1), mute(color, 0.6, 0.7)];
     const [ribbon, patch] = [new THREE.Color(0xa8803e), new THREE.Color(0x7a4a5c)];
     const paint = new THREE.Color();
     const brim = createUpright(
@@ -128,8 +138,138 @@ const saddlebags: BuildWorn = ({ color }, createMaterial) => {
     return { object, materials: [leather, dark, gold] };
 };
 
-/** How to build everything that can be worn, and where on a body it goes. */
-export const wornModels: Record<WornModel['name'], { anchor: Anchor; build: BuildWorn }> = {
+/** One painted shape, and what of it shines by itself. */
+function buildPainted(
+    createMaterial: CreateMaterial,
+    shapes: readonly THREE.BufferGeometry[],
+    shine: readonly THREE.BufferGeometry[],
+): BuiltWorn {
+    const material = createMaterial(0xffffff);
+    material.vertexColors = true;
+    const object = new THREE.Group();
+    object.add(new THREE.Mesh(mergeShapes(shapes), material));
+    if (shine.length > 0) {
+        const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
+        object.add(new THREE.Mesh(mergeShapes(shine), bright));
+    }
+    return { object, materials: [material] };
+}
+
+/** A band of cloth around the head, with a rod wound in copper that has a spark at its tip. */
+const headband: BuildWorn = ({ color: hex, trim = 0xa05a34 }, createMaterial) => {
+    const [cloth, copper] = [color(hex), color(trim)];
+    // Over the head, from one ear to the other. The middle of the head is below the anchor.
+    const arch = paintShape(
+        createLoft(
+            Array.from({ length: 9 }, (_, index) => {
+                const around = (index / 8) * Math.PI;
+                return {
+                    at: [0.03, Math.sin(around) * 0.385 - 0.19, Math.cos(around) * 0.325] as const,
+                    size: [0.085, 0.03] as const,
+                };
+            }),
+            { up: [1, 0, 0], sides: 6, start: 0.02, end: 0.02 },
+        ),
+        paintPlain(cloth),
+    );
+    const coil = [0.42, 0.52, 0.62, 0.72].map((y) =>
+        createBand(y, 0.05, [0.045, 0.045, 0.045], copper, 6),
+    );
+    const bulb = createTube(
+        [
+            [0.86, 0, 0.03, 0.03, 0.03],
+            [0.92, 0, 0.065, 0.065, 0.065],
+            [0.98, 0, 0.04, 0.04, 0.04],
+        ],
+        7,
+        paintPlain(color(0xd8f0ff), 0),
+        { start: 0.01, end: 0.02 },
+    );
+    return buildPainted(
+        createMaterial,
+        [
+            arch,
+            createTube(
+                [
+                    [0.17, 0.03, 0.08, 0.08, 0.08],
+                    [0.28, 0.02, 0.055, 0.055, 0.055],
+                    [0.38, 0, 0.022, 0.022, 0.022],
+                    [0.87, 0, 0.018, 0.018, 0.018],
+                ],
+                6,
+                paintPlain(color(0x4a4a50)),
+            ),
+            ...coil,
+        ],
+        [bulb],
+    );
+};
+
+/** A circlet of moss, with mushrooms for its points. */
+const crown: BuildWorn = ({ color: hex, trim = 0xc4b49a }, createMaterial) => {
+    const [moss, cap] = [color(hex), color(trim)];
+    const mushrooms = Array.from({ length: 9 }, (_, index) => {
+        const around = (index / 9) * Math.PI * 2;
+        // The tallest at the front.
+        const tall = 0.13 + 0.14 * ((1 + Math.cos(around)) / 2) + (index % 2) * 0.04;
+        const at = [Math.cos(around) * 0.31, 0.04, Math.sin(around) * 0.31] as const;
+        const size = 0.075 + (index % 3) * 0.015;
+        return mergeShapes([
+            createTube(
+                [
+                    [0, 0, 0.022, 0.022, 0.022],
+                    [tall, 0, 0.017, 0.017, 0.017],
+                ],
+                5,
+                paintPlain(darken(cap, 1.15)),
+            ),
+            createTube(
+                [
+                    [tall - 0.015, 0, size, size, size],
+                    [tall + 0.03, 0, size * 0.7, size * 0.7, size * 0.7],
+                ],
+                7,
+                paintPlain(index % 2 ? cap : darken(cap, 0.65), 0.6),
+                { start: -0.02, end: 0.03 },
+            ),
+        ]).translate(...at);
+    });
+    const spores = [0.6, 2.2, 3.9, 5.3].map((around) =>
+        createBlock(
+            [Math.cos(around) * 0.3, 0.12, Math.sin(around) * 0.34],
+            [0.022, 0.022, 0.022],
+            color(0xa8f0b0),
+            [0.6, around, 0.4],
+        ),
+    );
+    return buildPainted(
+        createMaterial,
+        [
+            createTube(
+                [
+                    [-0.03, 0, 0.32, 0.33, 0.325],
+                    [0.02, 0, 0.355, 0.365, 0.36],
+                    [0.08, 0, 0.32, 0.33, 0.325],
+                ],
+                11,
+                paintPlain(moss),
+            ),
+            ...mushrooms,
+        ],
+        spores,
+    );
+};
+
+/**
+ * How to build what hangs on a body, and where it goes. Garments take the shape of the body instead,
+ * see `garments/allGarments.ts`.
+ */
+const wornModels: Record<
+    Exclude<WornModel['name'], GarmentName>,
+    { anchor: Anchor; build: BuildWorn }
+> = {
+    headband: { anchor: 'head', build: headband },
+    crown: { anchor: 'head', build: crown },
     pointedHat: { anchor: 'head', build: pointedHat },
     saddlebags: { anchor: 'back', build: saddlebags },
 };
@@ -137,10 +277,15 @@ export const wornModels: Record<WornModel['name'], { anchor: Anchor; build: Buil
 /** An actor that can be dressed: what it wears, and every material that lights up with it. */
 export interface Dressed {
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
+    /** Puts on garments, and one's own clothes where those leave a place free. */
+    wear?: (garments: readonly Garment[]) => void;
     materials: readonly THREE.MeshStandardNodeMaterial[];
     worn: BuiltWorn[];
     lit: readonly THREE.MeshStandardNodeMaterial[];
 }
+
+const isHung = (name: WornModel['name']): name is keyof typeof wornModels =>
+    Object.hasOwn(wornModels, name);
 
 /** Puts on what is worn, after taking off what was. */
 export function dressActor(
@@ -155,7 +300,9 @@ export function dressActor(
         });
     }
     model.worn = worn.flatMap((wornModel) => {
-        const { anchor, build } = wornModels[wornModel.name];
+        const { name } = wornModel;
+        if (!isHung(name)) return [];
+        const { anchor, build } = wornModels[name];
         const place = model.anchors?.[anchor];
         if (!place) return [];
         const built = build(wornModel, createMaterial);
@@ -163,5 +310,6 @@ export function dressActor(
         place.add(built.object);
         return [built];
     });
+    model.wear?.(getGarments(worn));
     model.lit = [...model.materials, ...model.worn.flatMap(({ materials }) => materials)];
 }

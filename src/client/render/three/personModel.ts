@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
-import type { PersonLook, PersonPart } from './personShapes.ts';
-import { getPersonShapes, JOINTS } from './personShapes.ts';
+import type { Cloth } from './cloth.ts';
+import { createCloth } from './cloth.ts';
+import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
+import { dressPerson, JOINTS } from './personShapes.ts';
 import { createSpring } from './spring.ts';
 
 type Pose = ActorView['pose'];
@@ -16,7 +18,7 @@ const SIDEWAYS = 1.75;
 /** Where hair grows from, on the head. */
 const HAIR_ROOT = [-0.1, 0.03, 0] as const;
 /** Hats are made for a larger head. */
-const HAT = { at: [-0.02, 0.115, 0], turn: 0.16, size: 0.62 } as const;
+const HAT = { at: [-0.02, 0.115, 0], turn: 0.08, size: 0.6 } as const;
 
 /** What the hands should do now, for `PersonOptions.gesture` to change. */
 export interface Gesture {
@@ -39,7 +41,7 @@ export interface PersonOptions {
 
 /**
  * A person with legs that follow where they walk, and hands that go where they are told. `look`
- * brings their build, hair and clothes.
+ * brings their build, hair and own clothes, and `wear` dresses them in others.
  */
 export function createPerson(
     look: PersonLook,
@@ -47,7 +49,11 @@ export function createPerson(
     { gesture }: PersonOptions = {},
 ) {
     const { build } = look;
-    const shapes = getPersonShapes(look);
+    /** For what shines by itself, such as an ember. */
+    const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
+    const EMPTY = new THREE.BufferGeometry();
+    EMPTY.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+    const meshes: { part: PersonPart; mesh: THREE.Mesh; shine: THREE.Mesh }[] = [];
     const body = new THREE.Group();
     const figure = new THREE.Group();
     figure.scale.setScalar(build.size);
@@ -59,8 +65,12 @@ export function createPerson(
         return made;
     };
     const add = (parent: THREE.Object3D, part: PersonPart) => {
-        const mesh = new THREE.Mesh(shapes[part]?.clone(), material);
-        if (shapes[part]) parent.add(mesh);
+        const mesh = new THREE.Mesh(EMPTY, material);
+        const shine = new THREE.Mesh(EMPTY, bright);
+        shine.userData['castsShadow'] = false;
+        mesh.add(shine);
+        parent.add(mesh);
+        meshes.push({ part, mesh, shine });
         return mesh;
     };
 
@@ -73,12 +83,35 @@ export function createPerson(
         const shin = group(thigh, 0, -JOINTS.leg);
         add(thigh, 'thigh');
         add(shin, 'shin');
-        const skirt = group(pelvis);
-        add(skirt, side < 0 ? 'skirtLeft' : 'skirtRight');
-        return { side, thigh, shin, skirt, phase: side < 0 ? 0 : 0.5 };
+        return { side, thigh, shin, phase: side < 0 ? 0 : 0.5 };
     });
-    const skirtBack = group(pelvis);
-    add(skirtBack, 'skirtBack');
+    let cloths: readonly Cloth[] = [];
+    /** Along both legs, as seen from the pelvis, for cloth to lie on. */
+    const alongLegs = Array.from({ length: 14 }, () => new THREE.Vector3());
+
+    const wear = (garments: readonly Garment[]) => {
+        const { parts, shine, cloth } = dressPerson(look, garments);
+        for (const { part, mesh, shine: shining } of meshes) {
+            for (const [one, shape] of [
+                [mesh, parts[part]],
+                [shining, shine[part]],
+            ] as const) {
+                if (one.geometry !== EMPTY) one.geometry.dispose();
+                // Both arms and both legs are alike, and each lets go of its own.
+                one.geometry = shape?.clone() ?? EMPTY;
+                one.visible = shape !== undefined || one === mesh;
+            }
+        }
+        for (const { mesh } of cloths) {
+            mesh.removeFromParent();
+            mesh.geometry.dispose();
+        }
+        cloths = cloth.map((spec) => createCloth(spec, material));
+        for (const { mesh } of cloths) {
+            mesh.castShadow = mesh.receiveShadow = true;
+            pelvis.add(mesh);
+        }
+    };
 
     const spine = group(hips);
     const midBack = group(spine, 0, JOINTS.midBack);
@@ -139,8 +172,6 @@ export function createPerson(
         nod: createSpring(2.8, 0.45, 0.25),
         hair: createSpring(1.9, 0.25, 0.9),
         hairAside: createSpring(1.7, 0.25, 0.6),
-        skirt: createSpring(1.8, 0.3, 0.8),
-        skirtAside: createSpring(1.8, 0.3, 0.5),
     };
     const now: Gesture = {
         ...{ clock: 0, step: 0, pose: undefined, pace: 0, turn: 0 },
@@ -187,7 +218,7 @@ export function createPerson(
         let lowest = -Infinity;
         const rest = 1 - pace;
         const shift = (Math.sin(clock * 0.37) + Math.sin(clock * 0.23 + 1.3) * 0.6) * rest;
-        for (const { side, thigh, shin, skirt, phase } of legs) {
+        for (const { side, thigh, shin, phase } of legs) {
             const angle = (stride + phase) * Math.PI * 2;
             const swing = Math.sin(angle) * STRIDE.angle * pace;
             const lifted = Math.max(0, Math.cos(angle)) * pace;
@@ -200,11 +231,6 @@ export function createPerson(
                 Math.cos(thigh.rotation.z) * JOINTS.leg +
                 Math.cos(thigh.rotation.z - bend) * JOINTS.leg;
             lowest = Math.max(lowest, foot);
-            // Cloth lies on a leg that comes forward, and only follows the other one a little.
-            const push =
-                Math.max(0, thigh.rotation.z) * 0.85 + Math.min(0, thigh.rotation.z) * 0.35;
-            skirt.rotation.z = push;
-            skirt.rotation.x = -side * (0.05 + 0.1 * pace);
         }
         // Whichever foot is lower carries them, with a moment in the air when running.
         const inAir = Math.abs(Math.sin(stride * Math.PI * 2)) * 0.07 * pace * pace;
@@ -255,18 +281,29 @@ export function createPerson(
         head.rotation.x = -tilt * 0.8;
 
         hair.rotation.z = springs.hair.update(
-            -0.5 * Math.max(0, ahead) + 0.1,
+            -0.36 * Math.max(0, ahead) + 0.08,
             springs.nod.velocity * 14 - change.forward * 0.6,
             step,
         );
         hair.rotation.x = springs.hairAside.update(-tilt, change.right * 0.5, step);
-        // Tails trail behind, wherever they go.
-        skirtBack.rotation.z = springs.skirt.update(
-            -0.75 * pace * Math.max(0.2, way) - 0.04 + Math.sin(clock * 1.2) * 0.015,
-            -lift * 2,
-            step,
-        );
-        skirtBack.rotation.x = springs.skirtAside.update(0, change.right * 0.4, step);
+
+        // Seven points on each leg: four down to the knee, and three below it.
+        legs.forEach(({ thigh, shin }, leg) => {
+            thigh.updateMatrix();
+            shin.updateMatrix();
+            for (let index = 0; index < 7; index++) {
+                const at = alongLegs[leg * 7 + index];
+                if (!at) continue;
+                const isLower = index > 3;
+                const down = isLower ? (index - 3) / 3 : (index + 0.5) / 4;
+                at.set(0, -JOINTS.leg * down, 0);
+                if (isLower) at.applyMatrix4(shin.matrix);
+                at.applyMatrix4(thigh.matrix);
+            }
+        });
+        for (const cloth of cloths) cloth.update(clock, step, alongLegs);
     };
-    return { body, chest, sway, anchors: { head: hat } };
+    // Once every part is there.
+    wear([]);
+    return { body, chest, sway, wear, anchors: { head: hat } };
 }

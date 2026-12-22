@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import type { ClothSpec } from './cloth.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createKnob,
@@ -49,22 +50,39 @@ export type PersonPart =
     | 'lowerArm'
     /** From the hip or the knee, down. */
     | 'thigh'
-    | 'shin'
-    /** Hang from the hips. The sides go along with the legs, and the back trails behind. */
-    | 'skirtLeft'
-    | 'skirtRight'
-    | 'skirtBack';
+    | 'shin';
 
-export type PersonShapes = Readonly<Record<PersonPart, THREE.BufferGeometry | undefined>>;
+/** Where someone wears a garment. Hats and bags are worn on anchors instead, see `wornModels.ts`. */
+export type GarmentSlot = 'legs' | 'feet' | 'torso' | 'waist' | 'hands';
+
+/** As `Paint`, or nothing where whatever is underneath shows. */
+export type Cover = (...at: Parameters<Paint>) => THREE.Color | undefined;
+
+type ByPart<Value> = Partial<Record<PersonPart, Value>>;
+
+/** Something worn that takes the shape of the body, as far as it covers it. */
+export interface Garment {
+    slot: GarmentSlot;
+    /** What lies closely on the body, painted on it. */
+    cover?: ByPart<Cover>;
+    /** What else belongs to each part, painted. */
+    add?: ByPart<readonly THREE.BufferGeometry[]>;
+    /** The same for what shines by itself. */
+    shine?: ByPart<readonly THREE.BufferGeometry[]>;
+    /** What hangs loose, from the hips. */
+    cloth?: readonly ClothSpec[];
+}
 
 /** What makes someone who they are. The body underneath is the same for everyone. */
 export interface PersonLook {
     build: PersonBuild;
     skin: THREE.Color;
-    /** What covers the body closely, painted on it. Skin where nothing is given. */
-    paint: Partial<Record<PersonPart, Paint>>;
-    /** What else belongs to each part, painted: clothes, hair, boots. */
-    add: Partial<Record<PersonPart, readonly THREE.BufferGeometry[]>>;
+    /** What is always there, on the head and hanging from it: hair, a beard, glasses. */
+    hair: ByPart<readonly THREE.BufferGeometry[]>;
+    /** What they wear underneath everything. */
+    under: ByPart<Cover>;
+    /** Their own clothes, wherever they wear nothing else. */
+    clothes: readonly Garment[];
 }
 
 /** Reused by every painter, which hands it back before the next call. */
@@ -185,9 +203,9 @@ function createHead(skin: THREE.Color): THREE.BufferGeometry {
     const face = mergeShapes([
         createUpright(
             [
-                [-0.165, 0.06, 0.035, 0.03, 0.035],
-                [-0.14, 0.05, 0.06, 0.05, 0.06],
-                [-0.09, 0.01, 0.12, 0.1, 0.1],
+                [-0.168, 0.05, 0.055, 0.03, 0.04],
+                [-0.14, 0.04, 0.088, 0.06, 0.07],
+                [-0.085, 0.005, 0.138, 0.11, 0.112],
                 [-0.02, 0, 0.15, 0.13, 0.135],
                 [0.05, 0, 0.158, 0.145, 0.145],
                 [0.12, -0.01, 0.12, 0.14, 0.13],
@@ -224,45 +242,94 @@ function createHead(skin: THREE.Color): THREE.BufferGeometry {
     );
     return mergeShapes([
         paintShape(face, (corner, normal) => {
-            const jaw = 0.4 * ramp(normal.y, -0.2, -0.8);
+            const jaw = 0.35 * ramp(normal.y, -0.5, -0.9);
             const lips = ramp(Math.hypot((corner.y + 0.1) * 1.6, corner.z), 0.05, 0.02);
             return paint
                 .copy(skin)
-                .multiplyScalar(1 - jaw - 0.12 * lips * ramp(corner.x, 0.05, 0.1));
+                .multiplyScalar(1 - jaw - 0.2 * lips * ramp(corner.x, 0.05, 0.1));
         }),
         ...eyes.map((eye) => paintShape(eye, () => paint.copy(EYE), 0)),
     ]);
 }
 
-/** Someone's shapes, built once for each look. Each body gets copies, and may let go of them. */
-const built = new Map<PersonLook, PersonShapes>();
-export function getPersonShapes(look: PersonLook): PersonShapes {
-    const known = built.get(look);
-    if (known) return known;
-    const { build, skin, add } = look;
-    const body = createBody(build);
-    const bare: Paint = (corner, normal) =>
-        paint
-            .copy(skin)
-            .multiplyScalar(
-                1 - 0.3 * ramp(normal.y, -0.1, -0.9) - 0.35 * ramp(corner.y, 0.6, 0.68),
-            );
-    const dress = (part: keyof typeof body) =>
-        mergeShapes([paintShape(body[part], look.paint[part] ?? bare), ...(add[part] ?? [])]);
-    const only = (part: PersonPart) => (add[part]?.length ? mergeShapes(add[part]) : undefined);
-    const shapes: PersonShapes = {
-        hips: dress('hips'),
-        chest: dress('chest'),
-        upperArm: dress('upperArm'),
-        lowerArm: dress('lowerArm'),
-        thigh: dress('thigh'),
-        shin: dress('shin'),
-        head: mergeShapes([createHead(skin), ...(add.head ?? [])]),
-        hair: only('hair'),
-        skirtLeft: only('skirtLeft'),
-        skirtRight: only('skirtRight'),
-        skirtBack: only('skirtBack'),
-    };
-    built.set(look, shapes);
-    return shapes;
+/**
+ * Makes room for a coat over a skirt. What is shorter than the coat isn't seen, so it isn't there
+ * either, and what is longer lies close under it and shows below its hem.
+ */
+function tuckCloth(cloth: readonly ClothSpec[]): ClothSpec[] {
+    const getHem = ({ rows }: ClothSpec) => Math.min(...rows.map(({ y }) => y));
+    return cloth.flatMap((under, index) => {
+        const over = cloth.slice(index + 1).find(({ from, to }) => to - from > Math.PI);
+        if (!over) return [under];
+        if (getHem(under) > getHem(over) - 0.06) return [];
+        const rows = under.rows.map((row) => {
+            const outer = over.rows.find(({ y }) => y <= row.y) ?? over.rows.at(-1);
+            if (!outer) return row;
+            const fit = (one: number, limit: number) => Math.min(one, limit - 0.02);
+            return {
+                y: row.y,
+                front: fit(row.front, outer.front),
+                back: fit(row.back, outer.back),
+                side: fit(row.side, outer.side),
+            };
+        });
+        return [{ ...under, rows, legRoom: 0.075, stiffness: over.stiffness ?? 1 }];
+    });
+}
+
+/** From the bottom layer to the top one. */
+const LAYERS: readonly GarmentSlot[] = ['legs', 'feet', 'torso', 'waist', 'hands'];
+const PARTS: readonly PersonPart[] = [
+    'hips',
+    'chest',
+    'head',
+    'hair',
+    'upperArm',
+    'lowerArm',
+    'thigh',
+    'shin',
+];
+
+/** Someone dressed: the shape of each part, what of it shines, and what hangs loose. */
+export interface DressedShapes {
+    parts: ByPart<THREE.BufferGeometry>;
+    shine: ByPart<THREE.BufferGeometry>;
+    cloth: readonly ClothSpec[];
+}
+
+/** Dresses someone in garments, and in their own clothes wherever those leave a slot free. */
+export function dressPerson(look: PersonLook, garments: readonly Garment[]): DressedShapes {
+    const { build, skin, hair, under, clothes } = look;
+    const layers = LAYERS.flatMap(
+        (slot) => [...garments, ...clothes].find((garment) => garment.slot === slot) ?? [],
+    );
+    const body: ByPart<THREE.BufferGeometry> = createBody(build);
+    const parts: DressedShapes['parts'] = {};
+    const shine: DressedShapes['shine'] = {};
+    for (const part of PARTS) {
+        const covers = [under[part], ...layers.map(({ cover }) => cover?.[part])].reverse();
+        const base = body[part];
+        const shapes = [
+            ...(part === 'head' ? [createHead(skin)] : []),
+            ...(base
+                ? [
+                      paintShape(base, (corner, normal, middle) => {
+                          for (const cover of covers) {
+                              const color = cover?.(corner, normal, middle);
+                              if (color) return color;
+                          }
+                          const below = 0.3 * ramp(normal.y, -0.1, -0.9);
+                          const chin = part === 'chest' ? 0.35 * ramp(corner.y, 0.6, 0.68) : 0;
+                          return paint.copy(skin).multiplyScalar(1 - below - chin);
+                      }),
+                  ]
+                : []),
+            ...(hair[part] ?? []),
+            ...layers.flatMap(({ add }) => add?.[part] ?? []),
+        ];
+        if (shapes.length > 0) parts[part] = mergeShapes(shapes);
+        const bright = layers.flatMap((layer) => layer.shine?.[part] ?? []);
+        if (bright.length > 0) shine[part] = mergeShapes(bright);
+    }
+    return { parts, shine, cloth: tuckCloth(layers.flatMap(({ cloth }) => cloth ?? [])) };
 }

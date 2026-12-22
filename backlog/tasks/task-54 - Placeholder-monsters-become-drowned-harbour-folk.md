@@ -1,9 +1,13 @@
 ---
 id: TASK-54
 title: Placeholder monsters become drowned harbour folk
-status: Ideas
+status: In Progress
 assignee: []
 created_date: '2026-12-22T18:44:51Z'
+updated_date: '2026-12-22T18:59:20Z'
+field_updated_at:
+  status: '2026-12-22T18:59:20.425Z'
+  content: '2026-12-22T18:59:20.425Z'
 labels:
   - content
   - enemies
@@ -13,6 +17,9 @@ ordinal: 24040
 workflow_history:
   - at: '2026-12-22T18:44:51Z'
     status: Ideas
+  - at: '2026-12-22T18:59:20Z'
+    from: Ideas
+    status: In Progress
 ---
 
 ## Description
@@ -30,3 +37,9 @@ Lead dev's proposal, not yet discussed with the user, who likes the rats and wan
 
 First sample: one of them, for the user to judge, before the rest.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The user loves the designs and wants them all made (2026-12-22), with one new kind and one elemental variant for each rift level, and a small cast rolled for each rift, because rifts had become messy. On branch harbour: riftCasts.ts rolls at most three kinds. Level 1 Bloom Runt and Quill Rat, level 2 Grunt and Rimeling (the runts become swarms), level 3 Spitter and Ember Spitter. Brute and Mender wait for levels 4 and 5. Models follow docs/harbourMonsters.md.
+<!-- SECTION:NOTES:END -->

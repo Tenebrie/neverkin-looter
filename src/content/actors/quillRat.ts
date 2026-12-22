@@ -13,7 +13,7 @@ export const quillRat = defineActor({
         color: BLOOM_THEME.main,
         height: 0.95,
         length: 1.45,
-        fur: 0x94785c,
+        fur: 0xa68a6c,
         growth: 1,
         growthKind: 'quills',
     },

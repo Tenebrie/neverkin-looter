@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, color } from 'three/tsl';
 import type { ActorView, RatModel } from '../renderer.ts';
 import type { CreateShape } from './actorModels.ts';
+import { mergeShapes } from './loftShapes.ts';
 import { RAT_FRAME, getRatShapes } from './ratShapes.ts';
 
 type Pose = NonNullable<ActorView['pose']>;
@@ -75,39 +76,70 @@ export const createRat: CreateShape<RatModel> = (model, _radius, createMaterial)
     const lit = painted.emissiveNode as THREE.Node<'vec3'> | null;
     painted.emissiveNode = lit ? shine.add(lit) : shine;
     const shapes = getRatShapes(model);
-    const add = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, at = [0, 0, 0]) => {
-        const mesh = new THREE.Mesh(geometry.clone(), painted);
-        mesh.position.set(at[0] ?? 0, at[1] ?? 0, at[2] ?? 0);
-        parent.add(mesh);
-        return mesh;
-    };
-    /** A group at a spot, to turn what it holds around there. */
-    const joint = (parent: THREE.Object3D, at: readonly number[]) => {
-        const group = new THREE.Group();
-        group.position.set(at[0] ?? 0, at[1] ?? 0, at[2] ?? 0);
-        parent.add(group);
-        return group;
+    /** A bone at a spot, to turn what it holds around there. */
+    const joint = (parent: THREE.Object3D, at: readonly number[] = [0, 0, 0]) => {
+        const bone = new THREE.Bone();
+        bone.position.set(at[0] ?? 0, at[1] ?? 0, at[2] ?? 0);
+        parent.add(bone);
+        return bone;
     };
 
-    // The body bends a little in the middle when it bounds, so it holds its front half apart.
-    const torso = joint(figure, [0, 0, 0]);
-    add(torso, shapes.torso);
+    // Its parts move on bones. It is drawn as two meshes that bend with them, rather than one for
+    // each part, as a swarm has many of it: its body, which casts its shadow, and its legs, tail and
+    // growth, too thin to cast one worth the cost.
+    const torso = joint(figure);
     const neck = joint(torso, RAT_FRAME.neck);
-    const head = joint(neck, [0, 0, 0]);
-    add(head, shapes.head);
-    const growth = add(joint(torso, shapes.growthAt), shapes.growth);
-    const legs = RAT_FRAME.legs.map(({ at, isHind }, index) => {
-        const hip = joint(figure, at);
-        add(hip, isHind ? shapes.hindLeg : shapes.frontLeg);
-        return { hip, isHind, isLeft: index % 2 === 0 };
+    const head = joint(neck);
+    // The body bends a little in the middle when it bounds, as the growth on it sways.
+    const growth = joint(torso, shapes.growthAt);
+    const legs = RAT_FRAME.legs.map(({ at, isHind }, index) => ({
+        hip: joint(figure, at),
+        isHind,
+        isLeft: index % 2 === 0,
+    }));
+    let parent = joint(torso, RAT_FRAME.rump);
+    const tail = shapes.tail.map((_shape, index) => {
+        parent = joint(parent, index === 0 ? [0, 0, 0] : [-RAT_FRAME.tailPart, 0, 0]);
+        return parent;
     });
-    let parent: THREE.Object3D = joint(torso, RAT_FRAME.rump);
-    const tail = shapes.tail.map((shape, index) => {
-        const part = joint(parent, index === 0 ? [0, 0, 0] : [-RAT_FRAME.tailPart, 0, 0]);
-        add(part, shape);
-        parent = part;
+    const bones = [torso, neck, head, growth, ...legs.map(({ hip }) => hip), ...tail];
+    body.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(bones);
+    const toFigure = figure.matrixWorld.clone().invert();
+    /** A part where its bone holds it now, in the space of the figure, that bends with the bone. */
+    const fasten = (shape: THREE.BufferGeometry, bone: THREE.Bone) => {
+        const part = shape.clone().applyMatrix4(toFigure.clone().multiply(bone.matrixWorld));
+        const { count } = part.getAttribute('position');
+        const index = new Uint16Array(count * 4);
+        const weight = new Float32Array(count * 4);
+        for (let corner = 0; corner < count; corner++) {
+            index[corner * 4] = bones.indexOf(bone);
+            weight[corner * 4] = 1;
+        }
+        part.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+        part.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
         return part;
-    });
+    };
+    const createSkin = (parts: THREE.BufferGeometry[], castsShadow: boolean) => {
+        const mesh = new THREE.SkinnedMesh(mergeShapes(parts), painted);
+        // See `createActorModel`.
+        mesh.userData.castsShadow = castsShadow;
+        figure.add(mesh);
+        mesh.updateMatrixWorld(true);
+        mesh.bind(skeleton);
+        return mesh;
+    };
+    createSkin([fasten(shapes.torso, torso), fasten(shapes.head, head)], true);
+    createSkin(
+        [
+            fasten(shapes.growth, growth),
+            ...legs.map(({ hip, isHind }) =>
+                fasten(isHind ? shapes.hindLeg : shapes.frontLeg, hip),
+            ),
+            ...shapes.tail.map((shape, index) => fasten(shape, tail[index] ?? torso)),
+        ],
+        false,
+    );
 
     const isQuilled = model.growthKind === 'quills';
     const seed = Math.random() * 100;

@@ -13,7 +13,7 @@ export const runt = defineActor({
         color: BLOOM_THEME.main,
         height: 0.8,
         length: 1.25,
-        fur: 0x9a8a78,
+        fur: 0xaa9a86,
         growth: 0.55,
         growthKind: 'fronds',
     },

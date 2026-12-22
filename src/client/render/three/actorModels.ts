@@ -212,7 +212,11 @@ export function createActorModel(
     // Each kind is built from a model of its own kind.
     const create = MODELS[model.name] as CreateShape<ActorModel>;
     const shape = create(model, radius, createMaterial);
-    shape.body.traverse((child) => (child.castShadow = child.receiveShadow = true));
+    // Parts too thin to cast a shadow worth drawing say so, see `ratModel.ts`.
+    shape.body.traverse((child) => {
+        child.castShadow = child.userData.castsShadow !== false;
+        child.receiveShadow = true;
+    });
 
     const bar = new THREE.Group();
     const barPart = (color: number, renderOrder: number, parent = bar, thickness = 0.14) => {
@@ -341,6 +345,7 @@ export function disposeActorModel({ body, bar }: BuiltActor) {
             const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
             mesh.geometry.dispose();
             mesh.material.dispose();
+            if (child instanceof THREE.SkinnedMesh) (child as THREE.SkinnedMesh).skeleton.dispose();
         });
     }
 }

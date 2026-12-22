@@ -30,14 +30,15 @@ function measure(model: RatModel, pose?: { name: 'rear' | 'bristle'; progress: n
     const { body, sway } = createBody(model);
     for (let frame = 0; frame < 10; frame++) sway?.(frame / 60, 1 / 60, 0, pose);
     body.updateMatrixWorld(true);
-    return new THREE.Box3().setFromObject(body);
+    // As its bones bend it.
+    return new THREE.Box3().setFromObject(body, true);
 }
 
 describe.each([
     ['fronds', RUNT],
     ['quills', QUILLED],
 ])('a rat with %s', (_growth, model) => {
-    it('is low-poly, a few meshes with one painted material, so that a swarm is cheap', () => {
+    it('is low-poly, two meshes with one painted material, so that a swarm is cheap', () => {
         const { body, materials } = createBody(model);
         const meshes = getMeshes(body);
         const triangles = meshes.reduce(
@@ -45,12 +46,18 @@ describe.each([
             0,
         );
         expect(triangles).toBeLessThan(1400);
-        expect(meshes.length).toBeLessThanOrEqual(10);
+        expect(meshes.length).toBe(2);
+        // Only its body casts a shadow.
+        expect(meshes.map(({ userData }) => userData.castsShadow as boolean)).toEqual([
+            true,
+            false,
+        ]);
         expect(materials).toHaveLength(1);
         for (const mesh of meshes) {
             expect(mesh.material).toBe(materials[0]);
             expect(mesh.geometry.getAttribute('color')).toBeDefined();
             expect(mesh.geometry.getAttribute('shine')).toBeDefined();
+            expect(mesh).toBeInstanceOf(THREE.SkinnedMesh);
         }
     });
 
@@ -73,7 +80,7 @@ it('turns its back and raises its spines before it shoots them', () => {
     const { body, sway } = createBody(QUILLED);
     const tip = () => {
         body.updateMatrixWorld(true);
-        return new THREE.Box3().setFromObject(body).max.y;
+        return new THREE.Box3().setFromObject(body, true).max.y;
     };
     sway?.(0, 1 / 60, 0, undefined);
     const lying = tip();

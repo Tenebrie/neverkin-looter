@@ -14,7 +14,7 @@ export const swarmRat = defineActor({
         color: BLOOM_THEME.main,
         height: 0.7,
         length: 1.05,
-        fur: 0x8a837a,
+        fur: 0x9c948a,
         growth: 0.35,
         growthKind: 'fronds',
     },

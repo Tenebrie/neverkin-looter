@@ -1,11 +1,18 @@
 import type { Content } from '../../sim/content.ts';
 import type { Rift } from '../../sim/rift.ts';
-import type { ActorModel, ModelLight, StillModel, WornModel } from '../../sim/models.ts';
+import type {
+    ActorModel,
+    FileModel,
+    ModelLight,
+    SeaModel,
+    StillModel,
+    WornModel,
+} from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
 import type { Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { ActorModel, ModelLight, Pose, StillModel, Theme, WornModel };
+export type { ActorModel, FileModel, ModelLight, Pose, SeaModel, StillModel, Theme, WornModel };
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {

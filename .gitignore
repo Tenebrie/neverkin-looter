@@ -9,6 +9,6 @@ playwright-report/
 logs/
 
 # Image generation: models and its Python environment stay local
-models/
+/models/
 .venv/
 __pycache__/

@@ -5,12 +5,14 @@ import type { Prop } from '../../../sim/entities.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { EntityView, StillModel, View } from '../renderer.ts';
 import { createDungeonBuilder, createTownFloor, distanceToWall } from './floors.ts';
+import type { Gap } from './floors.ts';
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
 import type { PlacedLight } from './lightPool.ts';
 import type { BuiltModel, Part } from './modelParts.ts';
 import { createPartsMaterial, mergeParts } from './modelParts.ts';
-import { stillModels } from './stillModels.ts';
+import type { ModelFiles } from './modelFiles.ts';
+import { buildStillModel } from './stillModels.ts';
 
 /** How far the trees go on behind the edge of the town. */
 const FOREST = 9;
@@ -28,6 +30,8 @@ interface Group {
     object: THREE.Object3D;
     moving: NonNullable<BuiltModel['moving']>[];
     lights: PlacedLight[];
+    /** Where the ground isn't drawn, because a model takes its place. */
+    gaps: Gap[];
     dispose(): void;
 }
 
@@ -44,6 +48,7 @@ function randomAt(x: number, y: number): () => number {
 export function createPlaces(
     scene: THREE.Scene,
     { room, props = {}, entities: entityDefs = {} }: Content,
+    files: ModelFiles,
 ) {
     const edge = FOREST + 2;
     const townLight = createLitArea({
@@ -61,14 +66,20 @@ export function createPlaces(
         const parts: { part: Part; place: THREE.Matrix4 }[] = [];
         const moving: Group['moving'] = [];
         const lights: Group['lights'] = [];
+        const gaps: Group['gaps'] = [];
         for (const { model, position } of placed) {
             const { x, y: z } = position;
-            const built = stillModels[model.name](model, randomAt(x, z));
-            const place = new THREE.Matrix4().makeTranslation(x, 0, z);
+            const built = buildStillModel(model, randomAt(x, z), { files, light });
+            const turn = model.turn ?? 0;
+            const place = new THREE.Matrix4()
+                .makeRotationY(turn)
+                .premultiply(new THREE.Matrix4().makeTranslation(x, 0, z));
             for (const part of built.parts ?? []) parts.push({ part, place });
+            if (built.replacesFloor) gaps.push({ x, z, ...built.replacesFloor });
             if (built.moving) {
                 const holder = new THREE.Group();
                 holder.position.set(x, 0, z);
+                holder.rotation.y = turn;
                 holder.add(built.moving.object);
                 group.add(holder);
                 moving.push(built.moving);
@@ -89,6 +100,7 @@ export function createPlaces(
             object: group,
             moving,
             lights,
+            gaps,
             dispose() {
                 group.removeFromParent();
                 group.traverse((child) => {
@@ -106,8 +118,9 @@ export function createPlaces(
             }),
         );
 
-    scene.add(createTownFloor(light));
-    const town = buildProps([...(room.props ?? []), ...forestAround(room, props)]);
+    const town = buildProps(room.props ?? []);
+    scene.add(createTownFloor(light, town.gaps));
+    const forest = buildProps(forestAround(room, props, town.gaps));
 
     const ambient = new THREE.AmbientLight(0x90a0ff, 0.5);
     scene.add(ambient);
@@ -125,7 +138,7 @@ export function createPlaces(
     let pending: (() => void)[] = [];
 
     const getLights = () =>
-        [town, ...(riftProps ? [riftProps] : []), ...entities.values()].flatMap(
+        [town, forest, ...(riftProps ? [riftProps] : []), ...entities.values()].flatMap(
             ({ lights }) => lights,
         );
     /** Whatever stands still lights up the whole place, which is worked out once. */
@@ -237,14 +250,18 @@ export function createPlaces(
                 main.intensity = 420;
                 ambient.intensity = 0.55;
             }
-            const groups = [town, ...(riftProps ? [riftProps] : []), ...entities.values()];
+            const groups = [town, forest, ...(riftProps ? [riftProps] : []), ...entities.values()];
             for (const { moving } of groups) for (const { update: move } of moving) move(clock);
         },
     };
 }
 
-/** More trees behind the edge, which nobody can reach. */
-function forestAround({ width, height }: RoomDef, props: NonNullable<Content['props']>): Prop[] {
+/** More trees behind the edge, which nobody can reach, except where the ground isn't drawn. */
+function forestAround(
+    { width, height }: RoomDef,
+    props: NonNullable<Content['props']>,
+    gaps: readonly Gap[],
+): Prop[] {
     const kind = Object.keys(props).find((name) => props[name]?.model?.name === 'tree');
     if (kind === undefined) return [];
     const trees: Prop[] = [];
@@ -255,7 +272,12 @@ function forestAround({ width, height }: RoomDef, props: NonNullable<Content['pr
             const position = { x: x + random() * 1.6 - 0.8, y: y + random() * 1.6 - 0.8 };
             const isOutside =
                 Math.abs(position.x) > width / 2 + 0.9 || Math.abs(position.y) > height / 2 + 0.9;
-            if (isOutside) trees.push({ kind, position });
+            const isInGap = gaps.some(
+                (gap) =>
+                    Math.abs(position.x - gap.x) < gap.width / 2 + 1 &&
+                    Math.abs(position.y - gap.z) < gap.depth / 2 + 1,
+            );
+            if (isOutside && !isInGap) trees.push({ kind, position });
         }
     }
     return trees;

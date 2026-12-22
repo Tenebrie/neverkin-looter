@@ -26,6 +26,7 @@
     "images": "node scripts/itemImages.mjs",
     "models:sheet": "node scripts/modelSheet.mjs",
     "models:fix": "node scripts/modelFix.mjs",
+    "models:slackwater": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/slackwaterKit.py -- public/models/slackwater",
     "board": "backlog browser --no-open --non-interactive -p 6420"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { float, mix, mx_noise_float, positionGeometry, uniform, vec3 } from 'three/tsl';
 import { createGlowingMaterial, tint } from '../instances.ts';
-import type { Part, BuildModel } from '../modelParts.ts';
+import type { BuildModel, BuiltModel, Part } from '../modelParts.ts';
 
 const TAU = Math.PI * 2;
 
@@ -28,9 +28,14 @@ export const bonfire: BuildModel = ({ color }, random) => {
         });
     }
 
+    return { parts, moving: createFlames(color), lightHeight: 1.6 };
+};
+
+/** Flames that lick upwards from the origin, a bonfire's at `size` 1. */
+export function createFlames(color: number, size = 1): NonNullable<BuiltModel['moving']> {
     const time = uniform(0);
     const object = new THREE.Group();
-    for (const [size, height, brightness, hue] of [
+    for (const [width, height, brightness, hue] of [
         [0.62, 1.9, 0.9, color],
         [0.4, 1.35, 1.3, 0xffc060],
         [0.2, 0.8, 2, 0xfff0c0],
@@ -42,17 +47,14 @@ export const bonfire: BuildModel = ({ color }, random) => {
         material.positionNode = positionGeometry.add(vec3(lick, 0, lick.mul(0.6)));
         material.colorNode = mix(tint(hue), tint(0xff3a10), up);
         material.opacityNode = float(1).sub(up).pow(0.7).mul(brightness);
-        const flame = new THREE.Mesh(new THREE.ConeGeometry(size, height, 12, 8, true), material);
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(width, height, 12, 8, true), material);
         flame.position.y = height / 2 + 0.2;
         flame.renderOrder = 3;
         object.add(flame);
     }
-    return {
-        parts,
-        moving: { object, update: (clock) => (time.value = clock) },
-        lightHeight: 1.6,
-    };
-};
+    object.scale.setScalar(size);
+    return { object, update: (clock) => (time.value = clock) };
+}
 
 export const log: BuildModel = ({ color }, random) => ({
     parts: [

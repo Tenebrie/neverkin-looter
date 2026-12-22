@@ -39,6 +39,9 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `npm run models:fix -- <glb files or folders> [--triangles 1500] [--out logs/models/fixed]`: generated
   models repaired in Blender to fit the props: loose bits gone, one colour per face, simplified, standing
   on y = 0. Inspects them as `models:sheet -- --inspect` does, and prints each verdict before and after.
+- `npm run models:slackwater`: the kit of Slackwater Row built from code in Blender, by
+  `scripts/slackwaterKit.py`, as one GLB per piece in `public/models/slackwater`: flat faces, small
+  chamfers, colour per face and ambient occlusion baked into the colours.
 - `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 
 ## Structure

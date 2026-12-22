@@ -15,6 +15,7 @@ import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
+import { loadModelFiles } from './modelFiles.ts';
 import { createPlaces } from './places.ts';
 import { createPost } from './postProcessing.ts';
 import type { BuiltWorn } from './wornModels.ts';
@@ -32,7 +33,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
     const frames = createFrameCapture(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const places = createPlaces(scene, content);
+    const places = createPlaces(scene, content, await loadModelFiles(content));
     const lightPool = createLightPool(scene);
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
     const glow = materialColor.mul(places.light.onSurface()).add(materialEmissive);

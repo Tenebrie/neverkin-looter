@@ -1,4 +1,5 @@
 import type { PropDef } from '../sim/api.ts';
+import { slackwaterProps } from './slackwaterProps.ts';
 
 const TORCH_RANGE = 13;
 
@@ -58,4 +59,5 @@ export const props = {
         },
     },
     rubble: { model: { name: 'rubble', color: 0x585070 } },
+    ...slackwaterProps,
 } satisfies Record<string, PropDef>;

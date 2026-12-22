@@ -27,7 +27,6 @@ export interface PlainActorModel extends ActorModelBase {
         | 'dummy'
         | 'witch'
         | 'dryad'
-        | 'spitter'
         | 'brute'
         | 'mender'
         | 'dockworker'
@@ -52,8 +51,15 @@ export interface RatModel extends ActorModelBase {
     growthKind: 'fronds' | 'quills';
 }
 
+/** A pufferfish on legs. `color` is that of its glowing spots, and of its health bar. */
+export interface SpitterModel extends ActorModelBase {
+    name: 'spitter';
+    /** It has swallowed a ship's stove, which burns in its belly. */
+    stove?: boolean;
+}
+
 /** The body of an actor. */
-export type ActorModel = PlainActorModel | RatModel;
+export type ActorModel = PlainActorModel | RatModel | SpitterModel;
 
 /** What everything that stands still has. */
 interface StillModelBase extends Model {

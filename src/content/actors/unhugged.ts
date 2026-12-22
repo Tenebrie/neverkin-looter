@@ -9,8 +9,7 @@ export const unhugged = defineActor({
     model: {
         name: 'unhugged',
         color: 0xd8306a,
-        height: 3.2,
-        arms: true,
+        height: 3.8,
         light: { color: 0xff3d78, intensity: 40, range: 12 },
     },
     vfx: {

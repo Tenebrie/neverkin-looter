@@ -4,7 +4,7 @@ import { defineActor } from '../defineActor.ts';
 /** A spitter that ate something burning. What it spits sets you alight and softens your armor. */
 export const emberSpitter = defineActor({
     name: 'Ember Spitter',
-    model: { name: 'spitter', color: 0xff7a2a, height: 1.5 },
+    model: { name: 'spitter', color: 0xff7a2a, height: 1.5, stove: true },
     team: 'monsters',
     unitSize: 2,
     radius: 0.5,

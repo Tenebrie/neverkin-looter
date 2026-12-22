@@ -1,91 +1,112 @@
 import * as THREE from 'three/webgpu';
+import type { ActorView } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
-import { ball, join, part } from './monsterShapes.ts';
+import {
+    addSkins,
+    clamp,
+    createBones,
+    createPaintedMaterial,
+    followWalk,
+    mix,
+    smooth,
+} from './dockRig.ts';
+import { createLoosePlates } from './loosePlates.ts';
+import { BRUTE_HEIGHT, PLATES, getBruteShapes } from './bruteShapes.ts';
 
-/** How far its arms are turned: hanging, raised above its head, and on the ground in front. */
-const ARM = { rest: 0.3, raised: 2.75, down: 0.95 };
+/** How his arms are turned: hanging, above his head, and on the ground in front of him. */
+const ARM = {
+    rest: { shoulder: 0.2, elbow: 0.35 },
+    raised: { shoulder: 2.8, elbow: 0.25 },
+    down: { shoulder: 1.35, elbow: 0.05 },
+};
 
-/** All shoulders, with fists to match. */
-export const createBrute: CreateShape = (model, radius, createMaterial) => {
+/** How far both arms are up, and how far they are down on the ground, each from 0 to 1. */
+function getSmash(pose: ActorView['pose']): { up: number; down: number } {
+    if (pose?.name !== 'smash') return { up: 0, down: 0 };
+    const { progress } = pose;
+    if (progress < 0) {
+        // The last moment is the blow itself.
+        const fall = clamp((progress + 0.1) / 0.1) ** 2;
+        return { up: smooth(clamp((1 + progress) / 0.5)) * (1 - fall), down: fall };
+    }
+    return { up: 0, down: 1 - smooth(clamp((progress - 0.35) / 0.65)) };
+}
+
+/**
+ * Ballast: a huge worker grown into boiler plates, which drop off him as he loses health. The needle
+ * of his gauge climbs with his temper, and with every plate that he loses he stoops a little more.
+ */
+export const createBrute: CreateShape = (model, _radius, createMaterial) => {
     const body = new THREE.Group();
     const figure = new THREE.Group();
+    figure.scale.setScalar(model.height / BRUTE_HEIGHT);
     body.add(figure);
-    const skin = createMaterial(model.color);
-    const dark = createMaterial(0x4a2a2a);
-    const bone = createMaterial(0xe8d8b8);
-    const h = model.height;
-    const shoulder = h * 0.66;
-    figure.add(
-        join(
-            skin,
-            part(
-                new THREE.CapsuleGeometry(radius * 0.72, radius * 0.75, 6, 16),
-                [0, shoulder, 0],
-                [Math.PI / 2, 0, 0],
-            ),
-            part(ball(radius * 0.6), [-0.08, h * 0.38, 0]),
-            part(ball(0.3), [radius * 0.78, shoulder + 0.2, 0]),
-        ),
-        join(
-            dark,
-            ...[-1, 1].map((side) =>
-                part(new THREE.CylinderGeometry(0.2, 0.26, h * 0.32, 10), [
-                    -0.05,
-                    h * 0.16,
-                    side * radius * 0.42,
-                ]),
-            ),
-            part(
-                new THREE.TorusGeometry(radius * 0.58, 0.08, 6, 18),
-                [-0.06, h * 0.34, 0],
-                [Math.PI / 2, 0, 0],
-            ),
-        ),
-        join(
-            bone,
-            ...[-1, 1].map((side) =>
-                part(
-                    new THREE.ConeGeometry(0.1, 0.5, 8),
-                    [radius * 0.8, shoulder + 0.5, side * 0.3],
-                    [side * 0.7, 0, -0.35],
-                ),
-            ),
-        ),
+    const material = createPaintedMaterial(createMaterial);
+    const shapes = getBruteShapes(model.color);
+    const bones = createBones(figure, shapes.spots);
+    addSkins(figure, bones, material, [
+        { shape: shapes.body, castsShadow: true },
+        { shape: shapes.small, castsShadow: false },
+    ]);
+    const movePlates = createLoosePlates(
+        body,
+        Object.entries(PLATES).map(([name, falls]) => ({
+            bone: bones[name as keyof typeof PLATES],
+            falls,
+        })),
     );
-    const arms = [-1, 1].map((side) => {
-        const arm = new THREE.Group();
-        arm.position.set(0.1, shoulder + 0.05, side * radius * 1.05);
-        arm.add(
-            join(
-                skin,
-                part(new THREE.CylinderGeometry(0.17, 0.22, h * 0.42, 10), [0, -h * 0.21, 0]),
-                part(ball(0.36), [0, -h * 0.48, 0]),
-            ),
-        );
-        figure.add(arm);
-        return { arm, side };
-    });
-    const phase = Math.random() * 6;
+
+    const { hips, head, needle, leftLeg, rightLeg } = bones;
+    const arms = [
+        { arm: bones.leftArm, elbow: bones.leftElbow, side: -1 },
+        { arm: bones.rightArm, elbow: bones.rightElbow, side: 1 },
+    ];
+    const hipsY = hips.position.y;
+    const seed = Math.random() * 100;
+    const walkOn = followWalk(body, 2.6);
     return {
         body,
-        materials: [skin, dark, bone],
-        sway(clock, _step, _flash, pose) {
-            let turn = ARM.rest + Math.sin(clock * 2.2 + phase) * 0.06;
-            let lean = 0;
-            if (pose && pose.progress < 0) {
-                const up = Math.min(1, (1 + pose.progress) / 0.8);
-                // The last moment is the blow itself.
-                const fall = Math.max(0, (pose.progress + 0.1) / 0.1);
-                const raised = ARM.rest + (ARM.raised - ARM.rest) * up * up * (3 - 2 * up);
-                turn = raised + (ARM.down - raised) * fall;
-                lean = 0.16 * up - 0.5 * fall;
-            } else if (pose) {
-                const back = Math.max(0, (pose.progress - 0.35) / 0.65);
-                turn = ARM.down + (ARM.rest - ARM.down) * back;
-                lean = -0.34 * (1 - back);
+        materials: [material],
+        sway(clock, step, flash, pose, health = 1) {
+            const { phase, gait, still } = walkOn(step);
+            const { up, down } = getSmash(pose);
+            const bare = 1 - health;
+            const breath = Math.sin(clock * (1.4 + bare * 1.6) + seed);
+            const swing = Math.sin(phase);
+
+            // A stomping waddle, his weight over one leg and then the other.
+            leftLeg.rotation.z = swing * 0.5 * gait + down * 0.2;
+            rightLeg.rotation.z = -swing * 0.5 * gait - down * 0.2;
+            hips.position.y =
+                hipsY + (Math.abs(Math.cos(phase)) - 0.6) * 0.07 * gait + up * 0.04 - down * 0.08;
+            hips.rotation.set(
+                Math.cos(phase) * 0.09 * gait + Math.sin(clock * 45) * flash * 0.04,
+                swing * 0.12 * gait,
+                0.2 * up - 0.85 * down - 0.05 * gait - 0.12 * bare * (1 - up) + flash * 0.1,
+            );
+            hips.scale.set(1, 1 + breath * 0.012, 1 + breath * 0.018);
+
+            for (const { arm, elbow, side } of arms) {
+                const turn = (part: 'shoulder' | 'elbow') =>
+                    mix(mix(ARM.rest[part], ARM.raised[part], up), ARM.down[part], down);
+                // Out past his plates when they hang, and together for the blow.
+                arm.rotation.set(
+                    side * (-0.12 + 0.3 * up + 0.28 * down - breath * 0.015),
+                    0,
+                    turn('shoulder') + side * swing * 0.3 * gait + up * Math.sin(clock * 30) * 0.02,
+                );
+                elbow.rotation.set(side * 0.1, 0, turn('elbow'));
             }
-            figure.rotation.z = lean;
-            for (const { arm, side } of arms) arm.rotation.set(side * 0.12, 0, turn);
+
+            // Standing about, he looks over one shoulder and the other. Bare, he hangs his head.
+            const look = Math.sin(clock * 0.7 + seed) * 0.5 * clamp(still) * (1 - up) * (1 - down);
+            head.rotation.set(0, look - swing * 0.08 * gait, 0.05 + 0.35 * down - 0.2 * bare);
+
+            // The gauge climbs from calm to well past the red, and trembles there.
+            const heat = Math.max(up, down);
+            needle.rotation.y = 1 - bare * 0.7 - heat * 2.6 + Math.sin(clock * 50) * 0.08 * heat;
+
+            movePlates(step, health, clamp(flash + up * 0.5 + down * 0.5), clock);
         },
     };
 };

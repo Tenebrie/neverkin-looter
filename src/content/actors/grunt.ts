@@ -3,7 +3,7 @@ import { defineActor } from '../defineActor.ts';
 
 export const grunt = defineActor({
     name: 'Grunt',
-    model: { name: 'dockworker', color: 0xff5a4f, height: 1.3 },
+    model: { name: 'dockworker', color: 0xff5a4f, height: 1.5 },
     team: 'monsters',
     unitSize: 2,
     radius: 0.45,

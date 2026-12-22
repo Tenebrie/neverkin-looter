@@ -12,7 +12,7 @@ const SECONDS = 6;
 /** What both get when a friend falls low. */
 export const lifeline: BuffDef = {
     name: 'Lifeline',
-    description: `A barrier thrown in when a friend fell low. Lasts ${SECONDS} s.`,
+    description: `A barrier thrown in when another player fell low. Lasts ${SECONDS} s.`,
     icon: 'M12 2 C7 2 4 6 4 10 C4 15 8 19 12 22 C16 19 20 15 20 10 C20 6 17 2 12 2 Z M7 11 H10 L11.5 7.5 L13 14 L14.5 11 H17 V12.5 H15.4 L13.2 16.6 L11.4 10.6 L10.8 12.5 H7 Z',
     theme: { hot: 0xeafcff, main: 0x7fd8ff, deep: 0x1a4a7a },
     seconds: SECONDS,
@@ -35,7 +35,7 @@ export const ofTheLifeline = defineAffix<Thrown>({
     rollsOn: ['waist', 'torso', 'back', 'head'],
     tiers: [{ level: 1, min: 20, max: 20 }],
     describe: (value) =>
-        `When a friend within ${REACH} m falls below ${LOW * 100}% health, you both gain ${value} barrier. Once per ${EVERY} s`,
+        `When another player within ${REACH} m falls below ${LOW * 100}% health, you both gain ${value} barrier. Once per ${EVERY} s`,
     state: { at: null, low: null },
     react: {
         update(ctx) {

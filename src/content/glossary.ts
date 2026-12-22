@@ -85,6 +85,11 @@ export const glossary = {
         description:
             'Takes away a share of each hit of its type, and all of it at 100. It wears down by what it takes, and refills after a few seconds without such hits.',
     },
+    ally: {
+        name: 'Ally',
+        description:
+            'You and every other player. You are your own ally, unless a text says another ally or another player.',
+    },
     barrier: {
         name: 'Barrier',
         description:

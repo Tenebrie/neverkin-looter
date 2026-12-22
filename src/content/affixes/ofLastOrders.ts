@@ -10,7 +10,7 @@ export const ofLastOrders = defineAffix({
     family: 'lastOrders',
     rollsOn: ['waist', 'torso', 'back', 'head'],
     tiers: [{ level: 1, min: 3, max: 3 }],
-    describe: (value) => `Your kills heal friends within ${REACH} m for ${value}`,
+    describe: (value) => `Your kills heal other players within ${REACH} m for ${value}`,
     react: {
         kill(ctx) {
             for (const friend of ctx.friendsNear(ctx.wearer.position, REACH))

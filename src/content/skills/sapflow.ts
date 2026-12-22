@@ -24,7 +24,7 @@ export const sapflowing: BuffDef = {
 export const sapflow = definePlayerSkill({
     name: 'Sapflow',
     description: ({ healing, now }) =>
-        `Costs ${COST} sap. Heals you, and friends where you aim, for ${healing * now} at once and ${healing * (1 - now)} over ${SECONDS} s. Healing that is still to come adds up.`,
+        `Costs ${COST} sap. Heals you, and allies where you aim, for ${healing * now} at once and ${healing * (1 - now)} over ${SECONDS} s. Healing that is still to come adds up.`,
     icon: ICON,
     theme: SAP_THEME,
     vfx: { cast: 'throw', flight: 'orb', explosion: 'bloom' },

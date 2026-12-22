@@ -24,7 +24,7 @@ const SHARED_SECONDS = 6;
 /** What friends get when the wearer's barrier breaks. */
 export const sharedBarrier: BuffDef = {
     name: 'Shared barrier',
-    description: `A barrier from a friend whose own broke. Lasts ${SHARED_SECONDS} s.`,
+    description: `A barrier from another player whose own broke. Lasts ${SHARED_SECONDS} s.`,
     icon: 'M12 2 L20 5 V11 C20 16 16.5 20 12 22 C7.5 20 4 16 4 11 V5 Z M8 11 H16 V13 H8 Z M11 8 H13 V16 H11 Z',
     theme: { hot: 0xeafcff, main: 0x7fd8ff, deep: 0x1a4a7a },
     seconds: SHARED_SECONDS,
@@ -39,7 +39,7 @@ export const sharing = defineAffix({
     name: 'Sharing',
     tiers: [{ level: 1, min: 10, max: 10 }],
     describe: (value) =>
-        `When your barrier breaks, friends within ${SHARED_REACH} m gain ${value} barrier for ${SHARED_SECONDS} s`,
+        `When your barrier breaks, other players within ${SHARED_REACH} m gain ${value} barrier for ${SHARED_SECONDS} s`,
     react: {
         barrier(ctx, change) {
             if (change !== 'broken') return;

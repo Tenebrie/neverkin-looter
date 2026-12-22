@@ -18,11 +18,11 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-On branch people. Clothes by slot, with loose cloth, for every armour item. Hands Briar only headgear and saddlebags so far. Next: the people of Slackwater Row on the same body (TASK-52).
+On branch people. Clothes by slot, with loose cloth, for every armour item. Briar wears everything too, fitted to her body.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-When merging: narrow TASK-23 and look at TASK-16, and update the worn models and outfits items in docs/open-work.md.
+When merging: narrow TASK-23 and look at TASK-16.
 <!-- SECTION:NOTES:END -->

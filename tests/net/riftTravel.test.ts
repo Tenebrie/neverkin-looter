@@ -213,13 +213,15 @@ it('sends the map of a rift once, and after that only how far along it is', asyn
     const { game, join, run, onServer, press } = setup(50);
     const [a, b] = [join(), join()];
     await run(0.5);
-    const inTown = ['riftstone', 'hugStatue', 'fancyChest', 'curioCabinet', 'outfitWardrobe'];
+    const inTown = ['riftstone', 'hugStatue'];
     const kinds = ({ session }: Client) => session.world.plainEntities.map(({ kind }) => kind);
     expect(kinds(a)).toEqual(inTown);
     onServer(a).position = { x: 0, y: -5.5 };
     await press(a, { interact: true });
     await run(0.5);
-    expect(kinds(b)).toEqual([...inTown, 'portal']);
+    const chests = kinds(b).filter((kind) => kind === 'sideChest');
+    expect(chests.length).toBeGreaterThan(0);
+    expect(kinds(b)).toEqual([...inTown, ...chests, 'portal']);
 
     // Someone is inside, so closing it takes a while, and can be taken back.
     const { rift } = game.world;
@@ -235,7 +237,7 @@ it('sends the map of a rift once, and after that only how far along it is', asyn
     if (!boss) throw new Error('No boss');
     boss.health = 0;
     await run(0.5);
-    expect(kinds(b)).toEqual([...inTown, 'portal', 'exitPortal']);
+    expect(kinds(b)).toEqual([...inTown, ...chests, 'portal', 'exitPortal']);
     expect(a.session.world.rift).toEqual(game.world.rift);
     const aboutRift = b.told.filter((type) => type.startsWith('rift'));
     expect(aboutRift).toEqual(['rift', 'riftStatus', 'riftStatus', 'riftStatus']);

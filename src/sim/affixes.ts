@@ -4,6 +4,7 @@ import type { ItemContext, ItemReactions } from './itemReactions.ts';
 import type { Inventory } from './inventory.ts';
 import type { AffixState, Item, ItemDef, ItemState, RolledAffix } from './items.ts';
 import { getItemDef } from './items.ts';
+import { getPowerFactor } from './powerCurve.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import type { DamageMix, DamageType, StatLine } from './stats.ts';
@@ -104,8 +105,17 @@ export interface AffixDef<State extends AffixState = AffixState> {
     rollsOn: readonly string[];
     /** On what it rolls on, the first prefix is always one of its family. */
     guaranteed?: boolean;
-    /** What it rolls between, by item level: the last tier that the level reaches. Whole numbers. */
+    /**
+     * What it rolls between, by item level: the last tier that the level reaches. Whole numbers, which
+     * the item's level then multiplies if it `grows`.
+     */
     tiers: readonly AffixTier[];
+    /**
+     * It gives an amount, such as armor or health, which grows with the item's level along
+     * `getPowerFactor`. The value keeps its fraction, and tooltips round it. Without this, the level
+     * changes nothing, as for percentages, durations, distances and counts.
+     */
+    grows?: boolean;
     /** What it always adds to the wearer, from what it rolled. */
     stats?(value: number, state: Readonly<State>): StatLine;
     /** What it adds only while something holds. */
@@ -217,6 +227,9 @@ const wornOnOf = (def: Pick<ItemDef, 'wornOn'>): readonly string[] => [def.wornO
 export const getTier = (def: Pick<AffixDef, 'tiers'>, level: number): AffixTier | undefined =>
     def.tiers.filter((tier) => tier.level <= level).at(-1);
 
+/** To hundredths: enough that levels differ, and short to save. */
+const roundValue = (value: number) => Math.round(value * 100) / 100;
+
 /**
  * Rolls a new item of a kind: its affixes and their values, and a name for rares and better. The
  * same random numbers roll the same item. With fewer affixes for its slot than its rarity asks for,
@@ -279,7 +292,9 @@ export function rollItem(
         const [id, affix] = pick(members) ?? [];
         const tier = affix && getTier(affix, level);
         if (id === undefined || !tier) return;
-        affixes.push({ id, value: tier.min + random(tier.max - tier.min + 1) });
+        const rolled = tier.min + random(tier.max - tier.min + 1);
+        const value = affix.grows ? roundValue(rolled * getPowerFactor(level)) : rolled;
+        affixes.push({ id, value });
     };
     for (let index = 0; index < prefixCount; index++)
         rollOne('prefix', index === 0 && guaranteed.length > 0 ? guaranteed : prefixes);

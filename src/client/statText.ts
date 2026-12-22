@@ -70,10 +70,10 @@ export function describeMix(content: Content, mix: DamageMix): string {
         .join(' · ');
 }
 
-/** What an item's tooltip lists, after its name and where it goes. */
+/** What an item's tooltip lists, after its name and where it goes. For its level, see `getGrownDef`. */
 export function listItemStats(content: Content, def: ItemDef): [string, string][] {
     const lines: [string, string][] = [];
-    if (def.damage) lines.push(['Damage', `${def.damage.min}–${def.damage.max}`]);
+    if (def.damage) lines.push(['Damage', `${round(def.damage.min)}–${round(def.damage.max)}`]);
     if (def.damage && def.speed !== undefined && def.speed !== 1)
         lines.push(['Attack speed', `${Math.round(def.speed * 100)}%`]);
     if (def.types)
@@ -149,7 +149,7 @@ export function describeAffix(
                   },
               ]
             : []),
-        ...(def.describe ? [{ text: def.describe(value), conditional: false }] : []),
+        ...(def.describe ? [{ text: def.describe(round(value)), conditional: false }] : []),
     ];
     return lines;
 }

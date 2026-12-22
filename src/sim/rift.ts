@@ -1,4 +1,3 @@
-import { rollItem } from './affixes.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Combat } from './combat.ts';
 import { toTicks } from './config.ts';
@@ -10,6 +9,7 @@ import type { SimEvent } from './events.ts';
 import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
 import { findEntityInReach, removeEntities, spawnEntity } from './entities.ts';
 import type { Loot } from './loot.ts';
+import type { MonsterDrops } from './monsterDrops.ts';
 import type { Rng } from './rng.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
@@ -43,8 +43,11 @@ export type PlacedMonster = Placement & Traits;
 export interface RiftPlan {
     dungeon: Dungeon;
     props: Prop[];
+    /** Members of a unit share the id of `unit`, which only has to be unique in this plan. */
     monsters: PlacedMonster[];
     boss: PlacedMonster;
+    /** What else is there, such as chests. */
+    entities?: Placement[];
 }
 
 export interface RiftDef {
@@ -83,6 +86,7 @@ export function createRifts(
     emit: (event: SimEvent) => void,
     removeActor: (id: number) => void,
     loot: Pick<Loot, 'drop'>,
+    drops: Pick<MonsterDrops, 'give'>,
 ) {
     let boss: { actor: Actor; home: Vec2 } | undefined;
     let portalId: number | undefined;
@@ -117,15 +121,21 @@ export function createRifts(
         if (world.rift || !content.rift) return;
         const { generate, portal, level = 1 } = content.rift;
         const plan = generate(world.rng, world.actors.filter(isPlayer).length, level);
+        const unitIds = new Map<number, number>();
         const place = (monster: PlacedMonster) => {
-            const { kind, position } = monster;
-            const actor = spawnActor(world, content, kind, position, monster);
+            const { kind, position, unit } = monster;
+            if (unit && !unitIds.has(unit.id)) unitIds.set(unit.id, world.nextId++);
+            const actor = spawnActor(world, content, kind, position, {
+                ...monster,
+                ...(unit && { unit: { ...unit, id: unitIds.get(unit.id) ?? unit.id } }),
+            });
             actor.asleep = true;
             return actor;
         };
         plan.monsters.forEach(place);
         const actor = place(plan.boss);
         boss = { actor, home: { ...plan.boss.position } };
+        for (const entity of plan.entities ?? []) spawnEntity(world, entity);
         portalId = spawnEntity(world, portal).id;
         world.rift = { dungeon: plan.dungeon, props: plan.props, openedAt: world.tick };
     };
@@ -181,13 +191,19 @@ export function createRifts(
     const contextFor = (actor: Actor, entity: Entity): EntityContext => ({
         entity,
         user: actor,
-        drops: world.drops,
         rift: world.rift,
         dropItems: (items) =>
             loot.drop(items, entity.position, actor.id, {
                 solid: content.entities?.[entity.kind]?.solid ?? 0,
             }),
-        rollItem: (kind, level, rarity) => rollItem(content, kind, level, rarity, world.rng),
+        dropLoot: (rank) =>
+            drops.give(rank, entity.position, {
+                solid: content.entities?.[entity.kind]?.solid ?? 0,
+            }),
+        replaceWith(kind) {
+            removeEntities(world, ({ id }) => id === entity.id);
+            spawnEntity(world, { kind, position: entity.position });
+        },
         openRift: open,
         closeRift: close,
         keepRift: keep,

@@ -3,7 +3,7 @@ import type { Content } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
-import { isHolding } from '../sim/stats.ts';
+import { getGrownDef, isHolding } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { markAsPanel } from './elements.ts';
@@ -130,7 +130,8 @@ function describeItem(
         amount.className = 'value';
         stats.append(label, amount);
     };
-    for (const [name, value] of listItemStats(content, def)) stat(name, value);
+    for (const [name, value] of listItemStats(content, getGrownDef(content, item)))
+        stat(name, value);
     if (stats.childElementCount > 0) heading.append(stats);
     if (item.affixes) {
         const affixes = document.createElement('div');

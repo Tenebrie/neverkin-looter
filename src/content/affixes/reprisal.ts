@@ -20,6 +20,7 @@ export const spiked = defineAffix({
     ...reprisal,
     name: 'Spiked',
     tiers: [{ level: 1, min: 4, max: 4 }],
+    grows: true,
     describe: (value) =>
         `When a monster hits you in melee, it takes ${value} + ${SPIKE_ARMOR * 100}% of your armor as physical damage`,
     react: {
@@ -61,7 +62,7 @@ export const bracing = defineAffix({
 
 const STEADFAST_SECONDS = 3;
 const STEADFAST_TIMES = 3;
-/** The most armor that one hit gives. Steadfast rolls this. */
+/** The armor that one hit gives. Steadfast rolls this, and it grows with the item. */
 const STEADFAST_ARMOR = 6;
 
 export const steadfastArmor: BuffDef = {
@@ -70,8 +71,9 @@ export const steadfastArmor: BuffDef = {
     icon: 'M12 2 L20 6 V12 C20 17 16 21 12 22 C8 21 4 17 4 12 V6 Z M9 8 V16 H15 V14 H11 V8 Z',
     theme: { hot: 0xf4f0e8, main: 0xc8bca8, deep: 0x5a5040 },
     seconds: STEADFAST_SECONDS,
-    // A stack for each point of armor, so that the affix's value decides how much.
-    maxStacks: STEADFAST_ARMOR * STEADFAST_TIMES,
+    // A stack for each point of armor, so that the affix's value decides how much, and how much at
+    // most.
+    maxStacks: 100,
     stats: { armor: 1 },
 };
 
@@ -79,12 +81,15 @@ export const steadfast = defineAffix({
     ...reprisal,
     name: 'Steadfast',
     tiers: [{ level: 1, min: STEADFAST_ARMOR, max: STEADFAST_ARMOR }],
+    grows: true,
     describe: (value) =>
         `When a monster hits you in melee, +${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times`,
     react: {
         struck(ctx, { by }) {
             if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;
-            ctx.give(ctx.wearer, 'steadfastArmor', ctx.value);
+            const each = Math.round(ctx.value);
+            const missing = each * STEADFAST_TIMES - ctx.stacksOf(ctx.wearer, 'steadfastArmor');
+            ctx.give(ctx.wearer, 'steadfastArmor', Math.max(0, Math.min(each, missing)));
         },
     },
 });

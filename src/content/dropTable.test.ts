@@ -13,11 +13,11 @@ it('drops every kind of item, outfit pieces among them, and the curios as unique
     expect(isUnique(items.thermos)).toBe(true);
 });
 
-it('gives the boss a full legendary for sure, and a chance of a unique with 1 or 2 affixes', () => {
+it('gives every player a rare and a legendary or unique from the boss', () => {
     const { boss } = dropTable.ranks;
-    expect(boss).toMatchObject({ sure: 1, full: true, atLeast: { rarity: 'legendary', count: 1 } });
-    expect(boss.unique).toBeGreaterThan(0);
-    expect(dropTable.uniques).toBe('magic');
+    expect(boss.each).toBe(true);
+    expect(boss.given.map(({ rarity }) => rarity)).toEqual(['rare', 'legendary']);
+    expect(boss.given[1]?.unique).toBeGreaterThan(0);
 });
 
 it('gives elites, titled monsters and the boss ranks of their own', () => {

@@ -8,6 +8,7 @@ import { TICK_RATE } from '../../src/sim/config.ts';
 import type { Content } from '../../src/sim/content.ts';
 import type { BodyDef } from '../../src/sim/items.ts';
 import type { Actor, World } from '../../src/sim/world.ts';
+import { spawnEntity } from '../../src/sim/entities.ts';
 import { createWorld, spawnActor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
 
@@ -181,6 +182,18 @@ describe('a loaded world', () => {
         expect(actorOf(game, third)).toMatchObject({ kind: 'hero', health: 10, buffs: {} });
         const kinds = game.world.actors.map(({ kind }) => kind);
         expect(kinds.toSorted()).toEqual(['ghost', 'hero', 'hero', 'wolf']);
+    });
+
+    it('leaves out entities of kinds that are no longer in the game', async () => {
+        const save = createSave();
+        const position = { x: 4, y: 4 };
+        const known = Object.keys(content.entities ?? {}).slice(0, 1);
+        for (const kind of ['oldChest', ...known]) spawnEntity(save, { kind, position });
+        const game = createGame(content, 'hero', () => 1, strictHost, undefined, save);
+        const first = join(game, 'a');
+        actorOf(game, first).position = { ...position };
+        await game.tick();
+        expect(game.world.plainEntities.map(({ kind }) => kind)).toEqual(known);
     });
 
     it('starts over from the save once everyone has left', async () => {

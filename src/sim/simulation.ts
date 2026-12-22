@@ -24,6 +24,7 @@ import { createLoot } from './loot.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
 import { createRifts } from './rift.ts';
 import { updateSpawner } from './spawner.ts';
+import { passName } from './units.ts';
 import type { Actor, Inputs, World } from './world.ts';
 import { spawnActor } from './world.ts';
 
@@ -85,6 +86,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             buffs.died(actor, had);
             items.kill(killer, actor, had);
             drops.died(actor, had);
+            passName(world, actor);
         },
         onBreak: (id) => abilities.cancel(id),
         onDisagreement: host.onDisagreement,
@@ -93,7 +95,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         content,
         world,
         () => combat,
-        (user, skill, had) => abilities.cast(user, skill, had),
+        (user, skill, had, share) => abilities.cast(user, skill, had, share),
     );
     const ailments = createAilments(content, world, () => combat, emit);
     const items = createItemReactions(
@@ -111,7 +113,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const groundFor = createGroundSource(content);
     const loot = createLoot(content, world, groundFor, emit);
     const drops = createMonsterDrops(content, world, loot);
-    const rifts = createRifts(content, world, combat, emit, removeActor, loot);
+    const rifts = createRifts(content, world, combat, emit, removeActor, loot, drops);
     const abilities = createAbilities(
         content,
         world,

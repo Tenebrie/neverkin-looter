@@ -1,3 +1,4 @@
+import { getPowerFactor } from './powerCurve.ts';
 import type { AffixDef, TargetState } from './affixes.ts';
 import { findAffixDef, getWearerState, readAffixState } from './affixes.ts';
 import type { Content } from './content.ts';
@@ -127,6 +128,16 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'regeneration',
 ]);
 
+/** Stats that are amounts, so that they grow with the level of the item whose base gives them. */
+const GROWING_STATS: ReadonlySet<StatName> = new Set([
+    'attackDamage',
+    'spellPower',
+    'health',
+    'armor',
+    'barrier',
+    'regeneration',
+]);
+
 /** Stats that multiply across sources instead of adding up: 20% more and 20% more are 44% more. */
 export const MORE_STATS: ReadonlySet<StatName> = new Set(['moreDamage']);
 
@@ -137,6 +148,38 @@ type Wearer = Pick<Actor, 'kind' | 'buffs'> & Partial<Pick<Actor, 'inventory' | 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
     actor.inventory ? getWornItems(actor.inventory) : [];
+
+const grownDefs = new WeakMap<ItemDef, Map<number, ItemDef>>();
+
+/**
+ * The definition of an item, with its base's amounts as they are at its level, see `getPowerFactor`:
+ * its damage and flat stats. Worked out from the level, so that balance changes reach every item. An
+ * item without a level counts as level 1.
+ */
+export function getGrownDef(content: Content, { kind, level = 1 }: Omit<Item, 'id'>): ItemDef {
+    const def = getItemDef(content, kind);
+    if (level === 1) return def;
+    const byLevel = grownDefs.get(def) ?? new Map<number, ItemDef>();
+    grownDefs.set(def, byLevel);
+    const known = byLevel.get(level);
+    if (known) return known;
+    const factor = getPowerFactor(level);
+    const { stats, damage } = def;
+    const grown: ItemDef = {
+        ...def,
+        ...(damage && { damage: { min: damage.min * factor, max: damage.max * factor } }),
+        ...(stats && {
+            stats: Object.fromEntries(
+                (Object.entries(stats) as [StatName, number][]).map(([name, value]) => [
+                    name,
+                    GROWING_STATS.has(name) ? value * factor : value,
+                ]),
+            ),
+        }),
+    };
+    byLevel.set(level, grown);
+    return grown;
+}
 
 /** Adds a stat line to a sum, `times` over. Those in `MORE_STATS` multiply instead. */
 function addStats(sum: Record<string, number>, line: StatLine | undefined, times = 1): void {
@@ -207,7 +250,7 @@ function getSteadyStats(content: Content, actor: Wearer): Stats {
 
     const sum: Record<string, number> = { ...ZERO };
     addStats(sum, getActorDef(content, actor.kind).stats);
-    for (const item of getWorn(actor)) addStats(sum, getItemDef(content, item.kind).stats);
+    for (const item of getWorn(actor)) addStats(sum, getGrownDef(content, item).stats);
     for (const [def, value] of getSteadyAffixes(content, worn))
         addStats(sum, def.stats?.(value, {}));
     for (const [name, { stacks }] of Object.entries(actor.buffs))
@@ -226,7 +269,7 @@ export function getMaxHealthFrom(content: Content, actor: Wearer, stats: Stats):
     let factor = 1;
     for (const name in actor.buffs) {
         const def = getBuffDef(content, name);
-        maxHealth += def.healthAdded ?? 0;
+        maxHealth += (def.healthAdded ?? 0) * (actor.buffs[name]?.stacks ?? 1);
         if (def.healthFactor !== undefined)
             factor *= def.healthFactor ** (actor.buffs[name]?.stacks ?? 1);
     }
@@ -342,10 +385,10 @@ export function getNextHitStats(
     return sum as Stats | undefined;
 }
 
-/** The weapons it wears, and so takes turns with. */
+/** The weapons it wears, as they are at their level, and so takes turns with. */
 export function getWeapons(content: Content, actor: Wearer): ItemDef[] {
     return getWorn(actor)
-        .map(({ kind }) => getItemDef(content, kind))
+        .map((item) => getGrownDef(content, item))
         .filter((def) => def.damage !== undefined);
 }
 

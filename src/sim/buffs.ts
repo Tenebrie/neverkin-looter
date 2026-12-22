@@ -5,6 +5,7 @@ import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
 import type { StatLine } from './stats.ts';
+import { getUnitShare, isLeading } from './units.ts';
 import type { Theme } from './theme.ts';
 import type { BuffVfx } from './vfx.ts';
 import { hashToFloat } from './rng.ts';
@@ -59,7 +60,7 @@ export interface BuffDef {
     healthFactor?: number;
     /** How large they are. */
     size?: number;
-    /** Added to their maximum health before it is multiplied. */
+    /** Added to their maximum health for every stack, before it is multiplied. */
     healthAdded?: number;
     /** Added to their stats, once for every stack. */
     stats?: StatLine;
@@ -72,15 +73,26 @@ export interface BuffDef {
     armorFactor?: number;
     /** Makes them heavy, see `ActorDef.heavy`. */
     heavy?: boolean;
-    /** What pushes then wear down, if it is more than what they have. */
+    /** What pushes then wear down, if it is more than what they have. Every stack adds its amount. */
     stamina?: StaminaDef;
+    /**
+     * Buffs that come with it, and how many stacks of each a whole unit gets, which its members share.
+     * At least one each. For amounts that would otherwise count once for every member.
+     */
+    shared?: Readonly<Record<string, number>>;
     /** Shows their label and health to everyone nearby, like the title of a boss. */
     titled?: boolean;
     /** What they drop when they die, as a key into `LootTable.ranks`. */
     loot?: string;
-    /** Uses a skill every so many seconds, on top of what they are doing. */
+    /**
+     * Uses a skill every so many seconds, on top of what they are doing. Of a unit, only the one that
+     * leads does.
+     */
     casts?: { skill: string; every: number };
-    /** A skill used when they die, with the buffs they had. It needs `outlivesUser`. */
+    /**
+     * A skill used when they die, with the buffs they had. It needs `outlivesUser`. Of what it deals
+     * and heals, each member of a unit has its share.
+     */
     castsOnDeath?: string;
     /** Whoever has it can't do anything. */
     stuns?: boolean;
@@ -139,7 +151,8 @@ export function giveBuff(
     source: number,
     { stacks = 1, healing = 0 }: { stacks?: number | undefined; healing?: number } = {},
 ): void {
-    const { seconds, maxStacks = 1, tether, stats } = getBuffDef(content, buff);
+    const { seconds, maxStacks = 1, tether, stats, shared = {} } = getBuffDef(content, buff);
+    const isNew = !actor.buffs[buff];
     // What was still to come isn't lost.
     const healingLeft = (actor.buffs[buff]?.healing ?? 0) + healing;
     const added =
@@ -158,6 +171,11 @@ export function giveBuff(
             ...(tether !== undefined && { from: { ...actor.position } }),
         },
     };
+    if (!isNew) return;
+    for (const [part, whole] of Object.entries(shared))
+        giveBuff(content, actor, part, source, {
+            stacks: Math.max(1, Math.round(whole * getUnitShare(actor))),
+        });
 }
 
 export function takeBuff(actor: Actor, buff: string, stacks = Infinity): void {
@@ -203,8 +221,11 @@ export function createBuffEffects(
     content: Content,
     world: World,
     combat: () => Combat,
-    /** Uses a skill on top of what its user is doing, with the buffs that it should know of. */
-    cast: (user: Actor, skill: string, buffs: Actor['buffs']) => void,
+    /**
+     * Uses a skill on top of what its user is doing, with the buffs that it should know of, and this
+     * share of what it deals and heals.
+     */
+    cast: (user: Actor, skill: string, buffs: Actor['buffs'], share?: number) => void,
 ) {
     const contextOf = (actor: Actor): BuffContext => {
         const maxHealth = getMaxHealth(content, actor);
@@ -233,15 +254,16 @@ export function createBuffEffects(
             for (const name in actor.buffs) {
                 const { casts } = getBuffDef(content, name);
                 if (!casts) continue;
-                if ((world.tick + actor.id * 7) % Math.round(casts.every * TICK_RATE) === 0)
-                    cast(actor, casts.skill, actor.buffs);
+                const isDue =
+                    (world.tick + actor.id * 7) % Math.round(casts.every * TICK_RATE) === 0;
+                if (isDue && isLeading(world, actor)) cast(actor, casts.skill, actor.buffs);
             }
         },
         /** Someone died, who had these buffs. */
         died(actor: Actor, had: Actor['buffs']): void {
             for (const name in had) {
                 const { castsOnDeath } = getBuffDef(content, name);
-                if (castsOnDeath !== undefined) cast(actor, castsOnDeath, had);
+                if (castsOnDeath !== undefined) cast(actor, castsOnDeath, had, getUnitShare(actor));
             }
         },
         hit(actor: Actor, hit: { amount: number; source: number }): void {

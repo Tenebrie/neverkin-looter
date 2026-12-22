@@ -19,6 +19,7 @@ export const quillRat = defineActor({
     },
     vfx: { death: { style: 'spores', theme: BLOOM_THEME, radius: 1 } },
     team: 'monsters',
+    unitSize: 2,
     radius: 0.48,
     moveSpeed: 3.6,
     acceleration: 30,

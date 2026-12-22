@@ -203,6 +203,13 @@ const wearing = (worn: Record<string, Item>): Actor => {
     return hero;
 };
 
+const affix = (kind: 'prefix' | 'suffix') => ({
+    name: kind,
+    kind,
+    rollsOn: ['hands'],
+    tiers: [{ level: 1, min: 8, max: 8 }],
+});
+
 describe('rarity', () => {
     it('comes from the number of affixes, and a unique is one with an effect', () => {
         const withCount = (count: number) =>
@@ -370,6 +377,26 @@ describe('rolling', () => {
             );
         expect(ids(2)).not.toContain('deep');
         expect(ids(3)).toContain('deep');
+    });
+
+    it('multiplies only what grows by the level, and keeps the fraction', () => {
+        const grown = {
+            ...content,
+            affixes: {
+                thick: { ...affix('prefix'), family: 'thick', grows: true },
+                sly: { ...affix('suffix'), family: 'sly' },
+            },
+        };
+        const valuesAt = (level: number) =>
+            Object.fromEntries(
+                (
+                    rollItem(grown, 'gloves', level, 'magic', createRng(3), { full: true })
+                        .affixes ?? []
+                ).map(({ id, value }) => [id, value]),
+            );
+        expect(valuesAt(1)).toEqual({ thick: 8, sly: 8 });
+        expect(valuesAt(2)).toEqual({ thick: 8.57, sly: 8 });
+        expect(valuesAt(11)).toEqual({ thick: 16, sly: 8 });
     });
 
     it('rolls the same item from the same random numbers, and names rares', () => {

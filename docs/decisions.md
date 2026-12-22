@@ -84,12 +84,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   player in a rotation that the world keeps, `World.lootTurns`, whoever landed the kill, so that a
   player who supports rather than kills gets as much. Only players in the rift get a turn; those who
   have left the game drop out of it, and newcomers join at the end. Nothing stops trading or giving
-  afterwards.
+  afterwards. The boss and side room chests give every player in the rift their own instead
+  (`LootRank.each`).
 - **Discovery of uniques belongs to the world,** not to each player, since everyone in it is one
   party: `World.discovered` lists the kinds of unique that anyone has picked up, and is saved with
   the world. A unique of an undiscovered kind that monsters drop is marked `ItemDrop.unidentified`,
   and clients hear only its id and shape, its kind being `UNKNOWN_KIND` to them, so that nothing can
-  be peeked at. Picking up any unique, also from a chest, discovers its kind: what else of the kind
+  be peeked at. Picking up any unique discovers its kind: what else of the kind
   lies on the ground is identified, and a `discovery` event lets every client show it. A client
   can't put away an item it doesn't know, so it predicts such a pickup only as far as whether there
   is room, and the item shows in its bag with the next snapshot.
@@ -250,6 +251,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **What makes a monster special is a buff.** Rank, modifiers and extra health for more players all
   are, so any monster can have any of them and clients already know. Buffs change numbers such as
   health and size, and can set off skills regularly or on death. `actorStats.ts` adds it all up.
+- **Monsters come in units, and a unit is worth the same whatever its size.** `Actor.unit` says which
+  one and how many there were, on the server only. Loot chances are split by share, and the last to
+  die drops what is sure. A flat amount that a buff adds, such as health, is a second buff with a
+  stack for each point (`BuffDef.shared`), which members share: stacks are known to clients, so health
+  bars are right without them hearing of units. What members do as they die is split too, and what a
+  buff casts regularly comes from the leader only, who also carries the name.
 - **Every modifier asks for a different answer** and shows on the monster. New ones go into
   `eliteModifiers.ts`, and packs into `monsterPacks.ts`.
 - **Nothing takes more than 40% of a full health bar at once,** which a test checks. Standing still in

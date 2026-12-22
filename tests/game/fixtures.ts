@@ -4,6 +4,8 @@ import { content } from '../../src/content/gameContent.ts';
 import type { Game } from '../../src/server/game.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { getActorDef } from '../../src/sim/content.ts';
+import type { Item } from '../../src/sim/items.ts';
+import type { ItemDrop } from '../../src/sim/loot.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createReportLog } from '../../src/server/reportLog.ts';
 import { serve } from '../../src/server/webSocketServer.ts';
@@ -111,6 +113,33 @@ export const test = base.extend<Fixtures>({
     },
 });
 
+/** Lays items around a spot in the world, for this player to pick up. */
+export function layOut(
+    game: Game,
+    owner: number,
+    items: readonly Omit<Item, 'id'>[],
+    center: { x: number; y: number },
+): void {
+    const { world } = game;
+    const laid = items.map((item, index): ItemDrop => {
+        const id = world.nextId++;
+        const [angle, distance] = [index * 2.4, 1 + 0.55 * Math.sqrt(index)];
+        return {
+            id,
+            item: { id, ...item },
+            position: {
+                x: center.x + Math.cos(angle) * distance,
+                y: center.y + Math.sin(angle) * distance,
+            },
+            from: { ...center },
+            droppedAt: world.tick,
+            owner,
+            freeAt: world.tick + 100_000,
+        };
+    });
+    world.drops = [...world.drops, ...laid];
+}
+
 /** Where our player is, as the screen shows it. */
 export const readPosition = (page: Page) =>
     page.evaluate(() => {
@@ -147,6 +176,8 @@ export async function killInRift(page: Page, game: Game) {
     if (!monster) throw new Error('No monster');
     monster.position = { x: player.position.x + 1.5, y: player.position.y };
     monster.health = 1;
+    // Alone, so that it drops what its whole unit would.
+    delete monster.unit;
     await page.mouse.down();
     await expect
         .poll(

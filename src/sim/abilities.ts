@@ -121,6 +121,8 @@ interface Ability {
      * hit can, see `land`.
      */
     used: boolean;
+    /** The part that it deals and heals, see `BuffDef.castsOnDeath`. */
+    share: number;
 }
 
 /** What a dodge readied: a stronger hit, which the first hit to land after it uses up. */
@@ -180,7 +182,7 @@ export function createAbilities(
     const readied = new WeakMap<Actor, Readied>();
     let waiting: Waiting[] = [];
     /** Skills set off by something else than their user, for as soon as it is safe to run them. */
-    let queued: { user: Actor; skill: string; buffs: Actor['buffs'] }[] = [];
+    let queued: { user: Actor; skill: string; buffs: Actor['buffs']; share: number }[] = [];
     let nextId = 1;
     /** The only ability whose code may be running. */
     let active: Ability | undefined;
@@ -255,7 +257,8 @@ export function createAbilities(
 
         const attack = (target: Actor, baseAmount: number, area?: Area) =>
             new Promise<Hit>((resolve) => {
-                const amount = baseAmount * increase * getDamageDealt(content, user);
+                const dealt = getDamageDealt(content, user) * ability.share;
+                const amount = baseAmount * increase * dealt;
                 const result = combat.attack(
                     {
                         source: user.id,
@@ -348,7 +351,7 @@ export function createAbilities(
                 );
             },
             heal(target, amount) {
-                if (mayAct()) combat.heal(target, amount);
+                if (mayAct()) combat.heal(target, amount * ability.share);
             },
             goHome() {
                 if (mayAct()) goHome(user);
@@ -423,7 +426,8 @@ export function createAbilities(
             buffs,
             ticksLate,
             used,
-        }: Pick<Actor, 'luck' | 'buffs'> & { ticksLate: number; used: boolean },
+            share = 1,
+        }: Pick<Actor, 'luck' | 'buffs'> & { ticksLate: number; used: boolean; share?: number },
         dodge?: Readied,
     ) => {
         const def = getSkillDef(content, skill);
@@ -442,6 +446,7 @@ export function createAbilities(
             attacks: new Map(),
             rolls: 0,
             used,
+            share,
         };
         if (dodge && user.sinceDodge !== undefined)
             ability.afterDodge = { readied: dodge, turns: user.sinceDodge, from: ability.now };
@@ -476,10 +481,10 @@ export function createAbilities(
 
         /**
          * Uses a skill on top of what its user is doing, the next time that abilities continue. Safe
-         * to call at any moment, also in the middle of another ability.
+         * to call at any moment, also in the middle of another ability. It deals and heals this share.
          */
-        cast(user: Actor, skill: string, buffs: Actor['buffs']): void {
-            queued.push({ user, skill, buffs });
+        cast(user: Actor, skill: string, buffs: Actor['buffs'], share = 1): void {
+            queued.push({ user, skill, buffs, share });
         },
 
         finishTurn,
@@ -500,10 +505,10 @@ export function createAbilities(
             }
             // What one sets off may set off more.
             for (let next = queued.shift(); next; next = queued.shift()) {
-                const { user, skill, buffs } = next;
+                const { user, skill, buffs, share } = next;
                 // Their own luck is for the skills that clients predict.
                 const aim = { ...user.position };
-                const cast = { luck: world.tick, buffs, ticksLate: 0, used: false };
+                const cast = { luck: world.tick, buffs, ticksLate: 0, used: false, share };
                 begin(user, { skill, aim }, cast);
                 await finishTurn();
             }

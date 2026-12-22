@@ -5,37 +5,45 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { Item } from './items.ts';
-import type { Loot } from './loot.ts';
+import type { DropOptions, Loot } from './loot.ts';
 import type { RiftDef } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
-import type { Actor, World } from './world.ts';
+import { getUnitShare, isLastOfUnit } from './units.ts';
+import type { Actor, Vec2, World } from './world.ts';
 
-// What monsters in the rift drop, and whom it is for. The numbers live in content.
+// What monsters and chests in the rift drop, and whom it is for. The numbers live in content.
 
-/** How much a monster drops. */
+/** An item that drops for sure, of this rarity whatever the weights say. */
+export interface GivenItem {
+    rarity: Rarity;
+    /** It has as many affixes as its rarity allows, of each kind, see `rollItem`. Not if unique. */
+    full?: boolean;
+    /** The chance that it is of a kind that drops as a unique instead, from 0 to 1. */
+    unique?: number;
+}
+
+/** How much a unit of monsters drops, or a chest. */
 export interface LootRank {
-    /** How many items it drops for sure. */
+    /** How many items it drops for sure. A unit's come from its last member to die. */
     sure?: number;
-    /** The chance of one more, from 0 to 1. */
+    /** More items that drop for sure. */
+    given?: readonly GivenItem[];
+    /** The chance of one more, from 0 to 1. The members of a unit share it. */
     chance?: number;
     /** How many steps up the rarities of what it drops are, see `LootTable.step`. */
     steps?: number;
-    /** The first `count` of what it drops are of this rarity or better. */
-    atLeast?: { rarity: Rarity; count: number };
-    /** What it drops has as many affixes as its rarity allows, of each kind, see `rollItem`. */
-    full?: boolean;
-    /** The chance of a unique as well, from 0 to 1, of the kinds that drop as uniques. */
-    unique?: number;
+    /** Every player in the rift gets all of this. Otherwise they take turns. */
+    each?: boolean;
 }
 
 /** What monsters in the rift drop, in one table, so that it is easy to tune. */
 export interface LootTable {
-    /** What a monster drops whose kind and buffs give it no rank. */
+    /** What a unit drops whose kind and buffs give it no rank. */
     ordinary: LootRank;
     /**
-     * The ranks that kinds and buffs give, see `ActorDef.loot`, from the least to the most. Of
-     * several, the last one counts.
+     * The ranks that kinds and buffs give, see `ActorDef.loot`, from the least to the most, and those
+     * of chests, see `EntityContext.dropLoot`. Of several, the last one counts.
      */
     ranks: Readonly<Record<string, LootRank>>;
     /** How often each rarity drops, as weights. */
@@ -45,8 +53,6 @@ export interface LootTable {
      * weight to the next.
      */
     step: { share: number; upTo: Rarity };
-    /** What uniques roll their affixes as, whatever drops them. */
-    uniques: Rarity;
 }
 
 /** Item levels go from 1 to this, see `AffixDef.tiers`. */
@@ -58,7 +64,7 @@ const ORDER = Object.keys(RARITIES) as Rarity[];
 export const getItemLevel = ({ level = 1 }: Pick<RiftDef, 'level'>): number =>
     Math.min(HIGHEST_ITEM_LEVEL, Math.max(1, Math.round(level)));
 
-/** How much a monster of a kind drops, with these buffs. */
+/** How much a unit of a kind drops, with these buffs. */
 export function getLootRank(
     content: Content,
     table: LootTable,
@@ -104,40 +110,47 @@ function pickByWeight<T>(rng: Rng, choices: readonly (readonly [T, number])[]): 
     return choices.findLast(([, weight]) => weight > 0)?.[0];
 }
 
+/** Whose death it is: the share of its unit, and whether that was the last of it. */
+export interface UnitPart {
+    share: number;
+    isLast: boolean;
+}
+
+const WHOLE: UnitPart = { share: 1, isLast: true };
+
 /**
- * Rolls what a monster of a rank drops: how many, of which kinds and rarities, and their affixes,
- * and last any unique.
+ * Rolls what a member of a unit of a rank drops, or a unit of one: how many, of which kinds and
+ * rarities, and their affixes. Units of any size drop the same on average.
  */
 export function rollLoot(
     content: Content,
     table: LootTable,
-    rank: LootRank,
+    { sure = 0, given = [], chance = 0, steps = 0 }: LootRank,
     level: number,
     rng: Rng,
+    { share, isLast }: UnitPart = WHOLE,
 ): Omit<Item, 'id'>[] {
-    const { sure = 0, chance = 0, steps = 0, atLeast, full = false, unique = 0 } = rank;
-    const count = sure + (chance > 0 && getNextFloat(rng) < chance ? 1 : 0);
     const dropping = (uniques: boolean) =>
         Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
             (def.drop ?? 0) > 0 && isUnique(def) === uniques
                 ? [[kind, def.drop ?? 0] as const]
                 : [],
         );
-    const kinds = dropping(false);
-    const weights = Object.entries(getRarityWeights(table, steps)) as [Rarity, number][];
-    const least = atLeast ? ORDER.indexOf(atLeast.rarity) : 0;
-    const better = weights.filter(([rarity]) => ORDER.indexOf(rarity) >= least);
-    const items = Array.from({ length: count }, (_, index) => {
-        const rarity = pickByWeight(rng, index < (atLeast?.count ?? 0) ? better : weights);
-        const kind = pickByWeight(rng, kinds);
+    const roll = ({ rarity, full = false, unique = 0 }: GivenItem) => {
+        const special =
+            unique > 0 && getNextFloat(rng) < unique
+                ? pickByWeight(rng, dropping(true))
+                : undefined;
+        const kind = special ?? pickByWeight(rng, dropping(false));
         if (kind === undefined) return [];
-        return [rollItem(content, kind, level, rarity ?? 'common', rng, { full })];
-    }).flat();
-    if (unique <= 0 || getNextFloat(rng) >= unique) return items;
-    const kind = pickByWeight(rng, dropping(true));
-    return kind === undefined
-        ? items
-        : [...items, rollItem(content, kind, level, table.uniques, rng)];
+        return [rollItem(content, kind, level, rarity, rng, { full: full && !special })];
+    };
+    const weights = Object.entries(getRarityWeights(table, steps)) as [Rarity, number][];
+    const count = (isLast ? sure : 0) + (chance > 0 && getNextFloat(rng) < chance * share ? 1 : 0);
+    const any = Array.from({ length: count }, () =>
+        roll({ rarity: pickByWeight(rng, weights) ?? 'common' }),
+    );
+    return [...(isLast ? given.map(roll) : []), ...any].flat();
 }
 
 /**
@@ -165,33 +178,63 @@ export function takeTurns(
     return { owners, turns: order };
 }
 
+export type MonsterDrops = ReturnType<typeof createMonsterDrops>;
+
 /**
- * Drops loot where monsters die in the rift, for the players there in turn. Uniques of kinds that
- * nobody has discovered drop unidentified.
+ * Drops loot in the rift, where monsters die and chests open, for the players there: in turn, or for
+ * each of them. Uniques of kinds that nobody has discovered drop unidentified.
  */
 export function createMonsterDrops(content: Content, world: World, loot: Pick<Loot, 'drop'>) {
     const isPlayer = ({ kind }: Actor) => getActorDef(content, kind).team === 'players';
+
+    const drop = (rank: LootRank, position: Vec2, part?: UnitPart, options?: DropOptions) => {
+        const { loot: table, rift: riftDef } = content;
+        const { rift } = world;
+        if (!table || !riftDef || !rift) return;
+        const roll = () => rollLoot(content, table, rank, getItemLevel(riftDef), world.rng, part);
+        const players = world.actors.filter(isPlayer);
+        const inside = players
+            .filter((player) => isInside(rift.dungeon, player.position))
+            .map(({ id }) => id);
+        const land = (items: Omit<Item, 'id'>[], owners: (number | undefined)[]) => {
+            if (items.length > 0)
+                loot.drop(items, position, owners, { ...options, unidentified: true });
+        };
+        if (rank.each) {
+            const theirs = inside.flatMap((owner) => roll().map((item) => ({ item, owner })));
+            land(
+                theirs.map(({ item }) => item),
+                theirs.map(({ owner }) => owner),
+            );
+            return;
+        }
+        const items = roll();
+        if (items.length === 0) return;
+        const around = players.map(({ id }) => id);
+        const { owners, turns } = takeTurns(world.lootTurns ?? [], around, inside, items.length);
+        world.lootTurns = turns;
+        land(items, owners);
+    };
+
     return {
         /** Call when an actor dies, with the buffs it had. */
         died(actor: Actor, had: Readonly<Record<string, Buff>>): void {
-            const { loot: table, rift: riftDef } = content;
-            const { rift } = world;
-            if (!table || !riftDef || !rift || actor.summoned) return;
+            const { loot: table } = content;
+            if (!table || !world.rift || actor.summoned) return;
             if (getActorDef(content, actor.kind).team !== 'monsters') return;
-            if (!isInside(rift.dungeon, actor.position)) return;
-            const rank = getLootRank(content, table, actor.kind, had);
-            const items = rollLoot(content, table, rank, getItemLevel(riftDef), world.rng);
-            if (items.length === 0) return;
-            const players = world.actors.filter(isPlayer);
-            const inside = players.filter(({ position }) => isInside(rift.dungeon, position));
-            const { owners, turns } = takeTurns(
-                world.lootTurns ?? [],
-                players.map(({ id }) => id),
-                inside.map(({ id }) => id),
-                items.length,
-            );
-            world.lootTurns = turns;
-            loot.drop(items, actor.position, owners, { unidentified: true });
+            if (!isInside(world.rift.dungeon, actor.position)) return;
+            drop(getLootRank(content, table, actor.kind, had), actor.position, {
+                share: getUnitShare(actor),
+                isLast: isLastOfUnit(world, actor),
+            });
+        },
+
+        /** Drops what something else than a monster gives, by a rank in `LootTable.ranks`. */
+        give(name: string, position: Vec2, options?: DropOptions): void {
+            if (!content.loot) return;
+            const rank = content.loot.ranks[name];
+            if (!rank) throw new Error(`Unknown loot rank: ${name}`);
+            drop(rank, position, undefined, options);
         },
     };
 }

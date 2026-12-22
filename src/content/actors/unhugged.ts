@@ -21,6 +21,7 @@ export const unhugged = defineActor({
         },
     },
     team: 'monsters',
+    unitSize: 1,
     radius: 1.2,
     moveSpeed: 3.4,
     acceleration: 25,

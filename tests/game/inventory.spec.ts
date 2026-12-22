@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { getItemDef } from '../../src/sim/items.ts';
 import { BAG } from '../../src/sim/inventory.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, layOut, test } from './fixtures.ts';
 
 test.use({ spawns: false, lag: 150 });
 
@@ -14,8 +14,15 @@ const readPlayer = (page: Page) =>
         return player;
     });
 
+/** What lies on the ground, and where. */
+const KINDS = [
+    ...['patchworkSkirt', 'quiltedVest', 'ropeBelt', 'workGloves', 'softBoots', 'paringKnife'],
+    ...['hatchet', 'frostMittens'],
+];
+const PILE = { x: 6.5, y: -4 };
+
 for (const renderer of ['three', 'flat']) {
-    test(`opens the chest, picks up, wears and drops with the ${renderer} renderer, despite lag`, async ({
+    test(`picks up, wears and drops with the ${renderer} renderer, despite lag`, async ({
         page,
         game,
     }, testInfo) => {
@@ -29,20 +36,15 @@ for (const renderer of ['three', 'flat']) {
         await page.getByRole('button', { name: 'Hexdealer' }).click();
         const witch = () => game.world.actors.find(({ kind }) => kind === 'hexdealer');
         await expect.poll(() => witch()?.inventory?.worn.head?.kind).toBe('pointedHat');
-        const chest = game.world.plainEntities.find(({ kind }) => kind === 'fancyChest');
-        if (!chest) throw new Error('No chest');
-        Object.assign(witch() ?? {}, {
-            position: { x: chest.position.x, y: chest.position.y + 1.6 },
-        });
-        await expect
-            .poll(async () => (await readPlayer(page)).position.y)
-            .toBeGreaterThan(chest.position.y);
-
-        await page.keyboard.press('KeyF');
-        await expect.poll(() => game.world.drops.length).toBeGreaterThan(5);
+        layOut(
+            game,
+            witch()?.id ?? 0,
+            KINDS.map((kind) => ({ kind })),
+            PILE,
+        );
         const dropped = game.world.drops.length;
         await expect(page.locator('.drop-label')).toHaveCount(dropped);
-        // The chest throws everything around it, some of it out of reach, so step next to it first.
+        // Out of reach from where she starts, so step next to it first.
         const skirtDrop = game.world.drops.find(({ item }) => item.kind === 'patchworkSkirt');
         if (!skirtDrop) throw new Error('No skirt');
         const near = { x: skirtDrop.position.x, y: skirtDrop.position.y + 1 };
@@ -66,7 +68,6 @@ for (const renderer of ['three', 'flat']) {
             if (!next) break;
             const spot = { x: next.position.x, y: next.position.y + 1 };
             Object.assign(witch() ?? {}, { position: spot });
-            // Bumping into the chest may push her a little, which the screen catches up on.
             await expect
                 .poll(async () => {
                     const { position } = await readPlayer(page);
@@ -112,8 +113,6 @@ test('walks to an item that is clicked out of reach, and picks it up there, desp
     await page.goto('/?renderer=flat');
     const hero = () => game.world.actors.find(({ kind }) => kind === 'player');
     await expect.poll(() => hero()?.inventory).toBeDefined();
-    const chest = game.world.plainEntities.find(({ kind }) => kind === 'fancyChest');
-    if (!chest) throw new Error('No chest');
     const place = async (spot: { x: number; y: number }) => {
         Object.assign(hero() ?? {}, { position: { ...spot } });
         await expect
@@ -123,9 +122,13 @@ test('walks to an item that is clicked out of reach, and picks it up there, desp
             })
             .toBeLessThan(0.5);
     };
-    await place({ x: chest.position.x, y: chest.position.y + 1.6 });
-    await page.keyboard.press('KeyF');
-    await expect.poll(() => game.world.drops.length).toBeGreaterThan(5);
+    layOut(
+        game,
+        hero()?.id ?? 0,
+        KINDS.map((kind) => ({ kind })),
+        PILE,
+    );
+    await expect(page.locator('.drop-label')).toHaveCount(KINDS.length);
     const dropped = game.world.drops.length;
 
     // From the middle of the town, every item is out of reach.

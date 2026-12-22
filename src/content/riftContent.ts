@@ -11,15 +11,15 @@ import type {
 import { carveDungeon, isOpen, getNextFloat, getRandomInt } from '../sim/api.ts';
 import type { entities } from './allEntities.ts';
 import type { props } from './allProps.ts';
-import type { Monster, Pack } from './monsterPacks.ts';
+import type { Monster, Pack, Unit } from './monsterPacks.ts';
 import {
     createEasyPack,
     createMagicPack,
     createMixedPack,
     createRarePack,
+    createStragglers,
     createSwarm,
     shuffle,
-    SWARM_LEVEL,
 } from './monsterPacks.ts';
 
 type EntityKind = keyof typeof entities;
@@ -37,35 +37,46 @@ const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Monsters this close to the entrance would be upon players as they arrive. */
 const PEACE = 15;
 
-/** Spreads packs all over a room. */
+/** How far from a chest monsters stand at least, so that none stands in it. */
+const AROUND_CHEST = 2;
+
+/** The members of a unit, where they stand. */
+type PlacedUnit = PlacedMonster[];
+
+/** Spreads packs all over a room, and around the chest in its middle if it has one. */
 function populate(
     rng: Rng,
     { dungeon }: DungeonPlan,
     packs: readonly Pack[],
-    { center, width, height }: DungeonRoom,
-): PlacedMonster[] {
+    { role, center, width, height }: DungeonRoom,
+): PlacedUnit[] {
     const within = (middle: Spot, x: number, y: number): Spot => ({
         x: middle.x + (getNextFloat(rng) - 0.5) * x,
         y: middle.y + (getNextFloat(rng) - 0.5) * y,
     });
+    const hasChest = role === 'branch';
+    const isFree = (spot: Spot) =>
+        isOpen(dungeon, spot) && !(hasChest && distance(spot, center) < AROUND_CHEST);
     const taken: Spot[] = [];
     return packs.flatMap((pack) => {
         // Of a few random places, take the one furthest from the other packs.
         let best = -1;
-        let chosen = center;
+        let chosen = hasChest ? { x: center.x, y: center.y + AROUND_CHEST } : center;
         for (let i = 0; i < 6; i++) {
             const spot = within(center, width - 3, height - 3);
             const gap = Math.min(Infinity, ...taken.map((other) => distance(other, spot)));
-            if (!isOpen(dungeon, spot) || gap <= best) continue;
+            if (!isFree(spot) || gap <= best) continue;
             best = gap;
             chosen = spot;
         }
         taken.push(chosen);
-        const spread = 1.5 + pack.length;
-        return pack.map((monster) => {
-            const near = within(chosen, spread, spread);
-            return { ...monster, position: isOpen(dungeon, near) ? near : chosen };
-        });
+        const spread = 1.5 + pack.flat().length;
+        return pack.map((unit) =>
+            unit.map((monster) => {
+                const near = within(chosen, spread, spread);
+                return { ...monster, position: isFree(near) ? near : chosen };
+            }),
+        );
     });
 }
 
@@ -73,7 +84,7 @@ function populate(
  * Who lives in every room, for a rift of this level. A few of them hold something special, spread
  * over the whole way.
  */
-function settle(rng: Rng, plan: DungeonPlan, level: number): PlacedMonster[] {
+function settle(rng: Rng, plan: DungeonPlan, level: number): PlacedUnit[] {
     const [first, ...path] = plan.rooms.filter(({ role }) => role === 'path');
     const branches = plan.rooms.filter(({ role }) => role === 'branch');
     const packs = new Map<DungeonRoom, Pack[]>();
@@ -106,19 +117,19 @@ function settle(rng: Rng, plan: DungeonPlan, level: number): PlacedMonster[] {
     return [...packs].flatMap(([room, living]) => populate(rng, plan, living, room));
 }
 
-/** One or two who wandered off into a passage. */
-function straggle(
-    rng: Rng,
-    { dungeon }: DungeonPlan,
-    kind: Monster,
-    { points }: Passage,
-): PlacedMonster[] {
+/** How many of the passages have someone in them, from 0 to 1. */
+const STRAGGLING = 0.5;
+
+/** A unit that wandered off into a passage. */
+function straggle(rng: Rng, { dungeon }: DungeonPlan, unit: Unit, { points }: Passage): PlacedUnit {
     const spots = points.filter((point) => distance(point, dungeon.entrance) > PEACE);
-    return Array.from({ length: getRandomInt(rng, 1, 2) }, () => {
-        const spot = spots[getRandomInt(rng, 0, spots.length - 1)];
-        const aside = () => (getNextFloat(rng) - 0.5) * 2;
-        return spot ? [place(kind, spot.x + aside(), spot.y + aside())] : [];
-    }).flat();
+    const spot = spots[getRandomInt(rng, 0, spots.length - 1)];
+    if (!spot) return [];
+    const aside = () => (getNextFloat(rng) - 0.5) * 2;
+    return unit.map((monster) => ({
+        ...monster,
+        position: { x: spot.x + aside(), y: spot.y + aside() },
+    }));
 }
 
 /** Two torches just inside a passage, one on each side. */
@@ -180,11 +191,12 @@ export const rift: RiftDef = {
             shapes: ['box', 'box', 'round', 'hall'],
         });
         const { dungeon, rooms, passages, pillars } = plan;
-        const straggler: Monster = level < SWARM_LEVEL ? 'runt' : 'swarmRat';
         const end = rooms.find(({ role }) => role === 'end') ?? { center: dungeon.entrance };
-        const monsters: PlacedMonster[] = [
+        const units: PlacedUnit[] = [
             ...settle(rng, plan, level),
-            ...passages.flatMap((passage) => straggle(rng, plan, straggler, passage)),
+            ...passages
+                .filter(() => getNextFloat(rng) < STRAGGLING)
+                .map((passage) => straggle(rng, plan, createStragglers(rng, level), passage)),
         ];
         // More players have more to do, and it stays the same fight.
         const crowd = { crowded: players - 1 };
@@ -195,10 +207,16 @@ export const rift: RiftDef = {
                 ...passages.flatMap(signpost),
                 ...rooms.flatMap((room) => decorate(rng, plan, room)),
             ],
-            monsters: monsters.map((monster) => ({
-                ...monster,
-                buffs: { ...monster.buffs, ...crowd },
-            })),
+            monsters: units.flatMap((unit, id) =>
+                unit.map((monster) => ({
+                    ...monster,
+                    buffs: { ...monster.buffs, ...crowd },
+                    unit: { id, size: unit.length },
+                })),
+            ),
+            entities: rooms
+                .filter(({ role }) => role === 'branch')
+                .map(({ center }) => place<EntityKind>('sideChest', center.x, center.y)),
             boss: { ...place<Monster>('unhugged', end.center.x, end.center.y), buffs: crowd },
         };
     },

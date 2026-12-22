@@ -57,7 +57,6 @@ export interface DrawnModel extends StillModelBase {
         | 'riftstone'
         | 'portal'
         | 'statue'
-        | 'chest'
         | 'bonfire'
         | 'torch'
         | 'log'
@@ -70,6 +69,12 @@ export interface DrawnModel extends StillModelBase {
         | 'pillar'
         | 'crystal'
         | 'rubble';
+}
+
+/** A chest, shut or with its lid up. */
+export interface ChestModel extends StillModelBase {
+    name: 'chest';
+    open?: boolean;
 }
 
 /**
@@ -90,7 +95,7 @@ export interface SeaModel extends StillModelBase {
 }
 
 /** Anything that stands still: props, and entities that aren't actors. */
-export type StillModel = DrawnModel | FileModel | SeaModel;
+export type StillModel = DrawnModel | ChestModel | FileModel | SeaModel;
 
 /** Something worn, drawn on its wearer. Where it goes depends on the name. */
 export interface WornModel extends Model {

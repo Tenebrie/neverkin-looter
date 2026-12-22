@@ -86,6 +86,11 @@ export interface Actor extends Entity {
     asleep?: boolean;
     /** Brought by a skill rather than placed, so it drops nothing. Only the server knows. */
     summoned?: boolean;
+    /**
+     * The unit it came in, whose members share the id, and how many there were. A unit of its own, if
+     * missing. Only the server knows.
+     */
+    unit?: { id: number; size: number };
     /** Shown above its head. */
     label?: string;
     /**
@@ -144,6 +149,8 @@ export interface Traits {
     /** How many stacks of each buff it starts with. */
     buffs?: Readonly<Record<string, number>>;
     label?: string;
+    /** See `Actor.unit`. */
+    unit?: { id: number; size: number };
 }
 
 export function spawnActor(
@@ -151,7 +158,7 @@ export function spawnActor(
     content: Content,
     kind: string,
     position: Vec2,
-    { buffs = {}, label }: Traits = {},
+    { buffs = {}, label, unit }: Traits = {},
 ): Actor {
     const { stats, body, wears = [] } = getActorDef(content, kind);
     const actor: Actor = {
@@ -172,6 +179,7 @@ export function spawnActor(
                 ? Math.floor(getNextFloat(world.rng) * 2 ** 31)
                 : 0,
         ...(label !== undefined && { label }),
+        ...(unit && { unit }),
     };
     for (const [buff, stacks] of Object.entries(buffs))
         if (stacks > 0) giveBuff(content, actor, buff, actor.id, { stacks });

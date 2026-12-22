@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest';
+import { strictHost } from '../../tests/support/host.ts';
+import { createSimulation } from '../sim/simulation.ts';
+import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
+import { content } from './gameContent.ts';
+
+it.each(content.classes)('lets a new %s kill a runt with what they start with', async (kind) => {
+    const world = createWorld(1);
+    populateRoom(world, content);
+    const simulation = createSimulation(content, world, strictHost);
+    const player = spawnActor(world, content, kind, { x: 0, y: 0 });
+    const runt = spawnActor(world, content, 'runt', { x: 3, y: 0 });
+    let ticks = 0;
+    for (; ticks < 300 && runt.health > 0; ticks++) {
+        const aim = { ...runt.position };
+        await simulation.step(new Map([[player.id, { move: { x: 0, y: 0 }, aim, skill: 0 }]]));
+    }
+    expect(ticks).toBeLessThan(180);
+    expect(player.health).toBeGreaterThan(0);
+});

@@ -25,6 +25,7 @@ export type { PlacedMonster, RiftDef } from './rift.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { Rng } from './rng.ts';
 export type { SkillContext } from './abilities.ts';
+export { rollUnitSize } from './units.ts';
 export type { Hit } from './combat.ts';
 export type { Actor, Vec2 } from './world.ts';
 export type { ActorContext, TakenHit } from './actorHooks.ts';

@@ -6,6 +6,7 @@ export const brute = defineActor({
     name: 'Brute',
     model: { name: 'brute', color: 0xb5503c, height: 2.4 },
     team: 'monsters',
+    unitSize: 1,
     radius: 0.85,
     moveSpeed: 3.3,
     acceleration: 25,

@@ -6,6 +6,7 @@ export const rimeling = defineActor({
     name: 'Rimeling',
     model: { name: 'capsule', color: 0x8fd8ff, height: 1.3 },
     team: 'monsters',
+    unitSize: 2,
     radius: 0.45,
     moveSpeed: 4.2,
     acceleration: 40,

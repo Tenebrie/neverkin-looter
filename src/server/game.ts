@@ -170,6 +170,8 @@ export function createGame(
     const newSimulation = (): Simulation => {
         const world = saved ? structuredClone(saved) : createWorld(newSeed());
         if (!saved) populateRoom(world, content);
+        // Saved before some kinds of entity were taken out of the game.
+        world.plainEntities = world.plainEntities.filter(({ kind }) => content.entities?.[kind]);
         const created = createSimulation(content, world, {
             ...defaultHost,
             ...host,

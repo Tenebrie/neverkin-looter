@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getDamageDealt, getMaxHealth } from '../sim/actorStats.ts';
+import type { BuffDef } from '../sim/buffs.ts';
 import { isOpen } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -7,11 +8,13 @@ import { eliteBuffs } from './eliteModifiers.ts';
 import { content } from './gameContent.ts';
 import { rift } from './riftContent.ts';
 
+const getBuff = (name: string): BuffDef => content.buffs[name as keyof typeof content.buffs];
+
 const seeds = Array.from({ length: 40 }, (_, seed) => seed);
 
 it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
-    const { dungeon, props, monsters, boss } = rift.generate(createRng(seed), 1);
-    const misplaced = [...props, ...monsters, boss].filter(
+    const { dungeon, props, monsters, boss, entities = [] } = rift.generate(createRng(seed), 1);
+    const misplaced = [...props, ...monsters, boss, ...entities].filter(
         ({ kind, position }) => kind !== 'pillar' && !isOpen(dungeon, position),
     );
     expect(misplaced).toEqual([]);
@@ -20,6 +23,22 @@ it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
     const sideRooms = props.filter(({ kind }) => kind === 'sideTorch').length / 2;
     expect(sideRooms).toBeGreaterThanOrEqual(3);
     expect(sideRooms).toBeLessThanOrEqual(6);
+    // Each has a chest, with room to walk around it.
+    expect(entities.map(({ kind }) => kind)).toEqual(
+        Array.from({ length: sideRooms }, () => 'sideChest'),
+    );
+    for (const { position } of entities) {
+        for (let turn = 0; turn < 8; turn++) {
+            const angle = (turn / 8) * Math.PI * 2;
+            const x = position.x + Math.cos(angle) * 2;
+            const y = position.y + Math.sin(angle) * 2;
+            expect(isOpen(dungeon, { x, y })).toBe(true);
+        }
+        const gap = (other: { position: { x: number; y: number } }) =>
+            Math.hypot(other.position.x - position.x, other.position.y - position.y);
+        expect(Math.min(...props.map(gap))).toBeGreaterThan(2);
+        expect(Math.min(...monsters.map(gap))).toBeGreaterThan(1.5);
+    }
 });
 
 describe('the rats of a rift', () => {
@@ -70,13 +89,39 @@ describe('the monsters of a rift', () => {
     it.each(seeds)('always include a few special ones (seed %i)', (seed) => {
         const everyone = spawnAll(seed, 1);
         const rares = everyone.filter(({ buffs }) => 'rare' in buffs);
-        expect(rares).toHaveLength(3);
-        for (const { buffs, label } of rares) {
-            expect(label).toBeTruthy();
-            expect(Object.keys(buffs).length).toBeGreaterThanOrEqual(3);
+        const ids = [...new Set(rares.map(({ unit }) => unit?.id))];
+        expect(ids).toHaveLength(3);
+        for (const id of ids) {
+            const members = rares.filter(({ unit }) => unit?.id === id);
+            expect(members).toHaveLength(members[0]?.unit?.size ?? 0);
+            // One name, and the same modifiers on all.
+            expect(members.filter(({ label }) => label)).toEqual([members[0]]);
+            for (const { buffs } of members) {
+                expect(Object.keys(buffs)).toEqual(Object.keys(members[0]?.buffs ?? {}));
+                const modifiers = Object.keys(buffs).filter((name) => 'name' in getBuff(name));
+                expect(modifiers.length).toBeGreaterThanOrEqual(2);
+            }
         }
         expect(everyone.filter(({ buffs }) => 'magic' in buffs).length).toBeGreaterThanOrEqual(6);
         expect(everyone.length).toBeLessThan(150);
+    });
+
+    it('are as much to kill as a rare swarm as as a rare brute', () => {
+        const total = (kind: string, size: number) =>
+            Array.from({ length: size }, () =>
+                spawnActor(
+                    createWorld(),
+                    content,
+                    kind,
+                    { x: 0, y: 0 },
+                    { buffs: { rare: 1 }, unit: { id: 1, size } },
+                ),
+            ).reduce((sum, { health }) => sum + health, 0);
+        for (const size of [8, 10, 12]) {
+            const ratio = total('swarmRat', size) / total('brute', 1);
+            expect(ratio).toBeGreaterThan(0.8);
+            expect(ratio).toBeLessThan(1.2);
+        }
     });
 
     it('have more health for more players', () => {

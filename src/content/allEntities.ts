@@ -1,11 +1,9 @@
 import type { EntityDef } from '../sim/api.ts';
 import { exitPortal } from './entities/exitPortal.ts';
-import { curioCabinet } from './entities/curioCabinet.ts';
-import { fancyChest } from './entities/fancyChest.ts';
-import { outfitWardrobe } from './entities/outfitWardrobe.ts';
 import { hugStatue } from './entities/hugStatue.ts';
 import { portal } from './entities/portal.ts';
 import { riftstone } from './entities/riftstone.ts';
+import { openedSideChest, sideChest } from './entities/sideChest.ts';
 
 /** Every entity that isn't an actor. Those are in `allActors.ts`. */
 export const entities = {
@@ -13,7 +11,6 @@ export const entities = {
     portal,
     exitPortal,
     hugStatue,
-    fancyChest,
-    curioCabinet,
-    outfitWardrobe,
+    sideChest,
+    openedSideChest,
 } satisfies Record<string, EntityDef>;

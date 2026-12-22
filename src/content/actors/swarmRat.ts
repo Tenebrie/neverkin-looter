@@ -20,6 +20,7 @@ export const swarmRat = defineActor({
     },
     vfx: { death: { style: 'spores', theme: BLOOM_THEME, radius: 0.7 } },
     team: 'monsters',
+    unitSize: [8, 12],
     radius: 0.36,
     moveSpeed: 7.5,
     acceleration: 45,

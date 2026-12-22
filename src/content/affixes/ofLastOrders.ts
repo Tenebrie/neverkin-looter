@@ -10,6 +10,7 @@ export const ofLastOrders = defineAffix({
     family: 'lastOrders',
     rollsOn: ['waist', 'torso', 'back', 'head'],
     tiers: [{ level: 1, min: 3, max: 3 }],
+    grows: true,
     describe: (value) => `Your kills heal other players within ${REACH} m for ${value}`,
     react: {
         kill(ctx) {

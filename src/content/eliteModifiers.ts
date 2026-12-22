@@ -6,7 +6,7 @@ import type { LootRankName } from './dropTable.ts';
 
 /** How special a monster is. */
 const ranks = {
-    /** Comes as a small pack that shares one modifier. */
+    /** Comes in units that share one modifier. */
     magic: {
         theme: { hot: 0xe0f0ff, main: 0x4a9cff, deep: 0x10409a },
         vfx: { tints: true },
@@ -15,21 +15,24 @@ const ranks = {
         size: 1.2,
         loot: 'elite' satisfies LootRankName,
     },
-    /** A small boss with a name, several modifiers, and a pack of its own. */
+    /** A small boss with a name, several modifiers, and a pack of its own. It can be a whole swarm. */
     rare: {
         theme: { hot: 0xfff4c8, main: 0xffc020, deep: 0x8a5a08 },
         vfx: { tints: true },
         // Mostly the same for all kinds, so that a small one is worth the name too.
-        healthAdded: 130,
+        shared: { hardened: 130, steady: 22 },
         healthFactor: 2.5,
         damageDealt: 1.3,
         size: 1.5,
         heavy: true,
-        stamina: { amount: 22, regainedPerSecond: 0.5, broken: 'broken' },
         titled: true,
         castsOnDeath: 'relief',
         loot: 'titled' satisfies LootRankName,
     },
+    /** A stack for each point of health, so that the members of a unit can share it. */
+    hardened: { maxStacks: 130, healthAdded: 1 },
+    /** A stack for each point of stamina. */
+    steady: { maxStacks: 22, stamina: { amount: 1, regainedPerSecond: 0.5, broken: 'broken' } },
     /** What is left after one splits. */
     splinter: { healthFactor: 0.35, damageDealt: 0.6, size: 0.7 },
     /** A stack for every player after the first. */
@@ -92,7 +95,7 @@ const modifiers = {
         theme: { hot: 0xd8d0e8, main: 0x8a80a8, deep: 0x3a3450 },
         vfx: { mark: 'stones' },
         heavy: true,
-        stamina: { amount: 10, regainedPerSecond: 0.5, broken: 'broken' },
+        shared: { steady: 10 },
     },
 } satisfies Record<string, BuffDef>;
 
@@ -106,6 +109,16 @@ export const PACK_MODIFIERS: readonly Modifier[] = [
 export const LEADER_MODIFIERS: readonly Modifier[] = [
     ...(['volatile', 'frenzied', 'splitting', 'stormbound', 'warding'] as const),
 ];
+
+/**
+ * The largest unit that a modifier suits, if not any: those that ward each other would all have to die
+ * first, and a swarm that splits is too many.
+ */
+const LARGEST_UNIT: Partial<Record<Modifier, number>> = { warding: 1, splitting: 4 };
+
+/** Which of these modifiers a unit of this size can have. */
+export const getFitting = (modifiers: readonly Modifier[], size: number): Modifier[] =>
+    modifiers.filter((modifier) => size <= (LARGEST_UNIT[modifier] ?? Infinity));
 
 export const eliteBuffs = {
     ...ranks,

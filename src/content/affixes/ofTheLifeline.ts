@@ -34,6 +34,7 @@ export const ofTheLifeline = defineAffix<Thrown>({
     family: 'lifeline',
     rollsOn: ['waist', 'torso', 'back', 'head'],
     tiers: [{ level: 1, min: 20, max: 20 }],
+    grows: true,
     describe: (value) =>
         `When another player within ${REACH} m falls below ${LOW * 100}% health, you both gain ${value} barrier. Once per ${EVERY} s`,
     state: { at: null, low: null },
@@ -58,7 +59,7 @@ export const ofTheLifeline = defineAffix<Thrown>({
             state.at = ctx.now;
             for (const one of [wearer, friend]) {
                 ctx.take(one, 'lifeline');
-                ctx.give(one, 'lifeline', ctx.value);
+                ctx.give(one, 'lifeline', Math.round(ctx.value));
             }
         },
     },

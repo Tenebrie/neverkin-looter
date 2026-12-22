@@ -1,10 +1,11 @@
 import { dropTable } from '../../src/content/dropTable.ts';
 import { content } from '../../src/content/gameContent.ts';
+import type { LootRank } from '../../src/sim/monsterDrops.ts';
 import { getItemDef } from '../../src/sim/items.ts';
 import { expect, killInRift, test } from './fixtures.ts';
 
 // Every monster drops one unique and nothing else, whatever its rank.
-const only = { unique: 1 };
+const only: LootRank = { given: [{ rarity: 'magic', unique: 1 }] };
 test.use({
     spawns: false,
     viewport: { width: 1280, height: 720 },

@@ -132,6 +132,11 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     wakeDistance?: number;
     /** Important enough to show its name and health to everyone nearby. */
     title?: string;
+    /**
+     * How many of them make a unit, from 1 to 100: always as many, or from the least to the most. 1 if
+     * missing.
+     */
+    unitSize?: number | readonly [least: number, most: number];
     /** What it drops when it dies, as a key into `LootTable.ranks`, if its buffs say less. */
     loot?: string;
     /** Seconds until it returns after dying. Without this, it is removed instead. */

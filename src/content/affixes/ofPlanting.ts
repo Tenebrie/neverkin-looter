@@ -10,6 +10,7 @@ export const ofPlanting = defineAffix({
     family: 'planting',
     rollsOn: ['torso', 'legs', 'feet', 'hooves', 'weapon'],
     tiers: [{ level: 1, min: 8, max: 8 }],
+    grows: true,
     when: {
         text: `While you haven't moved for ${PLANTED} s`,
         holds: ({ stillFor }) => stillFor >= PLANTED,

@@ -24,6 +24,9 @@ Health = P × seconds × the share that gets through.
 | Rare: (health + 130) × 2.5, titled | 10–20          | any kind                  |
 | Boss                               | 40–60          | The Unhugged              |
 
+**A unit shares what being rare adds,** so a rare swarm is about as much to kill as a rare brute, see
+`progression.md`.
+
 **A pack as a whole** should fall in about 3–5 seconds for a normal pack, 8–10 for a magic pack, and
 15–20 for a rare with its followers. Skills that hit several at once make packs faster than the sum of
 their parts, and that is meant: it is what area skills are for.

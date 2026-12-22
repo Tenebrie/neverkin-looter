@@ -12,7 +12,7 @@ test.use({
         loot: {
             ...dropTable,
             ordinary: always,
-            ranks: { elite: always, titled: always, boss: always },
+            ranks: { ...dropTable.ranks, elite: always, titled: always, boss: always },
             rarities: { common: 0, magic: 0, rare: 1, legendary: 0 },
         },
     },
@@ -37,4 +37,26 @@ test('a monster killed in the rift drops a rolled item that can be picked up', a
     await label.click();
     await expect.poll(() => game.world.drops.length).toBe(0);
     expect(player.inventory?.bag.some(({ item }) => item.id === drop.id)).toBe(true);
+});
+
+test('a chest in a side room opens once, with three items for the player', async ({
+    page,
+    game,
+}, testInfo) => {
+    const player = await killInRift(page, game);
+    const chest = game.world.plainEntities.find(({ kind }) => kind === 'sideChest');
+    if (!chest) throw new Error('No chest');
+    // Only the chest matters here.
+    game.world.actors = [player];
+    game.world.drops = [];
+    const { x, y } = chest.position;
+    player.position = { x, y: y + 1.6 };
+    await expect(page.getByText('Open the chest')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('shut.png') });
+    await page.keyboard.press('KeyF');
+    await expect.poll(() => game.world.drops.length).toBe(3);
+    expect(game.world.drops.every(({ owner }) => owner === player.id)).toBe(true);
+    await expect(page.locator('.drop-label')).toHaveCount(3);
+    await expect(page.getByText('Open the chest')).toBeHidden();
+    await page.screenshot({ path: testInfo.outputPath('open.png') });
 });

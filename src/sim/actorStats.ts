@@ -47,7 +47,9 @@ export function getStamina(content: Content, actor: Actor): StaminaDef | undefin
     let { stamina } = getActorDef(content, actor.kind);
     for (const name in actor.buffs) {
         const other = getBuffDef(content, name).stamina;
-        if (other && other.amount > (stamina?.amount ?? 0)) stamina = other;
+        if (!other) continue;
+        const amount = other.amount * (actor.buffs[name]?.stacks ?? 1);
+        if (amount > (stamina?.amount ?? 0)) stamina = { ...other, amount };
     }
     return stamina;
 }

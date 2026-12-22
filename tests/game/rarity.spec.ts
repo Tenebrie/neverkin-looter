@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
-import { getRarity } from '../../src/sim/affixes.ts';
-import { expect, test } from './fixtures.ts';
+import { content } from '../../src/content/gameContent.ts';
+import { rollItem } from '../../src/sim/affixes.ts';
+import { createRng } from '../../src/sim/rng.ts';
+import { expect, layOut, test } from './fixtures.ts';
 
 test.use({ spawns: false });
 
@@ -12,28 +14,27 @@ const readPlayer = (page: Page) =>
         return player;
     });
 
-test('a rare from the wardrobe shows its name and frame in yellow, and its affixes', async ({
+test('a rare on the ground shows its name and frame in yellow, and its affixes', async ({
     page,
     game,
 }, testInfo) => {
     await page.goto('/?renderer=flat');
     const own = () => game.world.actors.find(({ kind }) => kind === 'player');
     await expect.poll(() => own()?.inventory).toBeDefined();
-    const wardrobe = game.world.plainEntities.find(({ kind }) => kind === 'outfitWardrobe');
-    if (!wardrobe) throw new Error('No wardrobe');
-    const spot = { x: wardrobe.position.x, y: wardrobe.position.y + 1.6 };
-    Object.assign(own() ?? {}, { position: spot });
-    await expect
-        .poll(async () => (await readPlayer(page)).position.y)
-        .toBeGreaterThan(wardrobe.position.y);
-    await page.keyboard.press('KeyF');
-    await expect.poll(() => game.world.drops.length).toBeGreaterThan(3);
-
-    // Rares are named from short word lists, so two can share a name: take one whose name is its own.
-    const named = (name?: string) => game.world.drops.filter(({ item }) => item.name === name);
-    const rare = game.world.drops.find(
-        ({ item }) => getRarity(item) === 'rare' && named(item.name).length === 1,
-    )?.item;
+    const spot = { x: 6, y: 4 };
+    layOut(
+        game,
+        own()?.id ?? 0,
+        [
+            rollItem(content, 'quiltedVest', 1, 'magic', createRng(1)),
+            rollItem(content, 'firefightersCoat', 1, 'rare', createRng(2)),
+            rollItem(content, 'workGloves', 1, 'legendary', createRng(3)),
+        ],
+        spot,
+    );
+    Object.assign(own() ?? {}, { position: { x: spot.x, y: spot.y + 1.6 } });
+    await expect.poll(async () => (await readPlayer(page)).position.y).toBeGreaterThan(spot.y);
+    const rare = game.world.drops[1]?.item;
     if (!rare?.name || !rare.affixes) throw new Error('No rare');
     const label = page.locator('.drop-label', { hasText: rare.name });
     await expect(label).toHaveAttribute('data-rarity', 'rare');

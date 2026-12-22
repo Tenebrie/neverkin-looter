@@ -4,6 +4,7 @@ import type { Rarity } from './affixes.ts';
 import { getRarity } from './affixes.ts';
 import type { Content } from './content.ts';
 import { carveDungeon } from './dungeon.ts';
+import { spawnEntity } from './entities.ts';
 import type { Item, ItemDef } from './items.ts';
 import type { ItemDrop } from './loot.ts';
 import { canPickUp } from './loot.ts';
@@ -17,7 +18,7 @@ import {
 } from './monsterDrops.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
-import type { Actor, Vec2 } from './world.ts';
+import type { Actor, Traits, Vec2 } from './world.ts';
 import { createWorld, populateRoom, spawnActor } from './world.ts';
 
 const table: LootTable = {
@@ -25,12 +26,15 @@ const table: LootTable = {
     ranks: {
         pack: { chance: 0.4, steps: 1 },
         leader: { sure: 1, chance: 0.4, steps: 2 },
-        chief: { sure: 2, steps: 2, atLeast: { rarity: 'rare', count: 1 } },
-        boss: { sure: 1, atLeast: { rarity: 'legendary', count: 1 }, full: true, unique: 0.25 },
+        chief: { given: [{ rarity: 'rare' }], sure: 1, steps: 2 },
+        boss: {
+            given: [{ rarity: 'rare' }, { rarity: 'legendary', full: true, unique: 0.25 }],
+            each: true,
+        },
+        chest: { sure: 3, steps: 1, each: true },
     },
     rarities: { common: 60, magic: 30, rare: 8, legendary: 2 },
     step: { share: 0.5, upTo: 'rare' },
-    uniques: 'magic',
 };
 
 const look = { icon: '', shape: ['#'] };
@@ -67,7 +71,12 @@ const content: Content = {
         mob: { ...body, team: 'monsters', skills: [] },
         chief: { ...body, team: 'monsters', skills: [], loot: 'chief' },
     },
-    buffs: { pack: { loot: 'pack' }, leader: { loot: 'leader' }, plain: {} },
+    buffs: {
+        pack: { loot: 'pack' },
+        leader: { loot: 'leader' },
+        boss: { loot: 'boss' },
+        plain: {},
+    },
     skills: {
         // Kills whatever is near.
         smite: {
@@ -131,13 +140,26 @@ const content: Content = {
             };
         },
     },
-    entities: { gate: { reach: 1 } },
+    entities: {
+        gate: { reach: 1 },
+        coffer: {
+            reach: 2,
+            interact(ctx) {
+                ctx.dropLoot('chest');
+                ctx.replaceWith('emptied');
+            },
+        },
+        emptied: {},
+    },
     loot: table,
 };
 
 const forced: LootTable = { ...table, ordinary: { sure: 1 } };
 /** Only uniques, one from every monster. */
-const uniquesOnly: LootTable = { ...table, ordinary: { unique: 1 } };
+const uniquesOnly: LootTable = {
+    ...table,
+    ordinary: { given: [{ rarity: 'legendary', unique: 1 }] },
+};
 
 /** Rolls many times, and counts what came out. */
 function rollMany(rank: LootTable['ordinary'], times: number, seed = 7) {
@@ -223,37 +245,61 @@ describe('what a monster drops', () => {
         expect(counts.filter((count) => count === 2).length / 4000).toBeCloseTo(0.4, 1.5);
     });
 
-    it('gives a chief two, the first of them rare or better', () => {
+    it('gives a chief two, the first of them rare', () => {
         const rng = createRng(5);
         for (let index = 0; index < 500; index++) {
             const items = rollLoot(content, table, table.ranks.chief!, 1, rng);
             expect(items).toHaveLength(2);
-            expect(['rare', 'legendary']).toContain(getRarity(items[0]!));
+            expect(getRarity(items[0]!)).toBe('rare');
         }
     });
 
-    it('gives a boss a legendary with 3 prefixes and 3 suffixes', () => {
+    it('gives a boss a rare and a legendary, which has 3 prefixes and 3 suffixes or is a unique', () => {
         const rng = createRng(9);
-        for (let index = 0; index < 300; index++) {
-            const [first] = rollLoot(content, table, table.ranks.boss!, 1, rng);
-            const kinds = (first?.affixes ?? []).map(({ id }) => content.affixes?.[id]?.kind);
-            expect(['cap', 'hood']).toContain(first?.kind);
+        const uniques: Omit<Item, 'id'>[] = [];
+        for (let index = 0; index < 4000; index++) {
+            const items = rollLoot(content, table, table.ranks.boss!, 1, rng);
+            expect(items.map(getRarity)).toEqual(['rare', 'legendary']);
+            const [rare, legendary] = items as [Omit<Item, 'id'>, Omit<Item, 'id'>];
+            expect(['cap', 'hood']).toContain(rare.kind);
+            if (legendary.kind === 'charm' || legendary.kind === 'idol') {
+                uniques.push(legendary);
+                continue;
+            }
+            const kinds = (legendary.affixes ?? []).map(({ id }) => content.affixes?.[id]?.kind);
             expect(kinds.filter((kind) => kind === 'prefix')).toHaveLength(3);
             expect(kinds.filter((kind) => kind === 'suffix')).toHaveLength(3);
         }
-    });
-
-    it('adds a unique as often as its chance says, of the uniques that drop, with 1 or 2 affixes', () => {
-        const rng = createRng(13);
-        const uniques = Array.from({ length: 4000 }, () =>
-            rollLoot(content, table, table.ranks.boss!, 1, rng).slice(1),
-        ).flat();
         expect(uniques.length / 4000).toBeCloseTo(0.25, 1.5);
         const idols = uniques.filter(({ kind }) => kind === 'idol').length / uniques.length;
-        expect(idols).toBeCloseTo(0.75, 1.5);
-        expect(uniques.every(({ kind }) => kind === 'charm' || kind === 'idol')).toBe(true);
-        for (const { affixes = [] } of uniques) expect([1, 2]).toContain(affixes.length);
+        expect(Math.abs(idols - 0.75)).toBeLessThan(0.05);
+        // Uniques have 5 or 6, as other legendaries do.
+        const counts = new Set(uniques.map(({ affixes = [] }) => affixes.length));
+        expect([...counts].sort()).toEqual([5, 6]);
     });
+
+    it.each(['ordinary', 'pack', 'leader', 'boss'])(
+        'gives as much on average for a unit of 1 as for one of 12 (%s)',
+        (name) => {
+            const rank = table.ranks[name] ?? table.ordinary;
+            const rng = createRng(17);
+            const times = 6000;
+            const countFor = (size: number) => {
+                const counts: Partial<Record<Rarity, number>> = {};
+                for (let index = 0; index < times * size; index++) {
+                    const part = { share: 1 / size, isLast: index % size === size - 1 };
+                    for (const one of rollLoot(content, table, rank, 1, rng, part))
+                        counts[getRarity(one)] = (counts[getRarity(one)] ?? 0) + 1;
+                }
+                return counts;
+            };
+            const [one, twelve] = [countFor(1), countFor(12)];
+            for (const rarity of ['common', 'magic', 'rare', 'legendary'] as const) {
+                const difference = (one[rarity] ?? 0) - (twelve[rarity] ?? 0);
+                expect(Math.abs(difference) / times, rarity).toBeLessThan(0.03);
+            }
+        },
+    );
 
     it('rolls at the level of the rift, from 1 to 10', () => {
         expect(getItemLevel({ level: 4 })).toBe(4);
@@ -299,20 +345,20 @@ describe('drops in play', () => {
             );
             for (let tick = 0; tick < 10; tick++) await simulation.step(new Map());
         };
+        const interact = (...actors: Actor[]) => {
+            const still = { x: 0, y: 0 };
+            const input = { move: still, aim: still, interact: true };
+            return simulation.step(new Map(actors.map(({ id }) => [id, input])));
+        };
         const openRift = () => {
             const rng = createRng(1);
             const plan = played.rift!.generate(rng, players);
             world.rift = { dungeon: plan.dungeon, props: [], openedAt: 0 };
             return plan.dungeon.entrance;
         };
-        const kill = async (
-            hero: Actor,
-            kind: string,
-            at: Vec2,
-            buffs?: Record<string, number>,
-        ) => {
+        const kill = async (hero: Actor, kind: string, at: Vec2, traits?: Traits) => {
             hero.position = { ...at };
-            spawnActor(world, played, kind, { x: at.x + 1, y: at.y }, { ...(buffs && { buffs }) });
+            spawnActor(world, played, kind, { x: at.x + 1, y: at.y }, traits);
             await use(hero, 0);
         };
         /** Picks up what lies there, from where it is, and says what happened. */
@@ -322,7 +368,7 @@ describe('drops in play', () => {
             const still = { x: 0, y: 0 };
             return simulation.step(new Map([[hero.id, { move: still, aim: still, item }]]));
         };
-        return { world, heroes, use, openRift, kill, pickUp };
+        return { world, heroes, use, openRift, kill, pickUp, interact };
     }
 
     it('drops a rolled item where a monster dies in the rift, for whoever is there', async () => {
@@ -352,6 +398,58 @@ describe('drops in play', () => {
             first.id,
             second.id,
         ]);
+    });
+
+    it('drops what a unit gives for sure from its last member only', async () => {
+        const { world, heroes, openRift, kill } = setup();
+        const [hero] = heroes as [Actor];
+        const entrance = openRift();
+        const unit = { id: 99, size: 3 };
+        // Someone of another unit makes no difference.
+        spawnActor(world, content, 'mob', { x: entrance.x, y: entrance.y + 8 });
+        const far = { x: entrance.x, y: entrance.y + 9 };
+        const others = [0, 1].map(() => spawnActor(world, content, 'mob', far, { unit }));
+        await kill(hero, 'mob', entrance, { unit });
+        expect(world.drops).toHaveLength(0);
+        others[0]!.health = 0;
+        others[1]!.position = { x: entrance.x + 1, y: entrance.y };
+        await kill(hero, 'mob', entrance, { unit: { id: 100, size: 2 } });
+        // The last of the first unit, and the only one there was of the second.
+        expect(world.drops).toHaveLength(2);
+    });
+
+    it('drops what a boss gives for each player in the rift, and nobody else', async () => {
+        const { world, heroes, openRift, kill } = setup(3);
+        const [first, second, inTown] = heroes as [Actor, Actor, Actor];
+        const entrance = openRift();
+        second.position = { x: entrance.x, y: entrance.y + 4 };
+        await kill(first, 'mob', entrance, { buffs: { boss: 1 } });
+        for (const { id } of [first, second]) {
+            const theirs = world.drops.filter(({ owner }) => owner === id);
+            expect(theirs.map(({ item }) => getRarity(item))).toEqual(['rare', 'legendary']);
+        }
+        expect(world.drops).toHaveLength(4);
+        expect(world.drops.some(({ owner }) => owner === inTown.id)).toBe(false);
+    });
+
+    it('opens a chest once, for each player in the rift', async () => {
+        const { world, heroes, openRift, interact } = setup(3);
+        const [first, second, inTown] = heroes as [Actor, Actor, Actor];
+        const entrance = openRift();
+        spawnEntity(world, { kind: 'coffer', position: { ...entrance } });
+        first.position = { x: entrance.x + 1, y: entrance.y };
+        second.position = { x: entrance.x - 1, y: entrance.y };
+        // Both at once, and once more.
+        await interact(first, second);
+        await interact(first);
+        expect(world.drops).toHaveLength(6);
+        for (const { id } of [first, second])
+            expect(world.drops.filter(({ owner }) => owner === id)).toHaveLength(3);
+        expect(world.drops.some(({ owner }) => owner === inTown.id)).toBe(false);
+        expect(world.drops.every(({ item }) => item.level === 4)).toBe(true);
+        expect(world.plainEntities.map(({ kind }) => kind)).toEqual(['emptied']);
+        // It takes nobody's turn.
+        expect(world.lootTurns).toBeUndefined();
     });
 
     it('drops an unknown unique unidentified, and picking it up reveals it for good', async () => {

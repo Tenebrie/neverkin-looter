@@ -1,11 +1,9 @@
 import { expect, it } from 'vitest';
-import { strictHost } from '../../tests/support/host.ts';
 import { describeAffix } from '../client/statText.ts';
 import { getAffixDef, getRarity, RARITIES, rollItem } from '../sim/affixes.ts';
 import { getItemDef } from '../sim/items.ts';
+import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
-import { createSimulation } from '../sim/simulation.ts';
-import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 import { affixes } from './allAffixes.ts';
 import { outfits } from './allOutfits.ts';
 import type { Wearable } from './defineItem.ts';
@@ -65,17 +63,32 @@ it('rolls every piece as legendary, gives feet and hooves movement first, and sa
     }
 });
 
-it('rolls what the wardrobe gives, as magic, rare and legendary in turn', async () => {
-    const world = createWorld(3);
-    populateRoom(world, content);
-    const simulation = createSimulation(content, world, strictHost);
-    const wardrobe = world.plainEntities.find(({ kind }) => kind === 'outfitWardrobe');
-    if (!wardrobe) throw new Error('No wardrobe');
-    const { x, y } = wardrobe.position;
-    const player = spawnActor(world, content, 'hexdealer', { x, y: y + 1.5 });
-    const input = { move: { x: 0, y: 0 }, aim: { x, y }, interact: true };
-    await simulation.step(new Map([[player.id, input]]));
-    const rarities = world.drops.map(({ item }) => getRarity(item));
-    expect(rarities.slice(0, 3)).toEqual(['magic', 'rare', 'legendary']);
-    expect(world.drops.every(({ item }) => item.level === 10)).toBe(true);
+it('rolls every piece as magic, rare and legendary, at the level asked for', () => {
+    const pieces = Object.values(outfits).flatMap(({ kinds }) => kinds);
+    for (const [index, kind] of pieces.entries()) {
+        for (const rarity of ['magic', 'rare', 'legendary'] as const) {
+            const rolled = rollItem(content, kind, 10, rarity, createRng(index));
+            expect(getRarity(rolled), kind).toBe(rarity);
+            expect(rolled.level).toBe(10);
+        }
+    }
+});
+
+it('grows only affixes that give amounts with the level, by which their tooltip differs', () => {
+    const growing = Object.entries(affixes).flatMap(([id, def]) => (def.grows ? [id] : []));
+    // Any other would be a percentage, a duration, a distance or a count.
+    expect(growing.sort()).toEqual(
+        [
+            ...['ofLastOrders', 'ofPlanting', 'ofTheHarvest', 'ofTheLifeline'],
+            ...['retorting', 'sharing', 'spiked', 'steadfast'],
+        ].sort(),
+    );
+    const item = { id: 1, kind: 'quiltedVest' };
+    for (const id of growing) {
+        const { min } = affixes[id as keyof typeof affixes].tiers[0]!;
+        const [first, second] = [1, 2].map((level) =>
+            describeAffix(content, item, { id, value: min * getPowerFactor(level) }),
+        );
+        expect(second, id).not.toEqual(first);
+    }
 });

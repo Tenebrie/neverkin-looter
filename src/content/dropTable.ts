@@ -1,22 +1,24 @@
 import type { LootTable } from '../sim/api.ts';
 
 /**
- * What monsters in the rift drop, a first guess to tune in play, see `docs/itemDesign.md`. Kinds
- * drop by their own `drop` weight. Each step up moves half of the common and magic weights up by one
- * rarity, and legendaries stay as rare as they are. The boss always drops a legendary with 3
- * prefixes and 3 suffixes, and sometimes a unique, which rolls 1 or 2 affixes.
+ * What units of monsters and chests in the rift drop, a first guess to tune in play, see
+ * `docs/progression.md`. Kinds drop by their own `drop` weight. Only the step up gives rares, and
+ * only the boss legendaries and uniques.
  */
 export const dropTable = {
-    ordinary: { chance: 0.08 },
+    ordinary: { chance: 0.18 },
     ranks: {
-        elite: { chance: 0.35, steps: 1 },
-        titled: { sure: 1, chance: 0.35, steps: 2 },
-        boss: { sure: 1, atLeast: { rarity: 'legendary', count: 1 }, full: true, unique: 0.3 },
+        elite: { chance: 0.5, steps: 1 },
+        titled: { sure: 1, chance: 0.35, steps: 1 },
+        sideChest: { sure: 3, steps: 1, each: true },
+        boss: {
+            given: [{ rarity: 'rare' }, { rarity: 'legendary', full: true, unique: 0.3 }],
+            each: true,
+        },
     },
-    rarities: { common: 55, magic: 32, rare: 11, legendary: 2 },
+    rarities: { common: 80, magic: 20, rare: 0, legendary: 0 },
     step: { share: 0.5, upTo: 'rare' },
-    uniques: 'magic',
 } satisfies LootTable;
 
-/** What a monster's kind or buff can say it drops, see `ActorDef.loot`. */
+/** What a monster's kind or buff, or a chest, can say it drops, see `ActorDef.loot`. */
 export type LootRankName = keyof typeof dropTable.ranks;

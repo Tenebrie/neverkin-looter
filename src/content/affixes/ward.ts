@@ -38,6 +38,7 @@ export const sharing = defineAffix({
     ...ward,
     name: 'Sharing',
     tiers: [{ level: 1, min: 10, max: 10 }],
+    grows: true,
     describe: (value) =>
         `When your barrier breaks, other players within ${SHARED_REACH} m gain ${value} barrier for ${SHARED_SECONDS} s`,
     react: {
@@ -46,7 +47,7 @@ export const sharing = defineAffix({
             for (const friend of ctx.friendsNear(ctx.wearer.position, SHARED_REACH)) {
                 if (friend === ctx.wearer) continue;
                 ctx.take(friend, 'sharedBarrier');
-                ctx.give(friend, 'sharedBarrier', ctx.value);
+                ctx.give(friend, 'sharedBarrier', Math.round(ctx.value));
             }
         },
     },
@@ -61,6 +62,7 @@ export const retorting = defineAffix({
     ...ward,
     name: 'Retorting',
     tiers: [{ level: 1, min: 6, max: 6 }],
+    grows: true,
     describe: (value) =>
         `When your barrier breaks, deals ${value} + [[${RETORT_SPELL * 100}%|Spell power]] as force to enemies within ${RETORT_RADIUS} m`,
     react: {

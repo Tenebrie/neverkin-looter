@@ -197,6 +197,13 @@ export function createWiredVest({ main, trim }: Dyes): Garment {
     };
 }
 
+/** The arms under sleeves, whose shoulders and elbows show where the sleeves end. */
+const coverArms = (main: THREE.Color) => ({
+    upperArm: paintPlain(main),
+    lowerArm: (...[corner, normal, middle]: Parameters<Cover>) =>
+        middle.y < 0.08 ? paintPlain(main)(corner, normal, middle) : undefined,
+});
+
 /** Long and straight, with a band around the cuff. */
 const createSleeves = (main: THREE.Color, band: THREE.Color) => ({
     upperArm: [
@@ -234,6 +241,7 @@ export function createLongCoat({ main, trim }: Dyes): Garment {
     return {
         slot: 'torso',
         cover: {
+            ...coverArms(main),
             chest: coverChest(main),
             hips: (_corner, _normal, middle) => (middle.y > 0 ? paint.copy(main) : undefined),
         },
@@ -362,7 +370,7 @@ export function createWaistcoat({ main, trim }: Dyes): Garment {
 /** Zipped, down to the hips, with a bright strip across the chest and around the cuffs. */
 export const createJacket = ({ main, trim }: Dyes): Garment => ({
     slot: 'torso',
-    cover: { chest: coverChest(main) },
+    cover: { ...coverArms(main), chest: coverChest(main) },
     add: {
         hips: [
             createTube(
@@ -401,6 +409,7 @@ export const createJacket = ({ main, trim }: Dyes): Garment => ({
 export const createSmock = ({ main, trim }: Dyes): Garment => ({
     slot: 'torso',
     cover: {
+        ...coverArms(main),
         chest: coverChest(main),
         hips: (_corner, _normal, middle) => (middle.y > 0 ? paint.copy(main) : undefined),
     },

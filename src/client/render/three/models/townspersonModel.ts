@@ -14,7 +14,7 @@ const MAX_STEP = 0.1;
 
 /** Someone at their place, who goes on with their work, and looks up when our character is close. */
 export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { createMaterial }) => {
-    const { look, held = {}, idle } = townspeople[who];
+    const { look, held = {}, idle, raised = 0 } = townspeople[who];
     const painted = createMaterial(0xffffff);
     painted.vertexColors = true;
     /** So that no two of them breathe and move together. */
@@ -54,6 +54,7 @@ export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { cre
     // People are made to look along x, and everything that is placed faces south.
     const object = new THREE.Group();
     object.rotation.y = -Math.PI / 2;
+    object.position.y = raised;
     object.add(body);
     let last: number | undefined;
     return {

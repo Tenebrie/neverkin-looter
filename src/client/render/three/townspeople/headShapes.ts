@@ -22,14 +22,16 @@ export const paintHair =
     (_corner, normal) =>
         paint.copy(one).multiplyScalar(0.62 + 0.38 * ramp(normal.y, -0.7, 0.5));
 
-/** Hair close to the head. `low` is how far down it goes at the back, and `front` how far forward. */
-export const createHairCap = (one: THREE.Color, { low = -0.13, front = 0.165 } = {}) =>
+/** Hair close to the head. `low` is how far down it goes at the back. */
+export const createHairCap = (one: THREE.Color, { low = -0.13 } = {}) =>
     createTube(
         [
             [low, -0.08, 0.02, 0.08, 0.11],
             [-0.04, -0.06, 0.055, 0.12, 0.158],
-            [0.055, -0.035, front, 0.15, 0.168],
-            [0.12, -0.03, front - 0.01, 0.148, 0.152],
+            // Behind the forehead here and in front of it above, which makes the hairline.
+            [0.062, -0.035, 0.1, 0.15, 0.168],
+            [0.092, -0.033, 0.182, 0.15, 0.163],
+            [0.13, -0.03, 0.155, 0.146, 0.148],
             [0.178, -0.03, 0.095, 0.105, 0.105],
         ],
         10,

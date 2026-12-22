@@ -25,7 +25,7 @@ const square: Plan = {
     entities: [
         ['riftstone', 0, -5],
         ['clerk', -4, -2.84, 3],
-        ['technician', 1.95, -3.85],
+        ['technician', 1.6, -3.85, -60],
     ],
     props: [
         ['squareDeck', 0, 0],
@@ -48,7 +48,7 @@ const ferry: Plan = {
     at: [-13.1, -4],
     size: [13, 12],
     turn: -1,
-    entities: [['bartender', -1, -2.55]],
+    entities: [['bartender', -1, -2.35]],
     props: [
         ['ferryDeck', 0, 0],
         ['innsmouth', -0.8, -3.3],
@@ -99,7 +99,7 @@ const market: Plan = {
     size: [12, 8],
     turn: -1.5,
     entities: [
-        ['cook', -0.33, 3.12, 176],
+        ['cook', -2.45, 2.35, -70],
         ['partsDealer', 2.82, -2.43, -34],
         ['gardener', 4.89, 1.2, -75],
     ],

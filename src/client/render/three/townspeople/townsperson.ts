@@ -22,6 +22,8 @@ export interface Townsperson {
     /** Painted shapes, with the hand at 0. */
     held?: Partial<Record<'left' | 'right', THREE.BufferGeometry>>;
     idle: (idle: Idle) => void;
+    /** How far above the deck they stand, in metres, such as on a higher floor or a crate. */
+    raised?: number;
 }
 
 /** From one place for a hand to another. */

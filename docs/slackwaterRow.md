@@ -52,12 +52,12 @@ or open it. Decoration belongs along edges, never in front of a counter or where
 
 **Tall things stand along the north edge of their deck,** with their fronts to the south, so they never
 hide a player. What stands along the south edge is lower than a metre. The food stall is the exception: it faces north,
-and its keeper will have to stand beside the awning to be seen.
+and the cook stands beside the awning to be seen.
 
 ## Who works here, and where
 
 The user's (2026-12-22): the town needs a place to shop, a place to craft, and a way to get at one's
-storage. The people come later, and their places are built now.
+storage. The people stand at their places now, and don't do anything yet.
 
 | What         | Where                                  | Who will stand there                             |
 | ------------ | -------------------------------------- | ------------------------------------------------ |
@@ -76,6 +76,11 @@ and after a rift, so it is the closest of all.
 camera from the waist up, with no roof or awning over them in the picture. In front of it, players need
 a free strip at least 1.5 m deep to stand and trade. Each such piece marks the spot with `person` on the
 deck, so the game can find it.
+
+**The people** are entities, in `src/content/entities/townspeople.ts`, and stand where `town.ts` puts them. How
+each looks, what they hold and what their hands do all day is one file in
+`src/client/render/three/townspeople`, on the same body and in the same garments as players. They look up at
+whoever is close on every player's own screen, so the server knows nothing about it.
 
 ## Rules for a piece
 

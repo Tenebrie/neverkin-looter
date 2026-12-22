@@ -1,0 +1,43 @@
+# Art direction
+
+The user's words (2026-12-22): **low-ish poly, colour on the flat side, heavy emphasis on lighting
+for depth. Not Flash, and not overly simple.** Today's look reads as cartoonish and Flash-like. They
+"darn hate realism". This note is the lead developer's reading of that, to be adjusted from what the
+first assets show.
+
+## Why today reads as Flash
+
+- **Smooth, rounded primitives** (capsules, spheres, cones) with no edges for light to catch.
+- **One saturated colour per object**, with nothing in it: no change across a surface, no wear.
+- **Flat ambient light**, so objects don't sit in their world: no darkening where things meet, little
+  difference between lit and unlit sides.
+- **Few things at one scale:** large shapes with no smaller detail between them.
+
+## The rules
+
+1. **Faceted, not smooth.** Flat-shaded faces. Every hard edge gets one small chamfer, so a thin line
+   of light runs along it. That one rule does the most against the Flash look.
+2. **Colour per face, quietly.** A material is a colour plus a small variation from face to face (a
+   few percent of value and hue), so a plank deck is many planks rather than one brown.
+3. **Muted base colours, light brings the saturation.** Base colours are greyed and mid-valued. Warm
+   lamps and the cold green of the sea and the Bloom give the scene its colour, and its contrast.
+4. **Contact shadow is baked in.** Ambient occlusion baked into vertex colours: darker where a crate
+   meets the deck, under eaves, in corners. Flat colour, but objects sit.
+5. **Three scales of detail.** Big shapes (a barge), medium (crates, bollards, rails), small (rope
+   coils, bolts, bottles, tins). The small scale is cheap and is what makes a place feel lived in.
+6. **Wear and story.** Things are salvaged, patched and lashed together: rust streaks as darker faces,
+   mismatched planks, tarps, rope. Slightly wrong, never grim.
+7. **Low-ish poly.** A prop is a few hundred triangles; a building-sized piece a few thousand.
+   Silhouettes are clean from the game's camera.
+
+## Light
+
+- **Warm against cold:** lamps, string lights and fire barrels in orange, against the green glow of the
+  sea and the conduit, and a dim blue night.
+- **Pools of light** define where to walk, as torches do in the rift.
+- **Emissive bits** (bulbs, windows, the sea's glow) carry colour into the dark.
+
+## How we check
+
+The first assets are a corner of Slackwater Row (`barges.md`), seen from the game's camera with the
+game's light, photographed and shown to the user before anything is built at scale.

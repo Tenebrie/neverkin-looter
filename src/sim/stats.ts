@@ -278,6 +278,41 @@ export function getMaxHealthFrom(content: Content, actor: Wearer, stats: Stats):
     return maxHealth * factor;
 }
 
+/**
+ * Everything that gives one of `MORE_STATS` right now, each of which multiplies on its own, by the
+ * affix or buff that gives it. Together they come to what `getStats` says.
+ */
+export function listSources(
+    content: Content,
+    actor: Wearer,
+    stat: StatName,
+): { name: string; value: number }[] {
+    const sources: { name: string; value: number }[] = [];
+    const add = (name: string, line: StatLine | undefined, times = 1) => {
+        const value = line?.[stat];
+        if (value) for (let i = 0; i < times; i++) sources.push({ name, value });
+    };
+    const def = getActorDef(content, actor.kind);
+    add(def.name ?? actor.kind, def.stats);
+    for (const item of getWorn(actor)) {
+        const itemDef = getGrownDef(content, item);
+        add(itemDef.name, itemDef.stats);
+        for (const { id, value } of item.affixes ?? []) {
+            const affix = findAffixDef(content, id);
+            if (!affix) continue;
+            const state = readAffixState(affix, item, id);
+            add(affix.name, affix.stats?.(value, state));
+            if (affix.when && isHolding(content, actor, item, id))
+                add(affix.name, affix.when.stats(value, state));
+        }
+    }
+    for (const [name, { stacks }] of Object.entries(actor.buffs)) {
+        const buff = getBuffDef(content, name);
+        add(buff.name ?? name, buff.stats, stacks);
+    }
+    return sources;
+}
+
 /** Whether an affix's condition holds for its wearer now, as `getStats` asks it. */
 export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
     const def = findAffixDef(content, id);

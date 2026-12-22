@@ -64,7 +64,8 @@ export function moveActor(
 
 /**
  * Moves one actor forwards by one tick at exactly this speed. Walking goes on from there. `steering`
- * is how quickly moving sideways turns it, in radians per second.
+ * is how quickly moving sideways turns it, in radians per second. Notes what it runs into, see
+ * `Actor.impact`.
  */
 export function dashActor(
     actor: Actor,
@@ -79,8 +80,14 @@ export function dashActor(
         const facing = actor.facing + sideways * steering * SECONDS_PER_TICK;
         actor.facing = Math.atan2(Math.sin(facing), Math.cos(facing));
     }
-    actor.velocity = { x: Math.cos(actor.facing) * speed, y: Math.sin(actor.facing) * speed };
+    const ahead = { x: Math.cos(actor.facing), y: Math.sin(actor.facing) };
+    actor.velocity = { x: ahead.x * speed, y: ahead.y * speed };
     advance(actor, def, ground);
+    // Whatever is solid takes away the speed towards it.
+    const kept = actor.velocity.x * ahead.x + actor.velocity.y * ahead.y;
+    const lost = speed > 0 ? Math.min(1, Math.max(0, 1 - kept / speed)) : 0;
+    const before = actor.impact?.luck === actor.luck ? actor.impact.share : 0;
+    actor.impact = { luck: actor.luck, share: Math.max(before, lost) };
 }
 
 /** Moves one actor by one tick of being dragged. It stops where the drag ends, without sliding on. */

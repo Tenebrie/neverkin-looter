@@ -32,6 +32,21 @@
                 --layer-report: 10;
             }
             html,
+            /* Large and bright enough to find in a fight. The browser draws it, so it never lags. */
+            :root {
+                --cursor:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='%23ff4fa3' stroke='%23170d2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")
+                        4 3,
+                    default;
+                --cursor-hand:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='%23ffd23f' stroke='%23170d2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")
+                        4 3,
+                    pointer;
+                cursor: var(--cursor);
+            }
+            button {
+                cursor: var(--cursor);
+            }
             body {
                 margin: 0;
                 height: 100%;
@@ -599,7 +614,7 @@
                 color: #dfe6ff;
                 font: inherit;
                 text-align: left;
-                cursor: pointer;
+                cursor: var(--cursor-hand);
             }
             #choice button[data-current='true'] {
                 border-color: #b478ff;
@@ -754,14 +769,14 @@
                 text-decoration: underline dotted
                     color-mix(in srgb, var(--keyword, #ffd98a) 75%, transparent);
                 text-underline-offset: 0.2em;
-                cursor: pointer;
+                cursor: var(--cursor-hand);
             }
             .keyword:hover {
                 text-decoration-style: solid;
             }
             /* A stat or an icon that explains itself, also under the pointer. */
             [data-peek] {
-                cursor: pointer;
+                cursor: var(--cursor-hand);
             }
             /* What a value grows with: its share of attack damage or spell power, and an icon. */
             .keyword.scaling {
@@ -990,7 +1005,7 @@
                 color: inherit;
                 font: inherit;
                 text-align: left;
-                cursor: pointer;
+                cursor: var(--cursor-hand);
             }
             #menu .class:hover:enabled,
             #menu .class[data-current='true'] {
@@ -999,7 +1014,7 @@
             }
             #menu .class:disabled {
                 opacity: 0.5;
-                cursor: default;
+                cursor: var(--cursor);
             }
             #menu .play-here {
                 padding: 10px 22px;
@@ -1008,7 +1023,7 @@
                 background: rgb(40 36 72 / 90%);
                 color: #dfe6ff;
                 font: inherit;
-                cursor: pointer;
+                cursor: var(--cursor-hand);
             }
             #menu .play-here:hover {
                 background: rgb(64 58 110 / 90%);
@@ -1249,7 +1264,7 @@
                 display: flex;
                 gap: 2ch;
                 padding: 0 11px;
-                cursor: pointer;
+                cursor: var(--cursor-hand);
             }
             #terminal .option:first-child {
                 margin-top: 4px;
@@ -1378,7 +1393,7 @@
                 color: #ffdfa8;
                 overflow-wrap: anywhere;
                 pointer-events: auto;
-                cursor: pointer;
+                cursor: var(--cursor-hand);
                 user-select: none;
             }
             #edit-mode .note-box,
@@ -1655,8 +1670,8 @@
             .item-tooltip {
                 position: fixed;
                 z-index: var(--layer-item-tooltip);
-                /* Grows more slowly than the window, as large screens show more, not only larger. */
-                --text: clamp(14px, calc(10px + var(--cell) * 0.13), 17px);
+                /* The same as in the tooltips of skills. */
+                --text: 14px;
                 min-width: calc(var(--text) * 12);
                 max-width: calc(var(--text) * 18.5);
                 padding: calc(var(--text) * 0.7) calc(var(--text) * 0.93);
@@ -1970,7 +1985,6 @@
                 margin-top: 8px;
                 padding-top: 7px;
                 border-top: 1px solid rgb(160 170 220 / 18%);
-                font-size: 0.93em;
             }
             /* Which lines belong to one affix, while the key for names is held. */
             body[data-naming] .affix-lines {
@@ -2074,7 +2088,7 @@
                 color: #f2f0ea;
                 font: 600 13px system-ui;
                 white-space: nowrap;
-                cursor: pointer;
+                cursor: var(--cursor-hand);
                 pointer-events: auto;
             }
             /* Their bags can still be pointed at, which shows the name. */
@@ -2084,7 +2098,7 @@
             #drop-labels[data-nameless] .bag {
                 visibility: visible;
             }
-            #drop-labels[data-busy] :is(.drop-label, .bag) {
+            #drop-labels[data-busy] :is(.drop-label, .bag, .between) {
                 pointer-events: none;
             }
             .drop-label:not([data-rarity='common']) {
@@ -2116,7 +2130,15 @@
                 border-radius: 50%;
                 pointer-events: auto;
             }
-            .drop-label .bag[hidden] {
+            /* What lies between the name and the bag, while either is pointed at. */
+            .drop-label .between {
+                position: absolute;
+                top: -1px;
+                left: -1px;
+                z-index: -1;
+                pointer-events: auto;
+            }
+            .drop-label :is(.bag, .between)[hidden] {
                 display: none;
             }
             .drop-label .owner {
@@ -2135,7 +2157,7 @@
                 top: 50%;
                 left: 24px;
                 z-index: var(--layer-panels);
-                --text: clamp(13px, calc(9px + var(--cell) * 0.13), 16px);
+                --text: 14px;
                 width: calc(var(--text) * 19);
                 max-height: 88vh;
                 overflow-y: auto;
@@ -2182,7 +2204,8 @@
                 grid-column: 1 / -1;
                 margin: -0.15em 0 0.3em;
                 color: #7f87ad;
-                font-size: 0.82em;
+                font-size: 0.86em;
+                white-space: pre-line;
             }
             #character .alignment-bar {
                 grid-column: 1 / -1;

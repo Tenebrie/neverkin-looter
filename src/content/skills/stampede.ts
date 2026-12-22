@@ -4,8 +4,11 @@ import { toVector } from '../direction.ts';
 import { costsSap, paySap, SAP_THEME } from '../treeSap.ts';
 
 const SPEED = 16;
-/** Moving less than this part of the way that she runs, she has run into something. */
-const STUCK = 0.35;
+/**
+ * How squarely she has to run into something for a crash, see `getImpact`. This is about 23 degrees:
+ * anything flatter, and she runs along the wall.
+ */
+const CRASH = 0.15;
 /** Between two looks at who is in the way. */
 const STEP = 0.05;
 const COST = 25;
@@ -63,20 +66,21 @@ export const stampede = definePlayerSkill({
                 const part = Math.min(1, (SPEED * STEP * 2) / Math.max(0.01, Math.hypot(x, y)));
                 ctx.push(target, { x: x * part, y: y * part }, STEP);
             }
-            const before = { ...position };
             await ctx.wait(STEP);
-            const run =
-                (user.position.x - before.x) * ahead.x + (user.position.y - before.y) * ahead.y;
-            hasCrashed = ctx.isInUse() && run < SPEED * STEP * STUCK;
+            // Also if she stopped in the same moment, such as when the button was let go.
+            hasCrashed = ctx.getImpact() >= CRASH;
         } while (ctx.isInUse() && !hasCrashed);
         if (hasCrashed) {
             ctx.endUse();
             const front = toVector(user.facing, gap);
             const { x, y } = user.position;
             ctx.show({ x: x + front.x, y: y + front.y }, 2.2, { variant: 'crash' });
-            for (const { target } of carried) {
+            // Whoever is between her and the wall is crushed too, even if she hadn't reached them yet.
+            const between = ctx.opponents({ x: x + front.x, y: y + front.y }, width);
+            for (const target of new Set([...carried.map((one) => one.target), ...between])) {
                 void ctx.damage(target, crash, { direct: true });
-                ctx.give(target, 'stunned');
+                // Someone heavy keeps standing.
+                if (ctx.push(target, { x: 0, y: 0 }, 0)) ctx.give(target, 'stunned');
             }
             return;
         }

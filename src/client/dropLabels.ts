@@ -116,6 +116,8 @@ export function createDropLabels(
             // A name goes before a bag that lies behind it.
             let onBag: typeof hovered;
             let toBag = Infinity;
+            /** The one from before, if the pointer is still around it. Any other goes first. */
+            let kept: typeof hovered;
             const panels =
                 labels.length === 0
                     ? []
@@ -161,6 +163,9 @@ export function createDropLabels(
                     const bag = document.createElement('span');
                     bag.className = 'bag';
                     element.append(bag);
+                    const between = document.createElement('span');
+                    between.className = 'between';
+                    element.append(between);
                 }
                 const state = isReserved ? 'reserved' : 'free';
                 if (element.dataset.state !== state) element.dataset.state = state;
@@ -206,6 +211,23 @@ export function createDropLabels(
                     if (bag.style.width !== size) bag.style.width = bag.style.height = size;
                     if (bag.hidden === isBagFree) bag.hidden = !isBagFree;
                 }
+                // Once pointed at, the corners between the name and the bag count as well.
+                const around = {
+                    left: Math.min(box.left, x - radius),
+                    right: Math.max(box.right, x + radius),
+                    top: Math.min(box.top, y - radius),
+                    bottom: Math.max(box.bottom, y + radius),
+                };
+                const between = element.querySelector<HTMLElement>('.between');
+                const isKept = isBagFree && id === pointedAt;
+                if (between && between.hidden === isKept) between.hidden = !isKept;
+                if (between && isKept) {
+                    const [left, top] = [around.left - box.left, around.top - box.top];
+                    between.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+                    between.style.width = `${(around.right - around.left).toFixed(1)}px`;
+                    between.style.height = `${(around.bottom - around.top).toFixed(1)}px`;
+                }
+                if (isKept && isInside(pointer, around)) kept = { label, box };
                 const transform = `translate(${box.left.toFixed(1)}px, ${box.top.toFixed(1)}px)`;
                 if (element.style.transform !== transform) element.style.transform = transform;
             }
@@ -213,7 +235,7 @@ export function createDropLabels(
                 elements.get(id)?.remove();
                 elements.delete(id);
             }
-            hovered ??= onBag;
+            hovered ??= onBag ?? kept;
             pointedAt = hovered?.label.id;
             for (const [id, element] of elements)
                 element.classList.toggle('pointed-at', id === pointedAt);

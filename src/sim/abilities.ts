@@ -110,6 +110,11 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     untilDeath(target: Actor, seconds: number): Promise<void>;
     /** Whether the user is still in the middle of this use of the skill. */
     isInUse(): boolean;
+    /**
+     * How squarely the user has run into something solid during this use's `dash`, from 0 for not at
+     * all to 1 for head-on. Still known after the use has ended.
+     */
+    getImpact(): number;
     /** Ends this use of the skill early, if it goes on. Its cooldown starts over. */
     endUse(): void;
     /** Continues after this many seconds. Never continues if the user dies first. */
@@ -438,6 +443,7 @@ export function createAbilities(
                 });
             },
             isInUse,
+            getImpact: () => (user.impact?.luck === ability.luck ? user.impact.share : 0),
             endUse() {
                 if (!isInUse()) return;
                 user.action = null;

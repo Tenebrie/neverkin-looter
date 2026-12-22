@@ -17,6 +17,7 @@ import {
     getStats,
     getWeapons,
     getWeaponSpeed,
+    listSources,
     resistanceOf,
 } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
@@ -30,8 +31,6 @@ const SAMPLE_HITS = [10, 40];
 
 // Stats that are worth a line only when something gives them.
 const MORE_OFFENCE: readonly StatName[] = [
-    'increased',
-    'moreDamage',
     'attackIncreased',
     'spellIncreased',
     ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
@@ -44,7 +43,6 @@ const MORE_DEFENCE: readonly StatName[] = [
     'regeneration',
     'fortitude',
     'restoration',
-    'movementSpeed',
     'dodgeRecovery',
     'stealth',
 ];
@@ -92,6 +90,22 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         line(offence, 'Spell Power', whole(stats.spellPower));
         line(offence, 'Precision', formatStat('precision', stats.precision).replace('+', ''));
         line(offence, 'Ferocity', formatStat('ferocity', stats.ferocity));
+        // One number for what all damage is multiplied by. Increases add up, and more damage multiplies.
+        const more = listSources(content, player, 'moreDamage');
+        if (stats.increased !== 0 || more.length > 0)
+            line(
+                offence,
+                'Damage',
+                formatStat('increased', (1 + stats.increased) * (1 + stats.moreDamage) - 1),
+                more.length > 0
+                    ? [
+                          `${formatStat('increased', stats.increased)} increased`,
+                          ...more.map(
+                              ({ name, value }) => `× ${Number((1 + value).toFixed(2))} ${name}`,
+                          ),
+                      ].join('\n')
+                    : undefined,
+            );
         for (const stat of MORE_OFFENCE)
             if (stats[stat] !== 0)
                 line(offence, getStatName(content, stat), formatStat(stat, stats[stat]));
@@ -120,6 +134,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 `${whole(getBarrier(content, player))} / ${whole(maxBarrier)}`,
                 `fills up after ${whole(getBarrierPause(content, player))} s without a hit`,
             );
+        // Everyone moves, so it is always there.
+        line(defence, 'Movement Speed', formatStat('movementSpeed', stats.movementSpeed));
         for (const stat of MORE_DEFENCE)
             if (stats[stat] !== 0)
                 line(defence, getStatName(content, stat), formatStat(stat, stats[stat]));

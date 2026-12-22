@@ -80,6 +80,17 @@ test('the bag on the ground lights up with its name, and a click on it picks it 
     await expect(label).toHaveClass(/pointed-at/);
     await expect(page.locator('#ground-tooltip')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('pointedAt.png') });
+    // From the bag to the end of the name, over the corner between them.
+    const corner = { x: name.x + name.width - 4, y: name.y + name.height + 6 };
+    await page.mouse.move(corner.x, corner.y, { steps: 6 });
+    await page.waitForTimeout(100);
+    await expect(label).toHaveClass(/pointed-at/);
+    // Coming from elsewhere, that corner is nothing.
+    await page.mouse.move(corner.x + 200, corner.y + 100);
+    await expect(label).not.toHaveClass(/pointed-at/);
+    await page.mouse.move(corner.x, corner.y);
+    await page.waitForTimeout(100);
+    await expect(label).not.toHaveClass(/pointed-at/);
     await page.mouse.click(at.x, at.y);
     await expect.poll(() => game.world.drops.length).toBe(0);
     expect(listCarried(player)).toHaveLength(before + 1);

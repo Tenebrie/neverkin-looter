@@ -117,6 +117,11 @@ export interface Actor extends Entity {
      * readies, see `AffixDef.afterDodge`. Kept for those with a body.
      */
     sinceDodge?: number;
+    /**
+     * How squarely its last dash ran into something solid at worst, from 0 for not at all to 1 for
+     * head-on, and the `luck` of the skill use it was. Clients work it out for themselves.
+     */
+    impact?: { luck: number; share: number };
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;
     /** See `ActorDef.memory`. Clients don't hear about it. */

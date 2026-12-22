@@ -73,3 +73,78 @@ it('runs into a wall, which stops her, and crushes and stuns those she pushes, b
 
     for (const { position } of [briar, ...crowd]) expect(position.x).toBeLessThan(1012);
 });
+
+/** A room of 20 by 20 with nothing in it but walls around it, and Briar ready to run. */
+function enterRoom(at: { x: number; y: number }) {
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    const inside = Array.from({ length: 10 }, () => `#${'.'.repeat(10)}#`);
+    const rows = ['#'.repeat(12), ...inside, '#'.repeat(12)];
+    const dungeon = { origin: { x: 1000, y: 1000 }, cell: 2, rows, entrance: at };
+    world.rift = { dungeon, props: [], openedAt: 0 };
+    const briar = spawnActor(world, content, 'briar', at);
+    briar.experience = getExperienceAt(content.levels, 3);
+    giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
+    const slot = content.actors.briar.skills.indexOf('stampede');
+    return { world, simulation, briar, slot };
+}
+
+it.each([35, 50, 70, 90])('crashes into a wall at an angle of %i degrees', async (degrees) => {
+    const { world, simulation, briar, slot } = enterRoom({ x: 1006, y: 1012 });
+    const angle = (degrees * Math.PI) / 180;
+    const aim = { x: 1006 + Math.cos(angle) * 100, y: 1012 + Math.sin(angle) * 100 };
+    const near = { x: 1006 + Math.cos(angle) * 3, y: 1012 + Math.sin(angle) * 3 };
+    const grunt = spawnActor(world, content, 'grunt', near);
+    grunt.health = 1000;
+    const input = { move: { x: 0, y: 0 }, aim, skill: slot };
+    for (let i = 0; i < 90 && !('stunned' in grunt.buffs); i++)
+        await simulation.step(new Map([[briar.id, input]]));
+    // Where she met the wall, rather than in the corner that sliding along it leads to.
+    expect(briar.position.x).toBeLessThan(1006 + 10 / Math.tan(angle) + 0.5);
+    expect(grunt.buffs).toHaveProperty('stunned');
+    expect(briar.action).toBeNull();
+});
+
+it('runs along a wall that she only brushes', async () => {
+    const { simulation, briar, slot } = enterRoom({ x: 1003.5, y: 1020 });
+    const input = { move: { x: 0, y: 0 }, aim: { x: 1103, y: 1030 }, skill: slot };
+    for (let i = 0; i < 45; i++) await simulation.step(new Map([[briar.id, input]]));
+    expect(briar.action?.skill).toBe('stampede');
+    expect(briar.position.x).toBeGreaterThan(1010);
+});
+
+it('crashes as reliably when her turns arrive in bursts, or the button is let go at the wall', async () => {
+    for (const burst of [1, 2, 3, 5])
+        for (let held = 14; held < 60; held += 3) {
+            const { world, simulation, briar, slot } = enterRoom({ x: 1010, y: 1012 });
+            const grunt = spawnActor(world, content, 'grunt', { x: 1013, y: 1012 });
+            grunt.health = 1000;
+            const still = { move: { x: 0, y: 0 }, aim: { x: 1100, y: 1012 } };
+            let hasTouched = false;
+            for (let tick = 0; tick < 100; tick++) {
+                const turns = Array.from({ length: tick % burst === 0 ? burst : 0 }, () =>
+                    tick < held ? { ...still, skill: slot } : still,
+                );
+                await simulation.step(new Map([[briar.id, turns]]));
+                hasTouched ||= (briar.impact?.share ?? 0) > 0.5;
+            }
+            // Mostly stunned for less long than this takes, so go by the damage of both hits.
+            const crushed = 1000 - grunt.health > 40;
+            expect({ burst, held, crushed }).toEqual({ burst, held, crushed: hasTouched });
+        }
+});
+
+it('crushes whoever stands at the wall, also someone heavy', async () => {
+    const { world, simulation, briar, slot } = enterRoom({ x: 1010, y: 1012 });
+    const brute = spawnActor(world, content, 'brute', { x: 1021, y: 1012 });
+    brute.health = 1000;
+    const input = { move: { x: 0, y: 0 }, aim: { x: 1100, y: 1012 }, skill: slot };
+    const losses: number[] = [];
+    let before = brute.health;
+    for (let i = 0; i < 60; i++) {
+        await simulation.step(new Map([[briar.id, input]]));
+        if (brute.health < before) losses.push(before - brute.health);
+        before = brute.health;
+    }
+    expect(losses.length).toBeGreaterThanOrEqual(2);
+});

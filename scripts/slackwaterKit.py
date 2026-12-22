@@ -245,6 +245,8 @@ class Piece:
         self.paint = None
         # wet(piece, part, at, normal) -> 0 to 1, for each face corner, in the game's axes.
         self.wet = None
+        # How dark occlusion gets at most.
+        self.occlusion = OCCLUSION
         # Tops whose colours flow from face to face, without steps from occlusion.
         self.smooth_tops = False
         # 1 for metal, which the game makes a little metallic and shiny.
@@ -317,7 +319,7 @@ def occlude(piece):
                         distance = min(distance if distance is not None else REACH, down)
                 if distance is not None:
                     blocked += 1 - distance / REACH
-            shades.append(max(0.25, 1 - OCCLUSION * blocked / count))
+            shades.append(max(0.25, 1 - piece.occlusion * blocked / count))
     return shades
 
 
@@ -431,8 +433,9 @@ def wear_edges(color, normal, amount):
 
 
 # Weathered wood, from warm brown to grey, a darker one, and a tarred one now and then.
-WOODS = ((0.44, 0.32, 0.22), (0.40, 0.31, 0.23), (0.37, 0.34, 0.30), (0.30, 0.23, 0.17), (0.24, 0.20, 0.16))
-NEW_WOOD = (0.60, 0.49, 0.36)
+# Close to each other, so the deck reads as one weathered surface; the last two are the odd ones out.
+WOODS = ((0.42, 0.32, 0.23), (0.40, 0.31, 0.23), (0.39, 0.32, 0.26), (0.35, 0.27, 0.20), (0.31, 0.26, 0.21))
+NEW_WOOD = (0.50, 0.41, 0.31)
 ROT = (0.17, 0.16, 0.11)
 PLANK_HEIGHT = 0.06
 
@@ -466,11 +469,11 @@ def paint_planks(piece, part, at, normal, color, _middle):
     # Rot gathers along the seams and towards the deck's edge, and grime towards the plank's ends.
     toSeam = half_width - abs(across)
     toEdge = 3 - max(abs(at.x), abs(at.z))
-    rot = 0.45 * ramp(0.04, 0.0, toSeam) * ramp(-0.4, 0.3, value_noise(at, 1.3, seed)) + 0.35 * ramp(0.6, 0.0, toEdge)
+    rot = 0.15 * ramp(0.025, 0.0, toSeam) * ramp(-0.4, 0.3, value_noise(at, 1.3, seed)) + 0.35 * ramp(0.6, 0.0, toEdge)
     color = mix(color, ROT, min(0.7, rot))
     grime = 0.18 * ramp(0.35, 0.0, half_length - abs(along))
     color = tuple(c * (1 - grime) for c in color)
-    return wear_edges(color, normal, 0.12)
+    return wear_edges(color, normal, 0.04)
 
 
 def bow(info, along):
@@ -520,7 +523,7 @@ def add_plank(piece, x, z, width, length, color, yaw=0.0, lift=0.0, joists=(), k
     tilted = rng.random() < 0.15
     turn = (yaw + piece.jitter(0.005), 0, piece.jitter(0.03 if tilted else 0.008))
     at = (x, -PLANK_HEIGHT / 2 + lift + piece.jitter(0.006), z)
-    piece.add(plank, color, at=at, turn=turn, vary=0.06, info={"plank": info})
+    piece.add(plank, color, at=at, turn=turn, vary=0.03, info={"plank": info})
     top = PLANK_HEIGHT / 2 + 0.0012
     if knots and rng.random() < 0.3:
         along = rng.uniform(-length / 2 + 0.2, length / 2 - 0.2)
@@ -540,7 +543,8 @@ def add_plank(piece, x, z, width, length, color, yaw=0.0, lift=0.0, joists=(), k
 
 
 JOISTS = (-2.6, -1.3, 0.0, 1.3, 2.6)
-# Where a plank is missing, and where newer ones are nailed over, around the deck's middle.
+# Joists under the old boards, where the planks are nailed. Where a plank is missing, and where
+# newer ones are nailed over, around the deck's middle.
 MISSING = (-1.3, -2.2, -1.2)
 PATCH = (1.05, 1.15)
 CRACKED = (0.6, -0.6)
@@ -553,14 +557,14 @@ def build_plank_deck():
     piece = Piece("plankDeck", ground=None)
     piece.face_variation = 0
     piece.smooth_tops = True
+    piece.occlusion = 0.35
     piece.paint = paint_planks
     piece.wet = wet_deck(PLANK_PUDDLES)
     size = 6.0
     rng = piece.random
-    # Joists under the planks, and the dark hold under those.
-    for z in JOISTS:
-        piece.add(box(size - 0.1, 0.12, 0.12), 0x3A3026, at=(0, -PLANK_HEIGHT - 0.06, z))
-    piece.add(box(size - 0.1, 0.05, size - 0.1, chamfer=0), 0x16120E, at=(0, -0.45, 0))
+    # Under the planks, boards of the old deck: what shows in the seams and where a plank is
+    # missing, a little darker than the planks rather than black.
+    piece.add(box(size - 0.1, 0.03, size - 0.1, chamfer=0), (0.27, 0.21, 0.16), at=(0, -PLANK_HEIGHT - 0.016, 0))
     patched = []
     x = -size / 2 + 0.01
     while x < size / 2 - 0.15:
@@ -586,7 +590,7 @@ def build_plank_deck():
                 else:
                     z = hole[1]
                     continue
-            gap = rng.uniform(0.006, 0.016)
+            gap = rng.uniform(0.003, 0.007)
             if abs(middle - CRACKED[0]) < width / 2 and z < CRACKED[1] < z + length:
                 # Split along its length, one half sunk a little.
                 for side in (-1, 1):

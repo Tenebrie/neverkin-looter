@@ -41,6 +41,29 @@ The tailor's narrowboat is moored south of the square at (0, 8.5). Gangplanks jo
 **Tall things stand along the north edge of their deck,** with their fronts to the south, so they never
 hide a player. What stands along the south edge is lower than a metre.
 
+## Who works here, and where
+
+The user's (2026-12-22): the town needs a place to shop, a place to craft, and a way to get at one's
+storage. The people come later, and their places are built now.
+
+| What         | Where                                  | Who will stand there                             |
+| ------------ | -------------------------------------- | ------------------------------------------------ |
+| **Storage**  | the left-luggage office, on the square | a clerk behind the counter                       |
+| **Shops**    | the market                             | a keeper behind each stall, and the curio dealer |
+| **Crafting** | the workshop, in the yard              | the mechanic, at the workbench                   |
+| Outfits      | the tailor's barge                     | the tailor, on the free deck at its east end     |
+| Rumours      | Innsmouth                              | the bartender, and guests on the terrace         |
+| Rifts        | the conduit                            | one of the team, at the control desk             |
+
+**The left-luggage office** has a counter with a wall of mismatched lockers from a drowned railway
+station, around (-4.4, -4.5), west of the way from the start to the conduit. Everyone passes it before
+and after a rift, so it is the closest of all.
+
+**A place for a person** is a free circle, 0.5 m in radius, from which they are seen from the game's
+camera from the waist up, with no roof or awning over them in the picture. In front of it, players need
+a free strip at least 1.5 m deep to stand and trade. Each such piece marks the spot with `person` on the
+deck, so the game can find it.
+
 ## Rules for a piece
 
 - One function per piece in the `slackwater*.py` of its artist. Rebuild with

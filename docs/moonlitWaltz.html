@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Moonlit Waltz</title>
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #070818;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+    <canvas id="c"></canvas>
+    <script>
+        // Moonlit Waltz. Everything is a formula: no pictures, no models, no libraries.
+        // `?t=12` shows a single moment.
+        const canvas = document.getElementById('c');
+        const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+        const hdr =
+            gl.getExtension('EXT_color_buffer_float') ||
+            gl.getExtension('EXT_color_buffer_half_float');
+        gl.getExtension('OES_texture_float_linear');
+        const FORMAT = hdr ? gl.RGBA16F : gl.RGBA8;
+        const frozen = new URLSearchParams(location.search).get('t');
+
+        const COMMON = `#version 300 es
+precision highp float;
+precision highp int;
+#define PI 3.14159265
+#define TAU 6.2831853
+uniform float T; uniform mat4 VP; uniform vec3 eye; uniform float mirror;
+const vec3 MOON = normalize(vec3(.062, .120, -1.));
+const float SPIN = .52;
+float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*noise(p); p=p*2.03+vec2(17.3,9.1); a*=.5; } return s; }
+vec3 turn(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, -s*p.x+c*p.z); }
+`;
+
+        // ---------- shaders ----------
+        const SKY = `
+vec3 sky(vec3 d){
+  float h = max(d.y, 0.);
+  vec3 col = mix(vec3(.030,.040,.115), vec3(.0035,.0045,.020), smoothstep(0.,.36,h));
+  float m = acos(clamp(dot(d, MOON), -1., 1.));
+  col += vec3(.055,.072,.17)*exp(-m*4.) + vec3(.20,.19,.25)*exp(-max(0.,m-.14)*17.);
+  // Stars, away from the moon.
+  vec2 g = d.xy/ -d.z * 150.; vec2 id = floor(g);
+  float star = step(.982, hash(id)) * smoothstep(.34, 0., length(fract(g)-.3-.4*vec2(hash(id+3.),hash(id+7.))));
+  col += star * (.5+.45*sin(T*(.6+hash(id+1.)*2.)+hash(id)*60.)) * vec3(.75,.85,1.) * smoothstep(.16,.42,m) * smoothstep(.02,.2,h);
+  // The moon, with its seas.
+  float R = .142;
+  float disk = smoothstep(R+.0012, R-.0012, m);
+  vec3 right = normalize(cross(vec3(0,1,0), MOON)), up = cross(MOON, right);
+  vec2 q = vec2(dot(d,right), dot(d,up))/sin(R);
+  float limb = sqrt(max(0., 1.-dot(q,q)));
+  float seas = smoothstep(.42,.68,fbm(q*1.7+vec2(3.1,1.7)))*.55 + .22*fbm(q*6.+4.);
+  vec3 moon = mix(vec3(.80,.72,.57), vec3(.20,.21,.28), seas) * (.50+.50*limb);
+  col = mix(col, moon, disk);
+  // Thin clouds, lit where they pass the moon.
+  float c = fbm(vec2(d.x*3.2 + T*.012, d.y*11.) + fbm(vec2(d.x*2.-T*.008, d.y*5.)));
+  c = smoothstep(.52,.86,c) * smoothstep(.02,.12,h) * (1.-smoothstep(.26,.45,h));
+  col = mix(col, vec3(.022,.027,.075) + vec3(.34,.32,.38)*exp(-m*8.), c*.66);
+  // Hills, one behind the other, in the mist.
+  float x = d.x/-d.z;
+  float far = .040 + .034*fbm(vec2(x*4.+2.,1.)) + .010*fbm(vec2(x*22.,4.));
+  float near = .012 + .040*fbm(vec2(x*3.+9.,7.)) + .006*noise(vec2(x*120.,2.));
+  col = mix(col, vec3(.017,.022,.066), smoothstep(far+.0015, far-.0015, d.y));
+  col = mix(col, vec3(.006,.008,.028), smoothstep(near+.0015, near-.0015, d.y));
+  col += vec3(.045,.058,.135)*exp(-abs(d.y)*34.)*(.6+.5*fbm(vec2(x*5.+T*.03,3.)));
+  return col;
+}`;
+        const FULL_VS = `#version 300 es
+out vec2 uv; void main(){ uv = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(uv*2.-1., 0., 1.); }`;
+
+        const BACK_FS =
+            COMMON +
+            SKY +
+            `
+in vec2 uv; out vec4 o; uniform mat4 IVP; uniform sampler2D reflected; uniform vec2 size;
+void main(){
+  vec4 a = IVP*vec4(uv*2.-1.,1.,1.); vec3 d = normalize(a.xyz/a.w - eye);
+  if (mirror > .5) { o = vec4(sky(vec3(d.x, abs(d.y), d.z)), 1.); return; }
+  if (d.y >= 0.) { o = vec4(sky(d), 1.); return; }
+  // Water, as smooth as a dance floor, with rings from her foot.
+  float t = -eye.y/d.y; vec2 p = eye.xz + d.xz*t;
+  float r = length(p);
+  float rings = 0.;
+  for (int i=0;i<4;i++){ float age = fract(T*.13+float(i)*.25); float at = age*3.4;
+    rings += sin((r-at)*34.)*exp(-pow((r-at)*5.,2.))*(1.-age)*smoothstep(0.,.08,age); }
+  float far = smoothstep(26., 2., t);
+  vec2 wave = vec2(noise(p*vec2(2.2,7.)+T*.35), noise(p*vec2(2.6,9.)-T*.3+8.))-.5;
+  vec2 slope = wave*.026*far + (r>.001 ? p/r : vec2(0.))*rings*.011;
+  vec3 ref = texture(reflected, uv + vec2(slope.x, slope.y*1.7)).rgb;
+  ref = .5*ref + .25*texture(reflected, uv+slope+vec2(0.,.004)).rgb + .25*texture(reflected, uv+slope-vec2(0.,.004)).rgb;
+  float fres = mix(.50, .95, pow(1.-min(1.,-d.y*2.4), 3.));
+  vec3 col = ref*fres*vec3(.66,.76,.98) + vec3(.002,.003,.012);
+  // Glitter under the moon.
+  float path = exp(-pow((d.x/-d.z-MOON.x/-MOON.z)*8.5, 2.));
+  float gl = pow(noise(vec2(p.x*9., p.y*30.)+vec2(T*.8,-T*1.1)), 9.)*path;
+  col += vec3(1.,.93,.80)*gl*1.5*smoothstep(1.2,5.,t);
+  col += vec3(.55,.62,.95)*max(0.,rings)*.05/(1.+r);
+  o = vec4(col, 1.);
+}`;
+
+        const GEOMETRY = `
+vec3 place(vec3 p){ return mirror>.5 ? vec3(p.x,-p.y,p.z) : p; }
+// The skirt. a goes round it, v from the waist to the hem.
+vec3 skirt(float a, float v, float layer){
+  float th = a + T*SPIN - .95*pow(v,1.35) - layer*.23;
+  float R = 1.16 - layer*.15;
+  R *= 1. + .10*sin(th*3. - T*.42 + layer) + .05*sin(5.*a+1.3);
+  float f1 = sin(10.*a + 1.4*sin(2.*a+layer) - 2.6*v + layer*2.1);
+  float f2 = sin(23.*a + 2.*sin(3.*a) + 3.5*v + T*.7 + layer*4.);
+  float fold = f1*.088*pow(v,1.05) + f2*.026*pow(v,1.9);
+  float r = mix(.098, R, .30*v+.70*pow(v,1.30)) + fold*.5;
+  float y = 1.035 - (.66+layer*.085)*pow(v,.92) + .055*pow(v,5.) + fold*.95;
+  // It rises on one side and falls on the other, and the rise wanders round.
+  y += .27*v*v*sin(th + T*.23 + 2.2) + .10*v*v*sin(2.*th - T*.51);
+  y += .035*pow(v,4.)*sin(8.*th + T*1.3);
+  y = max(y, .035 + .02*sin(9.*a));
+  return vec3(cos(th)*r, y, -sin(th)*r);
+}
+// The veil, from her hand down and around her.
+uniform vec3 hand;
+vec3 veil(float s, float w, float k){
+  float a0 = atan(-hand.z, hand.x), r0 = length(hand.xz);
+  float a = a0 + T*SPIN - s*(5.6-k*.8) ;
+  float e = smoothstep(0.,.30,s); a -= .16*sin(s*5.+T*.6)*e;
+  float r = mix(r0, 1.02+k*.14+.17*sin(s*6.5-T*.5+k), e);
+  float y = hand.y + .30*sin(s*PI*1.15)*(1.-s*.5) - (.86+k*.20)*pow(s,1.25) + .075*sin(s*13.-T*1.2+k*2.)*e;
+  float width = (.012 + .17*pow(sin(PI*min(1.,s*1.02)),.7))*(1.-.25*k);
+  float tw = 1.0*sin(s*7.-T*.7+k) + w*.6;
+  vec3 out_ = vec3(cos(a),0.,-sin(a));
+  vec3 p = out_*r + vec3(0.,y,0.);
+  p += (out_*sin(tw)+vec3(0.,cos(tw),0.))*w*width;
+  p += out_*.022*sin(w*7.+s*30.)*e;
+  p.y = max(p.y, .03);
+  return p;
+}
+// Hair, thrown out behind by the turn.
+uniform vec3 head;
+vec3 hair(float id, float s){
+  float h1=hash(id), h2=hash(id+31.), h3=hash(id+77.), lock=floor(h1*9.), l=hash(lock+200.);
+  // Gathered low at the back of the head, and let go from there.
+  float root = mix(-1.5,1.5,h2);
+  vec3 from = vec3(sin(root)*.056, -.018+.075*h3, -.058-.012*cos(root));
+  float len = .50+.30*l+.10*h3, e = smoothstep(0.,.35,s);
+  vec3 p = from + vec3(sin(root)*.03*s, 0., -len*s);
+  float wave = sin(s*7.5+l*8.-T*1.25);
+  p.y += .10*sin(s*2.4) - .34*s*s*(.5+.9*l) + .042*wave*e + (h3-.5)*.13*s*s;
+  p.x += .040*sin(s*6.+l*5.-T)*e + (h2-.5)*.09*s*s;
+  float a = s*(.95+.75*l) + .07*sin(T*.9+lock);
+  return turn(head + turn(p, -a), T*SPIN);
+}`;
+
+        const CLOTH_VS =
+            COMMON +
+            GEOMETRY +
+            `
+layout(location=0) in vec2 q0; uniform int kind; uniform float layer;
+out vec3 P, N; out vec2 Q;
+vec3 at(vec2 q){ q.y = clamp(q.y,0.,1.); if (kind==1) q.x = clamp(q.x,0.,1.); return kind==0 ? skirt(q.x*TAU, q.y, layer) : veil(q.x, q.y*2.-1., layer); }
+void main(){
+  float e = .0016; vec2 q = q0; vec3 p = at(q); if (kind==0) q.y = clamp(q.y,e,1.-e); else q = clamp(q,vec2(e),vec2(1.-e));
+  vec3 du = at(q+vec2(e,0.))-at(q-vec2(e,0.)), dv = at(q+vec2(0.,e))-at(q-vec2(0.,e));
+  N = normalize(cross(du,dv)+1e-9); P = p; Q = q;
+  gl_Position = VP*vec4(place(p),1.);
+}`;
+        const CLOTH_FS =
+            COMMON +
+            `
+in vec3 P, N; in vec2 Q; out vec4 o; uniform int kind; uniform float layer;
+void main(){
+  vec3 view = normalize((mirror>.5 ? vec3(eye.x,-eye.y,eye.z) : eye)-P);
+  vec3 n = normalize(N); float nv = abs(dot(n,view));
+  float edge = pow(1.-nv, 2.2);
+  // Moonlight comes from behind, so thin cloth glows with it.
+  float through = pow(max(0., dot(-view, MOON)), 5.);
+  float lit = abs(dot(n, normalize(MOON+vec3(-.35,.55,.25))));
+  vec3 half_ = normalize(view + normalize(vec3(-.55,.9,.55)));
+  float silk = pow(abs(dot(n,half_)), 26.);
+  float v = kind==0 ? Q.y : Q.x;
+  vec3 pearl = vec3(.90,.92,1.06), blue = vec3(.36,.46,.98), plum = vec3(.60,.34,.86), rose = vec3(1.,.56,.68);
+  vec3 cloth = kind==0
+    ? mix(mix(pearl, blue, smoothstep(.0,.55,v)), mix(plum,rose,smoothstep(.80,1.,v)), smoothstep(.50,1.,v))
+    : mix(pearl, rose, smoothstep(.1,.9,v))*.9;
+  cloth = mix(cloth, pearl, layer*.16);
+  float thread = kind==0 ? .90+.10*sin(Q.x*TAU*170.) : .92+.08*sin(Q.y*90.);
+  vec3 col = cloth*(.022 + .15*lit + .36*through)*thread;
+  col += pearl*(edge*.30 + silk*.22)*mix(cloth,vec3(1.),.35);
+  if (kind==0) col *= mix(vec3(.16,.19,.36), vec3(1.), smoothstep(0.,.42,v));
+  float a = kind==0 ? mix(.20,.80,edge)+.22*(1.-smoothstep(0.,.35,v)) : mix(.16,.68,edge);
+  // The hem catches the light.
+  if (kind==0) {
+    float hem = smoothstep(.977,.992,v);
+    col += vec3(1.,.90,.86)*hem*.34; a = max(a, hem*.72);
+    col += vec3(1.,.85,.85)*smoothstep(.006,.0,abs(v-.945))*.12;
+    // Dew, which glints as she turns.
+    vec2 g = vec2(Q.x*230., v*62.); vec2 id = floor(g);
+    float dot_ = smoothstep(.26,.0,length((fract(g)-.5)*vec2(1.,1.)))*step(.90-.10*v, hash(id+layer*9.));
+    float wink = pow(.5+.5*sin(hash(id+5.)*TAU + T*1.6 + dot(n,view)*9.), 10.);
+    col += vec3(1.,.97,.92)*dot_*wink*2.6*smoothstep(.12,.7,v); a = max(a, dot_*wink*.8);
+  } else {
+    float rim = smoothstep(.90,.99,abs(Q.y*2.-1.)); col += pearl*rim*.20; a = max(a, rim*.4);
+    a *= smoothstep(1.,.80,v)*smoothstep(0.,.02,v);
+  }
+  if (P.y < .0) discard;
+  o = vec4(col*a*1.25, a*(kind==0 ? mix(.85,.40,smoothstep(0.,.35,v)) : .40));
+}`;
+
+        const BODY_VS =
+            COMMON +
+            GEOMETRY +
+            `
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in float part;
+out vec3 P, N; out float K;
+void main(){ P = turn(p, T*SPIN); N = turn(n, T*SPIN); K = part; gl_Position = VP*vec4(place(P),1.); }`;
+        const BODY_FS =
+            COMMON +
+            `
+in vec3 P, N; in float K; out vec4 o;
+void main(){
+  vec3 view = normalize((mirror>.5 ? vec3(eye.x,-eye.y,eye.z) : eye)-P); vec3 n = normalize(N);
+  float edge = pow(1.-max(0.,dot(n,view)), 2.6);
+  float back = max(0., dot(n, MOON)*.6+.5);
+  float key = max(0., dot(n, normalize(vec3(-.6,.75,.5))));
+  vec3 skin = vec3(.105,.070,.095), silk = vec3(.095,.11,.25), hair = vec3(.008,.007,.018);
+  vec3 base = K<.5 ? skin : K<1.5 ? silk : hair;
+  vec3 col = base*(.10+.62*key*key) + vec3(.72,.76,1.)*edge*(.06+.62*back)*(K>1.5?.35:1.);
+  if (K>.5 && K<1.5) { vec2 g = vec2(atan(N.z,N.x)*16., P.y*85.); vec2 id=floor(g);
+    col += vec3(1.,.96,.95)*step(.80,hash(id))*smoothstep(.4,0.,length(fract(g)-.5))*pow(.5+.5*sin(hash(id+2.)*TAU+T*1.5),8.)*1.2; }
+  o = vec4(col,1.);
+}`;
+
+        const HAIR_VS =
+            COMMON +
+            GEOMETRY +
+            `
+layout(location=0) in vec2 q; out float S, I;
+void main(){
+  float id = float(gl_InstanceID); vec3 p = hair(id, q.x), p2 = hair(id, q.x+.01);
+  vec4 a = VP*vec4(place(p),1.), b = VP*vec4(place(p2),1.);
+  vec2 d = normalize(b.xy/b.w-a.xy/a.w+1e-6);
+  a.xy += vec2(-d.y,d.x)*q.y*(.0062*(1.-q.x*.8));
+  S = q.x; I = hash(id+13.); gl_Position = a;
+}`;
+        const HAIR_FS =
+            COMMON +
+            `
+in float S, I; out vec4 o;
+void main(){ vec3 col = mix(vec3(.006,.006,.017), vec3(.16,.19,.38), pow(I,7.)*.55+.07*S);
+  float a = .85*smoothstep(1.,.45,S); o = vec4(col*a, a); }`;
+
+        // Petals and lights, carried round by the dance.
+        const MOTE_VS =
+            COMMON +
+            GEOMETRY +
+            `
+uniform float scale; out float K, A;
+void main(){
+  float id = float(gl_VertexID), h=hash(id+.5), h2=hash(id+9.5), h3=hash(id+21.5);
+  float life = fract(h3 + T*(.018+.022*h));
+  float r = .75 + 2.1*pow(h2,1.4) + .35*sin(life*5.+h*9.);
+  float a = h*TAU + T*(.30/(.35+r*.55)) + life*2.;
+  vec3 p = vec3(cos(a)*r, .06 + 2.25*life + .07*sin(T*.8+id), -sin(a)*r);
+  vec4 c = VP*vec4(place(p),1.); gl_Position = c;
+  K = step(.62,h2*.5+h*.5) ; A = smoothstep(0.,.12,life)*smoothstep(1.,.65,life)*(.35+.65*pow(.5+.5*sin(T*(1.+h*2.)+id),2.));
+  gl_PointSize = scale*(K>.5 ? .030 : .021+.018*h3)/c.w;
+}`;
+        const MOTE_FS =
+            COMMON +
+            `
+in float K, A; out vec4 o;
+void main(){ float d = length(gl_PointCoord-.5)*2.; if(d>1.) discard;
+  float g = pow(1.-d,3.)*1.5 + smoothstep(.22,.08,d)*1.2;
+  vec3 c = K>.5 ? vec3(.80,.36,.46) : vec3(.42,.50,.80);
+  o = vec4(c*g*A, 0.); }`;
+
+        const BLUR_FS = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D src; uniform vec2 step_; uniform float cut;
+void main(){ vec3 s=vec3(0.); float w=0.;
+  for(int i=-6;i<=6;i++){ float g=exp(-float(i*i)/14.); vec3 c=texture(src,uv+step_*float(i)).rgb;
+    c = max(vec3(0.), c-cut); s+=min(c,vec3(4.))*g; w+=g; } o=vec4(s/w,1.); }`;
+        const FINAL_FS = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D src, b1, b2; uniform float T; uniform vec2 size;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+void main(){
+  vec3 c = texture(src,uv).rgb + texture(b1,uv).rgb*.26 + texture(b2,uv).rgb*.20;
+  c *= 1.18; c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
+  c = pow(clamp(c,0.,1.), vec3(.4545*1.32));
+  vec2 q = (uv-.5)*vec2(min(1.4,size.x/size.y)/1.4,1.); c *= 1.-.55*pow(length(q)*1.25, 2.6);
+  c += (hash(uv*size+fract(T)*61.)-.5)/90.;
+  o = vec4(c,1.); }`;
+
+        // ---------- helpers ----------
+        function program(vs, fs) {
+            const p = gl.createProgram();
+            for (const [type, text] of [
+                [gl.VERTEX_SHADER, vs],
+                [gl.FRAGMENT_SHADER, fs],
+            ]) {
+                const s = gl.createShader(type);
+                gl.shaderSource(s, text);
+                gl.compileShader(s);
+                if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+                    throw new Error(gl.getShaderInfoLog(s));
+                gl.attachShader(p, s);
+            }
+            gl.linkProgram(p);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+                throw new Error(gl.getProgramInfoLog(p));
+            const at = {};
+            return {
+                use: () => gl.useProgram(p),
+                at: (n) => (at[n] ??= gl.getUniformLocation(p, n)),
+            };
+        }
+        const buffer = (type, data) => {
+            const b = gl.createBuffer();
+            gl.bindBuffer(type, b);
+            gl.bufferData(type, data, gl.STATIC_DRAW);
+            return b;
+        };
+        function mesh(layout, data, index) {
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            buffer(gl.ARRAY_BUFFER, new Float32Array(data));
+            const stride = layout.reduce((a, b) => a + b, 0) * 4;
+            let offset = 0;
+            layout.forEach((n, i) => {
+                gl.enableVertexAttribArray(i);
+                gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, offset);
+                offset += n * 4;
+            });
+            buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(index));
+            gl.bindVertexArray(null);
+            return { vao, count: index.length };
+        }
+        function grid(nx, ny) {
+            const v = [],
+                f = [];
+            for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) v.push(x / nx, y / ny);
+            for (let y = 0; y < ny; y++)
+                for (let x = 0; x < nx; x++) {
+                    const a = y * (nx + 1) + x,
+                        b = a + nx + 1;
+                    f.push(a, b, a + 1, a + 1, b, b + 1);
+                }
+            return mesh([2], v, f);
+        }
+
+        // ---------- the dancer ----------
+        const add = (a, b, k = 1) => a.map((x, i) => x + b[i] * k);
+        const sub = (a, b) => a.map((x, i) => x - b[i]);
+        const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+        const cross = (a, b) => [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ];
+        const norm = (a) => {
+            const l = Math.hypot(...a) || 1;
+            return a.map((x) => x / l);
+        };
+        const spline = (k, t) => {
+            const n = k.length - 1,
+                f = Math.min(n - 1e-6, t * n),
+                i = Math.floor(f),
+                u = f - i;
+            const p = (j) => k[Math.max(0, Math.min(n, j))];
+            return p(0).map((_, c) => {
+                const [a, b, d, e] = [p(i - 1)[c], p(i)[c], p(i + 1)[c], p(i + 2)[c]];
+                return (
+                    0.5 *
+                    (2 * b +
+                        (d - a) * u +
+                        (2 * a - 5 * b + 4 * d - e) * u * u +
+                        (3 * b - a - 3 * d + e) * u * u * u)
+                );
+            });
+        };
+        const bodyV = [],
+            bodyI = [];
+        /** A limb: knots of [x, y, z, width, depth], swept along a curve. `side` is where its width points. */
+        function limb(knots, part, side = [1, 0, 0], long = 48, round = 24) {
+            const base = bodyV.length / 7;
+            for (let i = 0; i <= long; i++) {
+                const t = i / long,
+                    [x, y, z, w, d] = spline(knots, t),
+                    e = 0.004;
+                const way = norm(
+                    sub(
+                        spline(knots, Math.min(1, t + e)).slice(0, 3),
+                        spline(knots, Math.max(0, t - e)).slice(0, 3),
+                    ),
+                );
+                const b = norm(cross(way, side)),
+                    s = norm(cross(b, way));
+                const [ww, dd] = [Math.max(0.0008, w), Math.max(0.0008, d)];
+                for (let j = 0; j <= round; j++) {
+                    const a = (j / round) * Math.PI * 2,
+                        [c, q] = [Math.cos(a), Math.sin(a)];
+                    const p = add(add([x, y, z], s, c * ww), b, q * dd);
+                    const n = norm(
+                        add(
+                            s.map((v) => (v * c) / ww),
+                            b,
+                            q / dd,
+                        ),
+                    );
+                    bodyV.push(...p, ...n, part);
+                }
+            }
+            for (let i = 0; i < long; i++)
+                for (let j = 0; j < round; j++) {
+                    const a = base + i * (round + 1) + j,
+                        b = a + round + 1;
+                    bodyI.push(a, b, a + 1, a + 1, b, b + 1);
+                }
+        }
+        const [SKIN, SILK, HAIR] = [0, 1, 2];
+        const HAND = [-0.628, 1.548, 0.135];
+        const HEAD = [-0.035, 1.607, -0.045];
+        // Her back arches a little, and the head follows the raised arm.
+        limb(
+            [
+                [0, 0.93, 0, 0.06, 0.055],
+                [0, 1.0, 0, 0.086, 0.074],
+                [0.004, 1.07, 0.004, 0.083, 0.068],
+                [0.004, 1.14, 0.01, 0.078, 0.066],
+                [0, 1.22, 0.016, 0.098, 0.08],
+                [-0.004, 1.29, 0.016, 0.112, 0.088],
+                [-0.006, 1.345, 0.006, 0.11, 0.072],
+                [-0.008, 1.375, -0.002, 0.1, 0.052],
+            ],
+            SILK,
+        );
+        limb(
+            [
+                [-0.006, 1.33, 0.004, 0.1, 0.06],
+                [-0.008, 1.385, -0.004, 0.118, 0.05],
+                [-0.01, 1.425, -0.012, 0.085, 0.042],
+                [-0.014, 1.45, -0.018, 0.038, 0.035],
+                [-0.02, 1.49, -0.024, 0.029, 0.03],
+                [-0.028, 1.535, -0.03, 0.028, 0.031],
+                [-0.032, 1.58, -0.036, 0.026, 0.028],
+            ],
+            SKIN,
+        );
+        // The face looks up and to the side.
+        limb(
+            [
+                [-0.04, 1.527, 0.012, 0.002, 0.002],
+                [-0.04, 1.54, 0.006, 0.03, 0.032],
+                [-0.039, 1.567, -0.012, 0.048, 0.056],
+                [-0.036, 1.607, -0.03, 0.057, 0.068],
+                [-0.032, 1.647, -0.046, 0.056, 0.068],
+                [-0.028, 1.682, -0.06, 0.038, 0.046],
+                [-0.026, 1.7, -0.068, 0.002, 0.002],
+            ],
+            SKIN,
+            [1, 0, 0],
+            40,
+        );
+        limb(
+            [
+                [-0.035, 1.542, -0.074, 0.002, 0.002],
+                [-0.034, 1.567, -0.068, 0.046, 0.04],
+                [-0.033, 1.612, -0.056, 0.063, 0.066],
+                [-0.03, 1.657, -0.058, 0.062, 0.07],
+                [-0.027, 1.697, -0.068, 0.042, 0.048],
+                [-0.026, 1.715, -0.074, 0.002, 0.002],
+            ],
+            HAIR,
+            [1, 0, 0],
+            40,
+        );
+        // Nose, lips and chin, for when she turns her profile to the moon.
+        limb(
+            [
+                [-0.0365, 1.632, 0.034, 0.002, 0.002],
+                [-0.037, 1.612, 0.046, 0.006, 0.008],
+                [-0.0375, 1.598, 0.054, 0.008, 0.009],
+                [-0.038, 1.59, 0.046, 0.004, 0.004],
+            ],
+            SKIN,
+            [1, 0, 0],
+            16,
+            12,
+        );
+        limb(
+            [
+                [-0.038, 1.58, 0.04, 0.003, 0.003],
+                [-0.0385, 1.572, 0.046, 0.012, 0.006],
+                [-0.039, 1.563, 0.043, 0.011, 0.006],
+                [-0.039, 1.555, 0.036, 0.003, 0.003],
+            ],
+            SKIN,
+            [1, 0, 0],
+            14,
+            12,
+        );
+        // One arm rises over her head, the other leads the veil.
+        limb(
+            [
+                [0.09, 1.385, -0.006, 0.036, 0.036],
+                [0.132, 1.41, -0.004, 0.037, 0.036],
+                [0.205, 1.505, 0.012, 0.029, 0.029],
+                [0.248, 1.62, 0.03, 0.024, 0.024],
+                [0.232, 1.74, 0.04, 0.023, 0.022],
+                [0.17, 1.85, 0.042, 0.016, 0.017],
+                [0.138, 1.888, 0.041, 0.01, 0.018],
+                [0.112, 1.908, 0.038, 0.009, 0.019],
+                [0.098, 1.916, 0.036, 0.005, 0.014],
+            ],
+            SKIN,
+            [0, 0, 1],
+            72,
+        );
+        limb(
+            [
+                [-0.1, 1.385, -0.006, 0.036, 0.036],
+                [-0.145, 1.402, -0.002, 0.037, 0.036],
+                [-0.25, 1.428, 0.022, 0.029, 0.029],
+                [-0.355, 1.448, 0.052, 0.024, 0.024],
+                [-0.455, 1.495, 0.084, 0.022, 0.022],
+                [-0.545, 1.548, 0.112, 0.014, 0.016],
+                [-0.578, 1.56, 0.122, 0.01, 0.018],
+                [-0.606, 1.564, 0.13, 0.009, 0.019],
+                [-0.62, 1.563, 0.134, 0.005, 0.014],
+            ],
+            SKIN,
+            [0, 0, 1],
+            72,
+        );
+        /** Fingers from a palm: `way` is where they point, `across` from the first to the last, `bend` where they curl. */
+        function fingers(palm, way, across, bend, thumb) {
+            [0, 1, 2, 3].forEach((i) => {
+                const long = [0.058, 0.066, 0.062, 0.05][i],
+                    off = (i - 1.5) * 0.0095,
+                    curl = [0.1, 0.34, 0.42, 0.22][i];
+                const at = (t) =>
+                    add(
+                        add(
+                            add(palm, across, off * (1 + t * [1.3, 0.3, 0.2, 1.1][i])),
+                            way,
+                            long * t,
+                        ),
+                        bend,
+                        long * curl * t * t,
+                    );
+                limb(
+                    [0, 0.33, 0.66, 0.92, 1].map((t, k) => [
+                        ...at(t),
+                        [0.0056, 0.005, 0.0042, 0.0032, 0.0008][k],
+                        [0.0056, 0.005, 0.0042, 0.0032, 0.0008][k],
+                    ]),
+                    SKIN,
+                    across,
+                    18,
+                    10,
+                );
+            });
+            const from = add(add(palm, across, -0.012), way, -0.026);
+            limb(
+                [0, 0.4, 0.8, 1].map((t, k) => [
+                    ...add(add(from, thumb, 0.045 * t), way, 0.022 * t),
+                    [0.0066, 0.0056, 0.0042, 0.001][k],
+                    [0.0066, 0.0056, 0.0042, 0.001][k],
+                ]),
+                SKIN,
+                across,
+                16,
+                10,
+            );
+        }
+        fingers(
+            [0.106, 1.911, 0.037],
+            norm([-0.93, 0.3, -0.1]),
+            [0, 0, 1],
+            norm([-0.2, -1, 0]),
+            norm([-0.55, -0.6, -0.55]),
+        );
+        fingers(
+            [-0.612, 1.563, 0.131],
+            norm([-0.95, 0.02, 0.28]),
+            norm([0.28, 0, 0.95]),
+            norm([0, -1, 0]),
+            norm([-0.6, -0.45, -0.6]),
+        );
+        // On the tip of one foot, the other drawn up to the knee.
+        limb(
+            [
+                [0.03, 0.985, 0, 0.002, 0.002],
+                [0.034, 0.94, 0, 0.054, 0.06],
+                [0.042, 0.82, 0.006, 0.066, 0.072],
+                [0.03, 0.66, 0.014, 0.05, 0.054],
+                [0.018, 0.53, 0.018, 0.038, 0.041],
+                [0.012, 0.42, 0.002, 0.04, 0.045],
+                [0.006, 0.28, -0.004, 0.029, 0.032],
+                [0.002, 0.15, 0.004, 0.019, 0.022],
+                [0, 0.085, 0.012, 0.021, 0.026],
+                [0, 0.035, 0.022, 0.015, 0.017],
+                [0, 0.002, 0.024, 0.007, 0.008],
+            ],
+            SKIN,
+            [1, 0, 0],
+            72,
+        );
+        limb(
+            [
+                [-0.03, 0.985, 0, 0.002, 0.002],
+                [-0.045, 0.93, 0.01, 0.054, 0.06],
+                [-0.12, 0.85, 0.06, 0.056, 0.06],
+                [-0.215, 0.76, 0.135, 0.05, 0.052],
+                [-0.285, 0.685, 0.19, 0.04, 0.04],
+                [-0.245, 0.61, 0.16, 0.04, 0.04],
+                [-0.15, 0.535, 0.1, 0.03, 0.032],
+                [-0.07, 0.47, 0.05, 0.02, 0.022],
+                [-0.03, 0.43, 0.034, 0.02, 0.024],
+                [0.0, 0.385, 0.03, 0.012, 0.014],
+                [0.014, 0.355, 0.03, 0.003, 0.004],
+            ],
+            SKIN,
+            [0, 0, 1],
+            72,
+        );
+
+        const body = mesh([3, 3, 1], bodyV, bodyI);
+        const skirtGrid = grid(900, 90),
+            veilGrid = grid(420, 22);
+        const strandV = [],
+            strandI = [],
+            SEGMENTS = 36;
+        for (let i = 0; i <= SEGMENTS; i++) strandV.push(i / SEGMENTS, -1, i / SEGMENTS, 1);
+        for (let i = 0; i < SEGMENTS; i++)
+            strandI.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+        const strand = mesh([2], strandV, strandI);
+        const empty = gl.createVertexArray();
+
+        const programs = {
+            back: program(FULL_VS, BACK_FS),
+            cloth: program(CLOTH_VS, CLOTH_FS),
+            body: program(BODY_VS, BODY_FS),
+            hair: program(HAIR_VS, HAIR_FS),
+            mote: program(MOTE_VS, MOTE_FS),
+            blur: program(FULL_VS, BLUR_FS),
+            final: program(FULL_VS, FINAL_FS),
+        };
+
+        // ---------- camera ----------
+        const mul = (a, b) => {
+            const o = new Float32Array(16);
+            for (let c = 0; c < 4; c++)
+                for (let r = 0; r < 4; r++)
+                    for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+            return o;
+        };
+        const look = (e, at) => {
+            const z = norm(sub(e, at)),
+                x = norm(cross([0, 1, 0], z)),
+                y = cross(z, x);
+            return new Float32Array([
+                x[0],
+                y[0],
+                z[0],
+                0,
+                x[1],
+                y[1],
+                z[1],
+                0,
+                x[2],
+                y[2],
+                z[2],
+                0,
+                -dot(x, e),
+                -dot(y, e),
+                -dot(z, e),
+                1,
+            ]);
+        };
+        const lens = (fov, aspect, n, f) => {
+            const s = 1 / Math.tan(fov / 2);
+            return new Float32Array([
+                s / aspect,
+                0,
+                0,
+                0,
+                0,
+                s,
+                0,
+                0,
+                0,
+                0,
+                (f + n) / (n - f),
+                -1,
+                0,
+                0,
+                (2 * f * n) / (n - f),
+                0,
+            ]);
+        };
+        function invert(m) {
+            const a = Array.from({ length: 4 }, (_, r) => [
+                ...Array.from({ length: 4 }, (_, c) => m[c * 4 + r]),
+                ...[0, 1, 2, 3].map((c) => +(c === r)),
+            ]);
+            for (let i = 0; i < 4; i++) {
+                let p = i;
+                for (let r = i; r < 4; r++) if (Math.abs(a[r][i]) > Math.abs(a[p][i])) p = r;
+                [a[i], a[p]] = [a[p], a[i]];
+                const d = a[i][i];
+                a[i] = a[i].map((x) => x / d);
+                for (let r = 0; r < 4; r++)
+                    if (r !== i) {
+                        const k = a[r][i];
+                        a[r] = a[r].map((x, c) => x - k * a[i][c]);
+                    }
+            }
+            return new Float32Array(Array.from({ length: 16 }, (_, i) => a[i % 4][4 + (i >> 2)]));
+        }
+
+        // ---------- pictures to draw into ----------
+        let targets;
+        function target(w, h, { samples = 0, depth = false } = {}) {
+            const texture = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texStorage2D(gl.TEXTURE_2D, 1, FORMAT, w, h);
+            for (const [k, v] of [
+                [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+                [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+                [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+                [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+            ])
+                gl.texParameteri(gl.TEXTURE_2D, k, v);
+            const plain = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, plain);
+            gl.framebufferTexture2D(
+                gl.FRAMEBUFFER,
+                gl.COLOR_ATTACHMENT0,
+                gl.TEXTURE_2D,
+                texture,
+                0,
+            );
+            const made = { w, h, texture, plain, draw: plain, buffers: [] };
+            if (depth) {
+                made.draw = gl.createFramebuffer();
+                gl.bindFramebuffer(gl.FRAMEBUFFER, made.draw);
+                for (const [format, at] of [
+                    [FORMAT, gl.COLOR_ATTACHMENT0],
+                    [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT],
+                ]) {
+                    const b = gl.createRenderbuffer();
+                    made.buffers.push(b);
+                    gl.bindRenderbuffer(gl.RENDERBUFFER, b);
+                    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h);
+                    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, b);
+                }
+            }
+            return made;
+        }
+        const drop = (t) => {
+            gl.deleteTexture(t.texture);
+            gl.deleteFramebuffer(t.plain);
+            if (t.draw !== t.plain) gl.deleteFramebuffer(t.draw);
+            t.buffers.forEach((b) => gl.deleteRenderbuffer(b));
+        };
+        function resize() {
+            const ratio = Math.min(devicePixelRatio, 2);
+            const w = Math.max(2, Math.round(innerWidth * ratio)),
+                h = Math.max(2, Math.round(innerHeight * ratio));
+            if (targets && targets.main.w === w && targets.main.h === h) return;
+            if (targets) Object.values(targets).forEach(drop);
+            canvas.width = w;
+            canvas.height = h;
+            const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)),
+                part = (n) => [Math.ceil(w / n), Math.ceil(h / n)];
+            targets = {
+                main: target(w, h, { samples, depth: true }),
+                mirror: target(...part(2), { samples, depth: true }),
+                a1: target(...part(4)),
+                b1: target(...part(4)),
+                a2: target(...part(16)),
+                b2: target(...part(16)),
+            };
+        }
+
+        // ---------- drawing ----------
+        let shared;
+        function use(p) {
+            p.use();
+            gl.uniform1f(p.at('T'), shared.time);
+            gl.uniform1f(p.at('mirror'), shared.mirror);
+            gl.uniform3fv(p.at('eye'), shared.eye);
+            gl.uniformMatrix4fv(p.at('VP'), false, shared.vp);
+            gl.uniformMatrix4fv(p.at('IVP'), false, shared.ivp);
+            gl.uniform3fv(p.at('hand'), HAND);
+            gl.uniform3fv(p.at('head'), HEAD);
+            return p;
+        }
+        const bind = (p, name, unit, t) => {
+            gl.activeTexture(gl.TEXTURE0 + unit);
+            gl.bindTexture(gl.TEXTURE_2D, t.texture);
+            gl.uniform1i(p.at(name), unit);
+        };
+        const full = () => {
+            gl.bindVertexArray(empty);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+        function scene(into, mirror) {
+            shared.mirror = mirror;
+            gl.bindFramebuffer(gl.FRAMEBUFFER, into.draw);
+            gl.viewport(0, 0, into.w, into.h);
+            gl.depthMask(true);
+            gl.clearDepth(1);
+            gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+            gl.disable(gl.DEPTH_TEST);
+            gl.disable(gl.BLEND);
+            let p = use(programs.back);
+            if (!mirror) bind(p, 'reflected', 0, targets.mirror);
+            full();
+            gl.enable(gl.DEPTH_TEST);
+            use(programs.body);
+            gl.bindVertexArray(body.vao);
+            gl.drawElements(gl.TRIANGLES, body.count, gl.UNSIGNED_INT, 0);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.depthMask(false);
+            use(programs.hair);
+            gl.bindVertexArray(strand.vao);
+            gl.drawElementsInstanced(gl.TRIANGLES, strand.count, gl.UNSIGNED_INT, 0, 900);
+            p = use(programs.cloth);
+            for (const [kind, layer, shape] of [
+                [0, 2, skirtGrid],
+                [0, 1, skirtGrid],
+                [0, 0, skirtGrid],
+                [1, 1, veilGrid],
+                [1, 0, veilGrid],
+            ]) {
+                gl.uniform1i(p.at('kind'), kind);
+                gl.uniform1f(p.at('layer'), layer);
+                gl.bindVertexArray(shape.vao);
+                gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_INT, 0);
+            }
+            p = use(programs.mote);
+            gl.uniform1f(p.at('scale'), into.h);
+            gl.bindVertexArray(empty);
+            gl.drawArrays(gl.POINTS, 0, 170);
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, into.draw);
+            gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, into.plain);
+            gl.blitFramebuffer(
+                0,
+                0,
+                into.w,
+                into.h,
+                0,
+                0,
+                into.w,
+                into.h,
+                gl.COLOR_BUFFER_BIT,
+                gl.NEAREST,
+            );
+        }
+        function pass(p, into, set) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, into ? into.plain : null);
+            gl.viewport(0, 0, into?.w ?? canvas.width, into?.h ?? canvas.height);
+            p.use();
+            set(p);
+            full();
+        }
+        const blur = (from, into, x, y, cut) =>
+            pass(programs.blur, into, (p) => {
+                bind(p, 'src', 0, from);
+                gl.uniform2f(p.at('step_'), x / into.w, y / into.h);
+                gl.uniform1f(p.at('cut'), cut);
+            });
+
+        const pointer = { x: 0, y: 0 },
+            eased = { x: 0, y: 0 };
+        addEventListener('pointermove', (e) => {
+            pointer.x = e.clientX / innerWidth - 0.5;
+            pointer.y = e.clientY / innerHeight - 0.5;
+        });
+        function draw(time) {
+            resize();
+            eased.x += (pointer.x - eased.x) * 0.04;
+            eased.y += (pointer.y - eased.y) * 0.04;
+            const aspect = canvas.width / canvas.height,
+                away = 5.0 * Math.max(1, 1.02 / aspect);
+            const eye = [
+                Math.sin(eased.x * 0.35) * away,
+                0.8 - eased.y * 0.35,
+                Math.cos(eased.x * 0.35) * away,
+            ];
+            const vp = mul(lens(0.5, aspect, 0.1, 100), look(eye, [0, 0.93, 0]));
+            shared = { time, eye, vp, ivp: invert(vp), mirror: 0 };
+            scene(targets.mirror, 1);
+            scene(targets.main, 0);
+            gl.disable(gl.BLEND);
+            gl.disable(gl.DEPTH_TEST);
+            const { main, a1, b1, a2, b2 } = targets;
+            blur(main, a1, 1, 0, 0.38);
+            blur(a1, b1, 0, 1, 0);
+            blur(b1, a2, 1, 0, 0);
+            blur(a2, b2, 0, 1, 0);
+            pass(programs.final, null, (p) => {
+                bind(p, 'src', 0, main);
+                bind(p, 'b1', 1, b1);
+                bind(p, 'b2', 2, b2);
+                gl.uniform1f(p.at('T'), time);
+                gl.uniform2f(p.at('size'), canvas.width, canvas.height);
+            });
+        }
+        if (frozen !== null) {
+            draw(Number(frozen));
+            addEventListener('resize', () => draw(Number(frozen)));
+        } else {
+            const tick = (ms) => {
+                draw(ms / 1000 + 2);
+                requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        }
+    </script>
+</html>

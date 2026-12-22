@@ -9,10 +9,16 @@ guesses, to tune in play.
 The user's rule: **power doubles every 10 levels.** One function gives it for everything that scales,
 `2 ^ ((level - 1) / 10)`, about 7% per level: 1 at level 1, 1.07 at 2, 1.15 at 3 and 2 at 11.
 
-- **It multiplies amounts:** health, attack damage, spell power, monsters' damage, and affixes that
-  give flat amounts.
+- **Monsters' health and damage** follow it by rift level.
+- **Gear follows it by item level:** the flat stats of bases, and affixes that give flat amounts.
+- **Players don't scale.** Their growth in power comes from gear, and a level gives skills.
 - **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
   would make power more than double.
+
+**Before levels go much past 3,** power has to move from the classes into item bases. Briar has 8
+attack damage of her own and a whole outfit adds about 3, so gear that doubles by level 11 takes her
+from 11 to 14 while monsters double. If a weapon carried most of it, the total would follow the curve.
+Health needs the same.
 
 ## Units
 
@@ -44,8 +50,7 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
 
 - **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.
 - **Clearing one rift** of your own level is worth about one level. The highest level is 3 for now.
-- **A level gives** base health, attack damage and spell power along the curve, a full heal, and a
-  skill.
+- **A level gives** a skill and a full heal, and no stats.
 - **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.
 - **Rift level** is chosen at the riftstone, 1–3. Beating the boss opens the next for everyone, and
   lower ones stay open. Monsters' health and damage follow the curve.

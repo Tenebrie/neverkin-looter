@@ -377,7 +377,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   game is a noticeable pause. Materials and their shader code are shared for the same reason.
 - **Torches show the way, for now.** Yellow ones stand where the way to the boss goes on, blue ones at
   side rooms. Other lights in a rift must not look like either.
-- **The town is called the hug zone.** It began as a typo.
+- **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".
 
 ## MVP
 

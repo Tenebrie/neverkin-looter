@@ -43,8 +43,8 @@ to be reviewed after MVP-2 in case it needs a pivot.
 
 ## How we check
 
-The first assets are a corner of Slackwater Row (`barges.md`), seen from the game's camera with the
-game's light, photographed and shown to the user before anything is built at scale.
+Show the user a first sample, photographed with the game's camera and light, before building a new
+place at scale.
 
 Judge models from the game's camera first, from above at three-quarters, and from the side second.
 Briar's third round looked right from the side but still read as a box from above, which is how the

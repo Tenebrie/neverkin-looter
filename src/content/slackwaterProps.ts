@@ -147,6 +147,13 @@ export const slackwaterProps = {
     bucketPlants: { solid: 0.55, model: kit('bucketPlants') },
     toyBoat: { solid: 0.55, model: kit('toyBoat') },
     rainBarrel: { solid: 0.35, model: kit('rainBarrel') },
+    /** Where rifts open. The `portal` fills it when it stands at the same place and turn. */
+    riftGate: {
+        model: { ...kit('riftGate'), light: { color: 0xff9a40, intensity: 12, range: 6 } },
+    },
+    /** A mast of the gate and its strut, 1.6 to either side of its middle and 0.8 behind it. */
+    riftGatePost: { solid: { width: 0.5, depth: 2.2 } },
+
     /** The rest of the city, across the canals, where nobody walks. Quays face the town. */
     cityNorthPlain: { model: { ...kit('cityNorthPlain'), light: cityLamp } },
     cityNorthBoat: { model: { ...kit('cityNorthBoat'), light: cityLamp } },

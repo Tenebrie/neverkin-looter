@@ -2,13 +2,14 @@ import type { FileModel } from '../../renderer.ts';
 import type { BuildModel, BuiltModel } from '../modelParts.ts';
 import { createFlames } from './flames.ts';
 import { createLightColumn } from './lightColumnModel.ts';
+import { createPortalSheet } from './portalModel.ts';
 
 /** How big a fire's flames are where a file marks one, against those of `createFlames`. */
 const FLAME_SIZE = 0.4;
 
 /**
- * A model from a file, which marks where its light shines from, and where flames burn or a column of
- * light rises, if any.
+ * A model from a file, which marks where its light shines from, and where flames burn, a column of
+ * light rises or a portal stands, if any.
  */
 export const file: BuildModel<FileModel> = ({ file: name, color }, _random, { files }) => {
     const found = files.get(name);
@@ -25,6 +26,11 @@ export const file: BuildModel<FileModel> = ({ file: name, color }, _random, { fi
     if (column) {
         built.moving = createLightColumn(color);
         built.moving.object.position.copy(column);
+    }
+    const sheet = found.marks.get('portal');
+    if (sheet) {
+        built.moving = createPortalSheet(color);
+        built.moving.object.position.copy(sheet);
     }
     return built;
 };

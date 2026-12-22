@@ -21,6 +21,11 @@ it('lets light rise where the file marks a column', () => {
     expect(lightAt?.toArray()).toEqual([0, 1.7, 0]);
 });
 
-it('moves nothing without a flame or a column, whatever else is marked', () => {
+it('stands a portal where the file marks one', () => {
+    const { moving } = build({ portal: [0, 0.2, 1] });
+    expect(moving?.object.position.toArray()).toEqual([0, 0.2, 1]);
+});
+
+it('moves nothing without a flame, a column or a portal, whatever else is marked', () => {
     expect(build({ person: [1, 0, 0] }).moving).toBeUndefined();
 });

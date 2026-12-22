@@ -214,6 +214,12 @@ export const glossary = {
         name: 'Revenge (Melee)',
         description: 'Happens whenever a monster close to you hits you.',
     },
+    interrupting: {
+        name: 'Interrupting',
+        description: 'Can be used at any moment, and breaks off the skill you are using.',
+        // Pulling and pushing speak of interrupting enemies.
+        onlyWhereMarked: true,
+    },
     condition: {
         name: 'Condition',
         description:

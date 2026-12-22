@@ -55,14 +55,18 @@ it('locks on to nobody when the press starts on nobody, even if the pointer find
     expect(lockOn.update(true, first, everyone)).toBeUndefined();
 });
 
-it('ends when they die or are gone, and not again until the next press', () => {
+it('goes on to whoever the pointer is on when they die or are gone, while the button is held', () => {
     const lockOn = createLockOn();
+    const dead = actorAt(1, 0);
     lockOn.update(true, first, everyone);
-    expect(lockOn.update(true, first, [actorAt(1, 0), second])).toBeUndefined();
-    expect(lockOn.update(true, first, everyone)).toBeUndefined();
-    lockOn.update(false, undefined, everyone);
-    lockOn.update(true, second, everyone);
-    expect(lockOn.update(true, second, [first])).toBeUndefined();
+    expect(lockOn.update(true, second, [dead, second])).toBe(second);
+    expect(lockOn.update(true, undefined, [dead, second])).toBe(second);
+    // With nobody there, it waits for the next one that the pointer finds.
+    expect(lockOn.update(true, undefined, [first])).toBeUndefined();
+    expect(lockOn.update(true, first, [first])).toBe(first);
+    // Never the dead one, as the pointer may still be on them.
+    expect(lockOn.update(true, dead, [dead])).toBeUndefined();
+    expect(lockOn.update(false, second, everyone)).toBeUndefined();
 });
 
 const body: ActorDef = {

@@ -19,7 +19,8 @@ const target: ActorDef = {
 const values = { damage: 10, spines: 3, width: 0.2, range: 9, spread: toRadians(40) };
 const content: Content = {
     ...game,
-    actors: { ...game.actors, target },
+    // The one with the fan.
+    actors: { ...game.actors, quillRat: game.actors.flurryRat ?? target, target },
     skills: { ...game.skills, quillVolley: { ...quillVolley, windup: 0.8, values } },
 };
 
@@ -82,4 +83,29 @@ it('turns its back first, then fires a fan of slow spines that can be stood betw
     expect([between, behind].map(isHit)).toEqual([false, false]);
     // Once each, for about what a spine does.
     for (const { health } of onLines) expect(health).toBeGreaterThan(85);
+});
+
+it('comes one behind the other from a common quill rat, and a step aside avoids both', async () => {
+    const world = createWorld(1);
+    const played = { ...game, actors: { ...game.actors, target } };
+    const simulation = createSimulation(played, world, strictHost);
+    const rat = spawnActor(world, played, 'quillRat', { x: 0, y: 0 });
+    rat.facing = 0;
+    const [near, aside] = [
+        { x: 3, y: 0 },
+        { x: 3, y: 1.2 },
+    ].map((spot) => spawnActor(world, played, 'target', spot));
+    const hits: number[] = [];
+    for (let tick = 0; tick < 3 * 60; tick++) {
+        const input = { move: { x: 0, y: 0 }, aim: { x: 10, y: 0 } };
+        const events = await simulation.step(
+            new Map([[rat.id, { ...input, ...(tick === 0 && { skill: 0 as const }) }]]),
+        );
+        // Without the bleeding that they leave.
+        for (const event of events)
+            if (event.type === 'hit' && event.target === near?.id && event.amount > 3)
+                hits.push(tick);
+    }
+    expect(hits).toHaveLength(2);
+    expect(aside?.health).toBe(100);
 });

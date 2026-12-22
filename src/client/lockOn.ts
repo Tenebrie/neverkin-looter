@@ -18,7 +18,7 @@ export interface LockOn {
     /**
      * Call once per frame, with whether a lock-on button is held, who the pointer is on, and everyone
      * as shown. Returns who is locked on to: the one the pointer was on when the button went down,
-     * until it is released or they die.
+     * until it is released. When they die, it goes on to whoever the pointer is on, or finds next.
      */
     update(
         isHeld: boolean,
@@ -31,15 +31,20 @@ export interface LockOn {
 export function createLockOn(): LockOn {
     let lockedId: number | undefined;
     let wasHeld = false;
+    /** Whether this press has locked on to anyone. */
+    let hasLocked = false;
     return {
         update(isHeld, pointedAt, actors) {
             if (isHeld && !wasHeld) lockedId = pointedAt?.id;
+            if (isHeld && !wasHeld) hasLocked = lockedId !== undefined;
             if (!isHeld) lockedId = undefined;
             wasHeld = isHeld;
-            const locked = actors.find(({ id }) => id === lockedId);
-            // Not again until the next press, even if the pointer is on someone else by then.
-            if (!locked || locked.health <= 0) lockedId = undefined;
-            return lockedId === undefined ? undefined : locked;
+            const find = () => actors.find(({ id, health }) => id === lockedId && health > 0);
+            const locked = find();
+            if (locked) return locked;
+            // A press that started on nobody finds nobody later either.
+            lockedId = isHeld && hasLocked ? pointedAt?.id : undefined;
+            return find();
         },
     };
 }

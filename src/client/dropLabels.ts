@@ -98,6 +98,7 @@ export function createDropLabels(
     host.append(layer);
     let pointer: Vec2 = { x: -1, y: -1 };
     let pointedAt: number | undefined;
+    let lastWearer: Actor | undefined;
     window.addEventListener('pointermove', (event) => {
         pointer = { x: event.clientX, y: event.clientY };
     });
@@ -106,6 +107,7 @@ export function createDropLabels(
             return pointedAt;
         },
         show(labels, body, wearer, { isAiming = false, isBusy = false, isNameless = false } = {}) {
+            lastWearer = wearer;
             layer.toggleAttribute('data-busy', isBusy);
             layer.toggleAttribute('data-nameless', isNameless);
             const unused = new Set(elements.keys());
@@ -222,6 +224,7 @@ export function createDropLabels(
                     body,
                     corner: getCorner(),
                     ...(wearer && { wearer }),
+                    getWearer: () => lastWearer,
                     ...(hovered.label.unidentified && { unidentified: hovered.label.unidentified }),
                 };
             // What it was pinned for is gone, such as picked up.

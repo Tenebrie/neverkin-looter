@@ -437,6 +437,7 @@ export function createInventoryPanel(
                     // Towards the middle of the screen: the bag is low on it, and what is worn high.
                     isAbove: !slot,
                     ...(player && { wearer: player }),
+                    getWearer: () => player,
                 },
             pointer,
             !cell && !slot,

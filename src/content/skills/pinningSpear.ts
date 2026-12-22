@@ -36,8 +36,8 @@ export const pinningSpear = definePlayerSkill({
 
     lane: 'spell',
     scales: { damage: 'spell' },
-    windup: 0.22,
-    recovery: 0.3,
+    windup: 0.34,
+    recovery: 0.36,
     cooldown: 5,
     charges: 3,
     moveFactor: 0.6,

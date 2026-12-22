@@ -1972,9 +1972,25 @@
                 border-top: 1px solid rgb(160 170 220 / 18%);
                 font-size: 0.93em;
             }
+            /* Which lines belong to one affix, while the key for names is held. */
+            body[data-naming] .affix-lines {
+                padding-left: 0.5em;
+                border-left: 2px solid currentcolor;
+                margin-bottom: 3px;
+            }
+            body[data-naming] .affix-lines::before {
+                float: right;
+                margin-left: 0.8em;
+                font-size: 0.85em;
+                font-style: italic;
+                opacity: 0.75;
+                content: attr(data-name);
+            }
+            .item-tooltip .affix-lines.prefix,
             .item-tooltip .affix.prefix {
                 color: #a9c4ff;
             }
+            .item-tooltip .affix-lines.suffix,
             .item-tooltip .affix.suffix {
                 color: #b6e8a8;
             }

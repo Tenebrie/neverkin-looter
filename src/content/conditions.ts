@@ -48,7 +48,7 @@ export const conditions = {
         description: 'In the air, and helpless until they land.',
         theme: AIR_THEME,
         vfx: { lifts: true },
-        seconds: 1.2,
+        seconds: 1.5,
         stuns: true,
     }),
     stunned: defineCondition({

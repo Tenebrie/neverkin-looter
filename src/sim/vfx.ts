@@ -43,6 +43,7 @@ export interface SkillVfx {
         | 'spear'
         | 'kick'
         | 'quills'
+        | 'quillShot'
         | 'leap';
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;

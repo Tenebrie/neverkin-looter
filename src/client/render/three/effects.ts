@@ -45,7 +45,7 @@ import {
 } from './effects/modifierMarks.ts';
 import { createNova } from './effects/novaEffect.ts';
 import { createPartyHat } from './effects/partyHatMark.ts';
-import { createQuills } from './effects/quillEffects.ts';
+import { createQuills, createQuillShot } from './effects/quillEffects.ts';
 import { createOrb } from './effects/orbEffect.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
@@ -124,6 +124,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         spear: createSpearThrow(stage),
         kick: createKick(stage),
         quills: createQuills(stage),
+        quillShot: createQuillShot(stage),
         spores: createSpores(stage),
         hooves: createHooves(stage),
         leap: createLeap(stage),

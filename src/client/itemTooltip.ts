@@ -187,11 +187,17 @@ function describeItem(
         for (const rolled of item.affixes) {
             const affix = findAffixDef(content, rolled.id);
             if (!affix) continue;
+            // The lines of one affix, whose name shows beside them on request.
+            const group = line(`affix-lines ${affix.kind}`, '', affixes);
+            group.dataset.name = affix.name;
             for (const { text, conditional } of describeAffix(content, item, rolled)) {
-                const element = line(`affix ${affix.kind}`, '', affixes);
+                const element = line(`affix ${affix.kind}`, '', group);
                 appendKeywordText(element, text, keywords, { asNamed: true });
                 const holds = !wearer || isHolding(content, wearer, item, rolled.id);
-                if (conditional) element.dataset.holds = `${holds}`;
+                if (conditional) {
+                    element.dataset.affix = rolled.id;
+                    element.dataset.holds = `${holds}`;
+                }
             }
         }
     }
@@ -326,6 +332,8 @@ export interface ItemUnder {
     body: BodyDef;
     /** Who would wear it, whose state says which of its conditions hold. */
     wearer?: Actor;
+    /** The same as they are now, for a tooltip that stays pinned while they move. */
+    getWearer?: () => Actor | undefined;
     /** Whether the tooltip goes above the pointer rather than below it. */
     isAbove?: boolean;
     /** Where its bottom right corner always is, rather than close to the pointer. */
@@ -376,6 +384,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     let pinnedFor: string | undefined;
     let shownFor: string | undefined;
     let shownBody: BodyDef | undefined;
+    let shown: ItemUnder | undefined;
     let shownLive = '';
     let lastKey: string | undefined;
     /** How close the pointer has come to it since it was pinned. */
@@ -388,6 +397,17 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             Math.max(rect.left - pointer.x, 0, pointer.x - rect.right),
             Math.max(rect.top - pointer.y, 0, pointer.y - rect.bottom),
         );
+    };
+
+    /** Says anew which conditions hold, without drawing the rest again, which a pin keeps as it is. */
+    const refreshConditions = () => {
+        const { item, getWearer } = shown ?? {};
+        const wearer = getWearer?.();
+        if (!item || !wearer) return;
+        for (const line of element.querySelectorAll<HTMLElement>('.affix[data-affix]')) {
+            const holds = `${isHolding(content, wearer, item, line.dataset.affix ?? '')}`;
+            if (line.dataset.holds !== holds) line.dataset.holds = holds;
+        }
     };
 
     const unpin = () => {
@@ -460,7 +480,10 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                     distance === 0 ||
                     key === pinnedFor ||
                     (mayStray && distance <= closest + PINNED_SLACK);
-                if (isOnIt || element.dataset.held !== undefined) return;
+                if (isOnIt || element.dataset.held !== undefined) {
+                    refreshConditions();
+                    return;
+                }
                 unpin();
             }
             lastKey = key;
@@ -478,7 +501,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                         .map((item) => `${item.id}:${getLiveKey(content, item, under.wearer)}`)
                         .join();
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
-                [shownFor, shownBody, shownLive] = [key, under?.body, live];
+                [shownFor, shownBody, shownLive, shown] = [key, under?.body, live, under];
                 element.hidden = !under;
                 if (!under) for (const other of compared) other.hidden = true;
                 if (under) {

@@ -6,6 +6,7 @@ import { grunt } from './actors/grunt.ts';
 import { hexdealer } from './actors/hexdealer.ts';
 import { mender } from './actors/mender.ts';
 import { player } from './actors/player.ts';
+import { flurryRat } from './actors/flurryRat.ts';
 import { quillRat } from './actors/quillRat.ts';
 import { rimeling } from './actors/rimeling.ts';
 import { runt } from './actors/runt.ts';
@@ -22,6 +23,7 @@ export const actors = {
     runt,
     swarmRat,
     quillRat,
+    flurryRat,
     rimeling,
     spitter,
     emberSpitter,

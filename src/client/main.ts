@@ -472,6 +472,8 @@ function frame(time: number) {
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
     if (input.inventory() && !menu.isOpen) inventory.toggle();
+    // The same key names the affixes in tooltips.
+    document.body.toggleAttribute('data-naming', input.isHeld(PEEK_ITEM_NAMES.codes));
     if (input.itemNames() && !menu.isOpen) {
         areItemsNamed = !areItemsNamed;
         localStorage.setItem(NAMELESS_STORED_AS, `${!areItemsNamed}`);
@@ -540,6 +542,9 @@ function frame(time: number) {
         const mark = lockOnMark.update(player, lockedOn, view.time);
         renderer.render({
             ...view,
+            actors: view.actors.map((actor) =>
+                actor.id === (lockedOn ?? pointedAt)?.id ? { ...actor, isPointedAt: true } : actor,
+            ),
             entities,
             drops: dropViews.drops.map((drop) =>
                 drop.id === dropLabels.pointedAt ? { ...drop, isPointedAt: true } : drop,

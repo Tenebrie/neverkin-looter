@@ -24,7 +24,7 @@ export const quillRat = defineActor({
     moveSpeed: 3.6,
     acceleration: 30,
     maxHealth: 30,
-    skills: ['quillVolley'],
+    skills: ['quillShot'],
     spreads: true,
     think: keepDistance(5),
 });

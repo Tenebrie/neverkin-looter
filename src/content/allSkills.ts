@@ -11,6 +11,7 @@ import { leap } from './skills/leap.ts';
 import { leechBomb } from './skills/leechBomb.ts';
 import { nip } from './skills/nip.ts';
 import { pinningSpear } from './skills/pinningSpear.ts';
+import { quillShot } from './skills/quillShot.ts';
 import { quillVolley } from './skills/quillVolley.ts';
 import { recall } from './skills/recall.ts';
 import { relief } from './skills/relief.ts';
@@ -54,6 +55,7 @@ export const skills = {
     claw,
     bite,
     nip,
+    quillShot,
     quillVolley,
     slam,
     eruption,

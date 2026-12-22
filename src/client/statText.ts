@@ -135,11 +135,11 @@ function describeStat(content: Content, stat: StatName, value: number): string {
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
 }
 
+/** Each stat on its own. */
 const describeStats = (content: Content, line: StatLine) =>
     (Object.entries(line) as [StatName, number][])
         .filter(([, value]) => value !== 0)
-        .map(([stat, value]) => describeStat(content, stat, value))
-        .join(', ');
+        .map(([stat, value]) => describeStat(content, stat, value));
 
 /** What an affix aligns its wearer with, such as `+30% Static Alignment`. */
 const describeAlignment = (content: Content, mix: DamageMix) =>
@@ -173,11 +173,11 @@ export function describeAffix(
     const def = findAffixDef(content, id);
     if (!def) return [];
     const state = readAffixState(def, item, id);
-    const always = def.stats && describeStats(content, def.stats(value, state));
+    const always = def.stats ? describeStats(content, def.stats(value, state)) : [];
     const alignment = def.types?.(value);
     const { when, afterDodge, against } = def;
     const lines = [
-        ...(always ? [{ text: always, conditional: false }] : []),
+        ...always.map((text) => ({ text, conditional: false })),
         ...(alignment ? [{ text: describeAlignment(content, alignment), conditional: false }] : []),
         ...(when ? describeEach(content, when.text, when.stats(value, state), true) : []),
         ...(afterDodge

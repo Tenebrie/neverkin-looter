@@ -120,6 +120,8 @@ export const EFFECT_SECONDS = {
     kick: 0.4,
     /** A fan of slow spines. As long as `quillVolley`'s fly to the end of their range. */
     quills: 1.3,
+    /** One slow spine behind another. As long as `quillShot`'s fly. */
+    quillShot: 1.52,
     // Explosions.
     fire: 0.9,
     void: 0.7,
@@ -261,6 +263,8 @@ export interface ActorView {
     still?: boolean;
     /** The colour of the ghosts of its body that it leaves behind, while it does. */
     ghost?: number;
+    /** The pointer is on it, or the aim is locked on to it, so it has an outline. */
+    isPointedAt?: boolean;
     /** What it wears, drawn on its body. */
     worn?: readonly WornView[];
 }

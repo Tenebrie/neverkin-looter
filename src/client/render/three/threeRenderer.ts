@@ -11,6 +11,7 @@ import {
     placeBody,
 } from './actorModels.ts';
 import { createBodyGhosts } from './bodyGhosts.ts';
+import { createBodyOutline } from './bodyOutline.ts';
 import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
@@ -100,6 +101,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     >();
     const drops = createDropModels(scene, glow);
     const ghosts = createBodyGhosts(scene);
+    const outline = createBodyOutline();
     /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
     const placeCamera = (focus: { x: number; y: number }) => {
         const view = window.gameConfig?.camera;
@@ -148,6 +150,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             drops.show(dropViews, clock);
             const lights: PlacedLight[] = [];
             const unused = new Set(models.keys());
+            let outlined: THREE.Object3D | undefined;
             for (const {
                 id,
                 kind,
@@ -167,12 +170,14 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 still = false,
                 ghost,
                 worn = [],
+                isPointedAt = false,
             } of actors) {
                 unused.delete(id);
                 const radius = content.actors[kind]?.radius ?? 0;
                 let model = models.get(id);
                 // Players can change their class.
                 if (model && model.source !== source) {
+                    outline.forget(model.body);
                     disposeActorModel(model);
                     model = undefined;
                 }
@@ -193,6 +198,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     .join();
                 if (wearing !== model.wearing || model.lit.length === 0) {
                     model.wearing = wearing;
+                    outline.forget(model.body);
                     dressActor(model, worn, createMaterial);
                     measureBody(model.body, model.extent);
                 }
@@ -212,6 +218,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                         );
                     emissive.addScalar(flash * 0.7);
                 }
+                if (isPointedAt) outlined = model.body;
                 // Whoever is held still keeps the pose they were caught in.
                 if (!still) model.sway?.(clock, step, flash, pose, health);
                 if (ghost === undefined) ghosts.forget(id);
@@ -247,11 +254,15 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             }
             for (const id of unused) {
                 const model = models.get(id);
-                if (model) disposeActorModel(model);
+                if (model) {
+                    outline.forget(model.body);
+                    disposeActorModel(model);
+                }
                 models.delete(id);
                 ghosts.forget(id);
             }
 
+            outline.show(outlined);
             ghosts.advance(clock);
             lightPool.show(lights, focus);
 

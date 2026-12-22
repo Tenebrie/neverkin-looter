@@ -124,6 +124,19 @@ export const EFFECT_SECONDS = {
     quills: 1.3,
     /** One slow spine behind another. As long as `quillShot`'s fly. */
     quillShot: 1.52,
+    lash: 0.3,
+    wideLash: 0.42,
+    needle: 0.32,
+    pirouette: 0.6,
+    glissade: 0.5,
+    /** A whole dress falling open over the ground. */
+    curtain: 1.3,
+    /** One ribbon of it, gone in a ring. */
+    unravel: 0.4,
+    /** A small cut. */
+    snip: 0.25,
+    /** A ribbon flying from `origin` back into a dress. */
+    homecoming: 0.45,
     // Explosions.
     fire: 0.9,
     void: 0.7,
@@ -166,6 +179,10 @@ export const EFFECT_SECONDS = {
     hooves: 0.55,
     /** Its first part follows whoever leaps, and the rest is their landing. */
     leap: 0.6,
+    /** A ribbon between `origin` and `position`, whose height is `height`. */
+    ribbon: 0,
+    /** An empty suit, dancing. */
+    partner: 0,
     // On whoever has a buff. They stay at the same progress.
     wisps: 0,
     verdict: 0,
@@ -239,6 +256,8 @@ export interface DropView {
 export const DROP_SECONDS = 0.55;
 
 export interface ActorView {
+    /** How much of its dress it still wears, from 0 to 1, if parts of that can go. */
+    dress?: number;
     id: number;
     kind: string;
     model: ActorModel;

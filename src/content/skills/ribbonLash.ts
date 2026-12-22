@@ -1,0 +1,31 @@
+import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { SILK_THEME } from '../ribbons.ts';
+import { describeTip, isAtTip, LASH_ICON, LASH_RANGE, THIRD_DAMAGE } from '../ribbonTip.ts';
+
+/** One, two… */
+export const ribbonLash = definePlayerSkill({
+    name: 'Ribbon Lash',
+    description: ({ damage, tip, third }) =>
+        `Lash out with a ribbon for ${damage} damage, or ${describeTip(damage, tip)} with its tip.\nEvery third lash is wider, deals ${third} and ties a ribbon to whoever is furthest away.`,
+    icon: LASH_ICON,
+    theme: SILK_THEME,
+    vfx: { cast: 'lash', castFollows: true, pose: 'lash', explosion: 'snip' },
+
+    lane: 'attack',
+    scales: { damage: 'attack', third: 'attack' },
+    windup: 0.08,
+    recovery: 0.26,
+    moveFactor: 0.8,
+    area: { range: LASH_RANGE, arc: toRadians(30) },
+    values: { damage: 1, tip: 2, third: THIRD_DAMAGE },
+    followUp: { skill: 'thirdBeat', buff: 'beat', stacks: 2 },
+    changeSelf: (self) => self.give('beat'),
+    execute(ctx) {
+        const { damage, tip } = ctx.values;
+        for (const target of ctx.targets()) {
+            const isTip = isAtTip(ctx.user.position, target.position);
+            void ctx.damage(target, damage * (isTip ? tip : 1));
+            if (isTip) ctx.show(target.position, 0.7);
+        }
+    },
+});

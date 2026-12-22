@@ -45,4 +45,6 @@ export type { Hit } from './combat.ts';
 export type { Actor, Vec2 } from './world.ts';
 export type { ActorContext, TakenHit } from './actorHooks.ts';
 export type { AilmentContext } from './ailments.ts';
+export { distanceToLine } from './ties.ts';
+export type { TieDef, TieInUse } from './ties.ts';
 export type { ItemContext, ItemReactions } from './itemReactions.ts';

@@ -1,5 +1,6 @@
 import type { Content } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
+import type { Tie } from '../../sim/ties.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { DamageNumber } from '../damageNumbers.ts';
@@ -51,6 +52,7 @@ export function createViewBuilder(content: Content) {
             shown: readonly Actor[],
             focus: Vec2,
             time: number,
+            ties: readonly Tie[] = [],
         ): Omit<View, 'entities' | 'drops' | 'rift' | 'isInRift'> {
             actors = new Map(shown.map((actor) => [actor.id, actor]));
             hits.forgetOld(time);
@@ -63,7 +65,7 @@ export function createViewBuilder(content: Content) {
                 effects: [
                     ...oneOffEffects.view(actors, time),
                     ...flights,
-                    ...lastingEffects.view(actors, time),
+                    ...lastingEffects.view(actors, time, ties),
                 ],
             };
         },

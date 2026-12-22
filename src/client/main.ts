@@ -538,9 +538,9 @@ function frame(time: number) {
                 levelBanner.announce(player.kind, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
-        const { rift, plainEntities, drops, tick } = session.world;
+        const { rift, plainEntities, drops, ties, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
-        const view = viewBuilder.view(shown.actors, focus, shown.time);
+        const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
         const entities = describeEntities(content, plainEntities);
         const dropViews = describeDrops(drops, tick, view.time);
         // Before drawing, so that the mark is under whoever was just locked on to.

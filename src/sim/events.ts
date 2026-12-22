@@ -36,7 +36,7 @@ export type SimEvent =
           /** Set if the target was asked first. */
           hitId?: number;
           /** What it came from, if not a skill. Only the server knows of these. */
-          cause?: 'strike' | 'item';
+          cause?: 'strike' | 'item' | 'tie';
           /** From a skill that a buff cast, which its user's client doesn't foresee. */
           unforeseen?: true;
       }
@@ -82,6 +82,8 @@ export type SimEvent =
       }
     /** A player used an entity. */
     | { type: 'use'; actor: number; kind: string; position: Vec2 }
+    /** Something that tied its owner to others is let go, at these ends. */
+    | { type: 'untie'; actor: number; kind: string; ends: Vec2[] }
     /** A player went somewhere far away at once. */
     | { type: 'travel'; actor: number; from: Vec2; to: Vec2 }
     | { type: 'cancel'; source: number; ability: number }

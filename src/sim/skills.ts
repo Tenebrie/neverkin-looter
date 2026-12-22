@@ -28,6 +28,17 @@ const TINY = 1e-6;
 /** How far from where a skill goes an actor that turns slowly may face, and still start it. */
 const FACING_SLACK = 0.3;
 
+/** Further away than this, in world units, there is no way back, such as through a portal. */
+const RETURN_WITHIN = 15;
+
+/** Whether a skill that brings its user back has somewhere to go. */
+function canReturn(content: Content, { buffs, position }: Actor, skill: string): boolean {
+    const { returnsTo } = getSkillDef(content, skill);
+    if (returnsTo === undefined) return true;
+    const from = buffs[returnsTo]?.from;
+    return !!from && Math.hypot(from.x - position.x, from.y - position.y) <= RETURN_WITHIN;
+}
+
 /** The skill in a slot, if there is one. It may have a follow-up, see `getNextSkill`. */
 export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =>
     typeof slot === 'number' ? def.skills[slot] : def[slot];
@@ -49,7 +60,8 @@ export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): s
     const { followUp } = getSkillDef(content, skill);
     if (!followUp) return skill;
     const { stacks = 0 } = actor.buffs[followUp.buff] ?? {};
-    return stacks >= followUp.stacks ? followUp.skill : skill;
+    const isDue = stacks >= followUp.stacks && canReturn(content, actor, followUp.skill);
+    return isDue ? followUp.skill : skill;
 }
 
 /** Whether a skill, or else its follow-up, is the one in use. */
@@ -138,7 +150,9 @@ export function isEvading(content: Content, { action }: Actor): boolean {
 /** Starts a skill, if the actor can use it now. */
 function startSkill(content: Content, actor: Actor, skill: string, input: ActorInput): void {
     if (!isReady(content, actor, skill) || !hasNeeds(content, actor, skill)) return;
-    const { interrupts, aimBy, hitsAllAround } = getSkillDef(content, skill);
+    const { interrupts, aimBy, hitsAllAround, returnsTo } = getSkillDef(content, skill);
+    const place = returnsTo === undefined ? undefined : actor.buffs[returnsTo]?.from;
+    if (!canReturn(content, actor, skill)) return;
     if (actor.action && (!interrupts || actor.action.skill === skill)) return;
     const { position } = actor;
     const { move } = input;
@@ -146,7 +160,7 @@ function startSkill(content: Content, actor: Actor, skill: string, input: ActorI
     const aim =
         aimBy === 'movement' && isMoving
             ? { x: position.x + move.x, y: position.y + move.y }
-            : { ...input.aim };
+            : { ...(place ?? input.aim) };
     const isSlow = getActorDef(content, actor.kind).turnSpeed !== undefined;
     if (isSlow && !hitsAllAround && getTurnTo(actor, aim) > FACING_SLACK) return;
     if (!isSlow || !hitsAllAround) aimActor(actor, aim);

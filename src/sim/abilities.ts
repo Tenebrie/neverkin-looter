@@ -20,6 +20,7 @@ import {
     getStats,
 } from './stats.ts';
 import type { Action } from './skills.ts';
+import type { TieEnd, TieInUse } from './ties.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 
 /**
@@ -43,11 +44,13 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * Lands if the target touches the skill's area, where it was when the skill took effect. With
      * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
      * `buildUp` is how much more of its statuses the hit builds up, see `Attack.buildUp`.
+     * `unforeseen` is for hits that depend on something the user's client can't know, such as their
+     * ties. It then waits for the server to show them.
      */
     damage(
         target: Actor,
         amount: number,
-        options?: { direct?: boolean; buildUp?: number },
+        options?: { direct?: boolean; buildUp?: number; unforeseen?: boolean },
     ): PromiseLike<Hit>;
     /**
      * Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. Here
@@ -81,7 +84,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     /** Opponents touching a circle, where the user saw them. The closest come first. */
     opponents(point: Vec2, radius: number): Actor[];
     /** Looks like an explosion, but does nothing. */
-    show(center: Vec2, radius: number, options?: { variant?: string }): void;
+    show(center: Vec2, radius: number, options?: { variant?: string; unforeseen?: boolean }): void;
     /**
      * Gives someone a buff, or another stack of it. `healing` is given back over the time it lasts,
      * on top of what is still to come.
@@ -90,6 +93,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     takeFrom(target: Actor, buff: string): void;
     /** Whether a buff is a condition, see `BuffDef.condition`. */
     readonly isCondition: (buff: string) => boolean;
+    /** Whether a buff is there only for as long as a tie is, so that it can't be passed on. */
+    readonly isFromTie: (buff: string) => boolean;
     /** Whether whoever has a buff can't do anything, see `BuffDef.stuns`. */
     readonly isStun: (buff: string) => boolean;
     /** The most health someone can have. */
@@ -108,6 +113,14 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     drag(target: Actor, to: Vec2, seconds: number): void;
     /** Continues when the target dies, or after this many seconds if it doesn't. */
     untilDeath(target: Actor, seconds: number): Promise<void>;
+    /**
+     * Ties two ends together, each someone or a spot on the ground, see `TieDef`. Someone who has
+     * none left lets go of their oldest one for it.
+     */
+    tie(kind: string, from: Actor | Vec2, to: Actor | Vec2): void;
+    /** Everything the user has tied, the oldest first. Nothing on clients. */
+    ties(): TieInUse[];
+    untie(tie: TieInUse): void;
     /** Whether the user is still in the middle of this use of the skill. */
     isInUse(): boolean;
     /**
@@ -159,6 +172,11 @@ interface UsedAfterDodge {
 interface Doors {
     goHome: (user: Actor) => void;
     summon: (kind: string, position: Vec2, traits?: Traits) => void;
+    ties: {
+        of(user: Actor): TieInUse[];
+        tie(user: Actor, kind: string, from: TieEnd, to: TieEnd): void;
+        untie(user: Actor, id: number): void;
+    };
 }
 
 interface Waiting {
@@ -185,7 +203,7 @@ export function createAbilities(
     world: World,
     combat: Combat,
     emit: (event: SimEvent) => void,
-    { goHome, summon }: Doors,
+    { goHome, summon, ties }: Doors,
     onError: (error: unknown) => void,
     /**
      * Must resolve only after all code that can continue has done so. Leave it out to merely predict
@@ -273,7 +291,13 @@ export function createAbilities(
             return { factor: more * (critical ? 1 + hit.ferocity : 1), critical };
         };
 
-        const attack = (target: Actor, baseAmount: number, area?: Area, buildUp?: number) =>
+        const attack = (
+            target: Actor,
+            baseAmount: number,
+            area?: Area,
+            buildUp?: number,
+            isUnforeseen = false,
+        ) =>
             new Promise<Hit>((resolve) => {
                 const dealt = getDamageDealt(content, user) * ability.share;
                 const amount = baseAmount * increase * dealt;
@@ -283,7 +307,7 @@ export function createAbilities(
                         target,
                         amount,
                         types,
-                        ...unforeseen,
+                        ...((isUnforeseen || !ability.used) && { unforeseen: true as const }),
                         ...(area && { area }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
@@ -340,7 +364,7 @@ export function createAbilities(
                     .sort((a, b) => a.distance - b.distance)
                     .map(({ target }) => target);
             },
-            show(center, radius, { variant } = {}) {
+            show(center, radius, { variant, unforeseen: isUnforeseen = false } = {}) {
                 if (!mayAct()) return;
                 const { id, kind } = user;
                 const part = variant !== undefined && { variant };
@@ -348,12 +372,18 @@ export function createAbilities(
                 emit({
                     ...{ type: 'explosion', source: id, kind, skill, position, radius },
                     ...part,
-                    ...unforeseen,
+                    ...((isUnforeseen || !ability.used) && { unforeseen: true as const }),
                 });
             },
-            damage(target, amount, { direct = false, buildUp } = {}) {
+            damage(target, amount, { direct = false, buildUp, unforeseen: isUnforeseen } = {}) {
                 if (!mayAct()) return never();
-                return attack(target, amount, direct ? undefined : skillArea, buildUp);
+                return attack(
+                    target,
+                    amount,
+                    direct ? undefined : skillArea,
+                    buildUp,
+                    isUnforeseen,
+                );
             },
             explode(center, radius, amount, { variant, buildUp } = {}) {
                 if (!mayAct()) return never();
@@ -415,6 +445,8 @@ export function createAbilities(
                 if (mayAct()) takeBuff(target, buff);
             },
             isCondition: (buff) => getBuffDef(content, buff).condition === true,
+            isFromTie: (buff) =>
+                Object.values(content.ties ?? {}).some(({ gives }) => gives === buff),
             isStun: (buff) => getBuffDef(content, buff).stuns === true,
             maxHealthOf: (target) => getMaxHealth(content, target),
             isHeld: (target) => isHeld(content, target),
@@ -441,6 +473,15 @@ export function createAbilities(
                         resume,
                     });
                 });
+            },
+            tie(kind, from, to) {
+                const toEnd = (end: Actor | Vec2): TieEnd =>
+                    'id' in end ? { actor: end.id } : { spot: { x: end.x, y: end.y } };
+                if (mayAct()) ties.tie(user, kind, toEnd(from), toEnd(to));
+            },
+            ties: () => (mayAct() ? ties.of(user) : []),
+            untie({ id }) {
+                if (mayAct()) ties.untie(user, id);
             },
             isInUse,
             getImpact: () => (user.impact?.luck === ability.luck ? user.impact.share : 0),

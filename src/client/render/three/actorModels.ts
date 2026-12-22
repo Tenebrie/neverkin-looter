@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
+import { createDancer } from './dancerModel.ts';
 import { createDryad } from './dryadModel.ts';
 import { createBrute } from './monsters/bruteModel.ts';
 import { createDockworker } from './monsters/dockworkerModel.ts';
@@ -24,7 +25,7 @@ export interface BuiltActor {
     wear?: (garments: readonly Garment[]) => void;
     /**
      * Moves parts of the body, if they can. `step` is the time since the last call, and `health` what
-     * is left of it, from 0 to 1.
+     * is left of it, from 0 to 1. `dress` is `ActorView.dress`.
      */
     sway?: (
         clock: number,
@@ -32,6 +33,7 @@ export interface BuiltActor {
         flash: number,
         pose: ActorView['pose'],
         health?: number,
+        dress?: number,
     ) => void;
     height: number;
     color: number;
@@ -146,6 +148,7 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     capsule: createCapsule,
     dummy: createDummy,
     witch: createWitch,
+    dancer: createDancer,
     dryad: createDryad,
     spitter: createSpitter,
     brute: createBrute,

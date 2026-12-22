@@ -6,11 +6,14 @@ import { limitThrow } from '../limitThrow.ts';
  * Gives everyone each condition that one of them has, as strong as on whoever has it worst. Not what
  * stops someone altogether, or one frozen enemy would stop a whole room.
  */
-function shareConditions(ctx: Pick<SkillContext, 'give' | 'isCondition' | 'isStun'>, all: Actor[]) {
+function shareConditions(
+    ctx: Pick<SkillContext, 'give' | 'isCondition' | 'isFromTie' | 'isStun'>,
+    all: Actor[],
+) {
     const worst = new Map<string, number>();
     for (const { buffs } of all) {
         for (const [name, { stacks }] of Object.entries(buffs)) {
-            if (!ctx.isCondition(name) || ctx.isStun(name)) continue;
+            if (!ctx.isCondition(name) || ctx.isStun(name) || ctx.isFromTie(name)) continue;
             worst.set(name, Math.max(stacks, worst.get(name) ?? 0));
         }
     }

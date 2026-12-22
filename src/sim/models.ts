@@ -26,6 +26,7 @@ export interface PlainActorModel extends ActorModelBase {
         | 'capsule'
         | 'dummy'
         | 'witch'
+        | 'dancer'
         | 'dryad'
         | 'brute'
         | 'mender'

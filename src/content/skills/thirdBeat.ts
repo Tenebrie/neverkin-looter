@@ -1,0 +1,46 @@
+import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { isTied, SILK_THEME } from '../ribbons.ts';
+import { describeTip, isAtTip, LASH_ICON, LASH_RANGE, THIRD_DAMAGE } from '../ribbonTip.ts';
+
+/** …and three. */
+export const thirdBeat = definePlayerSkill({
+    name: 'Third Beat',
+    description: ({ damage, tip }) =>
+        `Lash out wide for ${damage} damage, or ${describeTip(damage, tip)} with the tip, and tie a ribbon to whoever is furthest away.`,
+    icon: LASH_ICON,
+    theme: SILK_THEME,
+    vfx: { cast: 'wideLash', castFollows: true, pose: 'wideLash', explosion: 'snip' },
+
+    lane: 'attack',
+    scales: { damage: 'attack' },
+    windup: 0.12,
+    recovery: 0.36,
+    moveFactor: 0.9,
+    area: { range: LASH_RANGE + 0.4, arc: toRadians(110) },
+    values: { damage: THIRD_DAMAGE, tip: 2 },
+    changeSelf: (self) => self.take('beat'),
+    async execute(ctx) {
+        const { damage, tip } = ctx.values;
+        const { position } = ctx.user;
+        const hits = await Promise.all(
+            ctx.targets().map(async (target) => {
+                const isTip = isAtTip(position, target.position);
+                if (isTip) ctx.show(target.position, 0.7);
+                const { landed } = await ctx.damage(target, damage * (isTip ? tip : 1));
+                const { x, y } = target.position;
+                const distance = Math.hypot(x - position.x, y - position.y);
+                return landed && target.health > 0 ? [{ target, distance }] : [];
+            }),
+        );
+        // Rather someone new than another one on the same.
+        const rank = ({
+            target,
+            distance,
+        }: {
+            target: (typeof hits)[0][0]['target'];
+            distance: number;
+        }) => distance - (isTied(ctx, target) ? 100 : 0);
+        const [furthest] = hits.flat().sort((a, b) => rank(b) - rank(a));
+        if (furthest) ctx.tie('held', ctx.user, furthest.target);
+    },
+});

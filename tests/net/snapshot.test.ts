@@ -187,6 +187,29 @@ describe('snapshots', () => {
         expect(labels()).toEqual([undefined, undefined]);
     });
 
+    it('carry ties, and only when they change', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const encode = createSnapshotEncoder(content, hero.id);
+        const decode = createSnapshotDecoder();
+        const send = () => {
+            const { actors, ties } = world;
+            const rest = { paused: false, ack: 0, plainEntities: [], drops: [], events: [] };
+            const bytes = encode({ tick: ++world.tick, actors, ...(ties && { ties }), ...rest });
+            return { size: bytes.length, ties: decode(bytes).ties };
+        };
+        expect(send().ties).toEqual([]);
+        const ends = { from: { actor: hero.id }, to: { spot: { x: 1.5, y: -2 } } };
+        world.ties = [{ id: 7, kind: 'rope', owner: hero.id, ...ends, since: 1, until: 90 }];
+        const first = send();
+        expect(first.ties).toEqual(world.ties);
+        const second = send();
+        expect(second.ties).toEqual(world.ties);
+        expect(second.size).toBeLessThan(first.size);
+        world.ties = [];
+        expect(send().ties).toEqual([]);
+    });
+
     it('carry barriers, and our own worn resistances exactly', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });

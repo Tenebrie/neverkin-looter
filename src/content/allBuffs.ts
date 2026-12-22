@@ -11,6 +11,7 @@ import { dizzy } from './dizziness.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { capacitor } from './items/capacitorVest.ts';
 import { sparked } from './items/staticSneakers.ts';
+import { ribbonBuffs } from './ribbons.ts';
 import { riftborn } from './riftPower.ts';
 import { judged } from './skills/judgement.ts';
 import { sapflowing } from './skills/sapflow.ts';
@@ -40,6 +41,7 @@ export const buffs = {
     sharedBarrier,
     braced,
     steadfastArmor,
+    ...ribbonBuffs,
     conga,
     dizzy,
 } satisfies Record<string, BuffDef>;

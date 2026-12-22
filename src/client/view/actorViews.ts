@@ -50,6 +50,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             (buff) => getBuffDef(content, buff).vfx?.stills,
         );
         const ghost = getGhost(content, actor);
+        const dress = getDress(content, actor);
         const worn = actor.inventory ? getWornModels(content, actor.inventory) : [];
         return {
             id,
@@ -70,6 +71,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             ...(still && { still }),
             ...(ghost !== undefined && { ghost }),
             ...(worn.length > 0 && { worn }),
+            ...(dress !== undefined && { dress }),
         };
     };
 
@@ -113,6 +115,14 @@ function getTint(content: Content, { buffs }: Actor): number | undefined {
         if (vfx?.tints && theme) return theme.main;
     }
     return undefined;
+}
+
+/** How much of its dress someone wears, if a buff counts that, see `BuffVfx.dresses`. */
+function getDress(content: Content, { kind, buffs }: Actor): number | undefined {
+    const kept = getActorDef(content, kind).ties?.kept;
+    if (kept === undefined) return undefined;
+    const { vfx, maxStacks = 1 } = getBuffDef(content, kept);
+    return vfx?.dresses ? (buffs[kept]?.stacks ?? 0) / maxStacks : undefined;
 }
 
 /** How strongly buffs make a body glow, see `BuffVfx.glows`. The strongest one shows. */

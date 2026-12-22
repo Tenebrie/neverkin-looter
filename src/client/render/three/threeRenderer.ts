@@ -197,6 +197,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 still = false,
                 ghost,
                 worn = [],
+                dress,
                 isPointedAt = false,
             } of actors) {
                 unused.delete(id);
@@ -247,7 +248,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 }
                 if (isPointedAt) outlined = model.body;
                 // Whoever is held still keeps the pose they were caught in.
-                if (!still) model.sway?.(clock, step, flash, pose, health);
+                if (!still) model.sway?.(clock, step, flash, pose, health, dress);
                 if (ghost === undefined) ghosts.forget(id);
                 else ghosts.follow(id, model.body, ghost, clock);
 

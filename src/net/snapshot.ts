@@ -6,6 +6,7 @@ import type { Inventory } from '../sim/inventory.ts';
 import type { Item, ItemState } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { UNKNOWN_KIND } from '../sim/loot.ts';
+import type { Tie } from '../sim/ties.ts';
 import type { Actor } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
 
@@ -27,6 +28,8 @@ export interface Snapshot {
     plainEntities: readonly Entity[];
     /** See `World.drops`. Of an unidentified unique, only its id and shape, see `ItemDrop`. */
     drops: readonly ItemDrop[];
+    /** See `World.ties`. */
+    ties?: readonly Tie[];
     /** Everything that happened since the previous snapshot. */
     events: TimedEvent[];
 }
@@ -68,6 +71,7 @@ const DROPS = 16;
 const OWN_ABLATION = 32;
 /** What the affixes of what it carries remember, where that changed. */
 const OWN_ITEM_STATES = 64;
+const TIES = 128;
 
 /** What an item rolled, as text, and what it remembers if given. Empty for a plain item. */
 function describeRolls({ level, affixes, name }: Item, state?: ItemState): string {
@@ -189,6 +193,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     let knownLabel = '';
     let knownEntities: Snapshot['plainEntities'] = [];
     let knownDrops: Snapshot['drops'] = [];
+    let knownTies: Snapshot['ties'];
     let knownInventory: Inventory | undefined;
     let knownAblation: Actor['ablation'];
     /**
@@ -267,7 +272,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     };
 
     return (snapshot: Snapshot): Uint8Array<ArrayBuffer> => {
-        const { tick, paused, ack, actors, plainEntities, drops, events } = snapshot;
+        const { tick, paused, ack, actors, plainEntities, drops, ties, events } = snapshot;
         const writer = createWriter();
         writer.uint(tick);
         writer.byte(paused ? 1 : 0);
@@ -326,7 +331,8 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (inventory !== knownInventory ? OWN_INVENTORY : 0) |
                 (drops !== knownDrops ? DROPS : 0) |
                 (ablation !== knownAblation ? OWN_ABLATION : 0) |
-                (changedStates.length > 0 ? OWN_ITEM_STATES : 0),
+                (changedStates.length > 0 ? OWN_ITEM_STATES : 0) |
+                (ties !== knownTies ? TIES : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -371,6 +377,9 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             }
             knownDrops = drops;
         }
+        // There are few, and they are replaced now and then.
+        if (ties !== knownTies) writer.text(JSON.stringify(ties ?? [], roundNumbers));
+        knownTies = ties;
         // Rarely changes, and only one player hears about it.
         if (inventory !== knownInventory)
             writer.text(inventory ? JSON.stringify(showInventory(content, inventory)) : '');
@@ -398,11 +407,13 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         }
         const ownBuffs = Object.entries(own?.buffs ?? {});
         writer.uint(ownBuffs.length);
-        for (const [name, { stacks, ticksLeft, source }] of ownBuffs) {
+        for (const [name, { stacks, ticksLeft, source, from }] of ownBuffs) {
             writer.uint(nameOf(name));
             writer.uint(stacks);
             writer.float(ticksLeft);
             writer.uint(source);
+            writer.byte(from ? 1 : 0);
+            if (from) for (const value of [from.x, from.y]) writer.float(value);
         }
         knownExact = exact;
 
@@ -491,6 +502,7 @@ export function createSnapshotDecoder() {
     let label = '';
     let plainEntities: Snapshot['plainEntities'] = [];
     let drops: Snapshot['drops'] = [];
+    let ties: readonly Tie[] = [];
     let inventory: Inventory | undefined;
     let ablation: Actor['ablation'];
     let lastTick = 0;
@@ -627,6 +639,7 @@ export function createSnapshotDecoder() {
             }
             drops = [...known.values()];
         }
+        if (ownParts & TIES) ties = JSON.parse(reader.text()) as Tie[];
         if (ownParts & OWN_INVENTORY) {
             const text = reader.text();
             inventory = text ? (JSON.parse(text) as Inventory) : undefined;
@@ -660,7 +673,9 @@ export function createSnapshotDecoder() {
         for (let left = reader.uint(); left > 0; left--) {
             const name = nameAt(reader.uint());
             const [stacks, ticksLeft] = [reader.uint(), reader.float()];
-            buffs[name] = { stacks, ticksLeft, source: reader.uint() };
+            const source = reader.uint();
+            const from = reader.byte() === 1 && { x: reader.float(), y: reader.float() };
+            buffs[name] = { stacks, ticksLeft, source, ...(from && { from }) };
         }
         ownBuffs = buffs;
 
@@ -714,6 +729,7 @@ export function createSnapshotDecoder() {
             actors: hasOwn ? [fromExact(), ...others] : others,
             plainEntities,
             drops,
+            ties,
             events: events ? (JSON.parse(events) as TimedEvent[]) : [],
         };
     };

@@ -20,6 +20,9 @@ const defineCondition = (
 /** The share of the giver's spell power that it takes every second, and what everyone who hits gets. */
 const WITHERING = { share: 0.36, healing: 2 };
 
+/** The part of a hit that goes on to whoever they are Stitched to. */
+export const STITCH_SHARE = 0.3;
+
 export const conditions = {
     slowed: defineCondition({
         name: 'Slowed',
@@ -73,6 +76,13 @@ export const conditions = {
         moveFactor: 0.15,
         tether: 2.5,
         holds: true,
+    }),
+    /** For as long as a ribbon ties them, see `ribbons.ts`. */
+    stitched: defineCondition({
+        name: 'Stitched',
+        icon: 'M2 6.5 A4 4 0 1 0 10 6.5 A4 4 0 1 0 2 6.5 Z M14 17.5 A4 4 0 1 0 22 17.5 A4 4 0 1 0 14 17.5 Z M9.5 9.5 L11 8 L12.8 9.8 L11.3 11.3 Z M12 12.4 L13.5 10.9 L15.2 12.7 L13.7 14.2 Z M13 3 L21 3 L21 5 L13 5 Z M3 19 L11 19 L11 21 L3 21 Z',
+        description: `Tied to another enemy. ${STITCH_SHARE * 100}% of every hit on one also hurts the other, and when one is thrown or pulled, so is the other. Heavy enemies stay where they are.`,
+        theme: { hot: 0xffffff, main: 0xc4ccff, deep: 0x3a3f86 },
     }),
     immobilized: defineCondition({
         name: 'Immobilized',

@@ -1,0 +1,92 @@
+import type { Actor, BuffDef, SkillContext, TieDef, Vec2 } from '../sim/api.ts';
+import { distanceToLine } from '../sim/api.ts';
+import { STITCH_SHARE } from './conditions.ts';
+
+// Moiré's dress is six ribbons, and her skills send them out. Those she wears protect her, and those
+// that are out make her fast. They come home by themselves, see `src/sim/ties.ts`.
+
+export const RIBBONS = 6;
+/** What each ribbon does, worn or out. */
+const PROTECTION = 0.05;
+const HASTE = 0.05;
+const HOME_AFTER = 6;
+const BACK_WITHIN = 1.5;
+
+/** The pearl of thin silk, which shimmers from rose to blue. */
+export const SILK_THEME = { hot: 0xffffff, main: 0xc4ccff, deep: 0x3a3f86 } as const;
+export const ROSE_THEME = { hot: 0xfff4fb, main: 0xffa9d6, deep: 0x7a2a62 } as const;
+
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+export const ribbonBuffs = {
+    dressed: {
+        name: 'Ribbons',
+        description: `What her dress is made of. Each one you wear takes ${percent(PROTECTION)} off the damage you take. Each one that is out makes you ${percent(HASTE)} faster, in all you do. They come home after ${HOME_AFTER} s, or when what they hold dies.`,
+        icon: 'M5 1.5 C14 3 16 7 11 10.5 C6 14 8 18 19 22.5 C8 22.5 1.5 16.5 6.5 11.5 C10.5 7.5 9.5 4 5 1.5 Z M14 1.5 C20 4 21 8.5 16.5 12 C13.5 14.5 15 17.5 21 20 C12.5 18.5 9.5 14.5 13.5 11 C17 8 17 4.5 14 1.5 Z',
+        theme: SILK_THEME,
+        tile: 'gauge',
+        vfx: { dresses: true },
+        maxStacks: RIBBONS,
+        damageTaken: 1 - PROTECTION,
+    },
+    unwound: {
+        maxStacks: RIBBONS,
+        moveFactor: 1 + HASTE,
+        skillSpeed: 1 + HASTE,
+    },
+    /** One, two, and the third is the one that counts. */
+    beat: { seconds: 1.4, maxStacks: 2 },
+    /** Where a Glissade began. */
+    glided: { seconds: BACK_WITHIN, remembersPlace: true },
+    inStep: {
+        name: 'In Step',
+        description: 'Takes less damage, for as long as both partners stay close.',
+        icon: 'M8 1.5 A2.4 2.4 0 1 0 8.01 1.5 Z M16 1.5 A2.4 2.4 0 1 0 16.01 1.5 Z M5.5 7.5 L10.5 7.5 L13.5 11 L18.5 7.5 L19.5 9 L14 14 L10.5 11.5 L11.5 22.5 L4 22.5 Z M15 15 L19 12 L20.5 22.5 L14 22.5 Z',
+        theme: ROSE_THEME,
+        vfx: { glows: true },
+        seconds: 0.6,
+        damageTaken: 0.75,
+    },
+} satisfies Record<string, BuffDef>;
+
+export const WALTZ = { seconds: 6, every: 0.3, radius: 2.4 };
+
+export const ribbonTies = {
+    /** From her to someone it holds on to. */
+    held: { seconds: HOME_AFTER, theme: SILK_THEME, vfx: { style: 'ribbon' } },
+    /** From her to a spot where she left its end. */
+    laid: { seconds: HOME_AFTER, theme: SILK_THEME, vfx: { style: 'ribbon' } },
+    /** From one enemy to another. */
+    seam: {
+        seconds: HOME_AFTER,
+        theme: ROSE_THEME,
+        vfx: { style: 'ribbon' },
+        shares: STITCH_SHARE,
+        dragsAlong: true,
+        gives: 'stitched',
+    },
+    /** From her to an ally, or to an empty suit that dances round a spot. */
+    waltz: {
+        seconds: WALTZ.seconds,
+        theme: ROSE_THEME,
+        vfx: { style: 'ribbon', partner: true },
+        circles: { radius: WALTZ.radius, seconds: 2.4 },
+        casts: { skill: 'waltzCut', every: WALTZ.every },
+    },
+} satisfies Record<string, TieDef>;
+
+/** Half as wide as what a ribbon cuts. */
+const RIBBON_WIDTH = 0.7;
+
+/** Everyone that a ribbon between two points touches. */
+export function findAlong(ctx: SkillContext, from: Vec2, to: Vec2): Actor[] {
+    const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    const half = Math.hypot(to.x - from.x, to.y - from.y) / 2;
+    return ctx
+        .opponents(middle, half + RIBBON_WIDTH)
+        .filter(({ position }) => distanceToLine(position, from, to) <= RIBBON_WIDTH + 0.5);
+}
+
+/** Hidden, so what it counts to is up to the skills. */
+export const isTied = (ctx: SkillContext, target: Actor): boolean =>
+    ctx.ties().some(({ ends }) => ends.some(({ actor }) => actor?.id === target.id));

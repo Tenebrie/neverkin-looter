@@ -609,7 +609,7 @@ export function createGame(
 
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
-        const { tick, rift, plainEntities, drops } = world;
+        const { tick, rift, plainEntities, drops, ties } = world;
         const openRiftLevel = getOpenRiftLevel(content, world);
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
@@ -648,6 +648,7 @@ export function createGame(
                     actors,
                     plainEntities,
                     drops,
+                    ...(ties && { ties }),
                     events: relevant,
                 }),
             );

@@ -2,6 +2,8 @@ import { getRadius, getSize } from '../../sim/actorStats.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
 import { getWindupProgress } from '../../sim/skills.ts';
+import type { Tie } from '../../sim/ties.ts';
+import { getEndPosition, getTieDef } from '../../sim/ties.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { EffectView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
@@ -21,7 +23,7 @@ export function createLastingEffects(content: Content, createEffectId: () => num
     let effectIds = new Map<string, number>();
 
     return {
-        view(actors: ActorsById, time: number): EffectView[] {
+        view(actors: ActorsById, time: number, ties: readonly Tie[] = []): EffectView[] {
             const nextIds: typeof effectIds = new Map();
             const effects: EffectView[] = [];
             for (const actor of actors.values()) {
@@ -31,6 +33,11 @@ export function createLastingEffects(content: Content, createEffectId: () => num
                     nextIds.set(key, id);
                     effects.push({ ...effect, id });
                 }
+            }
+            for (const { name, effect } of findTied(content, actors, time, ties)) {
+                const id = effectIds.get(name) ?? createEffectId();
+                nextIds.set(name, id);
+                effects.push({ ...effect, id });
             }
             effectIds = nextIds;
             return effects;
@@ -58,6 +65,42 @@ function findBuffs(content: Content, actor: Actor, time: number): Cause[] {
         const shape = { position, facing: 0, radius, height, arc: FULL_CIRCLE };
         const progress = getMarkStrength(vfx, stacks);
         return [{ name: `buff ${buff}`, effect: { style, theme, ...shape, progress } }];
+    });
+}
+
+/** Where a ribbon hangs from whoever wears it, and where it holds on to someone or lies. */
+const TIE_HEIGHTS = { owner: 0.95, held: 1, ground: 0.06, partner: 1.25 };
+
+/** What ties actors to each other or to the ground. */
+function findTied(
+    content: Content,
+    actors: ActorsById,
+    time: number,
+    ties: readonly Tie[],
+): Cause[] {
+    return ties.flatMap((tie) => {
+        const { theme, vfx } = getTieDef(content, tie.kind);
+        const findActor = (id: number) => actors.get(id);
+        const origin = getEndPosition(content, tie, tie.from, time, findActor);
+        const position = getEndPosition(content, tie, tie.to, time, findActor);
+        if (!origin || !position) return [];
+        const isOnGround = 'spot' in tie.to;
+        const isPartner = isOnGround && vfx.partner === true;
+        const height = isPartner
+            ? TIE_HEIGHTS.partner
+            : isOnGround
+              ? TIE_HEIGHTS.ground
+              : TIE_HEIGHTS.held;
+        const progress = Math.min(1, Math.max(0, (time - tie.since) / (tie.until - tie.since)));
+        const facing = Math.atan2(origin.y - position.y, origin.x - position.x);
+        const shape = { theme, position, origin, facing, radius: 1, height, arc: 0, progress };
+        const name = `tie ${tie.id}`;
+        return [
+            { name, effect: { style: vfx.style, ...shape } },
+            ...(isPartner
+                ? [{ name: `${name} partner`, effect: { style: 'partner' as const, ...shape } }]
+                : []),
+        ];
     });
 }
 

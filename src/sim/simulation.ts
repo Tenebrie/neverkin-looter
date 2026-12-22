@@ -29,6 +29,7 @@ import { createRifts } from './rift.ts';
 import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from './savedGame.ts';
 import { getDropExtra, isKnownItem, restoreInventory, restoreItem } from './savedGame.ts';
 import { updateSpawner } from './spawner.ts';
+import { createTies } from './ties.ts';
 import { passName } from './units.ts';
 import type { Actor, Inputs, World } from './world.ts';
 import { spawnActor } from './world.ts';
@@ -91,7 +92,10 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             items.struck(actor, hit.source, hit.amount);
         },
         onTypes: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
-        onLanded({ source, target, types = { physical: 1 }, critical = false, cause }, amount) {
+        onLanded(attack, amount) {
+            const { source, target, types = { physical: 1 }, critical = false, cause } = attack;
+            if (cause === 'tie') return;
+            ties.share(attack, amount);
             if (cause === 'item') return;
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
         },
@@ -107,6 +111,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             experience.died(actor, had);
         },
         onBreak: (id) => abilities.cancel(id),
+        onPushed: (actor, by, seconds) => ties.drag(actor, by, seconds),
         onDisagreement: host.onDisagreement,
     });
     const buffs = createBuffEffects(
@@ -116,6 +121,14 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         (user, skill, had, options) => abilities.cast(user, skill, had, options),
     );
     const ailments = createAilments(content, world, () => combat, emit);
+    const ties = createTies(
+        content,
+        world,
+        () => combat,
+        emit,
+        (user, skill, had) => abilities.cast(user, skill, had),
+        (spot, radius) => groundFor(world).findSpot(spot, radius),
+    );
     const items = createItemReactions(
         content,
         world,
@@ -126,6 +139,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const removeActor = (id: number) => {
         combat.remove(id);
         abilities.cancel(id);
+        ties.forget(id);
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
     const groundFor = createGroundSource(content);
@@ -145,6 +159,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 const spot = groundFor(world).findSpot(position, radius);
                 spawnActor(world, content, kind, spot, traits).summoned = true;
             },
+            ties,
         },
         host.onError,
         host.settle,
@@ -205,6 +220,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         await abilities.resume();
         spreadActors(world, content, groundFor(world));
         rifts.update();
+        ties.update();
         world.actors = world.actors.filter(
             ({ kind, health }) =>
                 health > 0 || getActorDef(content, kind).respawnTime !== undefined,
@@ -232,6 +248,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             if (!actor || actor.kind === kind || actor.health <= 0) return;
             if (!anywhere && rifts.isInside(actor)) return;
             abilities.cancel(id);
+            ties.forget(id);
             const { body, wears = [] } = getActorDef(content, kind);
             if (actor.inventory && body) {
                 const before = actor.inventory;

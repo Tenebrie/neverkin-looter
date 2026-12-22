@@ -47,6 +47,19 @@ import { createNova } from './effects/novaEffect.ts';
 import { createPartyHat } from './effects/partyHatMark.ts';
 import { createQuills, createQuillShot } from './effects/quillEffects.ts';
 import { createOrb } from './effects/orbEffect.ts';
+import { createPartner } from './effects/partnerEffect.ts';
+import {
+    createCurtain,
+    createGlissade,
+    createHomecoming,
+    createLash,
+    createNeedle,
+    createPirouette,
+    createSnip,
+    createTiedRibbon,
+    createUnravel,
+    createWideLash,
+} from './effects/ribbonEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
@@ -58,6 +71,7 @@ import { createReveal } from './effects/revealEffect.ts';
 import { createAreas, createLockOnMarks } from './groundMarks.ts';
 import { rgb } from './instances.ts';
 import type { Wave } from './postProcessing.ts';
+import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
 import { createStage, easeOut } from './stage.ts';
 
 /** How long the mark under whoever we lock on to takes to close in on them. */
@@ -86,6 +100,10 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     const stage = createStage(scene, camera);
     const areaShapes = stage.layer(createAreas(scene));
     const lockOnMarks = stage.layer(createLockOnMarks(scene));
+    const silk = {
+        lines: stage.layer(createSilkLines(scene)),
+        arcs: stage.layer(createSilkArcs(scene)),
+    };
     const styles: Record<EffectStyle, Effect> = {
         charge: createCharge(stage),
         slash: createSlash(stage),
@@ -141,6 +159,17 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         levelUp: createLevelUp(stage),
         shatter: createShatter(stage),
         afterimage: createAfterimage(stage),
+        ribbon: createTiedRibbon(stage, silk),
+        homecoming: createHomecoming(stage, silk),
+        partner: createPartner(stage),
+        lash: createLash(stage, silk),
+        wideLash: createWideLash(stage, silk),
+        needle: createNeedle(stage, silk),
+        pirouette: createPirouette(stage, silk),
+        glissade: createGlissade(stage, silk),
+        curtain: createCurtain(stage, silk),
+        unravel: createUnravel(stage, silk),
+        snip: createSnip(stage, silk),
     };
     let running = new Map<number, Draw | undefined>();
 

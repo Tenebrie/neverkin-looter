@@ -25,6 +25,11 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   starts from that world, and whoever joins first takes over the reporter's character.
 - `logs/stats.jsonl`: written while `npm run dev` runs. What the server and every client measured,
   such as ping, frame times, corrections and input gaps.
+- `saves/` in the main checkout: `play.json` and `dev.json`, where `npm run play` and `npm run dev` save
+  by themselves, in whatever worktree they run. In the game's terminal, `save <name>` and
+  `load <name>` keep and bring back copies, and `reset` starts over. These are the user's
+  characters, so never use or change them: to try something, take a file of your own with
+  `--save <file>`. `--load` saves nothing.
 - `npm run check`: every fast check (types, lint, formatting, unit tests, build).
 - `npm run verify`: `check` plus the game tests in `tests/game`, about a minute. Both warn when a
   step or test file gets much slower than usual.

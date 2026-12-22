@@ -303,6 +303,18 @@ function findChoices(player: Actor): readonly EntityChoice[] {
     return choices.length > 1 ? choices : [];
 }
 
+// The wheel looks closer. The inventory turns what is held with it.
+window.addEventListener(
+    'wheel',
+    ({ target, deltaY, ctrlKey }) => {
+        const isOnGame = !(target instanceof Element && target.closest('[data-ui]'));
+        if (ctrlKey || !isOnGame || inventory.isOpen || menu.isOpen || terminal.isOpen) return;
+        // Mice send large steps, and trackpads many small ones.
+        renderer.zoom?.(Math.max(-0.2, Math.min(0.2, -deltaY / 500)));
+    },
+    { passive: true },
+);
+
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;

@@ -4,7 +4,8 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="data:," />
-        <title>entailorment</title>
+        <title>Entailorment</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <style>
             /*
              * What lies over what, from the bottom up. Everything on the page takes its `z-index` from
@@ -728,6 +729,7 @@
             }
             .slot:hover .tooltip,
             .buff:hover .tooltip,
+            .tooltip[data-locked],
             .tooltip[data-held] {
                 visibility: visible;
                 opacity: 1;
@@ -1638,6 +1640,30 @@
             #inventory .item:not([data-rarity='common']) svg .edges {
                 stroke: color-mix(in srgb, var(--rarity) 75%, transparent);
             }
+            /* What this body can't wear: red, and struck out in the corner. */
+            #inventory .item[data-unfit] svg .cells {
+                fill: rgb(200 30 60 / 30%);
+            }
+            #inventory .item[data-unfit] svg .edges {
+                stroke: rgb(255 80 100 / 70%);
+            }
+            #inventory .item[data-unfit]::after {
+                content: '';
+                position: absolute;
+                right: 3px;
+                bottom: 3px;
+                width: 13px;
+                height: 13px;
+                border: 2px solid #ff5a72;
+                border-radius: 50%;
+                box-sizing: border-box;
+                background: linear-gradient(
+                    45deg,
+                    rgb(30 8 20 / 85%) 42%,
+                    #ff5a72 42% 58%,
+                    rgb(30 8 20 / 85%) 58%
+                );
+            }
             /* Under the colours of where something can go. */
             #inventory .slot:where([data-rarity]:not([data-rarity='common'])) {
                 background: radial-gradient(
@@ -2076,6 +2102,11 @@
             /* A slot this body lacks, named in red, as games show an unmet requirement. */
             .item-tooltip .unfit {
                 color: #ff5c5c;
+            }
+            /* Keywords stand out once they can be clicked. Until then, it reads as plain text. */
+            .item-tooltip:not([data-pinned], [data-held]) :is(.affixes, .details) .keyword {
+                color: inherit;
+                text-decoration: none;
             }
             .item-tooltip .hint {
                 margin-top: 6px;

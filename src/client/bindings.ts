@@ -16,7 +16,7 @@ export interface SkillBinding extends Binding {
     once?: boolean;
 }
 
-/** Many Macs are played with a trackpad, where Shift is easier. Only the label differs. */
+/** Many Macs are played with a trackpad, where C is easier than a right click. Only labels differ. */
 export const isMac = /Mac/.test(navigator.userAgent);
 
 /** The skill bar. */
@@ -24,8 +24,8 @@ export const SLOTS: readonly SkillBinding[] = [
     { code: 'Mouse0', label: 'LMB', slot: 0 },
     {
         code: 'Mouse2',
-        otherCodes: ['ShiftLeft', 'KeyC'],
-        label: isMac ? 'Shift' : 'RMB',
+        otherCodes: ['KeyC'],
+        label: isMac ? 'C' : 'RMB',
         slot: 'secondary',
     },
     { code: 'KeyQ', label: 'Q', slot: 1 },
@@ -52,12 +52,17 @@ export const TURN: readonly (Binding & { turns: number })[] = [
     { code: 'KeyQ', label: 'Q', turns: 3 },
     { code: 'KeyE', label: 'E', turns: 1 },
 ];
-/** Shows or hides the names of items on the ground, and shows them while the other is held. */
+/**
+ * Shows or hides the names of items on the ground, and shows them while the other is held. That one
+ * also keeps a tooltip where it is, so that its keywords can be clicked.
+ */
 export const ITEM_NAMES: Binding = { code: 'KeyZ', label: 'Z' };
 export const PEEK_ITEM_NAMES = {
     codes: ['AltLeft', 'AltRight'],
     label: isMac ? 'Option' : 'Alt',
 } as const;
+/** Shows what is worn beside an item, while it is held. */
+export const COMPARE = { codes: ['ShiftLeft', 'ShiftRight'], label: 'Shift' } as const;
 /** Reports a problem, with a picture of the game. */
 export const REPORT: Binding = { code: 'F8', label: 'F8' };
 /** Shows where the pointer is on each monster, for debugging. */

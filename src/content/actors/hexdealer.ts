@@ -27,6 +27,7 @@ export const hexdealer = defineActor({
     recall: 'recall',
     respawnTime: 2,
     updateSelf: shuffleCards,
+    dizzyFrom: 'dizzy',
     onHurt: (ctx) => ctx.give('fighting'),
     onStrike: (ctx) => ctx.give('fighting'),
 });

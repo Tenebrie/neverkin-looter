@@ -10,7 +10,7 @@ import { TURN } from './bindings.ts';
 import { markAsAbout, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
-import { createItemTooltip } from './itemTooltip.ts';
+import { createItemTooltip, describeFit } from './itemTooltip.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** The size of a cell in icons, see `ItemDef.icon`. */
@@ -306,6 +306,7 @@ export function createInventoryPanel(
         return getSpotUnder(at, size, grip.turns);
     };
 
+    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
     const drawBag = () => {
         for (const element of [...bag.querySelectorAll('.item')]) element.remove();
         occupants = new Map();
@@ -314,6 +315,7 @@ export function createInventoryPanel(
             const element = create('div', 'item', bag);
             element.dataset.rarity = getRarity(placed.item);
             markAsAbout(element, 'item', placed.item.kind);
+            if (body && !describeFit(def, body, bodies).fits) element.dataset.unfit = '';
             const turned = getSize(getCells(def.shape, placed.turns));
             element.style.setProperty('--x', `${placed.x}`);
             element.style.setProperty('--y', `${placed.y}`);
@@ -456,10 +458,30 @@ export function createInventoryPanel(
         shownHeld = undefined;
     };
 
-    /** `isQuick` is a right click, or a click with Shift for trackpads without one. */
-    const click = (isQuick: boolean) => {
+    /** What the pointer is on, in the bag or worn. */
+    const getItemUnder = () => {
+        const cell = getBagCell();
+        const slot = getSlotUnder();
+        return (
+            (cell && occupants.get(cell[1] * BAG.width + cell[0])?.item) ??
+            (slot && inventory?.worn[slot.name])
+        );
+    };
+
+    /**
+     * `isQuick` is a right click, or a click with Shift for trackpads without one. `isToss` is one
+     * with Ctrl, which throws an item on the ground.
+     */
+    const click = (isQuick: boolean, isToss: boolean) => {
         if (!inventory || !body) return;
         const { held } = inventory;
+        if (isToss && !held) {
+            const item = getItemUnder();
+            if (!item) return;
+            act({ type: 'take', item: item.id });
+            act({ type: 'drop' });
+            return;
+        }
         if (isQuick && held) {
             rotate();
             return;
@@ -503,7 +525,7 @@ export function createInventoryPanel(
     const isQuick = (event: PointerEvent) => event.button === 2 || event.shiftKey;
     panel.addEventListener('pointerdown', (event) => {
         // The middle button is for tooltips.
-        if (event.button !== 1) click(isQuick(event));
+        if (event.button !== 1) click(isQuick(event), event.ctrlKey);
     });
     catcher.addEventListener('pointerdown', (event) => {
         if (isQuick(event)) rotate();

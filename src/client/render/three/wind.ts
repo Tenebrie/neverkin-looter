@@ -56,7 +56,8 @@ export function createWind(scene: THREE.Scene) {
         const stretch = radius.div(max(length, 0.001));
         const turn = smoothstep(loopAt.sub(stretch), loopAt.add(stretch), s).mul(Math.PI * 2);
         return vec2(
-            s.mul(length).sub(sin(turn).mul(radius)),
+            // Forwards at the bottom of the loop and back over its top, as a ribbon does.
+            s.mul(length).add(sin(turn).mul(radius)),
             wave.add(turn.cos().oneMinus().mul(loop)),
         );
     };

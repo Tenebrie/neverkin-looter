@@ -128,7 +128,7 @@ export function listBaseStats(
  * keyword in it with capitals.
  */
 function describeStat(content: Content, stat: StatName, value: number): string {
-    if (MORE_STATS.has(stat)) return `${round(value * 100)}% more damage`;
+    if (MORE_STATS.has(stat)) return `${round(value * 100)}% [[more]] damage`;
     if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
     const name = getStatName(content, stat).toLowerCase();
     const amount = formatStat(stat, value);

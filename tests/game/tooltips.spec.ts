@@ -345,6 +345,9 @@ test('an item in the bag shows above the pointer, with what is worn instead besi
     if (!item) throw new Error('No item');
     const at = { x: item.x + 10, y: item.y + 10 };
     await page.mouse.move(at.x, at.y);
+    await expect(tooltip).toContainText('Shift: compare');
+    await expect(compared).toHaveCount(0);
+    await page.keyboard.down('Shift');
     await expect(compared).toHaveCount(1);
     await expect(compared).toContainText('Worn');
     const [main, other] = [await tooltip.boundingBox(), await compared.boundingBox()];
@@ -357,6 +360,39 @@ test('an item in the bag shows above the pointer, with what is worn instead besi
     await page.mouse.move(slot.x + 10, slot.y + 10);
     await expect(compared).toHaveCount(0);
     await expect.poll(async () => (await tooltip.boundingBox())?.y).toBeGreaterThan(slot.y + 10);
+    // Let go, nothing is beside the one in the bag either.
+    await page.keyboard.up('Shift');
+    await page.mouse.move(at.x, at.y);
+    await expect(tooltip).toContainText('Shift: compare');
+    await expect(compared).toHaveCount(0);
+});
+
+test('Alt keeps a tooltip where it is, and Ctrl+click throws an item on the ground', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const own = await putKnives(page, game);
+    const tooltip = page.locator('#item-tooltip');
+    const item = await page.locator('#inventory .item').boundingBox();
+    if (!item) throw new Error('No item');
+    const at = { x: item.x + 10, y: item.y + 10 };
+    await page.mouse.move(at.x, at.y);
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.down('Alt');
+    await expect(tooltip).toHaveAttribute('data-pinned', '');
+    await page.mouse.move(200, 100, { steps: 5 });
+    await page.waitForTimeout(200);
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.up('Alt');
+    await expect(tooltip).toBeHidden();
+
+    await page.keyboard.down('Control');
+    await page.mouse.click(at.x, at.y);
+    await page.keyboard.up('Control');
+    await expect.poll(() => game.world.drops.length).toBe(1);
+    expect(own()?.inventory?.bag).toEqual([]);
+    expect(own()?.inventory?.held).toBeUndefined();
 });
 
 test.describe('without a trackpad', () => {

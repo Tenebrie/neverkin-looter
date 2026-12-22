@@ -6,7 +6,7 @@ import { expect, test } from './fixtures.ts';
 test.use({ spawns: false });
 
 for (const { system, label } of [
-    { system: 'Macintosh; Intel Mac OS X 10_15_7', label: 'Shift' },
+    { system: 'Macintosh; Intel Mac OS X 10_15_7', label: 'C' },
     { system: 'Windows NT 10.0; Win64; x64', label: 'RMB' },
 ]) {
     test.describe(system, () => {
@@ -26,10 +26,9 @@ for (const { system, label } of [
             const witch = game.world.actors.find(({ kind }) => kind === 'hexdealer');
             if (!witch) throw new Error('No Hexdealer');
             await page.mouse.move(850, 350);
-            // Walking at the same time, as Shift changes what other keys type.
+            // Walking at the same time.
             await page.keyboard.down('KeyD');
             for (const use of [
-                () => page.keyboard.press('ShiftLeft'),
                 () => page.keyboard.press('KeyC'),
                 () => page.mouse.click(850, 350, { button: 'right' }),
             ]) {

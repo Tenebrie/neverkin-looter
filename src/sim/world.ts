@@ -122,6 +122,11 @@ export interface Actor extends Entity {
      * head-on, and the `luck` of the skill use it was. Clients work it out for themselves.
      */
     impact?: { luck: number; share: number };
+    /**
+     * How far it has turned one way, in radians, more to the right than to the left if positive. Wears
+     * off, see `ActorDef.dizzyFrom`. Clients don't hear about it.
+     */
+    spin?: number;
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;
     /** See `ActorDef.memory`. Clients don't hear about it. */

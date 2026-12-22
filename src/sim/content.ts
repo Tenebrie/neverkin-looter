@@ -69,6 +69,8 @@ export interface GlossaryEntry {
     iconColor?: number;
     /** Found only where text marks it, because the word also has an everyday meaning. */
     onlyWhereMarked?: boolean;
+    /** An ordinary word rather than a name, such as `stationary`, so that text writes it in lower case. */
+    isPlainWord?: boolean;
 }
 
 export interface DamageTypeDef {
@@ -189,6 +191,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     update?(ctx: ActorContext<Memory>): void;
     /** Called every tick while it lives. Unlike `update`, clients replay it. */
     updateSelf?(self: SelfContext): void;
+    /** The buff it gets from turning on the spot, always the same way, for a few seconds. */
+    dizzyFrom?: string;
     /** Decides what to do when no input is given. */
     think?: Think;
 }

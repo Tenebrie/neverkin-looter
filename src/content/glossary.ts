@@ -117,10 +117,13 @@ export const glossary = {
         icon: MOVEMENT_ICON,
         iconColor: 0x8fe0c0,
     },
-    moreDamage: {
-        name: 'More Damage',
+    more: {
+        name: 'More',
         description:
-            'Multiplies all your damage, after everything that increases it. Two sources multiply each other: 20% more and 20% more come to 44% more.',
+            'Multiplies, after everything that is only increased has been added up. Two sources multiply each other: 20% more and 20% more come to 44% more.',
+        // The word is everywhere.
+        onlyWhereMarked: true,
+        isPlainWord: true,
     },
     dodgeRecovery: {
         name: 'Dodge Recovery',
@@ -205,10 +208,12 @@ export const glossary = {
     lowHealth: {
         name: 'Low Health',
         description: 'Below half of your maximum health.',
+        isPlainWord: true,
     },
     stationary: {
         name: 'Stationary',
         description: 'Standing still for at least a second.',
+        isPlainWord: true,
     },
     revenge: {
         name: 'Revenge (Melee)',

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#1c1236" />
+    <!-- A needle, and its thread, which is a tail with a fluffy tip. -->
+    <path
+        d="M17 15 C30 3 55 7 54 23 C53 35 36 32 27 39"
+        fill="none"
+        stroke="#ff4fa3"
+        stroke-width="7"
+        stroke-linecap="round"
+    />
+    <path
+        d="M34 31.5 C38 40 35 51 25 55 C19 57.5 12 56 7 58.5 C8.5 55 8 53 7.5 50 C10 51 11.5 50.5 12 49 C10 47 10 44 11 41 C13 43.5 14.5 43 15.5 41 C18 35 25 31 34 31.5 Z"
+        fill="#ff4fa3"
+    />
+    <path
+        d="M24 46 C21 52 14 53 7 58.5 C8.5 55 8 53 7.5 50 C10 51 11.5 50.5 12 49 C10 47 10 44 11 41 C13 43.5 14.5 43 15.5 41 C17 44 20 42 21 40 C21 43 22 45 24 46 Z"
+        fill="#ffe3f0"
+    />
+    <path
+        d="M10.5 9.5 C14 6 19 7 22 10.5 L55 52 C56.5 54.5 54.5 56.5 52 55 L11 21.5 C7.5 18.5 7 13 10.5 9.5 Z M13.6 12.8 C12 14.4 13 16.8 15 18.4 L18.4 21.2 C20.4 22.6 22.6 20.4 21.2 18.4 L18.4 15 C16.8 13 15 11.4 13.6 12.8 Z"
+        fill="#ffd23f"
+        fill-rule="evenodd"
+        stroke="#1c1236"
+        stroke-width="3"
+        stroke-linejoin="round"
+        paint-order="stroke"
+    />
+    <path d="M17 16.5 C19 13.5 21 11.5 24 10" fill="none" stroke="#ff4fa3" stroke-width="5.5" stroke-linecap="round" />
+</svg>

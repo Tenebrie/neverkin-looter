@@ -14,7 +14,7 @@ export class PlayError extends Error {}
 /** A commit that is checked out and built. */
 export interface Build {
     commit: string;
-    /** Its short hash and subject. */
+    /** Its short hash and subject, and when it was made. */
     title: string;
     /** The folder with the client. */
     dist: string;
@@ -101,7 +101,14 @@ export function createPlayBuilds({
             ).catch(() => {
                 throw new PlayError(`There is no branch or commit "${name}"`);
             });
-            const title = await git(repo, 'log', '-1', '--format=%h %s', commit);
+            const title = await git(
+                repo,
+                'log',
+                '-1',
+                '--date=format:%d %b %H:%M',
+                '--format=%h %s (%cd, %cr)',
+                commit,
+            );
             return { commit, title, ...(await readServer(commit)) };
         },
 

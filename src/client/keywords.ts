@@ -16,6 +16,8 @@ export interface Keyword {
     /** That of its icon where it stands for a stat, if not `color`. */
     iconColor?: number;
     onlyWhereMarked: boolean;
+    /** Text writes it as any other word, see `GlossaryEntry.isPlainWord`. */
+    isPlainWord?: boolean;
 }
 
 export interface Keywords {
@@ -39,12 +41,21 @@ export const getResistanceName = (typeName: string) => `${typeName} Resistance`;
 /** Every keyword, from the glossary first, then damage types, then buffs. The first of a name wins. */
 export function collectKeywords(content: Content): Keyword[] {
     const fromGlossary = Object.values(content.glossary ?? {}).map(
-        ({ name, description, icon, theme, iconColor, onlyWhereMarked = false }): Keyword => ({
+        ({
+            name,
+            description,
+            icon,
+            theme,
+            iconColor,
+            onlyWhereMarked = false,
+            isPlainWord = false,
+        }): Keyword => ({
             name,
             description,
             ...(icon !== undefined && { icon }),
             ...(theme && { color: theme.main }),
             ...(iconColor !== undefined && { iconColor }),
+            ...(isPlainWord && { isPlainWord }),
             onlyWhereMarked,
         }),
     );
@@ -222,7 +233,7 @@ const writeAsNamed = (text: string, name: string): string =>
 /** `*word*` stands out. */
 const STRESSED = /\*([^*]+)\*/;
 
-/** Appends text with its keywords marked, `asNamed` with their capitals wherever they stand. Between
+/** Appends text with its keywords marked, `asNamed` with the capitals of names wherever they stand. Between
  * asterisks, it is bold. */
 export function appendKeywordText(
     parent: HTMLElement,
@@ -258,7 +269,9 @@ export function appendKeywordText(
                     ? createShareElement(keyword, part.text)
                     : createKeywordElement(
                           keyword,
-                          asNamed ? writeAsNamed(part.text, keyword.name) : part.text,
+                          asNamed && !keyword.isPlainWord
+                              ? writeAsNamed(part.text, keyword.name)
+                              : part.text,
                       ),
             );
         } else if (boldNumbers) appendNumbers(parent, part);

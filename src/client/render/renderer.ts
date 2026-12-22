@@ -36,6 +36,8 @@ export interface Renderer {
     /** For diagnostics. */
     readonly name: string;
     render(view: View): void;
+    /** Goes closer to whoever the camera follows, or further away again, by a part of the whole way. */
+    zoom?(by: number): void;
     /** The ground position under a window position, as of the last rendered view. */
     screenToGround(screen: Vec2): Vec2;
     /** The window position of a point this high above the ground, as of the last rendered view. */

@@ -1,5 +1,6 @@
-import { isMac } from './bindings.ts';
+import { isMac, PEEK_ITEM_NAMES } from './bindings.ts';
 import { markAsPanel } from './elements.ts';
+import { watchKeys } from './heldKeys.ts';
 
 /** How long the pointer rests on one thing before its tooltip pins, in milliseconds. */
 export const PIN_MS = 600;
@@ -44,6 +45,10 @@ export function onPinButton(
     });
 }
 
+/** Calls these when the key that keeps tooltips in place goes down and up again. */
+export const onPinKey = (onPress: () => void, onRelease: () => void) =>
+    watchKeys(PEEK_ITEM_NAMES.codes, { onPress, onRelease });
+
 /**
  * Pins a tooltip that shows while the pointer is on `owner`: with the middle button, or on a Mac once
  * the pointer has rested there for `PIN_MS`. Until then the tooltip lets the pointer through, so that it never hides or blocks what is
@@ -68,10 +73,23 @@ export function makePinnable(owner: HTMLElement, tooltip: HTMLElement): void {
         else delete tooltip.dataset.pinned;
         return true;
     });
+    // While the key is held, it stays wherever the pointer goes.
+    onPinKey(
+        () => {
+            if (!owner.matches(':hover')) return;
+            tooltip.dataset.locked = '';
+            tooltip.dataset.pinned = '';
+        },
+        () => {
+            if (tooltip.dataset.locked === undefined) return;
+            delete tooltip.dataset.locked;
+            delete tooltip.dataset.pinned;
+        },
+    );
     // The tooltip is inside its owner, so moving onto it once it is pinned never counts as leaving.
     owner.addEventListener('pointerleave', () => {
         clearTimeout(timer);
-        delete tooltip.dataset.pinned;
+        if (tooltip.dataset.locked === undefined) delete tooltip.dataset.pinned;
     });
     // A click that goes through to the game is playing rather than reading, so it waits again.
     owner.addEventListener('pointerdown', ({ target }) => {

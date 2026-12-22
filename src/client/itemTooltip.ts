@@ -13,7 +13,15 @@ import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import type { BaseStatText } from './statText.ts';
 import { describeAffix, listBaseStats } from './statText.ts';
-import { createRestPin, markAsPinnable, onPinButton, restartPinMark } from './tooltipPin.ts';
+import {
+    createRestPin,
+    markAsPinnable,
+    onPinButton,
+    restartPinMark,
+    onPinKey,
+} from './tooltipPin.ts';
+import { COMPARE } from './bindings.ts';
+import { watchKeys } from './heldKeys.ts';
 
 /** From the pointer to the item tooltip, in pixels. */
 const OFFSET = 12;
@@ -410,7 +418,32 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         }
     };
 
+    const compareKey = watchKeys(COMPARE.codes);
+    /** What shows beside it, as a key like `shownLive`. */
+    let comparedFor = '';
+    const findOthers = ({ body, wearer, item, unidentified }: ItemUnder) => {
+        const worn = wearer?.inventory?.worn;
+        return worn && !unidentified ? findCompared(content, body, worn, item) : [];
+    };
+    /** Shows what is worn instead beside it, while the key for that is held. */
+    const compare = (under: ItemUnder | undefined, pointer: Vec2) => {
+        const others = under && compareKey.isHeld ? findOthers(under) : [];
+        const key = others
+            .map((item) => `${item.id}:${getLiveKey(content, item, under?.wearer)}`)
+            .join();
+        const isSame = key === comparedFor;
+        comparedFor = key;
+        if (under && !isSame) drawCompared(others, under);
+        else if (!under) for (const other of compared) other.hidden = true;
+        if (under && others.length > 0 && !(isSame && pinnedFor !== undefined))
+            placeComparedBeside(pointer, under.corner !== undefined);
+    };
+
+    /** Whether the key that keeps tooltips in place is what pins it. */
+    let isLocked = false;
+
     const unpin = () => {
+        isLocked = false;
         pin.unpin();
         pinnedFor = undefined;
         delete element.dataset.pinned;
@@ -426,6 +459,20 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             return true;
         },
         { capture: true },
+    );
+
+    onPinKey(
+        () => {
+            if (element.hidden || lastKey === undefined || pinnedFor !== undefined) return;
+            pin.pin();
+            isLocked = true;
+        },
+        () => {
+            if (!isLocked) return;
+            isLocked = false;
+            // An explanation that was opened from it keeps it.
+            if (element.dataset.held === undefined) unpin();
+        },
     );
 
     const drawCompared = (items: readonly Item[], { body, wearer }: ItemUnder) => {
@@ -477,35 +524,29 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 const distance = getDistance(pointer);
                 closest = key === pinnedFor ? distance : Math.min(closest, distance);
                 const isOnIt =
+                    isLocked ||
                     distance === 0 ||
                     key === pinnedFor ||
                     (mayStray && distance <= closest + PINNED_SLACK);
                 if (isOnIt || element.dataset.held !== undefined) {
                     refreshConditions();
+                    compare(shown, pointer);
                     return;
                 }
                 unpin();
             }
             lastKey = key;
             if (isOther && key !== undefined) restartPinMark(element);
-            const worn = under?.wearer?.inventory?.worn;
-            const others =
-                under && worn && !under.unidentified
-                    ? findCompared(content, under.body, worn, under.item)
-                    : [];
+            const canCompare = !!under && !compareKey.isHeld && findOthers(under).length > 0;
             const live = !under
                 ? ''
                 : under.unidentified
                   ? 'unidentified'
-                  : [under.item, ...others]
-                        .map((item) => `${item.id}:${getLiveKey(content, item, under.wearer)}`)
-                        .join();
+                  : `${getLiveKey(content, under.item, under.wearer)}:${canCompare}`;
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
                 [shownFor, shownBody, shownLive, shown] = [key, under?.body, live, under];
                 element.hidden = !under;
-                if (!under) for (const other of compared) other.hidden = true;
                 if (under) {
-                    drawCompared(others, under);
                     element.dataset.rarity = getRarity(under.item);
                     const { body, item, wearer, unidentified } = under;
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
@@ -516,6 +557,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                             ? describeUnidentified(unidentified.shape)
                             : describeItem(content, body, item, wearer),
                     );
+                    if (canCompare)
+                        create('hint', element, `${COMPARE.label}: compare with what you wear`);
                 }
             }
             if (pin.update(key, performance.now())) {
@@ -524,7 +567,10 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 element.dataset.pinned = '';
                 return;
             }
-            if (!under) return;
+            if (!under) {
+                compare(undefined, pointer);
+                return;
+            }
             const { width, height } = element.getBoundingClientRect();
             const screen = { width: window.innerWidth, height: window.innerHeight };
             const at = placeItemTooltip(
@@ -536,17 +582,19 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             );
             element.style.left = `${at.x}px`;
             element.style.top = `${at.y}px`;
-            placeComparedBeside(pointer, under.corner !== undefined);
+            compare(under, pointer);
         },
         unpin,
         hide() {
             element.hidden = true;
             for (const other of compared) other.hidden = true;
+            comparedFor = '';
             [shownFor, lastKey] = [undefined, undefined];
             unpin();
         },
         markStale() {
             shownFor = 'stale';
+            comparedFor = 'stale';
         },
     };
 }

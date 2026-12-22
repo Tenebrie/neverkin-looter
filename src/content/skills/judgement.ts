@@ -9,7 +9,7 @@ const SECONDS = 6;
 export const judged: BuffDef = {
     name: 'Judged',
     icon: 'M8.14 6.17 L17.33 15.36 L21.86 10.83 L12.67 1.64 Z M11.68 9.7 L3.47 17.9 L5.6 20.03 L13.8 11.82 Z',
-    description: `Explodes on death or after ${SECONDS} s, for ${VERDICT.more * 100}% more damage with each [[Condition]] it then has.`,
+    description: `Explodes on death or after ${SECONDS} s, for ${VERDICT.more * 100}% [[more]] damage with each [[Condition]] it then has.`,
     theme: VERDICT_THEME,
     vfx: { mark: 'verdict' },
     seconds: SECONDS,

@@ -19,7 +19,6 @@ it('locks on with every key and button of the skill bar, so that keys bound to s
     expect(LOCK_ON_CODES).toEqual([
         'Mouse0',
         'Mouse2',
-        'ShiftLeft',
         'KeyC',
         'KeyQ',
         'KeyE',

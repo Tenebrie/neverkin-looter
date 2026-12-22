@@ -39,6 +39,10 @@ const cameraFov = tunable('camera.fov', 40, {
     most: 100,
     help: 'How much it sees from top to bottom, in degrees',
 });
+/** The closest look at our character: from how far, how steeply, and at what height of them. */
+const CLOSE = { distance: 6, angle: 20, height: 1.15 };
+/** The part of the way there that is left after a second. */
+const ZOOM_LEFT = 0.0005;
 /** The longest step effects take at once, if time jumps or the game was stalled. */
 const MAX_STEP = 0.1;
 
@@ -61,15 +65,22 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const straight = new THREE.Quaternion();
     /** Follows what is tuned. Without a change, it does nothing. */
     let placedBy = '';
+    /** How close it is, from 0 for as far as in play to 1, and where it is going. */
+    let closeness = 0;
+    let wantedCloseness = 0;
     const adjustCamera = () => {
-        const [distance, angle, fov] = [cameraDistance.value, cameraAngle.value, cameraFov.value];
+        const near = closeness * closeness * (3 - 2 * closeness);
+        const distance = cameraDistance.value * (CLOSE.distance / cameraDistance.value) ** near;
+        const angle = cameraAngle.value + (CLOSE.angle - cameraAngle.value) * near;
+        const height = CLOSE.height * near;
+        const fov = cameraFov.value;
         const by = `${distance} ${angle} ${fov}`;
         if (by === placedBy) return;
         placedBy = by;
         const steep = THREE.MathUtils.degToRad(angle);
-        cameraOffset.set(0, Math.sin(steep) * distance, Math.cos(steep) * distance);
+        cameraOffset.set(0, height + Math.sin(steep) * distance, Math.cos(steep) * distance);
         camera.position.copy(cameraOffset);
-        camera.lookAt(0, 0, 0);
+        camera.lookAt(0, height, 0);
         straight.copy(camera.quaternion);
         camera.fov = fov;
         camera.updateProjectionMatrix();
@@ -131,6 +142,10 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     return {
         name: usesWebGpu ? 'three, WebGPU' : 'three, WebGL 2',
 
+        zoom(by) {
+            wantedCloseness = Math.min(1, Math.max(0, wantedCloseness + by));
+        },
+
         render({
             time,
             focus,
@@ -145,6 +160,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
         }) {
             const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
             clock += step;
+            const left = wantedCloseness - closeness;
+            closeness =
+                Math.abs(left) < 0.001
+                    ? wantedCloseness
+                    : closeness + left * (1 - ZOOM_LEFT ** step);
             lastTime = time;
             places.show({ rift, isInRift, entities, focus }, clock);
             drops.show(dropViews, clock);

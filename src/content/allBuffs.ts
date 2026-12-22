@@ -7,6 +7,7 @@ import { bossAlignments } from './bossAlignments.ts';
 import { broken } from './breakBar.ts';
 import { conditions } from './conditions.ts';
 import { conga } from './congaLine.ts';
+import { dizzy } from './dizziness.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { capacitor } from './items/capacitorVest.ts';
 import { sparked } from './items/staticSneakers.ts';
@@ -40,4 +41,5 @@ export const buffs = {
     braced,
     steadfastArmor,
     conga,
+    dizzy,
 } satisfies Record<string, BuffDef>;

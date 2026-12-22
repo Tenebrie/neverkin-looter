@@ -54,7 +54,7 @@ export const bracing = defineAffix({
     name: 'Bracing',
     tiers: [{ level: 1, min: BRACED_MORE, max: BRACED_MORE }],
     describe: (value) =>
-        `${REVENGE} your next hit within ${BRACED_SECONDS} s deals ${value}% more damage`,
+        `${REVENGE} your next hit within ${BRACED_SECONDS} s deals ${value}% [[more]] damage`,
     react: {
         struck(ctx, { by }) {
             if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;

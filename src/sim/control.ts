@@ -1,6 +1,6 @@
 import { updatePace } from './affixes.ts';
 import { getMoveFactor, getSkillSpeed, isStunned } from './actorStats.ts';
-import { updateBuffs } from './buffs.ts';
+import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -22,9 +22,31 @@ export function controlActor(
     onExecute: OnExecute,
 ): void {
     const { x, y } = actor.position;
+    const { facing } = actor;
     act(actor, wanted, content, ground, onExecute);
+    updateSpin(content, actor, facing);
     if (actor.inventory)
         updatePace(actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
+}
+
+/** What wears off in a second, in radians, so that only quick turning adds up. */
+const SPIN_LOST = 1.1 * Math.PI * 2;
+/** Turned this far on top of that, it is dizzy: about three seconds at two rounds a second. */
+const DIZZY_AT = 2.7 * Math.PI * 2;
+
+/** Adds up how far it turned, and makes it dizzy from too much of it. */
+function updateSpin(content: Content, actor: Actor, before: number): void {
+    const { dizzyFrom } = getActorDef(content, actor.kind);
+    if (dizzyFrom === undefined) return;
+    const turned = Math.atan2(Math.sin(actor.facing - before), Math.cos(actor.facing - before));
+    const spin = (actor.spin ?? 0) + turned;
+    const left = Math.max(0, Math.abs(spin) - SPIN_LOST / TICK_RATE);
+    if (left < DIZZY_AT) {
+        actor.spin = Math.sign(spin) * left;
+        return;
+    }
+    actor.spin = 0;
+    giveBuff(content, actor, dizzyFrom, actor.id);
 }
 
 /** Less than this in a turn isn't moving, in world units. */

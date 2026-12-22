@@ -27,6 +27,7 @@ export const briar = defineActor({
     recall: 'recall',
     respawnTime: 2,
     updateSelf: raiseSap,
+    dizzyFrom: 'dizzy',
     onHurt: gainSapWhenHurt,
     onFriendHurt: gainSapForFriend,
 });

@@ -65,7 +65,7 @@ it('knows the branches, and what the server of each understands', async () => {
     });
     const newer = await builds.find('newer');
     expect(newer).toMatchObject({ knowsPort: true, knowsTerminal: true });
-    expect(newer.title).toMatch(/^[0-9a-f]+ Second$/);
+    expect(newer.title).toMatch(/^[0-9a-f]+ Second \(\d+ \w+ \d+:\d+, .+ ago\)$/);
     expect((await builds.find(newer.commit.slice(0, 8))).commit).toBe(newer.commit);
 });
 
@@ -93,7 +93,7 @@ it('builds each commit in a folder of its own, and stays with the last if one fa
     expect(existsSync(join(place, 'node_modules'))).toBe(true);
 
     await expect(builds.prepare(await builds.find('broken'), second)).rejects.toThrow(
-        /Third doesn't build:\nA colon is missing/,
+        /Third \(.+\) doesn't build:\nA colon is missing/,
     );
     const isCheckedOut = (text: string) =>
         expect(readFileSync(join(place, 'page.html'), 'utf8')).toContain(text);

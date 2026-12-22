@@ -23,7 +23,7 @@ const PLAYER_STORED_AS = 'entailorment-player';
  * Sends a page on to https. Browsers keep what they store apart for each, so it takes along who the
  * player is. That is behind a `#`, which browsers don't send to anyone.
  */
-export const MOVING_PAGE = `<!doctype html><meta charset="utf-8"><title>entailorment</title><script>
+export const MOVING_PAGE = `<!doctype html><meta charset="utf-8"><title>Entailorment</title><link rel="icon" href="/favicon.svg"><script>
 const key = localStorage.getItem('${PLAYER_STORED_AS}');
 location.replace('https://' + location.host + location.pathname + location.search + (key ? '#player=' + encodeURIComponent(key) : ''));
 </script>`;

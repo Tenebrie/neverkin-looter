@@ -20,7 +20,7 @@ const square: Plan = {
         // Next to the conduit, where its wares come from.
         ['curioStall', -4.3, -7.6, 6],
         ['luggageOffice', -3.9, -1.8, 3],
-        ['lampPost', -5.3, 3.4],
+        ['lampPost', -5.3, 4.5],
         ['lampPost', 5.2, 7.6, 180],
         ['lowRail', -3.6, 8.75],
         ['bollard', -5.2, 6.4, 180],

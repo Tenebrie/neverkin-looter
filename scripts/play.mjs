@@ -16,7 +16,8 @@ const args = process.argv.slice(2);
 const host = args.includes('--host');
 const loadAt = args.indexOf('--load');
 const load = loadAt === -1 ? undefined : resolve(args[loadAt + 1] ?? '');
-const ref = args.find((arg, at) => !arg.startsWith('--') && at !== loadAt + 1) ?? 'HEAD';
+const isLoaded = (at) => loadAt !== -1 && at === loadAt + 1;
+const ref = args.find((arg, at) => !arg.startsWith('--') && !isLoaded(at)) ?? 'HEAD';
 
 const git = (...rest) => execFileSync('git', rest, { cwd: here, encoding: 'utf8' }).trim();
 const commit = git('rev-parse', '--verify', `${ref}^{commit}`);

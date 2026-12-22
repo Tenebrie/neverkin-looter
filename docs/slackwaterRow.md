@@ -29,15 +29,21 @@ Metres, x to the east and y to the south, as in `town.ts`. The camera looks from
 Players start at (0, 0). Turns are
 counterclockwise as seen from above. The decks, as rectangles by their middle:
 
-| Deck       | Middle    | Size    | Turn | Material                    | What stands on it                       |
-| ---------- | --------- | ------- | ---- | --------------------------- | --------------------------------------- |
-| The square | 0, -3     | 12 × 18 | 0°   | steel pontoon               | the conduit at (0, -8)                  |
-| The ferry  | -14.5, -4 | 13 × 12 | -2°  | a ferry's worn painted deck | Innsmouth along the north, its terrace  |
-| The yard   | 13.8, -4  | 12 × 12 | 2°   | tarred planks               | the workshop along the north, the dummy |
-| The market | 14.5, 7.5 | 12 × 8  | -4°  | pale planks                 | stalls along the north, the curio stall |
-| Home       | -14, 8    | 12 × 9  | 4°   | mixed planks and plates     | cabins along the north, washing lines   |
+| Deck       | Middle     | Size    | Turn  | Material                    | What stands on it                                        |
+| ---------- | ---------- | ------- | ----- | --------------------------- | -------------------------------------------------------- |
+| The square | 0, -3      | 12 × 18 | 0°    | steel pontoon               | the conduit at (0, -8), the storage                      |
+| The ferry  | -13.1, -4  | 13 × 12 | -1°   | a ferry's worn painted deck | Innsmouth along the north, its terrace                   |
+| The yard   | 12.6, -4   | 12 × 12 | 1°    | tarred planks               | the workshop along the north, the dummy, the curio stall |
+| The market | 12.9, 6.7  | 12 × 8  | -1.5° | pale planks                 | stalls along the north                                   |
+| Home       | -12.6, 7.2 | 12 × 9  | 1.5°  | mixed planks and plates     | three cabins around a fire                               |
 
-The tailor's narrowboat is moored south of the square at (0, 8.5). Gangplanks join the decks.
+The tailor's narrowboat lies south of the square. The decks are joined along their whole sides, and the
+seams are plated over, so the town is one floor.
+
+**Ways.** Players go from anywhere to anywhere: shops, storage, crafting, the rift. `npm run town:paths`
+walks every such pair and adds up how far it is and how many things stand on the straight line, with the
+places visited most counting most. Keep that low when moving or adding something, but not at the cost of
+the town's flavour. Decoration belongs along edges, never in front of a counter or where decks meet.
 
 **Tall things stand along the north edge of their deck,** with their fronts to the south, so they never
 hide a player. What stands along the south edge is lower than a metre.
@@ -50,14 +56,14 @@ storage. The people come later, and their places are built now.
 | What         | Where                                  | Who will stand there                             |
 | ------------ | -------------------------------------- | ------------------------------------------------ |
 | **Storage**  | the left-luggage office, on the square | a clerk behind the counter                       |
-| **Shops**    | the market                             | a keeper behind each stall, and the curio dealer |
+| **Shops**    | the market, and the curio stall        | a keeper behind each stall, and the curio dealer |
 | **Crafting** | the workshop, in the yard              | the mechanic, at the workbench                   |
 | Outfits      | the tailor's barge                     | the tailor, on the free deck at its east end     |
 | Rumours      | Innsmouth                              | the bartender, and guests on the terrace         |
 | Rifts        | the conduit                            | one of the team, at the control desk             |
 
 **The left-luggage office** has a counter with a wall of mismatched lockers from a drowned railway
-station, around (-4.4, -4.5), west of the way from the start to the conduit. Everyone passes it before
+station, around (-4, -5.9), west of the way from the start to the conduit. Everyone passes it before
 and after a rift, so it is the closest of all.
 
 **A place for a person** is a free circle, 0.5 m in radius, from which they are seen from the game's

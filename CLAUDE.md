@@ -59,6 +59,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   on y = 0. Inspects them as `models:sheet -- --inspect` does, and prints each verdict before and after.
 - `npm run models:slackwater`: builds the Slackwater Row kit in Blender, one GLB per piece in
   `public/models/slackwater`, see `scripts/slackwaterKit.py`.
+- `npm run town:paths`: how far it is to walk between everything useful in town, and what stands in the
+  way. Run it after moving or adding something there.
 - `npm run board`: the Backlog.md board of open work, at http://127.0.0.1:6420.
 - `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 

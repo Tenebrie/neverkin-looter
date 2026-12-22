@@ -47,6 +47,9 @@ export const slackwaterProps = {
     yardDeck: { model: kit('yardDeck') },
     marketDeck: { model: kit('marketDeck') },
     homeDeck: { model: kit('homeDeck') },
+    /** Plates and boards over the gap between two decks, from north to south. */
+    longSeam: { model: kit('longSeam') },
+    shortSeam: { model: kit('shortSeam') },
     plankGangway: { model: kit('plankGangway') },
     steelGangway: { model: kit('steelGangway') },
     tyreFenders: { model: kit('tyreFenders') },

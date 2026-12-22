@@ -752,10 +752,10 @@ def build_market_deck():
         piece.add(open_below(box(0.1, 0.014, bottom - top, chamfer=0.004)), (0.55, 0.58, 0.61), at=(x, 0.002, 0), vary=0.02)
         add_bolts(piece, [(x, 0.012, z) for z in steps(top, bottom, 0.8)], color=0x4A4C50, size=0.04)
     # The plots: each stall's corners in its own colour.
-    for x, color in ((-4.0, (0.62, 0.45, 0.45)), (0.0, (0.34, 0.52, 0.54)), (4.0, (0.64, 0.55, 0.36))):
+    for x, color in ((-3.0, (0.62, 0.45, 0.45)), (-0.15, (0.34, 0.52, 0.54)), (2.7, (0.64, 0.55, 0.36))):
         marks = []
         for side in (-1, 1):
-            corner = (x + side * 1.55, -0.55)
+            corner = (x + side * 1.4, -1.35)
             marks += worn_strip(rng, corner, (corner[0] - side * 0.6, corner[1]), 0.09, wear=0.1, step=0.3)
             marks += worn_strip(rng, (corner[0], corner[1] + 0.045), (corner[0], corner[1] - 0.6), 0.09, wear=0.1, step=0.3)
         add_paint(piece, marks, color)
@@ -852,6 +852,49 @@ TIMBER = (0.56, 0.54, 0.52)
 STEEL = (0.46, 0.52, 0.57)
 BLOOM = (0.20, 0.52, 0.40)
 BLOOM_LIGHT = 0x6CE0A8
+
+
+def add_seam(piece, half, pick):
+    """Covers the gap between two decks that were joined for good, from north to south: whatever plate or
+    board was at hand, one after the other, each reaching onto both decks."""
+    rng = piece.random
+    z, last = -half, None
+    while z < half - 0.05:
+        kind = rng.choice([one for one in pick if one != last])
+        last = kind
+        long = rng.uniform(1.5, 2.6) if kind == "steel" else rng.uniform(0.9, 1.9)
+        if half - z - long < 0.8:
+            long = half - z
+        wide, middle = rng.uniform(1.35, 1.7), z + long / 2
+        x = piece.jitter(0.07)
+        if kind == "steel":
+            color = rng.choice(((0.42, 0.48, 0.53), (0.50, 0.53, 0.53), (0.36, 0.44, 0.52), (0.52, 0.47, 0.40)))
+            piece.add(open_below(box(wide, 0.05, long - 0.03, chamfer=0.014)), color, at=(x, 0.045, middle), vary=0.03)
+            along = steps(z + 0.14, z + long - 0.14, 0.55)
+            add_bolts(piece, [(x + side * (wide / 2 - 0.1), 0.072, at) for side in (-1, 1) for at in along], color=0x5E5A54, size=0.045)
+        else:
+            count = max(3, round(long / 0.27))
+            for i in range(count):
+                deep = long / count
+                color = rng.choice(((0.60, 0.56, 0.50), (0.54, 0.50, 0.46), (0.64, 0.60, 0.53)))
+                piece.add(open_below(box(wide - rng.uniform(0, 0.16), 0.05, deep - 0.02, chamfer=0.01)), color, at=(x + piece.jitter(0.04), 0.045, z + (i + 0.5) * deep), turn=(piece.jitter(0.015), 0, 0), vary=0.04)
+        z += long
+
+
+def build_long_seam():
+    """What joins two decks along 11 m, 1.6 m wide, flat enough to walk over without noticing."""
+    piece = Piece("longSeam", ground=None)
+    piece.wet = wet_deck_edge
+    add_seam(piece, 5.5, ("steel", "boards"))
+    return piece
+
+
+def build_short_seam():
+    """As the long one, along 4 m."""
+    piece = Piece("shortSeam", ground=None)
+    piece.wet = wet_deck_edge
+    add_seam(piece, 2, ("steel", "boards"))
+    return piece
 
 
 def build_plank_gangway():
@@ -1500,6 +1543,8 @@ PIECES = [
     build_yard_deck,
     build_market_deck,
     build_home_deck,
+    build_long_seam,
+    build_short_seam,
     build_plank_gangway,
     build_steel_gangway,
     build_tyre_fenders,

@@ -12,10 +12,14 @@ are. Slack water is the still moment between tides, when barges can be moved and
 team has anchored the conduit into the Bloom here. Small, crowded and warm, with the strangest thing
 in the world in the middle of it. The game's own tone: the world is in a bad way, and people here live anyway.
 
-**Ground.** Decks of different heights and materials, joined by gangplanks and lashed with rope:
-rusty steel, tarred planks, a ferry's painted deck. The edges are the sea, which replaces the trees
-as the border of the map: green, thick and slow, rippling like jelly, glowing faintly at night. The
-Dykewall stands in the distance on one side, with lights along its top.
+**Ground.** Decks of different heights and materials, joined for good with plates and planks:
+rusty steel, tarred planks, a ferry's painted deck.
+
+**One large floating city, not islands** (the user's, 2026-12-22). The Barges have been joined for years,
+permanently, into large groups like city blocks. Slackwater Row is one block. Its seams are plated over,
+and the next blocks lie across narrow canals, which are the border of the map: green, thick and slow,
+rippling like jelly, glowing faintly at night. Small rowing boats would struggle against the Bloom, so
+there are none. The Dykewall stands in the distance on one side, with lights along its top.
 
 **What is there**, with the entities of today where they fit:
 

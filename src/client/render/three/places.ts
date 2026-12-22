@@ -13,6 +13,7 @@ import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
 import { createPartsMaterial, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import { buildStillModel } from './stillModels.ts';
+import { createWind } from './wind.ts';
 
 /** How far the trees go on behind the edge of the town. */
 const FOREST = 9;
@@ -60,6 +61,7 @@ export function createPlaces(
     });
     const light = createLightMap(townLight);
     const { material, setTime } = createPartsMaterial(light, look);
+    const wind = createWind(scene);
     const buildDungeon = createDungeonBuilder(light);
 
     const build = (placed: readonly PlacedModel[]): Group => {
@@ -254,6 +256,7 @@ export function createPlaces(
             const groups = [town, forest, ...(riftProps ? [riftProps] : []), ...entities.values()];
             for (const { moving } of groups) for (const { update: move } of moving) move(clock);
             setTime(clock);
+            wind.show(focus, clock, !isInRift);
         },
     };
 }

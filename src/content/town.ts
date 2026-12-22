@@ -57,7 +57,8 @@ const scenery: readonly Spot<keyof typeof props>[] = [
 const slackwater: readonly Spot<keyof typeof props>[] = [
     // Far enough that the camera never sees past it.
     ['sea', 29, 21],
-    ['seaNorth', 36, -18],
+    // Overlapping the other a little, so that no ground is left between them.
+    ['seaNorth', 36, -17.5],
 
     ['plankDeck', 7, 5],
     ['plankDeck', 7, 11],

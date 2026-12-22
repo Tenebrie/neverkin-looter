@@ -13,7 +13,7 @@ function createHangingTriangle(): THREE.BufferGeometry {
     shape.setAttribute('glow', new THREE.Float32BufferAttribute([0, 0, 0], 1));
     shape.setAttribute('pivot', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0, 0, 2, 0], 3));
     shape.setAttribute('sway', new THREE.Float32BufferAttribute([0.1, 1, 0.1, 1, 0.1, 1], 2));
-    shape.setAttribute('wet', new THREE.Float32BufferAttribute([0, 0, 0], 1));
+    shape.setAttribute('surface', new THREE.Float32BufferAttribute(new Array(6).fill(0), 2));
     return shape;
 }
 
@@ -30,7 +30,7 @@ it('moves what painted bits hang from along with them', () => {
     );
 });
 
-it('lets drawn parts neither sway nor get wet, so they merge with painted ones', () => {
+it('lets drawn parts neither sway, get wet nor be metal, so they merge with painted ones', () => {
     const merged = mergeParts([
         {
             part: { shape: createHangingTriangle(), color: 0, painted: true },
@@ -40,8 +40,8 @@ it('lets drawn parts neither sway nor get wet, so they merge with painted ones',
     ]);
 
     const sway = [...merged.getAttribute('sway').array];
-    const wet = [...merged.getAttribute('wet').array];
+    const surface = [...merged.getAttribute('surface').array];
     expect(sway.slice(6).every((value) => value === 0)).toBe(true);
-    expect(wet.every((value) => value === 0)).toBe(true);
+    expect(surface.every((value) => value === 0)).toBe(true);
     expect(sway.length).toBe(merged.getAttribute('position').count * 2);
 });

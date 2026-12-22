@@ -59,7 +59,7 @@ it('takes only one mesh from a file', () => {
     expect(() => readModelFile(scene)).toThrow('exactly one mesh');
 });
 
-it('reads how bits sway and how wet they get, and lets nothing sway or get wet without them', () => {
+it('reads how bits sway, how wet they get and what is metal, and nothing of it without them', () => {
     const swaying = createLoadedTriangle(true);
     swaying.setAttribute('_sway', new THREE.Float32BufferAttribute([0, 0.1, 0.1], 1));
     swaying.setAttribute('_pace', new THREE.Float32BufferAttribute([0, 0.5, 0.5], 1));
@@ -68,6 +68,7 @@ it('reads how bits sway and how wet they get, and lets nothing sway or get wet w
         new THREE.Float32BufferAttribute([0, 0, 0, 1, 3, 0, 1, 3, 0], 3),
     );
     swaying.setAttribute('_wet', new THREE.Float32BufferAttribute([0.5, 1, 0], 1));
+    swaying.setAttribute('_metal', new THREE.Float32BufferAttribute([1, 1, 0], 1));
     const scene = new THREE.Group();
     scene.add(new THREE.Mesh(swaying));
 
@@ -77,12 +78,12 @@ it('reads how bits sway and how wet they get, and lets nothing sway or get wet w
         [0, 0, 0.1, 0.5, 0.1, 0.5].map(Math.fround),
     );
     expect([...shape.getAttribute('pivot').array]).toEqual([0, 0, 0, 1, 3, 0, 1, 3, 0]);
-    expect([...shape.getAttribute('wet').array]).toEqual([0.5, 1, 0]);
+    expect([...shape.getAttribute('surface').array]).toEqual([0.5, 1, 1, 1, 0, 0]);
 
     const still = new THREE.Group();
     still.add(new THREE.Mesh(createLoadedTriangle(true)));
     const { shape: plain } = readModelFile(still);
     expect([...plain.getAttribute('sway').array]).toEqual(new Array(6).fill(0));
     expect([...plain.getAttribute('pivot').array]).toEqual(new Array(9).fill(0));
-    expect([...plain.getAttribute('wet').array]).toEqual([0, 0, 0]);
+    expect([...plain.getAttribute('surface').array]).toEqual(new Array(6).fill(0));
 });

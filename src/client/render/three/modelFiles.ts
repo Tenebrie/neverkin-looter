@@ -75,6 +75,13 @@ function toPainted(found: THREE.BufferGeometry): THREE.BufferGeometry {
         swayAndPace[i * 2 + 1] = pace.getX(i);
     }
     shape.setAttribute('sway', new THREE.BufferAttribute(swayAndPace, 2));
-    shape.setAttribute('wet', read('_wet', 1, 0));
+    const wet = read('_wet', 1, 0);
+    const metal = read('_metal', 1, 0);
+    const surface = new Float32Array(position.count * 2);
+    for (let i = 0; i < position.count; i++) {
+        surface[i * 2] = wet.getX(i);
+        surface[i * 2 + 1] = metal.getX(i);
+    }
+    shape.setAttribute('surface', new THREE.BufferAttribute(surface, 2));
     return shape;
 }

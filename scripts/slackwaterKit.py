@@ -10,7 +10,7 @@ face corners, from rays cast against the piece itself and the ground under it.
 
 Pieces are written in the game's axes, in metres: x to the east, y up and z to the south, towards
 the camera. The top of a deck is at y = 0, where everyone walks, and the sea is at y = -0.6.
-Bits that shine have a `_glow` attribute, read by src/client/render/three/modelFiles.ts. Bits that
+Bits that shine have a `_glow` attribute, read by src/client/render/three/modelFiles.ts. Steel has `_metal`. Bits that
 sway in the wind have `_sway` (how far, in radians), `_pace` (how fast) and `_pivot` (what they hang
 from, in the game's axes). `_wet` says how wet each face corner gets in the rain: 1 in puddles.
 Empties mark where a piece's light shines from (`light`) and where flames burn (`flame`).
@@ -49,6 +49,9 @@ RUST = 0x5A3424
 
 
 def rgb(color):
+    """A colour as 0xRRGGBB, or already as (r, g, b) from 0 to 1."""
+    if isinstance(color, tuple):
+        return color
     return ((color >> 16 & 255) / 255, (color >> 8 & 255) / 255, (color & 255) / 255)
 
 
@@ -242,6 +245,8 @@ class Piece:
         self.paint = None
         # wet(piece, part, at, normal) -> 0 to 1, for each face corner, in the game's axes.
         self.wet = None
+        # 1 for metal, which the game makes a little metallic and shiny.
+        self.metal = 0.0
 
     def jitter(self, amount):
         return (self.random.random() * 2 - 1) * amount
@@ -326,6 +331,9 @@ def export(piece, folder):
         pace = mesh.attributes.new(name="_pace", type="FLOAT", domain="POINT")
         pivot = mesh.attributes.new(name="_pivot", type="FLOAT_VECTOR", domain="POINT")
     wet = mesh.attributes.new(name="_wet", type="FLOAT", domain="CORNER") if piece.wet else None
+    if piece.metal:
+        metal = mesh.attributes.new(name="_metal", type="FLOAT", domain="POINT")
+        metal.data.foreach_set("value", [piece.metal] * len(mesh.vertices))
     parts = [face[piece.layer] for face in piece.bm.faces]
     corner = 0
     for polygon, part in zip(mesh.polygons, parts):
@@ -333,13 +341,14 @@ def export(piece, folder):
         shift = 1 + piece.jitter(piece.face_variation)
         # In the game's axes from here on.
         normal = Vector((polygon.normal.x, polygon.normal.z, -polygon.normal.y))
+        middle = Vector((polygon.center.x, polygon.center.z, -polygon.center.y))
         for loop in polygon.loop_indices:
             vertex = mesh.loops[loop].vertex_index
             co = mesh.vertices[vertex].co
             at = Vector((co.x, co.z, -co.y))
             color = piece.colors[part]
             if piece.paint and not lit:
-                color = piece.paint(piece, part, at, normal, color)
+                color = piece.paint(piece, part, at, normal, color, middle)
             shade = 1 if lit else shades[corner] * shift
             corner += 1
             paint.data[loop].color_srgb = tuple(min(1, value * shade) for value in color) + (1.0,)
@@ -418,63 +427,183 @@ def wear_edges(color, normal, amount):
     return color
 
 
-PLANK_BED = 0x2A2622
+# Weathered wood, from warm brown to grey, a darker one, and a tarred one now and then.
+WOODS = ((0.44, 0.32, 0.22), (0.40, 0.31, 0.23), (0.37, 0.34, 0.30), (0.30, 0.23, 0.17), (0.24, 0.20, 0.16))
+NEW_WOOD = (0.60, 0.49, 0.36)
+ROT = (0.17, 0.16, 0.11)
+PLANK_HEIGHT = 0.06
 
 
-def paint_planks(piece, part, at, normal, color):
-    plank = piece.infos[part].get("plank")
-    if not plank:
-        return desaturate(color, 0.3)
-    start, end = plank
-    # Value noise at two scales, and grime that gathers towards the ends and the seams.
-    value = 1 + 0.09 * value_noise(at, 1.6) + 0.08 * value_noise(at, 0.4, 7)
-    toEnd = min(at.z - start, end - at.z)
-    grime = 0.2 * ramp(0.45, 0.0, toEnd) + 0.1 * max(0, value_noise(at, 0.7, 19))
-    color = tuple(c * value * (1 - grime) for c in desaturate(color, 0.35))
-    # Where people walk, the tar is worn to the wood.
-    trodden = ramp(0.15, 0.6, value_noise(at, 0.3, 31))
-    color = mix(color, (0.42, 0.37, 0.31), 0.25 * trodden)
-    return wear_edges(color, normal, 0.22)
+def to_plank(info, at):
+    """A point in the plank's own frame: across it, and along it from its middle."""
+    x, z = at.x - info["x"], at.z - info["z"]
+    cos, sin = math.cos(info["yaw"]), math.sin(info["yaw"])
+    return x * cos - z * sin, x * sin + z * cos
+
+
+def paint_planks(piece, part, at, normal, color, middle):
+    info = piece.infos[part].get("plank")
+    if not info:
+        return color
+    across, along = to_plank(info, at)
+    middle_across, _ = to_plank(info, middle)
+    half_width, half_length = info["width"] / 2, info["length"] / 2
+    # Grain: bands along the plank, each a little lighter or darker, a face at a time, and streaks
+    # that come and go along it.
+    band = 1.0
+    for edge, shade in info["grain"]:
+        if middle_across > edge:
+            band = shade
+    seed = info["seed"]
+    streak = 1 + 0.07 * value_noise(Vector((across * 9, seed, along * 0.6)), 1)
+    value = band * streak * (1 + 0.05 * value_noise(at, 0.5, 7))
+    color = tuple(c * value for c in color)
+    # Rot gathers along the seams and towards the deck's edge, and grime towards the plank's ends.
+    toSeam = half_width - abs(across)
+    toEdge = 3 - max(abs(at.x), abs(at.z))
+    rot = 0.45 * ramp(0.04, 0.0, toSeam) * ramp(-0.4, 0.3, value_noise(at, 1.3, seed)) + 0.35 * ramp(0.6, 0.0, toEdge)
+    color = mix(color, ROT, min(0.7, rot))
+    grime = 0.18 * ramp(0.35, 0.0, half_length - abs(along))
+    color = tuple(c * (1 - grime) for c in color)
+    return wear_edges(color, normal, 0.12)
+
+
+def bow(info, along):
+    """How far a warped plank rises at a point along it."""
+    t = along / info["length"] + 0.5
+    return info["warp"] * math.sin(math.pi * min(1, max(0, t)))
+
+
+def disc(radius_x, radius_z, sides, height):
+    """A flat shape facing up, such as a knot or a nail head on a plank."""
+    bm = bmesh.new()
+    # Clockwise seen from above in these axes, so that it faces up.
+    verts = [
+        bm.verts.new((math.cos(-a) * radius_x, height, math.sin(-a) * radius_z))
+        for a in (math.tau * (i + 0.5) / sides for i in range(sides))
+    ]
+    bm.faces.new(verts)
+    return bm
+
+
+def add_plank(piece, x, z, width, length, color, yaw=0.0, lift=0.0, joists=(), knots=True):
+    """A wooden plank at (x, z), its length along z unless turned: grain, splintered ends, maybe
+    warped or tilted, with knots and nails."""
+    rng = piece.random
+    info = {
+        "x": x,
+        "z": z,
+        "yaw": yaw,
+        "width": width,
+        "length": length,
+        "seed": rng.uniform(0, 100),
+        "warp": rng.uniform(0.006, 0.016) if rng.random() < 0.18 else 0.0,
+    }
+    # Grain: three to five bands across, at random places, some light, some dark.
+    edges = sorted(rng.uniform(-width / 2 + 0.02, width / 2 - 0.02) for _ in range(rng.randint(3, 5)))
+    info["grain"] = [(edge, rng.choice((0.84, 0.9, 0.96, 1.05, 1.1, 0.78))) for edge in edges]
+    plank = box(width, PLANK_HEIGHT, length, chamfer=0.009)
+    cut(plank, 2, steps(-length / 2, length / 2, 0.3), facing_up)
+    cut(plank, 0, edges, facing_up)
+    ends = rng.uniform(0, 10)
+    for vert in plank.verts:
+        # Splintered ends, never longer than the plank, and the warp.
+        if abs(vert.co.z) > length / 2 - 0.012:
+            vert.co.z -= math.copysign(0.022 * abs(math.sin(vert.co.x * 47 + ends)), vert.co.z)
+        vert.co.y += bow(info, vert.co.z)
+    tilted = rng.random() < 0.15
+    turn = (yaw + piece.jitter(0.005), 0, piece.jitter(0.03 if tilted else 0.008))
+    at = (x, -PLANK_HEIGHT / 2 + lift + piece.jitter(0.006), z)
+    piece.add(plank, color, at=at, turn=turn, vary=0.06, info={"plank": info})
+    top = PLANK_HEIGHT / 2 + 0.0012
+    if knots and rng.random() < 0.3:
+        along = rng.uniform(-length / 2 + 0.2, length / 2 - 0.2)
+        across = rng.uniform(-width / 3, width / 3)
+        for radius, shade in ((0.032, 0.62), (0.018, 0.4)):
+            knot = disc(radius, radius * 1.7, 7, top + bow(info, along) + (0.0004 if shade < 0.5 else 0))
+            bmesh.ops.translate(knot, verts=knot.verts, vec=(across, 0, along))
+            piece.add(knot, tuple(c * shade for c in color), at=at, turn=turn, vary=0)
+    for joist in joists:
+        along = joist - z if yaw == 0 else joist - x
+        if abs(along) > length / 2 - 0.05:
+            continue
+        for across in (-width * 0.28, width * 0.28):
+            nail = disc(0.009, 0.009, 4, top + bow(info, along))
+            bmesh.ops.translate(nail, verts=nail.verts, vec=(across, 0, along))
+            piece.add(nail, 0x2E2A26, at=at, turn=turn, vary=0.15)
+
+
+JOISTS = (-2.6, -1.3, 0.0, 1.3, 2.6)
+# Where a plank is missing, and where newer ones are nailed over, around the deck's middle.
+MISSING = (-1.3, -2.2, -1.2)
+PATCH = (1.05, 1.15)
+CRACKED = (0.6, -0.6)
 
 
 def build_plank_deck():
-    """Tarred planks on a dark bed, of mismatched lengths, about 6 x 6 m, with its sides down past
-    the water line. Weathered: thin seams, grime towards the plank ends, worn edges, puddles."""
+    """Weathered planks on joists, of different widths and lengths, about 6 x 6 m, with its sides
+    down past the water line: grain and knots, splintered ends, a few warped or tilted, rot along
+    the seams, a cracked plank, a missing one, and a patch of newer planks nailed over."""
     piece = Piece("plankDeck", ground=None)
-    piece.face_variation = 0.012
+    piece.face_variation = 0.01
     piece.paint = paint_planks
     piece.wet = wet_deck(PLANK_PUDDLES)
     size = 6.0
-    pitch = 0.305
-    columns = int(size / pitch)
-    start = -pitch * (columns - 1) / 2
-    piece.add(box(size - 0.04, 0.1, size - 0.04, chamfer=0), PLANK_BED, at=(0, -0.1, 0))
-    for column in range(columns):
-        x = start + column * pitch
+    rng = piece.random
+    # Joists under the planks, and the dark hold under those.
+    for z in JOISTS:
+        piece.add(box(size - 0.1, 0.12, 0.12), 0x3A3026, at=(0, -PLANK_HEIGHT - 0.06, z))
+    piece.add(box(size - 0.1, 0.05, size - 0.1, chamfer=0), 0x16120E, at=(0, -0.45, 0))
+    x = -size / 2 + 0.01
+    while x < size / 2 - 0.15:
+        width = min(rng.uniform(0.2, 0.34), size / 2 - x - 0.01)
+        middle = x + width / 2
+        color = rng.choice(WOODS[:3]) if rng.random() < 0.8 else rng.choice(WOODS[3:])
         z = -size / 2
-        while z < size / 2 - 0.3:
-            length = min(size / 2 - z, piece.random.uniform(1.4, 3.6))
-            if size / 2 - z - length < 0.6:
+        while z < size / 2 - 0.2:
+            length = min(size / 2 - z, rng.uniform(0.9, 3.0))
+            if size / 2 - z - length < 0.5:
                 length = size / 2 - z
-            roll = piece.random.random()
-            color = TAR if roll < 0.7 else 0x5E4E3E if roll < 0.88 else 0x3A3530 if roll < 0.96 else 0x4E5A5E
-            height = piece.jitter(0.008)
-            plank = box(0.293, 0.06, length - 0.012, chamfer=0.01)
-            half = (length - 0.012) / 2
-            cut(plank, 2, steps(-half, half, 0.35), facing_up)
-            cut(plank, 0, [0.0], facing_up)
-            piece.add(
-                plank,
-                color,
-                at=(x, -0.03 + height, z + length / 2),
-                turn=(piece.jitter(0.004), 0, piece.jitter(0.012)),
-                vary=0.08,
-                info={"plank": (z, z + length)},
-            )
-            for end in (z + 0.07, z + length - 0.07):
-                if piece.random.random() < 0.45:
-                    add_bolts(piece, [(x - 0.08, 0.002 + height, end), (x + 0.08, 0.002 + height, end)])
+            missing_x, missing_from, missing_to = MISSING
+            if abs(middle - missing_x) < width / 2 and z < missing_to and z + length > missing_from:
+                # Up to the gap, the gap, and on from it.
+                if z < missing_from - 0.2:
+                    length = missing_from - z
+                else:
+                    z = missing_to
+                    continue
+            gap = rng.uniform(0.006, 0.016)
+            if abs(middle - CRACKED[0]) < width / 2 and z < CRACKED[1] < z + length:
+                # Split along its length, one half sunk a little.
+                for side in (-1, 1):
+                    add_plank(
+                        piece,
+                        middle + side * (width / 4 + 0.002),
+                        z + length / 2,
+                        width / 2 - 0.006,
+                        length - gap,
+                        color,
+                        lift=-0.008 if side > 0 else 0,
+                        joists=JOISTS,
+                        knots=False,
+                    )
+            else:
+                add_plank(piece, middle, z + length / 2, width - gap, length - gap, color, joists=JOISTS)
             z += length
+        x += width
+    # A patch of newer, paler planks nailed across the old ones.
+    for i in range(3):
+        add_plank(
+            piece,
+            PATCH[0],
+            PATCH[1] + (i - 1) * 0.2,
+            0.185,
+            0.75 + piece.jitter(0.06),
+            NEW_WOOD,
+            yaw=math.pi / 2,
+            lift=PLANK_HEIGHT * 0.45,
+            joists=(PATCH[0] - 0.3, PATCH[0] + 0.3),
+        )
     # The sides, from the deck down past the water line.
     depth = 0.9
     for x, z, width, length in (
@@ -505,7 +634,7 @@ def streak(along, across, length, width):
     return (1 - t) ** 1.5 * ramp(width * (0.5 + t), 0, abs(across))
 
 
-def paint_pontoon(piece, part, at, normal, color):
+def paint_pontoon(piece, part, at, normal, color, _middle):
     info = piece.infos[part]
     plate = info.get("plate")
     if plate:
@@ -571,6 +700,7 @@ def build_pontoon():
     piece.face_variation = 0.012
     piece.paint = paint_pontoon
     piece.wet = wet_deck(PONTOON_PUDDLES)
+    piece.metal = 1.0
     top = PONTOON_TOP
     body = box(6, 0.75, 6, chamfer=0.03)
 

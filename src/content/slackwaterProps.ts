@@ -11,7 +11,7 @@ const kit = (file: string, turn = 0) => ({
 /** The first corner of Slackwater Row: decks, the sea around them, and what stands on them. */
 export const slackwaterProps = {
     sea: { model: { name: 'sea', width: 50, depth: 38, color: 0x2a7a55 } },
-    seaNorth: { model: { name: 'sea', width: 36, depth: 40, color: 0x2a7a55 } },
+    seaNorth: { model: { name: 'sea', width: 36, depth: 41, color: 0x2a7a55 } },
     /** Keeps everyone out of the water between two decks. */
     seaEdge: { solid: 0.55 },
     plankDeck: { model: kit('plankDeck') },

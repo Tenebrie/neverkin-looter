@@ -1,12 +1,12 @@
 ---
 id: TASK-7
 title: 'Slackwater Row: the hub as a town of barges'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-21T21:51:07Z'
-updated_date: '2026-12-22T15:57:46Z'
+updated_date: '2026-12-22T17:06:28Z'
 field_updated_at:
-  status: '2026-12-22T15:57:46.611Z'
+  status: '2026-12-22T17:06:28.072Z'
   content: '2026-12-22T15:30:14.429Z'
 labels:
   - mvp-2
@@ -25,6 +25,9 @@ workflow_history:
   - at: '2026-12-22T15:57:46Z'
     from: In Progress
     status: Acceptance
+  - at: '2026-12-22T17:06:28Z'
+    from: Acceptance
+    status: Done
 ---
 
 ## Description

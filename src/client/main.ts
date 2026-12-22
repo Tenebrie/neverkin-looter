@@ -207,6 +207,8 @@ const menu = createMenu(document.body, content, {
         rememberClass(kind);
         session.chooseClass(kind);
     },
+    // Not only the connection, as the server may run another build by now.
+    onPlayHere: () => window.location.reload(),
 });
 
 const reportBox = createReportBox(document.body, () => {
@@ -245,7 +247,8 @@ function connect() {
     connection.onClose(() => {
         // The server comes back as another build, which needs its own page.
         if (opened.isRestarting) window.location.reload();
-        else setTimeout(connect, RECONNECT_MS);
+        // Coming back by itself would throw the other tab out, which would do the same. The menu asks.
+        else if (!opened.isReplaced) setTimeout(connect, RECONNECT_MS);
     });
 }
 connect();
@@ -444,7 +447,8 @@ function frame(time: number) {
         ({ id, kind }) => id === player?.id || getActorDef(content, kind).team !== 'players',
     );
     menu.show({
-        connected: player !== undefined && !session.isWaiting,
+        connected: player !== undefined && !session.isWaiting && !session.isReplaced,
+        isReplaced: session.isReplaced,
         paused: paused || (menu.isOpen && isAlone),
         kind: player?.kind,
         isInRift: isFarAway,

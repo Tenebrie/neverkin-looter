@@ -310,6 +310,9 @@ describe('windows of one browser', () => {
         ghost.leave();
         expect(back.actor().kind).toBe('novice');
         expect(game.world.actors).toHaveLength(2);
+        // It hears why, so that it doesn't come back by itself.
+        expect(ghost.told).toContainEqual({ type: 'replaced' });
+        expect(back.told).not.toContainEqual({ type: 'replaced' });
         // Only within the same browser.
         join(game, 'you', { page: 'b' });
         expect(other.actor()).toBeDefined();
@@ -322,6 +325,34 @@ describe('windows of one browser', () => {
         ghost.leave();
         early.ping();
         expect(early.window()).toBeUndefined();
+    });
+
+    it('hear their number once one with a lost connection is back', () => {
+        const game = start();
+        join(game, 'me', { page: 'a' });
+        const second = join(game, 'me', { page: 'b' });
+        expect(second.window()).toBeUndefined();
+        const back = join(game, 'me', { page: 'a', window: 1 });
+        expect(back.window()).toBe(1);
+        expect(second.window()).toBe(2);
+    });
+
+    it('keep their character when they reconnect before they know their number', () => {
+        const game = start();
+        const first = join(game, 'me', { page: 'a' });
+        const second = join(game, 'me', { page: 'b' });
+        const third = join(game, 'me', { page: 'c' });
+        second.actor().experience = 2;
+        third.actor().experience = 3;
+        // As unsure as before, because the first may still be lost.
+        const back = join(game, 'me', { page: 'b' });
+        expect(back.actor().experience).toBe(2);
+        expect(back.window()).toBeUndefined();
+        first.ping();
+        expect(back.window()).toBe(2);
+        // Also when a lower number is free by then.
+        first.leave();
+        expect(join(game, 'me', { page: 'c' }).actor().experience).toBe(3);
     });
 });
 

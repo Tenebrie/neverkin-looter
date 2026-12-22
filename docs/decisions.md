@@ -300,6 +300,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   server asks every connection for a sign of life and drops it within ten seconds without one. Browsers
   answer by themselves, so a page in the background stays. A window only remembers its number once
   those with an earlier choice have given a sign, because one of them may be such a lost connection.
+  Two tabs can still share an id, when one is duplicated while it shows another site. So the one that
+  is replaced hears why, and only takes the character back when the player asks for it.
+- **Saves are also tested with random games,** `tests/net/randomGames.test.ts` and
+  `randomBranches.test.ts`, which check after every step that nothing is lost or doubled. The normal
+  tests play a few with fixed seeds. `RANDOM_RUNS=400 npx vitest run tests/net/random` plays that many
+  with new seeds, and `RANDOM_SEED=<seed>` instead repeats the one that a failure names.
 - **A save holds facts in a format of its own,** `src/sim/savedGame.ts`, never the types of the running
   game. Loading makes a new world and new characters the usual way and applies the facts. Everything
   read is checked, and what the game doesn't know or can't understand stays in the file: unknown items

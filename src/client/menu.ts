@@ -23,6 +23,8 @@ const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
 
 interface MenuStatus {
     connected: boolean;
+    /** Whether another tab goes on with our character. Then we aren't connected. */
+    isReplaced: boolean;
     paused: boolean;
     /** The class we are now. */
     kind: string | undefined;
@@ -49,7 +51,14 @@ export function createMenu(
         isOpen: startsOpen,
         onToggle,
         onChoose,
-    }: { isOpen: boolean; onToggle: (open: boolean) => void; onChoose: (kind: string) => void },
+        onPlayHere,
+    }: {
+        isOpen: boolean;
+        onToggle: (open: boolean) => void;
+        onChoose: (kind: string) => void;
+        /** Takes the character back from another tab. */
+        onPlayHere: () => void;
+    },
 ): Menu {
     let isOpen = startsOpen;
     /** Until a class was chosen for the first time, or the menu was closed without. */
@@ -60,6 +69,11 @@ export function createMenu(
     const title = create('title', overlay);
     const classes = create('classes', overlay);
     const note = create('note', overlay);
+    const playHere = document.createElement('button');
+    playHere.className = 'play-here';
+    playHere.textContent = 'Play here instead';
+    playHere.addEventListener('click', onPlayHere);
+    overlay.append(playHere);
     const controls = create('controls', overlay);
     for (const [keys, use] of CONTROLS) {
         const control = create('control', controls);
@@ -114,12 +128,14 @@ export function createMenu(
         get isOpen() {
             return isOpen;
         },
-        show({ connected, paused, kind, isInRift, saveProblem }) {
+        show({ connected, isReplaced, paused, kind, isInRift, saveProblem }) {
             const usual = paused ? 'Paused' : 'Menu (others are still playing)';
             const open = isFirst ? 'Choose your class' : usual;
-            setText(title, connected ? open : 'Connecting...');
+            const missing = isReplaced ? 'The game goes on in another tab' : 'Connecting...';
+            setText(title, connected ? open : missing);
+            playHere.hidden = !isReplaced;
             const place = isInRift ? 'You can change your class in the town.' : '';
-            setText(note, saveProblem ?? place);
+            setText(note, isReplaced ? '' : (saveProblem ?? place));
             classes.hidden = controls.hidden = !connected;
             for (const { kind: option, button } of buttons) {
                 button.disabled = isInRift;

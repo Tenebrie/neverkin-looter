@@ -76,6 +76,42 @@ test('windows go on with their own characters after they close and the server re
     await running.server.close();
 });
 
+test('a tab with the same page id takes over once, and the other one offers to take it back', async ({
+    context,
+    game,
+    serverUrl,
+}) => {
+    const [first, second] = [await context.newPage(), await context.newPage()];
+    const tabs = [first, second];
+    for (const tab of tabs) {
+        await prepare(tab, serverUrl, 0);
+        // As if it was duplicated while it showed another site, so that both know the same last page.
+        await tab.addInitScript(() => {
+            if (sessionStorage.getItem('was-here')) return;
+            sessionStorage.setItem('was-here', 'yes');
+            sessionStorage.setItem('entailorment-last-page', 'shared');
+        });
+        await tab.goto('/?renderer=flat');
+    }
+    const title = (tab: Page) => tab.locator('#menu .title');
+    const other = 'The game goes on in another tab';
+    await expect(title(first)).toHaveText(other);
+    const played = () =>
+        game.world.actors.filter(({ kind }) => kind === 'player').map(({ id }) => id);
+    const before = played();
+    expect(before).toHaveLength(1);
+    // Longer than it takes to reconnect.
+    await first.waitForTimeout(2500);
+    expect(played()).toEqual(before);
+    await expect(title(second)).not.toHaveText(other);
+
+    await first.bringToFront();
+    await first.getByRole('button', { name: 'Play here instead' }).click();
+    await expect(title(second)).toHaveText(other);
+    await expect(first.locator('#menu')).toBeHidden();
+    expect(played()).toHaveLength(1);
+});
+
 test('says that nothing is saved when the save is from another version', async ({
     browser,
 }, testInfo) => {

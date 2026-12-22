@@ -510,6 +510,10 @@ export function createGame(
             page !== undefined &&
             [...players].find((player) => player.page === page && player.browser === browser);
         if (last) {
+            // Its page is still there, so others can be sure of their own numbers.
+            hear(last);
+            // Without this, two pages with the same id would take the character from each other forever.
+            sendJson(last, { type: 'replaced' });
             leave(last);
             last.connection.close();
         }
@@ -538,7 +542,12 @@ export function createGame(
         const player: Player = {
             id,
             key,
-            ...{ browser, page, window, doubted: new Set(doubted) },
+            ...{
+                browser,
+                page,
+                window,
+                doubted: new Set([...doubted, ...(last ? last.doubted : [])]),
+            },
             connection,
             encodeSnapshot: createSnapshotEncoder(content, id),
             inbox: [],

@@ -59,6 +59,8 @@ export type ServerMessage =
      * that those with an earlier choice are still there, rather than lost without a word.
      */
     | { type: 'window'; number: number }
+    /** Another connection of the same page has taken over. This one closes, and shouldn't come back. */
+    | { type: 'replaced' }
     | { type: 'pong'; at: number }
     /** Sent before the first snapshot it applies to. */
     | { type: 'rift'; rift: Rift | null }

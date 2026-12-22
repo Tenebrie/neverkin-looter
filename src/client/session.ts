@@ -76,6 +76,8 @@ export interface Session {
     readonly saveProblem: string | undefined;
     /** Whether the server has said that it restarts with another build. */
     readonly isRestarting: boolean;
+    /** Whether another tab goes on with our character instead. */
+    readonly isReplaced: boolean;
     /**
      * Sends a line from the terminal. `aim` is where the pointer is, from our player. `onAnswer`
      * hears what it says, until it is `done`.
@@ -158,6 +160,7 @@ export function createSession(
     const reporting: ((name: string | null) => void)[] = [];
     let terminal: Session['terminal'];
     let isRestarting = false;
+    let isReplaced = false;
     let window: number | undefined;
     let isBack = false;
     let saveProblem: string | undefined;
@@ -297,6 +300,10 @@ export function createSession(
             isRestarting = true;
             return;
         }
+        if (message.type === 'replaced') {
+            isReplaced = true;
+            return;
+        }
         if (message.type === 'saveProblem') {
             saveProblem = message.text ?? undefined;
             return;
@@ -346,6 +353,9 @@ export function createSession(
         },
         get isRestarting() {
             return isRestarting;
+        },
+        get isReplaced() {
+            return isReplaced;
         },
 
         command(line, aim, onAnswer) {

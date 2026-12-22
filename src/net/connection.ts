@@ -11,6 +11,9 @@ export interface Connection {
     onAlive?(handler: () => void): void;
 }
 
+/** How much longer than usual a message may take. */
+const MAX_UNEVENNESS = 1.2;
+
 /** Delays messages both ways, unevenly but in order, to play as if over the internet. */
 export function addLag(connection: Connection, roundTripMs: number): Connection {
     if (roundTripMs <= 0) return connection;
@@ -19,7 +22,9 @@ export function addLag(connection: Connection, roundTripMs: number): Connection 
         send: sendLater,
         close: () => connection.close(),
         onMessage: (handler) => connection.onMessage(createDelay(roundTripMs / 2, handler)),
-        onClose: (handler) => connection.onClose(handler),
+        // Not before what was sent earlier, such as why it closes.
+        onClose: (handler) =>
+            connection.onClose(() => setTimeout(handler, (roundTripMs / 2) * MAX_UNEVENNESS)),
     };
 }
 
@@ -28,7 +33,7 @@ function createDelay(ms: number, deliver: (data: Message) => void): (data: Messa
     let lastArrival = 0;
     return (data) => {
         const now = performance.now();
-        lastArrival = Math.max(lastArrival, now + ms * (0.8 + Math.random() * 0.4));
+        lastArrival = Math.max(lastArrival, now + ms * (MAX_UNEVENNESS - Math.random() * 0.4));
         queue.push(data);
         // Timers may fire slightly out of order, so each one delivers whatever is next in line.
         setTimeout(() => {

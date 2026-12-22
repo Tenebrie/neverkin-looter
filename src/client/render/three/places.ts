@@ -60,6 +60,9 @@ const ambientColor = tunableColor(
 /** How far around the town its lamps light up the sea. */
 const LIT_SEA = 8;
 
+/** What stands within squares of this size is drawn at once, or not at all when it is out of view. */
+const CHUNK = 14;
+
 /** The smallest dungeon that has a floor and every kind of wall. */
 const SAMPLE = { cell: 2, rows: ['###', '#.#', '###'], entrance: { x: 3, y: 3 } };
 
@@ -107,13 +110,16 @@ export function createPlaces(
 
     const build = (placed: readonly PlacedModel[]): Group => {
         const group = new THREE.Group();
-        const parts: { part: Part; place: THREE.Matrix4 }[] = [];
+        const chunks = new Map<string, { part: Part; place: THREE.Matrix4 }[]>();
         const moving: Group['moving'] = [];
         const lights: Group['lights'] = [];
         for (const { model, position, turn = 0 } of placed) {
             const built = buildStillModel(model, randomAt(position.x, position.y), { files });
             const place = createPlace(position, (model.turn ?? 0) + turn);
-            for (const part of built.parts ?? []) parts.push({ part, place });
+            const key = `${Math.floor(position.x / CHUNK)},${Math.floor(position.y / CHUNK)}`;
+            const chunk = chunks.get(key) ?? [];
+            chunks.set(key, chunk);
+            for (const part of built.parts ?? []) chunk.push({ part, place });
             if (built.moving) {
                 const holder = new THREE.Group();
                 holder.applyMatrix4(place);
@@ -127,7 +133,8 @@ export function createPlaces(
                 lights.push({ ...model.light, x, height, z });
             }
         }
-        if (parts.length > 0) {
+        for (const parts of chunks.values()) {
+            if (parts.length === 0) continue;
             const mesh = new THREE.Mesh(mergeParts(parts), material);
             mesh.castShadow = true;
             mesh.receiveShadow = true;

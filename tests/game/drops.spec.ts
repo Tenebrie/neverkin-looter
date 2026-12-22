@@ -83,3 +83,22 @@ test('the bag on the ground lights up with its name, and a click on it picks it 
     await expect.poll(() => game.world.drops.length).toBe(0);
     expect(player.inventory?.bag).toHaveLength(1);
 });
+
+test('an item on the ground leaves the mouse alone while it is held to attack', async ({
+    page,
+    game,
+}) => {
+    await killInRift(page, game);
+    const label = page.locator('.drop-label');
+    await expect(label).toBeVisible();
+    await page.waitForTimeout(900);
+    const box = await label.boundingBox();
+    if (!box) throw new Error('No label');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 120);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(200);
+    await expect(label).not.toHaveClass(/pointed-at/);
+    await page.mouse.up();
+    await expect(label).toHaveClass(/pointed-at/);
+});

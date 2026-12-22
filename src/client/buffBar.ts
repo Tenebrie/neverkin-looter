@@ -4,7 +4,7 @@ import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
-import { pinOnRest } from './tooltipPin.ts';
+import { makePinnable } from './tooltipPin.ts';
 
 /** A buff's tile, kept while it lasts, so that its tooltip stays open under the pointer. */
 interface Tile {
@@ -44,7 +44,7 @@ export function createBuffBar(host: HTMLElement, content: Content) {
         const tooltip = create('tooltip', element);
         tooltip.setAttribute('role', 'tooltip');
         tooltip.dataset.keywords = '';
-        pinOnRest(element, tooltip);
+        makePinnable(element, tooltip);
         create('name', tooltip, title);
         if (description)
             appendKeywordText(create('description', tooltip), description, keywords, {

@@ -215,12 +215,20 @@ function appendNumbers(parent: HTMLElement, text: string): void {
     }
 }
 
-/** Appends text with its keywords marked. */
+/** A keyword in a text, written as its name is, such as `Barrier` for `barrier`. Others stay. */
+const writeAsNamed = (text: string, name: string): string =>
+    text.toLowerCase().startsWith(name.toLowerCase()) ? name + text.slice(name.length) : text;
+
+/** Appends text with its keywords marked, `asNamed` with their capitals wherever they stand. */
 export function appendKeywordText(
     parent: HTMLElement,
     text: string,
     keywords: Keywords,
-    { except, boldNumbers = false }: { except?: string; boldNumbers?: boolean } = {},
+    {
+        except,
+        boldNumbers = false,
+        asNamed = false,
+    }: { except?: string; boldNumbers?: boolean; asNamed?: boolean } = {},
 ): void {
     for (const part of findKeywords(text, keywords, except)) {
         if (typeof part !== 'string') {
@@ -230,7 +238,10 @@ export function appendKeywordText(
             parent.append(
                 isShare
                     ? createShareElement(keyword, part.text)
-                    : createKeywordElement(keyword, part.text),
+                    : createKeywordElement(
+                          keyword,
+                          asNamed ? writeAsNamed(part.text, keyword.name) : part.text,
+                      ),
             );
         } else if (boldNumbers) appendNumbers(parent, part);
         else parent.append(part);

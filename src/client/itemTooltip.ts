@@ -4,6 +4,7 @@ import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { getGrownDef, isHolding } from '../sim/stats.ts';
+import type { Inventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
@@ -12,7 +13,7 @@ import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import type { BaseStatText } from './statText.ts';
 import { describeAffix, listBaseStats } from './statText.ts';
-import { createRestPin } from './tooltipPin.ts';
+import { createRestPin, markAsPinnable, onPinButton, restartPinMark } from './tooltipPin.ts';
 
 /** From the pointer to the item tooltip, in pixels. */
 const OFFSET = 12;
@@ -20,6 +21,8 @@ const OFFSET = 12;
 const GAP = 4;
 /** From the edges of the window, in pixels. */
 const MARGIN = 8;
+/** How many worn items show beside one, such as two weapons that a two-handed one would replace. */
+const MOST_COMPARED = 2;
 /** How far from a pinned tooltip the pointer may stray on its way there, and keep it, in pixels. */
 const PINNED_SLACK = 24;
 
@@ -179,7 +182,7 @@ function describeItem(
             if (!affix) continue;
             for (const { text, conditional } of describeAffix(content, item, rolled)) {
                 const element = line(`affix ${affix.kind}`, '', affixes);
-                appendKeywordText(element, text, keywords);
+                appendKeywordText(element, text, keywords, { asNamed: true });
                 const holds = !wearer || isHolding(content, wearer, item, rolled.id);
                 if (conditional) element.dataset.holds = `${holds}`;
             }
@@ -189,7 +192,8 @@ function describeItem(
     const details = document.createElement('div');
     details.className = 'details';
     tooltip.append(details);
-    if (def.effect) appendKeywordText(line('effect', '', details), def.effect, keywords);
+    if (def.effect)
+        appendKeywordText(line('effect', '', details), def.effect, keywords, { asNamed: true });
     if (def.flavor) line('flavor', def.flavor, details);
     return tooltip;
 }
@@ -245,18 +249,66 @@ function describeUnidentified(shape: readonly string[]): HTMLElement {
  * to its keywords once it pins. In the inventory it is always left of the pointer, so that it doesn't
  * flip from side to side, unless the window, which is `room` large, has no room there. With `beside`,
  * for an item on the ground, it is on whichever side has room, and keeps clear of that, above it or
- * else below it, so that it never covers what it explains.
+ * else below it, so that it never covers what it explains. Otherwise it is below the pointer, or
+ * above it with `isAbove`, for what is low on the screen.
  */
-export function placeItemTooltip(pointer: Vec2, size: Size, room: Size, beside?: Box): Vec2 {
+export function placeItemTooltip(
+    pointer: Vec2,
+    size: Size,
+    room: Size,
+    beside?: Box,
+    isAbove = false,
+): Vec2 {
     const left = pointer.x - size.width - OFFSET;
     const right = Math.min(pointer.x + OFFSET, room.width - size.width - MARGIN);
     const isRight = beside ? right >= pointer.x : left < MARGIN && right >= pointer.x;
     const x = Math.max(MARGIN, isRight ? right : left);
     const bottom = room.height - size.height - MARGIN;
-    if (!beside) return { x, y: Math.max(MARGIN, Math.min(pointer.y + OFFSET, bottom)) };
+    if (!beside) {
+        const y = isAbove ? pointer.y - OFFSET - size.height : pointer.y + OFFSET;
+        return { x, y: Math.max(MARGIN, Math.min(y, bottom)) };
+    }
     const above = beside.top - GAP - size.height;
     const y = above >= MARGIN ? above : Math.min(beside.bottom + GAP, bottom);
     return { x, y: Math.max(MARGIN, y) };
+}
+
+/**
+ * What is worn where this item would go, to compare it with. Nothing for one that is worn itself, or
+ * that this body can't wear.
+ */
+export function findCompared(
+    content: Content,
+    body: Pick<BodyDef, 'slots'>,
+    worn: Inventory['worn'],
+    item: Item,
+): Item[] {
+    if (Object.values(worn).some((other) => other?.id === item.id)) return [];
+    const def = getItemDef(content, item.kind);
+    const slots = body.slots.filter((slot) => fitsSlot(def, slot));
+    if (slots.length < (def.fills ?? 1)) return [];
+    // One that fills two slots is in both.
+    const byId = new Map(slots.flatMap(({ name }) => worn[name] ?? []).map((one) => [one.id, one]));
+    return [...byId.values()].slice(0, MOST_COMPARED);
+}
+
+/**
+ * Where tooltips go that are compared with one at `main`, by their left edges: in a row to its left,
+ * or else to its right. Those that there is no room for are left out.
+ */
+export function placeCompared(
+    main: Pick<Box, 'left' | 'right'>,
+    widths: readonly number[],
+    roomWidth: number,
+): (number | undefined)[] {
+    let [left, right] = [main.left, main.right];
+    return widths.map((width) => {
+        if (left - GAP - width >= MARGIN) return (left -= GAP + width);
+        if (right + GAP + width > roomWidth - MARGIN) return undefined;
+        const at = right + GAP;
+        right = at + width;
+        return at;
+    });
 }
 
 /** What the pointer is on that has an item tooltip. */
@@ -268,6 +320,8 @@ export interface ItemUnder {
     body: BodyDef;
     /** Who would wear it, whose state says which of its conditions hold. */
     wearer?: Actor;
+    /** Whether the tooltip goes above the pointer rather than below it. */
+    isAbove?: boolean;
     /** What the tooltip keeps clear of, such as the label of an item on the ground. */
     beside?: Box;
     /** Set for a unique on the ground that nobody has discovered yet, whose `item` is unknown. */
@@ -291,8 +345,8 @@ export interface ItemTooltip {
 
 /**
  * The tooltip of an item, wherever it is. It follows the pointer and lets it through, until the
- * pointer rests on the item. Then it pins, and takes the pointer, so that its keywords can be clicked.
- * See `tooltipPin.ts`.
+ * pointer rests on the item or the middle button is pressed. Then it pins, and takes the pointer, so
+ * that its keywords can be clicked. See `tooltipPin.ts`. Beside it is what the wearer has on instead.
  */
 export function createItemTooltip(host: HTMLElement, content: Content, id: string): ItemTooltip {
     const element = document.createElement('div');
@@ -302,6 +356,14 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     markAsPanel(element);
     element.dataset.ui = '';
     element.dataset.keywords = '';
+    markAsPinnable(element);
+    const compared = Array.from({ length: MOST_COMPARED }, () => {
+        const other = document.createElement('div');
+        other.className = 'tooltip item-tooltip compared';
+        other.hidden = true;
+        host.append(other);
+        return other;
+    });
     host.append(element);
     const pin = createRestPin();
     /** What it is pinned for, as a key like `shownFor`. */
@@ -309,6 +371,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     let shownFor: string | undefined;
     let shownBody: BodyDef | undefined;
     let shownLive = '';
+    let lastKey: string | undefined;
 
     /** How far the pointer is from it, in pixels. Zero on it. */
     const getDistance = (pointer: Vec2) => {
@@ -325,12 +388,61 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         delete element.dataset.pinned;
     };
 
+    /** Before the inventory, which would take the item in hand. */
+    onPinButton(
+        window,
+        () => {
+            if (element.hidden || lastKey === undefined) return false;
+            if (pinnedFor !== undefined) unpin();
+            else pin.pin();
+            return true;
+        },
+        { capture: true },
+    );
+
+    const drawCompared = (items: readonly Item[], { body, wearer }: ItemUnder) => {
+        for (const [index, other] of compared.entries()) {
+            const item = items[index];
+            other.hidden = !item;
+            if (!item) continue;
+            other.dataset.rarity = getRarity(item);
+            const mark = document.createElement('div');
+            mark.className = 'worn-mark';
+            mark.textContent = 'Worn';
+            other.replaceChildren(mark, describeItem(content, body, item, wearer));
+        }
+    };
+
+    /** Level with the tooltip at the end that is close to the pointer. */
+    const placeComparedBeside = (pointer: Vec2) => {
+        const shown = compared.filter((other) => !other.hidden);
+        if (shown.length === 0) return;
+        const main = element.getBoundingClientRect();
+        const sizes = shown.map((other) => other.getBoundingClientRect());
+        const lefts = placeCompared(
+            main,
+            sizes.map(({ width }) => width),
+            window.innerWidth,
+        );
+        const isAbove = main.top + main.height / 2 < pointer.y;
+        for (const [index, other] of shown.entries()) {
+            const left = lefts[index];
+            const height = sizes[index]?.height ?? 0;
+            const top = isAbove ? main.bottom - height : main.top;
+            const lowest = window.innerHeight - height - MARGIN;
+            other.style.visibility = left === undefined ? 'hidden' : '';
+            other.style.left = `${left ?? 0}px`;
+            other.style.top = `${Math.max(MARGIN, Math.min(top, lowest))}px`;
+        }
+    };
+
     return {
         get pinnedFor() {
             return pinnedFor;
         },
         update(under, pointer, mayStray) {
             const key = under?.key;
+            const isOther = key !== lastKey;
             if (pinnedFor !== undefined) {
                 // Pinned, it stays while the pointer is on it or what it explains, or on its way
                 // between them, and while it explains a keyword.
@@ -340,15 +452,26 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 if (isOnIt || element.dataset.held !== undefined) return;
                 unpin();
             }
+            lastKey = key;
+            if (isOther && key !== undefined) restartPinMark(element);
+            const worn = under?.wearer?.inventory?.worn;
+            const others =
+                under && worn && !under.unidentified
+                    ? findCompared(content, under.body, worn, under.item)
+                    : [];
             const live = !under
                 ? ''
                 : under.unidentified
                   ? 'unidentified'
-                  : getLiveKey(content, under.item, under.wearer);
+                  : [under.item, ...others]
+                        .map((item) => `${item.id}:${getLiveKey(content, item, under.wearer)}`)
+                        .join();
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
                 [shownFor, shownBody, shownLive] = [key, under?.body, live];
                 element.hidden = !under;
+                if (!under) for (const other of compared) other.hidden = true;
                 if (under) {
+                    drawCompared(others, under);
                     element.dataset.rarity = getRarity(under.item);
                     const { body, item, wearer, unidentified } = under;
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
@@ -369,14 +492,22 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             if (!under) return;
             const { width, height } = element.getBoundingClientRect();
             const screen = { width: window.innerWidth, height: window.innerHeight };
-            const at = placeItemTooltip(pointer, { width, height }, screen, under.beside);
+            const at = placeItemTooltip(
+                pointer,
+                { width, height },
+                screen,
+                under.beside,
+                under.isAbove,
+            );
             element.style.left = `${at.x}px`;
             element.style.top = `${at.y}px`;
+            placeComparedBeside(pointer);
         },
         unpin,
         hide() {
             element.hidden = true;
-            shownFor = undefined;
+            for (const other of compared) other.hidden = true;
+            [shownFor, lastKey] = [undefined, undefined];
             unpin();
         },
         markStale() {

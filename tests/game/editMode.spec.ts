@@ -335,3 +335,20 @@ test('clicks and keys in edit mode never reach the game', async ({
     expect(own()?.position).toEqual(before);
     expect(actions.every((action) => action === null)).toBe(true);
 });
+
+test('a text is reworded in a window that the browser says is a pixel taller than it is', async ({
+    page,
+}) => {
+    // As Firefox does in full screen with some scalings.
+    await page.addInitScript(() => {
+        const { innerHeight } = window;
+        Object.defineProperty(window, 'innerHeight', { get: () => innerHeight + 1 });
+    });
+    await page.goto('/?renderer=flat');
+    await page.keyboard.press('KeyI');
+    const title = page.locator('#inventory .title');
+    await expect(title).toBeVisible();
+    await runCommand(page, 'edit');
+    await clickWord(page, title, 'Inventory');
+    await expect(page.locator('#edit-mode .rewording')).toBeFocused();
+});

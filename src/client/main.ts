@@ -570,6 +570,7 @@ function frame(time: number) {
             getActorDef(content, player.kind).body,
             player,
             pointedAt !== undefined,
+            isHeld || lockedOn !== undefined,
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(

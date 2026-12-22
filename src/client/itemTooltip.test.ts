@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { SlotDef } from '../sim/items.ts';
-import { describeFit, placeItemTooltip } from './itemTooltip.ts';
+import { describeFit, placeCompared, placeItemTooltip } from './itemTooltip.ts';
 
 const slot = (
     name: string,
@@ -107,4 +107,17 @@ it('keeps clear of what it explains, above it, or below it if there is no room a
     // On the ground, it goes right wherever there is room.
     const far = { left: 860, right: 960, top: 290, bottom: 310 };
     expect(placeItemTooltip({ x: 900, y: 300 }, size, room, far)).toEqual({ x: 588, y: 86 });
+});
+
+it('goes above the pointer for what is low on the screen', () => {
+    expect(placeItemTooltip({ x: 900, y: 500 }, size, room, undefined, true)).toEqual({
+        x: 588,
+        y: 500 - 12 - size.height,
+    });
+    expect(placeItemTooltip({ x: 900, y: 50 }, size, room, undefined, true).y).toBe(8);
+});
+
+it('compares to the left, or else to the right, and leaves out what has no room', () => {
+    expect(placeCompared({ left: 700, right: 900 }, [300, 300], 1000)).toEqual([396, 92]);
+    expect(placeCompared({ left: 200, right: 400 }, [300, 300], 1000)).toEqual([404, undefined]);
 });

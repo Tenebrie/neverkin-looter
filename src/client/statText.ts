@@ -33,7 +33,7 @@ const NAMES: Partial<Record<StatName, string>> = {
 export const getTypeName = (content: Content, type: DamageType): string =>
     content.damageTypes?.[type].name ?? type;
 
-/** What a stat is called, as a name or a label. Within a sentence it goes in lower case. */
+/** What a stat is called, also within a sentence. */
 export function getStatName(content: Content, stat: StatName): string {
     const known = NAMES[stat];
     if (known) return known;
@@ -106,8 +106,8 @@ export function listBaseStats(
             return {
                 name,
                 label: type ? getTypeName(content, type) : name,
-                // Whole points are what the item has. A share is what it adds, as its sign says.
-                value: FLAT_STATS.has(stat) ? amount.replace('+', '') : amount,
+                // What the item has. Only what affixes add to that has a sign.
+                value: amount.replace('+', ''),
             };
         });
     if (!def.damage) {
@@ -123,11 +123,11 @@ export function listBaseStats(
     };
 }
 
-/** A stat as words of its own, such as `+3 attack damage`, `+20% static resistance` or `6% more damage`. */
+/** A stat as words of its own, such as `+3 Attack Damage`, `+20% Static Resistance` or `6% More Damage`. */
 function describeStat(content: Content, stat: StatName, value: number): string {
-    if (MORE_STATS.has(stat)) return `${round(value * 100)}% more damage`;
+    if (MORE_STATS.has(stat)) return `${round(value * 100)}% More Damage`;
     if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
-    const name = getStatName(content, stat).toLowerCase();
+    const name = getStatName(content, stat);
     const amount = formatStat(stat, value);
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
 }
@@ -138,13 +138,13 @@ const describeStats = (content: Content, line: StatLine) =>
         .map(([stat, value]) => describeStat(content, stat, value))
         .join(', ');
 
-/** What an affix aligns its wearer with, such as `+30% Static alignment`. */
+/** What an affix aligns its wearer with, such as `+30% Static Alignment`. */
 const describeAlignment = (content: Content, mix: DamageMix) =>
     (Object.entries(mix) as [DamageType, number][])
         .filter(([, share]) => share !== 0)
         .map(
             ([type, share]) =>
-                `+${round(share * 100)}% ${getTypeName(content, type)} [[alignment]]`,
+                `+${round(share * 100)}% ${getTypeName(content, type)} [[Alignment]]`,
         )
         .join(', ');
 

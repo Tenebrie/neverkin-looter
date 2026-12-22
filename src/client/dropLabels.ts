@@ -67,6 +67,8 @@ export function createDropLabels(
         wearer?: Actor,
         /** The pointer is on an enemy, who then takes the click rather than a bag. */
         isAiming?: boolean,
+        /** The mouse is busy, such as attacking, so nothing here takes it until it is let go. */
+        isBusy?: boolean,
     ): void;
     /** The item whose name or bag the pointer is on, as of the last time they were shown. */
     readonly pointedAt: number | undefined;
@@ -84,7 +86,8 @@ export function createDropLabels(
         get pointedAt() {
             return pointedAt;
         },
-        show(labels, body, wearer, isAiming = false) {
+        show(labels, body, wearer, isAiming = false, isBusy = false) {
+            layer.toggleAttribute('data-busy', isBusy);
             const unused = new Set(elements.keys());
             const placed: Box[] = [];
             let hovered: { label: DropLabel; box: Box } | undefined;
@@ -157,10 +160,10 @@ export function createDropLabels(
                     ? 'hidden'
                     : '';
                 if (element.style.visibility !== visibility) element.style.visibility = visibility;
-                if (!visibility && isInside(pointer, box)) hovered = { label, box };
+                if (!visibility && !isBusy && isInside(pointer, box)) hovered = { label, box };
                 const { x, y, radius } = label.bag;
                 const isOnBag = Math.hypot(pointer.x - x, pointer.y - y) < radius;
-                const isBagFree = !visibility && !isAiming;
+                const isBagFree = !visibility && !isAiming && !isBusy;
                 if (isBagFree && isOnBag) onBag = { label, box };
                 const bag = element.querySelector<HTMLElement>('.bag');
                 if (bag) {

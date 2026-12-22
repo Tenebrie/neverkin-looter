@@ -48,10 +48,11 @@ test('one press uses a skill once, even just before the last one ends', async ({
     const watching = watch();
     await page.mouse.click(900, 300);
     await page.mouse.click(900, 300);
+    // The first pictures can hold the page up for longer than all of this takes.
+    await expect.poll(() => strikes).toBeGreaterThan(0);
     until = game.world.tick + 90;
     await watching;
     expect(strikes).toBeLessThanOrEqual(2);
-    expect(strikes).toBeGreaterThan(0);
 });
 
 test('hovering over a skill explains it, and clicking there does not attack', async ({

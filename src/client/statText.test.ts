@@ -22,7 +22,7 @@ it('goes by a fixed order for the main stat and the others, however the item lis
     expect(speed).toBeUndefined();
     expect(others).toEqual([
         { name: 'Health', label: 'Health', value: '5' },
-        { name: 'Fortitude', label: 'Fortitude', value: '+25%' },
+        { name: 'Fortitude', label: 'Fortitude', value: '25%' },
         // By the type alone, as its icon says the rest.
         { name: 'fire Resistance', label: 'fire', value: '60%' },
         { name: 'cold Resistance', label: 'cold', value: '20%' },

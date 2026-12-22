@@ -434,6 +434,8 @@ export function createInventoryPanel(
                     key: `${hovered.id}@${slot?.name ?? ''}`,
                     item: hovered,
                     body,
+                    // Towards the middle of the screen: the bag is low on it, and what is worn high.
+                    isAbove: !slot,
                     ...(player && { wearer: player }),
                 },
             pointer,
@@ -498,7 +500,10 @@ export function createInventoryPanel(
         if (isOpen) drawHover();
     });
     const isQuick = (event: PointerEvent) => event.button === 2 || event.shiftKey;
-    panel.addEventListener('pointerdown', (event) => click(isQuick(event)));
+    panel.addEventListener('pointerdown', (event) => {
+        // The middle button is for tooltips.
+        if (event.button !== 1) click(isQuick(event));
+    });
     catcher.addEventListener('pointerdown', (event) => {
         if (isQuick(event)) rotate();
         else act({ type: 'drop' });
@@ -574,6 +579,7 @@ export function createInventoryPanel(
             const heldKey = isOpen && held && grip ? `${held.id}@${grip.turns}` : undefined;
             if (heldKey !== shownHeld) {
                 shownHeld = heldKey;
+                if (held) heldIcon.dataset.rarity = getRarity(held);
                 heldIcon.replaceChildren(
                     ...(heldKey !== undefined && held && grip
                         ? [createItemIcon(content, held.kind, grip.turns, cellSize())]

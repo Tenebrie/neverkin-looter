@@ -156,7 +156,8 @@ export function createEditMode(
             if (!element || !isInterface(element)) continue;
             const text = texts.read(element);
             const { width, height } = element.getBoundingClientRect();
-            const isScreen = width >= window.innerWidth && height >= window.innerHeight;
+            // Browsers round the window's size, up to a pixel more than what fills it.
+            const isScreen = width > window.innerWidth - 2 && height > window.innerHeight - 2;
             // Something over the whole window is only there where it says something.
             if (isScreen && !(hasWords(text) && isInside(at, measureText(text)))) continue;
             return { element, ...(hasWords(text) && { text }) };
@@ -278,7 +279,8 @@ export function createEditMode(
     /** Whether the click under way began by ending what was being typed, which is all it does. */
     let wasTyping = false;
     const onPress = (event: MouseEvent) => {
-        if (!isOn || isTool(event.target)) return;
+        // The middle button still pins tooltips, to get at what they say.
+        if (!isOn || event.button === 1 || isTool(event.target)) return;
         const { type, target, altKey, shiftKey, clientX: x, clientY: y } = event;
         const isUsual = altKey && !typing && !isAside();
         if (isUsual && target instanceof Element && isInterface(findTextElement(target) ?? target))

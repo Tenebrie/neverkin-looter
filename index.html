@@ -1479,7 +1479,7 @@
             }
             #inventory .title {
                 margin-bottom: calc(var(--cell) * 0.25);
-                font: 600 calc(var(--cell) * 0.5) system-ui;
+                font: 600 min(calc(var(--cell) * 0.5), 22px) system-ui;
                 letter-spacing: 0.08em;
                 text-align: center;
             }
@@ -1510,7 +1510,7 @@
                 position: absolute;
                 inset: auto 2px 3px;
                 color: #8f97bd;
-                font-size: calc(var(--cell) * 0.3);
+                font-size: min(calc(var(--cell) * 0.3), 14px);
                 line-height: 1.1;
                 text-align: center;
             }
@@ -1614,6 +1614,10 @@
             }
             /* Under the colours of where something can go. */
             #inventory .slot:where([data-rarity]:not([data-rarity='common'])) {
+                background: radial-gradient(
+                    color-mix(in srgb, var(--rarity) var(--near), rgb(30 28 50 / 75%)),
+                    color-mix(in srgb, var(--rarity) var(--far), rgb(30 28 50 / 75%))
+                );
                 border-color: color-mix(in srgb, var(--rarity) 70%, transparent);
             }
             #inventory svg .art,
@@ -1623,11 +1627,19 @@
             /* Behind a picture, so that dark items stand out from the dark cells. */
             #inventory svg .near,
             #held-item svg .near {
-                stop-color: rgb(242 240 234 / 26%);
+                stop-color: color-mix(
+                    in srgb,
+                    var(--rarity, var(--common)) var(--near),
+                    transparent
+                );
             }
             #inventory svg .far,
             #held-item svg .far {
-                stop-color: rgb(242 240 234 / 10%);
+                stop-color: color-mix(
+                    in srgb,
+                    var(--rarity, var(--common)) var(--far),
+                    transparent
+                );
             }
             #item-catcher {
                 position: fixed;
@@ -1643,7 +1655,8 @@
             .item-tooltip {
                 position: fixed;
                 z-index: var(--layer-item-tooltip);
-                --text: max(14px, calc(var(--cell) * 0.36));
+                /* Grows more slowly than the window, as large screens show more, not only larger. */
+                --text: clamp(14px, calc(10px + var(--cell) * 0.13), 17px);
                 min-width: calc(var(--text) * 12);
                 max-width: calc(var(--text) * 18.5);
                 padding: calc(var(--text) * 0.7) calc(var(--text) * 0.93);
@@ -1668,6 +1681,64 @@
                     0 6px 24px rgb(0 0 0 / 60%);
                 pointer-events: auto;
             }
+            /* Over what is worn, beside what it is compared with. */
+            .item-tooltip .worn-mark {
+                margin-bottom: calc(var(--text) * 0.5);
+                color: #9aa2cc;
+                font-size: 0.8em;
+                font-weight: 600;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+            /*
+             * How a tooltip pins, in its corner, see tooltipPin.ts: a ring that fills while the pointer
+             * rests, or a mouse with its middle button lit.
+             */
+            @property --pin {
+                syntax: '<number>';
+                inherits: false;
+                initial-value: 0;
+            }
+            [data-pins-by]::before {
+                content: '';
+                position: absolute;
+                top: 8px;
+                right: 8px;
+                width: 13px;
+                height: 13px;
+                pointer-events: none;
+            }
+            [data-pins-by] .name {
+                margin-right: 14px;
+            }
+            [data-pins-by='rest']::before {
+                border-radius: 50%;
+                background: conic-gradient(
+                    #ffe3a0 calc(var(--pin) * 360deg),
+                    rgb(160 170 220 / 25%) 0
+                );
+                mask: radial-gradient(circle closest-side, transparent 62%, #000 68%);
+            }
+            [data-pins-by='rest'][data-pinning]::before {
+                animation: pin-fill var(--pin-time) linear forwards;
+            }
+            [data-pins-by='button']::before {
+                width: 12px;
+                height: 17px;
+                background: #9aa2cc;
+                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 17'%3E%3Crect x='.75' y='.75' width='10.5' height='15.5' rx='5.25' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Crect x='4.5' y='3' width='3' height='5' rx='1.5'/%3E%3C/svg%3E")
+                    center / contain no-repeat;
+            }
+            [data-pins-by][data-pinned]::before {
+                --pin: 1;
+                background: #ffe3a0;
+                animation: none;
+            }
+            @keyframes pin-fill {
+                to {
+                    --pin: 1;
+                }
+            }
             /* With a picture, it takes the left third of the header, and the text the rest. */
             .item-tooltip:has(.pictured) {
                 width: calc(var(--text) * 25);
@@ -1690,8 +1761,8 @@
                 border-radius: 8px;
                 background: radial-gradient(
                     ellipse closest-side,
-                    rgb(242 240 234 / 20%),
-                    rgb(242 240 234 / 5%)
+                    color-mix(in srgb, var(--rarity, var(--common)) var(--near), transparent),
+                    color-mix(in srgb, var(--rarity, var(--common)) var(--far), transparent)
                 );
                 object-fit: contain;
             }
@@ -1844,6 +1915,13 @@
                 --rare: #ffe066;
                 --legendary: #ff9440;
                 --unique: #6fe0b4;
+                /* How much of it is behind an item, in the middle and at the edges. */
+                --near: 24%;
+                --far: 8%;
+            }
+            [data-rarity]:not([data-rarity='common']) {
+                --near: 42%;
+                --far: 12%;
             }
             [data-rarity='common'] {
                 --rarity: var(--common);
@@ -1883,6 +1961,9 @@
                 font-size: 0.8em;
                 letter-spacing: 0.08em;
                 text-transform: uppercase;
+            }
+            .item-tooltip .affixes:empty {
+                display: none;
             }
             /* Prefixes are power, suffixes habits, each in a colour of its own. */
             .item-tooltip .affixes {
@@ -1980,6 +2061,9 @@
                 cursor: pointer;
                 pointer-events: auto;
             }
+            #drop-labels[data-busy] :is(.drop-label, .bag) {
+                pointer-events: none;
+            }
             .drop-label:not([data-rarity='common']) {
                 border-color: color-mix(in srgb, var(--rarity) 65%, transparent);
                 color: var(--rarity);
@@ -2028,7 +2112,7 @@
                 top: 50%;
                 left: 24px;
                 z-index: var(--layer-panels);
-                --text: max(13px, calc(var(--cell) * 0.34));
+                --text: clamp(13px, calc(9px + var(--cell) * 0.13), 16px);
                 width: calc(var(--text) * 19);
                 max-height: 88vh;
                 overflow-y: auto;
@@ -2069,6 +2153,7 @@
                 color: #f2f0ea;
                 font-variant-numeric: tabular-nums;
                 text-align: right;
+                white-space: nowrap;
             }
             #character .note {
                 grid-column: 1 / -1;

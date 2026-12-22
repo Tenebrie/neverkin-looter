@@ -313,3 +313,78 @@ test('static buildup fills a line in the target frame, and its tile names its la
     await expect(meter).toBeVisible();
     await expect(meter.locator('.fill')).toHaveAttribute('style', /width: 50(\.0)?%/);
 });
+
+const putKnives = async (page: Page, game: { world: { nextId: number; actors: Actor[] } }) => {
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()?.inventory).toBeDefined();
+    const [worn, carried] = [game.world.nextId++, game.world.nextId++];
+    Object.assign(own() ?? {}, {
+        inventory: {
+            bag: [{ item: { id: carried, kind: 'paringKnife' }, x: 0, y: 0, turns: 0 }],
+            worn: { mainHand: { id: worn, kind: 'paringKnife' } },
+        },
+    });
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .item')).toHaveCount(1);
+    return own;
+};
+
+test('an item in the bag shows above the pointer, with what is worn instead beside it', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    await putKnives(page, game);
+    const tooltip = page.locator('#item-tooltip');
+    const compared = page.locator('.item-tooltip.compared:visible');
+    const item = await page.locator('#inventory .item').boundingBox();
+    if (!item) throw new Error('No item');
+    const at = { x: item.x + 10, y: item.y + 10 };
+    await page.mouse.move(at.x, at.y);
+    await expect(compared).toHaveCount(1);
+    await expect(compared).toContainText('Worn');
+    const [main, other] = [await tooltip.boundingBox(), await compared.boundingBox()];
+    expect((main?.y ?? 0) + (main?.height ?? 0)).toBeLessThan(at.y);
+    expect((other?.x ?? 0) + (other?.width ?? 0)).toBeLessThan(main?.x ?? 0);
+    await page.screenshot({ path: testInfo.outputPath('compared.png') });
+    // What is worn has nothing to compare with, and shows below the pointer.
+    const slot = await page.locator('#inventory .slot[data-state="worn"]').first().boundingBox();
+    if (!slot) throw new Error('No slot');
+    await page.mouse.move(slot.x + 10, slot.y + 10);
+    await expect(compared).toHaveCount(0);
+    await expect.poll(async () => (await tooltip.boundingBox())?.y).toBeGreaterThan(slot.y + 10);
+});
+
+test.describe('without a trackpad', () => {
+    test.use({
+        userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0',
+    });
+
+    test('the middle button pins a tooltip and lets it go, and takes nothing in hand', async ({
+        page,
+        game,
+    }) => {
+        await page.goto('/?renderer=flat');
+        const own = await putKnives(page, game);
+        const tooltip = page.locator('#item-tooltip');
+        const item = await page.locator('#inventory .item').boundingBox();
+        if (!item) throw new Error('No item');
+        await page.mouse.move(item.x + 10, item.y + 10);
+        await expect(tooltip).toBeVisible();
+        await page.waitForTimeout(900);
+        await expect(tooltip).not.toHaveAttribute('data-pinned');
+        await page.mouse.click(item.x + 10, item.y + 10, { button: 'middle' });
+        await expect(tooltip).toHaveAttribute('data-pinned');
+        await page.mouse.click(item.x + 10, item.y + 10, { button: 'middle' });
+        await expect(tooltip).not.toHaveAttribute('data-pinned');
+        expect(own()?.inventory?.held).toBeUndefined();
+        await page.keyboard.press('KeyI');
+
+        const slot = page.locator('.slot[data-skill]').first();
+        await slot.hover();
+        await page.waitForTimeout(900);
+        await expect(slot.locator('.tooltip')).not.toHaveAttribute('data-pinned');
+        await slot.click({ button: 'middle' });
+        await expect(slot.locator('.tooltip')).toHaveAttribute('data-pinned');
+    });
+});

@@ -1,4 +1,5 @@
-import { formatWording } from './wording.ts';
+import type { Content } from './wording.ts';
+import { formatContent, getLeftOut, isEmptied, joinWords } from './wording.ts';
 
 /** Where something of the interface is. */
 export interface Place {
@@ -15,9 +16,10 @@ export interface TextEdit extends Place {
     type: 'text';
     /** `Wording.key` of the text in the code. */
     id: string;
-    /** The words around its values, as in `Wording.runs`. */
-    from: readonly string[];
-    to: readonly string[];
+    /** What the code says. */
+    was: Content;
+    /** What it says instead. Nothing if it was removed. */
+    now: Content;
     /** The values it had when it was edited, only to show what they are. */
     values: readonly string[];
 }
@@ -38,12 +40,34 @@ type Change = Edit | { type: Edit['type']; id: string; isRemoved: true };
 
 const STORED_AS = 'entailorment-edits';
 
+/** How edits were stored at first: only the words around the values, all of which stayed. */
+interface OldTextEdit extends Omit<TextEdit, 'was' | 'now'> {
+    from: readonly string[];
+    to: readonly string[];
+}
+
+const putValuesBetween = (runs: readonly string[]): Content =>
+    joinWords(runs.flatMap((run, index) => (index === 0 ? [run] : [index - 1, run])));
+
+/** Reads what was stored, also in the old form. Undefined if it is neither. */
+function readChange(stored: Change | OldTextEdit): Change | undefined {
+    if ('isRemoved' in stored || stored.type === 'note') return stored;
+    if ('now' in stored) return Array.isArray(stored.now) ? stored : undefined;
+    if (!Array.isArray(stored.from) || !Array.isArray(stored.to)) return undefined;
+    const { from, to, ...rest } = stored;
+    return { ...rest, was: putValuesBetween(from), now: putValuesBetween(to) };
+}
+
 export function describeEdit(edit: Edit): string {
-    const what =
-        edit.type === 'text'
-            ? `"${formatWording(edit.from, edit.values)}" → "${formatWording(edit.to, edit.values)}"`
-            : `Note: ${edit.note}`;
-    return `${what} · ${edit.about === undefined ? '' : `${edit.about}, `}${edit.where}`;
+    const at = `${edit.about === undefined ? '' : `${edit.about}, `}${edit.where}`;
+    if (edit.type === 'note') return `Note: ${edit.note} · ${at}`;
+    const { was, now, values } = edit;
+    const before = `"${formatContent(was, values)}"`;
+    if (isEmptied(now)) return `Removed: ${before} · ${at}`;
+    const leftOut = getLeftOut(now, values).map((value) => `{${value}}`);
+    const without = leftOut.length > 0 ? `, without ${leftOut.join(' ')}` : '';
+    const after = formatContent(now, values).replaceAll('\n', ' ⏎ ');
+    return `${before} → "${after}"${without} · ${at}`;
 }
 
 /**
@@ -57,7 +81,10 @@ export function createEditLog(
     const load = (): Change[] => {
         try {
             const stored: unknown = JSON.parse(storage.getItem(STORED_AS) ?? '[]');
-            return Array.isArray(stored) ? (stored as Change[]) : [];
+            if (!Array.isArray(stored)) return [];
+            return (stored as (Change | OldTextEdit)[]).flatMap(
+                (change) => readChange(change) ?? [],
+            );
         } catch {
             return [];
         }

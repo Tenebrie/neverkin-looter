@@ -2,12 +2,13 @@ import type { Vec2 } from '../../sim/world.ts';
 import { HITBOXES, INVENTORY, isMac, REPORT } from '../bindings.ts';
 import { create, markAsTool, TOOL_SELECTOR } from '../elements.ts';
 import { createEditLog, describeEdit } from './editLog.ts';
+import { createLastPointed } from './lastPointed.ts';
 import { openNoteBox } from './noteBox.ts';
 import type { PageText } from './pageTexts.ts';
 import { createPageTexts, findTextElement, measureText } from './pageTexts.ts';
 import { describePath, describePlace, findShown, isInterface, isShown } from './pagePlaces.ts';
 import { openTextField } from './textField.ts';
-import { formatWording, hasWords } from './wording.ts';
+import { formatContent, getLeftOut, hasWords, isEmptied, isSameContent } from './wording.ts';
 
 export interface EditMode {
     readonly isOn: boolean;
@@ -24,6 +25,11 @@ export interface EditMode {
     clear(): number;
     /** Every edit for a report, with where it is on screen now, or where it was. */
     describe(): Record<string, unknown>[];
+    /**
+     * Who the pointer counts as being on, given who it is on now. While edit mode is on, it stays the
+     * last one, so that the texts about them can be reached. `now` is in milliseconds.
+     */
+    keepPointedAt(id: number | undefined, now: number): number | undefined;
     /** Shows the pinned notes, also while edit mode is off, until the function it returns is called. */
     showNotes(): () => void;
 }
@@ -85,6 +91,7 @@ export function createEditMode(
         ['Shift+click', 'pin a note'],
         [isMac ? 'Option+click' : 'Alt+click', 'click as usual'],
         ['Enter / Esc', 'keep / go back'],
+        ['Shift+Enter', 'new line'],
         ['edit', 'in the terminal ends it'],
     ] as const) {
         create('key', keys, key);
@@ -96,18 +103,27 @@ export function createEditMode(
     /** How many reports need the notes shown. */
     let showing = 0;
     let pointer: Vec2 = { x: -1, y: -1 };
+    /** Whether it was on the interface or a tool when last looked. */
+    let isOverPage = false;
+    const lastPointed = createLastPointed();
     let isShift = false;
-    let typing: { finish: (isKept: boolean) => void } | undefined;
+    let typing:
+        | { finish: (isKept: boolean) => void; press?: (event: KeyboardEvent) => boolean }
+        | undefined;
     /** A tooltip kept open while something in it is edited, and until the pointer leaves it. */
     let held: HTMLElement | undefined;
 
     const log = createEditLog(localStorage, () => refresh());
-    const texts = createPageTexts((key) => (isAllowed ? log.getText(key)?.to : undefined));
+    const texts = createPageTexts((key) => (isAllowed ? log.getText(key)?.now : undefined));
 
     const refresh = () => {
         texts.refresh(isAllowed && log.list().some(({ type }) => type === 'text'));
-        const { length } = log.list();
-        count.textContent = `${length} edit${length === 1 ? '' : 's'}`;
+        const edits = log.list();
+        const { length } = edits;
+        // There is nothing left of them to see.
+        const removed = edits.filter((edit) => edit.type === 'text' && isEmptied(edit.now)).length;
+        const gone = removed === 0 ? '' : ` · ${removed} removed`;
+        count.textContent = `${length} edit${length === 1 ? '' : 's'}${gone}`;
         drawNotes();
     };
 
@@ -133,6 +149,7 @@ export function createEditMode(
         document.documentElement.dataset.hitTest = '';
         const elements = document.elementsFromPoint(at.x, at.y);
         delete document.documentElement.dataset.hitTest;
+        isOverPage = true;
         for (const found of elements) {
             if (found.closest(TOOL_SELECTOR)) return undefined;
             const element = findTextElement(found);
@@ -144,6 +161,7 @@ export function createEditMode(
             if (isScreen && !(hasWords(text) && isInside(at, measureText(text)))) continue;
             return { element, ...(hasWords(text) && { text }) };
         }
+        isOverPage = false;
         return undefined;
     };
 
@@ -207,11 +225,13 @@ export function createEditMode(
     /** Ends with `field` gone, and calls `onKeep` with what was typed unless it goes back. */
     const startTyping = <Typed>(
         element: HTMLElement,
-        field: { read(): Typed; remove(): void },
+        field: { read(): Typed; press?: (event: KeyboardEvent) => boolean; remove(): void },
         onKeep: (typed: Typed) => void,
     ) => {
         hold(element);
+        const { press } = field;
         typing = {
+            ...(press && { press }),
             finish(isKept) {
                 const typed = field.read();
                 typing = undefined;
@@ -237,17 +257,16 @@ export function createEditMode(
     };
 
     const rewrite = (text: PageText) => {
-        const { element, key, runs, values } = text;
+        const { element, key, content: was, values } = text;
+        const before = log.getText(key)?.now ?? was;
         const box = measureText(text);
-        const field = openTextField(layer, text, texts.getPieces(text), box, pointer);
-        startTyping(element, field, (to) => {
-            const isSame = (words: readonly string[]) => words.join('{}') === to.join('{}');
-            // Nothing at all would leave nothing to click on again.
-            const isEmpty = values.length === 0 && to.join('').trim() === '';
-            if (isEmpty || isSame(runs)) log.remove('text', key);
-            else if (to.length === runs.length && !isSame(log.getText(key)?.to ?? runs))
+        const field = openTextField(layer, text, before, box, pointer);
+        startTyping(element, field, (typed) => {
+            const now = isEmptied(typed) ? [] : typed;
+            if (isSameContent(now, was)) log.remove('text', key);
+            else if (!isSameContent(now, before))
                 log.set({
-                    ...{ type: 'text', id: key, from: runs, to, values },
+                    ...{ type: 'text', id: key, was, now, values },
                     ...describePlace(element, box),
                 });
         });
@@ -309,11 +328,13 @@ export function createEditMode(
             if (typing) {
                 event.stopImmediatePropagation();
                 if (event.isComposing) return;
+                // With Shift, a text takes it as a new line.
+                if (key === 'Enter' && event.shiftKey && typing.press) return;
                 if (key === 'Enter' || key === 'Escape') typing.finish(key === 'Enter');
                 else if (code === REPORT.code) {
                     typing.finish(true);
                     onReport();
-                } else return;
+                } else if (!typing.press?.(event)) return;
                 event.preventDefault();
                 return;
             }
@@ -409,18 +430,27 @@ export function createEditMode(
                     const place = { where, about, rect, ...now, isOnScreen: now !== undefined };
                     return { type, note, ...(says !== undefined && { says }), ...place };
                 }
-                const { type, id, from, to, values, where, about, rect } = edit;
+                const { type, id, was, now, where, about, rect } = edit;
                 // Where it was edited, if it is there now, or else wherever it is.
                 const places = shown.get(id) ?? [];
                 const text =
                     places.find(({ element }) => describePath(element) === where) ?? places[0];
-                const now = text && describePlace(text.element, measureText(text));
-                const [before, after] = [from, to].map((runs) =>
-                    formatWording(runs, text?.values ?? values),
-                );
-                const place = { where, about, rect, ...now, isOnScreen: now !== undefined };
-                return { type, from: before, to: after, ...place };
+                const found = text && describePlace(text.element, measureText(text));
+                const values = text?.values ?? edit.values;
+                const leftOut = getLeftOut(now, values);
+                return {
+                    type,
+                    from: formatContent(was, values),
+                    to: formatContent(now, values),
+                    ...(isEmptied(now) && { isRemoved: true }),
+                    ...(leftOut.length > 0 && { removedValues: leftOut }),
+                    ...{ where, about, rect, ...found, isOnScreen: found !== undefined },
+                };
             });
+        },
+        keepPointedAt(id, now) {
+            const isBusy = isOverPage || typing !== undefined;
+            return lastPointed.update(id, { isOn, isBusy, pointer, now });
         },
         showNotes() {
             if (!isAllowed) return () => {};

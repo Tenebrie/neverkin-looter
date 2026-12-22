@@ -486,9 +486,11 @@ function frame(time: number) {
         const isLooking = !inventory.isOpen && !menu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
-        pointedAt = isLooking
+        const isUnder = isLooking
             ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen, getBounds)
             : undefined;
+        const pointedAtId = editMode.keepPointedAt(isUnder?.id, time);
+        pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
         const isHeld = isLooking && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);

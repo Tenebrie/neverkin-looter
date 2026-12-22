@@ -1182,6 +1182,14 @@
             #edit-mode [hidden] {
                 display: none;
             }
+            /* What a panel wrote where an edit says something else, and texts that were removed. */
+            [data-away],
+            [data-edited='removed'] {
+                display: none !important;
+            }
+            [data-new-text] {
+                display: contents;
+            }
             /* For a moment, to find what is under the pointer even where clicks go through it. */
             [data-hit-test] body :not([data-tool], [data-tool] *) {
                 pointer-events: auto !important;

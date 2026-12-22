@@ -11,7 +11,8 @@ export const createEditCommand = (getEditMode: () => EditCommands) =>
         help: 'Turns edit mode on or off, to reword texts and pin notes in the game',
         details: [
             'Click a text to rewrite it, and Shift+click anything to pin a note to it.',
-            'Numbers and keys in a text stay, as they come from the rules.',
+            'Numbers and keys in a text come from the rules: they can be moved or deleted, not changed.',
+            'Shift+Enter starts a new line. Emptying a text removes it, and --undo brings it back.',
             'The edits stay in this browser, also after a reload, and go with every report.',
             '--list prints them, --undo takes the last one back, --clear removes all.',
         ],

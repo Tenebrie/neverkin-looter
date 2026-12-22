@@ -41,4 +41,23 @@ export const slackwaterProps = {
     },
     washingLine: { model: kit('washingLine') },
     clutter: { model: kit('clutter') },
+    workshop: {
+        model: { ...kit('workshop'), light: { color: 0xffe4c4, intensity: 55, range: 11 } },
+    },
+    /** Lies east to west. Its east end is free to stand on. */
+    tailorBarge: {
+        model: { ...kit('tailorBarge'), light: { color: 0xffb890, intensity: 40, range: 9 } },
+    },
+    marketStallFood: {
+        model: { ...kit('marketStallFood'), light: { color: 0xffd09a, intensity: 35, range: 8 } },
+    },
+    marketStallParts: {
+        model: { ...kit('marketStallParts'), light: { color: 0xffd8b0, intensity: 35, range: 8 } },
+    },
+    marketStallGreens: {
+        model: { ...kit('marketStallGreens'), light: { color: 0xffd09a, intensity: 35, range: 8 } },
+    },
+    curioStall: {
+        model: { ...kit('curioStall'), light: { color: 0xc4c8ff, intensity: 35, range: 8 } },
+    },
 } satisfies Record<string, PropDef>;

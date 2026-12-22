@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { materialColor, materialEmissive } from 'three/tsl';
+import { diffuseColor, materialEmissive } from 'three/tsl';
 import type { ActorModel, CreateRenderer } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
 import { layerBar } from '../../barGhosts.ts';
@@ -36,7 +36,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
     const places = createPlaces(scene, content, await loadModelFiles(content));
     const lightPool = createLightPool(scene);
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
-    const glow = materialColor.mul(places.light.onSurface()).add(materialEmissive);
+    // The diffuse colour is the material's, times the shape's own colours where it has them.
+    const glow = diffuseColor.rgb.mul(places.light.onSurface()).add(materialEmissive);
 
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
     camera.position.copy(CAMERA_OFFSET);

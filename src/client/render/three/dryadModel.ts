@@ -2,16 +2,10 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import { createSpring } from './spring.ts';
 import type { CreateShape } from './actorModels.ts';
+import { getDryadShapes } from './dryadShapes.ts';
 
 type Place = readonly [number, number, number];
 type Pose = NonNullable<ActorView['pose']>;
-
-const FUR = 0xa8683a;
-const CREAM = 0xf2dfbc;
-const BARK = 0x5a3c28;
-const SKIN = 0xc08f62;
-const HOOF = 0x2e2018;
-const TIP = 0xd6ff9a;
 
 /** How far the legs swing, and how much ground a full stride covers. Steps aside are shorter. */
 const STRIDE = { ahead: { angle: 0.75, length: 3.3 }, aside: { angle: 0.45, length: 2.2 } };
@@ -101,68 +95,27 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     figure.add(deer, upper);
     body.add(figure);
 
-    const fur = createMaterial(FUR);
-    const cream = createMaterial(CREAM);
-    const bark = createMaterial(BARK);
-    const skin = createMaterial(SKIN);
-    const leaf = createMaterial(model.color);
-    const hoof = createMaterial(HOOF);
-    const tip = createMaterial(TIP);
+    // One material for all of her: her colours are painted on her shapes, see `dryadShapes.ts`.
+    const painted = createMaterial(0xffffff);
+    painted.vertexColors = true;
+    const shapes = getDryadShapes({ leaf: model.color, legs: LEGS, waist: WAIST, limb: LIMB });
     const add = (
         parent: THREE.Object3D,
         geometry: THREE.BufferGeometry,
-        material: THREE.Material,
-        at: Place,
+        at: Place = [0, 0, 0],
         turn: Place = [0, 0, 0],
-        size: Place = [1, 1, 1],
     ) => {
-        const mesh = new THREE.Mesh(geometry, material);
+        const mesh = new THREE.Mesh(geometry.clone(), painted);
         mesh.position.set(...at);
         mesh.rotation.set(...turn);
-        mesh.scale.set(...size);
         parent.add(mesh);
         return mesh;
     };
-    const flat = Math.PI / 2;
 
     // The deer. Slender in the middle, strong at both ends.
-    const barrel = new THREE.CapsuleGeometry(0.23, 0.6, 6, 14);
-    add(deer, barrel, fur, [-0.34, 1.02, 0], [0, 0, flat]);
-    add(
-        deer,
-        new THREE.SphereGeometry(0.29, 14, 10),
-        fur,
-        [0.04, 1.04, 0],
-        [0, 0, 0],
-        [1, 1.1, 0.88],
-    );
-    add(
-        deer,
-        new THREE.SphereGeometry(0.29, 14, 10),
-        fur,
-        [-0.74, 1.06, 0],
-        [0, 0, 0],
-        [1.1, 1, 0.9],
-    );
-    add(deer, new THREE.CapsuleGeometry(0.17, 0.5, 4, 10), cream, [-0.34, 0.92, 0], [0, 0, flat]);
-    const tail = add(
-        deer,
-        new THREE.ConeGeometry(0.09, 0.3, 8),
-        cream,
-        [-1.06, 1.2, 0],
-        [0, 0, 0.7],
-    );
-    for (const [x, side] of [
-        [-0.12, 1],
-        [-0.34, -1],
-        [-0.52, 1],
-        [-0.2, -1],
-        [-0.72, -1],
-        [-0.76, 1],
-    ] as const) {
-        add(deer, new THREE.SphereGeometry(0.045, 6, 5), cream, [x, 1.22, side * 0.11]);
-    }
-    const legs = LEGS.map(({ x, z, phase }) => {
+    add(deer, shapes.deer);
+    const tail = add(deer, shapes.tail, [-1.04, 1.24, 0], [0, 0, 1.1]);
+    const legs = shapes.legs.map(({ x, z, phase, thighShape, shinShape }) => {
         const thigh = new THREE.Group();
         const shin = new THREE.Group();
         const isHind = x < 0;
@@ -170,15 +123,13 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
         shin.position.y = -0.46;
         thigh.add(shin);
         deer.add(thigh);
-        const thick = isHind ? 0.115 : 0.085;
-        add(thigh, new THREE.CylinderGeometry(thick, 0.048, 0.5, 8), fur, [0, -0.22, 0]);
-        add(shin, new THREE.CylinderGeometry(0.046, 0.034, 0.44, 7), fur, [0, -0.21, 0]);
-        add(shin, new THREE.CylinderGeometry(0.04, 0.062, 0.1, 7), hoof, [0.01, -0.46, 0]);
+        add(thigh, thighShape);
+        add(shin, shinShape);
         return { thigh, shin, phase, isHind };
     });
 
     // The woman. Bark for armour, leaves for hair.
-    add(upper, new THREE.CylinderGeometry(0.15, 0.22, 0.34, 12), bark, [0, 0.12, 0]);
+    add(upper, shapes.waist);
     // Her spine bends at the middle of her back, so that her chest moves on its own. Everything
     // above it keeps its place as seen from her waist.
     const chest = new THREE.Group();
@@ -187,16 +138,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     const aboveWaist = new THREE.Group();
     aboveWaist.position.y = -MID_BACK;
     chest.add(aboveWaist);
-    add(
-        aboveWaist,
-        new THREE.CylinderGeometry(0.2, 0.14, 0.3, 12),
-        bark,
-        [0, 0.42, 0],
-        [0, 0, 0],
-        [0.8, 1, 1],
-    );
-    add(aboveWaist, new THREE.CapsuleGeometry(0.085, 0.3, 4, 10), skin, [0, 0.58, 0], [flat, 0, 0]);
-    add(aboveWaist, new THREE.CylinderGeometry(0.06, 0.07, 0.16, 8), skin, [0, 0.7, 0]);
+    add(aboveWaist, shapes.chest);
     const head = new THREE.Group();
     head.position.y = 0.9;
     aboveWaist.add(head);
@@ -208,80 +150,22 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     const back = new THREE.Group();
     back.position.set(-0.34, 1.24, 0);
     deer.add(back);
-    add(
-        head,
-        new THREE.SphereGeometry(0.165, 16, 12),
-        skin,
-        [0, 0, 0],
-        [0, 0, 0],
-        [0.95, 1.1, 0.9],
-    );
-    add(head, new THREE.SphereGeometry(0.185, 12, 9), leaf, [-0.045, 0.05, 0]);
+    add(head, shapes.head);
     // It swings from the back of her head: swept back when she runs, and hanging when she stands.
     const hair = new THREE.Group();
     hair.position.set(...HAIR_ROOT);
     head.add(hair);
-    for (const [y, z, length] of [
-        [-0.08, 0, 0.62],
-        [-0.02, -0.12, 0.5],
-        [-0.02, 0.12, 0.5],
-    ] as const) {
-        const lock = new THREE.ConeGeometry(0.1, length, 6);
-        const [x0, y0] = HAIR_ROOT;
-        add(hair, lock, leaf, [-0.14 - length * 0.28 - x0, y - length * 0.2 - y0, z], [0, 0, 2.3]);
-    }
-    for (const side of [-1, 1]) {
-        add(
-            head,
-            new THREE.ConeGeometry(0.045, 0.24, 6),
-            fur,
-            [-0.02, 0.06, side * 0.24],
-            [side * 1.3, 0, 0.2],
-        );
-        // Antlers like young branches, still with leaves on them.
-        const antler = new THREE.Group();
-        antler.position.set(-0.02, 0.16, side * 0.08);
-        antler.rotation.set(side * 0.45, 0, 0.25);
-        head.add(antler);
-        add(antler, new THREE.CylinderGeometry(0.018, 0.03, 0.4, 6), bark, [0, 0.2, 0]);
-        add(
-            antler,
-            new THREE.CylinderGeometry(0.012, 0.02, 0.2, 5),
-            bark,
-            [0.07, 0.22, 0],
-            [0, 0, -0.9],
-        );
-        add(
-            antler,
-            new THREE.CylinderGeometry(0.012, 0.02, 0.18, 5),
-            bark,
-            [-0.05, 0.36, 0],
-            [0, 0, 0.8],
-        );
-        add(antler, new THREE.SphereGeometry(0.05, 6, 5), leaf, [0.15, 0.28, 0]);
-        add(antler, new THREE.SphereGeometry(0.045, 6, 5), leaf, [0, 0.42, 0]);
-    }
+    add(hair, shapes.hair);
 
     // Both hands on the spear, which points where she aims.
     const spear = new THREE.Group();
     spear.position.set(0.35, 0.3, 0.26);
     spear.rotation.z = 0.06;
     aboveWaist.add(spear);
-    add(spear, new THREE.CylinderGeometry(0.026, 0.03, 2.1, 7), bark, [0, 0, 0], [0, 0, -flat]);
-    add(
-        spear,
-        new THREE.ConeGeometry(0.085, 0.42, 4),
-        tip,
-        [1.24, 0, 0],
-        [0, 0, -flat],
-        [1, 1, 0.5],
-    );
-    add(spear, new THREE.TorusGeometry(0.045, 0.02, 5, 10), leaf, [1, 0, 0], [0, flat, 0]);
-    const createLimb = () => {
-        const shape = new THREE.CapsuleGeometry(0.048, LIMB, 4, 8);
-        return add(aboveWaist, shape, skin, [0, 0, 0]);
-    };
-    const arms = ARMS.map((arm) => ({ ...arm, limbs: [createLimb(), createLimb()] as const }));
+    add(spear, shapes.spear);
+    const createLimb = (shape: THREE.BufferGeometry) => add(aboveWaist, shape);
+    const createArm = () => [createLimb(shapes.upperArm), createLimb(shapes.lowerArm)] as const;
+    const arms = ARMS.map((arm) => ({ ...arm, limbs: createArm() }));
     const [hand, elbow, along] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     const stretch = (limb: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3) => {
         along.subVectors(to, from);
@@ -376,7 +260,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     };
     return {
         body,
-        materials: [fur, cream, bark, skin, leaf, hoof, tip],
+        materials: [painted],
         anchors: { head: hatPlace, back },
         sway(clock, step, flash, pose) {
             const { x, z } = body.position;

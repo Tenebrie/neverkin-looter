@@ -73,6 +73,15 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
         return material;
     };
     const drops = createDropModels(scene, glow);
+    /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
+    const placeCamera = (focus: { x: number; y: number }) => {
+        const view = window.gameConfig?.camera;
+        camera.position.set(focus.x, 0, focus.y).add(view ? from.set(...view.from) : CAMERA_OFFSET);
+        if (view) camera.lookAt(focus.x, view.height, focus.y);
+        else camera.quaternion.copy(straight);
+        camera.updateMatrixWorld();
+    };
+    const from = new THREE.Vector3();
     const raycaster = new THREE.Raycaster();
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const pointer = new THREE.Vector2();
@@ -203,8 +212,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
 
             lightPool.show(lights, focus);
 
-            camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
-            camera.updateMatrixWorld();
+            placeCamera(focus);
             const { shake, waves } = effects.show(clock, {
                 focus,
                 areas,
@@ -221,9 +229,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
             camera.updateMatrixWorld();
             post.render(waves, shake);
             frames.take();
-            camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
-            camera.quaternion.copy(straight);
-            camera.updateMatrixWorld();
+            placeCamera(focus);
         },
 
         capture: () => frames.capture(),

@@ -114,7 +114,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
 
     // The deer. Slender in the middle, strong at both ends.
     add(deer, shapes.deer);
-    const tail = add(deer, shapes.tail, [-1.04, 1.24, 0], [0, 0, 1.1]);
+    const tail = add(deer, shapes.tail, [-0.96, 1.24, 0], [0, 0, 1.1]);
     const legs = shapes.legs.map(({ x, z, phase, thighShape, shinShape }) => {
         const thigh = new THREE.Group();
         const shin = new THREE.Group();
@@ -148,7 +148,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     hatPlace.scale.setScalar(0.62);
     head.add(hatPlace);
     const back = new THREE.Group();
-    back.position.set(-0.34, 1.24, 0);
+    back.position.set(-0.34, 1.29, 0);
     deer.add(back);
     add(head, shapes.head);
     // It swings from the back of her head: swept back when she runs, and hanging when she stands.

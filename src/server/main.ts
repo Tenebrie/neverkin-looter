@@ -21,9 +21,19 @@ const portAt = process.argv.indexOf('--port');
 const port = portAt === -1 ? DEFAULT_PORT : Number(process.argv[portAt + 1]);
 if (!Number.isInteger(port)) throw new Error('--port needs a number');
 
+// How hard the rifts that open are, such as `--rift-level 3` for the swarms of later ones.
+const levelAt = process.argv.indexOf('--rift-level');
+const riftLevel = levelAt === -1 ? undefined : Number(process.argv[levelAt + 1]);
+if (riftLevel !== undefined && !(riftLevel >= 1)) throw new Error('--rift-level needs a number');
+const played =
+    riftLevel === undefined || !content.rift
+        ? content
+        : { ...content, rift: { ...content.rift, level: riftLevel } };
+
 const stats = createStatsLog('logs/stats.jsonl');
 const monitor = { ...stats, ...createReportLog('logs/reports', stats.note) };
-const game = createGame(content, 'player', Date.now, {}, monitor, saved);
+const game = createGame(played, 'player', Date.now, {}, monitor, saved);
 const running = await serve(game, host, port, stats);
 console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);
+if (riftLevel !== undefined) console.log(`Rifts open at level ${riftLevel}`);

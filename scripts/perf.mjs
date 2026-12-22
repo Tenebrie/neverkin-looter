@@ -1,5 +1,5 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
-// Options: --only leechBomb (or standing, rift, or any other skill)
+// Options: --only leechBomb (or standing, swarm, rift, or any other skill)
 //          --anyway to measure while someone is playing
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
 //          --query wet, added to the game's address
@@ -10,12 +10,15 @@ import { chromium } from '@playwright/test';
 import { INTERACT, SLOTS } from '../src/client/bindings.ts';
 import { giveBuff } from '../src/sim/buffs.ts';
 import { getSkillIn } from '../src/sim/skills.ts';
+import { spawnActor } from '../src/sim/world.ts';
 import { content } from '../src/content/gameContent.ts';
 import { createGame } from '../src/server/game.ts';
 import { serve } from '../src/server/webSocketServer.ts';
 
 const PORT = 5321;
 const MONSTERS = 150;
+/** Bloom rats that come at the player from all sides, on top of the others, from `swarm` on. */
+const SWARM = 12;
 const SECONDS = 3;
 /** A whole run takes well under a minute, so after this long something is stuck. */
 const TIME_LIMIT = 90;
@@ -150,6 +153,15 @@ try {
         const argument = button ? { button } : code;
         return down ? device.down(argument) : device.up(argument);
     };
+    /** A ring of rats around the player, which stay for the scenes after. */
+    const addSwarm = () => {
+        const { position } = game.world.actors.find(({ kind }) => kind === values.class);
+        for (let index = 0; index < SWARM; index++) {
+            const angle = (index / SWARM) * Math.PI * 2;
+            const [x, y] = [Math.cos(angle) * 4, Math.sin(angle) * 4];
+            spawnActor(game.world, content, 'swarmRat', { x: position.x + x, y: position.y + y });
+        }
+    };
     const enterRift = async () => {
         const player = game.world.actors.find(({ kind }) => kind === values.class);
         const stone = content.room.entities.find(({ kind }) => kind === 'riftstone');
@@ -161,16 +173,22 @@ try {
         const monster = game.world.actors.find(({ asleep }) => asleep);
         player.position = { ...monster.position };
     };
-    for (const [index, name] of ['standing', ...scenes.map(({ name }) => name), 'rift'].entries()) {
+    const all = [
+        { name: 'standing' },
+        { name: 'swarm', begin: addSwarm },
+        ...scenes.map(({ name, code }) => ({
+            name,
+            begin: () => hold(code, true),
+            end: () => hold(code, false),
+        })),
+        { name: 'rift', begin: enterRift },
+    ];
+    for (const { name, begin, end } of all) {
         if (values.only && values.only !== name) continue;
-        if (name === 'rift') {
-            await enterRift();
-        } else if (index > 0) {
-            await hold(scenes[index - 1].code, true);
-        }
+        await begin?.();
         await page.waitForTimeout(500);
         const frames = await measure();
-        if (index > 0 && name !== 'rift') await hold(scenes[index - 1].code, false);
+        await end?.();
         // They may have started since, and shouldn't be slowed down any longer than necessary.
         if (!values.anyway && isSomeonePlaying()) {
             console.error('Someone started playing, so this stopped. Ignore any results above.');

@@ -14,13 +14,36 @@ export interface ModelLight {
     range: number;
 }
 
-/** The body of an actor. */
-export interface ActorModel extends Model {
-    name: 'capsule' | 'dummy' | 'witch' | 'dryad' | 'spitter' | 'brute' | 'mender';
+/** What the body of every actor has. */
+interface ActorModelBase extends Model {
+    /** Where its health bar goes, and how tall it is for anything that goes by that. */
     height: number;
+}
+
+/** A body that the renderer builds in one way only, whatever it belongs to. */
+export interface PlainActorModel extends ActorModelBase {
+    name: 'capsule' | 'dummy' | 'witch' | 'dryad' | 'spitter' | 'brute' | 'mender';
     /** Held out wide. */
     arms?: boolean;
 }
+
+/**
+ * A dock rat that the Bloom grows on. One model for every strain: they differ in size, fur and how
+ * far the growth has spread. `color` is that of the growth's glow, and of its health bar.
+ */
+export interface RatModel extends ActorModelBase {
+    name: 'rat';
+    /** From the tip of its nose to its rump, in world units. Its tail is as long again. */
+    length: number;
+    fur: number;
+    /** How far along its back the growth has spread, from its neck: 0 for none, 1 to its tail. */
+    growth: number;
+    /** Soft and swaying, or hardened into spines that it can raise. */
+    growthKind: 'fronds' | 'quills';
+}
+
+/** The body of an actor. */
+export type ActorModel = PlainActorModel | RatModel;
 
 /** What everything that stands still has. */
 interface StillModelBase extends Model {

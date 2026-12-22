@@ -48,8 +48,11 @@ export interface RiftPlan {
 }
 
 export interface RiftDef {
-    /** `players` is how many there are, so that it can be harder for more of them. */
-    generate: (rng: Rng, players: number) => RiftPlan;
+    /**
+     * `players` is how many there are, so that it can be harder for more of them. `level` is its
+     * `level`, 1 if missing.
+     */
+    generate: (rng: Rng, players: number, level?: number) => RiftPlan;
     /** An entity that stands in the town while the rift is open. */
     portal: Placement;
     /** Where players arrive in the town. */
@@ -60,7 +63,10 @@ export interface RiftDef {
     victory?: string;
     /** Seconds that players inside have left when someone closes it. */
     closeDelay: number;
-    /** What the items that its monsters drop roll at, see `getItemLevel`. 1 if missing. */
+    /**
+     * How hard it is: what the items that its monsters drop roll at, see `getItemLevel`, and who
+     * `generate` puts there. 1 if missing.
+     */
     level?: number;
 }
 
@@ -109,8 +115,8 @@ export function createRifts(
 
     const open = () => {
         if (world.rift || !content.rift) return;
-        const { generate, portal } = content.rift;
-        const plan = generate(world.rng, world.actors.filter(isPlayer).length);
+        const { generate, portal, level = 1 } = content.rift;
+        const plan = generate(world.rng, world.actors.filter(isPlayer).length, level);
         const place = (monster: PlacedMonster) => {
             const { kind, position } = monster;
             const actor = spawnActor(world, content, kind, position, monster);

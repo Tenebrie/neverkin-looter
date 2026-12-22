@@ -19,6 +19,7 @@ import {
     createRarePack,
     createSwarm,
     shuffle,
+    SWARM_LEVEL,
 } from './monsterPacks.ts';
 
 type EntityKind = keyof typeof entities;
@@ -68,8 +69,11 @@ function populate(
     });
 }
 
-/** Who lives in every room. A few of them hold something special, spread over the whole way. */
-function settle(rng: Rng, plan: DungeonPlan): PlacedMonster[] {
+/**
+ * Who lives in every room, for a rift of this level. A few of them hold something special, spread
+ * over the whole way.
+ */
+function settle(rng: Rng, plan: DungeonPlan, level: number): PlacedMonster[] {
     const [first, ...path] = plan.rooms.filter(({ role }) => role === 'path');
     const branches = plan.rooms.filter(({ role }) => role === 'branch');
     const packs = new Map<DungeonRoom, Pack[]>();
@@ -77,25 +81,26 @@ function settle(rng: Rng, plan: DungeonPlan): PlacedMonster[] {
         if (room) packs.set(room, [...(packs.get(room) ?? []), ...added]);
     };
     // Something easy to begin with.
-    add(first, createEasyPack(rng), createEasyPack(rng));
+    add(first, createEasyPack(rng, level), createEasyPack(rng, level));
 
     // Round rooms are arenas, so their owners come first.
     const isArena = ({ shape }: DungeonRoom) => Number(shape === 'round');
     const order = shuffle(rng, path).sort((a, b) => isArena(b) - isArena(a));
     for (const [index, room] of order.entries()) {
-        if (index < 2) add(room, createRarePack(rng), createEasyPack(rng));
-        else if (index < 5) add(room, createMagicPack(rng), createMixedPack(rng));
-        else if (index === 5) add(room, createSwarm(rng), createSwarm(rng), createEasyPack(rng));
-        else add(room, createMixedPack(rng), createMixedPack(rng));
+        if (index < 2) add(room, createRarePack(rng, level), createEasyPack(rng, level));
+        else if (index < 5) add(room, createMagicPack(rng, level), createMixedPack(rng, level));
+        else if (index === 5)
+            add(room, createSwarm(rng, level), createSwarm(rng, level), createEasyPack(rng, level));
+        else add(room, createMixedPack(rng, level), createMixedPack(rng, level));
     }
     // Side rooms are optional, so make them worth a fight.
     for (const [index, room] of shuffle(rng, branches).entries()) {
-        if (index === 0) add(room, createRarePack(rng), createMixedPack(rng));
+        if (index === 0) add(room, createRarePack(rng, level), createMixedPack(rng, level));
         else
             add(
                 room,
-                index % 2 === 1 ? createMagicPack(rng) : createMixedPack(rng),
-                createEasyPack(rng),
+                index % 2 === 1 ? createMagicPack(rng, level) : createMixedPack(rng, level),
+                createEasyPack(rng, level),
             );
     }
     return [...packs].flatMap(([room, living]) => populate(rng, plan, living, room));
@@ -160,11 +165,12 @@ export const rift: RiftDef = {
     arrival: { x: 5.5, y: -4.5 },
     exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
-    // What its monsters' items roll at, until rifts get harder.
+    // What its monsters' items roll at, and who lives in it. `npm run dev -- --rift-level 3` opens
+    // others.
     level: 1,
     victory: 'The Unhugged has finally been hugged',
 
-    generate(rng, players) {
+    generate(rng, players, level = 1) {
         const plan = carveDungeon(rng, {
             cell: 2,
             path: 10,
@@ -174,10 +180,11 @@ export const rift: RiftDef = {
             shapes: ['box', 'box', 'round', 'hall'],
         });
         const { dungeon, rooms, passages, pillars } = plan;
+        const straggler: Monster = level < SWARM_LEVEL ? 'runt' : 'swarmRat';
         const end = rooms.find(({ role }) => role === 'end') ?? { center: dungeon.entrance };
         const monsters: PlacedMonster[] = [
-            ...settle(rng, plan),
-            ...passages.flatMap((passage) => straggle(rng, plan, 'grunt', passage)),
+            ...settle(rng, plan, level),
+            ...passages.flatMap((passage) => straggle(rng, plan, straggler, passage)),
         ];
         // More players have more to do, and it stays the same fight.
         const crowd = { crowded: players - 1 };

@@ -3,7 +3,19 @@
 
 import type { Theme } from './theme.ts';
 
-export type Pose = 'roll' | 'leap' | 'kick' | 'jab' | 'lunge' | 'toss' | 'spit' | 'smash';
+export type Pose =
+    | 'roll'
+    | 'leap'
+    | 'kick'
+    | 'jab'
+    | 'lunge'
+    | 'toss'
+    | 'spit'
+    | 'smash'
+    /** Up on its hind legs, and down with its teeth. */
+    | 'rear'
+    /** Its back turned and its spines raised, and then shaken loose. */
+    | 'bristle';
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 
@@ -22,7 +34,8 @@ export interface SkillVfx {
         | 'thrust'
         | 'lunge'
         | 'spear'
-        | 'kick';
+        | 'kick'
+        | 'quills';
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
@@ -81,7 +94,7 @@ export interface BuffVfx {
 
 /** An effect that something sets off once. */
 export interface OneOffVfx {
-    style: 'nova' | 'hearts' | 'heartBurst';
+    style: 'nova' | 'hearts' | 'heartBurst' | 'spores';
     theme: Theme;
     radius: number;
 }

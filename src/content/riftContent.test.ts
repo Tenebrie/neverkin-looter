@@ -22,6 +22,42 @@ it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
     expect(sideRooms).toBeLessThanOrEqual(6);
 });
 
+describe('the rats of a rift', () => {
+    const kindsAt = (level: number) =>
+        seeds.slice(0, 10).map((seed) => {
+            const { monsters } = rift.generate(createRng(seed), 1, level);
+            const count = (kind: string) => monsters.filter((one) => one.kind === kind).length;
+            return {
+                runts: count('runt'),
+                swarm: count('swarmRat'),
+                quills: count('quillRat'),
+                all: monsters.length,
+            };
+        });
+
+    it('are runts at first, alone or in pairs, and those that shoot spines', () => {
+        for (const { runts, swarm, quills } of kindsAt(1)) {
+            expect(runts).toBeGreaterThan(0);
+            expect(swarm).toBe(0);
+            expect(quills).toBeGreaterThan(0);
+        }
+        // Nor the grunts and spitters that they took over from.
+        const { monsters } = rift.generate(createRng(1), 1, 1);
+        expect(monsters.some(({ kind }) => kind === 'grunt' || kind === 'spitter')).toBe(false);
+    });
+
+    it('come as swarms in later rifts, and not too many in all', () => {
+        for (const level of [2, 3]) {
+            for (const { runts, swarm, quills, all } of kindsAt(level)) {
+                expect(runts).toBe(0);
+                expect(swarm).toBeGreaterThan(30);
+                expect(quills).toBeGreaterThan(0);
+                expect(all).toBeLessThan(230);
+            }
+        }
+    });
+});
+
 describe('the monsters of a rift', () => {
     const spawnAll = (seed: number, players: number) => {
         const world = createWorld();

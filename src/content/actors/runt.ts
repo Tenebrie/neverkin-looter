@@ -1,0 +1,29 @@
+import { chase } from '../../sim/api.ts';
+import { BLOOM_THEME } from '../bloomTheme.ts';
+import { defineActor } from '../defineActor.ts';
+
+/**
+ * A dock rat that the Bloom took before it grew up. It walks rather than runs, and rears up before
+ * it bites, so it is the first thing anyone learns to fight.
+ */
+export const runt = defineActor({
+    name: 'Bloom Runt',
+    model: {
+        name: 'rat',
+        color: BLOOM_THEME.main,
+        height: 0.8,
+        length: 1.25,
+        fur: 0x9a8a78,
+        growth: 0.55,
+        growthKind: 'fronds',
+    },
+    vfx: { death: { style: 'spores', theme: BLOOM_THEME, radius: 0.9 } },
+    team: 'monsters',
+    radius: 0.42,
+    moveSpeed: 3,
+    acceleration: 25,
+    maxHealth: 22,
+    skills: ['bite'],
+    spreads: true,
+    think: chase,
+});

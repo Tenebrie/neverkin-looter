@@ -1,7 +1,9 @@
 import { getMaxHealth, getRadius } from './actorStats.ts';
+import { toTicks } from './config.ts';
 import type { Content, Think } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground, Route } from './ground.ts';
+import { hashToFloat } from './rng.ts';
 import { isReady, findOpponents } from './skills.ts';
 import { getStats } from './stats.ts';
 import type { Actor, ActorInput, World } from './world.ts';
@@ -62,6 +64,71 @@ export const chase: Think = (world, content, actor, ground) => {
     const isClose = route.distance <= reachOf(content, actor, target);
     return { move: isClose ? STILL : route.direction, aim, skill };
 };
+
+/**
+ * How far beside the target it heads for, as a share of how far away it is. Higher spirals in more
+ * widely, and too high would circle the target for good.
+ */
+const BESIDE = 0.7;
+/** Closer than this many times its reach, it turns to face the target rather than where it goes. */
+const FACING_REACH = 2;
+
+/**
+ * Goes up to the nearest opponent and attacks, as `chase` does, but from a side of its own: it heads
+ * for a point beside the target, turned from the straight way by up to `widest` radians, and closer
+ * to the target the closer it gets. Every other one takes the other side. A pack that does this
+ * spreads out and comes from several sides, rather than in a line.
+ */
+export const surround =
+    (widest: number): Think =>
+    (world, content, actor, ground) => {
+        const way = findWay(world, content, actor, ground);
+        if (!way) return undefined;
+        const { target, route } = way;
+        if (!route.direct) return follow(actor, route);
+        const { position } = actor;
+        const side = actor.id % 2 === 0 ? 1 : -1;
+        const turn = side * widest * (0.25 + 0.75 * hashToFloat(actor.id, 1));
+        const around =
+            Math.atan2(position.y - target.position.y, position.x - target.position.x) + turn;
+        const beside = route.distance * BESIDE;
+        const goal = {
+            x: target.position.x + Math.cos(around) * beside,
+            y: target.position.y + Math.sin(around) * beside,
+        };
+        const toGoal = ground.route(position, goal, getRadius(content, actor));
+        const direction = toGoal?.direct ? toGoal.direction : route.direction;
+        const reach = reachOf(content, actor, target);
+        const isNear = route.distance <= reach * FACING_REACH;
+        const aim = isNear
+            ? { ...target.position }
+            : { x: position.x + direction.x * 5, y: position.y + direction.y * 5 };
+        const skill = findSkill(content, actor, target, route.distance);
+        if (skill < 0) return { move: direction, aim };
+        return { move: route.distance <= reach ? STILL : direction, aim, skill };
+    };
+
+/**
+ * Does what `think` says in bursts, and stands still between them, doing nothing else: which gives
+ * its opponents a window. Each monster has a rhythm of its own, with bursts of `go` seconds and
+ * pauses of `rest`, both somewhere in the ranges given.
+ */
+export const inBursts =
+    (
+        think: Think,
+        go: readonly [least: number, most: number],
+        rest: readonly [least: number, most: number],
+    ): Think =>
+    (world, content, actor, ground) => {
+        const input = think(world, content, actor, ground);
+        if (!input) return undefined;
+        const within = ([least, most]: readonly [number, number], salt: number) =>
+            toTicks(least + (most - least) * hashToFloat(actor.id, salt));
+        const [going, resting] = [within(go, 2), within(rest, 3)];
+        // Not all at once, even if they woke together.
+        const at = (world.tick + Math.floor(hashToFloat(actor.id, 4) * 1000)) % (going + resting);
+        return at < going ? input : { move: STILL, aim: input.aim };
+    };
 
 /** Attacks from afar, and backs off from anyone closer than this. */
 export const keepDistance =

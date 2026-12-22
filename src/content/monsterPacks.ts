@@ -22,43 +22,60 @@ export function shuffle<T>(rng: Rng, list: readonly T[]): T[] {
         .map(({ item }) => item);
 }
 
+/** From this rift level on, the rats that bite come as a swarm rather than a runt or two. */
+export const SWARM_LEVEL = 2;
+const SWARM_SIZE = [6, 12] as const;
+
+/**
+ * The rats that bite, where a pack has room for about this many: a runt or two in the first rifts,
+ * and a swarm in later ones, the smallest unless they have the pack to themselves.
+ */
+function biters(rng: Rng, level: number, room: number): readonly [Monster, number] {
+    if (level < SWARM_LEVEL) return ['runt', Math.min(2, room)];
+    const [least, most] = SWARM_SIZE;
+    return ['swarmRat', room >= 4 ? getRandomInt(rng, least, most) : least];
+}
+
 /** A few who are only dangerous together. */
-export const createEasyPack = (rng: Rng): Pack =>
+export const createEasyPack = (rng: Rng, level = 1): Pack =>
     pick(rng, [
-        group(['grunt', 4]),
-        group(['grunt', 3], ['spitter', 1]),
-        group(['grunt', 2], ['spitter', 1]),
-        group(['rimeling', 3], ['emberSpitter', 1]),
-        group(['grunt', 2], ['emberSpitter', 1]),
-    ]);
+        () => group(biters(rng, level, 1)),
+        () => group(biters(rng, level, 2)),
+        () => group(biters(rng, level, 2), ['quillRat', 1]),
+        () => group(['rimeling', 3], ['emberSpitter', 1]),
+        () => group(biters(rng, level, 1), ['emberSpitter', 1]),
+    ])();
 
 /** Kinds that cover for each other. */
-export const createMixedPack = (rng: Rng): Pack =>
+export const createMixedPack = (rng: Rng, level = 1): Pack =>
     pick(rng, [
-        group(['grunt', 4], ['spitter', 1]),
-        group(['grunt', 2], ['spitter', 2]),
-        group(['brute', 1], ['grunt', 2]),
-        group(['brute', 1], ['spitter', 2]),
-        group(['grunt', 4], ['mender', 1]),
-        group(['brute', 1], ['grunt', 2], ['mender', 1]),
-        group(['rimeling', 4], ['spitter', 1]),
-        group(['brute', 1], ['emberSpitter', 2]),
-        group(['rimeling', 3], ['emberSpitter', 1]),
-    ]);
+        () => group(biters(rng, level, 4), ['quillRat', 1]),
+        () => group(biters(rng, level, 2), ['quillRat', 2]),
+        () => group(['brute', 1], biters(rng, level, 2)),
+        () => group(['brute', 1], ['quillRat', 2]),
+        () => group(biters(rng, level, 4), ['mender', 1]),
+        () => group(['brute', 1], biters(rng, level, 2), ['mender', 1]),
+        () => group(['rimeling', 4], ['quillRat', 1]),
+        () => group(['brute', 1], ['emberSpitter', 2]),
+        () => group(['rimeling', 3], ['emberSpitter', 1]),
+    ])();
 
 /** Far too many of the smallest. */
-export const createSwarm = (rng: Rng): Pack => group(['grunt', getRandomInt(rng, 5, 6)]);
+export const createSwarm = (rng: Rng, level = 1): Pack =>
+    level < SWARM_LEVEL
+        ? group(['runt', getRandomInt(rng, 3, 4)])
+        : group(['swarmRat', getRandomInt(rng, ...SWARM_SIZE)]);
 
 /** A few of one kind, all with the same modifier. */
-export function createMagicPack(rng: Rng): Pack {
-    const [kind, count] = pick<readonly [Monster, number]>(rng, [
-        ['grunt', 4],
-        ['grunt', 3],
-        ['spitter', 3],
-        ['emberSpitter', 3],
-        ['rimeling', 4],
-        ['brute', 2],
-    ]);
+export function createMagicPack(rng: Rng, level = 1): Pack {
+    const [kind, count] = pick<() => readonly [Monster, number]>(rng, [
+        () => biters(rng, level, 3),
+        () => biters(rng, level, 2),
+        () => ['quillRat', 3],
+        () => ['emberSpitter', 3],
+        () => ['rimeling', 4],
+        () => ['brute', 2],
+    ])();
     const [modifier = 'volatile'] = shuffle(rng, PACK_MODIFIERS);
     return Array.from({ length: count }, () => ({ kind, buffs: { magic: 1, [modifier]: 1 } }));
 }
@@ -75,16 +92,17 @@ const EPITHETS = [
 ] as const;
 
 /** A named leader with a few followers. */
-export function createRarePack(rng: Rng): Pack {
-    const kind = pick<Monster>(rng, ['grunt', 'brute', 'spitter', 'brute']);
+export function createRarePack(rng: Rng, level = 1): Pack {
+    const biter = level < SWARM_LEVEL ? 'runt' : 'swarmRat';
+    const kind = pick<Monster>(rng, [biter, 'brute', 'quillRat', 'brute']);
     const modifiers: Modifier[] = shuffle(rng, LEADER_MODIFIERS).slice(0, getRandomInt(rng, 2, 3));
     const buffs = Object.fromEntries(['rare', ...modifiers].map((name) => [name, 1]));
     const label = `${pick(rng, NAMES)} ${pick(rng, EPITHETS)}`;
     const followers = pick(rng, [
-        group(['grunt', 4]),
-        group(['grunt', 3], ['mender', 1]),
-        group(['grunt', 2], ['spitter', 1]),
-        group(['rimeling', 3], ['emberSpitter', 1]),
-    ]);
+        () => group(biters(rng, level, 4)),
+        () => group(biters(rng, level, 3), ['mender', 1]),
+        () => group(biters(rng, level, 2), ['quillRat', 1]),
+        () => group(['rimeling', 3], ['emberSpitter', 1]),
+    ])();
     return [{ kind, buffs, label }, ...followers];
 }

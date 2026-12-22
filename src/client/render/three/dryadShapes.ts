@@ -1,6 +1,14 @@
 import * as THREE from 'three/webgpu';
 import type { Paint } from './loftShapes.ts';
-import { createLoft, mergeShapes, paintShape, placeShape, ramp } from './loftShapes.ts';
+import {
+    createBlade,
+    createLoft,
+    mergeShapes,
+    mute,
+    paintShape,
+    placeShape,
+    ramp,
+} from './loftShapes.ts';
 
 type Three = readonly [number, number, number];
 
@@ -72,18 +80,6 @@ const furDark = mute(0xa8683a, 0.8, 0.62);
 /** Reused by every painter, which hands it back before the next call. */
 const paint = new THREE.Color();
 
-/** A colour, less saturated and darker, in the way the eye sees it. */
-function mute(hex: number, saturation: number, lightness: number): THREE.Color {
-    const hsl = { h: 0, s: 0, l: 0 };
-    color(hex).getHSL(hsl, THREE.SRGBColorSpace);
-    return new THREE.Color().setHSL(
-        hsl.h,
-        hsl.s * saturation,
-        hsl.l * lightness,
-        THREE.SRGBColorSpace,
-    );
-}
-
 /** Rings along y, each with its middle at `x` and reaching forward, back and to the sides. */
 function createUpright(
     rings: readonly (readonly [y: number, x: number, front: number, back: number, side: number])[],
@@ -98,20 +94,6 @@ function createUpright(
             below: back,
         })),
         { up: [1, 0, 0], sides, ...ends },
-    );
-}
-
-/** A flat, pointed blade, such as a leaf: from `from` towards `to`, widest a third along. */
-function createBlade(from: Three, to: Three, width: number, flat: Three): THREE.BufferGeometry {
-    const [start, end] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
-    const length = start.distanceTo(end);
-    const at = (part: number): Three => start.clone().lerp(end, part).toArray();
-    return createLoft(
-        [
-            { at: at(0), size: [width * 0.12, width * 0.35] },
-            { at: at(0.35), size: [width * 0.2, width] },
-        ],
-        { up: flat, sides: 4, start: 0, end: length * 0.65 },
     );
 }
 

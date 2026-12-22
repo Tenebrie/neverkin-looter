@@ -1,5 +1,5 @@
 /** The part of the engine that content may use. Keep it small: everything here is a promise. */
-export { chase, hideBehindFriends, keepDistance } from './ai.ts';
+export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { getNextFloat } from './rng.ts';
 export { FLAT_STATS } from './stats.ts';

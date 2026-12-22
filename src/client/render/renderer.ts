@@ -4,6 +4,8 @@ import type {
     ActorModel,
     FileModel,
     ModelLight,
+    PlainActorModel,
+    RatModel,
     SeaModel,
     StillModel,
     WornModel,
@@ -12,7 +14,18 @@ import type { Theme } from '../../sim/theme.ts';
 import type { Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
-export type { ActorModel, FileModel, ModelLight, Pose, SeaModel, StillModel, Theme, WornModel };
+export type {
+    ActorModel,
+    FileModel,
+    ModelLight,
+    PlainActorModel,
+    Pose,
+    RatModel,
+    SeaModel,
+    StillModel,
+    Theme,
+    WornModel,
+};
 
 /** Everything the game needs from a renderer. Implementations only draw; they decide nothing. */
 export interface Renderer {
@@ -101,6 +114,8 @@ export const EFFECT_SECONDS = {
     /** Flies for the first 0.35 s. */
     spear: 0.44,
     kick: 0.4,
+    /** A fan of slow spines. As long as `quillVolley`'s fly to the end of their range. */
+    quills: 1.3,
     // Explosions.
     fire: 0.9,
     void: 0.7,
@@ -120,6 +135,8 @@ export const EFFECT_SECONDS = {
     // Someone being hit, or dying. `facing` points away from the attacker.
     impact: 0.25,
     death: 0.6,
+    /** As the Bloom leaves what it lived on. */
+    spores: 1.2,
     /** A heavy blow on the ground, all around. */
     slam: 0.7,
     /** Someone vanishing, or appearing out of nowhere. */

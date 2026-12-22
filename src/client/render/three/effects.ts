@@ -42,10 +42,12 @@ import {
     createTwins,
 } from './effects/modifierMarks.ts';
 import { createNova } from './effects/novaEffect.ts';
+import { createQuills } from './effects/quillEffects.ts';
 import { createOrb } from './effects/orbEffect.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
+import { createSpores } from './effects/sporeEffect.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
 import { createWindfall } from './effects/windfallEffect.ts';
@@ -117,6 +119,8 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         lunge: createThrust(stage, lunge),
         spear: createSpearThrow(stage),
         kick: createKick(stage),
+        quills: createQuills(stage),
+        spores: createSpores(stage),
         hooves: createHooves(stage),
         bloom: createBloom(stage),
         leech: createLeech(stage),

@@ -1,0 +1,30 @@
+import { inBursts, surround } from '../../sim/api.ts';
+import { toRadians } from '../defineSkill.ts';
+import { BLOOM_THEME } from '../bloomTheme.ts';
+import { defineActor } from '../defineActor.ts';
+
+/**
+ * A rat that has learned to live with the Bloom, and the Bloom with it. They come by the dozen and
+ * from every side, in quick dashes, stopping to sniff between them. Any hit is enough for one.
+ */
+export const swarmRat = defineActor({
+    name: 'Bloom Rat',
+    model: {
+        name: 'rat',
+        color: BLOOM_THEME.main,
+        height: 0.7,
+        length: 1.05,
+        fur: 0x8a837a,
+        growth: 0.35,
+        growthKind: 'fronds',
+    },
+    vfx: { death: { style: 'spores', theme: BLOOM_THEME, radius: 0.7 } },
+    team: 'monsters',
+    radius: 0.36,
+    moveSpeed: 7.5,
+    acceleration: 45,
+    maxHealth: 8,
+    skills: ['nip'],
+    spreads: true,
+    think: inBursts(surround(toRadians(50)), [0.6, 1], [0.4, 0.8]),
+});

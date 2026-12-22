@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { Vec2 } from '../../../sim/world.ts';
-import type { ActorModel, ActorView, ModelLight } from '../renderer.ts';
+import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
 import { createDryad } from './dryadModel.ts';
 import { createBrute, createMender, createSpitter } from './monsterModels.ts';
+import { createRat } from './ratModel.ts';
 import type { Anchor } from './wornModels.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
@@ -40,14 +41,18 @@ export interface BuiltActor {
 
 type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'anchors'>;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
-export type CreateShape = (
-    model: ActorModel,
+export type CreateShape<Model extends ActorModel = ActorModel> = (
+    model: Model,
     radius: number,
     createMaterial: CreateMaterial,
 ) => Shape;
 
 /** A capsule with a wedge pointing where it faces. */
-function createCapsule(model: ActorModel, radius: number, createMaterial: CreateMaterial): Shape {
+function createCapsule(
+    model: PlainActorModel,
+    radius: number,
+    createMaterial: CreateMaterial,
+): Shape {
     const body = new THREE.Group();
     const material = createMaterial(model.color);
     const capsule = new THREE.Mesh(
@@ -79,7 +84,11 @@ function createCapsule(model: ActorModel, radius: number, createMaterial: Create
 }
 
 /** A straw figure on a post, with a target on its chest. It wobbles when hit. */
-function createDummy(model: ActorModel, _radius: number, createMaterial: CreateMaterial): Shape {
+function createDummy(
+    model: PlainActorModel,
+    _radius: number,
+    createMaterial: CreateMaterial,
+): Shape {
     const body = new THREE.Group();
     const figure = new THREE.Group();
     const wood = createMaterial(0x6b4630);
@@ -135,7 +144,11 @@ function createDummy(model: ActorModel, _radius: number, createMaterial: CreateM
 }
 
 /** A robe and a hand of cards held out in front. Her hat is worn, see `wornModels.ts`. */
-function createWitch(model: ActorModel, radius: number, createMaterial: CreateMaterial): Shape {
+function createWitch(
+    model: PlainActorModel,
+    radius: number,
+    createMaterial: CreateMaterial,
+): Shape {
     const body = new THREE.Group();
     const robe = createMaterial(model.color);
     const dark = createMaterial(0x3a2560);
@@ -174,7 +187,7 @@ function createWitch(model: ActorModel, radius: number, createMaterial: CreateMa
     return { body, materials: [robe, dark, skin, gold], anchors: { head } };
 }
 
-const MODELS = {
+const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { name: Name }>> } = {
     capsule: createCapsule,
     dummy: createDummy,
     witch: createWitch,
@@ -182,6 +195,7 @@ const MODELS = {
     spitter: createSpitter,
     brute: createBrute,
     mender: createMender,
+    rat: createRat,
 };
 
 /** `glow` is how the fixed lights reach it, shared by all actors. */
@@ -195,7 +209,9 @@ export function createActorModel(
         material.emissiveNode = glow;
         return material;
     };
-    const shape = MODELS[model.name](model, radius, createMaterial);
+    // Each kind is built from a model of its own kind.
+    const create = MODELS[model.name] as CreateShape<ActorModel>;
+    const shape = create(model, radius, createMaterial);
     shape.body.traverse((child) => (child.castShadow = child.receiveShadow = true));
 
     const bar = new THREE.Group();

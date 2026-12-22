@@ -1,12 +1,14 @@
 // Runs the game server and the client together. Both restart or reload when code changes.
-// Pass --host to let others on your network join, and --load and a report's folder to play its
-// world again.
+// Pass --host to let others on your network join, --load and a report's folder to play its
+// world again, and --rift-level and a number for harder rifts.
 import { spawn } from 'node:child_process';
 
 const args = process.argv.slice(2);
-const loadAt = args.indexOf('--load');
-// Only the server knows what to do with it.
-const clientArgs = loadAt === -1 ? args : args.toSpliced(loadAt, 2);
+// Only the server knows what to do with these, and each takes the value after it.
+const SERVER_ONLY = ['--load', '--rift-level'];
+const clientArgs = args.filter(
+    (arg, at) => !SERVER_ONLY.includes(arg) && !SERVER_ONLY.includes(args[at - 1]),
+);
 const children = [
     spawn(process.execPath, ['--watch', '--watch-preserve-output', 'src/server/main.ts', ...args], {
         stdio: 'inherit',

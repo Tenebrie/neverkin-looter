@@ -439,3 +439,34 @@ describe('a rift', () => {
         expect(hero).toMatchObject({ health: 50, position: entrance });
     });
 });
+
+describe('the level of a rift', () => {
+    it('decides who lives in it, and is 1 unless its definition says otherwise', async () => {
+        const levelsOpened = async (level?: number) => {
+            const opened: (number | undefined)[] = [];
+            const { rift } = content;
+            if (!rift) throw new Error('No rift');
+            const leveled: Content = {
+                ...content,
+                rift: {
+                    ...rift,
+                    ...(level !== undefined && { level }),
+                    generate(rng, players, given) {
+                        opened.push(given);
+                        return rift.generate(rng, players, given);
+                    },
+                },
+            };
+            const world = createWorld(1);
+            populateRoom(world, leveled);
+            const simulation = createSimulation(leveled, world, strictHost);
+            const hero = spawnActor(world, leveled, 'hero', { x: 0, y: -3.5 });
+            await simulation.step(
+                new Map([[hero.id, { move: still, aim: ahead, interact: true }]]),
+            );
+            return opened;
+        };
+        expect(await levelsOpened()).toEqual([1]);
+        expect(await levelsOpened(3)).toEqual([3]);
+    });
+});

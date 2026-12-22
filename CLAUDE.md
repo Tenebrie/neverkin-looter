@@ -6,6 +6,7 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 
 - `npm run dev`: run the game server and client. Add `?lag=100` to the address to
   simulate 100 ms of lag. `npm run dev -- --host` lets others on the network join.
+  `-- --rift-level 3` opens rifts at level 3, as nothing in game chooses the level yet.
 - `npm run play -- [commit]`: plays the last commit of this branch, or the one named, at
   http://localhost:3100, beside `npm run dev`. Nothing restarts or reloads when code changes, so it
   suits playing while someone works. Takes `--host` and `--load` as `dev` does.

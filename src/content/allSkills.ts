@@ -1,4 +1,5 @@
 import type { SkillDef } from '../sim/api.ts';
+import { bite } from './skills/bite.ts';
 import { claw } from './skills/claw.ts';
 import { dodgeRoll } from './skills/dodgeRoll.ts';
 import { eruption } from './skills/eruption.ts';
@@ -8,7 +9,9 @@ import { judgement } from './skills/judgement.ts';
 import { jumpingGrenade } from './skills/jumpingGrenade.ts';
 import { leap } from './skills/leap.ts';
 import { leechBomb } from './skills/leechBomb.ts';
+import { nip } from './skills/nip.ts';
 import { pinningSpear } from './skills/pinningSpear.ts';
+import { quillVolley } from './skills/quillVolley.ts';
 import { recall } from './skills/recall.ts';
 import { relief } from './skills/relief.ts';
 import { sapflow } from './skills/sapflow.ts';
@@ -47,6 +50,9 @@ export const skills = {
     leap,
     recall,
     claw,
+    bite,
+    nip,
+    quillVolley,
     slam,
     eruption,
     spit,

@@ -1,7 +1,7 @@
 // Plays a commit of the game as it is, while others change the code: nothing restarts or reloads.
 // It checks the commit out in a worktree next to this one, builds the client once and runs the
 // server without watching. Usage: npm run play -- [commit or branch, default this branch's last]
-// [--host] [--load <report folder>]. Uncommitted changes are never in it.
+// [--host] [--load <report folder>] [--rift-level <number>]. Uncommitted changes are never in it.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, symlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -18,8 +18,12 @@ const args = process.argv.slice(2);
 const host = args.includes('--host');
 const loadAt = args.indexOf('--load');
 const load = loadAt === -1 ? undefined : resolve(args[loadAt + 1] ?? '');
-const isLoaded = (at) => loadAt !== -1 && at === loadAt + 1;
-const ref = args.find((arg, at) => !arg.startsWith('--') && !isLoaded(at)) ?? 'HEAD';
+const levelAt = args.indexOf('--rift-level');
+const riftLevel = levelAt === -1 ? undefined : args[levelAt + 1];
+/** Whether it is the value of an option, rather than the commit. */
+const isValue = (at) =>
+    (loadAt !== -1 && at === loadAt + 1) || (levelAt !== -1 && at === levelAt + 1);
+const ref = args.find((arg, at) => !arg.startsWith('--') && !isValue(at)) ?? 'HEAD';
 
 const git = (...rest) => execFileSync('git', rest, { cwd: here, encoding: 'utf8' }).trim();
 const commit = git('rev-parse', '--verify', `${ref}^{commit}`);
@@ -79,6 +83,7 @@ const server = spawn(
         ...(knowsPort ? ['--port', String(SERVER_PORT)] : []),
         ...(host ? ['--host'] : []),
         ...(load ? ['--load', load] : []),
+        ...(riftLevel ? ['--rift-level', riftLevel] : []),
     ],
     { cwd: place, stdio: 'inherit' },
 );

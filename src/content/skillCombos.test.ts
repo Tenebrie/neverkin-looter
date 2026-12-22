@@ -153,3 +153,16 @@ it('jabs draw sap from enemies that something holds', async () => {
     expect((await gain('pinned')) - free).toBe(TAPPED);
     expect((await gain('immobilized')) - free).toBe(TAPPED);
 });
+
+it('whatever stuns someone stops the attack that they had begun', async () => {
+    for (const stun of ['stunned', 'airborne', 'dazed', 'frozen']) {
+        const { hero, enemies, run, give } = arena('briar', [[1.2, 0]]);
+        const [enemy] = enemies;
+        for (let i = 0; i < 120 && !enemy?.action; i++) await run(1 / 60);
+        if (!enemy?.action) throw new Error('It never attacked');
+        const { health } = hero;
+        give(enemy, stun);
+        await run(0.5);
+        expect(hero.health).toBeGreaterThanOrEqual(health);
+    }
+});

@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
+import { steadyBreath } from '../../../../../tests/support/steadyBreath.ts';
 import type { PlainActorModel, Pose } from '../../renderer.ts';
 import { createDockworker } from './dockworkerModel.ts';
+
+steadyBreath();
 
 const WORKER: PlainActorModel = { name: 'dockworker', color: 0xff5a4f, height: 1.3 };
 

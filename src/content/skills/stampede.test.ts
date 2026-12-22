@@ -35,7 +35,7 @@ it('keeps everyone in front of her until she stops, and closer together than bef
     }
 });
 
-it('pushes nobody through a wall, however hard she runs into it', async () => {
+it('runs into a wall, which stops her, and crushes and stuns those she pushes, but not through it', async () => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     // A room, a wall one cell thick from x = 1012 to 1014, and another room behind it.
@@ -56,9 +56,20 @@ it('pushes nobody through a wall, however hard she runs into it', async () => {
 
     const slot = content.actors.briar.skills.indexOf('stampede');
     const input = { move: { x: 0, y: 0 }, aim: { x: 1100, y: 1005 } };
-    for (let i = 0; i < 60; i++)
-        await simulation.step(new Map([[briar.id, { ...input, skill: slot }]]));
-    while (briar.action) await simulation.step(new Map([[briar.id, input]]));
+    const start = new Map([[briar.id, { ...input, skill: slot }]]);
+    await simulation.step(start);
+    let ticks = 1;
+    // Held all the way. The wall is what ends it.
+    for (; briar.action && ticks < 120; ticks++) await simulation.step(start);
+    expect(ticks).toBeLessThan(60);
+    for (const grunt of crowd) {
+        expect(grunt.buffs).toHaveProperty('stunned');
+        expect(grunt.buffs).not.toHaveProperty('airborne');
+        expect(grunt.action).toBeNull();
+    }
+    // It takes a moment before she can go again, even if it is still held.
+    for (let i = 0; i < 30; i++) await simulation.step(start);
+    expect(briar.action).toBeNull();
 
     for (const { position } of [briar, ...crowd]) expect(position.x).toBeLessThan(1012);
 });

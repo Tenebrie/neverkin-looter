@@ -30,6 +30,7 @@ import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
 import { createHooves, createKick } from './effects/hoovesEffects.ts';
 import { createImpact } from './effects/impactEffect.ts';
+import { createLeap } from './effects/leapEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
 import { createLevelUp } from './effects/levelUpEffect.ts';
 import { createLightning } from './effects/lightningEffect.ts';
@@ -125,6 +126,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         quills: createQuills(stage),
         spores: createSpores(stage),
         hooves: createHooves(stage),
+        leap: createLeap(stage),
         bloom: createBloom(stage),
         leech: createLeech(stage),
         impact: createImpact(stage),

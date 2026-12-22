@@ -51,6 +51,15 @@ export const conditions = {
         seconds: 1.2,
         stuns: true,
     }),
+    stunned: defineCondition({
+        name: 'Stunned',
+        icon: 'M12 9 A7 7 0 1 0 12.01 9 Z M9 14.2 L10.2 13 L11.4 14.2 L12.4 13.2 L11.2 12 L12.4 10.8 L11.4 9.8 Z M4 1.5 L5 4 L7.5 5 L5 6 L4 8.5 L3 6 L0.5 5 L3 4 Z M12 0.5 L13 3 L15.5 4 L13 5 L12 7.5 L11 5 L8.5 4 L11 3 Z M20 1.5 L21 4 L23.5 5 L21 6 L20 8.5 L19 6 L16.5 5 L19 4 Z',
+        description: 'Sees stars, and can do nothing.',
+        theme: { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 },
+        vfx: { mark: 'stars' },
+        seconds: 1.8,
+        stuns: true,
+    }),
     pinned: defineCondition({
         name: 'Pinned',
         icon: 'M0.81 2.41 L8.43 12.4 L7.71 12.94 L8.2 13.58 L9.15 13.35 L9.26 16.79 L15.2 18.8 L14.83 12.54 L11.54 11.53 L12.01 10.67 L11.53 10.03 L10.81 10.58 L3.19 0.59 Z M3 19 L23 19 L23 22 L3 22 Z',

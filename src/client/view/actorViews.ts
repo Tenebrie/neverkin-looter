@@ -49,6 +49,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const still = Object.keys(actor.buffs).some(
             (buff) => getBuffDef(content, buff).vfx?.stills,
         );
+        const ghost = getGhost(content, actor);
         const worn = actor.inventory ? getWornModels(content, actor.inventory) : [];
         return {
             id,
@@ -67,6 +68,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             ...(tint !== undefined && { tint }),
             ...(glow && { glow }),
             ...(still && { still }),
+            ...(ghost !== undefined && { ghost }),
             ...(worn.length > 0 && { worn }),
         };
     };
@@ -95,6 +97,13 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
     const windup = getWindupProgress(actor, content);
     const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
     return name && progress !== undefined ? { name, progress } : undefined;
+}
+
+/** The colour of the ghosts that the skill in use leaves behind, if it does. */
+function getGhost(content: Content, actor: Actor): number | undefined {
+    if (!actor.action) return undefined;
+    const { ghosts, theme } = getSkillVfx(content, actor.action.skill, actor.kind, '', actor);
+    return ghosts ? theme.main : undefined;
 }
 
 /** The colour of the first buff that gives one. */

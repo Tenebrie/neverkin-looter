@@ -42,15 +42,26 @@ export interface SkillVfx {
         | 'lunge'
         | 'spear'
         | 'kick'
-        | 'quills';
+        | 'quills'
+        | 'leap';
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
     trail?: 'afterimage' | 'hooves';
+    /** The user leaves ghosts of their own body behind, in the colour of the theme. */
+    ghosts?: boolean;
     /** What the user's body does while it winds up and recovers. */
     pose?: Pose;
     explosion?:
-        'fire' | 'void' | 'burst' | 'curse' | 'moonburst' | 'bloom' | 'lightning' | 'shatter';
+        | 'fire'
+        | 'void'
+        | 'burst'
+        | 'curse'
+        | 'moonburst'
+        | 'bloom'
+        | 'lightning'
+        | 'shatter'
+        | 'slam';
     /** Changes for parts of a skill with other vfx, by the name its code gives them. */
     variants?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Changes to its cast while the user has a buff, by the name of the buff. */

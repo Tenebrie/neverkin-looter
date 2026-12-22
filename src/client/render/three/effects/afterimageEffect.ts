@@ -1,20 +1,14 @@
-import * as THREE from 'three/webgpu';
-import { cameraPosition, mix, normalGeometry, normalize, positionGeometry, vec3 } from 'three/tsl';
 import type { Effect } from '../effects.ts';
-import { createGlowingMaterial, createLayer, four, rgb } from '../instances.ts';
+import { rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 
 const DUST = 0x9a8fb0;
-/** In world units. */
-const SPACING = 0.5;
-const GHOST_SECONDS = 0.28;
 
-/** Ghosts of someone moving fast, and dust where they pushed off. */
-export function createAfterimage(stage: Stage): Effect {
-    const ghosts = stage.layer(createGhosts(stage.scene));
-
-    return (effect) => {
+/** Dust and sparks where someone fast pushed off. Their ghosts are in `bodyGhosts.ts`. */
+export const createAfterimage =
+    (stage: Stage): Effect =>
+    (effect) => {
         const { theme } = effect;
         const behind = { position: effect.position, facing: effect.facing + Math.PI };
         stage.burst('smoke', 8, behind, {
@@ -38,34 +32,4 @@ export function createAfterimage(stage: Stage): Effect {
             gravity: 8,
             stretch: 0.04,
         });
-
-        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        const left: { x: number; y: number; start: number }[] = [];
-        return ({ position: { x, y } }) => {
-            const last = left.at(-1);
-            const isFar = !last || Math.hypot(x - last.x, y - last.y) >= SPACING;
-            if (isFar) left.push({ x, y, start: stage.clock });
-            for (const ghost of left) {
-                const age = (stage.clock - ghost.start) / GHOST_SECONDS;
-                if (age < 1) ghosts.add([ghost.x, ghost.y, 1, age], hot, main);
-            }
-        };
     };
-}
-
-/** `place` is x, z, size and age, from 0 to 1. */
-function createGhosts(scene: THREE.Scene) {
-    const place = four('place');
-    const material = createGlowingMaterial();
-    material.side = THREE.FrontSide;
-    const point = positionGeometry.mul(place.z).add(vec3(place.x, 0.8, place.y));
-    material.positionNode = point;
-    const towardsCamera = normalize(cameraPosition.sub(vec3(place.x, 0.8, place.y)));
-    const rim = normalGeometry.dot(towardsCamera).clamp(0, 1).oneMinus();
-    material.colorNode = mix(four('main').xyz, four('hot').xyz, rim.mul(0.5));
-    material.opacityNode = rim.pow(1.5).mul(0.8).add(0.12).mul(place.w.oneMinus().pow(1.5));
-    const shape = new THREE.CapsuleGeometry(0.44, 0.6, 6, 18);
-    const layer = createLayer(scene, shape, material, ['place', 'hot', 'main'], 64);
-    layer.mesh.renderOrder = 5;
-    return layer;
-}

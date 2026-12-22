@@ -3,7 +3,7 @@ import { touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius } from './actorStats.ts';
 import { giveBuff, isHeld, releaseActor, takeBuff } from './buffs.ts';
 import type { Combat, Hit } from './combat.ts';
-import { TICK_RATE } from './config.ts';
+import { TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -110,6 +110,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     untilDeath(target: Actor, seconds: number): Promise<void>;
     /** Whether the user is still in the middle of this use of the skill. */
     isInUse(): boolean;
+    /** Ends this use of the skill early, if it goes on. Its cooldown starts over. */
+    endUse(): void;
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
 }
@@ -297,6 +299,9 @@ export function createAbilities(
                 if (result) resolve(result);
             });
 
+        const isInUse = () =>
+            mayAct() && user.action?.skill === skill && user.luck === ability.luck;
+
         const wait = (seconds: number) =>
             new Promise<void>((resume) => {
                 waiting.push({ ability, at: ability.now + seconds * TICK_RATE, resume });
@@ -443,7 +448,13 @@ export function createAbilities(
                     });
                 });
             },
-            isInUse: () => mayAct() && user.action?.skill === skill && user.luck === ability.luck,
+            isInUse,
+            endUse() {
+                if (!isInUse()) return;
+                user.action = null;
+                const { cooldown } = getSkillDef(content, skill);
+                if (cooldown) user.cooldowns[skill] = toTicks(cooldown);
+            },
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
         };
     };

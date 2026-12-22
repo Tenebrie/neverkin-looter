@@ -10,6 +10,7 @@ import {
     measureBody,
     placeBody,
 } from './actorModels.ts';
+import { createBodyGhosts } from './bodyGhosts.ts';
 import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
@@ -96,6 +97,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
         }
     >();
     const drops = createDropModels(scene, glow);
+    const ghosts = createBodyGhosts(scene);
     /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
     const placeCamera = (focus: { x: number; y: number }) => {
         const view = window.gameConfig?.camera;
@@ -161,6 +163,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 tint,
                 glow: shine,
                 still = false,
+                ghost,
                 worn = [],
             } of actors) {
                 unused.delete(id);
@@ -209,6 +212,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 }
                 // Whoever is held still keeps the pose they were caught in.
                 if (!still) model.sway?.(clock, step, flash, pose, health);
+                if (ghost === undefined) ghosts.forget(id);
+                else ghosts.follow(id, model.body, ghost, clock);
 
                 const { light } = model;
                 if (light)
@@ -242,8 +247,10 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 const model = models.get(id);
                 if (model) disposeActorModel(model);
                 models.delete(id);
+                ghosts.forget(id);
             }
 
+            ghosts.advance(clock);
             lightPool.show(lights, focus);
 
             placeCamera(focus);

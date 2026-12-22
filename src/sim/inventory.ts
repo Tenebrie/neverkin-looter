@@ -310,7 +310,7 @@ export function fitToBody(
 }
 
 /**
- * Wears new items of these kinds, each in the first free slot that takes it, unless one of the kind
+ * Wears new items of these kinds, each in the first free slots that take it, unless one of the kind
  * is already carried. So a class gets what it starts with only once.
  */
 export function dress(
@@ -329,12 +329,15 @@ export function dress(
     for (const kind of kinds) {
         if (carried.has(kind)) continue;
         const def = getItemDef(content, kind);
-        const slot = body.slots.find((one) => fitsSlot(def, one) && !(one.name in dressed.worn));
-        if (slot)
-            dressed = {
-                ...dressed,
-                worn: { ...dressed.worn, [slot.name]: { id: createId(), kind } },
-            };
+        const isFree = ({ name }: SlotDef) => !(name in dressed.worn);
+        const first = body.slots.find((slot) => fitsSlot(def, slot) && isFree(slot));
+        if (!first) continue;
+        const item = { id: createId(), kind };
+        const slots = getSlotsFor(content, body, dressed, item, first.name);
+        // Something for two hands needs both of them free.
+        if (!slots?.every(isFree)) continue;
+        const worn = Object.fromEntries(slots.map(({ name }) => [name, item]));
+        dressed = { ...dressed, worn: { ...dressed.worn, ...worn } };
     }
     return dressed;
 }

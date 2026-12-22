@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
+import { steadyBreath } from '../../../../tests/support/steadyBreath.ts';
 import type { RatModel } from '../renderer.ts';
 import { createRat } from './ratModel.ts';
+
+steadyBreath();
 
 const RUNT: RatModel = {
     name: 'rat',

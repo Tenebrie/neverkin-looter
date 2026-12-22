@@ -4,29 +4,31 @@ import { toVector } from '../direction.ts';
 import { costsSap, paySap, SAP_THEME } from '../treeSap.ts';
 
 const SPEED = 16;
+/** Moving less than this part of the way that she runs, she has run into something. */
+const STUCK = 0.35;
 /** Between two looks at who is in the way. */
 const STEP = 0.05;
 const COST = 25;
 const UPKEEP = { sap: 5, every: 0.1 };
 
-/** Runs for as long as there is sap, and sweeps up everyone in her way. */
+/** Runs for as long as there is sap, and sweeps up everyone in her way. Walls end it, with a bang. */
 export const stampede = definePlayerSkill({
     name: 'Stampede',
-    description: ({ damage }) =>
-        `Charge towards the cursor for ${damage} damage, and push enemies along in front of you. When you stop, they are thrown forwards and Airborne.\nCosts ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second.`,
+    description: ({ damage, crash }) =>
+        `Charge towards the cursor for ${damage} damage, and push enemies along in front of you. When you stop, they are thrown forwards and Airborne.\nRunning into a wall ends the charge. Enemies you push are crushed for ${crash} damage and Stunned.\nCosts ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second.`,
     icon: 'M2 6 L9 12 L2 18 L2 14 L4.5 12 L2 10 Z M9 6 L16 12 L9 18 L9 14 L11.5 12 L9 10 Z M16 6 L23 12 L16 18 L16 14 L18.5 12 L16 10 Z',
     theme: SAP_THEME,
-    vfx: { trail: 'hooves' },
+    vfx: { trail: 'hooves', variants: { crash: { explosion: 'slam' } } },
 
     lane: 'attack',
-    scales: { damage: 'attack' },
+    scales: { damage: 'attack', crash: 'attack' },
     windup: 0.08,
     // The shortest she can run.
     recovery: 0.35,
     cooldown: 1,
     moveFactor: 1,
     area: { range: 1.7, arc: toRadians(360) },
-    values: { damage: 2, width: 1.7, gap: 1.7, shove: 8, toss: 2.5 },
+    values: { damage: 2, crash: 3, width: 1.7, gap: 1.7, shove: 8, toss: 2.5 },
     ...costsSap(COST),
     channel: { every: UPKEEP.every, pay: paySap(UPKEEP.sap) },
     dash: () => SPEED,
@@ -34,11 +36,12 @@ export const stampede = definePlayerSkill({
     steering: 1.6,
     steerBy: 'aim',
     async execute(ctx) {
-        const { damage, width, gap, shove, toss } = ctx.values;
+        const { damage, crash, width, gap, shove, toss } = ctx.values;
         const { user } = ctx;
         const met = new Set<number>();
         /** Everyone she pushes along, and how far from the middle of her path. */
         const carried: { target: Actor; aside: number }[] = [];
+        let hasCrashed = false;
         do {
             const { position, facing } = user;
             const [ahead, side] = [toVector(facing, 1), toVector(facing + Math.PI / 2, 1)];
@@ -60,8 +63,23 @@ export const stampede = definePlayerSkill({
                 const part = Math.min(1, (SPEED * STEP * 2) / Math.max(0.01, Math.hypot(x, y)));
                 ctx.push(target, { x: x * part, y: y * part }, STEP);
             }
+            const before = { ...position };
             await ctx.wait(STEP);
-        } while (ctx.isInUse());
+            const run =
+                (user.position.x - before.x) * ahead.x + (user.position.y - before.y) * ahead.y;
+            hasCrashed = ctx.isInUse() && run < SPEED * STEP * STUCK;
+        } while (ctx.isInUse() && !hasCrashed);
+        if (hasCrashed) {
+            ctx.endUse();
+            const front = toVector(user.facing, gap);
+            const { x, y } = user.position;
+            ctx.show({ x: x + front.x, y: y + front.y }, 2.2, { variant: 'crash' });
+            for (const { target } of carried) {
+                void ctx.damage(target, crash, { direct: true });
+                ctx.give(target, 'stunned');
+            }
+            return;
+        }
         for (const { target } of carried)
             if (ctx.push(target, toVector(user.facing, toss), 0.2)) ctx.give(target, 'airborne');
     },

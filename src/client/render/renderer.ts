@@ -160,6 +160,8 @@ export const EFFECT_SECONDS = {
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
     hooves: 0.55,
+    /** Its first part follows whoever leaps, and the rest is their landing. */
+    leap: 0.6,
     // On whoever has a buff. They stay at the same progress.
     wisps: 0,
     verdict: 0,
@@ -255,6 +257,8 @@ export interface ActorView {
     glow?: { color: number; strength: number };
     /** Holds its body as it is, such as when frozen. */
     still?: boolean;
+    /** The colour of the ghosts of its body that it leaves behind, while it does. */
+    ghost?: number;
     /** What it wears, drawn on its body. */
     worn?: readonly WornView[];
 }

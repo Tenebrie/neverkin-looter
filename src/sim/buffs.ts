@@ -109,7 +109,7 @@ export interface BuffDef {
      * and heals, each member of a unit has its share.
      */
     castsOnDeath?: string;
-    /** Whoever has it can't do anything. */
+    /** Whoever has it can't do anything, nor finish what they had only begun. */
     stuns?: boolean;
     /** Holds whoever has it in place, so that something can knock them loose, see `releaseActor`. */
     holds?: boolean;
@@ -182,7 +182,9 @@ export function giveBuff(
     source: number,
     { stacks = 1, healing = 0 }: { stacks?: number | undefined; healing?: number } = {},
 ): void {
-    const { seconds, maxStacks = 1, tether, stats, shared = {} } = getBuffDef(content, buff);
+    const { seconds, maxStacks = 1, tether, stats, stuns, shared = {} } = getBuffDef(content, buff);
+    // Also what they were about to do.
+    if (stuns && actor.action && !actor.action.executed) actor.action = null;
     const isNew = !actor.buffs[buff];
     // What was still to come isn't lost.
     const healingLeft = (actor.buffs[buff]?.healing ?? 0) + healing;

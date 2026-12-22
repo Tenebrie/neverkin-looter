@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { getWornItems } from '../sim/inventory.ts';
+import { getItemDef } from '../sim/items.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
@@ -17,4 +19,13 @@ it.each(content.classes)('lets a new %s kill a runt with what they start with', 
     }
     expect(ticks).toBeLessThan(180);
     expect(player.health).toBeGreaterThan(0);
+});
+
+it.each(content.classes)('gives a new %s both hands full of what takes two', (kind) => {
+    const { inventory } = spawnActor(createWorld(1), content, kind, { x: 0, y: 0 });
+    if (!inventory) throw new Error('No inventory');
+    for (const item of getWornItems(inventory)) {
+        const filled = Object.values(inventory.worn).filter(({ id }) => id === item.id);
+        expect(filled).toHaveLength(getItemDef(content, item.kind).fills ?? 1);
+    }
 });

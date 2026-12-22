@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { steadyBreath } from '../../../../../tests/support/steadyBreath.ts';
 import type { PlainActorModel, Pose } from '../../renderer.ts';
 import { createBrute } from './bruteModel.ts';
+
+steadyBreath();
 
 const BALLAST: PlainActorModel = { name: 'brute', color: 0xb5503c, height: 2.4 };
 
@@ -51,10 +54,6 @@ function measure(pose?: { name: Pose; progress: number }) {
     live(0.2, 1, pose);
     return new THREE.Box3().setFromObject(body, true);
 }
-
-// Everyone breathes at a moment of their own, which would blur a comparison of two of them.
-beforeEach(() => void vi.spyOn(Math, 'random').mockReturnValue(0.5));
-afterEach(() => void vi.restoreAllMocks());
 
 describe('Ballast', () => {
     it('is low-poly, two meshes with one painted material', () => {

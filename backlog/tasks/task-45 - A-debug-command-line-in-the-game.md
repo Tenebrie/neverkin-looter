@@ -26,4 +26,14 @@ Lead dev's sketch:
 - An F8 report lists the commands used, so that a cheated world isn't mistaken for a bug.
 - Photo scenes and game tests use the same commands instead of reaching into the world.
 - Build after the units and levels branches are merged.
+
+The user's additions (2026-12-22):
+- Opens on the key left of 1 (tilde, backtick), bound by position.
+- A window with output, like a terminal. Up and down go through the history, which survives a reload.
+- Autocomplete as a dropdown of matching commands and arguments, like skill names in Claude Code.
+- POSIX in concept: words, quotes, --flags, no more.
+- Names and ids come from the real content, never from a list of their own.
+- Also: spawn units, reset the world, teleport to coordinates, change the light.
+- Tuning by the user: a command changes a value live, such as the light, and prints what differs from the code, ready to paste to the lead dev. F8 reports include those values.
+- Wild idea: switch the branch that npm run play serves, from inside the game.
 <!-- SECTION:DESCRIPTION:END -->

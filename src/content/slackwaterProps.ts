@@ -8,6 +8,9 @@ const kit = (file: string, turn = 0) => ({
     turn,
 });
 
+/** What comes through the curtains of a cabin, onto the deck around it. */
+const warmWindows = { color: 0xffc890, intensity: 26, range: 8 };
+
 /** The first corner of Slackwater Row: decks, the sea around them, and what stands on them. */
 export const slackwaterProps = {
     sea: { model: { name: 'sea', width: 50, depth: 38, color: 0x2a7a55 } },
@@ -41,4 +44,11 @@ export const slackwaterProps = {
     },
     washingLine: { model: kit('washingLine') },
     clutter: { model: kit('clutter') },
+    deckhouse: { solid: 1.6, model: { ...kit('deckhouse'), light: warmWindows } },
+    containerHome: { solid: 1.6, model: { ...kit('containerHome'), light: warmWindows } },
+    doorsHome: { solid: 1.6, model: { ...kit('doorsHome'), light: warmWindows } },
+    bench: { solid: 0.5, model: kit('bench') },
+    bucketPlants: { solid: 0.55, model: kit('bucketPlants') },
+    toyBoat: { solid: 0.55, model: kit('toyBoat') },
+    rainBarrel: { solid: 0.35, model: kit('rainBarrel') },
 } satisfies Record<string, PropDef>;

@@ -1,11 +1,15 @@
 import type { FileModel } from '../../renderer.ts';
 import type { BuildModel, BuiltModel } from '../modelParts.ts';
 import { createFlames } from './campModels.ts';
+import { createLightColumn } from './lightColumnModel.ts';
 
 /** How big a fire's flames are where a file marks one, against a bonfire's. */
 const FLAME_SIZE = 0.4;
 
-/** A model from a file, which marks where its light shines from and where flames burn, if any. */
+/**
+ * A model from a file, which marks where its light shines from, and where flames burn or a column of
+ * light rises, if any.
+ */
 export const file: BuildModel<FileModel> = ({ file: name, color }, _random, { files }) => {
     const found = files.get(name);
     if (!found) throw new Error(`The model file ${name} wasn't loaded`);
@@ -16,6 +20,11 @@ export const file: BuildModel<FileModel> = ({ file: name, color }, _random, { fi
     if (flame) {
         built.moving = createFlames(color, FLAME_SIZE);
         built.moving.object.position.copy(flame);
+    }
+    const column = found.marks.get('column');
+    if (column) {
+        built.moving = createLightColumn(color);
+        built.moving.object.position.copy(column);
     }
     return built;
 };

@@ -54,7 +54,6 @@ interface StillModelBase extends Model {
 /** Built by the renderer from simple shapes. */
 export interface DrawnModel extends StillModelBase {
     name:
-        | 'riftstone'
         | 'portal'
         | 'statue'
         | 'bonfire'

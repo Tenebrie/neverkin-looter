@@ -133,13 +133,40 @@ const tailor: Plan = {
     props: [['tailorBarge', -4, 0.8]],
 };
 
-/** What is in the canals around the block, where nobody walks, by where it is in the world. */
-const water: Pick<Plan, 'at' | 'props'> = {
+/** The rest of the city, across canals about 3 m wide. Nobody walks there. */
+const city: Pick<Plan, 'at' | 'props'> = {
     at: [0, 0],
     props: [
-        ['bloomPatch', -6.2, 9.6],
-        ['bloomFringe', -13, 12.1, 1.5],
-        ['bloomFringe', 13, 11.1, -1.5],
+        // To the north, further back behind the square.
+        ['cityNorthPlain', -28, -18.6],
+        ['cityNorthTug', -14, -17.9],
+        ['cityNorthPlain', 0, -19.5],
+        ['cityNorthBoat', 14, -17.9],
+        ['cityNorthPlain', 28, -18.6],
+        ['canalBloom', -13.6, -11.7],
+        ['canalBloom', -1.6, -13.4],
+        ['canalBloom', 13.6, -11.7],
+        ['closedBridge', 3.6, -13.4],
+        // To the east and west. Every other one is turned around, so that they look different.
+        ['citySide', 26.5, -7],
+        ['citySide', 26.5, 7, 180],
+        ['citySide', 26.5, 21],
+        ['canalBloom', 20.4, -5.4, 90],
+        ['canalBloom', 20.4, 6.6, 90],
+        ['citySide', -27.1, -7, 180],
+        ['citySide', -27.1, 7],
+        ['citySide', -27.1, 21, 180],
+        ['canalBloom', -21.1, -5.4, 90],
+        ['canalBloom', -21.1, 6.6, 90],
+        // To the south, low, and closer behind the tailor's barge.
+        ['citySouthDecks', -14.2, 17.7],
+        ['citySouthDecks', 0, 15.1, 180],
+        ['citySouthDecks', 14.2, 16.8],
+        ['canalBloom', -13.6, 13.2],
+        ['canalBloom', 0, 10.6],
+        ['canalBloom', 13.6, 12.3],
+        // It will be there next year, too.
+        ['floatingCrate', 20.6, 1, 30],
     ],
 };
 
@@ -147,5 +174,5 @@ export const town = {
     // Everything one can walk on has to be within this.
     width: 46,
     height: 30,
-    ...layDecks([square, ferry, yard, market, home, tailor, ...seams], water),
+    ...layDecks([square, ferry, yard, market, home, tailor, ...seams], city),
 } satisfies RoomDef;

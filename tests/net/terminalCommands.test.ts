@@ -24,7 +24,7 @@ const body: BodyDef = {
     size: { width: 2, height: 1 },
 };
 const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
-const wolf = { ...stats, team: 'monsters' } as const;
+const wolf = { ...stats, team: 'monsters', think: () => undefined } as const;
 const createAffix = (more: Pick<AffixDef, 'kind' | 'family' | 'rollsOn'>): AffixDef => ({
     name: more.family,
     tiers: [{ level: 1, min: 2, max: 2 }],
@@ -41,7 +41,7 @@ const content: Content = {
         wolf,
         mite: { ...wolf, radius: 0.2, unitSize: [4, 6] },
         boss: { ...wolf, radius: 1 },
-        dummy: { ...wolf, invulnerable: true },
+        dummy: { ...stats, team: 'monsters', invulnerable: true },
     },
     items: { cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] } },
     affixes: {
@@ -51,6 +51,7 @@ const content: Content = {
     },
     buffs: {
         blessed: { maxStacks: 5, seconds: 8 },
+        conga: {},
         ...{ magic: {}, rare: {}, fast: {}, hot: {}, huge: {}, grown: { maxStacks: 100 } },
     },
     skills: {},
@@ -327,6 +328,20 @@ describe('kill', () => {
         expect(client.run('kill all')).toMatch(/^Killed [456] monsters$/);
         // Nothing ever hurts the dummy.
         expect(monsters().filter(({ health }) => health > 0)).toMatchObject([{ kind: 'dummy' }]);
+    });
+});
+
+describe('conga', () => {
+    it('invites everyone around who can dance, until it is used again', () => {
+        expect(client.run('conga')).toContain('Nobody is around');
+        client.run('spawn wolf rare', { x: 5, y: 0 });
+        client.run('spawn wolf', { x: 0, y: 5 });
+        client.run('spawn dummy', { x: 0, y: -5 });
+        expect(client.run('conga')).toContain('Grim and 1 monster would like to dance');
+        const dancing = () => monsters().filter(({ buffs }) => buffs['conga']);
+        expect(dancing().map(({ kind }) => kind)).toEqual(['wolf', 'wolf']);
+        client.run('conga');
+        expect(dancing()).toEqual([]);
     });
 });
 

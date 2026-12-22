@@ -11,6 +11,7 @@ import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter } from '../buffMeters.ts';
 import type { ActorModel, ActorView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
+import { getHop } from './hops.ts';
 import type { RecentHits } from './recentHits.ts';
 import { getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
@@ -30,7 +31,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const health = actor.health / getMaxHealth(content, actor);
         const maxBarrier = getMaxBarrier(content, actor);
         const pose = getPose(content, actor);
-        const lift = lifts.update(actor, time);
+        const lift = lifts.update(actor, time) + getHop(content, actor, time);
         const size = getSize(content, actor);
         const tint = getTint(content, actor);
         const glow = getGlow(content, actor);

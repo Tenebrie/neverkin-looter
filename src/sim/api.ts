@@ -16,6 +16,7 @@ export type {
     RoomDef,
     SkillDef,
     SkillValues,
+    Think,
 } from './content.ts';
 export type { DamageMix, DamageType, Lane, StatLine, StatName } from './stats.ts';
 export type { Theme } from './theme.ts';

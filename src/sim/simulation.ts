@@ -7,7 +7,7 @@ import { createInterventions } from './interventions.ts';
 import { createItemReactions } from './itemReactions.ts';
 import { wakeMonsters } from './ai.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
-import { createBuffEffects } from './buffs.ts';
+import { createBuffEffects, decide } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import { recover } from './defences.ts';
@@ -167,9 +167,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const ground = groundFor(world);
             const input =
                 inputs.get(actor.id) ??
-                (isStunned(content, actor)
-                    ? undefined
-                    : def.think?.(world, content, actor, ground));
+                (isStunned(content, actor) ? undefined : decide(world, content, actor, ground));
             const turns = input === undefined || 'move' in input ? [input] : input;
             for (const turn of turns) {
                 if (actor.health <= 0) break;

@@ -63,7 +63,7 @@ export function createViewBuilder(content: Content) {
                 effects: [
                     ...oneOffEffects.view(actors, time),
                     ...flights,
-                    ...lastingEffects.view(actors),
+                    ...lastingEffects.view(actors, time),
                 ],
             };
         },

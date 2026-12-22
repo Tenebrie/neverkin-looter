@@ -174,6 +174,7 @@ export const EFFECT_SECONDS = {
     frost: 0,
     ice: 0,
     flames: 0,
+    partyHat: 0,
 };
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;

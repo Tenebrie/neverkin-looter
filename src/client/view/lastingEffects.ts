@@ -5,6 +5,7 @@ import { getWindupProgress } from '../../sim/skills.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { EffectView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
+import { getHop } from './hops.ts';
 import { createPlainTheme, FULL_CIRCLE, getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
 /** An effect on an actor, and what it is there for. */
@@ -20,11 +21,11 @@ export function createLastingEffects(content: Content, createEffectId: () => num
     let effectIds = new Map<string, number>();
 
     return {
-        view(actors: ActorsById): EffectView[] {
+        view(actors: ActorsById, time: number): EffectView[] {
             const nextIds: typeof effectIds = new Map();
             const effects: EffectView[] = [];
             for (const actor of actors.values()) {
-                for (const { name, effect } of findCauses(content, actor)) {
+                for (const { name, effect } of findCauses(content, actor, time)) {
                     const key = `${actor.id} ${name}`;
                     const id = effectIds.get(key) ?? createEffectId();
                     nextIds.set(key, id);
@@ -38,16 +39,17 @@ export function createLastingEffects(content: Content, createEffectId: () => num
 }
 
 /** To let something new have a lasting effect, add it here. */
-const findCauses = (content: Content, actor: Actor): Cause[] => [
-    ...findBuffs(content, actor),
+const findCauses = (content: Content, actor: Actor, time: number): Cause[] => [
+    ...findBuffs(content, actor, time),
     ...findCharging(content, actor),
     ...findChannel(content, actor),
 ];
 
-function findBuffs(content: Content, actor: Actor): Cause[] {
+function findBuffs(content: Content, actor: Actor, time: number): Cause[] {
     if (actor.health <= 0) return [];
     const { position, kind } = actor;
-    const height = (getActorDef(content, kind).model?.height ?? 1) * getSize(content, actor);
+    const tall = (getActorDef(content, kind).model?.height ?? 1) * getSize(content, actor);
+    const height = tall + getHop(content, actor, time);
     const radius = getRadius(content, actor);
     return Object.entries(actor.buffs).flatMap(([buff, { stacks }]) => {
         const { vfx, theme = createPlainTheme() } = getBuffDef(content, buff);

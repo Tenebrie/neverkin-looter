@@ -1,7 +1,7 @@
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import { getMaxHealth } from './actorStats.ts';
-import type { Content, StaminaDef } from './content.ts';
+import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
 import type { StatLine } from './stats.ts';
@@ -96,6 +96,11 @@ export interface BuffDef {
     castsOnDeath?: string;
     /** Whoever has it can't do anything. */
     stuns?: boolean;
+    /**
+     * Decides what its owner does, in place of their own `think`, as long as it returns something.
+     * Players still decide for themselves.
+     */
+    think?: Think;
     /** Ends once its owner is this far from where they got it. */
     tether?: number;
     /** Its time has run out. Clients replay this. */
@@ -140,6 +145,15 @@ export interface BuffContext {
     /** Takes health from its owner without hitting, for whoever gave it this buff. Can kill. */
     wear(amount: number, buff: string): void;
 }
+
+/** What someone without input does: what a buff makes them do, or else what they want to. */
+export const decide: Think = (world, content, actor, ground) => {
+    for (const buff in actor.buffs) {
+        const input = getBuffDef(content, buff).think?.(world, content, actor, ground);
+        if (input) return input;
+    }
+    return getActorDef(content, actor.kind).think?.(world, content, actor, ground);
+};
 
 /** Absorbs floating point error. */
 const TINY = 1e-6;

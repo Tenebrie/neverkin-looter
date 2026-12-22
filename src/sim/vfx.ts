@@ -74,7 +74,8 @@ export interface BuffVfx {
         | 'bubble'
         | 'frost'
         | 'ice'
-        | 'flames';
+        | 'flames'
+        | 'partyHat';
     /** Colours the health bar of whoever has it, and makes them glow a little. */
     tints?: boolean;
     /** Lights the body up in the buff's colour, the more the more stacks it has, see `full`. */
@@ -90,6 +91,8 @@ export interface BuffVfx {
     stills?: boolean;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
+    /** Whoever has it hops to a beat, the same for everyone. */
+    hops?: boolean;
 }
 
 /** An effect that something sets off once. */

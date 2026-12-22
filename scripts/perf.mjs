@@ -1,5 +1,5 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
-// Options: --only leechBomb (or standing, swarm, rift, or any other skill)
+// Options: --only sapflow (or standing, swarm, rift, or any other skill)
 //          --anyway to measure while someone is playing
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
 //          --query wet, added to the game's address
@@ -34,7 +34,8 @@ const { values } = parseArgs({
         // WebGL 2 is the default because it is slower, and what players on a network get.
         webgpu: { type: 'boolean', default: false },
         only: { type: 'string' },
-        class: { type: 'string', default: 'player' },
+        // One that people play. `player` is only for tests.
+        class: { type: 'string', default: 'briar' },
         anyway: { type: 'boolean', default: false },
         query: { type: 'string', default: '' },
     },

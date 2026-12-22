@@ -4,6 +4,7 @@ import { braced, steadfastArmor } from './affixes/reprisal.ts';
 import { sharedBarrier } from './affixes/ward.ts';
 import { ailmentBuffs } from './ailments.ts';
 import { broken } from './breakBar.ts';
+import { conga } from './congaLine.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { capacitor } from './items/capacitorVest.ts';
 import { sparked } from './items/staticSneakers.ts';
@@ -42,4 +43,5 @@ export const buffs = {
     sharedBarrier,
     braced,
     steadfastArmor,
+    conga,
 } satisfies Record<string, BuffDef>;

@@ -1,6 +1,7 @@
 import { bossCommand } from './commands/bossCommand.ts';
 import { buffCommand } from './commands/buffCommand.ts';
 import { classCommand } from './commands/classCommand.ts';
+import { congaCommand } from './commands/congaCommand.ts';
 import { experienceCommand } from './commands/experienceCommand.ts';
 import { giveCommand } from './commands/giveCommand.ts';
 import { godCommand } from './commands/godCommand.ts';
@@ -40,4 +41,5 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     skillCommand,
     resetCommand,
     playCommand,
+    congaCommand,
 ];

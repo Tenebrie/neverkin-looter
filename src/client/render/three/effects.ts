@@ -43,6 +43,7 @@ import {
     createTwins,
 } from './effects/modifierMarks.ts';
 import { createNova } from './effects/novaEffect.ts';
+import { createPartyHat } from './effects/partyHatMark.ts';
 import { createQuills } from './effects/quillEffects.ts';
 import { createOrb } from './effects/orbEffect.ts';
 import { createSlam } from './effects/slamEffect.ts';
@@ -115,6 +116,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         frost: createFrost(stage),
         ice: createIce(stage),
         flames: createFlames(stage),
+        partyHat: createPartyHat(stage),
         lightning: createLightning(stage),
         thrust: createThrust(stage, jab),
         lunge: createThrust(stage, lunge),

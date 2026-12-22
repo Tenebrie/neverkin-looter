@@ -591,48 +591,44 @@ def add_lamp(piece, at):
 
 
 def add_shark(piece, at):
-    """A big soft toy shark, its front half out of a window, its chin on its fins."""
-    nest = Nest(piece, at, (math.pi / 2 - 0.25, 0, 0.12))
-    blue, belly = 0x5E94B8, 0xF0EEE6
-    # Along x, its nose towards -x: how far, how high, half as tall, half as wide.
-    body = [
-        (-0.62, 0.0, 0.03, 0.04),
-        (-0.56, 0.01, 0.09, 0.11),
-        (-0.42, 0.02, 0.145, 0.165),
-        (-0.22, 0.03, 0.175, 0.19),
-        (0.0, 0.02, 0.17, 0.18),
-        (0.12, 0.02, 0.15, 0.16),
-    ]
-    sides = 12
-    rings = [
-        [(x, y + tall * math.cos(math.tau * i / sides), wide * math.sin(math.tau * i / sides)) for i in range(sides)]
-        for x, y, tall, wide in body
-    ]
-    for color, start, end in ((blue, -4, 4), (belly, 4, 8)):
-        shape = bmesh.new()
-        for here, there in zip(rings, rings[1:]):
-            for j in range(start, end):
-                k = j + 1
-                corners = (here[j % sides], here[k % sides], there[k % sides], there[j % sides])
-                shape.faces.new([shape.verts.new(corner) for corner in corners])
-        bmesh.ops.remove_doubles(shape, verts=shape.verts, dist=0.0001)
-        nest.add(shape, color, vary=0.02)
-    nest.add(ball(0.035), blue, at=(-0.62, 0.005, 0))
+    """A big soft toy shark that somebody sat behind a window, its face against the glass. It is taller
+    than a real one, because the camera looks down on it."""
+    x, y, z = at
+    blue, white, pink = 0x5C93B6, 0xF4F1EA, 0xF0A898
+
+    def put(points, color, depth, glow=0.4):
+        shape = prism([(px, -py) for px, py in points], 0.012, 0)
+        # Stood up, to face the south.
+        shape.transform(Matrix.Rotation(math.pi / 2, 4, "X"))
+        piece.add(shape, color, at=(x, y, z + depth), glow=glow, vary=0)
+
+    def oval(cx, cy, wide, tall, count=14):
+        turns = [math.tau * i / count for i in range(count)]
+        return [(cx + wide * math.cos(a), cy + tall * math.sin(a)) for a in turns]
+
+    # Fins pressed to the glass on both sides, then the head, with a crease up to its fin.
     for side in (-1, 1):
-        nest.add(ball(0.032), 0x1C1E24, at=(-0.45, 0.075, 0.14 * side), vary=0)
-        # Gills, and a fin hanging over the sill.
-        for i in range(3):
-            bar_at = -0.27 + i * 0.045
-            nest.add(line([(bar_at, 0.07, 0.186 * side), (bar_at, -0.03, 0.195 * side)], 0.008, 3), 0x3E6C8C)
-        nest.add(box(0.15, 0.04, 0.3, chamfer=0.015), blue, at=(-0.16, -0.08, 0.25 * side), turn=(0.45 * side, 0.5 * side, 0))
-    # A mouth that is about to say something.
-    mouth = [(-0.47, -0.06, -0.13), (-0.575, -0.045, -0.06), (-0.6, -0.04, 0), (-0.575, -0.045, 0.06), (-0.47, -0.06, 0.13)]
-    nest.add(line(mouth, 0.014, 3), 0xD8808C)
-    fin = prism([(-0.12, 0), (0.1, 0), (0.12, 0.2), (0.05, 0.2)], 0.045)
-    # The prism stands along y, and the fin along the shark.
-    fin.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
-    bmesh.ops.recalc_face_normals(fin, faces=fin.faces)
-    nest.add(fin, blue, at=(-0.08, 0.18, 0.02))
+        fin = [(0.13, -0.17), (0.2, -0.13), (0.275, -0.33), (0.25, -0.385), (0.2, -0.37)]
+        put([(px * side, py) for px, py in fin], blue, 0.0)
+    head = [
+        (-0.17, -0.27), (0.17, -0.27), (0.225, -0.12), (0.235, 0.06), (0.2, 0.22), (0.12, 0.34), (0.03, 0.4),
+        (-0.03, 0.4), (-0.12, 0.34), (-0.2, 0.22), (-0.235, 0.06), (-0.225, -0.12),
+    ]
+    put(head, blue, 0.004)
+    put([(-0.012, 0.25), (0.012, 0.25), (0.008, 0.39), (-0.008, 0.39)], 0x3F7394, 0.01)
+    put(oval(0, -0.09, 0.185, 0.29), white, 0.01)
+    # The mouth: a wide arch that says "oh", with teeth that never met a dentist.
+    arch = [(-0.155, -0.1), (-0.13, -0.01), (-0.07, 0.055), (0, 0.075), (0.07, 0.055), (0.13, -0.01), (0.155, -0.1), (0.08, -0.065), (0, -0.055), (-0.08, -0.065)]
+    put(arch, pink, 0.016, 0.5)
+    for tx, ty, size in ((-0.105, 0.012, 0.02), (-0.06, 0.047, 0.022), (-0.015, 0.062, 0.02), (0.035, 0.058, 0.03), (0.085, 0.032, 0.02), (0.122, -0.012, 0.018)):
+        put([(tx - size, ty + 0.012), (tx + size, ty + 0.012), (tx + size * 0.5, ty - size * 1.5), (tx - size * 0.5, ty - size * 1.5)], 0xFFFFFF, 0.02, 0.6)
+    for tx in (-0.045, 0.0, 0.045):
+        put([(tx - 0.02, -0.066), (tx + 0.02, -0.066), (tx + 0.013, -0.03), (tx - 0.013, -0.03)], 0xFFFFFF, 0.02, 0.6)
+    # Eyes far out to the sides, one a little higher than the other.
+    for ex, ey in ((-0.203, 0.05), (0.203, 0.065)):
+        put(oval(ex, ey, 0.03, 0.058, 10), 0xC86A5C, 0.012, 0)
+        put(oval(ex, ey, 0.022, 0.048, 10), 0x14161C, 0.017, 0)
+        put(oval(ex + 0.004, ey + 0.018, 0.009, 0.014, 6), 0xFFFFFF, 0.022, 1)
 
 
 def add_cat(piece, at, turn, color=0x6A6672, white=0xE0DCD0):
@@ -866,12 +862,20 @@ def build_doors_home():
         face = front + 0.04
         shade = tuple(c * 0.84 for c in rgb(color))
         if lit:
-            piece.add(box(width * 0.66, 0.9, 0.02, chamfer=0), WARM, at=(x, 1.45, face), glow=1.15)
-            curtain = 0xC8785A if i == 0 else 0x8A6A9A
-            piece.add(box(width * 0.66, 0.42, 0.02, chamfer=0), curtain, at=(x, 1.21, face + 0.012), glow=0.75)
-            piece.add(box(0.035, 0.9, 0.03, chamfer=0), color, at=(x, 1.45, face + 0.02))
-            for y in (1.2, 1.55):
-                piece.add(box(width * 0.66, 0.035, 0.03, chamfer=0), color, at=(x, y, face + 0.02))
+            glass = 0.6 if i == 0 else width * 0.66
+            piece.add(box(glass, 0.9, 0.02, chamfer=0), WARM, at=(x, 1.45, face), glow=1.15)
+            if i == 0:
+                # One clear pane, for whoever sits behind it.
+                for y in (0.985, 1.915):
+                    piece.add(box(glass + 0.06, 0.04, 0.05, chamfer=0), color, at=(x, y, face + 0.02))
+                for dx in (-glass / 2, glass / 2):
+                    piece.add(box(0.04, 0.95, 0.05, chamfer=0), color, at=(x + dx, 1.45, face + 0.02))
+                add_shark(piece, (x, 1.4, face + 0.012))
+            else:
+                piece.add(box(glass, 0.42, 0.02, chamfer=0), 0x8A6A9A, at=(x, 1.21, face + 0.012), glow=0.75)
+                piece.add(box(0.035, 0.9, 0.03, chamfer=0), color, at=(x, 1.45, face + 0.02))
+                for y in (1.2, 1.55):
+                    piece.add(box(glass, 0.035, 0.03, chamfer=0), color, at=(x, y, face + 0.02))
             piece.add(box(width * 0.66, 0.5, 0.025, chamfer=0), shade, at=(x, 0.55, face))
         elif i == 1:
             for px in (-0.15, 0.15):
@@ -945,8 +949,6 @@ def build_doors_home():
     add_lamp(piece, (door, 2.2, front + 0.05))
     add_tins(piece, (-1.05, 0.34, front + 0.06), 1.2, (0xE8E0D0, 0xD87090, 0xE8E0D0, 0xD87090))
     add_boots(piece, (0.62, 0, front + 0.22), 0.2, 0x4E7A8A)
-    # A soft shark leans out of the first window, to see who comes home.
-    add_shark(piece, (doors[0][0], 1.36, front + 0.02))
     # A rose, trained up the corner.
     stem = [(1.66, 0, front + 0.16), (1.72, 0.7, front + 0.12), (1.6, 1.4, front + 0.1), (1.7, 2.1, front + 0.1), (1.45, 2.62, front + 0.1)]
     piece.add(cylinder(0.17, 0.2, 0.3, 8), 0xB8BCB4, at=(1.66, 0.15, front + 0.2))

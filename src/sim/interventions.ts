@@ -1,0 +1,161 @@
+import { getMaxHealth, getRadius } from './actorStats.ts';
+import type { Combat } from './combat.ts';
+import type { Content } from './content.ts';
+import { getActorDef } from './content.ts';
+import { isInside, isOpen } from './dungeon.ts';
+import type { Experience } from './experience.ts';
+import type { Ground } from './ground.ts';
+import type { Item } from './items.ts';
+import type { Loot } from './loot.ts';
+import { slide } from './movement.ts';
+import type { Rifts } from './rift.ts';
+import type { Actor, Traits, Vec2, World } from './world.ts';
+import { spawnActor } from './world.ts';
+
+// Changes to a world from outside the rules of the game, for whoever runs it, such as to set up a
+// situation to try something in. Only between two ticks. What happens because of them follows the
+// rules again: whoever is killed drops their loot, and whoever reaches a level hears about it.
+
+/** How far apart the members of a unit appear, in their radius. */
+const GAP = 2.4;
+/** How far from the boss someone arrives who is sent there, so that it doesn't wake at once. */
+const BOSS_DISTANCE = 14;
+
+export type Interventions = ReturnType<typeof createInterventions>;
+
+export function createInterventions(
+    content: Content,
+    world: World,
+    {
+        combat,
+        experience,
+        loot,
+        rifts,
+        groundFor,
+    }: {
+        combat: Pick<Combat, 'wear'>;
+        experience: Experience;
+        loot: Pick<Loot, 'hand'>;
+        rifts: Rifts;
+        groundFor: (world: World) => Ground;
+    },
+) {
+    /** Whether someone could stand there: in the town, or on the floor of the open rift. */
+    const isGround = (position: Vec2): boolean => {
+        const { room } = content;
+        const { rift } = world;
+        if (rift && isInside(rift.dungeon, position)) return isOpen(rift.dungeon, position);
+        return Math.abs(position.x) <= room.width / 2 && Math.abs(position.y) <= room.height / 2;
+    };
+
+    /** The place itself, or the closest one next to it that isn't inside anything solid. */
+    const findFree = (position: Vec2, radius: number): Vec2 => {
+        const body = { position: { ...position }, velocity: { x: 0, y: 0 } };
+        groundFor(world).confine(body, radius);
+        return body.position;
+    };
+
+    /** How far one gets on a straight line, up to the first wall. */
+    const findReachable = (from: Vec2, to: Vec2, radius: number): Vec2 => {
+        const body = { position: { ...from }, velocity: { x: 0, y: 0 } };
+        slide(body, { x: to.x - from.x, y: to.y - from.y }, radius, groundFor(world));
+        return body.position;
+    };
+
+    /** Takes someone to a place, or as close as they fit. Returns false if nobody can be there. */
+    const send = (actor: Actor, to: Vec2): boolean => {
+        const spot = findFree(to, getRadius(content, actor));
+        if (!isGround(to) && !(world.rift && isInside(world.rift.dungeon, to) && isGround(spot)))
+            return false;
+        rifts.travel(actor, spot);
+        return true;
+    };
+
+    return {
+        send,
+
+        /**
+         * Adds a whole unit of so many, awake and around a place, or in front of the wall if that is
+         * behind one as seen by `viewer`. Each has the buffs, and the first the label.
+         */
+        spawnUnit(
+            kind: string,
+            size: number,
+            at: Vec2,
+            viewer: Pick<Actor, 'position'>,
+            { label, buffs = {} }: Pick<Traits, 'buffs' | 'label'> = {},
+        ): Actor[] {
+            const isBehind = !isGround(at) || !groundFor(world).route(viewer.position, at, 0);
+            const middle = isBehind ? findReachable(viewer.position, at, 0.5) : at;
+            const unit = { id: world.nextId++, size };
+            return Array.from({ length: size }, (_, index) => {
+                const actor = spawnActor(world, content, kind, middle, {
+                    ...{ buffs, unit },
+                    ...(index === 0 && label !== undefined && { label }),
+                });
+                const radius = getRadius(content, actor);
+                // A spiral, as evenly filled as a sunflower.
+                const [angle, distance] = [index * 2.4, radius * GAP * Math.sqrt(index)];
+                const spot = {
+                    x: middle.x + Math.cos(angle) * distance,
+                    y: middle.y + Math.sin(angle) * distance,
+                };
+                actor.position = findReachable(findFree(middle, radius), spot, radius);
+                return actor;
+            });
+        },
+
+        /** Kills someone, as `killer`. Returns false for those who never lose health. */
+        kill(actor: Actor, killer: Actor): boolean {
+            if (actor.invulnerable ?? getActorDef(content, actor.kind).invulnerable) return false;
+            combat.wear(actor, actor.health, killer.id);
+            return actor.health <= 0;
+        },
+
+        /** Full health, stamina, resistances and barrier. The dead get up where they are. */
+        restore(actor: Actor): void {
+            delete actor.barrier;
+            delete actor.ablation;
+            delete actor.stamina;
+            actor.respawnIn = 0;
+            actor.health = getMaxHealth(content, actor);
+        },
+
+        giveExperience: (actor: Actor, amount: number): void => experience.give(actor, amount),
+
+        /** Returns whether it went in their bag, rather than at their feet. */
+        giveItem: (actor: Actor, made: Omit<Item, 'id'>): { item: Item; isInBag: boolean } =>
+            loot.hand(made, actor),
+
+        /** Opens a rift at a level, in place of any other, and takes someone in. */
+        openRift(actor: Actor, level: number): void {
+            rifts.replace(level);
+            rifts.enter(actor);
+        },
+
+        /** Takes someone to the boss of the open rift. Returns false if there is none. */
+        sendToBoss(actor: Actor): boolean {
+            const { rift } = world;
+            const home = rifts.getBossHome();
+            if (!rift || !home) return false;
+            const radius = getRadius(content, actor);
+            // Towards the entrance as one walks, so into the room rather than behind the boss.
+            const ground = groundFor(world);
+            let at = home;
+            for (let left = BOSS_DISTANCE; left > 0; left--) {
+                const way = ground.route(at, rift.dungeon.entrance, radius);
+                const { x, y } = way?.direction ?? { x: 0, y: 1 };
+                at = findReachable(at, { x: at.x + x, y: at.y + y }, radius);
+            }
+            return send(actor, at);
+        },
+
+        /** Returns to the town, as the recall does, or to its middle for those who are there. */
+        sendHome(actor: Actor): void {
+            if (rifts.isInside(actor)) rifts.goHome(actor);
+            else send(actor, { x: 0, y: 0 });
+        },
+
+        isInRift: (actor: Actor): boolean => rifts.isInside(actor),
+    };
+}

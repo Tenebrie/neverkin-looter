@@ -14,6 +14,21 @@ export function rollUnitSize(rng: Rng, { unitSize = 1 }: Pick<ActorDef, 'unitSiz
     return typeof unitSize === 'number' ? unitSize : getRandomInt(rng, ...unitSize);
 }
 
+/**
+ * A rank that sets a unit apart from ordinary ones, such as rare. Its name is that of the buff that
+ * gives it.
+ */
+export interface UnitRankDef {
+    /** Buffs that such a unit has some of, on every member. */
+    modifiers: readonly string[];
+    /** How many of them it has. */
+    count: number | readonly [least: number, most: number];
+    /** Whether a modifier suits a unit of this size. */
+    fits: (modifier: string, size: number) => boolean;
+    /** A name for its leader. */
+    createName?(rng: Rng): string;
+}
+
 /** The others of its unit that still live, in the order in which they came. */
 const getOthers = ({ actors }: Pick<World, 'actors'>, { id, unit }: Actor): Actor[] =>
     unit

@@ -9,6 +9,7 @@ import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
 import { levelTable } from './levelTable.ts';
 import { props } from './allProps.ts';
+import { unitRanks } from './monsterPacks.ts';
 import { rareNames } from './rareNames.ts';
 import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
@@ -28,6 +29,7 @@ export const content = {
     damageTypes,
     glossary,
     rift,
+    unitRanks,
     loot: dropTable,
     levels: levelTable,
 } satisfies Content;

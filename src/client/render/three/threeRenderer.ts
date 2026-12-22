@@ -18,10 +18,25 @@ import { createLightPool } from './lightPool.ts';
 import { loadModelFiles } from './modelFiles.ts';
 import { createPlaces } from './places.ts';
 import { createPost } from './postProcessing.ts';
+import { tunable } from '../../tuning.ts';
 import type { BuiltWorn } from './wornModels.ts';
 import { dressActor } from './wornModels.ts';
 
-const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
+const cameraDistance = tunable('camera.distance', 23.854, {
+    least: 5,
+    most: 80,
+    help: 'How far the camera is from our character',
+});
+const cameraAngle = tunable('camera.angle', 56.976, {
+    least: 5,
+    most: 89,
+    help: 'How steeply it looks down, in degrees',
+});
+const cameraFov = tunable('camera.fov', 40, {
+    least: 10,
+    most: 100,
+    help: 'How much it sees from top to bottom, in degrees',
+});
 /** The longest step effects take at once, if time jumps or the game was stalled. */
 const MAX_STEP = 0.1;
 
@@ -39,10 +54,26 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     // The diffuse colour is the material's, times the shape's own colours where it has them.
     const glow = diffuseColor.rgb.mul(places.light.onSurface()).add(materialEmissive);
 
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
-    camera.position.copy(CAMERA_OFFSET);
-    camera.lookAt(0, 0, 0);
-    const straight = camera.quaternion.clone();
+    const camera = new THREE.PerspectiveCamera(cameraFov.value, 1, 0.1, 200);
+    /** Where the camera is, as seen from whoever it follows. */
+    const cameraOffset = new THREE.Vector3();
+    const straight = new THREE.Quaternion();
+    /** Follows what is tuned. Without a change, it does nothing. */
+    let placedBy = '';
+    const adjustCamera = () => {
+        const [distance, angle, fov] = [cameraDistance.value, cameraAngle.value, cameraFov.value];
+        const by = `${distance} ${angle} ${fov}`;
+        if (by === placedBy) return;
+        placedBy = by;
+        const steep = THREE.MathUtils.degToRad(angle);
+        cameraOffset.set(0, Math.sin(steep) * distance, Math.cos(steep) * distance);
+        camera.position.copy(cameraOffset);
+        camera.lookAt(0, 0, 0);
+        straight.copy(camera.quaternion);
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+    };
+    adjustCamera();
 
     const resize = () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -76,7 +107,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
     const placeCamera = (focus: { x: number; y: number }) => {
         const view = window.gameConfig?.camera;
-        camera.position.set(focus.x, 0, focus.y).add(view ? from.set(...view.from) : CAMERA_OFFSET);
+        adjustCamera();
+        camera.position.set(focus.x, 0, focus.y).add(view ? from.set(...view.from) : cameraOffset);
         if (view) camera.lookAt(focus.x, view.height, focus.y);
         else camera.quaternion.copy(straight);
         camera.updateMatrixWorld();

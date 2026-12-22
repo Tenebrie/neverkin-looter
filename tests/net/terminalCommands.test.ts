@@ -1,0 +1,398 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Connection } from '../../src/net/connection.ts';
+import type { ServerMessage } from '../../src/net/protocol.ts';
+import type { Game, IssueReport, TerminalAccess } from '../../src/server/game.ts';
+import { createGame } from '../../src/server/game.ts';
+import type { AffixDef } from '../../src/sim/affixes.ts';
+import type { Content } from '../../src/sim/content.ts';
+import { carveDungeon, isInside } from '../../src/sim/dungeon.ts';
+import type { BodyDef } from '../../src/sim/items.ts';
+import type { Actor, Vec2 } from '../../src/sim/world.ts';
+import { CommandError } from '../../src/terminal/commandError.ts';
+import { strictHost } from '../support/host.ts';
+
+const body: BodyDef = {
+    slots: [
+        {
+            name: 'head',
+            label: 'Head',
+            takes: 'head',
+            at: { x: 0, y: 0 },
+            size: { width: 2, height: 2 },
+        },
+    ],
+    size: { width: 2, height: 1 },
+};
+const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
+const wolf = { ...stats, team: 'monsters' } as const;
+const createAffix = (more: Pick<AffixDef, 'kind' | 'family' | 'rollsOn'>): AffixDef => ({
+    name: more.family,
+    tiers: [{ level: 1, min: 2, max: 2 }],
+    ...more,
+});
+const isAnyFit = () => true;
+
+/** Fixed content, so that the live game can change without these tests. */
+const content: Content = {
+    room: { width: 40, height: 40 },
+    actors: {
+        hero: { ...stats, team: 'players', body, wears: ['cap'] },
+        ghost: { ...stats, team: 'players', maxHealth: 7 },
+        wolf,
+        mite: { ...wolf, radius: 0.2, unitSize: [4, 6] },
+        boss: { ...wolf, radius: 1 },
+        dummy: { ...wolf, invulnerable: true },
+    },
+    items: { cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] } },
+    affixes: {
+        warm: createAffix({ kind: 'prefix', family: 'warmth', rollsOn: ['head'] }),
+        ofSun: createAffix({ kind: 'suffix', family: 'sun', rollsOn: ['head'] }),
+        ofMud: createAffix({ kind: 'suffix', family: 'mud', rollsOn: ['feet'] }),
+    },
+    buffs: {
+        blessed: { maxStacks: 5, seconds: 8 },
+        ...{ magic: {}, rare: {}, fast: {}, hot: {}, huge: {}, grown: { maxStacks: 100 } },
+    },
+    skills: {},
+    classes: ['hero', 'ghost'],
+    levels: { thresholds: [100, 300], worth: { ordinary: 1, ranks: {} } },
+    unitRanks: {
+        magic: { modifiers: ['fast', 'hot'], count: 1, fits: isAnyFit },
+        rare: {
+            modifiers: ['fast', 'hot', 'huge'],
+            count: 2,
+            fits: (modifier, size) => modifier !== 'huge' || size === 1,
+            createName: () => 'Grim',
+        },
+    },
+    rift: {
+        portal: { kind: 'gate', position: { x: 8, y: 0 } },
+        arrival: { x: 8, y: 4 },
+        exit: 'exit',
+        closeDelay: 2,
+        levels: { highest: 3 },
+        getCrowdBuffs: (_players, level) => ({ grown: level }),
+        generate(rng) {
+            const { dungeon, rooms } = carveDungeon(rng, {
+                ...{ cell: 2, path: 6, branches: 3, room: [6, 9], end: 10 },
+            });
+            const end = rooms.find(({ role }) => role === 'end')?.center ?? { x: 0, y: 0 };
+            return { dungeon, props: [], monsters: [], boss: { kind: 'boss', position: end } };
+        },
+    },
+    entities: { gate: { reach: 1 }, exit: { reach: 1 } },
+};
+
+type Answer = Extract<ServerMessage, { type: 'answer' }>;
+
+function join(game: Game) {
+    let receive: (data: string) => void = () => {};
+    let close = () => {};
+    const told: ServerMessage[] = [];
+    const connection: Connection = {
+        send(data) {
+            if (typeof data === 'string') told.push(JSON.parse(data) as ServerMessage);
+        },
+        close: () => close(),
+        onMessage: (handler) => (receive = handler),
+        onClose: (handler) => (close = handler),
+    };
+    game.join(connection);
+    let nextId = 1;
+    const send = (message: object) => receive(JSON.stringify(message));
+    /** Everything the server answered to a line, the last answer last. */
+    const type = (line: string, aim: Vec2 = { x: 0, y: 0 }): Answer[] => {
+        const id = nextId++;
+        send({ type: 'command', id, line, aim });
+        return told.filter((message) => message.type === 'answer').filter((one) => one.id === id);
+    };
+    /** Runs a line that must work, and returns what it says. */
+    const run = (line: string, aim?: Vec2): string => {
+        const answers = type(line, aim);
+        expect(answers.at(-1), line).toMatchObject({ done: true });
+        const said = answers.flatMap(({ lines }) => lines).join('\n');
+        expect(answers.at(-1)?.failed, said).toBeUndefined();
+        return said;
+    };
+    /** Runs a line that must fail, and returns why. */
+    const fail = (line: string): string => {
+        const last = type(line).at(-1);
+        expect(last, line).toMatchObject({ failed: true, done: true });
+        return last?.lines.join('\n') ?? '';
+    };
+    const getActor = (): Actor => {
+        const id = told.flatMap((one) => (one.type === 'welcome' ? one.playerId : []))[0];
+        const actor = game.world.actors.find((other) => other.id === id);
+        if (!actor) throw new Error('No actor');
+        return actor;
+    };
+    return { send, told, type, run, fail, getActor, leave: () => close() };
+}
+
+function start(terminal: TerminalAccess | undefined = {}) {
+    const reports: IssueReport[] = [];
+    const monitor = {
+        ...{ record() {}, report() {} },
+        saveReport(report: IssueReport) {
+            reports.push(structuredClone(report));
+            return 'saved';
+        },
+    };
+    const game = createGame(content, 'hero', () => 5, strictHost, monitor, undefined, terminal);
+    return { game, reports, client: join(game) };
+}
+
+let game: Game;
+let client: ReturnType<typeof join>;
+beforeEach(() => ({ game, client } = start()));
+
+const monsters = () =>
+    game.world.actors.filter(({ kind }) => content.actors[kind]?.team === 'monsters');
+const isInRift = ({ position }: Actor) =>
+    game.world.rift !== null && isInside(game.world.rift.dungeon, position);
+
+describe('outside development', () => {
+    it('refuses every command, and never offers the terminal', () => {
+        const live = createGame(content, 'hero', () => 5, strictHost);
+        const player = join(live);
+        const before = structuredClone(live.world);
+        for (const line of ['spawn wolf', 'god', 'reset', 'play main'])
+            expect(player.fail(line)).toBe('Commands are for development only');
+        expect(live.world).toEqual(before);
+        expect(player.told.map(({ type }) => type)).not.toContain('terminal');
+        expect(client.told.map(({ type }) => type)).toContain('terminal');
+    });
+
+    it('is where a server is that nobody told otherwise', async () => {
+        const { readFileSync } = await import('node:fs');
+        const read = (path: string) =>
+            readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+        for (const script of ['scripts/dev.mjs', 'scripts/play.mjs'])
+            expect(read(script)).toContain("'--terminal'");
+        expect(read('package.json')).not.toContain('--terminal');
+    });
+});
+
+describe('spawn', () => {
+    it('adds a whole unit where the player points, from where they are', () => {
+        client.run('tp 3 2');
+        expect(client.run('spawn mite', { x: 5, y: 1 })).toMatch(/^Spawned [456] mite at level 1$/);
+        const unit = monsters();
+        expect(unit.length).toBeGreaterThanOrEqual(4);
+        expect(new Set(unit.map((actor) => actor.unit?.id)).size).toBe(1);
+        for (const actor of unit) {
+            expect(actor.unit?.size).toBe(unit.length);
+            expect(Math.hypot(actor.position.x - 8, actor.position.y - 3)).toBeLessThan(3);
+        }
+    });
+
+    it('rolls modifiers that suit a rare swarm, with a name for the leader', () => {
+        client.run('spawn mite rare --level 2', { x: 5, y: 0 });
+        const [leader, ...others] = monsters();
+        expect(leader?.label).toBe('Grim');
+        for (const actor of [leader, ...others])
+            expect(Object.keys(actor?.buffs ?? {}).sort()).toEqual([
+                ...['fast', 'grown', 'hot', 'rare'],
+            ]);
+        expect(leader?.buffs['grown']?.stacks).toBe(2);
+        expect(others.every(({ label }) => label === undefined)).toBe(true);
+    });
+
+    it('takes modifiers, a level and several units', () => {
+        client.run('spawn wolf --count 3 --modifier huge --level 3', { x: 5, y: 0 });
+        const units = monsters();
+        expect(new Set(units.map((actor) => actor.unit?.id)).size).toBe(3);
+        for (const { buffs } of units)
+            expect(Object.keys(buffs).sort()).toEqual(['grown', 'huge', 'rare']);
+    });
+
+    it('takes the first rank that can have all the modifiers', () => {
+        expect(client.run('spawn wolf --modifier fast')).toContain('1 magic wolf');
+        expect(client.run('spawn wolf --modifier fast --modifier hot')).toContain('1 rare wolf');
+        const all = '--modifier fast --modifier hot --modifier huge';
+        expect(client.fail(`spawn wolf ${all}`)).toContain('No rank has all of these at once');
+        expect(client.run(`spawn wolf rare ${all}`)).toContain('fast, hot, huge');
+    });
+
+    it('stays inside the town', () => {
+        client.run('spawn wolf', { x: 500, y: 0 });
+        expect(monsters()[0]?.position.x).toBeLessThanOrEqual(20);
+    });
+});
+
+describe('items', () => {
+    const inBag = () => client.getActor().inventory?.bag.map((entry) => entry.item) ?? [];
+
+    it('go into the bag, and to the ground once it is full', () => {
+        expect(client.run('give cap')).toMatch(/^In your bag: Cap, /);
+        expect(inBag()).toMatchObject([{ kind: 'cap', level: 1 }]);
+        // As many as fit, two cells each.
+        while (inBag().length < 36) client.run('give cap');
+        expect(game.world.drops).toHaveLength(0);
+        expect(client.run('give cap')).toMatch(/^At your feet/);
+        expect(game.world.drops).toHaveLength(1);
+    });
+
+    it('have the affixes that were asked for, and only those', () => {
+        client.run('give cap --affix warm --level 4');
+        expect(inBag()).toMatchObject([
+            { kind: 'cap', level: 4, affixes: [{ id: 'warm', value: 2 }] },
+        ]);
+    });
+
+    it('are refused if nothing like them could drop', () => {
+        expect(client.fail('give cap --affix ofMud')).toContain("ofMud doesn't go on cap");
+        expect(client.fail('give cap common --affix warm')).toContain('up to 0 affixes');
+        expect(client.fail('give cap --affix warm --affix warm')).toContain('only one affix');
+        expect(inBag()).toEqual([]);
+    });
+});
+
+describe('the player', () => {
+    it('gets levels and experience, up and down', () => {
+        expect(client.run('level 3')).toBe('You are level 3');
+        expect(client.getActor().experience).toBe(300);
+        expect(client.run('level 1')).toBe('You are level 1');
+        expect(client.run('xp 150')).toBe('You have 150 experience, which is level 2');
+        expect(client.run('xp -500')).toContain('level 1');
+        expect(client.fail('level 4')).toContain('from 1 to 3');
+    });
+
+    it('is healed, also when dead, and hurt by nothing as a god', async () => {
+        const player = client.getActor();
+        player.health = 0;
+        client.run('heal');
+        expect(player.health).toBe(10);
+        expect(client.run('god')).toBe('Nothing hurts you now');
+        expect(client.getActor().invulnerable).toBe(true);
+        await game.tick();
+        expect(client.run('god')).toBe('You can be hurt again');
+        expect(client.getActor().invulnerable).toBeFalsy();
+    });
+
+    it('gets buffs, another class and ready skills', () => {
+        client.run('buff bless 3');
+        expect(client.getActor().buffs['blessed']?.stacks).toBe(3);
+        client.getActor().cooldowns = { anything: 5 };
+        client.run('skill');
+        expect(client.getActor().cooldowns).toEqual({});
+        client.run('class ghost');
+        expect(client.getActor()).toMatchObject({ kind: 'ghost' });
+    });
+
+    it('goes where they want, if anyone can be there', () => {
+        client.run('tp 4 -5.5');
+        expect(client.getActor().position).toEqual({ x: 4, y: -5.5 });
+        expect(client.run('pos', { x: 1, y: 1 })).toBe('You: 4 -5.5, in the town\nPointer: 5 -4.5');
+        expect(client.fail('tp 500 0')).toContain('Nobody can be there');
+        expect(client.getActor().position).toEqual({ x: 4, y: -5.5 });
+    });
+});
+
+describe('rifts', () => {
+    it('open at any level in place of the last, and lead to the boss and home', () => {
+        expect(client.fail('boss')).toContain('No rift is open');
+        client.run('rift 2');
+        const first = game.world.rift;
+        expect(first?.level).toBe(2);
+        expect(isInRift(client.getActor())).toBe(true);
+        client.run('rift 3');
+        expect(game.world.rift).not.toBe(first);
+        expect(game.world.rift?.level).toBe(3);
+        expect(monsters().filter(({ kind }) => kind === 'boss')).toHaveLength(1);
+
+        client.run('boss');
+        const boss = monsters().find(({ kind }) => kind === 'boss');
+        const { x, y } = client.getActor().position;
+        const distance = Math.hypot((boss?.position.x ?? 0) - x, (boss?.position.y ?? 0) - y);
+        expect(distance).toBeGreaterThan(3);
+        expect(distance).toBeLessThan(16);
+
+        client.run('kill boss');
+        expect(client.getActor().experience).toBe(1);
+        client.run('home');
+        expect(isInRift(client.getActor())).toBe(false);
+        expect(game.world.rift?.level).toBe(3);
+    });
+});
+
+describe('kill', () => {
+    it('reaches those in sight, a kind, or all, as if they had been fought', () => {
+        client.run('spawn wolf --count 2', { x: 5, y: 0 });
+        client.run('spawn mite', { x: 0, y: 5 });
+        client.run('spawn dummy', { x: 0, y: -5 });
+        expect(client.run('kill wolf')).toBe('Killed 2 monsters');
+        client.run('tp -19 -19');
+        expect(client.run('kill')).toBe('Killed 0 monsters');
+        expect(client.run('kill all')).toMatch(/^Killed [456] monsters$/);
+        // Nothing ever hurts the dummy.
+        expect(monsters().filter(({ health }) => health > 0)).toMatchObject([{ kind: 'dummy' }]);
+    });
+});
+
+describe('reset', () => {
+    it('starts over around everyone, whose clients go on', async () => {
+        const other = join(game);
+        const ids = [client.getActor().id, other.getActor().id];
+        for (let i = 0; i < 5; i++) await game.tick();
+        const { tick } = game.world;
+        for (const line of ['spawn wolf', 'rift 2', 'level 3', 'give cap']) client.run(line);
+        expect(client.run('reset')).toBe('This is a new world');
+        expect(game.world.actors.map(({ id }) => id)).toEqual(ids);
+        expect(game.world.rift).toBeNull();
+        expect(game.world.tick).toBeGreaterThanOrEqual(tick);
+        expect(client.getActor()).toMatchObject({ kind: 'hero', position: { x: 0, y: 0 } });
+        expect(client.getActor().experience ?? 0).toBe(0);
+        for (let i = 0; i < 5; i++) await game.tick();
+        expect(game.world.tick).toBeGreaterThan(tick);
+    });
+});
+
+it('tells in reports which commands were used since the world began', async () => {
+    const { game, reports, client } = start();
+    const report = () =>
+        client.send({ type: 'report', note: '', image: 'data:image/jpeg;base64,/9j/', client: {} });
+    report();
+    client.run('spawn wolf');
+    client.run('reset');
+    await game.tick();
+    client.run('god');
+    client.fail('spwan wolf');
+    report();
+    expect(reports[0]?.commands).toBeUndefined();
+    expect(reports[1]?.commands?.map(({ line }) => line)).toEqual(['reset', 'god']);
+    expect(reports[1]?.commands?.at(-1)).toMatchObject({ player: client.getActor().id });
+});
+
+describe('play', () => {
+    it('is only there where builds can be switched', () => {
+        expect(client.fail('play main')).toContain('There is no command "play"');
+    });
+
+    it('offers names, says that it builds, and passes on what went wrong', async () => {
+        const switchTo = vi.fn((name: string) =>
+            name === 'main'
+                ? Promise.resolve('abc123 A commit')
+                : Promise.reject(new CommandError("It doesn't build")),
+        );
+        const builds = { getNames: () => Promise.resolve(['main', 'rats']), switchTo };
+        const { game, client } = start({ builds });
+        const last = () => client.told.at(-1);
+        await vi.waitFor(() =>
+            expect(last()).toEqual({ type: 'terminal', builds: ['main', 'rats'] }),
+        );
+        const [first] = client.type('play main');
+        expect(first?.lines[0]).toContain('Building main');
+        expect(first?.done).toBeUndefined();
+        await vi.waitFor(() =>
+            expect(last()).toMatchObject({ lines: ['Switching to abc123 A commit'], done: true }),
+        );
+        expect(switchTo).toHaveBeenCalledWith('main', { anyway: false });
+        client.type('play rats --anyway');
+        await vi.waitFor(() =>
+            expect(last()).toMatchObject({ lines: ["It doesn't build"], failed: true }),
+        );
+        game.announceRestart();
+        expect(last()).toEqual({ type: 'restarting' });
+    });
+});

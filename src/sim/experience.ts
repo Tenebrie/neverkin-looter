@@ -32,15 +32,19 @@ export function createExperience(content: Content, world: World, emit: (event: S
     const gain = (player: Actor, levels: LevelTable, amount: number) => {
         const from = getLevel(content, player);
         const most = getExperienceAt(levels, getHighestLevel(levels));
-        player.experience = Math.min(most, (player.experience ?? 0) + amount);
+        player.experience = Math.max(0, Math.min(most, (player.experience ?? 0) + amount));
         const level = getLevel(content, player);
-        if (level === from) return;
+        if (level <= from) return;
         // The dead get up in their own time, and then with full health as well.
         if (player.health > 0) player.health = getMaxHealth(content, player);
         const { id, position } = player;
         emit({ type: 'levelUp', actor: id, from, level, position: { ...position } });
     };
     return {
+        /** Gives a player experience, wherever they are, or takes it if the amount is negative. */
+        give(player: Actor, amount: number): void {
+            if (content.levels) gain(player, content.levels, amount);
+        },
         /** Call when an actor dies, with the buffs it had. */
         died(actor: Actor, had: Actor['buffs']): void {
             const { levels } = content;
@@ -56,3 +60,5 @@ export function createExperience(content: Content, world: World, emit: (event: S
         },
     };
 }
+
+export type Experience = ReturnType<typeof createExperience>;

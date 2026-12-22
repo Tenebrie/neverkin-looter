@@ -60,7 +60,7 @@ const kind = values.class;
 const start = Number(values.level ?? getHighestLevel(gameContent.levels));
 const leveled = { ...gameContent, levels: { ...gameContent.levels, start } };
 const content = scene.prepare ? scene.prepare(leveled) : leveled;
-const game = createGame(content, kind, () => 5);
+const game = createGame(content, kind, () => 5, undefined, undefined, undefined, {});
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -122,6 +122,11 @@ try {
         hero,
         wait,
         until,
+        /**
+         * Runs a line as if it was typed into the game's terminal, such as `spawn swarmRat rare` or
+         * `tune light.lamps 2`, and resolves with what it says. It goes by where the pointer is.
+         */
+        run: (line) => page.evaluate((text) => window.game.run(text), line),
         /** Adds an actor of this kind where it says, with these buffs given by the player. */
         spawn(actorKind, [x, y], buffs = {}) {
             const actor = spawnActor(world, content, actorKind, { x, y });

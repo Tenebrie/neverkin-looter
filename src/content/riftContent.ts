@@ -171,6 +171,12 @@ function decorate(
     return decorations;
 }
 
+/** More players have more to do, and it stays the same fight. Deeper rifts are stronger. */
+const getCrowdBuffs = (players: number, level: number) => ({
+    crowded: players - 1,
+    riftborn: level - 1,
+});
+
 export const rift = {
     portal: place<EntityKind>('portal', 5.5, -8),
     arrival: { x: 5.5, y: -4.5 },
@@ -179,6 +185,7 @@ export const rift = {
     // `npm run dev -- --rift-level 3` has them all open from the start.
     levels: { highest: 3 },
     victory: 'The Unhugged has finally been hugged',
+    getCrowdBuffs,
 
     generate(rng, players, level = 1) {
         const plan = carveDungeon(rng, {
@@ -197,8 +204,7 @@ export const rift = {
                 .filter(() => getNextFloat(rng) < STRAGGLING)
                 .map((passage) => straggle(rng, plan, createStragglers(rng, level), passage)),
         ];
-        // More players have more to do, and it stays the same fight. Deeper rifts are stronger.
-        const crowd = { crowded: players - 1, riftborn: level - 1 };
+        const crowd = getCrowdBuffs(players, level);
         return {
             dungeon,
             props: [

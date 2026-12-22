@@ -47,6 +47,10 @@ import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
 import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
 import { describeEntities } from './view/entityViews.ts';
+import { createTerminal } from './terminal/terminal.ts';
+import type { Terminal } from './terminal/terminal.ts';
+import { describeTuned } from './terminal/tuneCommand.ts';
+import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createWalkToDrop } from './walkToDrop.ts';
 import { openWebSocket } from './webSocketClient.ts';
@@ -63,8 +67,11 @@ declare global {
             lag?: number;
             camera?: { from: [number, number, number]; height: number };
         };
-        /** Lets tests and the console inspect the running game. Development only. */
-        game?: Pick<Session, 'world' | 'playerId' | 'paused'>;
+        /**
+         * Lets tests and the console inspect the running game, and run lines in its terminal.
+         * Development only.
+         */
+        game?: Pick<Session, 'world' | 'playerId' | 'paused'> & Pick<Terminal, 'run'>;
     }
 }
 
@@ -80,6 +87,9 @@ const PAUSED_REDRAW_MS = 1000;
 /** A longer gap between frames means we were stalled, such as in a hidden tab. */
 const STALL_SECONDS = 0.25;
 
+let session: Session;
+let focus = { x: 0, y: 0 };
+
 // From the start, for reports.
 const getPageErrors = collectPageErrors();
 const params = new URLSearchParams(window.location.search);
@@ -90,6 +100,27 @@ const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : 
 const renderer = await createRenderer(document.body, { content, isWet: params.has('wet') });
 
 const input = createInput();
+/** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
+const getAimOf = (
+    { position: { x, y } }: Actor,
+    seen = renderer.screenToGround(input.pointer()),
+) => ({
+    x: x + seen.x - focus.x,
+    y: y + seen.y - focus.y,
+});
+// Before everything else that listens to keys, so that nothing typed into it reaches them.
+const terminal = createTerminal(document.body, content, {
+    getAccess: () => session?.terminal,
+    send(line, onAnswer) {
+        const { x, y } = renderer.screenToGround(input.pointer());
+        session.command(line, { x: x - focus.x, y: y - focus.y }, onAnswer);
+    },
+    isAside: () => reportBox.isOpen,
+    onReport: () => {
+        if (session.player && !reportBox.isOpen) startReport();
+    },
+    onToggle: () => input.forget(),
+});
 // Before the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
 const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
@@ -180,22 +211,28 @@ const diagnostics = {
     }),
 };
 
-let session: Session;
 /** Whether this connection knows which class we chose earlier. */
 let askedForClass = false;
 let viewBuilder = createViewBuilder(content);
+/** The class our player had in the last frame. */
+let shownClass: string | undefined;
 function connect() {
     const connection = addLag(openWebSocket(identify(server)), lag);
     session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
     session.setMenu(menu.isOpen);
     viewBuilder = createViewBuilder(content);
-    if (import.meta.env.DEV) window.game = session;
+    if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run });
     askedForClass = false;
-    connection.onClose(() => setTimeout(connect, RECONNECT_MS));
+    shownClass = undefined;
+    const opened = session;
+    connection.onClose(() => {
+        // The server comes back as another build, which needs its own page.
+        if (opened.isRestarting) window.location.reload();
+        else setTimeout(connect, RECONNECT_MS);
+    });
 }
 connect();
 
-let focus = { x: 0, y: 0 };
 const lockOn = createLockOn();
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
@@ -221,6 +258,14 @@ const advance = createFixedStep(() => {
         walkToDrop.cancel();
         // Stand still, and keep facing the same way by aiming at our own feet.
         session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
+        return;
+    }
+    if (terminal.isOpen) {
+        walkToDrop.cancel();
+        // Stands still, but goes on aiming, as commands go by the pointer.
+        const item = itemActions.shift();
+        const aim = getAimOf(player);
+        session.tick({ move: { x: 0, y: 0 }, aim, ...(item && { item }) });
         return;
     }
     const skill = input.skill((slot) => {
@@ -252,7 +297,7 @@ const advance = createFixedStep(() => {
     const aim =
         walk?.type === 'walk' && !lockedOn
             ? { x: x + move.x * 5, y: y + move.y * 5 }
-            : { x: x + seen.x - focus.x, y: y + seen.y - focus.y };
+            : getAimOf(player, seen);
     const before = player.action;
     // Picking up is up to the client, so it can be seen at once.
     let interact = input.interact();
@@ -299,11 +344,15 @@ let reportPicture: Promise<unknown> | undefined;
 function startReport() {
     const ui = describeInterface(content, {
         player: session.player,
-        panels: { inventory: inventory.isOpen, menu: menu.isOpen, choice: choiceBox.isOpen },
+        panels: {
+            ...{ inventory: inventory.isOpen, menu: menu.isOpen, choice: choiceBox.isOpen },
+            terminal: terminal.isOpen,
+        },
         pointedAt,
         lockedOn,
         hitboxes: hitboxes.isOn,
     });
+    const tuned = describeTuned(tuning);
     // Alone, the world waits as it is in the picture until the report has been sent.
     session.setMenu(true);
     // Even while paused, so that the picture is taken at once.
@@ -317,6 +366,7 @@ function startReport() {
                 ...diagnostics.describe(),
                 url: window.location.href,
                 errors: getPageErrors(),
+                ...(tuned.length > 0 && { tuned }),
             };
             void picture.then(async ({ image, ...capture }) => {
                 const name = await session.report({
@@ -344,6 +394,14 @@ function frame(time: number) {
         askedForClass = true;
         if (wantedClass !== undefined && wantedClass !== player.kind)
             session.chooseClass(wantedClass);
+    }
+    // Changed by something other than the menu, such as a command, it stays after a reload as well.
+    if (player && player.kind !== shownClass) {
+        if (shownClass !== undefined && player.kind !== wantedClass) {
+            wantedClass = player.kind;
+            rememberClass(wantedClass);
+        }
+        shownClass = player.kind;
     }
     const gap = Math.max(0, time - lastTime) / 1000;
     // Don't make up for a stall. The server would have to work through all those late inputs.
@@ -393,7 +451,7 @@ function frame(time: number) {
             ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen, getBounds)
             : undefined;
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
-        const isHeld = isLooking && input.isHeld(LOCK_ON_CODES);
+        const isHeld = isLooking && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
         const mark = lockOnMark.update(player, lockedOn, view.time);
         renderer.render({

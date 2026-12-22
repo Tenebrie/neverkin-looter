@@ -13,7 +13,43 @@ import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
 import { createPartsMaterial, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import { buildStillModel } from './stillModels.ts';
+import { tunable, tunableColor } from '../../tuning.ts';
 import { createWind } from './wind.ts';
+
+const bright = { least: 0, most: 3000 };
+const townMain = tunable('light.town.main', 420, {
+    ...bright,
+    help: 'The lamp above the middle of the town',
+});
+const townColor = tunableColor(
+    'light.town.color',
+    0xffc48c,
+    'The colour of the main lamp in the town',
+);
+const townAmbient = tunable('light.town.ambient', 0.55, {
+    least: 0,
+    most: 10,
+    help: 'Light from everywhere in the town',
+});
+const riftMain = tunable('light.rift.main', 170, {
+    ...bright,
+    help: 'The lamp above our character in rifts',
+});
+const riftColor = tunableColor(
+    'light.rift.color',
+    0xb8b0ff,
+    'The colour of the main lamp in rifts',
+);
+const riftAmbient = tunable('light.rift.ambient', 0.4, {
+    least: 0,
+    most: 10,
+    help: 'Light from everywhere in rifts',
+});
+const ambientColor = tunableColor(
+    'light.ambientColor',
+    0x90a0ff,
+    'The colour of light from everywhere',
+);
 
 /** How far the trees go on behind the edge of the town. */
 const FOREST = 9;
@@ -125,7 +161,7 @@ export function createPlaces(
     scene.add(createTownFloor(light, town.gaps));
     const forest = buildProps(forestAround(room, props, town.gaps));
 
-    const ambient = new THREE.AmbientLight(0x90a0ff, 0.5);
+    const ambient = new THREE.AmbientLight(ambientColor.value, 0.5);
     scene.add(ambient);
     const main = new THREE.PointLight(0xffc080, 500, 46);
     main.castShadow = true;
@@ -244,15 +280,16 @@ export function createPlaces(
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
                 main.position.set(focus.x, 8, focus.y + 1);
-                main.color.set(0xb8b0ff);
-                main.intensity = 170;
-                ambient.intensity = 0.4;
+                main.color.set(riftColor.value);
+                main.intensity = riftMain.value;
+                ambient.intensity = riftAmbient.value;
             } else {
                 main.position.set(1, 9, 1);
-                main.color.set(0xffc48c);
-                main.intensity = 420;
-                ambient.intensity = 0.55;
+                main.color.set(townColor.value);
+                main.intensity = townMain.value;
+                ambient.intensity = townAmbient.value;
             }
+            ambient.color.set(ambientColor.value);
             const groups = [town, forest, ...(riftProps ? [riftProps] : []), ...entities.values()];
             for (const { moving } of groups) for (const { update: move } of moving) move(clock);
             setTime(clock);

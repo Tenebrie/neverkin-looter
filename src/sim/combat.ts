@@ -153,6 +153,8 @@ export function createCombat(
     let nextHitId = 1;
 
     const radiusOf = (actor: Actor) => getRadius(content, actor);
+    const isInvulnerable = ({ kind, invulnerable }: Actor) =>
+        invulnerable ?? getActorDef(content, kind).invulnerable ?? false;
 
     const apply = (attack: Attack, hitId?: number): Hit => {
         const {
@@ -164,7 +166,7 @@ export function createCombat(
             defended = false,
         } = attack;
         if (target.health <= 0) return MISS;
-        const { invulnerable = false } = getActorDef(content, target.kind);
+        const invulnerable = isInvulnerable(target);
         const { factor, critical } = attack.boost?.() ?? {
             factor: 1,
             critical: attack.critical ?? false,
@@ -351,8 +353,7 @@ export function createCombat(
         /** Takes health without hitting, so nothing reacts to it as to a blow. */
         wear(target: Actor, amount: number, source: number): void {
             if (target.health <= 0) return;
-            const { invulnerable = false } = getActorDef(content, target.kind);
-            if (!invulnerable) target.health = Math.max(0, target.health - amount);
+            if (!isInvulnerable(target)) target.health = Math.max(0, target.health - amount);
             if (target.health === 0) die(target, source);
             else onHurt?.(target, { amount, source });
         },

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { normalWorld, positionWorld, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { tunable } from '../../tuning.ts';
 import type { PlacedLight } from './lightPool.ts';
 
 /** Texels per unit. Filtering smooths what is in between. */
@@ -8,6 +9,12 @@ const DETAIL = 2;
 const FAR = 4;
 /** Directions are those at the height of most actors' middle. */
 const CHEST = 0.8;
+
+const lamps = tunable('light.lamps', 1, {
+    least: 0,
+    most: 10,
+    help: 'Everything that stands still and shines, such as torches',
+});
 
 /** A rectangle of the world, in units. */
 export interface Area {
@@ -182,7 +189,8 @@ export function createLightMap(first: LitArea) {
             directions.value = area.directions;
             bounds.value.copy(area.bounds);
             // Like fire, but gentle, because everything wavers together.
-            waver.value = 1 + (Math.sin(clock * 9) + Math.sin(clock * 14.3 + 2)) * 0.025;
+            const flicker = 1 + (Math.sin(clock * 9) + Math.sin(clock * 14.3 + 2)) * 0.025;
+            waver.value = flicker * lamps.value;
         },
     };
 }

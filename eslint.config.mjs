@@ -97,7 +97,7 @@ export default defineConfig(
     {
         files: ['src/net/**/*.ts'],
         rules: restrictImports({
-            regex: '^[^.]|/(client|server|content)/',
+            regex: '^[^.]|/(client|server|content|terminal)/',
             message: 'src/net is shared by client and server, so it may only build on src/sim.',
         }),
     },
@@ -108,6 +108,15 @@ export default defineConfig(
             message: 'The server never loads client code.',
         }),
     },
+    {
+        files: ['src/terminal/**/*.ts'],
+        ignores: ['**/*.test.ts'],
+        rules: restrictImports({
+            regex: '^[^.]|/(client|server|net|content)/',
+            message:
+                'Client and server share src/terminal, so it may only build on src/sim. Names come from the content they pass in.',
+        }),
+    },
     { files: ['src/client/render/**/*.ts'], rules: restrictImports(noThree, drawOnly) },
     { files: ['src/client/render/three/**/*.ts'], rules: restrictImports(drawOnly) },
     {
@@ -115,7 +124,7 @@ export default defineConfig(
         ignores: ['**/*.test.ts'],
         rules: {
             ...restrictImports(noPackages, {
-                regex: '/(client|server|net|content)/',
+                regex: '/(client|server|net|content|terminal)/',
                 message: `${simOnly} No networking, client or server code, and content is passed in.`,
             }),
             ...deterministic,
@@ -126,7 +135,7 @@ export default defineConfig(
         ignores: ['**/*.test.ts'],
         rules: {
             ...restrictImports(noPackages, {
-                regex: '/(client|server|net)/|/sim/(?!api\\.ts$)',
+                regex: '/(client|server|net|terminal)/|/sim/(?!api\\.ts$)',
                 message: 'Content may only use the engine through src/sim/api.ts.',
             }),
             ...deterministic,

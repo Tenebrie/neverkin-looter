@@ -31,6 +31,7 @@ import { identify, rememberWindow } from './identity.ts';
 import { createInput } from './input.ts';
 import { createInventoryPanel } from './inventoryPanel.ts';
 import { createKeywordStack } from './keywordStack.ts';
+import { createFpsCounter } from './fpsCounter.ts';
 import { createLabels } from './labels.ts';
 import { createAimEase, createLockOn, createLockOnMark, LOCK_ON_CODES } from './lockOn.ts';
 import { createMenu } from './menu.ts';
@@ -178,6 +179,7 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
     renderer.toScreen(ground, height),
 );
 const labels = createLabels(document.body);
+const countFps = createFpsCounter(document.body);
 const hitboxes = createHitboxOverlay(document.body, content, params.has('hitboxes'));
 const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
@@ -438,6 +440,7 @@ function startReport() {
 
 function frame(time: number) {
     const { paused, player } = session;
+    countFps(time);
     if (session.window !== undefined) rememberWindow(session.window);
     if (player && !askedForClass) {
         askedForClass = true;

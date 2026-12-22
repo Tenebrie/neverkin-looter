@@ -118,6 +118,18 @@
                 font-size: 15px;
                 letter-spacing: 0.04em;
             }
+            /* Frames per second, in the very corner. */
+            #fps {
+                position: fixed;
+                top: 4px;
+                right: 6px;
+                z-index: var(--layer-hud);
+                color: rgb(170 170 170 / 80%);
+                font: 600 11px system-ui;
+                font-variant-numeric: tabular-nums;
+                pointer-events: none;
+                user-select: none;
+            }
             #victory {
                 top: 17%;
                 color: #ffe6f0;

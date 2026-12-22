@@ -81,7 +81,7 @@ const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
-const renderer = await createRenderer(document.body, { content });
+const renderer = await createRenderer(document.body, { content, isWet: params.has('wet') });
 
 const input = createInput();
 // Before the panels, so that Escape closes explanations before it closes those.

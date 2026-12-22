@@ -26,14 +26,14 @@ const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
 const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
-export const createThreeRenderer: CreateRenderer = async (host, { content }) => {
+export const createThreeRenderer: CreateRenderer = async (host, { content, isWet = false }) => {
     const renderer = new THREE.WebGPURenderer({ antialias: true });
     renderer.shadowMap.enabled = true;
     host.append(renderer.domElement);
     const frames = createFrameCapture(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const places = createPlaces(scene, content, await loadModelFiles(content));
+    const places = createPlaces(scene, content, await loadModelFiles(content), { isWet });
     const lightPool = createLightPool(scene);
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
     // The diffuse colour is the material's, times the shape's own colours where it has them.

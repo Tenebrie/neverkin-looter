@@ -1,7 +1,23 @@
 import * as THREE from 'three/webgpu';
-import { attribute } from 'three/tsl';
+import {
+    attribute,
+    cameraPosition,
+    float,
+    max,
+    mix,
+    normalWorld,
+    positionGeometry,
+    positionWorld,
+    reflect,
+    sin,
+    uniform,
+    vec3,
+} from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ramp } from './colorRamp.ts';
+import { tint } from './instances.ts';
 import type { ModelFiles } from './modelFiles.ts';
+import { WIND } from './wind.ts';
 import type { LightMap } from './lightMap.ts';
 import type { StillModel } from '../renderer.ts';
 
@@ -16,7 +32,11 @@ export interface Part {
     at?: Three;
     turn?: Three;
     scale?: number | Three;
-    /** Its colours come with the shape, in its `color` attribute, and its shine in `glow`. */
+    /**
+     * Its colours come with the shape, in its `color` attribute, and its shine in `glow`. Bits that
+     * sway in the wind turn around `pivot` (vec3) by up to `sway.x` radians, `sway.y` times as fast
+     * as lanterns. `surface` is how wet it gets in the rain (1 in puddles), and whether it is metal.
+     */
     painted?: boolean;
 }
 
@@ -35,6 +55,8 @@ export interface BuiltModel {
 export interface BuildContext {
     files: ModelFiles;
     light: LightMap;
+    /** Where in the world it stands. */
+    at: { x: number; z: number };
 }
 
 /** `random` returns numbers from 0 to 1, the same ones for the same place. */
@@ -44,12 +66,91 @@ export type BuildModel<Model extends StillModel = StillModel> = (
     context: BuildContext,
 ) => BuiltModel;
 
+/** How everything that is merged looks, besides its colours. */
+export interface PartsLook {
+    /** Rain-wet: what is made to get wet darkens, shines more and has puddles that mirror lights. */
+    isWet?: boolean;
+}
+
 /** For everything that is merged, so there is only one shader to prepare. */
-export function createPartsMaterial(light: LightMap): THREE.Material {
-    const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 });
-    const color = attribute<'vec3'>('color', 'vec3');
-    material.emissiveNode = color.mul(attribute<'float'>('glow', 'float').add(light.onSurface()));
-    return material;
+export function createPartsMaterial(light: LightMap, { isWet = false }: PartsLook = {}) {
+    const time = uniform(0);
+    const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
+    material.positionNode = positionGeometry.add(swayInWind(time));
+    const surface = attribute<'vec2'>('surface', 'vec2');
+    const wet = surface.x;
+    const metal = surface.y;
+    // What is made for the weather, such as decks, is matte when it isn't metal.
+    const weathered = ramp(0, 0.05, wet);
+    const toLight = light.toLight();
+    const toEye = cameraPosition.sub(positionWorld).normalize();
+    const facing = max(reflect(toEye.negate(), normalWorld).dot(toLight), 0);
+    let color: THREE.Node<'vec3'> = attribute<'vec3'>('color', 'vec3');
+    // Damp steel: a little metallic, with a soft sheen of the lamps around.
+    let shine: THREE.Node<'vec3'> = light.at().rgb.mul(facing.pow(10).mul(metal.mul(0.15)));
+    material.metalnessNode = metal.mul(0.12);
+    let roughness: THREE.Node<'float'> = mix(
+        mix(float(0.85), float(1), weathered),
+        float(0.6),
+        metal,
+    );
+    if (isWet) {
+        const puddle = ramp(0.85, 0.97, wet);
+        // Wet surfaces darken, and puddles take on the dark blue of the sky.
+        color = mix(color.mul(wet.mul(-0.15).add(1)), tint(0x101418), puddle.mul(0.3));
+        roughness = mix(roughness, float(0.15), puddle).sub(wet.mul(0.1));
+        // A soft sheen of the lamps on wet decks, a sharper image in puddles, which also mirror the
+        // night sky a little.
+        const sheen = facing.pow(14).mul(0.25).add(facing.pow(50).mul(2.5).mul(puddle));
+        shine = shine.add(
+            light
+                .at()
+                .rgb.mul(sheen)
+                .mul(ramp(0.3, 0.6, wet))
+                .add(tint(0x18222c).mul(puddle.mul(0.06))),
+        );
+    }
+    material.colorNode = color;
+    material.roughnessNode = roughness;
+    material.emissiveNode = color
+        .mul(attribute<'float'>('glow', 'float').add(light.onSurface()))
+        .add(shine);
+    return { material, setTime: (clock: number) => (time.value = clock) };
+}
+
+/**
+ * How far bits that hang move, turning around what they hang from: they lean a little downwind,
+ * swing in a slow, uneven gust that differs from place to place, and cloth ripples.
+ */
+function swayInWind(time: THREE.UniformNode<'float', number>): THREE.Node<'vec3'> {
+    const sway = attribute<'vec2'>('sway', 'vec2');
+    const pivot = attribute<'vec3'>('pivot', 'vec3');
+    const away = positionGeometry.sub(pivot);
+    const phase = pivot.x.mul(0.6).add(pivot.z.mul(0.9));
+    const clock = time.mul(sway.y).mul(1.6);
+    const downwind = sin(clock.add(phase))
+        .mul(0.4)
+        .add(sin(clock.mul(1.73).add(phase.mul(1.9)).add(1.3)).mul(0.3))
+        .add(0.3)
+        .mul(sway.x);
+    const across = sin(clock.mul(0.81).add(phase.mul(1.4)).add(2.1))
+        .mul(0.6)
+        .add(sin(clock.mul(2.37).add(phase.mul(0.7))).mul(0.4))
+        .mul(sway.x.mul(0.4));
+    // Turning around the axis across the wind pushes things downwind, and the other way across it.
+    const [windX, windZ] = WIND;
+    const turnX = across.mul(windX).sub(downwind.mul(windZ));
+    const turnZ = downwind.mul(windX).add(across.mul(windZ));
+    const hang = max(away.y.negate(), 0);
+    const ripple = sin(clock.mul(2.6).add(positionGeometry.x.mul(5)).add(phase))
+        .mul(hang.mul(hang))
+        .mul(sway.x.mul(0.35));
+    // A small turn: the cross product of the turn with the way from the pivot.
+    return vec3(
+        turnZ.negate().mul(away.y),
+        turnZ.mul(away.x).sub(turnX.mul(away.z)),
+        turnX.mul(away.y),
+    ).add(vec3(windX, 0, windZ).mul(ripple));
 }
 
 export function createMatrix({
@@ -78,7 +179,12 @@ export function mergeParts(
         shape.deleteAttribute('normal');
         shape.applyMatrix4(createMatrix(part).premultiply(place));
         shape.computeVertexNormals();
-        if (part.painted) return shape;
+        if (part.painted) {
+            // What the bits hang from moves with them.
+            const pivot = shape.getAttribute('pivot');
+            pivot.applyMatrix4(createMatrix(part).premultiply(place));
+            return shape;
+        }
         const count = shape.getAttribute('position').count;
         color.set(part.color);
         const colors = new Float32Array(count * 3);
@@ -86,6 +192,9 @@ export function mergeParts(
         shape.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         const glows = new Float32Array(count).fill(part.glow ?? 0);
         shape.setAttribute('glow', new THREE.BufferAttribute(glows, 1));
+        shape.setAttribute('pivot', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+        shape.setAttribute('sway', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+        shape.setAttribute('surface', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
         return shape;
     });
     const merged = mergeGeometries(shapes);

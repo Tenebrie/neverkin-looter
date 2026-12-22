@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { normalWorld, positionWorld, texture, uniform, vec4 } from 'three/tsl';
+import { normalWorld, positionWorld, texture, uniform, vec3, vec4 } from 'three/tsl';
 import type { PlacedLight } from './lightPool.ts';
 
 /** Texels per unit. Filtering smooths what is in between. */
@@ -163,6 +163,14 @@ export function createLightMap(first: LitArea) {
             const facing = normalWorld.dot(directions.sample(at).xyz).mul(0.5).add(0.5).clamp(0, 1);
             // Never quite dark, because walls and floors reflect some light.
             return map.sample(at).rgb.mul(waver).mul(facing.pow(2.5).mul(0.95).add(0.05));
+        },
+        /**
+         * Towards where most of the light on the floor here comes from. Directions are kept for
+         * chests, so the floor's are steeper.
+         */
+        toLight(): THREE.Node<'vec3'> {
+            const found = directions.sample(place(positionWorld.xz)).xyz;
+            return vec3(found.x, found.y.mul(1.5).add(0.05), found.z).normalize();
         },
         /** Light in rgb, and the distance to the closest wall in a. */
         at(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'vec4'> {

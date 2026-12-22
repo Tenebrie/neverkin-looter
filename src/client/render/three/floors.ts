@@ -10,9 +10,11 @@ import {
     mix,
     mx_noise_float,
     normalWorld,
+    positionGeometry,
     positionWorld,
-    step,
+    varying,
     vec2,
+    vec3,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dungeon } from '../../../sim/dungeon.ts';
@@ -53,7 +55,6 @@ const PATHS = [
     [10.2, -0.6],
 ] as const;
 
-/** Grass that fades into the dark, with a plaza in the middle and paths leading away from it. */
 /** A rectangle of the world around (x, z). */
 export interface Gap {
     x: number;
@@ -62,7 +63,11 @@ export interface Gap {
     depth: number;
 }
 
-/** `gaps` are where something else, such as the sea, takes the place of the ground. */
+/**
+ * Grass that fades into the dark, with a plaza in the middle and paths leading away from it. `gaps`
+ * are where something else, such as the sea, takes the place of the ground. Outside the town, where
+ * nobody walks, their edges are ragged, as shores are.
+ */
 export function createTownFloor(light: LightMap, gaps: readonly Gap[] = []): THREE.Object3D {
     const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
     const point = positionWorld.xz;
@@ -90,26 +95,52 @@ export function createTownFloor(light: LightMap, gaps: readonly Gap[] = []): THR
 
     const outside = max(abs(point.x).sub(17), abs(point.y).sub(14));
     const dark = ramp(9, 0, outside);
-    const ground = mix(grass, paving, paved).mul(dark);
+    let ground = mix(grass, paving, paved).mul(dark);
+    // Where something takes the ground's place, it sinks below the sea level in a bank, rather than
+    // being cut out: a cut-out would keep the graphics card from skipping hidden ground.
+    const shape = new THREE.PlaneGeometry(
+        70,
+        64,
+        gaps.length > 0 ? 140 : 1,
+        gaps.length > 0 ? 128 : 1,
+    );
+    shape.rotateX(-Math.PI / 2);
+    if (gaps.length > 0) {
+        const toShore = varying(measureShore(positionGeometry.xz, gaps));
+        material.positionNode = positionGeometry.add(vec3(0, toShore.min(0).mul(2.5).max(-2), 0));
+        // Darker along the shore, where the ground is wet.
+        ground = ground.mul(ramp(0, 1.2, toShore).mul(0.5).add(0.5));
+    }
     material.colorNode = ground;
     material.emissiveNode = ground.mul(light.at().rgb);
-    if (gaps.length > 0) {
-        let shown: Value = float(1);
-        for (const { x: middleX, z: middleZ, width, depth } of gaps) {
-            const inside = max(
-                abs(point.x.sub(middleX)).sub(width / 2),
-                abs(point.y.sub(middleZ)).sub(depth / 2),
-            );
-            shown = shown.mul(step(0, inside));
-        }
-        material.opacityNode = shown;
-        material.alphaTest = 0.5;
-    }
 
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(70, 64), material);
-    mesh.rotation.x = -Math.PI / 2;
+    const mesh = new THREE.Mesh(shape, material);
     mesh.receiveShadow = true;
     return mesh;
+}
+
+/**
+ * How far a point is from the closest gap, less inside one. Outside the town, where nobody walks,
+ * shores are ragged. Inside it, decks stand along the gaps' straight edges, so these stay straight.
+ */
+function measureShore(point: Point, gaps: readonly Gap[]): Value {
+    let toGap: Value = float(1000);
+    for (const { x: middleX, z: middleZ, width, depth } of gaps) {
+        const away = max(
+            abs(point.x.sub(middleX)).sub(width / 2),
+            abs(point.y.sub(middleZ)).sub(depth / 2),
+        );
+        toGap = min(toGap, away);
+    }
+    const outside = max(abs(point.x).sub(17), abs(point.y).sub(14));
+    const bite = max(
+        mx_noise_float(point.mul(0.3).add(70))
+            .mul(2.2)
+            .add(mx_noise_float(point.mul(1.1).add(90)).mul(0.6))
+            .add(0.7),
+        0,
+    ).mul(ramp(-0.5, 1.5, outside));
+    return toGap.sub(bite);
 }
 
 /** A strip of stone along the foot of every wall. */

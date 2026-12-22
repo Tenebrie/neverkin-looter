@@ -10,8 +10,10 @@ face corners, from rays cast against the piece itself and the ground under it.
 
 Pieces are written in the game's axes, in metres: x to the east, y up and z to the south, towards
 the camera. The top of a deck is at y = 0, where everyone walks, and the sea is at y = -0.6.
-Bits that shine have a `_glow` attribute, read by src/client/render/three/fileModels.ts. Empties
-mark where a piece's light shines from (`light`) and where flames burn (`flame`).
+Bits that shine have a `_glow` attribute, read by src/client/render/three/modelFiles.ts. Steel has `_metal`. Bits that
+sway in the wind have `_sway` (how far, in radians), `_pace` (how fast) and `_pivot` (what they hang
+from, in the game's axes). `_wet` says how wet each face corner gets in the rain: 1 in puddles.
+Empties mark where a piece's light shines from (`light`) and where flames burn (`flame`).
 """
 
 import colorsys
@@ -22,7 +24,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 # The game's (x, y, z) to Blender's (x, -z, y), which the glTF export turns back.
@@ -35,6 +37,9 @@ SEA = -0.6
 REACH = 0.6
 OCCLUSION = 0.75
 FACE_VARIATION = 0.035
+# How far lanterns and clothes swing in the wind, in radians.
+LAMP_SWAY = 0.07
+CLOTH_SWAY = 0.12
 
 IRON = 0x3A3A40
 ROPE = 0x8A7A5C
@@ -44,6 +49,9 @@ RUST = 0x5A3424
 
 
 def rgb(color):
+    """A colour as 0xRRGGBB, or already as (r, g, b) from 0 to 1."""
+    if isinstance(color, tuple):
+        return color
     return ((color >> 16 & 255) / 255, (color >> 8 & 255) / 255, (color & 255) / 255)
 
 
@@ -154,6 +162,67 @@ def sag(start, end, depth, steps=8):
     ]
 
 
+def cut(bm, axis, positions, pick):
+    """Splits the faces that `pick` chooses by planes across the axis (0 to 2) at these positions, so
+    that colours can change across them."""
+    for position in positions:
+        bm.normal_update()
+        faces = [face for face in bm.faces if pick(face)]
+        if not faces:
+            continue
+        edges = list({edge for face in faces for edge in face.edges})
+        verts = list({vert for face in faces for vert in face.verts})
+        point, normal = [0, 0, 0], [0, 0, 0]
+        point[axis], normal[axis] = position, 1
+        bmesh.ops.bisect_plane(bm, geom=faces + edges + verts, dist=1e-5, plane_co=point, plane_no=normal)
+    return bm
+
+
+def facing_up(face):
+    return face.normal.y > 0.9
+
+
+def steps(start, end, size):
+    """Positions between start and end, about size apart, without the ends."""
+    count = max(1, round((end - start) / size))
+    return [start + (end - start) * i / count for i in range(1, count)]
+
+
+def ramp(start, end, value):
+    """0 at start, 1 at end, smoothly, either way round."""
+    t = min(1, max(0, (value - start) / (end - start)))
+    return t * t * (3 - 2 * t)
+
+
+def value_noise(at, scale, offset=0.0):
+    """From -1 to 1, smooth across the world."""
+    return noise.noise(Vector(at) * scale + Vector((offset, offset * 0.7, offset * 1.3)))
+
+
+def mix(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def desaturate(color, amount):
+    hue, light, saturation = colorsys.rgb_to_hls(*color)
+    return colorsys.hls_to_rgb(hue, light, saturation * (1 - amount))
+
+
+class Sway:
+    """How a part moves in the wind: it turns around `pivot` by up to `amount` radians, `pace` times
+    as fast as the lamps. With `along_x`, the pivot follows each corner along x, for things that hang
+    from a line, such as clothes and bulbs."""
+
+    def __init__(self, pivot, amount, pace, along_x=False):
+        self.pivot = Vector(pivot)
+        self.amount = amount
+        self.pace = pace
+        self.along_x = along_x
+
+    def pivot_for(self, at):
+        return Vector((at.x, self.pivot.y, self.pivot.z)) if self.along_x else self.pivot
+
+
 # A piece of the kit: parts with their colours, merged into one mesh.
 
 
@@ -168,18 +237,36 @@ class Piece:
         self.ground = ground
         self.random = random.Random(name)
         self.markers = {}
+        # Per part: what it hangs from and how it sways, and anything paint() wants to know.
+        self.sways = []
+        self.infos = []
+        self.face_variation = FACE_VARIATION
+        # paint(piece, part, at, normal, rgb) -> rgb, for each face corner, in the game's axes.
+        self.paint = None
+        # wet(piece, part, at, normal) -> 0 to 1, for each face corner, in the game's axes.
+        self.wet = None
+        # How dark occlusion gets at most.
+        self.occlusion = OCCLUSION
+        # Tops whose colours flow from face to face, without steps from occlusion.
+        self.smooth_tops = False
+        # 1 for metal, which the game makes a little metallic and shiny.
+        self.metal = 0.0
 
     def jitter(self, amount):
         return (self.random.random() * 2 - 1) * amount
 
-    def add(self, shape, color, at=(0, 0, 0), turn=(0, 0, 0), glow=0.0, vary=0.06):
-        """Puts a shape in place, with its colour a little off, so that no two parts match."""
+    def add(self, shape, color, at=(0, 0, 0), turn=(0, 0, 0), glow=0.0, vary=0.06, sway=None, info=None):
+        """Puts a shape in place, with its colour a little off, so that no two parts match.
+
+        `sway` is a Sway, for parts that move in the wind. `info` is for the piece's paint()."""
         hue, light, saturation = colorsys.rgb_to_hls(*rgb(color))
         if glow == 0:
             light = min(1, light * (1 + self.jitter(vary)))
             hue = (hue + self.jitter(vary * 0.1)) % 1
         self.colors.append(colorsys.hls_to_rgb(hue, light, saturation))
         self.glows.append(glow)
+        self.sways.append(sway)
+        self.infos.append(info or {})
         # A turn is (around y, then around x, then around z), as yaw, pitch and roll.
         rotation = (
             Matrix.Rotation(turn[0], 4, "Y")
@@ -220,7 +307,8 @@ def occlude(piece):
         other = normal.cross(side)
         directions = [side * r.x + other * r.y + normal * r.z for r in rays]
         for loop in face.loops:
-            start = loop.vert.co.lerp(middle, 0.2) + normal * 0.004
+            inset = 0.0 if piece.smooth_tops and normal.z > 0.9 else 0.2
+            start = loop.vert.co.lerp(middle, inset) + normal * 0.004
             blocked = 0.0
             for direction in directions:
                 hit = tree.ray_cast(start, direction, REACH)
@@ -231,7 +319,7 @@ def occlude(piece):
                         distance = min(distance if distance is not None else REACH, down)
                 if distance is not None:
                     blocked += 1 - distance / REACH
-            shades.append(max(0.25, 1 - OCCLUSION * blocked / count))
+            shades.append(max(0.25, 1 - piece.occlusion * blocked / count))
     return shades
 
 
@@ -242,22 +330,41 @@ def export(piece, folder):
     piece.bm.to_mesh(mesh)
     paint = mesh.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
     glow = mesh.attributes.new(name="_glow", type="FLOAT", domain="POINT")
+    swaying = any(piece.sways)
+    if swaying:
+        sway = mesh.attributes.new(name="_sway", type="FLOAT", domain="POINT")
+        pace = mesh.attributes.new(name="_pace", type="FLOAT", domain="POINT")
+        pivot = mesh.attributes.new(name="_pivot", type="FLOAT_VECTOR", domain="POINT")
+    wet = mesh.attributes.new(name="_wet", type="FLOAT", domain="CORNER") if piece.wet else None
+    if piece.metal:
+        metal = mesh.attributes.new(name="_metal", type="FLOAT", domain="POINT")
+        metal.data.foreach_set("value", [piece.metal] * len(mesh.vertices))
     parts = [face[piece.layer] for face in piece.bm.faces]
     corner = 0
     for polygon, part in zip(mesh.polygons, parts):
-        red, green, blue = piece.colors[part]
         lit = piece.glows[part] > 0
-        shift = 1 + piece.jitter(FACE_VARIATION)
+        shift = 1 + piece.jitter(piece.face_variation)
+        # In the game's axes from here on.
+        normal = Vector((polygon.normal.x, polygon.normal.z, -polygon.normal.y))
+        middle = Vector((polygon.center.x, polygon.center.z, -polygon.center.y))
         for loop in polygon.loop_indices:
+            vertex = mesh.loops[loop].vertex_index
+            co = mesh.vertices[vertex].co
+            at = Vector((co.x, co.z, -co.y))
+            color = piece.colors[part]
+            if piece.paint and not lit:
+                color = piece.paint(piece, part, at, normal, color, middle)
             shade = 1 if lit else shades[corner] * shift
             corner += 1
-            paint.data[loop].color_srgb = (
-                min(1, red * shade),
-                min(1, green * shade),
-                min(1, blue * shade),
-                1.0,
-            )
-            glow.data[mesh.loops[loop].vertex_index].value = piece.glows[part]
+            paint.data[loop].color_srgb = tuple(min(1, value * shade) for value in color) + (1.0,)
+            glow.data[vertex].value = piece.glows[part]
+            if wet:
+                wet.data[loop].value = piece.wet(piece, part, at, normal)
+            moves = piece.sways[part]
+            if moves:
+                sway.data[vertex].value = moves.amount
+                pace.data[vertex].value = moves.pace
+                pivot.data[vertex].vector = moves.pivot_for(at)
         polygon.use_smooth = False
     mesh.color_attributes.active_color = paint
     # As createPartsMaterial in src/client/render/three/modelParts.ts.
@@ -292,36 +399,229 @@ def add_bolts(piece, spots, color=0x2A2826, size=0.035):
         piece.add(box(size, 0.014, size, chamfer=0), color, at=at, vary=0.1)
 
 
+# Where rain collects on the decks, as (x, z, radius) around their middles.
+PLANK_PUDDLES = ((-0.7, 0.4, 0.6), (1.4, -1.0, 0.42), (-1.5, -1.5, 0.5), (0.9, 2.1, 0.32))
+PONTOON_PUDDLES = ((-1.1, 1.3, 0.55), (1.9, -0.5, 0.38), (-0.4, -1.0, 0.42), (2.2, 2.3, 0.3))
+
+
+def puddle(puddles, at):
+    """1 inside a puddle, fading to 0 at its ragged edge."""
+    deepest = 0.0
+    for x, z, radius in puddles:
+        edge = radius * (1 + 0.35 * value_noise(at, 2.2, x * 3))
+        away = math.hypot(at.x - x, at.z - z)
+        deepest = max(deepest, ramp(edge, edge - 0.22, away))
+    return deepest
+
+
+def wet_deck(puddles):
+    """Tops wet, puddles wetter, sides a little."""
+
+    def wet(_piece, _part, at, normal):
+        if normal.y > 0.9:
+            return 0.6 + 0.4 * puddle(puddles, at)
+        return 0.45 if normal.y > 0.2 else 0.15
+
+    return wet
+
+
+def wear_edges(color, normal, amount):
+    """Chamfers along the tops are worn lighter, where feet and weather rub the corners off."""
+    if 0.2 < normal.y < 0.95:
+        return mix(color, (0.78, 0.74, 0.66), amount)
+    return color
+
+
+# Weathered wood, from warm brown to grey, a darker one, and a tarred one now and then.
+# Close to each other, so the deck reads as one weathered surface; the last two are the odd ones out.
+WOODS = ((0.42, 0.32, 0.23), (0.40, 0.31, 0.23), (0.39, 0.32, 0.26), (0.35, 0.27, 0.20), (0.31, 0.26, 0.21))
+NEW_WOOD = (0.50, 0.41, 0.31)
+ROT = (0.17, 0.16, 0.11)
+PLANK_HEIGHT = 0.06
+
+
+def to_plank(info, at):
+    """A point in the plank's own frame: across it, and along it from its middle."""
+    x, z = at.x - info["x"], at.z - info["z"]
+    cos, sin = math.cos(info["yaw"]), math.sin(info["yaw"])
+    return x * cos - z * sin, x * sin + z * cos
+
+
+def paint_planks(piece, part, at, normal, color, _middle):
+    info = piece.infos[part].get("plank")
+    if not info:
+        return color
+    across, along = to_plank(info, at)
+    half_width, half_length = info["width"] / 2, info["length"] / 2
+    # Grain: a shade at each cut across the plank, flowing smoothly from one to the next, and
+    # streaks that come and go along it. Corners in the same place get the same colour.
+    grain = info["grain"]
+    band = grain[0][1]
+    for (left, shade), (right, next_shade) in zip(grain, grain[1:]):
+        if left <= across <= right:
+            band = shade + (next_shade - shade) * (across - left) / max(right - left, 1e-6)
+    if across > grain[-1][0]:
+        band = grain[-1][1]
+    seed = info["seed"]
+    streak = 1 + 0.07 * value_noise(Vector((across * 9, seed, along * 0.6)), 1)
+    value = band * streak * (1 + 0.05 * value_noise(at, 0.5, 7))
+    color = tuple(c * value for c in color)
+    # Rot gathers along the seams and towards the deck's edge, and grime towards the plank's ends.
+    toSeam = half_width - abs(across)
+    toEdge = 3 - max(abs(at.x), abs(at.z))
+    rot = 0.15 * ramp(0.025, 0.0, toSeam) * ramp(-0.4, 0.3, value_noise(at, 1.3, seed)) + 0.35 * ramp(0.6, 0.0, toEdge)
+    color = mix(color, ROT, min(0.7, rot))
+    grime = 0.18 * ramp(0.35, 0.0, half_length - abs(along))
+    color = tuple(c * (1 - grime) for c in color)
+    return wear_edges(color, normal, 0.04)
+
+
+def bow(info, along):
+    """How far a warped plank rises at a point along it."""
+    t = along / info["length"] + 0.5
+    return info["warp"] * math.sin(math.pi * min(1, max(0, t)))
+
+
+def disc(radius_x, radius_z, sides, height):
+    """A flat shape facing up, such as a knot or a nail head on a plank."""
+    bm = bmesh.new()
+    # Clockwise seen from above in these axes, so that it faces up.
+    verts = [
+        bm.verts.new((math.cos(-a) * radius_x, height, math.sin(-a) * radius_z))
+        for a in (math.tau * (i + 0.5) / sides for i in range(sides))
+    ]
+    bm.faces.new(verts)
+    return bm
+
+
+def add_plank(piece, x, z, width, length, color, yaw=0.0, lift=0.0, joists=(), knots=True):
+    """A wooden plank at (x, z), its length along z unless turned: grain, splintered ends, maybe
+    warped or tilted, with knots and nails."""
+    rng = piece.random
+    info = {
+        "x": x,
+        "z": z,
+        "yaw": yaw,
+        "width": width,
+        "length": length,
+        "seed": rng.uniform(0, 100),
+        "warp": rng.uniform(0.006, 0.016) if rng.random() < 0.18 else 0.0,
+    }
+    # Grain: three to five bands across, at random places, some light, some dark.
+    edges = sorted(rng.uniform(-width / 2 + 0.02, width / 2 - 0.02) for _ in range(rng.randint(4, 6)))
+    # Gentle shades at the cuts and at both sides, so the grain is soft streaks, not stripes.
+    info["grain"] = [(position, rng.uniform(0.9, 1.08)) for position in [-width / 2, *edges, width / 2]]
+    plank = box(width, PLANK_HEIGHT, length, chamfer=0.009)
+    cut(plank, 2, steps(-length / 2, length / 2, 0.3), facing_up)
+    cut(plank, 0, edges, facing_up)
+    ends = rng.uniform(0, 10)
+    for vert in plank.verts:
+        # Splintered ends, never longer than the plank, and the warp.
+        if abs(vert.co.z) > length / 2 - 0.012:
+            vert.co.z -= math.copysign(0.022 * abs(math.sin(vert.co.x * 47 + ends)), vert.co.z)
+        vert.co.y += bow(info, vert.co.z)
+    tilted = rng.random() < 0.15
+    turn = (yaw + piece.jitter(0.005), 0, piece.jitter(0.03 if tilted else 0.008))
+    at = (x, -PLANK_HEIGHT / 2 + lift + piece.jitter(0.006), z)
+    piece.add(plank, color, at=at, turn=turn, vary=0.03, info={"plank": info})
+    top = PLANK_HEIGHT / 2 + 0.0012
+    if knots and rng.random() < 0.3:
+        along = rng.uniform(-length / 2 + 0.2, length / 2 - 0.2)
+        across = rng.uniform(-width / 3, width / 3)
+        for radius, shade in ((0.032, 0.62), (0.018, 0.4)):
+            knot = disc(radius, radius * 1.7, 7, top + bow(info, along) + (0.0004 if shade < 0.5 else 0))
+            bmesh.ops.translate(knot, verts=knot.verts, vec=(across, 0, along))
+            piece.add(knot, tuple(c * shade for c in color), at=at, turn=turn, vary=0)
+    for joist in joists:
+        along = joist - z if yaw == 0 else joist - x
+        if abs(along) > length / 2 - 0.05:
+            continue
+        for across in (-width * 0.28, width * 0.28):
+            nail = disc(0.009, 0.009, 4, top + bow(info, along))
+            bmesh.ops.translate(nail, verts=nail.verts, vec=(across, 0, along))
+            piece.add(nail, 0x2E2A26, at=at, turn=turn, vary=0.15)
+
+
+JOISTS = (-2.6, -1.3, 0.0, 1.3, 2.6)
+# Joists under the old boards, where the planks are nailed. Where a plank is missing, and where
+# newer ones are nailed over, around the deck's middle.
+MISSING = (-1.3, -2.2, -1.2)
+PATCH = (1.05, 1.15)
+CRACKED = (0.6, -0.6)
+
+
 def build_plank_deck():
-    """Tarred planks on a dark bed, of mismatched lengths, about 6 x 6 m, with its sides down past
-    the water line."""
+    """Weathered planks on joists, of different widths and lengths, about 6 x 6 m, with its sides
+    down past the water line: grain and knots, splintered ends, a few warped or tilted, rot along
+    the seams, a cracked plank, a missing one, and a patch of newer planks nailed over."""
     piece = Piece("plankDeck", ground=None)
+    piece.face_variation = 0
+    piece.smooth_tops = True
+    piece.occlusion = 0.35
+    piece.paint = paint_planks
+    piece.wet = wet_deck(PLANK_PUDDLES)
     size = 6.0
-    pitch = 0.305
-    columns = int(size / pitch)
-    start = -pitch * (columns - 1) / 2
-    piece.add(box(size - 0.04, 0.1, size - 0.04, chamfer=0), 0x1C1916, at=(0, -0.1, 0))
-    for column in range(columns):
-        x = start + column * pitch
+    rng = piece.random
+    # Under the planks, boards of the old deck: what shows in the seams and where a plank is
+    # missing, a little darker than the planks rather than black.
+    piece.add(box(size - 0.1, 0.03, size - 0.1, chamfer=0), (0.27, 0.21, 0.16), at=(0, -PLANK_HEIGHT - 0.016, 0))
+    patched = []
+    x = -size / 2 + 0.01
+    while x < size / 2 - 0.15:
+        width = min(rng.uniform(0.2, 0.34), size / 2 - x - 0.01)
+        middle = x + width / 2
+        color = rng.choice(WOODS[:3]) if rng.random() < 0.8 else rng.choice(WOODS[3:])
+        holes = []
+        if abs(middle - MISSING[0]) < width / 2:
+            holes.append(MISSING[1:])
+        if abs(middle - PATCH[0]) < 0.35:
+            holes.append((PATCH[1] - 0.3, PATCH[1] + 0.3))
+            patched.append((x, x + width))
         z = -size / 2
-        while z < size / 2 - 0.3:
-            length = min(size / 2 - z, piece.random.uniform(1.4, 3.6))
-            if size / 2 - z - length < 0.6:
+        while z < size / 2 - 0.2:
+            length = min(size / 2 - z, rng.uniform(0.9, 3.0))
+            if size / 2 - z - length < 0.5:
                 length = size / 2 - z
-            roll = piece.random.random()
-            color = TAR if roll < 0.7 else 0x5E4E3E if roll < 0.88 else 0x2E2A27 if roll < 0.96 else 0x4E5E64
-            height = piece.jitter(0.012)
-            piece.add(
-                box(0.28, 0.06, length - 0.025, chamfer=0.012),
-                color,
-                at=(x, -0.03 + height, z + length / 2),
-                turn=(piece.jitter(0.006), 0, piece.jitter(0.015)),
-                vary=0.1,
-            )
-            for end in (z + 0.07, z + length - 0.07):
-                if piece.random.random() < 0.45:
-                    add_bolts(piece, [(x - 0.08, 0.002 + height, end), (x + 0.08, 0.002 + height, end)])
+            hole = next((h for h in holes if z < h[1] and z + length > h[0]), None)
+            if hole:
+                # Up to the hole, or on from it.
+                if z < hole[0] - 0.12:
+                    length = hole[0] - z
+                else:
+                    z = hole[1]
+                    continue
+            gap = rng.uniform(0.003, 0.007)
+            if abs(middle - CRACKED[0]) < width / 2 and z < CRACKED[1] < z + length:
+                # Split along its length, one half sunk a little.
+                for side in (-1, 1):
+                    add_plank(
+                        piece,
+                        middle + side * (width / 4 + 0.002),
+                        z + length / 2,
+                        width / 2 - 0.006,
+                        length - gap,
+                        color,
+                        lift=-0.008 if side > 0 else 0,
+                        joists=JOISTS,
+                        knots=False,
+                    )
+            else:
+                add_plank(piece, middle, z + length / 2, width - gap, length - gap, color, joists=JOISTS)
             z += length
+        x += width
+    # A patch of newer, paler planks laid across, flush with the old ones, where those were cut out.
+    left, right = min(a for a, _ in patched), max(b for _, b in patched)
+    for i in range(3):
+        add_plank(
+            piece,
+            (left + right) / 2,
+            PATCH[1] + (i - 1) * 0.2,
+            0.19,
+            right - left - 0.012,
+            NEW_WOOD,
+            yaw=math.pi / 2,
+            joists=(left + 0.07, right - 0.07),
+        )
     # The sides, from the deck down past the water line.
     depth = 0.9
     for x, z, width, length in (
@@ -334,41 +634,131 @@ def build_plank_deck():
     return piece
 
 
+PONTOON_TOP = -0.25
+PONTOON_PAINT = (0.40, 0.44, 0.40)
+STEEL = (0.27, 0.24, 0.22)
+RUSTY = (0.32, 0.19, 0.13)
+STRIPE = (0.55, 0.48, 0.30)
+ALGAE = (0.16, 0.22, 0.16)
+# Where rust runs down the sides from the rub rail, along each side.
+SIDE_STREAKS = (-2.3, -1.5, -0.4, 0.5, 1.2, 2.4)
+
+
+def streak(along, across, length, width):
+    """Rust that runs from a point, widening and fading as it goes."""
+    if along < 0 or along > length:
+        return 0.0
+    t = along / length
+    return (1 - t) ** 1.5 * ramp(width * (0.5 + t), 0, abs(across))
+
+
+def paint_pontoon(piece, part, at, normal, color, _middle):
+    info = piece.infos[part]
+    plate = info.get("plate")
+    if plate:
+        x, z, width, depth, bias = plate
+        toSeam = min(width / 2 - abs(at.x - x), depth / 2 - abs(at.z - z))
+        # Grey-green deck paint, mostly flaked off some plates, bare rusty steel under it.
+        painted = ramp(-0.08, 0.12, value_noise(at, 0.8, bias * 10) + bias)
+        bare = mix(STEEL, RUSTY, 0.7 * ramp(0.0, 0.5, value_noise(at, 1.7, 3)))
+        color = mix(bare, PONTOON_PAINT, painted)
+        # A worn yellow stripe along the outer edge.
+        toOuter = 3 - max(abs(at.x), abs(at.z))
+        stripe = ramp(0.2, 0.16, toOuter) * ramp(0.03, 0.07, toOuter) * ramp(-0.4, 0.1, value_noise(at, 2.5, 5))
+        color = mix(color, STRIPE, 0.8 * stripe)
+        # Rust runs from the bolts towards the south, where the water drains, and bleeds from seams.
+        rust = 0.0
+        for boltX, boltZ in info["bolts"]:
+            rust = max(rust, streak(at.z - boltZ, at.x - boltX, info["runs"][(boltX, boltZ)], 0.09))
+        rust = max(rust, 0.45 * ramp(0.12, 0.0, toSeam) * ramp(-0.3, 0.4, value_noise(at, 3, 9)))
+        color = mix(color, RUSTY, 0.85 * rust)
+        # Grime gathers towards the seams, and noise breaks up the rest.
+        value = (1 + 0.07 * value_noise(at, 2.1, 13)) * (1 - 0.16 * ramp(0.35, 0, toSeam))
+        return wear_edges(tuple(c * value for c in color), normal, 0.25)
+    if info.get("side"):
+        # Black hull paint, rust streaks down from the rub rail, and green weed at the water line.
+        along = at.x if abs(normal.z) > 0.5 else at.z
+        rust = max(streak(PONTOON_TOP - 0.15 - at.y, along - x, 0.6, 0.12) for x in SIDE_STREAKS)
+        color = mix(color, RUSTY, 0.75 * rust)
+        weed = ramp(SEA + 0.12, SEA - 0.05, at.y)
+        value = 1 + 0.08 * value_noise(at, 1.5, 21)
+        return tuple(c * value for c in mix(color, ALGAE, 0.8 * weed))
+    return desaturate(color, 0.3)
+
+
+def add_vent(piece, x, z):
+    """A mushroom vent, welded to the deck."""
+    piece.add(cylinder(0.07, 0.07, 0.3, 8), 0x4A4E4A, at=(x, PONTOON_TOP + 0.15, z))
+    piece.add(cylinder(0.15, 0.05, 0.08, 8), 0x4A4E4A, at=(x, PONTOON_TOP + 0.34, z))
+    piece.add(cylinder(0.11, 0.11, 0.02, 8, chamfer=0.005), RUST, at=(x, PONTOON_TOP + 0.01, z), vary=0.12)
+
+
+def add_chain(piece, points, link=0.075):
+    """Links of chain along the deck, through the points."""
+    path = [Vector(p) for p in points]
+    for start, end in zip(path, path[1:]):
+        count = max(1, int((end - start).length / link))
+        heading = math.atan2(end.x - start.x, end.z - start.z)
+        for i in range(count):
+            at = start.lerp(end, (i + 0.5) / count)
+            standing = i % 2 == 1
+            piece.add(
+                ring(0.03, 0.009, 6, 3),
+                0x3A3634,
+                at=(at.x, at.y + (0.03 if standing else 0.009), at.z),
+                turn=(heading, math.pi / 2 if standing else 0, 0),
+                vary=0.15,
+            )
+
+
 def build_pontoon():
-    """A rusty steel box with welded plates on top, lower than the planks."""
+    """A rusty steel box with welded plates on top, lower than the planks. Weathered: paint flaking
+    off the plates, rust running from bolts and seams, weed at the water line, puddles."""
     piece = Piece("pontoon", ground=None)
-    top = -0.25
-    piece.add(box(6, 0.75, 6, chamfer=0.03), 0x5C4038, at=(0, top - 0.375, 0))
+    piece.face_variation = 0.012
+    piece.paint = paint_pontoon
+    piece.wet = wet_deck(PONTOON_PUDDLES)
+    piece.metal = 1.0
+    top = PONTOON_TOP
+    body = box(6, 0.75, 6, chamfer=0.03)
+
+    def is_side(face):
+        return abs(face.normal.y) < 0.1
+
+    cut(body, 0, steps(-3, 3, 0.2), lambda face: is_side(face) and abs(face.normal.z) > 0.9)
+    cut(body, 2, steps(-3, 3, 0.2), lambda face: is_side(face) and abs(face.normal.x) > 0.9)
+    cut(body, 1, [SEA + 0.05 - (top - 0.375)], is_side)
+    piece.add(body, 0x34322F, at=(0, top - 0.375, 0), vary=0.02, info={"side": True})
     for i, x in enumerate((-2, 0, 2)):
         for j, z in enumerate((-1.5, 1.5)):
-            color = (0x6A5048, 0x5E5450, 0x584540, 0x6E5A4A)[(i * 2 + j) % 4]
-            piece.add(box(1.96, 0.025, 2.96, chamfer=0.01), color, at=(x, top + 0.012, z), vary=0.08)
-            add_bolts(
-                piece,
-                [(x + dx, top + 0.03, z + dz) for dx in (-0.9, 0.9) for dz in (-1.35, 0, 1.35)],
-                color=0x3E2C26,
-                size=0.04,
+            bolts = [(x + dx, z + dz) for dx in (-0.9, 0.9) for dz in (-1.35, 0, 1.35)]
+            runs = {bolt: piece.random.uniform(0.25, 0.75) for bolt in bolts}
+            plate = box(1.985, 0.025, 2.985, chamfer=0.008)
+            cut(plate, 0, steps(-1, 1, 0.09), facing_up)
+            cut(plate, 2, steps(-1.5, 1.5, 0.16), facing_up)
+            piece.add(
+                plate,
+                0x6A5048,
+                at=(x, top + 0.012, z),
+                vary=0,
+                info={
+                    "plate": (x, z, 1.985, 2.985, piece.random.uniform(-0.35, 0.35)),
+                    "bolts": bolts,
+                    "runs": runs,
+                },
             )
-    # Rust where the paint has gone, in patches on the plates.
-    for _ in range(9):
-        x, z = piece.random.uniform(-2.7, 2.7), piece.random.uniform(-2.7, 2.7)
-        width, length = piece.random.uniform(0.2, 0.7), piece.random.uniform(0.2, 0.9)
-        piece.add(box(width, 0.008, length, chamfer=0), RUST, at=(x, top + 0.026, z), turn=(piece.jitter(0.5), 0, 0), vary=0.15)
-    # A rub rail all round, and rust running down the sides.
+            add_bolts(piece, [(bx, top + 0.03, bz) for bx, bz in bolts], color=0x3E2C26, size=0.04)
+    # A rub rail all round.
     for x, z, width, length in ((0, 3.04, 6.1, 0.1), (0, -3.04, 6.1, 0.1), (3.04, 0, 0.1, 6.1), (-3.04, 0, 0.1, 6.1)):
-        piece.add(box(width, 0.1, length), 0x40302A, at=(x, top - 0.1, z))
-    for _ in range(14):
-        along = piece.random.uniform(-2.8, 2.8)
-        tall = piece.random.uniform(0.2, 0.55)
-        if piece.random.random() < 0.5:
-            piece.add(box(0.12, tall, 0.012, chamfer=0), RUST, at=(along, top - 0.16 - tall / 2, 3.01), vary=0.15)
-        else:
-            piece.add(box(0.012, tall, 0.12, chamfer=0), RUST, at=(3.01, top - 0.16 - tall / 2, along), vary=0.15)
-    # A hatch with its handle, and a cleat.
-    piece.add(box(0.9, 0.07, 0.9), 0x6E4A3A, at=(1.6, top + 0.035, 1.8))
+        piece.add(box(width, 0.1, length), 0x3A302C, at=(x, top - 0.1, z))
+    # A hatch with its handle, a cleat with a chain from it, and two vents.
+    piece.add(box(0.9, 0.07, 0.9), 0x5A4A40, at=(1.6, top + 0.035, 1.8))
     piece.add(line([(1.45, top + 0.07, 1.8), (1.45, top + 0.13, 1.8), (1.75, top + 0.13, 1.8), (1.75, top + 0.07, 1.8)], 0.015), IRON, vary=0)
     piece.add(box(0.5, 0.06, 0.12), IRON, at=(-2.4, top + 0.12, 2.6))
     piece.add(box(0.1, 0.1, 0.1), IRON, at=(-2.4, top + 0.05, 2.6))
+    add_chain(piece, [(-2.3, top + 0.025, 2.55), (-1.9, top + 0.025, 2.2), (-1.3, top + 0.025, 2.35), (-1.0, top + 0.025, 2.0)])
+    add_vent(piece, -2.5, -2.3)
+    add_vent(piece, 2.55, 0.6)
     return piece
 
 
@@ -376,6 +766,7 @@ def build_gangplank():
     """A board across a gap of a metre and a half, from a deck at 0 down to one at -0.25, with rope
     rails. Runs east to west."""
     piece = Piece("gangplank", ground=-0.6)
+    piece.wet = wet_deck(())
     high, low, half = 0.04, -0.21, 1.25
     slope = math.atan2(high - low, 2 * half)
     middle = (high + low) / 2
@@ -399,6 +790,7 @@ def build_hull_edge():
     """The side of a barge along a deck's edge, 6 m long, facing south: a cap rail, rubbing strakes
     and old tyres as fenders. Its back is at the deck's edge."""
     piece = Piece("hullEdge", ground=SEA)
+    piece.wet = wet_deck(())
     piece.add(box(6, 0.1, 0.24), 0x5A4A3C, at=(0, 0.03, 0.06))
     piece.add(box(6, 0.92, 0.07), HULL, at=(0, -0.44, 0.07))
     for y, broken in ((-0.17, False), (-0.52, True)):
@@ -445,13 +837,15 @@ def build_lamp_post():
     piece.add(cylinder(0.06, 0.05, 3.0, 6), 0x34343A, at=(0, 1.5, 0))
     piece.add(box(0.62, 0.05, 0.05), 0x34343A, at=(0.28, 2.95, 0))
     piece.add(line([(0, 2.6, 0), (0.42, 2.93, 0)], 0.02), 0x34343A)
-    piece.add(line([(0.52, 2.95, 0), (0.52, 2.78, 0)], 0.012), IRON)
-    piece.add(cylinder(0.2, 0.05, 0.14, 6), 0x2C2C30, at=(0.52, 2.72, 0))
-    piece.add(box(0.22, 0.3, 0.22, chamfer=0), 0xFFC070, at=(0.52, 2.5, 0), glow=2.2)
+    # The lantern swings from its hook.
+    swing = Sway((0.52, 2.95, 0), LAMP_SWAY, 1)
+    piece.add(line([(0.52, 2.95, 0), (0.52, 2.78, 0)], 0.012), IRON, sway=swing)
+    piece.add(cylinder(0.2, 0.05, 0.14, 6), 0x2C2C30, at=(0.52, 2.72, 0), sway=swing)
+    piece.add(box(0.22, 0.3, 0.22, chamfer=0), 0xFFC070, at=(0.52, 2.5, 0), glow=2.2, sway=swing)
     for dx in (-0.11, 0.11):
         for dz in (-0.11, 0.11):
-            piece.add(box(0.025, 0.32, 0.025, chamfer=0), 0x2C2C30, at=(0.52 + dx, 2.5, dz))
-    piece.add(box(0.26, 0.04, 0.26), 0x2C2C30, at=(0.52, 2.33, 0))
+            piece.add(box(0.025, 0.32, 0.025, chamfer=0), 0x2C2C30, at=(0.52 + dx, 2.5, dz), sway=swing)
+    piece.add(box(0.26, 0.04, 0.26), 0x2C2C30, at=(0.52, 2.33, 0), sway=swing)
     # A cable taped down the post.
     piece.add(line([(0.07, 2.9, 0.02), (0.08, 1.5, 0.05), (0.06, 0.3, 0.05), (0.3, 0.02, 0.3)], 0.014), 0x1E1E20)
     piece.mark("light", (0.52, 2.5, 0))
@@ -470,13 +864,23 @@ def build_string_lights():
         out = 1 if x > 0 else -1
         piece.add(line([(x, 3.0, 0), (x + out * 0.9, 0.02, 0.5)], 0.012), ROPE)
     wire = sag(*tops, 0.55, steps=10)
-    piece.add(line(wire, 0.012), 0x1E1E20)
+    # The wire swings around the line between the masts, and the bulbs with it.
+    swing = Sway((0, 3.05, 0), LAMP_SWAY * 0.8, 0.9, along_x=True)
+    piece.add(line(wire, 0.012), 0x1E1E20, sway=swing)
     colors = [0xFFD28A, 0xFFC070, 0xFFB060, 0xFFD28A, 0xFF9A60, 0xFFC070, 0xFFD28A, 0xFFB060, 0xFFC070]
     for i, color in enumerate(colors):
         at = wire[i + 1]
         dead = i == 5
-        piece.add(line([at, at - Vector((0, 0.08, 0))], 0.008), 0x1E1E20)
-        piece.add(ball(0.065), 0x5A5A58 if dead else color, at=at - Vector((0, 0.14, 0)), glow=0 if dead else 3.0)
+        # Each bulb hangs from the wire above it.
+        bulb = Sway((at.x, 3.05, 0), LAMP_SWAY * 0.8, 0.9)
+        piece.add(line([at, at - Vector((0, 0.08, 0))], 0.008), 0x1E1E20, sway=bulb)
+        piece.add(
+            ball(0.065),
+            0x5A5A58 if dead else color,
+            at=at - Vector((0, 0.14, 0)),
+            glow=0 if dead else 3.0,
+            sway=bulb,
+        )
     piece.mark("light", (0, 2.6, 0))
     return piece
 
@@ -544,37 +948,218 @@ def build_fire_barrel():
     return piece
 
 
-def add_cloth(piece, x, line_y, width, length, color, wings=0.0):
-    piece.add(box(width, length, 0.02, chamfer=0.005), color, at=(x, line_y - length / 2, 0), turn=(0, piece.jitter(0.12), piece.jitter(0.05)), vary=0.08)
-    if wings:
-        for side in (-1, 1):
-            piece.add(box(wings, 0.18, 0.02, chamfer=0.005), color, at=(x + side * (width / 2 + wings / 2 - 0.02), line_y - 0.12, 0), turn=(0, 0, side * -0.5))
-    for peg in (x - width / 2 + 0.04, x + width / 2 - 0.04):
-        piece.add(box(0.02, 0.07, 0.03, chamfer=0), 0xB0A07A, at=(peg, line_y - 0.01, 0))
+# Clothes: panels of cloth, each a grid between four corners (or any shape), bent into folds.
+
+CLOTH = 0.006
+
+
+def bilinear(top_left, top_right, bottom_left, bottom_right):
+    """A panel's shape: (u, v) from 0 to 1, across and down, to (x, y)."""
+
+    def at(u, v):
+        top = Vector(top_left).lerp(Vector(top_right), u)
+        bottom = Vector(bottom_left).lerp(Vector(bottom_right), u)
+        return top.lerp(bottom, v)
+
+    return at
+
+
+def cloth(shape, columns, rows, fold, rows_from=0, rows_to=None, lift=0.0):
+    """A sheet of cloth, front and back, over the panel's rows from `rows_from` to `rows_to`.
+
+    `fold(u, v, x, y)` says how far forward (+z) the cloth bulges there."""
+    rows_to = rows if rows_to is None else rows_to
+    bm = bmesh.new()
+    for side in (1, -1):
+        grid = {}
+        for r in range(rows_from, rows_to + 1):
+            for c in range(columns + 1):
+                u, v = c / columns, r / rows
+                point = shape(u, v)
+                depth = fold(u, v, point.x, point.y) + lift + (0 if side > 0 else -CLOTH)
+                grid[c, r] = bm.verts.new((point.x, point.y, depth))
+        for r in range(rows_from, rows_to):
+            for c in range(columns):
+                corners = [grid[c, r + 1], grid[c + 1, r + 1], grid[c + 1, r], grid[c, r]]
+                # Counter-clockwise from the front for the front, from the back for the back.
+                a, b, d = (corners[i].co for i in (0, 1, 3))
+                facing = (b - a).cross(d - a).z
+                if (facing < 0) == (side > 0):
+                    corners.reverse()
+                bm.faces.new(corners)
+    return bm
+
+
+def folds(seed, amount, count=3, billow=0.03):
+    """Soft vertical folds that deepen towards the hem, and a little billow in the middle."""
+    picker = random.Random(seed)
+    waves = [(picker.uniform(1.2, 3.2), picker.uniform(0, math.tau), picker.uniform(0.5, 1)) for _ in range(count)]
+
+    def fold(u, v, _x, _y):
+        depth = sum(weight * math.sin(math.tau * often * u + phase) for often, phase, weight in waves)
+        return amount * depth * (0.3 + 0.7 * v) / count + billow * math.sin(math.pi * u) * v
+
+    return fold
+
+
+def add_peg(piece, x, y, sway):
+    """A wooden peg, its two legs either side of the line, with a spring between."""
+    for z in (-0.016, 0.034):
+        piece.add(box(0.016, 0.085, 0.012, chamfer=0.003), 0xA8946A, at=(x, y - 0.015, z), vary=0.12, sway=sway)
+    piece.add(box(0.02, 0.012, 0.06, chamfer=0), 0x5A5A5C, at=(x, y - 0.01, 0.009), sway=sway)
+
+
+def add_garment(piece, x, line_y, roll, panels, sway, pegs):
+    """Panels of one garment, hanging from the line at x, tilted to follow it."""
+    for shape, columns, rows, fold, color, extra in panels:
+        bands = extra.get("bands") or [(0, rows, color)]
+        for start, end, band_color in bands:
+            piece.add(
+                cloth(shape, columns, rows, fold, start, end, extra.get("lift", 0.0)),
+                band_color,
+                at=(x, line_y, 0.014),
+                turn=(0, 0, roll),
+                vary=0.04,
+                sway=sway,
+            )
+    for peg in pegs:
+        add_peg(piece, x + peg * math.cos(roll), line_y + peg * math.sin(roll), sway)
+
+
+def build_shirt(seed):
+    body = folds(seed, 0.05, billow=0.035)
+
+    def sleeve_fold(u, v, x, y):
+        return body(0.0, v, x, y) + 0.012 + 0.02 * math.sin(math.pi * u) * v
+
+    color, collar = 0x7E8A94, 0x9CA4A6
+    panels = [
+        (bilinear((-0.2, 0), (0.2, 0), (-0.19, -0.64), (0.19, -0.64)), 6, 6, body, color, {}),
+    ]
+    for side in (-1, 1):
+        panels.append(
+            (
+                bilinear((side * 0.19, -0.005), (side * 0.19, -0.22), (side * 0.43, -0.4), (side * 0.33, -0.49)),
+                2,
+                3,
+                sleeve_fold,
+                color,
+                {"lift": 0.003, "bands": [(0, 2, color), (2, 3, 0x76828C)]},
+            )
+        )
+        panels.append(
+            (
+                bilinear((side * 0.085, 0.012), (side * 0.005, 0.0), (side * 0.065, -0.05), (side * 0.012, -0.09)),
+                1,
+                1,
+                lambda u, v, x, y: body(0.5, 0, x, y) + 0.01,
+                collar,
+                {"lift": 0.004},
+            )
+        )
+    # A pocket on the chest.
+    panels.append(
+        (bilinear((-0.15, -0.13), (-0.06, -0.13), (-0.15, -0.23), (-0.06, -0.23)), 1, 1, lambda u, v, x, y: body((x + 0.2) / 0.4, (-y) / 0.64, x, y) + 0.004, 0x76828C, {})
+    )
+    return panels, (-0.16, 0.16), body
+
+
+def build_trousers(seed):
+    hips = folds(seed, 0.03, billow=0.02)
+
+    def leg_fold(offset):
+        legs = folds(seed + offset, 0.05, count=2, billow=0.01)
+        return lambda u, v, x, y: hips((x + 0.2) / 0.4, 1, x, y) + legs(u, v, x, y) - legs(u, 0, x, y)
+
+    color, band = 0x56606E, 0x4A525E
+    panels = [
+        (bilinear((-0.19, 0.0), (0.19, 0.0), (-0.19, -0.05), (0.19, -0.05)), 4, 1, hips, band, {"lift": 0.002}),
+        (bilinear((-0.19, -0.05), (0.19, -0.05), (-0.2, -0.3), (0.2, -0.3)), 4, 2, hips, color, {}),
+    ]
+    for side, offset in ((-1, 1), (1, 2)):
+        panels.append(
+            (
+                bilinear((side * 0.2, -0.3), (side * 0.008, -0.3), (side * 0.18, -0.93), (side * 0.035, -0.93)),
+                2,
+                6,
+                leg_fold(offset),
+                color,
+                {"bands": [(0, 5, color), (5, 6, band)]},
+            )
+        )
+    return panels, (-0.16, 0.16), hips
+
+
+def build_towel(seed):
+    """Pegged at its corners, so the top sags between them in a swag."""
+    hang = folds(seed, 0.035, billow=0.04)
+
+    def shape(u, v):
+        sag = 0.1 * math.sin(math.pi * u) * (1 - v * 0.6)
+        return Vector((-0.33 + 0.66 * u, -sag - 0.74 * v))
+
+    def swag(u, v, x, y):
+        # Folds that hang in U shapes from the pegs, deepest at the top in the middle.
+        top = 0.03 * math.sin(math.pi * u) * math.cos(math.tau * 2 * u) * (1 - v)
+        return hang(u, v, x, y) + top
+
+    color, stripe = 0x9A6E68, 0xB8AC92
+    bands = [(0, 6, color), (6, 7, stripe), (7, 8, color)]
+    return [(shape, 7, 8, swag, color, {"bands": bands})], (-0.31, 0.31), swag
+
+
+def build_sock(seed, color, cuff):
+    leg = folds(seed, 0.012, count=2, billow=0.01)
+    panels = [
+        (bilinear((-0.045, 0), (0.045, 0), (-0.04, -0.21), (0.04, -0.21)), 1, 4, leg, color, {"bands": [(0, 1, cuff), (1, 4, color)]}),
+        (
+            bilinear((-0.04, -0.21), (0.04, -0.21), (0.06, -0.31), (0.15, -0.26)),
+            1,
+            3,
+            lambda u, v, x, y: leg(u, 1, x, y) + 0.01 * v,
+            color,
+            {"bands": [(0, 2, color), (2, 3, cuff)]},
+        ),
+    ]
+    return panels, (0.0,), leg
 
 
 def build_washing_line():
-    """Two posts 5 m apart along x, with clothes on the line."""
+    """Two posts 5 m apart along x, with clothes on a line that sags under them: a shirt, trousers,
+    a towel and a pair of odd socks, all moving slowly in the wind."""
     piece = Piece("washingLine")
+    post = 2.12
     for x in (-2.4, 2.4):
         piece.add(box(0.3, 0.05, 0.3), IRON, at=(x, 0.025, 0))
         piece.add(cylinder(0.045, 0.04, 2.2, 6), 0x5A5A5C, at=(x, 1.1, 0))
         piece.add(box(0.06, 0.05, 0.5), 0x5A5A5C, at=(x, 2.15, 0))
-    wire = sag((-2.4, 2.12, 0), (2.4, 2.12, 0), 0.22, steps=10)
-    piece.add(line(wire, 0.01), 0xB0A890)
+    clothes = [
+        (-1.55, *build_shirt(1), 1.0),
+        (-0.62, *build_trousers(2), 1.3),
+        (0.42, *build_towel(3), 1.1),
+        (1.28, *build_sock(4, 0x8A5A4E, 0xB0A890), 0.2),
+        (1.52, *build_sock(5, 0x667264, 0x8A5A4E), 0.2),
+    ]
 
     def height(x):
-        return 2.12 - 0.22 * 4 * ((x + 2.4) / 4.8) * (1 - (x + 2.4) / 4.8)
+        """The line sags a little by itself, and more under each piece of clothing."""
+        t = (x + 2.4) / 4.8
+        y = post - 0.14 * 4 * t * (1 - t)
+        # Each peg pulls the line down into a kink, with straight line between.
+        for at, _panels, pegs, _fold, weight in clothes:
+            for peg in pegs:
+                middle = (at + peg + 2.4) / 4.8
+                tent = t / middle if t < middle else (1 - t) / (1 - middle)
+                y -= 0.05 * weight / len(pegs) * tent
+        return y
 
-    for x, width, length, color, wings in (
-        (-1.7, 0.5, 0.6, 0x8A6A70, 0.22),
-        (-0.95, 0.55, 0.75, 0xB0A890, 0),
-        (-0.3, 0.22, 0.3, 0x5A6A4A, 0),
-        (0.3, 0.5, 0.55, 0x6A7A8A, 0.2),
-        (1.05, 0.42, 0.85, 0x5A5048, 0),
-        (1.65, 0.2, 0.28, 0x8A6A70, 0),
-    ):
-        add_cloth(piece, x, height(x), width, length, color, wings)
+    swing = Sway((0, post, 0), CLOTH_SWAY, 0.55, along_x=True)
+    stops = sorted({-2.4, 2.4, *steps(-2.4, 2.4, 0.3), *(at + peg for at, _, pegs, _, _ in clothes for peg in pegs)})
+    piece.add(line([(x, height(x), 0) for x in stops], 0.008), 0xB0A890, sway=swing)
+    for at, panels, pegs, _fold, _weight in clothes:
+        left, right = at + pegs[0], at + pegs[-1]
+        roll = math.atan2(height(right) - height(left), right - left) if right > left else 0
+        add_garment(piece, at, (height(left) + height(right)) / 2 - 0.005, roll, panels, swing, pegs)
     return piece
 
 

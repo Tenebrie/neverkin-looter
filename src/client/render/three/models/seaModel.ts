@@ -2,7 +2,14 @@ import * as THREE from 'three/webgpu';
 import {
     mix,
     modelWorldMatrix,
-    normalWorld, mx_noise_float, positionGeometry, uniform, varying, vec3, vec4 } from 'three/tsl';
+    normalWorld,
+    mx_noise_float,
+    positionGeometry,
+    uniform,
+    varying,
+    vec3,
+    vec4,
+} from 'three/tsl';
 import type { SeaModel } from '../../renderer.ts';
 import { ramp } from '../colorRamp.ts';
 import { tint } from '../instances.ts';
@@ -12,17 +19,25 @@ import type { BuildModel } from '../modelParts.ts';
 const FACET = 0.7;
 /** Its middle height, under the decks that everyone walks on. */
 const LEVEL = -0.6;
+/**
+ * How far it goes on under the ground around it, so that no gap shows below a ragged shore, or
+ * where the camera looks under the ground's edge.
+ */
+const MARGIN = 3;
 
 /** Thick, slow and green, wobbling like jelly, and glowing faintly by itself. */
-export const sea: BuildModel<SeaModel> = ({ width, depth, color }, _random, { light }) => {
+export const sea: BuildModel<SeaModel> = ({ width, depth, color }, _random, { light, at }) => {
     const time = uniform(0);
-    const shape = new THREE.PlaneGeometry(
-        width,
-        depth,
-        Math.ceil(width / FACET),
-        Math.ceil(depth / FACET),
-    );
+    // Its corners on a grid that is the same everywhere in the world, so where two seas overlap
+    // under the ground, they are the same.
+    const snap = (value: number) => Math.floor(value / FACET) * FACET;
+    const left = snap(at.x - width / 2 - MARGIN);
+    const top = snap(at.z - depth / 2 - MARGIN);
+    const columns = Math.ceil((at.x + width / 2 + MARGIN - left) / FACET);
+    const rows = Math.ceil((at.z + depth / 2 + MARGIN - top) / FACET);
+    const shape = new THREE.PlaneGeometry(columns * FACET, rows * FACET, columns, rows);
     shape.rotateX(-Math.PI / 2);
+    shape.translate(left + (columns * FACET) / 2 - at.x, 0, top + (rows * FACET) / 2 - at.z);
     // From where it is in the world, so that two pieces of sea side by side meet.
     const world = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xz;
     const slow = time.mul(0.22);

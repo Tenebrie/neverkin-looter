@@ -55,8 +55,10 @@ const scenery: readonly Spot<keyof typeof props>[] = [
  * sea around them, in the south-east, where the town meets the edge.
  */
 const slackwater: readonly Spot<keyof typeof props>[] = [
-    ['sea', 18, 16],
-    ['sea', 32, -12],
+    // Far enough that the camera never sees past it.
+    ['sea', 29, 21],
+    // Overlapping the other a little, so that no ground is left between them.
+    ['seaNorth', 36, -17.5],
 
     ['plankDeck', 7, 5],
     ['plankDeck', 7, 11],

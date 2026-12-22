@@ -4,6 +4,9 @@ title: Measure frame times of what main got on 2026-12-22
 status: To Do
 assignee: []
 created_date: '2026-12-22T19:10:09Z'
+updated_date: '2026-12-22T20:23:30Z'
+field_updated_at:
+  content: '2026-12-22T20:23:30.326Z'
 labels: []
 dependencies: []
 priority: high
@@ -19,3 +22,9 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The witch, outfits, townspeople and the drowned harbour were merged at the user's word before npm run perf could run, because the user was playing and artists were working. Run it for both classes, once nobody plays and no agent works, then fix what misses the target.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22, 4K, WebGPU, M4 Pro, after the lights were fixed: town 2.8 ms median (was 5.8); 150 monsters 7-9 ms median, 8.3-11.7 ms at 95% (was 9-11 and 10.6-16), so a few skills are still a little over the 10.4 ms target. Rift 2.2-2.7 ms.
+<!-- SECTION:NOTES:END -->

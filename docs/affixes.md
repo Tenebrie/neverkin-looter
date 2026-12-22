@@ -207,9 +207,9 @@ For MVP-2's drops, the smallest set that already plays differently:
   Last Orders, of the Lifeline. Rhythm, state, recovery and co-op, two each.
 - One patina: Broken-in, on boots and hooves, to see if growing gear feels as good as it sounds.
 
-Shock's halves, alignment and the rest come with the systems they need.
+Shock's halves and the rest come with the systems they need.
 
-Built (2026-12-22), with the numbers above for every level for now: the six of Alignment, Build-up
+Built (2026-12-22), with the numbers above at level 1, from where flat ones grow with item level: the six of Alignment, Build-up
 and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
 Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
 makes that much of the damage its type, see `statDraft.md`. Build-up multiplies what each type's effect builds up: wounds (also those that kinetic

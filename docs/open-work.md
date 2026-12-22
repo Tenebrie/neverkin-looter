@@ -20,15 +20,14 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
   nothing saves a game to continue later. With it, a reload while playing would cost little.
 - **Outfits and crafting.** The user loves crafting their own gear. The first six outfits of
   `outfits.md` are in the game and drop in rifts, with pictures but no
-  worn models yet. Their later pieces (hat, belt, Briar's back) and the slots by level
-  wait for a level system. Crafting makes outfit pieces from resources; resources, stations and
+  worn models yet. Their later pieces (hat, belt) and the slots by level
+  are still to come. Crafting makes outfit pieces from resources; resources, stations and
   upkeep need a design.
 - **Stats without players.** The server writes to `logs/stats.jsonl` every 5 seconds even when nobody
   is connected, so the file grows for nothing and looks like someone is playing.
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%
   of frames take up to 13.3 ms in `npm run perf`, and the target is 10.4.
 - **The town is empty.** It needs people; the stall has no keeper yet.
-- **Side rooms give nothing.**
 - **Curios have no worn models,** and a follow-up hit, such as the cleaver's, shows no number.
 - **Force and spirit** have no effect yet. Soulrend waits for the user's thoughts on resources.
 - **More monsters with types.** Fire, cold, nature and static have monsters now; kinetic, force and

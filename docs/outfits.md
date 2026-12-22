@@ -10,7 +10,7 @@ adding them, raising the item level within its base's limits. See `docs/open-wor
 ## Slots by level
 
 Like other games of the kind, not every slot comes at once. Fewer slots early means fewer items to
-work around while levels go quickly. There is no level system yet, so for now this only says which
+work around while levels go quickly. Levels don't open slots yet, so for now this only says which
 pieces exist.
 
 - **Levels 1–10:** chest, gloves, legs and feet. Briar has no legs: her back takes their place (the

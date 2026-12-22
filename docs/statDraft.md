@@ -155,7 +155,8 @@ because they count once for each friend. Proposed instead:
 
 - **Normal monsters keep their health, and packs grow.** A pack's size is decided when it wakes, by
   the number of players near it. A hit that kills alone still kills, effects on kill work the same, and
-  a player away in another room meets packs sized for one. Loot follows the number of monsters.
+  a player away in another room meets packs sized for one. Loot follows the number of
+  units, see `progression.md`.
 - **Elites and bosses get more health** for each player in the fight. When someone joins or leaves,
   the boss keeps the share of health it has left.
 - **No stats that multiply friends' damage,** so Exposure is gone. Co-op stats give friends what doesn't

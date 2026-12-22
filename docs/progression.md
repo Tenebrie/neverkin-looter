@@ -4,6 +4,16 @@ The user's scope for MVP-2 (2026-12-22): a representative early progression over
 experience, levelling up, rifts that scale and loot that is slightly overtuned. The numbers are first
 guesses, to tune in play.
 
+## The curve
+
+The user's rule: **power doubles every 10 levels.** One function gives it for everything that scales,
+`2 ^ ((level - 1) / 10)`, about 7% per level: 1 at level 1, 1.07 at 2, 1.15 at 3 and 2 at 11.
+
+- **It multiplies amounts:** health, attack damage, spell power, monsters' damage, and affixes that
+  give flat amounts.
+- **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
+  would make power more than double.
+
 ## Units
 
 The user's design. Monsters are chosen, balanced and rewarded in **units** of 1 to 100, never one by
@@ -27,14 +37,16 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
   magic items expected, and a 27% chance of a rare or better.
 - **The boss** gives every player in the rift one rare and one legendary. The legendary has a 30%
   chance to be a unique, which then has 5–6 affixes as well as its effect.
-- **Affixes grow with item level:** today's numbers at level 1, and about 15% more per level.
+- **Affixes grow with item level** along the curve below, from today's numbers at level 1.
+- **The gear chests in the town go away.** Everything worn comes from rifts.
 
 ## Experience and levels
 
 - **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.
 - **Clearing one rift** of your own level is worth about one level. The highest level is 3 for now.
-- **A level gives** 10% more base health, attack damage and spell power, a full heal, and a skill.
+- **A level gives** base health, attack damage and spell power along the curve, a full heal, and a
+  skill.
 - **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.
 - **Rift level** is chosen at the riftstone, 1–3. Beating the boss opens the next for everyone, and
-  lower ones stay open. Monsters have 25% more health and deal 15% more per level.
+  lower ones stay open. Monsters' health and damage follow the curve.
 - Nothing is saved yet: levels last as long as the server does. Saving comes next.

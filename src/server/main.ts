@@ -7,6 +7,7 @@ import { createBuildSwitch } from './buildSwitch.ts';
 import type { Game } from './game.ts';
 import { createGame } from './game.ts';
 import { createReportLog, loadReportedWorld } from './reportLog.ts';
+import { createSaveFile } from './saveFile.ts';
 import { createStatsLog } from './statsLog.ts';
 import { serve } from './webSocketServer.ts';
 
@@ -19,6 +20,12 @@ if (loadAt !== -1 && load === undefined)
     throw new Error('--load needs a report folder or world.json');
 const saved = load === undefined ? undefined : loadReportedWorld(load);
 if (saved) forgetTransientStates(content, saved);
+
+// Where the game goes on from and saves to. A reported world is only there to be tried.
+const saveAt = process.argv.indexOf('--save');
+const savePath = saveAt === -1 ? undefined : process.argv[saveAt + 1];
+if (saveAt !== -1 && savePath === undefined) throw new Error('--save needs a file');
+const save = savePath === undefined || saved ? undefined : createSaveFile(savePath);
 
 // Another port than the usual, such as for `npm run play` next to `npm run dev`.
 const portAt = process.argv.indexOf('--port');
@@ -35,7 +42,7 @@ function readLevel(option: string, highest: number): number {
 }
 /** The channel to the process that started this one, without which this one ends too. */
 function toChannel(): Parameters<typeof createBuildSwitch>[0] {
-    process.on('disconnect', () => process.exit());
+    process.on('disconnect', stop);
     return {
         send: (request) => process.send?.(request),
         onMessage: (handler) => process.on('message', (reply) => handler(reply as SwitchReply)),
@@ -59,7 +66,18 @@ const takesCommands = process.argv.includes('--terminal');
 const canSwitch = takesCommands && process.argv.includes('--can-switch');
 const builds = canSwitch && createBuildSwitch(toChannel(), () => game.announceRestart());
 const terminal = takesCommands ? { ...(builds && { builds }) } : undefined;
-const game: Game = createGame(played, 'player', Date.now, {}, monitor, saved, terminal);
+const game: Game = createGame(played, 'player', Date.now, {}, monitor, saved, terminal, save);
+
+/** Saves first. Whoever starts this one again waits until it has ended. */
+function stop() {
+    try {
+        game.save();
+    } finally {
+        process.exit();
+    }
+}
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stop);
+
 const running = await serve(game, host, port, stats);
 console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);

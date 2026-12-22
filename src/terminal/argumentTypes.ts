@@ -145,5 +145,19 @@ export const modifier = oneOf('modifier', ({ content }) =>
     ),
 );
 
+/** A copy of the game. Where nothing is saved, `load` says so itself. */
+export const savedGame: Argument<string> = {
+    label: 'saved game',
+    read: (word, { saves = [] }) =>
+        saves.length === 0
+            ? word
+            : findMeant(
+                  word,
+                  saves.map((value) => ({ value })),
+                  'saved game',
+              ).value,
+    suggest: ({ saves = [] }) => saves.map((value) => ({ value })),
+};
+
 /** A flag without a value. */
 export const isSet: Argument<boolean> = { isSwitch: true, read: () => true };

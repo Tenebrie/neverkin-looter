@@ -58,7 +58,11 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 it('knows the branches, and what the server of each understands', async () => {
     expect((await builds.getNames()).sort()).toEqual(['broken', 'main', 'newer']);
-    expect(await builds.find('main')).toMatchObject({ knowsPort: false, knowsTerminal: false });
+    expect(await builds.find('main')).toMatchObject({
+        knowsPort: false,
+        knowsTerminal: false,
+        knowsSave: false,
+    });
     const newer = await builds.find('newer');
     expect(newer).toMatchObject({ knowsPort: true, knowsTerminal: true });
     expect(newer.title).toMatch(/^[0-9a-f]+ Second$/);

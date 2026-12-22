@@ -31,8 +31,10 @@ export function getWorth(
 export function createExperience(content: Content, world: World, emit: (event: SimEvent) => void) {
     const gain = (player: Actor, levels: LevelTable, amount: number) => {
         const from = getLevel(content, player);
-        const most = getExperienceAt(levels, getHighestLevel(levels));
-        player.experience = Math.max(0, Math.min(most, (player.experience ?? 0) + amount));
+        const had = player.experience ?? 0;
+        // Whoever has more, from a version of the game with more levels, keeps it.
+        const most = Math.max(had, getExperienceAt(levels, getHighestLevel(levels)));
+        player.experience = Math.max(0, Math.min(most, had + amount));
         const level = getLevel(content, player);
         if (level <= from) return;
         // The dead get up in their own time, and then with full health as well.

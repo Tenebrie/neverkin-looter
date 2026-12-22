@@ -56,7 +56,7 @@ export interface Hud {
         healthGhostOf: (id: number) => number | undefined;
     }): void;
     /** Shows a short message for a moment, such as why something can't be done. */
-    say(text: string): void;
+    say(text: string, seconds?: number): void;
     /** Tells everyone that a kind of unique has been discovered, by its name. */
     announceDiscovery(name: string): void;
 }
@@ -200,8 +200,8 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                 }
             }
         },
-        say(text) {
-            message = { text, until: performance.now() + MESSAGE_SECONDS * 1000 };
+        say(text, seconds = MESSAGE_SECONDS) {
+            message = { text, until: performance.now() + seconds * 1000 };
         },
         announceDiscovery(name) {
             const text = `Discovered: ${name}`;

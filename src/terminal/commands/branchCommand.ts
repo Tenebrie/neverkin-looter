@@ -7,7 +7,8 @@ export const branchCommand = defineWorldCommand({
     help: 'Switches the game to another branch or commit, for everyone',
     details: [
         'It builds first, which takes a few seconds, and the game goes on meanwhile.',
-        'The world starts over. If the build fails, nothing changes.',
+        'Characters and what lies in the town are saved, but an open rift is lost.',
+        'If the build fails, nothing changes.',
     ],
     examples: ['branch main', 'branch 3cbaf3d', 'branch rats --anyway'],
     args: {

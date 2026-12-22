@@ -36,7 +36,7 @@ export function createTerminal(
         ...options
     }: {
         /** What the server allows. Without it, the terminal doesn't open. */
-        getAccess: () => { builds?: readonly string[] } | undefined;
+        getAccess: () => { builds?: readonly string[]; saves?: readonly string[] } | undefined;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
         isAside: () => boolean;
@@ -44,7 +44,11 @@ export function createTerminal(
         onToggle: (open: boolean) => void;
     },
 ): Terminal {
-    const getKnown = (): Vocabulary => ({ content, builds: getAccess()?.builds });
+    const getKnown = (): Vocabulary => ({
+        content,
+        builds: getAccess()?.builds,
+        saves: getAccess()?.saves,
+    });
     const pageCommands: readonly Command<PageContext>[] = [
         tuneCommand,
         createHelpCommand(() => getAll()),

@@ -4,7 +4,7 @@ import { setImmediate } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import type { Connection } from '../net/connection.ts';
-import { PLAYER_PARAM } from '../net/protocol.ts';
+import { MAX_PLAYERS, PLAYER_PARAM, WINDOW_PARAM } from '../net/protocol.ts';
 import type { Game, Monitor } from './game.ts';
 import { createPace } from './tickPace.ts';
 
@@ -25,8 +25,11 @@ export async function serve(
 ): Promise<RunningServer> {
     const server = new WebSocketServer({ host, port, maxPayload: MAX_MESSAGE_BYTES });
     server.on('connection', (socket, { url = '/' }) => {
-        const key = new URL(url, 'ws://localhost').searchParams.get(PLAYER_PARAM);
-        game.join(toConnection(socket), key?.slice(0, 64));
+        const { searchParams } = new URL(url, 'ws://localhost');
+        const key = searchParams.get(PLAYER_PARAM);
+        const window = Number(searchParams.get(WINDOW_PARAM));
+        const isWindow = Number.isInteger(window) && window >= 1 && window <= MAX_PLAYERS;
+        game.join(toConnection(socket), key?.slice(0, 64), isWindow ? window : undefined);
     });
     await once(server, 'listening');
 

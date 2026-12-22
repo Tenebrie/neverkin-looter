@@ -56,4 +56,4 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
 - **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.
 - **Rift level** is chosen at the riftstone, 1–3. Beating the boss opens the next for everyone, and
   lower ones stay open. Monsters' health and damage follow the curve.
-- Nothing is saved yet: levels last as long as the server does. Saving comes next.
+- Experience, items, discovered uniques and open rift levels are saved, see `docs/decisions.md`.

@@ -261,6 +261,21 @@ export function createLoot(
             return { item, isInBag: filled !== undefined };
         },
 
+        /** Lays an item on the ground, as close to this spot as anything can lie. */
+        lay(item: Item, spot: Vec2, { unidentified = false }: DropOptions = {}): void {
+            const body = { position: { ...spot }, velocity: { x: 0, y: 0 } };
+            groundOf(world).confine(body, WALL_CLEARANCE);
+            const drop: ItemDrop = {
+                ...{ id: item.id, item, droppedAt: world.tick },
+                ...{ position: body.position, from: { ...body.position } },
+                ...(unidentified &&
+                    isUnknown(item.kind) && {
+                        unidentified: { shape: getItemDef(content, item.kind).shape },
+                    }),
+            };
+            world.drops = [...world.drops, drop];
+        },
+
         /** Drops items that someone no longer has room for at their feet. */
         dropAt(items: readonly Item[], actor: Actor): void {
             place(items, actor.position);

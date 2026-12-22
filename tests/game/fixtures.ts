@@ -34,7 +34,7 @@ interface Fixtures {
 }
 
 /** Points the page at this test's server, and makes `goto` wait until the player has joined. */
-async function prepare(page: Page, server: string, lag: number): Promise<void> {
+export async function prepare(page: Page, server: string, lag: number): Promise<void> {
     await page.addInitScript(
         (config) => {
             window.gameConfig = config;

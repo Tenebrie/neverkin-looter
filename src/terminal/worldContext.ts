@@ -11,12 +11,25 @@ export interface WorldContext {
     /** Where on the ground they point. */
     readonly aim: Vec2;
     readonly simulation: Pick<Simulation, 'interventions' | 'changeKind'>;
-    /** Starts a new world, with everyone back at the start. */
-    reset: () => void;
+    /**
+     * Starts a new world, with everyone back at the start. Returns the name of the copy that was kept
+     * of the last, unless nothing is saved.
+     */
+    reset: () => string | undefined;
+    readonly savedGames: SavedGames;
     /** Tells them something before the command is done. */
     say: (line: string) => void;
     /** Switches what is being played. Missing where that isn't possible. */
     readonly builds?: BuildSwitch | undefined;
+}
+
+/** Copies of the game. All of these throw a `CommandError` where nothing is saved. */
+export interface SavedGames {
+    getNames(): readonly string[];
+    /** Keeps a copy under a name, in place of another of that name only if `replace` is set. */
+    save(name: string, options: { replace: boolean }): void;
+    /** Goes back to a copy, for everyone. Returns the name of the copy of what it replaced. */
+    load(name: string): string;
 }
 
 /** Plays another commit in place of this one. */

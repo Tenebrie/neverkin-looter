@@ -311,7 +311,9 @@ export function createRifts(
                     spawnEntity(world, { kind: content.rift.exit, position: boss.home });
                 world.rift = { ...rift, completedAt: world.tick };
                 const openLevel = getOpenRiftLevel(content, world);
-                if ((rift.level ?? 1) === openLevel) world.openRiftLevel = openLevel + 1;
+                // More may have been open in a version of the game with more levels.
+                if ((rift.level ?? 1) === openLevel)
+                    world.openRiftLevel = Math.max(world.openRiftLevel ?? 1, openLevel + 1);
                 for (const actor of insiders()) {
                     getUsedTo(actor);
                     // Also gets the dead back up, so that nobody misses the end.

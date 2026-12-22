@@ -26,6 +26,8 @@ import { dress, fitToBody } from './inventory.ts';
 import { createLoot } from './loot.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
 import { createRifts } from './rift.ts';
+import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from './savedGame.ts';
+import { isKnownItem, restoreInventory, restoreItem } from './savedGame.ts';
 import { updateSpawner } from './spawner.ts';
 import { passName } from './units.ts';
 import type { Actor, Inputs, World } from './world.ts';
@@ -61,6 +63,13 @@ export interface Simulation {
     removeActor(id: number): Absence | undefined;
     /** Lets a new actor go on where a player left. */
     resume(actor: Actor, absence: Absence): void;
+    /**
+     * Gives a new actor in the town what was saved about a character of its kind. Returns the items
+     * that the game doesn't have.
+     */
+    restore(actor: Actor, saved: SavedCharacter): SavedItem[];
+    /** Gives a new world what was saved about one. Returns the items that the game doesn't have. */
+    restoreWorld(saved: SavedWorld): SavedDrop[];
     /** What can be done to the world from outside its rules, between two ticks. */
     readonly interventions: Interventions;
 }
@@ -254,6 +263,26 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         resume(actor, absence) {
             resumeAbsence(content, world, actor, absence);
             rifts.arrive(actor);
+        },
+        restore(actor, { experience, items: saved }) {
+            const { body } = getActorDef(content, actor.kind);
+            const createId = () => world.nextId++;
+            const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
+            if (body) actor.inventory = inventory;
+            actor.experience = experience;
+            loot.dropAt(left, actor);
+            actor.health = getMaxHealth(content, actor);
+            return unknown;
+        },
+        restoreWorld({ openRiftLevel, discovered, drops: saved }) {
+            world.openRiftLevel = openRiftLevel;
+            world.discovered = [...discovered];
+            return saved.filter(({ item, x, y, unidentified = false }) => {
+                if (!isKnownItem(content, item)) return true;
+                const made = restoreItem(content, item, world.nextId++);
+                loot.lay(made, { x, y }, { unidentified });
+                return false;
+            });
         },
         interventions: createInterventions(content, world, {
             ...{ combat, experience, loot, rifts, groundFor },

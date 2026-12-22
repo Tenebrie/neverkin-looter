@@ -7,6 +7,8 @@ import type { Message } from './connection.ts';
 export const DEFAULT_PORT = 7777;
 /** In the server's address, tells who is joining. */
 export const PLAYER_PARAM = 'player';
+/** Which window of their browser it is, if it has been told before. */
+export const WINDOW_PARAM = 'window';
 export const MAX_PLAYERS = 4;
 
 /** Ticks between two snapshots. */
@@ -46,7 +48,11 @@ export type ClientMessage =
 
 /** Sent as JSON. Snapshots are binary instead, see `snapshot.ts`. */
 export type ServerMessage =
-    | { type: 'welcome'; playerId: number }
+    /**
+     * `window` is the number to come back with for the same character, and `isBack` is set for one that
+     * was played before, and so has a class already.
+     */
+    | { type: 'welcome'; playerId: number; window?: number; isBack?: true }
     | { type: 'pong'; at: number }
     /** Sent before the first snapshot it applies to. */
     | { type: 'rift'; rift: Rift | null }
@@ -58,9 +64,11 @@ export type ServerMessage =
     | { type: 'reportSaved'; name: string | null }
     /**
      * The server takes commands from the terminal. `builds` are the names that the game can be switched
-     * to, if it can.
+     * to, if it can, and `saves` those of saved games. Either comes when it is known or has changed.
      */
-    | { type: 'terminal'; builds?: readonly string[] }
+    | { type: 'terminal'; builds?: readonly string[]; saves?: readonly string[] }
+    /** Why nothing is saved at the moment, or null once it is again. */
+    | { type: 'saveProblem'; text: string | null }
     /** What the command with this id says, perhaps in several parts. Unless `done`, more follows. */
     | { type: 'answer'; id: number; lines: readonly string[]; failed?: true; done?: true }
     /** The server is about to restart with another build, so the page has to load again as well. */

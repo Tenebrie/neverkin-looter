@@ -27,7 +27,7 @@ import { createItemTooltip } from './itemTooltip.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
 import { createHitboxOverlay } from './hitboxOverlay.ts';
 import { createHud, findBoss } from './hud.ts';
-import { identify } from './identity.ts';
+import { identify, rememberWindow } from './identity.ts';
 import { createInput } from './input.ts';
 import { createInventoryPanel } from './inventoryPanel.ts';
 import { createKeywordStack } from './keywordStack.ts';
@@ -86,6 +86,8 @@ const SIGHT = 30;
 const PAUSED_REDRAW_MS = 1000;
 /** A longer gap between frames means we were stalled, such as in a hidden tab. */
 const STALL_SECONDS = 0.25;
+/** How long a message about saving stays. The menu goes on showing it. */
+const SAVE_PROBLEM_SECONDS = 8;
 
 let session: Session;
 /** Whether there has been a session yet. */
@@ -226,6 +228,8 @@ const diagnostics = {
 /** Whether this connection knows which class we chose earlier. */
 let askedForClass = false;
 let viewBuilder = createViewBuilder(content);
+/** Why nothing is saved, as last shown. */
+let shownSaveProblem: string | undefined;
 /** The class our player had in the last frame. */
 let shownClass: string | undefined;
 function connect() {
@@ -405,6 +409,12 @@ function frame(time: number) {
     const { paused, player } = session;
     if (player && !askedForClass) {
         askedForClass = true;
+        if (session.window !== undefined) rememberWindow(session.window);
+        // One that was played before keeps its class, whatever was last chosen in this browser.
+        if (session.isBack && content.classes.some((kind) => kind === player.kind)) {
+            wantedClass = player.kind;
+            rememberClass(wantedClass);
+        }
         if (wantedClass !== undefined && wantedClass !== player.kind)
             session.chooseClass(wantedClass);
     }
@@ -438,7 +448,12 @@ function frame(time: number) {
         paused: paused || (menu.isOpen && isAlone),
         kind: player?.kind,
         isInRift: isFarAway,
+        saveProblem: session.saveProblem,
     });
+    if (player && session.saveProblem !== shownSaveProblem) {
+        shownSaveProblem = session.saveProblem;
+        hud.say(shownSaveProblem ?? 'The game is saved again', SAVE_PROBLEM_SECONDS);
+    }
 
     // What is done in the terminal shows right away, such as another light.
     const isStill = paused && !terminal.isOpen;

@@ -291,9 +291,29 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **`npm run play` switches builds from outside the server.** The server asks its parent over Node's
   process channel. The parent builds into a new folder and tries the new server at a free port before
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.
-- **The world lives as long as the server,** and waits while nobody is connected. Each browser tab
-  has a key, so whoever refreshes or reconnects goes on where they were. The server remembers the
-  last 32 who left. Without anyone to come back, the world starts over.
+- **Characters and the world's progress are saved, and a fight is not.** While the server runs, the
+  world waits when nobody is connected, and whoever comes back goes on where they were. After a
+  restart they stand in the town, with their class, experience and items. The browser has a key, and
+  each of its windows that is open at the same time is a player of its own, numbered by the server.
+- **A save holds facts in a format of its own,** `src/sim/savedGame.ts`, never the types of the running
+  game. Loading makes a new world and new characters the usual way and applies the facts. Everything
+  read is checked, and what the game doesn't know or can't understand stays in the file: unknown items
+  and classes come back with a version that has them. The file isn't touched if it is from a newer
+  format, if an upgrade fails, or if something else has changed it, and the players are told.
+- **Whoever changes items or characters** has to look at saves in three cases. A new field of `Item`,
+  `RolledAffix` or `Inventory` doesn't compile until `savedGame.ts` handles it. A change of what is
+  saved, or a kind of item, class or affix that gets another id, needs a migration in
+  `src/server/migrations` and a new sample in `tests/saves`; tests fail until then and say what to do.
+  Anything else that should last, such as a new field of `Actor`, has to be added to
+  `SavedCharacter`, which nothing reminds of.
+- **Saves are upgraded by migrations,** each from one format to the next and in a file of its own. A
+  save goes through all those after its own format, so other code only sees the current one.
+  Migrations work on plain data and use nothing of the game, which moves on. What one drops or can't
+  place goes into the save's `leftOver`.
+- **A migration on `main` is never changed, unless it loses something.** Another mistake is corrected
+  by a new migration, so that saves of a format stay alike. But nothing later can bring back what is
+  lost, so that is fixed in place. Saves that already went through it are repaired by loading the
+  copy from before the upgrade, which is never cleared away.
 - **Light from things that stand still is worked out once,** and stored in a small texture per place.
   So there can be any number of them, they reach across the whole screen, and walls block them. The
   texture also says how close the next wall is, which darkens corners. A second one says where the

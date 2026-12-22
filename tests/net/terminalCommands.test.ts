@@ -352,7 +352,7 @@ describe('reset', () => {
         for (let i = 0; i < 5; i++) await game.tick();
         const { tick } = game.world;
         for (const line of ['spawn wolf', 'rift 2', 'level 3', 'give cap']) client.run(line);
-        expect(client.run('reset')).toBe('This is a new world');
+        expect(client.run('reset')).toContain('This is a new world\nNothing is saved here');
         expect(game.world.actors.map(({ id }) => id)).toEqual(ids);
         expect(game.world.rift).toBeNull();
         expect(game.world.tick).toBeGreaterThanOrEqual(tick);

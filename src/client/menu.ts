@@ -28,6 +28,8 @@ interface MenuStatus {
     kind: string | undefined;
     /** Classes can only be changed in the town. */
     isInRift: boolean;
+    /** Why nothing is saved, if so. */
+    saveProblem: string | undefined;
 }
 
 export interface Menu {
@@ -112,11 +114,12 @@ export function createMenu(
         get isOpen() {
             return isOpen;
         },
-        show({ connected, paused, kind, isInRift }) {
+        show({ connected, paused, kind, isInRift, saveProblem }) {
             const usual = paused ? 'Paused' : 'Menu (others are still playing)';
             const open = isFirst ? 'Choose your class' : usual;
             setText(title, connected ? open : 'Connecting...');
-            setText(note, isInRift ? 'You can change your class in the town.' : '');
+            const place = isInRift ? 'You can change your class in the town.' : '';
+            setText(note, saveProblem ?? place);
             classes.hidden = controls.hidden = !connected;
             for (const { kind: option, button } of buttons) {
                 button.disabled = isInRift;

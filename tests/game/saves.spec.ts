@@ -1,0 +1,95 @@
+import { writeFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { content } from '../../src/content/gameContent.ts';
+import { createGame } from '../../src/server/game.ts';
+import { createSaveFile } from '../../src/server/saveFile.ts';
+import { serve } from '../../src/server/webSocketServer.ts';
+import { getLevel } from '../../src/sim/levels.ts';
+import { expect, prepare, runCommand, test } from './fixtures.ts';
+
+const calm = { ...content, room: { ...content.room, actors: [] } };
+
+/** The class and level of our player, as its window shows it. */
+const readOwn = (page: Page) =>
+    page.evaluate(() => {
+        const { world, playerId } = window.game ?? {};
+        const own = world?.actors.find(({ id }) => id === playerId);
+        return own && { kind: own.kind, experience: own.experience ?? 0 };
+    });
+
+test('windows go on with their own characters after they close and the server restarts', async ({
+    browser,
+}, testInfo) => {
+    const path = testInfo.outputPath('saves/play.json');
+    const start = async (port: number) => {
+        const file = createSaveFile(path);
+        const game = createGame(calm, 'player', Date.now, {}, undefined, undefined, {}, file);
+        return { game, server: await serve(game, '127.0.0.1', port) };
+    };
+    let running = await start(0);
+    const { port } = running.server;
+    const context = await browser.newContext();
+    const open = async () => {
+        const page = await context.newPage();
+        await prepare(page, `ws://127.0.0.1:${port}`, 0);
+        await page.goto('/?renderer=flat');
+        return page;
+    };
+    const own = async (page: Page) => {
+        const { kind = '', experience = 0 } = (await readOwn(page)) ?? {};
+        return `${kind} ${getLevel(content, { experience })}`;
+    };
+
+    const [first, second] = [await open(), await open()];
+    await runCommand(first, 'class briar');
+    await runCommand(first, 'level 2');
+    await runCommand(second, 'class hexdealer');
+    await runCommand(second, 'level 3');
+    await runCommand(second, 'save here');
+    await expect.poll(() => own(first)).toBe('briar 2');
+
+    // Both come back at once by themselves, each as who they were.
+    running.game.save();
+    await running.server.close();
+    running = await start(port);
+    await expect.poll(() => running.game.world.actors.length, { timeout: 30_000 }).toBe(2);
+    await expect.poll(() => own(first)).toBe('briar 2');
+    await expect.poll(() => own(second)).toBe('hexdealer 3');
+
+    // What `load` can go back to is offered.
+    await second.bringToFront();
+    await second.keyboard.press('Backquote');
+    await second.keyboard.type('load her');
+    await expect(second.locator('#terminal .option .value')).toHaveText(['here']);
+
+    await first.close();
+    await second.close();
+    await expect.poll(() => running.game.world.actors.length).toBe(0);
+    await running.server.close();
+    running = await start(port);
+    // The class last chosen in this browser is the second one's.
+    const later = await open();
+    await expect.poll(() => own(later)).toBe('briar 2');
+    const another = await open();
+    await expect.poll(() => own(another)).toBe('hexdealer 3');
+    await context.close();
+    await running.server.close();
+});
+
+test('says that nothing is saved when the save is from a newer version', async ({
+    browser,
+}, testInfo) => {
+    const path = testInfo.outputPath('play.json');
+    writeFileSync(path, '{"format": 99}');
+    const file = createSaveFile(path, { log: () => {} });
+    const game = createGame(calm, 'player', Date.now, {}, undefined, undefined, {}, file);
+    const server = await serve(game, '127.0.0.1', 0);
+    const page = await browser.newPage();
+    await prepare(page, `ws://127.0.0.1:${server.port}`, 0);
+    await page.goto('/?renderer=flat');
+    await expect(page.locator('#message')).toContainText('from a newer version');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#menu .note')).toContainText('Nothing is saved');
+    await page.close();
+    await server.close();
+});

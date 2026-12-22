@@ -45,6 +45,11 @@ export interface World {
      * changed. Nobody has had one yet, if missing.
      */
     lootTurns?: readonly number[];
+    /**
+     * The kinds of unique that someone has picked up, which everyone in the world knows from then
+     * on, see `ItemDrop.unidentified`. Replaced, never changed. None yet, if missing.
+     */
+    discovered?: readonly string[];
 }
 
 /** An entity that moves, fights or has health: players, monsters and the target dummy. */

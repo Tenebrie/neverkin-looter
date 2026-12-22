@@ -85,6 +85,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   player who supports rather than kills gets as much. Only players in the rift get a turn; those who
   have left the game drop out of it, and newcomers join at the end. Nothing stops trading or giving
   afterwards.
+- **Discovery of uniques belongs to the world,** not to each player, since everyone in it is one
+  party: `World.discovered` lists the kinds of unique that anyone has picked up, and is saved with
+  the world. A unique of an undiscovered kind that monsters drop is marked `ItemDrop.unidentified`,
+  and clients hear only its id and shape, its kind being `UNKNOWN_KIND` to them, so that nothing can
+  be peeked at. Picking up any unique, also from a chest, discovers its kind: what else of the kind
+  lies on the ground is identified, and a `discovery` event lets every client show it. A client
+  can't put away an item it doesn't know, so it predicts such a pickup only as far as whether there
+  is room, and the item shows in its bag with the next snapshot.
 - **A class wears what it starts with once.** Switching gives it only what the player doesn't
   already carry.
 - **Events only report what happened.** They never create anything. The simulation does that, and then

@@ -1,5 +1,5 @@
 import type { Rarity } from './affixes.ts';
-import { RARITIES, rollItem } from './affixes.ts';
+import { isUnique, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -23,6 +23,10 @@ export interface LootRank {
     steps?: number;
     /** The first `count` of what it drops are of this rarity or better. */
     atLeast?: { rarity: Rarity; count: number };
+    /** What it drops has as many affixes as its rarity allows, of each kind, see `rollItem`. */
+    full?: boolean;
+    /** The chance of a unique as well, from 0 to 1, of the kinds that drop as uniques. */
+    unique?: number;
 }
 
 /** What monsters in the rift drop, in one table, so that it is easy to tune. */
@@ -41,6 +45,8 @@ export interface LootTable {
      * weight to the next.
      */
     step: { share: number; upTo: Rarity };
+    /** What uniques roll their affixes as, whatever drops them. */
+    uniques: Rarity;
 }
 
 /** Item levels go from 1 to this, see `AffixDef.tiers`. */
@@ -98,7 +104,10 @@ function pickByWeight<T>(rng: Rng, choices: readonly (readonly [T, number])[]): 
     return choices.findLast(([, weight]) => weight > 0)?.[0];
 }
 
-/** Rolls what a monster of a rank drops: how many, of which kinds and rarities, and their affixes. */
+/**
+ * Rolls what a monster of a rank drops: how many, of which kinds and rarities, and their affixes,
+ * and last any unique.
+ */
 export function rollLoot(
     content: Content,
     table: LootTable,
@@ -106,19 +115,29 @@ export function rollLoot(
     level: number,
     rng: Rng,
 ): Omit<Item, 'id'>[] {
-    const { sure = 0, chance = 0, steps = 0, atLeast } = rank;
+    const { sure = 0, chance = 0, steps = 0, atLeast, full = false, unique = 0 } = rank;
     const count = sure + (chance > 0 && getNextFloat(rng) < chance ? 1 : 0);
-    const kinds = Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
-        (def.drop ?? 0) > 0 ? [[kind, def.drop ?? 0] as const] : [],
-    );
+    const dropping = (uniques: boolean) =>
+        Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
+            (def.drop ?? 0) > 0 && isUnique(def) === uniques
+                ? [[kind, def.drop ?? 0] as const]
+                : [],
+        );
+    const kinds = dropping(false);
     const weights = Object.entries(getRarityWeights(table, steps)) as [Rarity, number][];
     const least = atLeast ? ORDER.indexOf(atLeast.rarity) : 0;
     const better = weights.filter(([rarity]) => ORDER.indexOf(rarity) >= least);
-    return Array.from({ length: count }, (_, index) => {
+    const items = Array.from({ length: count }, (_, index) => {
         const rarity = pickByWeight(rng, index < (atLeast?.count ?? 0) ? better : weights);
         const kind = pickByWeight(rng, kinds);
-        return kind === undefined ? [] : [rollItem(content, kind, level, rarity ?? 'common', rng)];
+        if (kind === undefined) return [];
+        return [rollItem(content, kind, level, rarity ?? 'common', rng, { full })];
     }).flat();
+    if (unique <= 0 || getNextFloat(rng) >= unique) return items;
+    const kind = pickByWeight(rng, dropping(true));
+    return kind === undefined
+        ? items
+        : [...items, rollItem(content, kind, level, table.uniques, rng)];
 }
 
 /**
@@ -146,7 +165,10 @@ export function takeTurns(
     return { owners, turns: order };
 }
 
-/** Drops loot where monsters die in the rift, for the players there in turn. */
+/**
+ * Drops loot where monsters die in the rift, for the players there in turn. Uniques of kinds that
+ * nobody has discovered drop unidentified.
+ */
 export function createMonsterDrops(content: Content, world: World, loot: Pick<Loot, 'drop'>) {
     const isPlayer = ({ kind }: Actor) => getActorDef(content, kind).team === 'players';
     return {
@@ -169,7 +191,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
                 items.length,
             );
             world.lootTurns = turns;
-            loot.drop(items, actor.position, owners);
+            loot.drop(items, actor.position, owners, { unidentified: true });
         },
     };
 }

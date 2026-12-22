@@ -1,9 +1,11 @@
 import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef } from '../sim/items.ts';
-import { fitsSlot, getItemDef } from '../sim/items.ts';
+import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
+import type { ItemDrop } from '../sim/loot.ts';
 import { isHolding } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
+import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { markAsPanel } from './elements.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
@@ -155,6 +157,52 @@ function describeItem(
 }
 
 /**
+ * The tooltip of a unique that nobody has discovered yet, which tells nothing but its shape: a
+ * silhouette of its cells where its picture would be, its name, and how to learn what it is.
+ */
+function describeUnidentified(shape: readonly string[]): HTMLElement {
+    const tooltip = document.createElement('div');
+    tooltip.className = 'pictured unidentified';
+    const header = document.createElement('div');
+    header.className = 'header';
+    tooltip.append(header);
+    const silhouette = document.createElement('div');
+    silhouette.className = 'picture silhouette';
+    const cells = document.createElement('div');
+    cells.className = 'cells';
+    const { width, height } = getSize(getCells(shape));
+    // As large as the picture would be, whichever way it lies.
+    cells.style.width = `${(78 * width) / Math.max(width, height, 1)}%`;
+    cells.style.setProperty('--columns', `${width}`);
+    cells.style.setProperty('--rows', `${height}`);
+    for (const [x, y] of getCells(shape)) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.style.gridArea = `${y + 1} / ${x + 1}`;
+        cells.append(cell);
+    }
+    const mark = document.createElement('div');
+    mark.className = 'mark';
+    mark.textContent = '?';
+    silhouette.append(cells, mark);
+    header.append(silhouette);
+    const heading = document.createElement('div');
+    heading.className = 'heading';
+    header.append(heading);
+    for (const [className, text] of [
+        ['name unique', UNIDENTIFIED_NAME],
+        ['kind unique', 'Unique'],
+        ['hint', 'Pick it up to learn what it is'],
+    ] as const) {
+        const line = document.createElement('div');
+        line.className = className;
+        line.textContent = text;
+        heading.append(line);
+    }
+    return tooltip;
+}
+
+/**
  * Where the item tooltip goes, by its top left corner: close to the pointer, so that it is a short way
  * to its keywords once it pins, on whichever side of it has room in the window, which is `room` large. With `beside`, it
  * keeps clear of that, above it or else below it, so that it never covers what it explains.
@@ -180,6 +228,8 @@ export interface ItemUnder {
     wearer?: Actor;
     /** What the tooltip keeps clear of, such as the label of an item on the ground. */
     beside?: Box;
+    /** Set for a unique on the ground that nobody has discovered yet, whose `item` is unknown. */
+    unidentified?: ItemDrop['unidentified'];
 }
 
 export interface ItemTooltip {
@@ -248,14 +298,23 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 if (isOnIt || element.dataset.held !== undefined) return;
                 unpin();
             }
-            const live = under ? getLiveKey(content, under.item, under.wearer) : '';
+            const live = !under
+                ? ''
+                : under.unidentified
+                  ? 'unidentified'
+                  : getLiveKey(content, under.item, under.wearer);
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
                 [shownFor, shownBody, shownLive] = [key, under?.body, live];
                 element.hidden = !under;
                 if (under) {
                     element.dataset.rarity = getRarity(under.item);
-                    const { body, item, wearer } = under;
-                    element.replaceChildren(describeItem(content, body, item, wearer));
+                    const { body, item, wearer, unidentified } = under;
+                    element.toggleAttribute('data-unidentified', unidentified !== undefined);
+                    element.replaceChildren(
+                        unidentified
+                            ? describeUnidentified(unidentified.shape)
+                            : describeItem(content, body, item, wearer),
+                    );
                 }
             }
             if (pin.update(key, performance.now())) {

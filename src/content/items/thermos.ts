@@ -11,6 +11,8 @@ export const thermos = defineItem({
     name: 'Thermos',
     wornOn: 'waist',
     shape: ['#', '#'],
+    // As a unique, among uniques.
+    drop: 1,
     icon: 'M7 2 L17 2 L17 7 L7 7 Z M5 9 L19 9 L19 45 Q12 47 5 45 Z M5 20 L19 20 L19 23 L5 23 Z',
     theme: { hot: 0xffffff, main: 0xe8f0f4, deep: 0xa8bccb },
     image: {

@@ -220,7 +220,8 @@ export const getTier = (def: Pick<AffixDef, 'tiers'>, level: number): AffixTier 
 /**
  * Rolls a new item of a kind: its affixes and their values, and a name for rares and better. The
  * same random numbers roll the same item. With fewer affixes for its slot than its rarity asks for,
- * it gets as many as there are.
+ * it gets as many as there are. `full` gives it as many as its rarity allows, of each kind: a
+ * legendary 3 prefixes and 3 suffixes.
  */
 export function rollItem(
     content: Content,
@@ -228,6 +229,7 @@ export function rollItem(
     level: number,
     rarity: Rarity,
     rng: Rng,
+    { full = false }: { full?: boolean } = {},
 ): Omit<Item, 'id'> {
     const def = getItemDef(content, kind);
     const wornOn = wornOnOf(def);
@@ -253,12 +255,17 @@ export function rollItem(
         Math.min(ofEach, prefixes.length),
         Math.min(ofEach, suffixes.length),
     ];
-    const count = Math.min(mostPrefixes + mostSuffixes, least + random(most - least + 1));
+    const count = Math.min(
+        mostPrefixes + mostSuffixes,
+        full ? most : least + random(most - least + 1),
+    );
     const fewestPrefixes = Math.max(
         count - mostSuffixes,
         guaranteed.length > 0 && count > 0 ? 1 : 0,
     );
-    const prefixCount = fewestPrefixes + random(Math.min(mostPrefixes, count) - fewestPrefixes + 1);
+    const prefixCount = full
+        ? Math.min(mostPrefixes, count)
+        : fewestPrefixes + random(Math.min(mostPrefixes, count) - fewestPrefixes + 1);
 
     const affixes: RolledAffix[] = [];
     const used = new Set<string>();

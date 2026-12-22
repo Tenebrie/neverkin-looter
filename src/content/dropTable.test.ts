@@ -6,13 +6,18 @@ import { outfits } from './allOutfits.ts';
 import { dropTable } from './dropTable.ts';
 import { content } from './gameContent.ts';
 
-it('drops base items, every outfit piece among them, and never a unique', () => {
-    const dropping = Object.entries(items).filter(([, def]) => (def.drop ?? 0) > 0);
-    for (const [kind, def] of dropping) expect(isUnique(def), kind).toBe(false);
+it('drops every kind of item, outfit pieces among them, and the curios as uniques', () => {
     for (const { kinds } of Object.values(outfits))
         for (const kind of kinds) expect(items[kind].drop, kind).toBeGreaterThan(0);
-    for (const [kind, def] of Object.entries(items))
-        if (!isUnique(def)) expect(def.drop, kind).toBeGreaterThan(0);
+    for (const [kind, def] of Object.entries(items)) expect(def.drop, kind).toBeGreaterThan(0);
+    expect(isUnique(items.thermos)).toBe(true);
+});
+
+it('gives the boss a full legendary for sure, and a chance of a unique with 1 or 2 affixes', () => {
+    const { boss } = dropTable.ranks;
+    expect(boss).toMatchObject({ sure: 1, full: true, atLeast: { rarity: 'legendary', count: 1 } });
+    expect(boss.unique).toBeGreaterThan(0);
+    expect(dropTable.uniques).toBe('magic');
 });
 
 it('gives elites, titled monsters and the boss ranks of their own', () => {

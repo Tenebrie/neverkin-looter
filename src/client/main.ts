@@ -2,20 +2,21 @@ import { content } from '../content/gameContent.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
-import { getItemName, getRarity, isUnique } from '../sim/affixes.ts';
+import { getRarity } from '../sim/affixes.ts';
 import { getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
-import { getItemDef } from '../sim/items.ts';
+import { findRoomFor } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
+import { getItemDef } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { createBuffBar } from './buffBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
-import { createDropLabels } from './dropLabels.ts';
+import { createDropLabels, getDropName } from './dropLabels.ts';
 import { createItemTooltip } from './itemTooltip.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
 import { createHitboxOverlay } from './hitboxOverlay.ts';
@@ -38,7 +39,7 @@ import { createResistanceGauges } from './resistanceGauges.ts';
 import { createTargetFrame, findPointedAt } from './targetFrame.ts';
 import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
-import { createDropViews } from './view/dropViews.ts';
+import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
 import { describeEntities } from './view/entityViews.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createWalkToDrop } from './walkToDrop.ts';
@@ -111,8 +112,13 @@ const pickUp = (id: number, toHand = false) => {
     else if (!plan) hud.say('No room in the bag, and your hand is full');
     else {
         itemActions.push(action);
-        // Without room in the bag, it is in the hand, which needs the inventory open.
-        if (plan.inventory.held?.id === drop.item.id) inventory.open();
+        // Without room in the bag, it is in the hand, which needs the inventory open. What we don't
+        // know yet, only the server puts there.
+        const { bag = [] } = player.inventory ?? {};
+        const isHeld = drop.unidentified
+            ? !findRoomFor(content, bag, drop.unidentified.shape)
+            : plan.inventory.held?.id === drop.item.id;
+        if (isHeld) inventory.open();
     }
 };
 // Clicked with the inventory open, it goes in the hand, to be put where it belongs. F is for
@@ -122,7 +128,7 @@ const dropLabels = createDropLabels(
     (id) => pickUp(id, inventory.isOpen),
     createItemTooltip(document.body, content, 'ground-tooltip'),
 );
-const describeDrops = createDropViews();
+const describeDrops = createDropViews(content);
 /** The class we have last asked for. */
 let wantedClass = getChosenClass();
 const menu = createMenu(document.body, content, {
@@ -330,6 +336,9 @@ function frame(time: number) {
         lastDraw = time;
         const shown = session.frame(elapsed, amount);
         viewBuilder.record(shown.events, shown.time, player.id);
+        for (const event of shown.events)
+            if (event.type === 'discovery')
+                hud.announceDiscovery(getItemDef(content, event.kind).name);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
         const { rift, plainEntities, drops, tick } = session.world;
@@ -369,9 +378,10 @@ function frame(time: number) {
                           {
                               id: drop.id,
                               item: drop.item,
-                              text: getItemName(content, drop.item).name,
+                              text: getDropName(content, drop),
                               rarity: getRarity(drop.item),
-                              isUnique: isUnique(getItemDef(content, drop.item.kind)),
+                              isUnique: isUniqueDrop(content, drop),
+                              ...(drop.unidentified && { unidentified: drop.unidentified }),
                               at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),
                               isReserved: !canPickUp(drop, player, tick),
                               ...(!canPickUp(drop, player, tick) && {

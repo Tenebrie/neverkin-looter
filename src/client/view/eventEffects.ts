@@ -8,6 +8,7 @@ import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
 import { SHATTER_REACH } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
+import { UNIQUE_THEME } from './dropViews.ts';
 import type { RecentHits } from './recentHits.ts';
 import { createPlainTheme, getActorColor, getSkillVfx } from './skillVfx.ts';
 
@@ -50,6 +51,12 @@ export function describeEventEffects(
             const radius = getRadius(content, actor);
             const follow = { actor: actor.id, ticks: 30 };
             return [{ style: 'shatter', theme, position: actor.position, radius, follow }];
+        }
+        // A unique is revealed, at whoever found it.
+        case 'discovery': {
+            const follow = { actor: event.actor, ticks: 60 };
+            const at = actors.get(event.actor)?.position ?? event.position;
+            return [{ style: 'reveal', theme: UNIQUE_THEME, position: at, radius: 1.6, follow }];
         }
         case 'travel':
             return [event.from, event.to].map((position) => ({

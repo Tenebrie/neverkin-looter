@@ -103,7 +103,8 @@ export interface ItemDef {
     react?: ItemReactions;
     /**
      * How often monsters drop it, as a weight next to those of the other kinds that drop, see
-     * `LootTable`. Never, if missing.
+     * `LootTable`: a unique among uniques, see `isUnique`, and anything else among the rest. Never,
+     * if missing.
      */
     drop?: number;
 }

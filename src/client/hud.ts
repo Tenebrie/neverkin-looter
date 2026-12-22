@@ -4,11 +4,11 @@ import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findEntityInReach } from '../sim/entities.ts';
-import { getItemName } from '../sim/affixes.ts';
 import { findDropInReach } from '../sim/loot.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerBar } from './barGhosts.ts';
+import { getDropName } from './dropLabels.ts';
 
 /** How close someone important must be for their health to show. */
 const BOSS_DISTANCE = 18;
@@ -53,10 +53,14 @@ export interface Hud {
     }): void;
     /** Shows a short message for a moment, such as why something can't be done. */
     say(text: string): void;
+    /** Tells everyone that a kind of unique has been discovered, by its name. */
+    announceDiscovery(name: string): void;
 }
 
 /** How long `say` shows a message. */
 const MESSAGE_SECONDS = 1.6;
+/** How long a discovery is announced. The animation in index.html takes as long. */
+const DISCOVERY_SECONDS = 4;
 
 /** Text on top of the game: what can be done here, and what is about to happen. */
 export function createHud(host: HTMLElement, content: Content): Hud {
@@ -94,6 +98,8 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     const showFallen = createLine('fallen');
     const showMessage = createLine('message');
     let message: { text: string; until: number } | undefined;
+    const showDiscovery = createLine('discovery');
+    let discovery: { text: string; until: number } | undefined;
     const bar = document.createElement('div');
     bar.className = 'bar';
     const [change, fill] = [document.createElement('div'), document.createElement('div')];
@@ -124,11 +130,13 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                 isAlive &&
                 !drop &&
                 findEntityInReach(content, world, player, ({ prompt }) => prompt !== undefined);
-            const pickUp = drop && `Pick up ${getItemName(content, drop.item).name}`;
+            const pickUp = drop && `Pick up ${getDropName(content, drop)}`;
             showPrompt(pickUp ?? (usable ? usable.def.prompt?.(rift) : undefined));
             const now = performance.now();
             if (message && now > message.until) message = undefined;
             showMessage(message?.text);
+            if (discovery && now > discovery.until) discovery = undefined;
+            showDiscovery(discovery?.text);
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
@@ -176,6 +184,16 @@ export function createHud(host: HTMLElement, content: Content): Hud {
         },
         say(text) {
             message = { text, until: performance.now() + MESSAGE_SECONDS * 1000 };
+        },
+        announceDiscovery(name) {
+            const text = `Discovered: ${name}`;
+            discovery = { text, until: performance.now() + DISCOVERY_SECONDS * 1000 };
+            // From the start again, if another was being announced.
+            const element = document.getElementById('discovery');
+            if (element && !element.hidden) {
+                element.hidden = true;
+                void element.offsetWidth;
+            }
         },
     };
 }

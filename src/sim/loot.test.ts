@@ -6,7 +6,14 @@ import type { ItemAction } from './inventory.ts';
 import { BAG } from './inventory.ts';
 import type { BodyDef } from './items.ts';
 import { createGround } from './ground.ts';
-import { createLoot, findDropInReach, PICK_UP_REACH } from './loot.ts';
+import { spawnEntity } from './entities.ts';
+import {
+    createLoot,
+    findDropInReach,
+    PICK_UP_REACH,
+    planItemAction,
+    UNKNOWN_KIND,
+} from './loot.ts';
 import { createSimulation } from './simulation.ts';
 import type { Actor } from './world.ts';
 import { createWorld, populateRoom, spawnActor } from './world.ts';
@@ -47,11 +54,14 @@ const content: Content = {
     },
     entities: {
         chest: { reach: 2, interact: (ctx) => ctx.dropItems(['cap', 'pack']) },
+        cabinet: { reach: 2, interact: (ctx) => ctx.dropItems(['charm', 'charm']) },
     },
     items: {
         cap: { ...look, name: 'Cap', wornOn: 'head', shape: ['##'] },
         pack: { ...look, name: 'Pack', wornOn: 'back', shape: ['###', '#.#'] },
         shoe: { ...look, name: 'Shoe', wornOn: 'feet', shape: ['#'] },
+        // A unique.
+        charm: { ...look, name: 'Charm', wornOn: 'head', shape: ['#'], drop: 1, react: {} },
         // Fills the whole bag.
         crate: {
             ...look,
@@ -110,6 +120,46 @@ it('drops things for whoever opened the chest, and only they can pick them up fo
     await act(other, { item: { type: 'pickUp', drop: pack.id } });
     expect(world.drops).toEqual([]);
     expect(other.inventory?.bag.map(({ item }) => item)).toEqual([pack.item]);
+});
+
+it('gives what a chest holds identified, and picking up a unique discovers its kind', async () => {
+    const { world, hero, act } = setup();
+    world.plainEntities = [];
+    spawnEntity(world, { kind: 'cabinet', position: { x: 0, y: -2 } });
+    await act(hero, { interact: true });
+    const [first, second] = world.drops;
+    expect(first?.unidentified).toBeUndefined();
+    const events = await act(hero, { item: { type: 'pickUp', drop: first?.id ?? 0 } });
+    expect(world.discovered).toEqual(['charm']);
+    expect(events).toEqual([
+        { type: 'discovery', actor: hero.id, kind: 'charm', position: hero.position },
+    ]);
+    // Once is enough.
+    const again = await act(hero, { item: { type: 'pickUp', drop: second?.id ?? 0 } });
+    expect(again).toEqual([]);
+    expect(world.discovered).toEqual(['charm']);
+    expect(hero.inventory?.bag).toHaveLength(2);
+});
+
+it('lets a client, which knows only the shape of an unidentified unique, check that it fits', () => {
+    const world = createWorld(1);
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const lying = { position: { x: 1, y: 0 }, from: { x: 0, y: 0 }, droppedAt: 0 };
+    const crate = { id: 900, kind: 'crate' };
+    world.drops = [
+        { id: 5, item: { id: 5, kind: UNKNOWN_KIND }, ...lying, unidentified: { shape: ['#'] } },
+    ];
+    const pickUp = { type: 'pickUp', drop: 5 } as const;
+    // Only the server can put it away.
+    expect(planItemAction(content, world, hero, pickUp)).toEqual({
+        inventory: hero.inventory,
+        pickedUp: 5,
+    });
+    const full = { bag: [{ item: crate, x: 0, y: 0, turns: 0 as const }], worn: {} };
+    hero.inventory = { ...full, held: { id: 901, kind: 'cap' } };
+    expect(planItemAction(content, world, hero, pickUp)).toBeUndefined();
+    hero.inventory = full;
+    expect(planItemAction(content, world, hero, pickUp)?.pickedUp).toBe(5);
 });
 
 it('picks up only what is in reach', async () => {
@@ -222,7 +272,12 @@ it('lands on the open side of a wall, when it drops right next to one', () => {
     };
     const ground = createGround(content, { rift: { dungeon, props: [] }, plainEntities: [] });
     const world = createWorld(1);
-    const loot = createLoot(content, world, () => ground);
+    const loot = createLoot(
+        content,
+        world,
+        () => ground,
+        () => {},
+    );
     // As when a monster dies against the wall, and some of its loot spirals out into it.
     loot.drop(['cap', 'pack', 'shoe', 'cap', 'pack', 'shoe'], { x: 1005.4, y: 1003 });
     expect(world.drops).toHaveLength(6);

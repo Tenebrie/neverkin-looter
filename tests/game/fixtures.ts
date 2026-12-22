@@ -3,6 +3,7 @@ import { expect, test as base } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import type { Game } from '../../src/server/game.ts';
 import type { Content } from '../../src/sim/content.ts';
+import { getActorDef } from '../../src/sim/content.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createReportLog } from '../../src/server/reportLog.ts';
 import { serve } from '../../src/server/webSocketServer.ts';
@@ -109,3 +110,58 @@ export const test = base.extend<Fixtures>({
         await Promise.all(pages.map((page) => page.close()));
     },
 });
+
+/** Where our player is, as the screen shows it. */
+export const readPosition = (page: Page) =>
+    page.evaluate(() => {
+        const { world, playerId } = window.game ?? {};
+        const player = world?.actors.find(({ id }) => id === playerId);
+        if (!player) throw new Error('No player');
+        return player.position;
+    });
+
+/**
+ * Opens a rift in the flat view, walks in, and kills one monster there that is brought next to
+ * the player and that one hit kills. Resolves with the player, as the server has them, once the
+ * monster is gone.
+ */
+export async function killInRift(page: Page, game: Game) {
+    await page.goto('/?renderer=flat');
+    await page.keyboard.down('KeyW');
+    await expect(page.getByText('Open a rift')).toBeVisible();
+    await page.keyboard.up('KeyW');
+    await page.keyboard.press('KeyF');
+    await expect(page.getByText('Abandon the rift')).toBeVisible();
+
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    const portal = game.world.plainEntities.find(({ kind }) => kind === 'portal');
+    if (!player || !portal) throw new Error('Nothing to enter');
+    player.position = { x: portal.position.x, y: portal.position.y + 3 };
+    await page.keyboard.down('KeyW');
+    await expect.poll(async () => (await readPosition(page)).x).toBeGreaterThan(900);
+    await page.keyboard.up('KeyW');
+
+    const monster = game.world.actors.find(
+        ({ kind, position }) => getActorDef(content, kind).team === 'monsters' && position.x > 900,
+    );
+    if (!monster) throw new Error('No monster');
+    monster.position = { x: player.position.x + 1.5, y: player.position.y };
+    monster.health = 1;
+    await page.mouse.down();
+    await expect
+        .poll(
+            async () => {
+                // The flat view draws 32 pixels per unit around the player, in the middle of the
+                // window.
+                const { x, y } = await readPosition(page);
+                const [dx, dy] = [monster.position.x - x, monster.position.y - y];
+                const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
+                await page.mouse.move(width / 2 + dx * 32, height / 2 + dy * 32);
+                return game.world.actors.includes(monster);
+            },
+            { timeout: 10_000, intervals: [50] },
+        )
+        .toBe(false);
+    await page.mouse.up();
+    return player;
+}

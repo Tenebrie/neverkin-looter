@@ -12,6 +12,8 @@ export const staticSneakers = defineItem({
     name: 'Static Sneakers',
     wornOn: ['feet', 'hooves'],
     shape: ['##', '##'],
+    // As a unique, among uniques.
+    drop: 1,
     icon:
         'M4 4 L20 4 L21 26 L30 29 Q44 31 45 40 L45 43 L4 43 Z M3 44 L46 44 L46 47 L3 47 Z ' +
         'M14 9 L9 20 L13 20 L10 29 L17 17 L13 17 L16 9 Z',

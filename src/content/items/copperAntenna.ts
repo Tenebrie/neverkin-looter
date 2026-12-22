@@ -8,6 +8,8 @@ export const copperAntenna = defineItem({
     name: 'Copper Antenna',
     wornOn: 'head',
     shape: ['#', '#'],
+    // As a unique, among uniques.
+    drop: 1,
     icon: 'M2 46 Q12 34 22 46 L18 46 Q12 39 6 46 Z M11 9 L13 9 L13 40 L11 40 Z M12 1 A4 4 0 1 1 11.99 1 Z',
     image: {
         alt:

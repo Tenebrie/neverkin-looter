@@ -163,6 +163,25 @@ describe('loading', () => {
         expect(world.drops).toEqual(report.world.drops);
     });
 
+    it('keeps the uniques that were discovered and what lies unidentified, and loads worlds from before', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        report.world.discovered = ['thermos', 'sporeCrown'];
+        const lying = { position: { x: 1, y: 2 }, from: { x: 0, y: 0 }, droppedAt: 1 };
+        report.world.drops = [
+            { id: 43, item: { id: 43, kind: 'charm' }, ...lying, unidentified: { shape: ['#'] } },
+        ];
+        const world = loadReportedWorld(join(folder, log.saveReport(report) ?? ''));
+        expect(world.discovered).toEqual(['thermos', 'sporeCrown']);
+        expect(world.drops).toEqual(report.world.drops);
+
+        // From before anything was discovered: nothing is.
+        const before = createReport();
+        delete before.world.discovered;
+        const old = loadReportedWorld(join(folder, log.saveReport(before) ?? ''));
+        expect(old.discovered).toBeUndefined();
+    });
+
     it('puts the player who reported first, from the folder or its world', () => {
         const log = createReportLog(folder, undefined, () => AT);
         const report = createReport();

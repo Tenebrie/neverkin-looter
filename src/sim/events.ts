@@ -81,4 +81,6 @@ export type SimEvent =
     /** A player went somewhere far away at once. */
     | { type: 'travel'; actor: number; from: Vec2; to: Vec2 }
     | { type: 'cancel'; source: number; ability: number }
+    /** A player picked up a unique of a kind that nobody had found before, see `World.discovered`. */
+    | { type: 'discovery'; actor: number; kind: string; position: Vec2 }
     | { type: 'death'; actor: number; kind: string; position: Vec2 };

@@ -63,14 +63,15 @@ Built (2026-12-22) with the first set of `affixes.md`:
 ## Drops
 
 Built (2026-12-22), a first guess to tune in play. Monsters that die in the rift drop wearable base
-items, outfit pieces and plain bases alike, rolled on the server as the wardrobe rolls them. Uniques
-and curios don't drop yet.
+items, outfit pieces and plain bases alike, rolled on the server as the wardrobe rolls them, and the
+boss sometimes a unique.
 
 - **What drops is content.** An item's `drop` is its weight among the kinds that drop, and the
   chances are one table, `src/content/dropTable.ts`. A monster's kind or buff names its rank there:
   elites, titled ones and the boss.
 - **How many:** a normal monster 8% for one item, an elite 35%, a titled monster one for sure and 35%
-  for a second, the boss two, at least one of them rare or better, until its own drop replaces that.
+  for a second. The boss always drops a legendary with 3 prefixes and 3 suffixes, and has a 30%
+  chance of a unique as well.
 - **Rarity** weighs common 55, magic 32, rare 11 and legendary 2. Each step up moves half of the
   common and magic weights up one rarity: elites take one step, titled monsters and the boss two.
   Legendary stays at 2 everywhere, so that it stays special.
@@ -78,8 +79,17 @@ and curios don't drop yet.
 - **Whose:** each item is reserved for the next player in turn for 20 s, then free for all, see
   `decisions.md`.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
-  seconds, and a legendary lands with a ring and sparks. A label shows whose an item is while it
-  isn't yours.
+  seconds, and a legendary lands with a ring and sparks. Uniques do the same in verdigris, whatever
+  their rarity. A label shows whose an item is while it isn't yours.
+- **Uniques that drop** are the curios for now, with 1 or 2 affixes (`LootTable.uniques`). An item
+  marks itself as one that drops by its `drop` weight, among the uniques only.
+- **Unidentified uniques:** a kind of unique that nobody in the world has picked up yet drops
+  unidentified. Its label reads "Unidentified unique", and its tooltip shows the outline of its cells
+  and "Pick it up to learn what it is"; clients hear nothing else of it, so nothing can be peeked
+  at. Picking it up reveals it: the kind is discovered for everyone, with a burst of verdigris at the
+  finder and "Discovered: <name>" on every player's screen, and what else of the kind lies on the
+  ground or drops later comes identified. Discovery belongs to the world and is saved with it.
+  Chests in the town give uniques identified, but picking one up from them discovers it too.
 
 ## Crafting
 

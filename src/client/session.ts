@@ -170,7 +170,8 @@ export function createSession(
             event.type === 'death' ||
             event.type === 'use' ||
             event.type === 'travel' ||
-            event.type === 'shatter'
+            event.type === 'shatter' ||
+            event.type === 'discovery'
         )
             return false;
         // What a damage type or an item sets off is up to the server, even when it counts as ours.

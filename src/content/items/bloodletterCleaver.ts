@@ -11,6 +11,8 @@ export const bloodletterCleaver = defineItem({
     name: 'Bloodletter Cleaver',
     wornOn: 'weapon',
     shape: ['#', '#'],
+    // As a unique, among uniques.
+    drop: 1,
     icon: 'M3 3 L21 3 L21 19 Q12 23 3 19 Z M16 6 L19 6 L19 9 L16 9 Z M10 24 L14 24 L14 46 L10 46 Z',
     theme: { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 },
     image: {

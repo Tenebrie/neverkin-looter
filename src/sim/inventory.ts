@@ -51,9 +51,31 @@ export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
 
 const getShape = (content: Content, item: Item) => getItemDef(content, item.kind).shape;
 
+/** The bag cells that a shape covers, if it lies there. */
+const coverCells = (shape: readonly string[], spot: BagSpot): Cell[] =>
+    getCells(shape, spot.turns).map(([x, y]) => [spot.x + x, spot.y + y]);
+
 /** The bag cells that something covers, if it lies there. */
 export function getCoveredCells(content: Content, item: Item, spot: BagSpot): Cell[] {
-    return getCells(getShape(content, item), spot.turns).map(([x, y]) => [spot.x + x, spot.y + y]);
+    return coverCells(getShape(content, item), spot);
+}
+
+/** What would be in the way of something of this shape, as `findInTheWay` says. */
+function findInTheWayOf(
+    content: Content,
+    bag: readonly BagItem[],
+    shape: readonly string[],
+    spot: BagSpot,
+): BagItem[] | undefined {
+    const cells = coverCells(shape, spot);
+    const isOut = ([x, y]: Cell) => x < 0 || y < 0 || x >= BAG.width || y >= BAG.height;
+    if (cells.some(isOut)) return undefined;
+    const covered = new Set(cells.map(([x, y]) => y * BAG.width + x));
+    return bag.filter((other) =>
+        getCoveredCells(content, other.item, other).some(([x, y]) =>
+            covered.has(y * BAG.width + x),
+        ),
+    );
 }
 
 /**
@@ -66,33 +88,32 @@ export function findInTheWay(
     item: Item,
     spot: BagSpot,
 ): BagItem[] | undefined {
-    const cells = getCoveredCells(content, item, spot);
-    const isOut = ([x, y]: Cell) => x < 0 || y < 0 || x >= BAG.width || y >= BAG.height;
-    if (cells.some(isOut)) return undefined;
-    const covered = new Set(cells.map(([x, y]) => y * BAG.width + x));
-    return bag.filter((other) =>
-        getCoveredCells(content, other.item, other).some(([x, y]) =>
-            covered.has(y * BAG.width + x),
-        ),
-    );
+    return findInTheWayOf(content, bag, getShape(content, item), spot);
 }
 
-/** The first spot that is free, row by row, preferring the way it is drawn. */
-export function findRoom(
+/**
+ * The first spot that is free for something of this shape, row by row, preferring the way it is
+ * drawn.
+ */
+export function findRoomFor(
     content: Content,
     bag: readonly BagItem[],
-    item: Item,
+    shape: readonly string[],
 ): BagSpot | undefined {
     for (const turns of [0, 1, 2, 3] as const) {
         for (let y = 0; y < BAG.height; y++) {
             for (let x = 0; x < BAG.width; x++) {
                 const spot = { x, y, turns };
-                if (findInTheWay(content, bag, item, spot)?.length === 0) return spot;
+                if (findInTheWayOf(content, bag, shape, spot)?.length === 0) return spot;
             }
         }
     }
     return undefined;
 }
+
+/** The first spot that is free, row by row, preferring the way it is drawn. */
+export const findRoom = (content: Content, bag: readonly BagItem[], item: Item) =>
+    findRoomFor(content, bag, getShape(content, item));
 
 /** Puts something in the first free spot of the bag, if there is one. */
 export function addToBag(

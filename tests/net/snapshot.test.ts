@@ -8,6 +8,7 @@ import { chase } from '../../src/sim/ai.ts';
 import type { Content } from '../../src/sim/content.ts';
 import type { AffixState, Item } from '../../src/sim/items.ts';
 import { removeEntities, spawnEntity } from '../../src/sim/entities.ts';
+import { UNKNOWN_KIND } from '../../src/sim/loot.ts';
 import { createSimulation } from '../../src/sim/simulation.ts';
 import { createWorld, spawnActor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
@@ -438,6 +439,49 @@ describe('snapshots', () => {
             events: [],
         });
         expect(quiet.length).toBeLessThan(12);
+    });
+
+    it('carry an unidentified unique as only its id and shape, and all of it once identified', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const encode = createSnapshotEncoder(content, hero.id);
+        const decode = createSnapshotDecoder();
+        const send = () => {
+            const { tick, actors, plainEntities, drops } = world;
+            world.tick++;
+            return encode({
+                tick,
+                paused: false,
+                ack: 0,
+                actors,
+                plainEntities,
+                drops,
+                events: [],
+            });
+        };
+        const thermos = {
+            id: 70,
+            kind: 'crackedThermos',
+            level: 3,
+            affixes: [{ id: 'honed', value: 2 }],
+        };
+        const lying = { position: { x: 1, y: 2 }, from: { x: 0, y: 0 }, droppedAt: 5 };
+        world.drops = [{ id: 70, item: thermos, ...lying, unidentified: { shape: ['#.', '##'] } }];
+        const bytes = send();
+        const text = new TextDecoder().decode(bytes);
+        for (const secret of ['crackedThermos', 'honed', 'level'])
+            expect(text).not.toContain(secret);
+        const [unknown] = decode(bytes).drops;
+        expect(unknown).toEqual({
+            id: 70,
+            item: { id: 70, kind: UNKNOWN_KIND },
+            ...lying,
+            unidentified: { shape: ['#.', '##'] },
+        });
+
+        // Discovered, it is sent again as it is.
+        world.drops = [{ id: 70, item: thermos, ...lying }];
+        expect(decode(send()).drops).toEqual(world.drops);
     });
 
     it('are next to nothing when nothing happens', () => {

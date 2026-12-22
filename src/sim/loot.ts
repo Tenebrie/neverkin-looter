@@ -1,10 +1,13 @@
+import { isUnique } from './affixes.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import type { SimEvent } from './events.ts';
 import type { Ground } from './ground.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory } from './inventory.ts';
+import { addToBag, changeInventory, findRoomFor } from './inventory.ts';
 import type { Item } from './items.ts';
+import { getItemDef } from './items.ts';
 import { slide } from './movement.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -19,7 +22,16 @@ export interface ItemDrop {
     /** Whoever it dropped for. Only they can pick it up until `freeAt`. Everyone can see it. */
     readonly owner?: number;
     readonly freeAt?: number;
+    /**
+     * A unique of a kind that nobody has discovered yet, see `World.discovered`. Clients hear only of
+     * its id and its shape: its kind is `UNKNOWN_KIND` to them, and it has nothing else. Picking it
+     * up reveals it.
+     */
+    readonly unidentified?: { readonly shape: readonly string[] };
 }
+
+/** The kind of an item that clients don't know, see `ItemDrop.unidentified`. */
+export const UNKNOWN_KIND = '';
 
 /** An item to make: a kind, plain, or as `rollItem` rolled it. */
 export type NewItem = string | Omit<Item, 'id'>;
@@ -64,6 +76,10 @@ export function findDropInReach(
 
 /** What an action does, without doing it. */
 export interface ItemPlan {
+    /**
+     * Unchanged for an item whose kind is unknown, which only the server can put away, see
+     * `ItemDrop.unidentified`.
+     */
     inventory: Inventory;
     /** The drop that leaves the ground. */
     pickedUp?: number;
@@ -90,6 +106,12 @@ export function planItemAction(
         const { x, y } = drop.position;
         const distance = Math.hypot(x - actor.position.x, y - actor.position.y);
         if (distance > PICK_UP_REACH) return undefined;
+        if (drop.item.kind === UNKNOWN_KIND) {
+            // Only whether it fits, which its shape says, so that a client can say so at once.
+            const { shape = [] } = drop.unidentified ?? {};
+            const fits = !inventory.held || findRoomFor(content, inventory.bag, shape);
+            return fits ? { inventory, pickedUp: drop.id } : undefined;
+        }
         const inHand = !inventory.held && { ...inventory, held: drop.item };
         const changed =
             (action.toHand && inHand) || addToBag(content, inventory, drop.item) || inHand;
@@ -129,9 +151,33 @@ function landOnGround(center: Vec2, spot: Vec2, ground: Ground): Vec2 {
     return body.position;
 }
 
-/** Items on the ground, and what players do with theirs. `groundOf` says where one can walk now. */
-export function createLoot(content: Content, world: World, groundOf: (world: World) => Ground) {
-    const place = (items: readonly Item[], center: Vec2, owner?: Owners, solid = 0) => {
+/** How things that drop at once drop. */
+export interface DropOptions {
+    /** How far from the centre the solid part of what they drop out of reaches. */
+    solid?: number;
+    /** Uniques of kinds that nobody has discovered drop unidentified, see `ItemDrop.unidentified`. */
+    unidentified?: boolean;
+}
+
+/**
+ * Items on the ground, and what players do with theirs. `groundOf` says where one can walk now.
+ * Picking up a unique discovers its kind for everyone.
+ */
+export function createLoot(
+    content: Content,
+    world: World,
+    groundOf: (world: World) => Ground,
+    emit: (event: SimEvent) => void,
+) {
+    const isUnknown = (kind: string) =>
+        isUnique(getItemDef(content, kind)) && !(world.discovered ?? []).includes(kind);
+
+    const place = (
+        items: readonly Item[],
+        center: Vec2,
+        owner?: Owners,
+        { solid = 0, unidentified = false }: DropOptions = {},
+    ) => {
         const ground = groundOf(world);
         const spots = spreadAround(center, items.length, countNear(center), solid).map((spot) =>
             landOnGround(center, spot, ground),
@@ -148,6 +194,10 @@ export function createLoot(content: Content, world: World, groundOf: (world: Wor
                     owner: its,
                     freeAt: world.tick + Math.round(RESERVED_SECONDS * TICK_RATE),
                 }),
+                ...(unidentified &&
+                    isUnknown(item.kind) && {
+                        unidentified: { shape: getItemDef(content, item.kind).shape },
+                    }),
             };
         });
         world.drops = [...world.drops, ...landed];
@@ -159,24 +209,43 @@ export function createLoot(content: Content, world: World, groundOf: (world: Wor
             ({ position }) => Math.hypot(position.x - center.x, position.y - center.y) < SPREAD * 2,
         ).length;
 
+    /**
+     * Its kind is known to everyone from now on, if it is a unique, and whatever else of the kind
+     * lies on the ground shows what it is.
+     */
+    const discover = ({ kind }: Item, finder: Actor) => {
+        if (!isUnknown(kind)) return;
+        world.discovered = [...(world.discovered ?? []), kind];
+        world.drops = world.drops.map((drop) => {
+            if (!drop.unidentified || drop.item.kind !== kind) return drop;
+            const identified = { ...drop };
+            delete identified.unidentified;
+            return identified;
+        });
+        emit({ type: 'discovery', actor: finder.id, kind, position: { ...finder.position } });
+    };
+
     return {
         act(actor: Actor, action: ItemAction): void {
             const plan = planItemAction(content, world, actor, action);
             if (!plan) return;
             actor.inventory = plan.inventory;
-            if (plan.pickedUp !== undefined)
-                world.drops = world.drops.filter(({ id }) => id !== plan.pickedUp);
+            const picked = world.drops.find(({ id }) => id === plan.pickedUp);
+            if (picked) {
+                world.drops = world.drops.filter((drop) => drop !== picked);
+                discover(picked.item, actor);
+            }
             if (plan.dropped) place([plan.dropped], actor.position);
         },
 
         /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. */
-        drop(made: readonly NewItem[], center: Vec2, owner?: Owners, solid = 0): void {
+        drop(made: readonly NewItem[], center: Vec2, owner?: Owners, options?: DropOptions): void {
             const items = made.map((item) =>
                 typeof item === 'string'
                     ? { id: world.nextId++, kind: item }
                     : { id: world.nextId++, ...item },
             );
-            place(items, center, owner, solid);
+            place(items, center, owner, options);
         },
 
         /** Drops items that someone no longer has room for at their feet. */

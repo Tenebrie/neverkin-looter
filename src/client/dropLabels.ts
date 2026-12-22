@@ -1,5 +1,8 @@
 import type { BodyDef, Item } from '../sim/items.ts';
 import type { Rarity } from '../sim/affixes.ts';
+import { getItemName } from '../sim/affixes.ts';
+import type { Content } from '../sim/content.ts';
+import type { ItemDrop } from '../sim/loot.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { PANEL_SELECTOR } from './elements.ts';
 import type { ItemTooltip } from './itemTooltip.ts';
@@ -12,6 +15,8 @@ export interface DropLabel {
     rarity: Rarity;
     /** Its name has a colour of its own, as uniques have. */
     isUnique: boolean;
+    /** It is a unique that nobody has discovered yet, see `ItemDrop.unidentified`. */
+    unidentified?: ItemDrop['unidentified'];
     /** The window position of its bottom centre. */
     at: Vec2;
     /** Somebody else's for now. */
@@ -19,6 +24,13 @@ export interface DropLabel {
     /** Whose it is, while it is somebody else's. */
     owner?: string;
 }
+
+/** What a unique that nobody has discovered yet is called, until someone picks it up. */
+export const UNIDENTIFIED_NAME = 'Unidentified unique';
+
+/** What an item on the ground is called. */
+export const getDropName = (content: Content, { item, unidentified }: ItemDrop): string =>
+    unidentified ? UNIDENTIFIED_NAME : getItemName(content, item).name;
 
 /** The gap between labels that would cover each other. */
 const GAP = 2;
@@ -102,6 +114,7 @@ export function createDropLabels(
                 if (element.dataset.state !== state) element.dataset.state = state;
                 if (element.dataset.rarity !== label.rarity) element.dataset.rarity = label.rarity;
                 element.classList.toggle('unique', label.isUnique);
+                element.classList.toggle('unidentified', label.unidentified !== undefined);
                 const [width, height] = [element.offsetWidth, element.offsetHeight];
                 const box = {
                     left: at.x - width / 2,
@@ -136,6 +149,7 @@ export function createDropLabels(
                     body,
                     beside: hovered.box,
                     ...(wearer && { wearer }),
+                    ...(hovered.label.unidentified && { unidentified: hovered.label.unidentified }),
                 };
             // What it was pinned for is gone, such as picked up.
             const { pinnedFor } = tooltip;

@@ -5,6 +5,7 @@ import type { SimEvent } from '../sim/events.ts';
 import type { Inventory } from '../sim/inventory.ts';
 import type { Item, ItemState } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
+import { UNKNOWN_KIND } from '../sim/loot.ts';
 import type { Actor } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
 
@@ -23,7 +24,7 @@ export interface Snapshot {
     actors: Actor[];
     /** See `World.plainEntities`. Exact, because players bump into them. */
     plainEntities: readonly Entity[];
-    /** See `World.drops`. */
+    /** See `World.drops`. Of an unidentified unique, only its id and shape, see `ItemDrop`. */
     drops: readonly ItemDrop[];
     /** Everything that happened since the previous snapshot. */
     events: TimedEvent[];
@@ -264,7 +265,8 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
 
         const newNames = new Set<string>();
         for (const { kind } of plainEntities) if (!names.has(kind)) newNames.add(kind);
-        for (const { item } of drops) if (!names.has(item.kind)) newNames.add(item.kind);
+        for (const { item, unidentified } of drops)
+            if (!unidentified && !names.has(item.kind)) newNames.add(item.kind);
         for (const { id, kind, action, cooldowns, buffs, inventory } of actors) {
             if (!names.has(kind)) newNames.add(kind);
             const used = [
@@ -341,10 +343,16 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             const before = new Set(knownDrops);
             const changed = drops.filter((drop) => !before.has(drop));
             writer.uint(changed.length);
-            for (const { item, position, from, droppedAt, owner, freeAt } of changed) {
+            for (const drop of changed) {
+                const { item, position, from, droppedAt, owner, freeAt, unidentified } = drop;
                 writer.uint(item.id);
-                writer.uint(nameOf(item.kind));
-                writer.text(describeRolls(item, getShownState(content, item.state)));
+                // One more than the position of its kind's name, or 0 and its shape if unidentified.
+                writer.uint(unidentified ? 0 : nameOf(item.kind) + 1);
+                writer.text(
+                    unidentified
+                        ? unidentified.shape.join('/')
+                        : describeRolls(item, getShownState(content, item.state)),
+                );
                 for (const value of [position.x, position.y, from.x, from.y]) writer.float(value);
                 writer.uint(droppedAt);
                 writer.uint(owner === undefined ? 0 : owner + 1);
@@ -585,14 +593,21 @@ export function createSnapshotDecoder() {
             const known = new Map(drops.map((drop) => [drop.id, drop]));
             for (let left = reader.uint(); left > 0; left--) known.delete(reader.uint());
             for (let left = reader.uint(); left > 0; left--) {
-                const [itemId, kind] = [reader.uint(), nameAt(reader.uint())];
-                const item = { id: itemId, kind, ...readRolls(reader.text()) };
+                const [itemId, kind, text] = [reader.uint(), reader.uint(), reader.text()];
+                const unidentified = kind === 0 && { unidentified: { shape: text.split('/') } };
+                const item = unidentified
+                    ? { id: itemId, kind: UNKNOWN_KIND }
+                    : { id: itemId, kind: nameAt(kind - 1), ...readRolls(text) };
                 const position = { x: reader.float(), y: reader.float() };
                 const from = { x: reader.float(), y: reader.float() };
                 const droppedAt = reader.uint();
                 const owner = reader.uint() - 1;
                 const reserved = owner >= 0 && { owner, freeAt: reader.uint() };
-                known.set(item.id, { id: item.id, item, position, from, droppedAt, ...reserved });
+                known.set(item.id, {
+                    ...{ id: item.id, item, position, from, droppedAt },
+                    ...reserved,
+                    ...unidentified,
+                });
             }
             drops = [...known.values()];
         }

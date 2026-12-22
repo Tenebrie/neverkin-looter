@@ -109,7 +109,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
     const groundFor = createGroundSource(content);
-    const loot = createLoot(content, world, groundFor);
+    const loot = createLoot(content, world, groundFor, emit);
     const drops = createMonsterDrops(content, world, loot);
     const rifts = createRifts(content, world, combat, emit, removeActor, loot);
     const abilities = createAbilities(

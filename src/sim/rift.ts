@@ -178,7 +178,9 @@ export function createRifts(
         drops: world.drops,
         rift: world.rift,
         dropItems: (items) =>
-            loot.drop(items, entity.position, actor.id, content.entities?.[entity.kind]?.solid),
+            loot.drop(items, entity.position, actor.id, {
+                solid: content.entities?.[entity.kind]?.solid ?? 0,
+            }),
         rollItem: (kind, level, rarity) => rollItem(content, kind, level, rarity, world.rng),
         openRift: open,
         closeRift: close,

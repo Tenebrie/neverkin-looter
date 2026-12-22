@@ -5,6 +5,7 @@ import { getRarity } from './affixes.ts';
 import type { Content } from './content.ts';
 import { carveDungeon } from './dungeon.ts';
 import type { Item, ItemDef } from './items.ts';
+import type { ItemDrop } from './loot.ts';
 import { canPickUp } from './loot.ts';
 import type { LootTable } from './monsterDrops.ts';
 import {
@@ -25,9 +26,11 @@ const table: LootTable = {
         pack: { chance: 0.4, steps: 1 },
         leader: { sure: 1, chance: 0.4, steps: 2 },
         chief: { sure: 2, steps: 2, atLeast: { rarity: 'rare', count: 1 } },
+        boss: { sure: 1, atLeast: { rarity: 'legendary', count: 1 }, full: true, unique: 0.25 },
     },
     rarities: { common: 60, magic: 30, rare: 8, legendary: 2 },
     step: { share: 0.5, upTo: 'rare' },
+    uniques: 'magic',
 };
 
 const look = { icon: '', shape: ['#'] };
@@ -50,7 +53,17 @@ const body = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10 };
 const content: Content = {
     room: { width: 40, height: 40 },
     actors: {
-        hero: { ...body, team: 'players', skills: ['smite', 'call'] },
+        hero: {
+            ...body,
+            team: 'players',
+            skills: ['smite', 'call'],
+            body: {
+                slots: [{ name: 'head', label: 'Head', takes: 'head', at: { x: 0, y: 0 } }].map(
+                    (slot) => ({ ...slot, size: { width: 2, height: 2 } }),
+                ),
+                size: { width: 2, height: 2 },
+            },
+        },
         mob: { ...body, team: 'monsters', skills: [] },
         chief: { ...body, team: 'monsters', skills: [], loot: 'chief' },
     },
@@ -83,6 +96,10 @@ const content: Content = {
         hood: item('Hood', { drop: 3 }),
         // Never drops.
         crown: item('Crown'),
+        // Uniques, which only drop as uniques.
+        charm: item('Charm', { drop: 1, react: {}, shape: ['#', '#'] }),
+        idol: item('Idol', { drop: 3, react: {} }),
+        relic: item('Relic', { react: {} }),
     },
     affixes: {
         a: affix('prefix', 'a'),
@@ -119,6 +136,8 @@ const content: Content = {
 };
 
 const forced: LootTable = { ...table, ordinary: { sure: 1 } };
+/** Only uniques, one from every monster. */
+const uniquesOnly: LootTable = { ...table, ordinary: { unique: 1 } };
 
 /** Rolls many times, and counts what came out. */
 function rollMany(rank: LootTable['ordinary'], times: number, seed = 7) {
@@ -149,7 +168,7 @@ describe('what a monster drops', () => {
         const { items } = rollMany({ sure: 1 }, 8000);
         const hoods = items.filter(({ kind }) => kind === 'hood').length / items.length;
         expect(hoods).toBeCloseTo(0.75, 1.5);
-        expect(items.some(({ kind }) => kind === 'crown')).toBe(false);
+        expect(items.every(({ kind }) => kind === 'cap' || kind === 'hood')).toBe(true);
     });
 
     it('rolls ordinary monsters at the base weights', () => {
@@ -213,6 +232,29 @@ describe('what a monster drops', () => {
         }
     });
 
+    it('gives a boss a legendary with 3 prefixes and 3 suffixes', () => {
+        const rng = createRng(9);
+        for (let index = 0; index < 300; index++) {
+            const [first] = rollLoot(content, table, table.ranks.boss!, 1, rng);
+            const kinds = (first?.affixes ?? []).map(({ id }) => content.affixes?.[id]?.kind);
+            expect(['cap', 'hood']).toContain(first?.kind);
+            expect(kinds.filter((kind) => kind === 'prefix')).toHaveLength(3);
+            expect(kinds.filter((kind) => kind === 'suffix')).toHaveLength(3);
+        }
+    });
+
+    it('adds a unique as often as its chance says, of the uniques that drop, with 1 or 2 affixes', () => {
+        const rng = createRng(13);
+        const uniques = Array.from({ length: 4000 }, () =>
+            rollLoot(content, table, table.ranks.boss!, 1, rng).slice(1),
+        ).flat();
+        expect(uniques.length / 4000).toBeCloseTo(0.25, 1.5);
+        const idols = uniques.filter(({ kind }) => kind === 'idol').length / uniques.length;
+        expect(idols).toBeCloseTo(0.75, 1.5);
+        expect(uniques.every(({ kind }) => kind === 'charm' || kind === 'idol')).toBe(true);
+        for (const { affixes = [] } of uniques) expect([1, 2]).toContain(affixes.length);
+    });
+
     it('rolls at the level of the rift, from 1 to 10', () => {
         expect(getItemLevel({ level: 4 })).toBe(4);
         expect(getItemLevel({})).toBe(1);
@@ -273,7 +315,14 @@ describe('drops in play', () => {
             spawnActor(world, played, kind, { x: at.x + 1, y: at.y }, { ...(buffs && { buffs }) });
             await use(hero, 0);
         };
-        return { world, heroes, use, openRift, kill };
+        /** Picks up what lies there, from where it is, and says what happened. */
+        const pickUp = async (hero: Actor, drop: ItemDrop | undefined) => {
+            hero.position = { ...(drop?.position ?? hero.position) };
+            const item = { type: 'pickUp', drop: drop?.id ?? 0 } as const;
+            const still = { x: 0, y: 0 };
+            return simulation.step(new Map([[hero.id, { move: still, aim: still, item }]]));
+        };
+        return { world, heroes, use, openRift, kill, pickUp };
     }
 
     it('drops a rolled item where a monster dies in the rift, for whoever is there', async () => {
@@ -303,6 +352,69 @@ describe('drops in play', () => {
             first.id,
             second.id,
         ]);
+    });
+
+    it('drops an unknown unique unidentified, and picking it up reveals it for good', async () => {
+        const { world, heroes, openRift, kill, pickUp } = setup(1, uniquesOnly);
+        const [hero] = heroes as [Actor];
+        const entrance = openRift();
+        // Until the first idol is found, idols drop unidentified.
+        for (let index = 0; index < 8 && world.drops.length < 2; index++) {
+            await kill(hero, 'mob', entrance);
+            world.drops = world.drops.filter(({ item }) => item.kind === 'idol');
+        }
+        const [found, other] = world.drops;
+        expect(found?.unidentified).toEqual({ shape: ['#'] });
+        expect(other?.unidentified).toEqual({ shape: ['#'] });
+        expect(world.discovered).toBeUndefined();
+
+        const events = await pickUp(hero, found);
+        expect(hero.inventory?.bag.map(({ item }) => item)).toEqual([found?.item]);
+        expect(world.discovered).toEqual(['idol']);
+        expect(events).toContainEqual({
+            type: 'discovery',
+            actor: hero.id,
+            kind: 'idol',
+            position: hero.position,
+        });
+        // What else of its kind lies there shows what it is, and those that drop later too.
+        expect(world.drops).toEqual([{ ...other, unidentified: undefined }]);
+        expect(world.drops[0]).not.toHaveProperty('unidentified');
+        world.drops = [];
+        for (let index = 0; index < 8 && world.drops.length === 0; index++) {
+            await kill(hero, 'mob', entrance);
+            world.drops = world.drops.filter(({ item }) => item.kind === 'idol');
+        }
+        expect(world.drops[0]?.unidentified).toBeUndefined();
+        // Found again, it is no news.
+        const again = await pickUp(hero, world.drops[0]);
+        expect(again.some(({ type }) => type === 'discovery')).toBe(false);
+        expect(world.discovered).toEqual(['idol']);
+    });
+
+    it('shares what one player discovers with the other, whose drops come identified', async () => {
+        const { world, heroes, openRift, kill, pickUp } = setup(2, uniquesOnly);
+        const [first, second] = heroes as [Actor, Actor];
+        const entrance = openRift();
+        second.position = { x: entrance.x, y: entrance.y + 4 };
+        await kill(first, 'mob', entrance);
+        const [mine] = world.drops;
+        expect(mine?.owner).toBe(first.id);
+        expect(mine?.unidentified).toBeDefined();
+        await pickUp(first, mine);
+        expect(world.discovered).toEqual([mine?.item.kind]);
+
+        // Kills until the next one of that kind drops, which goes to the other player.
+        for (let index = 0; index < 12; index++) {
+            await kill(first, 'mob', entrance);
+            const theirs = world.drops.find(
+                ({ owner, item }) => owner === second.id && item.kind === mine?.item.kind,
+            );
+            if (!theirs) continue;
+            expect(theirs.unidentified).toBeUndefined();
+            return;
+        }
+        throw new Error('Nothing of the kind dropped for the other player');
     });
 
     it('drops nothing from monsters that die in the town, or that were summoned', async () => {

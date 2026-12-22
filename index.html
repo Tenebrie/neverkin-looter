@@ -115,6 +115,37 @@
                     opacity: 0;
                 }
             }
+            /* A kind of unique that the party has found for the first time, see `hud.ts`. */
+            #discovery {
+                top: 24%;
+                color: #e0fff2;
+                font-size: clamp(20px, 2.4vw, 32px);
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                text-shadow:
+                    0 0 22px var(--unique),
+                    0 0 6px color-mix(in srgb, var(--unique) 60%, transparent),
+                    0 2px 6px #000;
+                animation: discovery 4s both;
+            }
+            @keyframes discovery {
+                0% {
+                    opacity: 0;
+                    scale: 0.8;
+                }
+                8% {
+                    opacity: 1;
+                    scale: 1.06;
+                }
+                14%,
+                82% {
+                    opacity: 1;
+                    scale: 1;
+                }
+                100% {
+                    opacity: 0;
+                }
+            }
             #fallen:not([hidden]) {
                 inset: 0;
                 display: grid;
@@ -1147,6 +1178,41 @@
             .item-tooltip .affix[data-holds='false'] {
                 opacity: 0.45;
             }
+            /* A unique that nobody has discovered yet: its frame in its colour, and its shape. */
+            .item-tooltip[data-unidentified] {
+                border-color: color-mix(in srgb, var(--unique) 70%, transparent);
+            }
+            .item-tooltip .silhouette {
+                position: relative;
+                display: grid;
+                place-items: center;
+            }
+            .item-tooltip .silhouette .cells {
+                display: grid;
+                grid-template-columns: repeat(var(--columns), 1fr);
+                grid-template-rows: repeat(var(--rows), 1fr);
+                gap: 3px;
+                aspect-ratio: var(--columns) / var(--rows);
+            }
+            .item-tooltip .silhouette .cell {
+                border-radius: 4px;
+                background: radial-gradient(
+                    circle,
+                    color-mix(in srgb, var(--unique) 26%, #0a0814),
+                    color-mix(in srgb, var(--unique) 10%, #0a0814)
+                );
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--unique) 40%, transparent);
+            }
+            .item-tooltip .silhouette .mark {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                color: var(--unique);
+                font-size: 2em;
+                font-weight: 700;
+                text-shadow: 0 0 12px var(--unique);
+            }
             .item-tooltip .effect {
                 color: #f4dcb0;
             }
@@ -1196,6 +1262,11 @@
             }
             .drop-label.unique {
                 color: var(--unique);
+            }
+            /* Nobody knows what it is yet. */
+            .drop-label.unidentified {
+                border-color: color-mix(in srgb, var(--unique) 65%, transparent);
+                font-style: italic;
             }
             .drop-label:hover {
                 border-color: #fff;

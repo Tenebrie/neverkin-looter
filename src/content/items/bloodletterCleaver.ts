@@ -25,7 +25,7 @@ export const bloodletterCleaver = defineItem({
         seed: 30,
         size: 512,
     },
-    damage: { min: 3, max: 6 },
+    damage: { min: 9, max: 12 },
     speed: 0.9,
     weakType: 'physical',
     stats: { precision: 0.1 },

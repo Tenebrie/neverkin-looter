@@ -121,6 +121,13 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         requestAnimationFrame(watchPeek);
     });
 
+    /** What they explain may go away without the pointer moving, such as a panel closed by its key. */
+    const watchOrigin = () => {
+        if (levels.length === 0) return;
+        if (origin?.checkVisibility()) requestAnimationFrame(watchOrigin);
+        else close();
+    };
+
     const open = (word: HTMLElement) => {
         const keyword = getKeyword(getKeywords(content), word.dataset.keyword ?? '');
         if (!keyword) return;
@@ -143,6 +150,7 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         const level = createLevel(word, keyword, (beside ?? word).getBoundingClientRect());
         level.dataset.keywords = '';
         levels.push(level);
+        if (depth < 0) requestAnimationFrame(watchOrigin);
     };
 
     const isKeyword = (target: EventTarget | null): target is Element =>
@@ -191,8 +199,4 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         },
         { capture: true },
     );
-    // What they explain may go away, such as a buff that ends.
-    window.addEventListener('pointermove', () => {
-        if (levels.length > 0 && !origin?.isConnected) close();
-    });
 }

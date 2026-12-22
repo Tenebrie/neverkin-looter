@@ -23,7 +23,8 @@ beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), 'saveFile-'));
     path = join(folder, 'play.json');
     logged = [];
-    time = Date.now();
+    // Noon tomorrow: some of these tell one day from the next, and no file is newer than that.
+    time = new Date().setHours(36, 0, 0, 0);
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 

@@ -36,6 +36,13 @@ test('clicking a keyword explains it beside, deeper with each click, and Escape 
     await expect(explanations).toHaveCount(0);
     // Only the explanations close, and the inventory stays open.
     await expect(page.locator('#inventory')).toBeVisible();
+
+    // They go with what they came from.
+    await page.locator('#character .keyword[data-keyword="Precision"]').click();
+    await expect(explanations).toHaveCount(1);
+    await page.keyboard.press('KeyB');
+    await expect(page.locator('#inventory')).toBeHidden();
+    await expect(explanations).toHaveCount(0);
 });
 
 test('explanations stay until a click elsewhere, which closes the last and does nothing else, and open level with their word', async ({

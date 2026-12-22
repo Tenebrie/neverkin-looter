@@ -45,20 +45,23 @@ export const conditions = {
     airborne: defineCondition({
         name: 'Airborne',
         icon: 'M4 9.5 L12 1.5 L20 9.5 L20 13 L12 5 L4 13 Z M4 16.5 L12 8.5 L20 16.5 L20 20 L12 12 L4 20 Z M7 21.5 L17 21.5 L17 23 L7 23 Z',
-        description: 'In the air, and helpless until they land.',
+        description:
+            'In the air, and helpless until they land. Heavy enemies only stagger, and go on.',
         theme: AIR_THEME,
         vfx: { lifts: true },
         seconds: 1.5,
         stuns: true,
+        sparesHeavy: true,
     }),
     stunned: defineCondition({
         name: 'Stunned',
         icon: 'M12 9 A7 7 0 1 0 12.01 9 Z M9 14.2 L10.2 13 L11.4 14.2 L12.4 13.2 L11.2 12 L12.4 10.8 L11.4 9.8 Z M4 1.5 L5 4 L7.5 5 L5 6 L4 8.5 L3 6 L0.5 5 L3 4 Z M12 0.5 L13 3 L15.5 4 L13 5 L12 7.5 L11 5 L8.5 4 L11 3 Z M20 1.5 L21 4 L23.5 5 L21 6 L20 8.5 L19 6 L16.5 5 L19 4 Z',
-        description: 'Sees stars, and can do nothing.',
+        description: 'Sees stars, and can do nothing. Heavy enemies go on.',
         theme: { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 },
         vfx: { mark: 'stars' },
         seconds: 1.8,
         stuns: true,
+        sparesHeavy: true,
     }),
     pinned: defineCondition({
         name: 'Pinned',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { isStunned } from '../sim/actorStats.ts';
 import { giveBuff } from '../sim/buffs.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { getExperienceAt } from '../sim/levels.ts';
@@ -165,4 +166,21 @@ it('whatever stuns someone stops the attack that they had begun', async () => {
         await run(0.5);
         expect(hero.health).toBeGreaterThanOrEqual(health);
     }
+});
+
+it('someone heavy goes through Briar’s whole combo, but is never helpless', async () => {
+    const { hero, world, run, slotOf } = arena('briar', []);
+    hero.health = 1e5;
+    const boss = spawnActor(world, content, 'unhugged', { x: 3, y: 0 });
+    boss.health = 1e5;
+    boss.stamina = 1e5;
+    await run(0.05, slotOf('hindKick'));
+    await run(0.7);
+    expect(boss.buffs).toHaveProperty('airborne');
+    expect(isStunned(content, boss)).toBe(false);
+    await run(0.05, 'secondary');
+    await run(0.6);
+    // As for anyone else in the air, rather than only pinned.
+    expect(boss.buffs).toHaveProperty('immobilized');
+    expect(boss.buffs).not.toHaveProperty('airborne');
 });

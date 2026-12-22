@@ -13,6 +13,26 @@ interface Tile {
     time: HTMLElement;
 }
 
+/** The hand from before, without the cards that are gone, and with new ones at its end. */
+export function orderHand(
+    before: readonly string[],
+    now: readonly { name: string; stacks: number }[],
+): string[] {
+    const left = new Map(now.map(({ name, stacks }) => [name, stacks]));
+    const take = (name: string) => {
+        const count = left.get(name) ?? 0;
+        left.set(name, count - 1);
+        return count > 0;
+    };
+    const kept = before.filter(take);
+    return [
+        ...kept,
+        ...now.flatMap(({ name }) =>
+            Array.from({ length: Math.max(0, left.get(name) ?? 0) }, () => name),
+        ),
+    ];
+}
+
 /**
  * Shows our own buffs. What a class spends, such as sap or a hand of cards, stays in the middle above
  * the skill bar, and the rest come and go in a row of their own over the bar's left end, so that
@@ -31,6 +51,8 @@ export function createBuffBar(host: HTMLElement, content: Content) {
     const tiles = new Map<string, Tile>();
     const keywords = getKeywords(content);
     let shown = '';
+    /** The cards in hand, in the order that they came. Only how many there are of each is known. */
+    let hand: string[] = [];
 
     const createTile = (name: string, row: HTMLElement): Tile => {
         const { name: title, description, icon, theme, tile: kind } = getBuffDef(content, name);
@@ -75,6 +97,12 @@ export function createBuffBar(host: HTMLElement, content: Content) {
             if (state === shown) return;
             shown = state;
             const unused = new Set(tiles.keys());
+            hand = orderHand(
+                hand,
+                visible.flatMap(({ name, stacks }) =>
+                    getBuffDef(content, name).tile === 'card' ? [{ name, stacks }] : [],
+                ),
+            );
             const order = new Map<HTMLElement, HTMLElement[]>([
                 [resources, []],
                 [others, []],
@@ -105,6 +133,18 @@ export function createBuffBar(host: HTMLElement, content: Content) {
                 tiles.get(key)?.element.remove();
                 tiles.delete(key);
             }
+            // Any copy of a card is as good as another.
+            const counts = new Map<string, number>();
+            const cards = hand.flatMap((name) => {
+                const index = counts.get(name) ?? 0;
+                counts.set(name, index + 1);
+                return tiles.get(`${name}#${index}`)?.element ?? [];
+            });
+            const inMiddle = order.get(resources) ?? [];
+            order.set(resources, [
+                ...cards,
+                ...inMiddle.filter((element) => !cards.includes(element)),
+            ]);
             // Moved only when out of place, so that a tile under the pointer keeps its tooltip.
             for (const [row, elements] of order)
                 elements.forEach((element, index) => {

@@ -111,8 +111,7 @@ export interface AffixDef<State extends AffixState = AffixState> {
     tiers: readonly AffixTier[];
     /**
      * It gives an amount, such as armor or health, which grows with the item's level along
-     * `getPowerFactor`. The value keeps its fraction, and tooltips round it. Without this, the level
-     * changes nothing, as for percentages, durations, distances and counts.
+     * `getPowerFactor`, in whole numbers. Without this, the level changes nothing, as for percentages, durations, distances and counts.
      */
     grows?: boolean;
     /** What it always adds to the wearer, from what it rolled. */
@@ -226,7 +225,6 @@ export const getTier = (def: Pick<AffixDef, 'tiers'>, level: number): AffixTier 
     def.tiers.filter((tier) => tier.level <= level).at(-1);
 
 /** To hundredths: enough that levels differ, and short to save. */
-const roundValue = (value: number) => Math.round(value * 100) / 100;
 
 /**
  * Rolls a new item of a kind: its affixes and their values, and a name for rares and better. The
@@ -290,7 +288,9 @@ export function rollItem(
     const used = new Set<string>();
     const add = (id: string, affix: AffixDef, tier: AffixTier) => {
         const rolled = tier.min + random(tier.max - tier.min + 1);
-        const value = affix.grows ? roundValue(rolled * getPowerFactor(level)) : rolled;
+        const value = affix.grows
+            ? Math.max(1, Math.round(rolled * getPowerFactor(level)))
+            : rolled;
         affixes.push({ id, value });
     };
     const rollOne = (kind: AffixKind, families: readonly string[]) => {

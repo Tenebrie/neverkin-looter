@@ -379,7 +379,7 @@ describe('rolling', () => {
         expect(ids(3)).toContain('deep');
     });
 
-    it('multiplies only what grows by the level, and keeps the fraction', () => {
+    it('multiplies only what grows by the level, in whole numbers', () => {
         const grown = {
             ...content,
             affixes: {
@@ -395,7 +395,7 @@ describe('rolling', () => {
                 ).map(({ id, value }) => [id, value]),
             );
         expect(valuesAt(1)).toEqual({ thick: 8, sly: 8 });
-        expect(valuesAt(2)).toEqual({ thick: 8.57, sly: 8 });
+        expect(valuesAt(2)).toEqual({ thick: 9, sly: 8 });
         expect(valuesAt(11)).toEqual({ thick: 16, sly: 8 });
     });
 

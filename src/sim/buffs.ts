@@ -1,6 +1,6 @@
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
-import { getMaxHealth } from './actorStats.ts';
+import { getMaxHealth, isSpared } from './actorStats.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
@@ -111,6 +111,11 @@ export interface BuffDef {
     castsOnDeath?: string;
     /** Whoever has it can't do anything, nor finish what they had only begun. */
     stuns?: boolean;
+    /**
+     * Someone heavy has it, so that whatever goes by it works on them, but it neither stuns nor lifts
+     * them.
+     */
+    sparesHeavy?: boolean;
     /** Holds whoever has it in place, so that something can knock them loose, see `releaseActor`. */
     holds?: boolean;
     /**
@@ -184,7 +189,8 @@ export function giveBuff(
 ): void {
     const { seconds, maxStacks = 1, tether, stats, stuns, shared = {} } = getBuffDef(content, buff);
     // Also what they were about to do.
-    if (stuns && actor.action && !actor.action.executed) actor.action = null;
+    if (stuns && !isSpared(content, actor, buff) && actor.action && !actor.action.executed)
+        actor.action = null;
     const isNew = !actor.buffs[buff];
     // What was still to come isn't lost.
     const healingLeft = (actor.buffs[buff]?.healing ?? 0) + healing;

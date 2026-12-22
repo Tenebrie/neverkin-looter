@@ -168,6 +168,9 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     const meterFill = create('fill', meter);
     const alignment = create('alignment', frame);
     const row = create('guards', frame);
+    /** What it has for a while, such as Frozen or Pinned. */
+    const passing = create('guards passing', frame);
+    const passingTiles = new Map<string, HTMLElement>();
     /** By the keyword, and kept while it changes, so that an explanation under the pointer stays. */
     const tiles = new Map<string, HTMLElement>();
     let shown = '';
@@ -198,8 +201,13 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             .map((buff) => getBuffDef(content, buff))
             .filter(({ seconds }) => seconds === undefined)
             .flatMap(({ name: modifier }) => modifier ?? []);
+        const conditions = Object.entries(actor.buffs).flatMap(([buff, { stacks }]) => {
+            const { seconds, name: called, icon } = getBuffDef(content, buff);
+            const isShown = seconds !== undefined && called !== undefined && icon !== undefined;
+            return isShown ? [{ name: called, stacks }] : [];
+        });
         const title = getTitle(content, actor) ?? actor.label ?? def.name ?? actor.kind;
-        return { title, types, guards, modifiers };
+        return { title, types, guards, modifiers, conditions };
     };
 
     const drawGuards = (guards: readonly Guard[]) => {
@@ -226,6 +234,30 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
         row.hidden = tiles.size === 0;
     };
 
+    const drawConditions = (conditions: readonly { name: string; stacks: number }[]) => {
+        for (const [name, tile] of passingTiles) {
+            if (conditions.some((one) => one.name === name)) continue;
+            tile.remove();
+            passingTiles.delete(name);
+        }
+        for (const { name, stacks } of conditions) {
+            let tile = passingTiles.get(name);
+            if (!tile) {
+                const keyword = getKeyword(keywords, name);
+                if (!keyword) continue;
+                tile = createKeywordTile(keyword);
+                tile.classList.add('guard');
+                tile.dataset.kind = 'condition';
+                create('stacks', tile);
+                passing.append(tile);
+                passingTiles.set(name, tile);
+            }
+            const count = tile.querySelector('.stacks');
+            if (count) count.textContent = stacks > 1 && stacks < 10 ? `${stacks}` : '';
+        }
+        passing.hidden = passingTiles.size === 0;
+    };
+
     const colorOf = (type: DamageType) => css(content.damageTypes?.[type].theme.main ?? 0xffffff);
 
     return {
@@ -239,7 +271,11 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             const filling = target && getBuffMeter(content, target);
             const isEmpty =
                 !about ||
-                (isBoss && !filling && about.types.length === 0 && about.guards.length === 0);
+                (isBoss &&
+                    !filling &&
+                    about.types.length === 0 &&
+                    about.guards.length === 0 &&
+                    about.conditions.length === 0);
             if (frame.hidden !== isEmpty) frame.hidden = isEmpty;
             setFlag(frame, 'locked', isLockedOn);
             setFlag(frame, 'boss', isBoss);
@@ -258,8 +294,8 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
                 if (meter.style.getPropertyValue('--main') !== color)
                     meter.style.setProperty('--main', color);
             }
-            const { title, types, guards, modifiers } = about;
-            const key = JSON.stringify([target.id, title, types, guards, modifiers]);
+            const { title, types, guards, modifiers, conditions } = about;
+            const key = JSON.stringify([target.id, title, types, guards, modifiers, conditions]);
             if (key === shown) return;
             shown = key;
             name.replaceChildren(title);
@@ -274,6 +310,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             }
             alignment.hidden = types.length === 0;
             drawGuards(guards);
+            drawConditions(conditions);
         },
     };
 }

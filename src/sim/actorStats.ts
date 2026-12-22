@@ -36,11 +36,18 @@ export const getRadius = (content: Content, actor: Pick<Actor, 'kind' | 'buffs'>
     getActorDef(content, actor.kind).radius * getSize(content, actor);
 
 /** Whether it resists being pushed, see `ActorDef.heavy`. */
-export function isHeavy(content: Content, actor: Actor): boolean {
+export function isHeavy(content: Content, actor: Pick<Actor, 'kind' | 'buffs'>): boolean {
     if (getActorDef(content, actor.kind).heavy) return true;
     for (const name in actor.buffs) if (getBuffDef(content, name).heavy) return true;
     return false;
 }
+
+/** Whether it is too heavy for a buff to stun or lift it, see `BuffDef.sparesHeavy`. */
+export const isSpared = (
+    content: Content,
+    actor: Pick<Actor, 'kind' | 'buffs'>,
+    buff: string,
+): boolean => getBuffDef(content, buff).sparesHeavy === true && isHeavy(content, actor);
 
 /** The largest there is, if several things give it stamina. */
 export function getStamina(content: Content, actor: Actor): StaminaDef | undefined {
@@ -80,7 +87,8 @@ export const getDamageDealt = (content: Content, actor: Actor): number =>
     multiply(content, actor, (def) => def.damageDealt);
 
 export function isStunned(content: Content, actor: Actor): boolean {
-    for (const name in actor.buffs) if (getBuffDef(content, name).stuns) return true;
+    for (const name in actor.buffs)
+        if (getBuffDef(content, name).stuns && !isSpared(content, actor, name)) return true;
     return false;
 }
 

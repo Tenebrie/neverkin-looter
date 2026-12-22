@@ -168,10 +168,12 @@ const describeEach = (content: Content, text: string, line: StatLine, conditiona
 export function describeAffix(
     content: Content,
     item: Item,
-    { id, value }: RolledAffix,
+    { id, value: rolled }: RolledAffix,
 ): { text: string; conditional: boolean }[] {
     const def = findAffixDef(content, id);
     if (!def) return [];
+    // Amounts on items from before these were rolled in whole numbers have a fraction.
+    const value = def.grows ? Math.round(rolled) : rolled;
     const state = readAffixState(def, item, id);
     const always = def.stats ? describeStats(content, def.stats(value, state)) : [];
     const alignment = def.types?.(value);

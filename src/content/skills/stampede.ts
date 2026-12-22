@@ -79,8 +79,8 @@ export const stampede = definePlayerSkill({
             const between = ctx.opponents({ x: x + front.x, y: y + front.y }, width);
             for (const target of new Set([...carried.map((one) => one.target), ...between])) {
                 void ctx.damage(target, crash, { direct: true });
-                // Someone heavy keeps standing.
-                if (ctx.push(target, { x: 0, y: 0 }, 0)) ctx.give(target, 'stunned');
+                ctx.push(target, { x: 0, y: 0 }, 0);
+                ctx.give(target, 'stunned');
             }
             return;
         }

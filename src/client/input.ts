@@ -20,6 +20,13 @@ export const isTyping = ({ target }: Event): boolean =>
         target instanceof HTMLTextAreaElement ||
         target.isContentEditable);
 
+/** The number of each mouse button, and its bit in `MouseEvent.buttons`. */
+const BUTTON_BITS = [
+    [0, 1],
+    [1, 4],
+    [2, 2],
+] as const;
+
 /** How many ticks a press is remembered, so pressing just before a skill can start still counts. */
 const MEMORY_TICKS = 18;
 
@@ -88,11 +95,18 @@ export function createInput(): Input {
     // The window misses keyup while unfocused, which would leave the player running.
     window.addEventListener('blur', () => held.clear());
     window.addEventListener('contextmenu', (event) => event.preventDefault());
-    window.addEventListener('pointerdown', (event) => {
+    // Mouse events rather than pointer events, which tell only of the first button that goes down and
+    // the last that comes up, so that a second one would be missed, or stay held forever.
+    window.addEventListener('mousedown', (event) => {
         // Panels and labels on top of the game handle their own clicks.
         if (!isUi(event.target)) press(`Mouse${event.button}`);
     });
-    window.addEventListener('pointerup', (event) => held.delete(`Mouse${event.button}`));
+    window.addEventListener('mouseup', (event) => held.delete(`Mouse${event.button}`));
+    // One let go where nothing heard of it, such as outside the window.
+    window.addEventListener('mousemove', ({ buttons }) => {
+        for (const [button, bit] of BUTTON_BITS)
+            if ((buttons & bit) === 0) held.delete(`Mouse${button}`);
+    });
     window.addEventListener('pointermove', (event) => {
         pointer = { x: event.clientX, y: event.clientY };
         isOverUi = isUi(event.target);

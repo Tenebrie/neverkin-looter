@@ -1,7 +1,7 @@
 import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
 import type { Inventory } from '../../sim/inventory.ts';
 import { getItemDef } from '../../sim/items.ts';
-import { getMaxHealth, getSize } from '../../sim/actorStats.ts';
+import { getMaxHealth, getSize, isSpared } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef } from '../../sim/content.ts';
@@ -132,9 +132,12 @@ function createLifts(content: Content) {
     const lifts = new Map<number, { startedAt: number; height: number; updatedAt: number }>();
     return {
         /** Call once per frame for everyone. Returns the height above the ground. */
-        update({ id, buffs }: Actor, time: number): number {
+        update(actor: Actor, time: number): number {
+            const { id, buffs } = actor;
             const lift = lifts.get(id) ?? { startedAt: time, height: 0, updatedAt: time };
-            const buff = Object.keys(buffs).find((name) => getBuffDef(content, name).vfx?.lifts);
+            const buff = Object.keys(buffs).find(
+                (name) => getBuffDef(content, name).vfx?.lifts && !isSpared(content, actor, name),
+            );
             if (buff === undefined) {
                 // Back down, if it isn't there yet.
                 const fallen = ((time - lift.updatedAt) / TICK_RATE) * LIFT.fallPerSecond;

@@ -173,6 +173,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
     bar.id = 'skill-bar';
     // Clicks here aren't attacks.
     bar.addEventListener('pointerdown', (event) => event.stopPropagation());
+    bar.addEventListener('mousedown', (event) => event.stopPropagation());
     const createSlots = (player: ActorDef) =>
         SLOTS.map(({ label, slot: position }) => {
             const slot = create('slot', bar);

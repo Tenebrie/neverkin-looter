@@ -27,6 +27,7 @@ export function createExperienceBar(host: HTMLElement, content: Content) {
     bar.hidden = true;
     // Clicks here aren't attacks.
     bar.addEventListener('pointerdown', (event) => event.stopPropagation());
+    bar.addEventListener('mousedown', (event) => event.stopPropagation());
     const badge = create('level', bar);
     badge.append('Level');
     const number = document.createElement('b');

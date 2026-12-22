@@ -1,5 +1,6 @@
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
+import { spawnActor } from '../../src/sim/world.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ spawns: false });
@@ -42,3 +43,38 @@ for (const { system, label } of [
         });
     });
 }
+
+test('a second mouse button counts while the first is held, and neither stays held', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/');
+    await expect(page.locator('.slot').first()).toBeVisible();
+    spawnActor(game.world, content, 'targetDummy', { x: 2, y: 0 });
+    const player = () => {
+        const found = game.world.actors.find(({ kind }) => kind === 'player');
+        if (!found) throw new Error('No player');
+        return found;
+    };
+    /** Which skills start within this many milliseconds. */
+    const watch = async (time: number) => {
+        const used = new Set<string>();
+        const end = Date.now() + time;
+        while (Date.now() < end) {
+            const { action } = player();
+            if (action) used.add(action.skill);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        return used;
+    };
+    await page.mouse.move(850, 350);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.up({ button: 'right' });
+    await page.waitForTimeout(600);
+    // Only the left one is still held, and goes on by itself.
+    expect([...(await watch(1200))]).toEqual(['strike']);
+    await page.mouse.up({ button: 'left' });
+    await page.waitForTimeout(900);
+    expect([...(await watch(700))]).toEqual([]);
+});

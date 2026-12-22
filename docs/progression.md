@@ -15,10 +15,12 @@ The user's rule: **power doubles every 10 levels.** One function gives it for ev
 - **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
   would make power more than double.
 
-**Before levels go much past 3,** power has to move from the classes into item bases. Briar has 8
-attack damage of her own and a whole outfit adds about 3, so gear that doubles by level 11 takes her
-from 11 to 14 while monsters double. If a weapon carried most of it, the total would follow the curve.
-Health needs the same.
+**Weapons carry the attack damage.** A class has 2 of its own, for bare hands, so a better weapon is a
+better attack, and a quick one doesn't add a large flat amount more often. Weapons are balanced by
+damage times speed, with that 2 included.
+
+**Before levels go much past 3,** health has to move from the classes into item bases in the same way,
+and perhaps spell power: gear that doubles by level 11 adds little while the class gives most of it.
 
 ## Units
 

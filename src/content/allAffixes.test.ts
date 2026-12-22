@@ -86,8 +86,12 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
     const item = { id: 1, kind: 'quiltedVest' };
     for (const id of growing) {
         const { min } = affixes[id as keyof typeof affixes].tiers[0]!;
-        const [first, second] = [1, 2].map((level) =>
-            describeAffix(content, item, { id, value: min * getPowerFactor(level) }),
+        // In whole numbers, the smallest take a few levels.
+        const [first, second] = [1, 5].map((level) =>
+            describeAffix(content, item, {
+                id,
+                value: Math.round(min * getPowerFactor(level)),
+            }),
         );
         expect(second, id).not.toEqual(first);
     }

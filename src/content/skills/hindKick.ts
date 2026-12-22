@@ -45,7 +45,8 @@ export const hindKick = definePlayerSkill({
                 );
                 if (!landed) return;
                 ctx.release(target);
-                if (ctx.push(target, by, seconds)) ctx.give(target, 'airborne');
+                ctx.push(target, by, seconds);
+                ctx.give(target, 'airborne');
             }),
         );
     },

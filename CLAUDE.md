@@ -11,7 +11,9 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `npm run play -- [commit]`: plays the last commit of this branch, or the one named, at
   http://localhost:3100, beside `npm run dev`. Nothing restarts or reloads when code changes, so it
   suits playing while someone works. Takes `--host`, `--load`, `--rift-level` and `--level` as `dev`
-  does.
+  does. With `--host`, others join over https, which WebGPU needs, at the one port 3100. The
+  certificate is signed by this computer, so their browser warns once. It is in `certificate/` of the
+  main checkout: never commit or print its key.
 - The key left of 1 in game: a terminal, in `dev` and `play` only. The world waits while it
   is open. `help` lists its commands, such as `spawn swarmRat rare`, `rift 2`, `tune light.lamps 1.2`
   and, in `play`, `branch <name>` and `reload`, which gets the latest commit of what is being played.

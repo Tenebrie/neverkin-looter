@@ -7,6 +7,9 @@
 // In the game's terminal, `branch <name>` switches to another one: the server asks this script,
 // which builds it, starts the server again, and the pages load again by themselves.
 //
+// With --host, others on the network play over https, which their browsers need for WebGPU, see
+// `playGate.ts`. The game's server itself only listens on this computer.
+//
 // The game is saved in `saves/play.json` of the main checkout, or in the file given with --save, and
 // goes on from there, also with another commit. A report that is loaded neither reads nor changes it.
 //
@@ -14,10 +17,11 @@
 // [--client-port <number>] [--server-port <number>], and a --save of its own.
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { extname, join, normalize, resolve } from 'node:path';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createPlayBuilds, readPage } from './playBuilds.ts';
+import { getAddresses, getCertificate } from './playCertificate.ts';
+import { ARRIVING_SCRIPT, createGate } from './playGate.ts';
 import { getSaveFile } from './saveFolder.ts';
 
 /** Where servers listen that can't be told another port: commits from before `--port`. */
@@ -68,7 +72,6 @@ const startServer = (build, port, { played = true, ...options } = {}) =>
             'src/server/main.ts',
             ...(build.knowsPort ? ['--port', String(port)] : []),
             ...(build.knowsTerminal ? ['--terminal', '--can-switch'] : []),
-            ...(values.host ? ['--host'] : []),
             ...(load ? ['--load', load] : []),
             ...(save && played && build.knowsSave ? ['--save', save] : []),
             ...levelArgs,
@@ -111,7 +114,7 @@ let isPreparing = false;
 
 const show = (build) => {
     playing = build;
-    page = readPage(build, build.knowsPort ? serverPort : OLD_SERVER_PORT);
+    page = readPage(build, ARRIVING_SCRIPT);
     console.log(`Playing ${build.title}`);
     if (save && !build.knowsSave) console.log(`It ${NEVER_SAVES}`);
 };
@@ -189,7 +192,7 @@ const types = {
     '.glb': 'model/gltf-binary',
     '.wasm': 'application/wasm',
 };
-const client = createServer((request, response) => {
+const answerPage = (request, response) => {
     const { dist } = playing;
     const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname));
     const file = join(dist, path);
@@ -201,6 +204,14 @@ const client = createServer((request, response) => {
     }
     const type = types[extname(file)] ?? 'application/octet-stream';
     response.writeHead(200, { 'content-type': type }).end(readFileSync(file));
+};
+const client = createGate({
+    onRequest: answerPage,
+    getServerPort: () => (playing.knowsPort ? serverPort : OLD_SERVER_PORT),
+    // Next to the saves, in the main checkout, so that it lasts as long as they do.
+    ...(values.host && {
+        certificate: getCertificate(resolve(dirname(getSaveFile('play')), '../certificate')),
+    }),
 });
 
 function stop() {
@@ -217,4 +228,9 @@ show(first);
 client.listen(clientPort, values.host ? '0.0.0.0' : 'localhost');
 run();
 console.log(`Open http://localhost:${clientPort}`);
+if (values.host)
+    for (const address of getAddresses())
+        console.log(
+            `Others: https://${address}:${clientPort} (their browser warns once, as this computer signed its own certificate)`,
+        );
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, stop);

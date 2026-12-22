@@ -88,8 +88,8 @@ it('takes names only as names of commits', async () => {
 it('builds each commit in a folder of its own, and stays with the last if one fails', async () => {
     const first = await builds.prepare(await builds.find('main'));
     const second = await builds.prepare(await builds.find('newer'), first);
-    expect(readPage(first, 1234)).toMatch(/^<head><script>.*:1234'.*<\/script><\/head>first$/);
-    expect(readPage(second, 1234)).toContain('second');
+    expect(readPage(first, "say('$&')")).toBe("<head><script>say('$&')</script></head>first");
+    expect(readPage(second, '')).toContain('second');
     expect(existsSync(join(place, 'node_modules'))).toBe(true);
 
     await expect(builds.prepare(await builds.find('broken'), second)).rejects.toThrow(
@@ -98,7 +98,7 @@ it('builds each commit in a folder of its own, and stays with the last if one fa
     const isCheckedOut = (text: string) =>
         expect(readFileSync(join(place, 'page.html'), 'utf8')).toContain(text);
     isCheckedOut('second');
-    expect(readPage(second, 1234)).toContain('second');
+    expect(readPage(second, '')).toContain('second');
 
     await builds.goBack(first, second);
     isCheckedOut('first');

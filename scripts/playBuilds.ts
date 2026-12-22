@@ -139,8 +139,8 @@ export function createPlayBuilds({
     };
 }
 
-/** The page of a build, pointed at this server rather than the usual one. */
-export function readPage({ dist }: Pick<Build, 'dist'>, serverPort: number): string {
-    const config = `<script>window.gameConfig = { server: 'ws://' + location.hostname + ':${serverPort}' };</script>`;
-    return readFileSync(join(dist, 'index.html'), 'utf8').replace('<head>', `<head>${config}`);
+/** The page of a build, which runs this script before anything else. */
+export function readPage({ dist }: Pick<Build, 'dist'>, script: string): string {
+    const page = readFileSync(join(dist, 'index.html'), 'utf8');
+    return page.replace('<head>', () => `<head><script>${script}</script>`);
 }

@@ -330,6 +330,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   of sight, so its values can be moved or left out and still update. A panel marks only what the page can't
   tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
   rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
+- **`npm run play` has one port, for http and https.** Browsers offer WebGPU only on localhost and over
+  https. With `--host`, `scripts/playGate.ts` tells the two apart by the first byte, sends other
+  computers on to https with who they are, and hands WebSockets on to the game's server, which only
+  listens on this computer. The certificate is self-signed and kept, so browsers warn once.
 - **`npm run play` switches builds from outside the server.** The server asks its parent over Node's
   process channel. The parent builds into a new folder and tries the new server at a free port before
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.

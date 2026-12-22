@@ -81,6 +81,8 @@ const RECONNECT_MS = 500;
 const LABEL_GAP = 0.3;
 /** How high above the ground the names of items are. */
 const DROP_LABEL_HEIGHT = 0.5;
+/** How tall the bag of an item on the ground is, in world units. */
+const BAG_HEIGHT = 0.4;
 /** Further away than this is never on screen. */
 const SIGHT = 30;
 /** The picture is frozen while paused, except for the terminal, so redraw just often enough to recover from a resize. */
@@ -522,7 +524,9 @@ function frame(time: number) {
         renderer.render({
             ...view,
             entities,
-            drops: dropViews.drops,
+            drops: dropViews.drops.map((drop) =>
+                drop.id === dropLabels.pointedAt ? { ...drop, isPointedAt: true } : drop,
+            ),
             effects: [...view.effects, ...dropViews.effects],
             rift,
             isInRift,
@@ -532,6 +536,12 @@ function frame(time: number) {
         const getOwnerName = (id: number | undefined) => {
             const owner = shown.actors.find((actor) => actor.id === id);
             return owner ? (getActorDef(content, owner.kind).name ?? owner.kind) : 'Another player';
+        };
+        /** Where its bag is in the window. A little wider than it looks, as it is small. */
+        const getBagSpot = (position: Vec2) => {
+            const middle = renderer.toScreen(position, BAG_HEIGHT / 2);
+            const top = renderer.toScreen(position, BAG_HEIGHT);
+            return { ...middle, radius: Math.max(16, (middle.y - top.y) * 2.6) };
         };
         dropLabels.show(
             drops.flatMap((drop) =>
@@ -545,6 +555,7 @@ function frame(time: number) {
                               isUnique: isUniqueDrop(content, drop),
                               ...(drop.unidentified && { unidentified: drop.unidentified }),
                               at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),
+                              bag: getBagSpot(drop.position),
                               isReserved: !canPickUp(drop, player, tick),
                               ...(!canPickUp(drop, player, tick) && {
                                   owner: getOwnerName(drop.owner),
@@ -555,6 +566,7 @@ function frame(time: number) {
             ),
             getActorDef(content, player.kind).body,
             player,
+            pointedAt !== undefined,
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(

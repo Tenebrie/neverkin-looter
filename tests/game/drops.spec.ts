@@ -59,3 +59,27 @@ test('a chest in a side room opens once, with three items for the player', async
     await expect(page.getByText('Open the chest')).toBeHidden();
     await page.screenshot({ path: testInfo.outputPath('open.png') });
 });
+
+test('the bag on the ground lights up with its name, and a click on it picks it up', async ({
+    page,
+    game,
+}, testInfo) => {
+    const player = await killInRift(page, game);
+    await expect.poll(() => game.world.drops.length).toBe(1);
+    const label = page.locator('.drop-label');
+    await expect(label).toBeVisible();
+    // Once it has landed, and the camera stands still.
+    await page.waitForTimeout(900);
+    const bag = await label.locator('.bag').boundingBox();
+    const name = await label.boundingBox();
+    if (!bag || !name) throw new Error('No bag');
+    const at = { x: bag.x + bag.width / 2, y: bag.y + bag.height / 2 };
+    expect(at.y).toBeGreaterThan(name.y + name.height);
+    await page.mouse.move(at.x, at.y);
+    await expect(label).toHaveClass(/pointed-at/);
+    await expect(page.locator('#ground-tooltip')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('pointedAt.png') });
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(() => game.world.drops.length).toBe(0);
+    expect(player.inventory?.bag).toHaveLength(1);
+});

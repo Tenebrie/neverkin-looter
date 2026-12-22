@@ -19,6 +19,8 @@ export interface DropLabel {
     unidentified?: ItemDrop['unidentified'];
     /** The window position of its bottom centre. */
     at: Vec2;
+    /** The bag itself in the window: its middle, and how far it reaches. */
+    bag: Vec2 & { radius: number };
     /** Somebody else's for now. */
     isReserved: boolean;
     /** Whose it is, while it is somebody else's. */
@@ -44,7 +46,8 @@ const isInside = (at: Vec2, box: Box) =>
     at.x >= box.left && at.y >= box.top && at.x < box.right && at.y < box.bottom;
 
 /**
- * Names of items on the ground, as in other games of the kind. Clicking one picks it up. Those that
+ * Names of items on the ground, as in other games of the kind. Clicking one, or the bag that it
+ * belongs to, picks it up. Those that
  * would cover each other are moved up until they don't, and those under a panel of the interface
  * are hidden, so that they never show through it. The pointer on one shows the item's tooltip,
  * above the label, so that a click on the label always reaches it.
@@ -58,21 +61,35 @@ export function createDropLabels(
      * `body` is the player's, which the tooltip says where the item goes on, and `wearer` the player,
      * which says which of its conditions hold.
      */
-    show(labels: readonly DropLabel[], body: BodyDef | undefined, wearer?: Actor): void;
+    show(
+        labels: readonly DropLabel[],
+        body: BodyDef | undefined,
+        wearer?: Actor,
+        /** The pointer is on an enemy, who then takes the click rather than a bag. */
+        isAiming?: boolean,
+    ): void;
+    /** The item whose name or bag the pointer is on, as of the last time they were shown. */
+    readonly pointedAt: number | undefined;
 } {
     const elements = new Map<number, HTMLButtonElement>();
     const layer = document.createElement('div');
     layer.id = 'drop-labels';
     host.append(layer);
     let pointer: Vec2 = { x: -1, y: -1 };
+    let pointedAt: number | undefined;
     window.addEventListener('pointermove', (event) => {
         pointer = { x: event.clientX, y: event.clientY };
     });
     return {
-        show(labels, body, wearer) {
+        get pointedAt() {
+            return pointedAt;
+        },
+        show(labels, body, wearer, isAiming = false) {
             const unused = new Set(elements.keys());
             const placed: Box[] = [];
             let hovered: { label: DropLabel; box: Box } | undefined;
+            // A name goes before a bag that lies behind it.
+            let onBag: typeof hovered;
             const panels =
                 labels.length === 0
                     ? []
@@ -111,6 +128,10 @@ export function createDropLabels(
                         whose.textContent = owner;
                         element.append(whose);
                     }
+                    // Inside the button, so that it is lit and clicked as one with the name.
+                    const bag = document.createElement('span');
+                    bag.className = 'bag';
+                    element.append(bag);
                 }
                 const state = isReserved ? 'reserved' : 'free';
                 if (element.dataset.state !== state) element.dataset.state = state;
@@ -137,6 +158,19 @@ export function createDropLabels(
                     : '';
                 if (element.style.visibility !== visibility) element.style.visibility = visibility;
                 if (!visibility && isInside(pointer, box)) hovered = { label, box };
+                const { x, y, radius } = label.bag;
+                const isOnBag = Math.hypot(pointer.x - x, pointer.y - y) < radius;
+                const isBagFree = !visibility && !isAiming;
+                if (isBagFree && isOnBag) onBag = { label, box };
+                const bag = element.querySelector<HTMLElement>('.bag');
+                if (bag) {
+                    const [left, top] = [x - radius - box.left, y - radius - box.top];
+                    const place = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+                    if (bag.style.transform !== place) bag.style.transform = place;
+                    const size = `${(radius * 2).toFixed(1)}px`;
+                    if (bag.style.width !== size) bag.style.width = bag.style.height = size;
+                    if (bag.hidden === isBagFree) bag.hidden = !isBagFree;
+                }
                 const transform = `translate(${box.left.toFixed(1)}px, ${box.top.toFixed(1)}px)`;
                 if (element.style.transform !== transform) element.style.transform = transform;
             }
@@ -144,6 +178,10 @@ export function createDropLabels(
                 elements.get(id)?.remove();
                 elements.delete(id);
             }
+            hovered ??= onBag;
+            pointedAt = hovered?.label.id;
+            for (const [id, element] of elements)
+                element.classList.toggle('pointed-at', id === pointedAt);
             const under = hovered &&
                 body && {
                     key: `${hovered.label.id}`,

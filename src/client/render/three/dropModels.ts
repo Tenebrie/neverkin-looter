@@ -71,6 +71,9 @@ const POOL_OPACITY = pow(max(float(1).sub(uv().sub(0.5).length().mul(2)), 0), 2)
 export function createDropModels(scene: THREE.Scene, glow: THREE.Node<'vec3'>) {
     const cloth = new THREE.MeshStandardNodeMaterial({ color: CLOTH, roughness: 0.9 });
     cloth.emissiveNode = glow;
+    const litCloth = new THREE.MeshStandardNodeMaterial({ color: CLOTH, roughness: 0.9 });
+    litCloth.emissive.setHex(CLOTH);
+    litCloth.emissiveIntensity = 0.75;
     const bundleShape = new THREE.SphereGeometry(0.2, 12, 8);
     const knotShape = new THREE.ConeGeometry(0.09, 0.16, 8);
     const shaftShape = new THREE.CylinderGeometry(0.05, 0.12, 2.2, 10, 1, true);
@@ -119,7 +122,7 @@ export function createDropModels(scene: THREE.Scene, glow: THREE.Node<'vec3'>) {
     return {
         show(drops: readonly DropView[], clock: number): void {
             const unused = new Set(models.keys());
-            for (const { id, position, from, age, color, hasBeam } of drops) {
+            for (const { id, position, from, age, color, hasBeam, isPointedAt = false } of drops) {
                 unused.delete(id);
                 let model = models.get(id);
                 if (!model) {
@@ -135,6 +138,9 @@ export function createDropModels(scene: THREE.Scene, glow: THREE.Node<'vec3'>) {
                 const bounce = settle > 0 && settle < 1 ? Math.sin(settle * Math.PI) * 0.12 : 0;
                 const height = 4 * ARC_HEIGHT * part * (1 - part) + bounce;
                 group.position.set(x, height, z);
+                for (const part of bundle.children)
+                    if (part instanceof THREE.Mesh) part.material = isPointedAt ? litCloth : cloth;
+                bundle.scale.setScalar(isPointedAt ? 1.2 : 1);
                 bundle.rotation.y = part < 1 ? age * 9 : id * 1.7;
                 bundle.rotation.z = part < 1 ? age * 6 : 0;
                 // It glints now and then, so items aren't lost among the scenery.

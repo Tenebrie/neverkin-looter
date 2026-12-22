@@ -224,6 +224,8 @@ export interface DropView {
     color: number;
     /** A beam of light in its colour rises from it once it lands, and then stays as a glow. */
     hasBeam: boolean;
+    /** The pointer is on it, so it lights up. */
+    isPointedAt?: boolean;
 }
 
 /** How long something takes to land when it drops. */

@@ -4,6 +4,7 @@ import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../rend
 import { createDryad } from './dryadModel.ts';
 import { createBrute, createMender, createSpitter } from './monsterModels.ts';
 import { createRat } from './ratModel.ts';
+import { createWitch } from './witchModel.ts';
 import type { Anchor } from './wornModels.ts';
 
 const HEALTH_BAR_WIDTH = 1.2;
@@ -141,50 +142,6 @@ function createDummy(
             figure.rotation.x = Math.sin(clock * 13 + 1) * strength * 0.08;
         },
     };
-}
-
-/** A robe and a hand of cards held out in front. Her hat is worn, see `wornModels.ts`. */
-function createWitch(
-    model: PlainActorModel,
-    radius: number,
-    createMaterial: CreateMaterial,
-): Shape {
-    const body = new THREE.Group();
-    const robe = createMaterial(model.color);
-    const dark = createMaterial(0x3a2560);
-    const skin = createMaterial(0xf0c8a8);
-    const gold = createMaterial(0xffc65a);
-    const add = (
-        geometry: THREE.BufferGeometry,
-        material: THREE.Material,
-        ...at: [number, number, number]
-    ) => {
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.set(...at);
-        body.add(mesh);
-        return mesh;
-    };
-    add(new THREE.CylinderGeometry(radius * 0.42, radius * 1.1, 1.1, 18), robe, 0, 0.55, 0);
-    add(new THREE.TorusGeometry(radius * 0.72, 0.05, 6, 20), gold, 0, 0.62, 0).rotation.x =
-        Math.PI / 2;
-    add(new THREE.SphereGeometry(radius * 0.56, 18, 14), skin, 0, 1.28, 0);
-
-    const head = new THREE.Group();
-    head.position.set(0, 1.46, 0);
-    head.scale.setScalar(radius / 0.5);
-    body.add(head);
-
-    for (const side of [-1, 0, 1]) {
-        const card = add(
-            new THREE.BoxGeometry(0.03, 0.36, 0.22),
-            side === 0 ? gold : dark,
-            radius * 1.35,
-            0.98 - Math.abs(side) * 0.03,
-            side * 0.15,
-        );
-        card.rotation.x = side * 0.4;
-    }
-    return { body, materials: [robe, dark, skin, gold], anchors: { head } };
 }
 
 const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { name: Name }>> } = {

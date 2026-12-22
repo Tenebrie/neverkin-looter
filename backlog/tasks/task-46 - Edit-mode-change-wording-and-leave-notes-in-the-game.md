@@ -1,12 +1,12 @@
 ---
 id: TASK-46
 title: 'Edit mode: change wording and leave notes in the game'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-22T12:45:08Z'
-updated_date: '2026-12-22T14:01:08Z'
+updated_date: '2026-12-22T14:18:02Z'
 field_updated_at:
-  status: '2026-12-22T14:01:08.605Z'
+  status: '2026-12-22T14:18:02.452Z'
 labels:
   - tech
   - tooling
@@ -19,6 +19,9 @@ workflow_history:
   - at: '2026-12-22T14:01:08Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-22T14:18:02Z'
+    from: In Progress
+    status: Acceptance
 ---
 
 ## Description

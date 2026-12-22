@@ -1,12 +1,12 @@
 ---
 id: TASK-2
 title: 'Shock: the first status with two halves'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-21T21:51:05Z'
-updated_date: '2026-12-21T21:56:44Z'
+updated_date: '2026-12-22T00:09:23Z'
 field_updated_at:
-  status: '2026-12-21T21:56:44.973Z'
+  status: '2026-12-22T00:09:23.067Z'
 labels:
   - design-done
   - combat
@@ -20,6 +20,9 @@ workflow_history:
   - at: '2026-12-21T21:56:44Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-22T00:09:23Z'
+    from: In Progress
+    status: Acceptance
 ---
 
 ## Description

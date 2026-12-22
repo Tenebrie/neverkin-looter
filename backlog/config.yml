@@ -1,7 +1,7 @@
 project_name: "entailorment"
 backlog_data_version: "v2.0.2"
 default_status: "To Do"
-statuses: ["Ideas", "To Do", "In Progress", "Done"]
+statuses: ["Ideas", "To Do", "In Progress", "Acceptance", "Done"]
 labels: []
 date_format: "yyyy-mm-dd"
 max_column_width: 20

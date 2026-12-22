@@ -60,6 +60,27 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **An affix may remember things,** such as which enemies it has hit, in a state it declares with
   defaults. See `decisions.md`.
 
+## Drops
+
+Built (2026-12-22), a first guess to tune in play. Monsters that die in the rift drop wearable base
+items, outfit pieces and plain bases alike, rolled on the server as the wardrobe rolls them. Uniques
+and curios don't drop yet.
+
+- **What drops is content.** An item's `drop` is its weight among the kinds that drop, and the
+  chances are one table, `src/content/dropTable.ts`. A monster's kind or buff names its rank there:
+  elites, titled ones and the boss.
+- **How many:** a normal monster 8% for one item, an elite 35%, a titled monster one for sure and 35%
+  for a second, the boss two, at least one of them rare or better, until its own drop replaces that.
+- **Rarity** weighs common 55, magic 32, rare 11 and legendary 2. Each step up moves half of the
+  common and magic weights up one rarity: elites take one step, titled monsters and the boss two.
+  Legendary stays at 2 everywhere, so that it stays special.
+- **Item level** is the rift's `level`, 1 for now, within 1 to 10.
+- **Whose:** each item is reserved for the next player in turn for 20 s, then free for all, see
+  `decisions.md`.
+- **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
+  seconds, and a legendary lands with a ring and sparks. A label shows whose an item is while it
+  isn't yours.
+
 ## Crafting
 
 Gambling should be 5–10% of crafting, not nearly all of it as in Path of Exile 2, while keeping the

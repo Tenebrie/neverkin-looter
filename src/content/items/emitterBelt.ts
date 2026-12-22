@@ -11,6 +11,7 @@ export const emitterBelt = defineItem({
     },
     wornOn: 'waist',
     shape: ['###'],
+    drop: 1,
     icon:
         'M2 9 L70 9 L70 15 L2 15 Z M27 4 L45 4 L45 20 L27 20 Z ' +
         'M31 8 L41 8 L41 16 L31 16 Z M12 9 L14 9 L14 15 L12 15 Z M58 9 L60 9 L60 15 L58 15 Z',

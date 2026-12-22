@@ -21,6 +21,7 @@ import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
 import { dress, fitToBody } from './inventory.ts';
 import { createLoot } from './loot.ts';
+import { createMonsterDrops } from './monsterDrops.ts';
 import { createRifts } from './rift.ts';
 import { updateSpawner } from './spawner.ts';
 import type { Actor, Inputs, World } from './world.ts';
@@ -83,6 +84,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             abilities.cancel(actor.id);
             buffs.died(actor, had);
             items.kill(killer, actor, had);
+            drops.died(actor, had);
         },
         onBreak: (id) => abilities.cancel(id),
         onDisagreement: host.onDisagreement,
@@ -108,6 +110,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     };
     const groundFor = createGroundSource(content);
     const loot = createLoot(content, world, groundFor);
+    const drops = createMonsterDrops(content, world, loot);
     const rifts = createRifts(content, world, combat, emit, removeActor, loot);
     const abilities = createAbilities(
         content,
@@ -117,7 +120,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         {
             goHome: (user) => rifts.goHome(user),
             summon: (kind, position, traits) => {
-                spawnActor(world, content, kind, position, traits);
+                spawnActor(world, content, kind, position, traits).summoned = true;
             },
         },
         host.onError,

@@ -16,6 +16,8 @@ export interface DropLabel {
     at: Vec2;
     /** Somebody else's for now. */
     isReserved: boolean;
+    /** Whose it is, while it is somebody else's. */
+    owner?: string;
 }
 
 /** The gap between labels that would cover each other. */
@@ -72,7 +74,7 @@ export function createDropLabels(
                           .map((panel) => panel.getBoundingClientRect());
             // From the bottom of the screen up, so the nearest stay where they belong.
             for (const label of [...labels].sort((a, b) => b.at.y - a.at.y)) {
-                const { id, text, at, isReserved } = label;
+                const { id, text, at, isReserved, owner } = label;
                 unused.delete(id);
                 let element = elements.get(id);
                 if (!element) {
@@ -85,7 +87,17 @@ export function createDropLabels(
                     layer.append(element);
                     elements.set(id, element);
                 }
-                if (element.textContent !== text) element.textContent = text;
+                const shown = owner === undefined ? text : `${text}\n${owner}`;
+                if (element.dataset.shown !== shown) {
+                    element.dataset.shown = shown;
+                    element.textContent = text;
+                    if (owner !== undefined) {
+                        const whose = document.createElement('span');
+                        whose.className = 'owner';
+                        whose.textContent = owner;
+                        element.append(whose);
+                    }
+                }
                 const state = isReserved ? 'reserved' : 'free';
                 if (element.dataset.state !== state) element.dataset.state = state;
                 if (element.dataset.rarity !== label.rarity) element.dataset.rarity = label.rarity;

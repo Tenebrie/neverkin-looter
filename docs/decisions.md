@@ -80,6 +80,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   reason. Only the owner hears about their bag and what they hold; others see what they wear.
 - **Drops are seen by everyone, but may be reserved** for one player for a while, as in Path of
   Exile. What a player drops themselves is free for anyone, which is how things are handed over.
+- **What monsters drop takes turns, not instancing.** Each item is reserved for 20 s for the next
+  player in a rotation that the world keeps, `World.lootTurns`, whoever landed the kill, so that a
+  player who supports rather than kills gets as much. Only players in the rift get a turn; those who
+  have left the game drop out of it, and newcomers join at the end. Nothing stops trading or giving
+  afterwards.
 - **A class wears what it starts with once.** Switching gives it only what the player doesn't
   already carry.
 - **Events only report what happened.** They never create anything. The simulation does that, and then

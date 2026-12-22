@@ -48,6 +48,7 @@ import { createSlash } from './effects/slashEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
+import { createWindfall } from './effects/windfallEffect.ts';
 import { createAreas, createLockOnMarks } from './groundMarks.ts';
 import { rgb } from './instances.ts';
 import type { Wave } from './postProcessing.ts';
@@ -124,6 +125,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         warp: createWarp(stage),
         hearts: createHearts(stage),
         heartBurst: createHeartBurst(stage),
+        windfall: createWindfall(stage),
         shatter: createShatter(stage),
         afterimage: createAfterimage(stage),
     };

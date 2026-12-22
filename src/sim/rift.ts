@@ -60,6 +60,8 @@ export interface RiftDef {
     victory?: string;
     /** Seconds that players inside have left when someone closes it. */
     closeDelay: number;
+    /** What the items that its monsters drop roll at, see `getItemLevel`. 1 if missing. */
+    level?: number;
 }
 
 /** Where players are when there is nowhere else. */

@@ -1,4 +1,5 @@
 import type { BuffDef } from '../sim/api.ts';
+import type { LootRankName } from './dropTable.ts';
 
 // What turns an ordinary monster into a special one. All of it is made of buffs, so that any monster
 // can have any of it.
@@ -12,6 +13,7 @@ const ranks = {
         healthFactor: 2,
         damageDealt: 1.15,
         size: 1.2,
+        loot: 'elite' satisfies LootRankName,
     },
     /** A small boss with a name, several modifiers, and a pack of its own. */
     rare: {
@@ -26,6 +28,7 @@ const ranks = {
         stamina: { amount: 22, regainedPerSecond: 0.5, broken: 'broken' },
         titled: true,
         castsOnDeath: 'relief',
+        loot: 'titled' satisfies LootRankName,
     },
     /** What is left after one splits. */
     splinter: { healthFactor: 0.35, damageDealt: 0.6, size: 0.7 },

@@ -5,6 +5,7 @@ import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
 import type { AnyEntityDef, EntityDef, Placement, Prop, PropDef } from './entities.ts';
 import type { Ground } from './ground.ts';
+import type { LootTable } from './monsterDrops.ts';
 import type { BodyDef, ItemDef } from './items.ts';
 import type { ActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
@@ -39,6 +40,8 @@ export interface Content {
     /** Words that tooltips explain and that no other definition owns, such as stats. */
     glossary?: Readonly<Record<string, GlossaryEntry>>;
     rift?: RiftDef;
+    /** What monsters in the rift drop. Nothing, if missing. */
+    loot?: LootTable;
 }
 
 /**
@@ -129,6 +132,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     wakeDistance?: number;
     /** Important enough to show its name and health to everyone nearby. */
     title?: string;
+    /** What it drops when it dies, as a key into `LootTable.ranks`, if its buffs say less. */
+    loot?: string;
     /** Seconds until it returns after dying. Without this, it is removed instead. */
     respawnTime?: number;
     /** Pushes apart from others that also do this, so groups don't stack up on one spot. */

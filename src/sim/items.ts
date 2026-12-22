@@ -101,6 +101,11 @@ export interface ItemDef {
     types?: DamageMix;
     /** What it does when its wearer hits, kills, is hit or moves. */
     react?: ItemReactions;
+    /**
+     * How often monsters drop it, as a weight next to those of the other kinds that drop, see
+     * `LootTable`. Never, if missing.
+     */
+    drop?: number;
 }
 
 /** A place on a body where something can be worn. */

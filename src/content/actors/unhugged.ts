@@ -1,9 +1,11 @@
 import { chase } from '../../sim/api.ts';
+import type { LootRankName } from '../dropTable.ts';
 import { defineActor } from '../defineActor.ts';
 
 /** Guards the end of a rift. Nobody ever took it to the hug zone. */
 export const unhugged = defineActor({
     title: 'The Unhugged',
+    loot: 'boss' satisfies LootRankName,
     model: {
         name: 'capsule',
         color: 0xd8306a,

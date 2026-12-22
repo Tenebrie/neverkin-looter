@@ -118,6 +118,8 @@ export const EFFECT_SECONDS = {
     hearts: 1.8,
     /** A big heart that beats, and bursts into many. */
     heartBurst: 4,
+    /** Something valuable that has just landed on the ground. */
+    windfall: 0.9,
     /** A resistance that took all of every hit breaks. */
     /** Its radius is the body that breaks, and its ring reaches `SHATTER_REACH` times as far. */
     shatter: 0.7,
@@ -179,7 +181,10 @@ export interface DropView {
     from: Vec2;
     /** Seconds since it dropped. */
     age: number;
+    /** Its rarity's. */
     color: number;
+    /** A beam of light in its colour rises from it once it lands, and then stays as a glow. */
+    hasBeam: boolean;
 }
 
 /** How long something takes to land when it drops. */

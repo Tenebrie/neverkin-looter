@@ -22,6 +22,7 @@ export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type { EntityContext, EntityDef, Placement, Prop, PropDef } from './entities.ts';
 export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
 export type { PlacedMonster, RiftDef } from './rift.ts';
+export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { Rng } from './rng.ts';
 export type { SkillContext } from './abilities.ts';
 export type { Hit } from './combat.ts';

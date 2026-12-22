@@ -76,6 +76,8 @@ export interface BuffDef {
     stamina?: StaminaDef;
     /** Shows their label and health to everyone nearby, like the title of a boss. */
     titled?: boolean;
+    /** What they drop when they die, as a key into `LootTable.ranks`. */
+    loot?: string;
     /** Uses a skill every so many seconds, on top of what they are doing. */
     casts?: { skill: string; every: number };
     /** A skill used when they die, with the buffs they had. It needs `outlivesUser`. */

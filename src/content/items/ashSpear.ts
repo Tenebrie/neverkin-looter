@@ -6,6 +6,7 @@ export const ashSpear = defineItem({
     wornOn: 'weapon',
     fills: 2,
     shape: ['#', '#', '#', '#'],
+    drop: 1,
     icon: 'M11 18 L13 18 L13 94 L11 94 Z M12 2 Q18 12 15 20 L9 20 Q6 12 12 2 Z M9 20 L15 20 L15 24 L9 24 Z',
     image: {
         alt: 'A long, plain spear standing upright with the point at the top: a straight shaft of pale ash wood, worn smooth and dark where the hands hold it, and a leaf-shaped steel head, hand-forged and nicked, lashed on with wire and cord.',

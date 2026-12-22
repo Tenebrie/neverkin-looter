@@ -351,11 +351,17 @@ function frame(time: number) {
         renderer.render({
             ...view,
             entities,
-            drops: dropViews,
+            drops: dropViews.drops,
+            effects: [...view.effects, ...dropViews.effects],
             rift,
             isInRift,
             ...(mark && { lockOn: mark }),
         });
+        /** Whose a drop is, by their class, as the friends' bars call them. */
+        const getOwnerName = (id: number | undefined) => {
+            const owner = shown.actors.find((actor) => actor.id === id);
+            return owner ? (getActorDef(content, owner.kind).name ?? owner.kind) : 'Another player';
+        };
         dropLabels.show(
             drops.flatMap((drop) =>
                 isInSight(drop.position)
@@ -368,6 +374,9 @@ function frame(time: number) {
                               isUnique: isUnique(getItemDef(content, drop.item.kind)),
                               at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),
                               isReserved: !canPickUp(drop, player, tick),
+                              ...(!canPickUp(drop, player, tick) && {
+                                  owner: getOwnerName(drop.owner),
+                              }),
                           },
                       ]
                     : [],

@@ -1201,9 +1201,19 @@
                 border-color: #fff;
                 background: rgb(44 40 74 / 92%);
             }
+            /* Somebody else's for now: dimmed, but still in its rarity's colour, and says whose. */
             .drop-label[data-state='reserved'] {
                 border-style: dashed;
+                color: color-mix(in srgb, var(--rarity, var(--common)) 55%, #6e6a62);
+            }
+            .drop-label .owner {
+                margin-left: 6px;
                 color: #9a968c;
+                font-weight: 500;
+                font-size: 11px;
+            }
+            .drop-label .owner::before {
+                content: '· ';
             }
 
             /* What everything worn adds up to, on the left while the inventory is open. */

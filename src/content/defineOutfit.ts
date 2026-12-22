@@ -128,6 +128,7 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 icon,
                 image: { alt, look: def.look, ...picture },
                 stats: statsOf(wornOn),
+                drop: 1,
             };
             return [kind, item];
         }),

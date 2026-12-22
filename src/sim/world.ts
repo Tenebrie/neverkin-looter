@@ -40,6 +40,11 @@ export interface World {
     rift: Rift | null;
     /** Where players who left the rift return to, by actor id. */
     returnTo: Readonly<Record<number, Vec2>>;
+    /**
+     * Whose turn it is to get what monsters drop: players by id, the next one first. Replaced, never
+     * changed. Nobody has had one yet, if missing.
+     */
+    lootTurns?: readonly number[];
 }
 
 /** An entity that moves, fights or has health: players, monsters and the target dummy. */
@@ -74,6 +79,8 @@ export interface Actor extends Entity {
     luck: number;
     /** Does nothing until something wakes it. */
     asleep?: boolean;
+    /** Brought by a skill rather than placed, so it drops nothing. Only the server knows. */
+    summoned?: boolean;
     /** Shown above its head. */
     label?: string;
     /**

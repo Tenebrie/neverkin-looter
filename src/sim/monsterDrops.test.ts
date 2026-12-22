@@ -1,0 +1,323 @@
+import { describe, expect, it } from 'vitest';
+import { strictHost } from '../../tests/support/host.ts';
+import type { Rarity } from './affixes.ts';
+import { getRarity } from './affixes.ts';
+import type { Content } from './content.ts';
+import { carveDungeon } from './dungeon.ts';
+import type { Item, ItemDef } from './items.ts';
+import { canPickUp } from './loot.ts';
+import type { LootTable } from './monsterDrops.ts';
+import {
+    getItemLevel,
+    getLootRank,
+    getRarityWeights,
+    rollLoot,
+    takeTurns,
+} from './monsterDrops.ts';
+import { createRng } from './rng.ts';
+import { createSimulation } from './simulation.ts';
+import type { Actor, Vec2 } from './world.ts';
+import { createWorld, populateRoom, spawnActor } from './world.ts';
+
+const table: LootTable = {
+    ordinary: { chance: 0.1 },
+    ranks: {
+        pack: { chance: 0.4, steps: 1 },
+        leader: { sure: 1, chance: 0.4, steps: 2 },
+        chief: { sure: 2, steps: 2, atLeast: { rarity: 'rare', count: 1 } },
+    },
+    rarities: { common: 60, magic: 30, rare: 8, legendary: 2 },
+    step: { share: 0.5, upTo: 'rare' },
+};
+
+const look = { icon: '', shape: ['#'] };
+const item = (name: string, extra: Partial<ItemDef> = {}): ItemDef => ({
+    ...look,
+    name,
+    wornOn: 'head',
+    ...extra,
+});
+// Three of each kind, so that every rarity can roll in full.
+const affix = (kind: 'prefix' | 'suffix', family: string) => ({
+    name: family,
+    kind,
+    family,
+    rollsOn: ['head'],
+    tiers: [{ level: 1, min: 1, max: 3 }],
+});
+const body = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10 };
+
+const content: Content = {
+    room: { width: 40, height: 40 },
+    actors: {
+        hero: { ...body, team: 'players', skills: ['smite', 'call'] },
+        mob: { ...body, team: 'monsters', skills: [] },
+        chief: { ...body, team: 'monsters', skills: [], loot: 'chief' },
+    },
+    buffs: { pack: { loot: 'pack' }, leader: { loot: 'leader' }, plain: {} },
+    skills: {
+        // Kills whatever is near.
+        smite: {
+            windup: 0,
+            recovery: 0.1,
+            moveFactor: 0,
+            area: { range: 3, arc: Math.PI * 2 },
+            hitsAllAround: true,
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 1000);
+            },
+        },
+        call: {
+            windup: 0,
+            recovery: 0.1,
+            moveFactor: 0,
+            area: { range: 1, arc: Math.PI * 2 },
+            execute(ctx) {
+                const { x, y } = ctx.user.position;
+                ctx.summon('mob', { x: x + 1, y });
+            },
+        },
+    },
+    items: {
+        cap: item('Cap', { drop: 1 }),
+        hood: item('Hood', { drop: 3 }),
+        // Never drops.
+        crown: item('Crown'),
+    },
+    affixes: {
+        a: affix('prefix', 'a'),
+        b: affix('prefix', 'b'),
+        c: affix('prefix', 'c'),
+        x: affix('suffix', 'x'),
+        y: affix('suffix', 'y'),
+        z: affix('suffix', 'z'),
+    },
+    rift: {
+        portal: { kind: 'gate', position: { x: 10, y: 0 } },
+        arrival: { x: 0, y: 0 },
+        exit: 'gate',
+        closeDelay: 1,
+        level: 4,
+        generate(rng) {
+            const { dungeon } = carveDungeon(rng, {
+                cell: 2,
+                path: 3,
+                branches: 0,
+                room: [6, 8],
+                end: 8,
+            });
+            return {
+                dungeon,
+                props: [],
+                monsters: [],
+                boss: { kind: 'mob', position: { x: 0, y: 0 } },
+            };
+        },
+    },
+    entities: { gate: { reach: 1 } },
+    loot: table,
+};
+
+const forced: LootTable = { ...table, ordinary: { sure: 1 } };
+
+/** Rolls many times, and counts what came out. */
+function rollMany(rank: LootTable['ordinary'], times: number, seed = 7) {
+    const rng = createRng(seed);
+    const items: Omit<Item, 'id'>[] = [];
+    let empty = 0;
+    for (let index = 0; index < times; index++) {
+        const rolled = rollLoot(content, table, rank, 1, rng);
+        if (rolled.length === 0) empty++;
+        items.push(...rolled);
+    }
+    const share = (rarity: Rarity) =>
+        items.filter((one) => getRarity(one) === rarity).length / items.length;
+    return { items, empty, share };
+}
+
+describe('what a monster drops', () => {
+    it('drops one item as often as its chance says, at the weights of the rarities', () => {
+        const { items, empty, share } = rollMany(table.ranks.pack!, 20000);
+        expect(empty / 20000).toBeCloseTo(0.6, 1.5);
+        expect(items.length + empty).toBe(20000);
+        const weights = getRarityWeights(table, 1);
+        for (const rarity of ['common', 'magic', 'rare', 'legendary'] as const)
+            expect(Math.abs(share(rarity) - weights[rarity] / 100)).toBeLessThan(0.025);
+    });
+
+    it('drops the kinds that drop, by their weights, and nothing else', () => {
+        const { items } = rollMany({ sure: 1 }, 8000);
+        const hoods = items.filter(({ kind }) => kind === 'hood').length / items.length;
+        expect(hoods).toBeCloseTo(0.75, 1.5);
+        expect(items.some(({ kind }) => kind === 'crown')).toBe(false);
+    });
+
+    it('rolls ordinary monsters at the base weights', () => {
+        const { items, empty, share } = rollMany(table.ordinary, 40000, 3);
+        expect(empty / 40000).toBeCloseTo(0.9, 1.5);
+        expect(Math.abs(share('common') - 0.6)).toBeLessThan(0.03);
+        expect(Math.abs(share('magic') - 0.3)).toBeLessThan(0.03);
+        expect(items.every(({ level }) => level === 1)).toBe(true);
+    });
+
+    it('moves half of common and magic up a rarity for each step, and leaves legendary be', () => {
+        expect(getRarityWeights(table)).toEqual(table.rarities);
+        expect(getRarityWeights(table, 1)).toEqual({
+            common: 30,
+            magic: 45,
+            rare: 23,
+            legendary: 2,
+        });
+        expect(getRarityWeights(table, 2)).toEqual({
+            common: 15,
+            magic: 37.5,
+            rare: 45.5,
+            legendary: 2,
+        });
+    });
+
+    it('goes by the highest rank that its kind and buffs give', () => {
+        const rank = (kind: string, buffs: string[]) =>
+            getLootRank(
+                content,
+                table,
+                kind,
+                Object.fromEntries(
+                    buffs.map((buff) => [buff, { stacks: 1, ticksLeft: 1, source: 0 }]),
+                ),
+            );
+        expect(rank('mob', [])).toBe(table.ordinary);
+        expect(rank('mob', ['plain'])).toBe(table.ordinary);
+        expect(rank('mob', ['pack'])).toBe(table.ranks.pack);
+        expect(rank('mob', ['pack', 'leader'])).toBe(table.ranks.leader);
+        expect(rank('chief', ['leader'])).toBe(table.ranks.chief);
+    });
+
+    it('gives a leader one for sure and sometimes a second', () => {
+        const rng = createRng(11);
+        const counts = Array.from(
+            { length: 4000 },
+            () => rollLoot(content, table, table.ranks.leader!, 1, rng).length,
+        );
+        expect(Math.min(...counts)).toBe(1);
+        expect(Math.max(...counts)).toBe(2);
+        expect(counts.filter((count) => count === 2).length / 4000).toBeCloseTo(0.4, 1.5);
+    });
+
+    it('gives a chief two, the first of them rare or better', () => {
+        const rng = createRng(5);
+        for (let index = 0; index < 500; index++) {
+            const items = rollLoot(content, table, table.ranks.chief!, 1, rng);
+            expect(items).toHaveLength(2);
+            expect(['rare', 'legendary']).toContain(getRarity(items[0]!));
+        }
+    });
+
+    it('rolls at the level of the rift, from 1 to 10', () => {
+        expect(getItemLevel({ level: 4 })).toBe(4);
+        expect(getItemLevel({})).toBe(1);
+        expect(getItemLevel({ level: 0 })).toBe(1);
+        expect(getItemLevel({ level: 15 })).toBe(10);
+    });
+});
+
+describe('whom drops are for', () => {
+    it('goes round the players, whoever killed', () => {
+        let turns: number[] = [];
+        const owners: (number | undefined)[] = [];
+        for (const count of [1, 1, 2, 1]) {
+            const next = takeTurns(turns, [1, 2], [1, 2], count);
+            owners.push(...next.owners);
+            turns = next.turns;
+        }
+        expect(owners).toEqual([1, 2, 1, 2, 1]);
+    });
+
+    it('skips those who aren’t there, and those who left lose their turn', () => {
+        // 2 is in the town and keeps their place, 3 has left the game.
+        expect(takeTurns([2, 3, 1], [1, 2], [1], 2)).toEqual({ owners: [1, 1], turns: [2, 1] });
+        // A newcomer goes last.
+        expect(takeTurns([2, 1], [1, 2, 4], [1, 2, 4], 3).owners).toEqual([2, 1, 4]);
+        expect(takeTurns([], [], [], 1).owners).toEqual([undefined]);
+    });
+});
+
+describe('drops in play', () => {
+    function setup(players = 1, loot: LootTable = forced) {
+        const world = createWorld(3);
+        const played = { ...content, loot };
+        populateRoom(world, played);
+        const simulation = createSimulation(played, world, strictHost);
+        const heroes = Array.from({ length: players }, (_, index) =>
+            spawnActor(world, played, 'hero', { x: index * 20, y: 0 }),
+        );
+        const use = async (hero: Actor, skill: number) => {
+            await simulation.step(
+                new Map([[hero.id, { move: { x: 0, y: 0 }, aim: { x: 1, y: 0 }, skill }]]),
+            );
+            for (let tick = 0; tick < 10; tick++) await simulation.step(new Map());
+        };
+        const openRift = () => {
+            const rng = createRng(1);
+            const plan = played.rift!.generate(rng, players);
+            world.rift = { dungeon: plan.dungeon, props: [], openedAt: 0 };
+            return plan.dungeon.entrance;
+        };
+        const kill = async (
+            hero: Actor,
+            kind: string,
+            at: Vec2,
+            buffs?: Record<string, number>,
+        ) => {
+            hero.position = { ...at };
+            spawnActor(world, played, kind, { x: at.x + 1, y: at.y }, { ...(buffs && { buffs }) });
+            await use(hero, 0);
+        };
+        return { world, heroes, use, openRift, kill };
+    }
+
+    it('drops a rolled item where a monster dies in the rift, for whoever is there', async () => {
+        const { world, heroes, openRift, kill } = setup();
+        const [hero] = heroes as [Actor];
+        const entrance = openRift();
+        await kill(hero, 'mob', entrance);
+        expect(world.drops).toHaveLength(1);
+        const [drop] = world.drops;
+        expect(drop?.item.level).toBe(4);
+        expect(drop?.owner).toBe(hero.id);
+        expect(canPickUp(drop!, hero, world.tick)).toBe(true);
+    });
+
+    it('drops in turn for two players in the rift, whoever killed', async () => {
+        const { world, heroes, openRift, kill } = setup(2);
+        const [first, second] = heroes as [Actor, Actor];
+        const entrance = openRift();
+        second.position = { ...entrance };
+        for (let index = 0; index < 4; index++) await kill(first, 'mob', entrance);
+        await kill(second, 'chief', entrance);
+        expect(world.drops.map(({ owner }) => owner)).toEqual([
+            first.id,
+            second.id,
+            first.id,
+            second.id,
+            first.id,
+            second.id,
+        ]);
+    });
+
+    it('drops nothing from monsters that die in the town, or that were summoned', async () => {
+        const { world, heroes, openRift, kill, use } = setup();
+        const [hero] = heroes as [Actor];
+        const entrance = openRift();
+        await kill(hero, 'mob', { x: 0, y: 0 });
+        expect(world.actors.filter(({ kind }) => kind === 'mob')).toHaveLength(0);
+        expect(world.drops).toHaveLength(0);
+
+        hero.position = { ...entrance };
+        await use(hero, 1);
+        expect(world.actors.find(({ kind }) => kind === 'mob')?.summoned).toBe(true);
+        await use(hero, 0);
+        expect(world.actors.filter(({ kind }) => kind === 'mob')).toHaveLength(0);
+        expect(world.drops).toHaveLength(0);
+    });
+});

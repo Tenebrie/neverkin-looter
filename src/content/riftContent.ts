@@ -160,6 +160,8 @@ export const rift: RiftDef = {
     arrival: { x: 5.5, y: -4.5 },
     exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
+    // What its monsters' items roll at, until rifts get harder.
+    level: 1,
     victory: 'The Unhugged has finally been hugged',
 
     generate(rng, players) {

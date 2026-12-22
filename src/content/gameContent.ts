@@ -3,6 +3,7 @@ import { actors } from './allActors.ts';
 import { affixes } from './allAffixes.ts';
 import { buffs } from './allBuffs.ts';
 import { damageTypes } from './damageTypes.ts';
+import { dropTable } from './dropTable.ts';
 import { entities } from './allEntities.ts';
 import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
@@ -26,4 +27,5 @@ export const content = {
     damageTypes,
     glossary,
     rift,
+    loot: dropTable,
 } satisfies Content;

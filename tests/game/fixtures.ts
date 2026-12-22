@@ -2,6 +2,7 @@ import type { Browser, Page } from '@playwright/test';
 import { expect, test as base } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import type { Game } from '../../src/server/game.ts';
+import type { Content } from '../../src/sim/content.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createReportLog } from '../../src/server/reportLog.ts';
 import { serve } from '../../src/server/webSocketServer.ts';
@@ -20,6 +21,8 @@ interface Fixtures {
     lag: number;
     /** Whether monsters keep appearing in the town. */
     spawns: boolean;
+    /** What this test changes about the game's content. */
+    changes: Partial<Content>;
     /** The game on this test's own server. Its reports go to `test.info().outputPath('reports')`. */
     game: Game;
     serverUrl: string;
@@ -76,13 +79,15 @@ async function openWindow(browser: Browser, server: string, lag: number): Promis
 export const test = base.extend<Fixtures>({
     lag: [0, { option: true }],
     spawns: [true, { option: true }],
-    game: async ({ spawns }, use, testInfo) => {
+    changes: [{}, { option: true }],
+    game: async ({ spawns, changes }, use, testInfo) => {
         const problems: unknown[] = [];
         const onError = (problem: unknown) => problems.push(problem);
         const host = { onError, onDisagreement: onError };
         const reports = createReportLog(testInfo.outputPath('reports'));
         const monitor = { record() {}, report() {}, ...reports };
-        await use(createGame(spawns ? calmContent : content, 'player', Date.now, host, monitor));
+        const played = { ...(spawns ? calmContent : content), ...changes };
+        await use(createGame(played, 'player', Date.now, host, monitor));
         expect(problems, 'skill errors, or disagreements between client and server').toEqual([]);
     },
     serverUrl: async ({ game }, use) => {

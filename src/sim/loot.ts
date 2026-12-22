@@ -24,6 +24,9 @@ export interface ItemDrop {
 /** An item to make: a kind, plain, or as `rollItem` rolled it. */
 export type NewItem = string | Omit<Item, 'id'>;
 
+/** Whom things that drop at once are for: one player, or each their own, in order. */
+export type Owners = number | readonly (number | undefined)[];
+
 /** How far players reach to pick something up. */
 export const PICK_UP_REACH = 3.5;
 /** How long something that dropped for one player is theirs alone. */
@@ -128,22 +131,25 @@ function landOnGround(center: Vec2, spot: Vec2, ground: Ground): Vec2 {
 
 /** Items on the ground, and what players do with theirs. `groundOf` says where one can walk now. */
 export function createLoot(content: Content, world: World, groundOf: (world: World) => Ground) {
-    const place = (items: readonly Item[], center: Vec2, owner?: number, solid = 0) => {
+    const place = (items: readonly Item[], center: Vec2, owner?: Owners, solid = 0) => {
         const ground = groundOf(world);
         const spots = spreadAround(center, items.length, countNear(center), solid).map((spot) =>
             landOnGround(center, spot, ground),
         );
-        const landed = items.map((item, index): ItemDrop => ({
-            id: item.id,
-            item,
-            position: spots[index] ?? { ...center },
-            from: { ...center },
-            droppedAt: world.tick,
-            ...(owner !== undefined && {
-                owner,
-                freeAt: world.tick + Math.round(RESERVED_SECONDS * TICK_RATE),
-            }),
-        }));
+        const landed = items.map((item, index): ItemDrop => {
+            const its = typeof owner === 'number' ? owner : owner?.[index];
+            return {
+                id: item.id,
+                item,
+                position: spots[index] ?? { ...center },
+                from: { ...center },
+                droppedAt: world.tick,
+                ...(its !== undefined && {
+                    owner: its,
+                    freeAt: world.tick + Math.round(RESERVED_SECONDS * TICK_RATE),
+                }),
+            };
+        });
         world.drops = [...world.drops, ...landed];
     };
 
@@ -164,7 +170,7 @@ export function createLoot(content: Content, world: World, groundOf: (world: Wor
         },
 
         /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. */
-        drop(made: readonly NewItem[], center: Vec2, owner?: number, solid = 0): void {
+        drop(made: readonly NewItem[], center: Vec2, owner?: Owners, solid = 0): void {
             const items = made.map((item) =>
                 typeof item === 'string'
                     ? { id: world.nextId++, kind: item }

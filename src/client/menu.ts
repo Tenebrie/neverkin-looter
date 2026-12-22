@@ -39,6 +39,8 @@ export interface Menu {
 /**
  * The fullscreen menu, toggled with Escape, where players also choose their class. Also shows when
  * there is no connection.
+ *
+ * Create it before other panels, so that Escape closes it before what it covers.
  */
 export function createMenu(
     host: HTMLElement,
@@ -98,6 +100,17 @@ export function createMenu(
         return { kind, button };
     });
 
+    // While it is open it covers everything else, so Escape closes it before what is under it.
+    window.addEventListener(
+        'keydown',
+        (event) => {
+            if (!isOpen || event.code !== 'Escape' || isTyping(event)) return;
+            if (!event.repeat) toggle();
+            event.stopImmediatePropagation();
+        },
+        { capture: true },
+    );
+    // While it is closed it comes last, after whatever else Escape closes.
     window.addEventListener('keydown', (event) => {
         if (event.code === 'Escape' && !event.repeat && !isTyping(event)) toggle();
     });

@@ -131,7 +131,7 @@ describe('the monsters of a rift', () => {
         expect(total(4)).toBeGreaterThan(total(3));
     });
 
-    it('never take more than 40% of a full health bar with one hit', () => {
+    it('never take more than 40% of a full health bar with one hit, at any level of rift', () => {
         const least = Math.min(...content.classes.map((kind) => content.actors[kind].maxHealth));
         const world = createWorld();
         const cast = Object.values(content.buffs).flatMap((def) => {
@@ -144,7 +144,8 @@ describe('the monsters of a rift', () => {
         for (const [kind, { team, skills }] of Object.entries(content.actors)) {
             if (team !== 'monsters') continue;
             const { title } = content.actors[kind as 'unhugged'] as { title?: string };
-            const buffs = title === undefined ? { rare: 1 } : {};
+            const riftborn = rift.levels.highest - 1;
+            const buffs = title === undefined ? { rare: 1, riftborn } : { riftborn };
             const actor = spawnActor(world, content, kind, { x: 0, y: 0 }, { buffs });
             expect(getMaxHealth(content, actor)).toBe(actor.health);
             for (const skill of [...skills, ...cast]) {

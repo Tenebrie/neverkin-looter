@@ -50,7 +50,8 @@ test('kills a monster by aiming and holding the mouse button', async ({ page }) 
     await page.mouse.move(800, 360);
     await page.mouse.down();
     await expect.poll(async () => (await readWorld(page)).monsters.length).toBeGreaterThan(0);
-    const first = (await readWorld(page)).monsters[0]?.id;
+    // Any of them will do: the first may keep its distance while others come and fight.
+    const seen = new Set<number>();
 
     await expect
         .poll(
@@ -68,7 +69,8 @@ test('kills a monster by aiming and holding the mouse button', async ({ page }) 
                     const scale = Math.min(32, 300 / Math.hypot(nearest.x, nearest.y));
                     await page.mouse.move(640 + nearest.x * scale, 360 + nearest.y * scale);
                 }
-                return monsters.some(({ id }) => id === first);
+                for (const { id } of monsters) seen.add(id);
+                return monsters.length === seen.size;
             },
             { timeout: 20_000, intervals: [50] },
         )

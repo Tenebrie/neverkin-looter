@@ -19,7 +19,16 @@ export interface Rift extends RiftStatus {
     // The map, which stays the same for as long as the rift exists.
     readonly dungeon: Dungeon;
     readonly props: readonly Prop[];
+    /** Chosen by whoever opened it. 1 if missing, as in worlds saved before it could be. */
+    readonly level?: number;
 }
+
+/** The parts of a rift that stay the same for as long as it exists. */
+export const getRiftBase = ({ dungeon, props, level }: Rift): Omit<Rift, keyof RiftStatus> => ({
+    dungeon,
+    props,
+    ...(level !== undefined && { level }),
+});
 
 /** How far along a rift is. */
 export interface RiftStatus {
@@ -52,8 +61,9 @@ export interface RiftPlan {
 
 export interface RiftDef {
     /**
-     * `players` is how many there are, so that it can be harder for more of them. `level` is its
-     * `level`, 1 if missing.
+     * `players` is how many there are, so that it can be harder for more of them. `level` is
+     * how hard it was opened at, which decides who lives there and how strong they are. 1 if
+     * missing.
      */
     generate: (rng: Rng, players: number, level?: number) => RiftPlan;
     /** An entity that stands in the town while the rift is open. */
@@ -67,10 +77,19 @@ export interface RiftDef {
     /** Seconds that players inside have left when someone closes it. */
     closeDelay: number;
     /**
-     * How hard it is: what the items that its monsters drop roll at, see `getItemLevel`, and who
-     * `generate` puts there. 1 if missing.
+     * The highest level there is, and the highest that is open from the start. Beating the boss of
+     * the highest open one opens the next. There is only one level if missing.
      */
-    level?: number;
+    levels?: { highest: number; open?: number };
+}
+
+/** The highest level that rifts can be opened at now. */
+export function getOpenRiftLevel(
+    { rift }: Pick<Content, 'rift'>,
+    { openRiftLevel = 1 }: Pick<World, 'openRiftLevel'>,
+): number {
+    const { highest = 1, open = 1 } = rift?.levels ?? {};
+    return Math.min(highest, Math.max(open, openRiftLevel));
 }
 
 /** Where players are when there is nowhere else. */
@@ -117,9 +136,11 @@ export function createRifts(
         emit({ type: 'travel', actor: actor.id, from, to: { ...to } });
     };
 
-    const open = () => {
+    const open = (level = getOpenRiftLevel(content, world)) => {
         if (world.rift || !content.rift) return;
-        const { generate, portal, level = 1 } = content.rift;
+        if (!Number.isInteger(level) || level < 1 || level > getOpenRiftLevel(content, world))
+            return;
+        const { generate, portal } = content.rift;
         const plan = generate(world.rng, world.actors.filter(isPlayer).length, level);
         const unitIds = new Map<number, number>();
         const place = (monster: PlacedMonster) => {
@@ -137,7 +158,7 @@ export function createRifts(
         boss = { actor, home: { ...plan.boss.position } };
         for (const entity of plan.entities ?? []) spawnEntity(world, entity);
         portalId = spawnEntity(world, portal).id;
-        world.rift = { dungeon: plan.dungeon, props: plan.props, openedAt: world.tick };
+        world.rift = { dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick };
     };
 
     const collapse = () => {
@@ -159,10 +180,9 @@ export function createRifts(
 
     const keep = () => {
         if (world.rift?.closesAt === undefined) return;
-        const { dungeon, props, openedAt, completedAt } = world.rift;
+        const { openedAt, completedAt } = world.rift;
         world.rift = {
-            dungeon,
-            props,
+            ...getRiftBase(world.rift),
             openedAt,
             ...(completedAt !== undefined && { completedAt }),
         };
@@ -188,10 +208,11 @@ export function createRifts(
         combat.heal(actor, getMaxHealth(content, actor));
     };
 
-    const contextFor = (actor: Actor, entity: Entity): EntityContext => ({
+    const contextFor = (actor: Actor, entity: Entity, choice?: number): EntityContext => ({
         entity,
         user: actor,
         rift: world.rift,
+        choice,
         dropItems: (items) =>
             loot.drop(items, entity.position, actor.id, {
                 solid: content.entities?.[entity.kind]?.solid ?? 0,
@@ -218,8 +239,8 @@ export function createRifts(
     return {
         goHome,
 
-        /** Uses the closest entity in reach. */
-        interact(actor: Actor): void {
+        /** Uses the closest entity in reach, in the way the player chose if there are several. */
+        interact(actor: Actor, choice?: number): void {
             const found = findEntityInReach(
                 content,
                 world,
@@ -230,7 +251,7 @@ export function createRifts(
             const { entity, def } = found;
             const { kind, position } = entity;
             emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
-            def.interact?.(contextFor(actor, entity));
+            def.interact?.(contextFor(actor, entity, choice));
         },
 
         /** Call after a player has moved. */
@@ -256,6 +277,8 @@ export function createRifts(
                 if (content.rift)
                     spawnEntity(world, { kind: content.rift.exit, position: boss.home });
                 world.rift = { ...rift, completedAt: world.tick };
+                const openLevel = getOpenRiftLevel(content, world);
+                if ((rift.level ?? 1) === openLevel) world.openRiftLevel = openLevel + 1;
                 for (const actor of insiders()) {
                     getUsedTo(actor);
                     // Also gets the dead back up, so that nobody misses the end.

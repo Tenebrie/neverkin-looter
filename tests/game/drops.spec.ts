@@ -1,6 +1,5 @@
 import { dropTable } from '../../src/content/dropTable.ts';
 import { getRarity } from '../../src/sim/affixes.ts';
-import { content } from '../../src/content/gameContent.ts';
 import { expect, killInRift, test } from './fixtures.ts';
 
 // Every monster drops one rare, whatever its rank.
@@ -28,7 +27,7 @@ test('a monster killed in the rift drops a rolled item that can be picked up', a
     const [drop] = game.world.drops;
     if (!drop?.item.name) throw new Error('Nothing rolled');
     expect(getRarity(drop.item)).toBe('rare');
-    expect(drop.item.level).toBe(content.rift.level);
+    expect(drop.item.level).toBe(game.world.rift?.level);
     expect(drop.owner).toBe(player.id);
     const label = page.locator('.drop-label', { hasText: drop.item.name });
     await expect(label).toHaveAttribute('data-rarity', 'rare');

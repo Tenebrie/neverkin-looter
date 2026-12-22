@@ -1,6 +1,7 @@
 import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 import { BLOOM_THEME } from '../bloomTheme.ts';
 import { toVector } from '../direction.ts';
+import { getLostPower } from '../riftPower.ts';
 
 /** Seconds that a spine flies to the end of its range, as `EFFECT_SECONDS.quills` draws it. */
 const FLIGHT = 1.3;
@@ -40,7 +41,7 @@ export const quillVolley = defineMonsterSkill({
                 const way = toVector(angle, flown);
                 const at = { x: start.x + way.x, y: start.y + way.y };
                 if (ctx.opponents(at, width).length === 0) return true;
-                ctx.explode(at, width, damage);
+                ctx.explode(at, width, damage * getLostPower(ctx));
                 return false;
             });
             await ctx.wait(STEP);

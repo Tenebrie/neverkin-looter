@@ -18,7 +18,8 @@ export interface Snapshot {
      * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
      * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders,
      * as is everything about their buffs but the stacks. Of their inventory, only what they wear
-     * is there, and of their barrier only what is left. Their resistances are whole. Of what the
+     * is there, and of their barrier only what is left. Their resistances are whole, and
+     * their experience is exact. Of what the
      * affixes of anyone's items remember, only what they show is there, see `AffixDef.shown`.
      */
     actors: Actor[];
@@ -55,6 +56,7 @@ const BUFFS = 64;
 const STAMINA = 128;
 const WORN = 256;
 const BARRIER = 512;
+const EXPERIENCE = 1024;
 
 // What follows about the receiving player.
 const OWN = 1;
@@ -148,6 +150,8 @@ interface Rough {
     rolls: string;
     /** One more than the steps left. 0 means that it is full, or that there is none. */
     barrier: number;
+    /** Exact, as their level goes by it. -1 if there is none. */
+    experience: number;
 }
 
 const UNKNOWN: Rough = {
@@ -165,6 +169,7 @@ const UNKNOWN: Rough = {
     worn: '',
     rolls: '',
     barrier: 0,
+    experience: -1,
 };
 
 /** Both sides assume that actions progress by one per tick, so only exceptions are sent. */
@@ -217,6 +222,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             actor.pace?.still ?? -1,
             actor.pace?.moved ?? 0,
             actor.sinceDodge ?? -1,
+            actor.experience ?? -1,
         ];
     };
 
@@ -231,6 +237,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         label = '',
         inventory,
         barrier,
+        experience = -1,
     }: Actor): Rough => {
         const turn = Math.round((facing / (Math.PI * 2)) * FACING_STEPS);
         return {
@@ -253,6 +260,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 .join(),
             rolls: inventory ? describeWornRolls(inventory.worn) : '',
             barrier: barrier ? Math.ceil(barrier.left * HEALTH_STEPS) + 1 : 0,
+            experience,
         };
     };
 
@@ -413,6 +421,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (now.stamina !== before.stamina ? STAMINA : 0) |
                 (now.worn !== before.worn || now.rolls !== before.rolls ? WORN : 0) |
                 (now.barrier !== before.barrier ? BARRIER : 0) |
+                (now.experience !== before.experience ? EXPERIENCE : 0) |
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
                 now.elapsed !== before.elapsed
@@ -449,6 +458,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 writer.text(now.rolls);
             }
             if (parts & BARRIER) writer.uint(now.barrier);
+            if (parts & EXPERIENCE) writer.float(now.experience);
             if (parts & ACTION) {
                 writer.uint(now.skill);
                 if (now.skill > 0) {
@@ -504,6 +514,7 @@ export function createSnapshotDecoder() {
             ...(at(16) >= 0 && { barrier: { left: at(16), since: at(17) } }),
             ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19) } }),
             ...(at(20) >= 0 && { sinceDodge: at(20) }),
+            ...(at(21) >= 0 && { experience: at(21) }),
             ...(ablation && { ablation }),
             action:
                 skill > 0
@@ -557,6 +568,7 @@ export function createSnapshotDecoder() {
             ...(rough.barrier > 0 && {
                 barrier: { left: (rough.barrier - 1) / HEALTH_STEPS, since: 0 },
             }),
+            ...(rough.experience >= 0 && { experience: rough.experience }),
             action:
                 rough.skill > 0
                     ? {
@@ -680,6 +692,7 @@ export function createSnapshotDecoder() {
                 rough.rolls = reader.text();
             }
             if (parts & BARRIER) rough.barrier = reader.uint();
+            if (parts & EXPERIENCE) rough.experience = reader.float();
             if (parts & ACTION) {
                 rough.skill = reader.uint();
                 rough.executed = rough.skill > 0 ? reader.byte() : 0;

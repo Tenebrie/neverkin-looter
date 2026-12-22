@@ -185,6 +185,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **One rift at a time, closed at the riftstone.** If someone is inside, everyone gets a countdown of
   10 seconds, and using the stone again cancels it. An empty rift closes at once. Killing the boss
   closes nothing; it only opens a way home.
+- **A rift keeps the level it was opened at,** which decides who lives there, how strong they are and
+  what drops. `World.openRiftLevel` is the highest that can be opened, for everyone, and the boss of
+  that level opens the next.
+- **An entity can offer `choices`,** and the client asks when there are several. What was picked goes
+  along with the interaction, and the entity's own `interact` reads it, so neither the interface nor
+  the protocol knows about rifts. The server checks it again.
 - **Returning to town is a skill** with its own key. Its wind-up is interrupted by moving or being
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
@@ -257,6 +263,17 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   stack for each point (`BuffDef.shared`), which members share: stacks are known to clients, so health
   bars are right without them hearing of units. What members do as they die is split too, and what a
   buff casts regularly comes from the leader only, who also carries the name.
+- **Power doubles every 10 levels,** along one curve, `getPowerFactor`. Monsters follow it by rift
+  level, through `riftborn`, a buff whose stacks compound to exactly that, on their health and on
+  the damage they deal. So a skill's damage counts it once, with the statuses it leaves, and nothing
+  else may scale by rift level as well. What outlives a monster asks `getLostPower`, because the dead
+  have no buffs. Players don't scale: a level gives a skill, and power comes from gear.
+- **Level follows from experience and is never stored,** see `levels.ts`. The thresholds and what
+  monsters are worth are content, in `levelTable.ts`, by the same ranks that loot goes by. A test
+  measures real rifts against them and says what they should be. Experience is part of the actor, so
+  it survives death, travel and leaving, and worlds saved without it start like new players.
+- **A locked skill is refused in one place,** `getNextSkill`, which server, prediction and skill bar
+  all go through. A class says in `ActorDef.opensAt` at which level its skills open.
 - **Every modifier asks for a different answer** and shows on the monster. New ones go into
   `eliteModifiers.ts`, and packs into `monsterPacks.ts`.
 - **Nothing takes more than 40% of a full health bar at once,** which a test checks. Standing still in

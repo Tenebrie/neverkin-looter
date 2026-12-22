@@ -6,13 +6,14 @@ import { getSkillDef } from '../../sim/content.ts';
 import { getEntityDef } from '../../sim/entities.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
-import { SHATTER_REACH } from '../render/renderer.ts';
+import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import { UNIQUE_THEME } from './dropViews.ts';
 import type { RecentHits } from './recentHits.ts';
 import { createPlainTheme, getActorColor, getSkillVfx } from './skillVfx.ts';
 
 const HIT_THEME = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
+const LEVEL_THEME = { hot: 0xfffbe6, main: 0xffd878, deep: 0x8a5a10 };
 const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that an event sets off. Without an arc it goes all around. */
@@ -57,6 +58,11 @@ export function describeEventEffects(
             const follow = { actor: event.actor, ticks: 60 };
             const at = actors.get(event.actor)?.position ?? event.position;
             return [{ style: 'reveal', theme: UNIQUE_THEME, position: at, radius: 1.6, follow }];
+        }
+        case 'levelUp': {
+            const follow = { actor: event.actor, ticks: toTicks(EFFECT_SECONDS.levelUp) };
+            const at = actors.get(event.actor)?.position ?? event.position;
+            return [{ style: 'levelUp', theme: LEVEL_THEME, position: at, radius: 2.4, follow }];
         }
         case 'travel':
             return [event.from, event.to].map((position) => ({

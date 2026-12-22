@@ -38,7 +38,7 @@ export const paySap =
 export const sapBuffs = {
     sap: {
         name: 'Tree Sap',
-        description: 'Spent on Sapflow and Stampede.',
+        description: 'Spent on Sapflow, and later on Stampede.',
         theme: SAP_THEME,
         tile: 'gauge',
         maxStacks: SAP_LIMIT,

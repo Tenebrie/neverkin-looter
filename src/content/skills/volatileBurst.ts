@@ -1,4 +1,5 @@
 import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
+import { getLostPower } from '../riftPower.ts';
 
 /** What is left of someone volatile goes off a moment later. */
 export const volatileBurst = defineMonsterSkill({
@@ -17,6 +18,6 @@ export const volatileBurst = defineMonsterSkill({
         const { damage, radius, delay } = ctx.values;
         const spot = { ...ctx.user.position };
         await ctx.telegraph(spot, radius, delay);
-        ctx.explode(spot, radius, damage);
+        ctx.explode(spot, radius, damage * getLostPower(ctx));
     },
 });

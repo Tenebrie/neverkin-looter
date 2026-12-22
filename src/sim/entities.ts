@@ -37,6 +37,8 @@ export interface EntityContext {
     /** Whoever uses or touches it. */
     readonly user: Readonly<Actor>;
     readonly rift: Rift | null;
+    /** The `value` of the one of its `choices` that the player wants, if they were asked. */
+    readonly choice: number | undefined;
     /**
      * Makes items, of these kinds as keys into `Content.items` or as rolled, and drops them around
      * the entity for the user.
@@ -46,7 +48,8 @@ export interface EntityContext {
     dropLoot(rank: string): void;
     /** Puts an entity of another kind in its place, such as an opened chest. */
     replaceWith(kind: string): void;
-    openRift(): void;
+    /** At a level that is open, which is the highest one unless told. Does nothing at any other. */
+    openRift(level?: number): void;
     /** Closes it at once if nobody is inside. Otherwise it waits a moment. */
     closeRift(): void;
     /** Changes one's mind about closing it. */
@@ -57,6 +60,15 @@ export interface EntityContext {
     goHome(): void;
 }
 
+/** One of several ways to use an entity, for the player to choose. */
+export interface EntityChoice {
+    /** Tells them apart, see `EntityContext.choice`. */
+    value: number;
+    label: string;
+    /** What else to know about it. */
+    note?: string;
+}
+
 /** What any entity can have, whether it is an actor or not. */
 export interface AnyEntityDef {
     model?: Model;
@@ -65,6 +77,11 @@ export interface AnyEntityDef {
     reach?: number;
     /** What pressing the interaction key would do now. Undefined if nothing. */
     prompt?: (rift: Rift | null) => string | undefined;
+    /**
+     * What the player can choose from when using it now, the usual one last. `openRiftLevel` is as in
+     * `World`. With more than one, the interface asks first.
+     */
+    choices?: (rift: Rift | null, openRiftLevel: number) => readonly EntityChoice[];
     /** A player pressed the interaction key next to it. */
     interact?: (ctx: EntityContext) => void;
     /** A player walked into its reach. */

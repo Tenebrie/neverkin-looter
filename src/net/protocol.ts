@@ -46,6 +46,8 @@ export type ServerMessage =
     | { type: 'rift'; rift: Rift | null }
     /** The same rift as before, but further along. Its map is large, so that is only sent once. */
     | { type: 'riftStatus'; status: RiftStatus }
+    /** The highest level that rifts can be opened at, when it isn't 1 or has changed. */
+    | { type: 'openRiftLevel'; level: number }
     /** The name a report is kept under, or null if it wasn't kept. */
     | { type: 'reportSaved'; name: string | null };
 
@@ -84,11 +86,12 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'report', note, image, client, ...(ui && { ui }) };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-        const { move, aim, skill, interact, item, saw, verdicts } = message.input;
+        const { move, aim, skill, interact, choice, item, saw, verdicts } = message.input;
         if (!isVec2(move) || !isVec2(aim)) return undefined;
         const action = item === undefined ? undefined : toItemAction(item);
         if (item !== undefined && !action) return undefined;
         if (skill !== undefined && !isSkillSlot(skill)) return undefined;
+        if (choice !== undefined && !isCount(choice)) return undefined;
         if (saw !== undefined && !Number.isFinite(saw)) return undefined;
         if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
         return {
@@ -99,6 +102,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
                 aim,
                 ...(skill !== undefined && { skill }),
                 ...(interact === true && { interact }),
+                ...(choice !== undefined && { choice }),
                 ...(action && { item: action }),
                 ...(saw !== undefined && { saw: saw as number }),
                 ...(verdicts && { verdicts }),

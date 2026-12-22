@@ -4,6 +4,22 @@ import { parseClientMessage } from '../../src/net/protocol.ts';
 const image = 'data:image/jpeg;base64,/9j/4AAQ';
 const report = { type: 'report', note: 'Stuck in a wall', image, client: { renderer: 'flat' } };
 
+describe('input', () => {
+    const still = { x: 0, y: 0 };
+    const message = (input: object) =>
+        JSON.stringify({ type: 'input', seq: 1, input: { move: still, aim: still, ...input } });
+
+    it('carries what the player chose when using something', () => {
+        expect(parseClientMessage(message({ interact: true, choice: 2 }))).toMatchObject({
+            input: { interact: true, choice: 2 },
+        });
+    });
+
+    it.each([-1, 1.5, '2', null])('is rejected with a choice of %j', (choice) => {
+        expect(parseClientMessage(message({ interact: true, choice }))).toBeUndefined();
+    });
+});
+
 describe('reports', () => {
     it('accepts a note, a JPEG and what the client says about itself', () => {
         expect(parseClientMessage(JSON.stringify(report))).toEqual(report);

@@ -171,14 +171,13 @@ function decorate(
     return decorations;
 }
 
-export const rift: RiftDef = {
+export const rift = {
     portal: place<EntityKind>('portal', 5.5, -8),
     arrival: { x: 5.5, y: -4.5 },
     exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
-    // What its monsters' items roll at, and who lives in it. `npm run dev -- --rift-level 3` opens
-    // others.
-    level: 1,
+    // `npm run dev -- --rift-level 3` has them all open from the start.
+    levels: { highest: 3 },
     victory: 'The Unhugged has finally been hugged',
 
     generate(rng, players, level = 1) {
@@ -198,8 +197,8 @@ export const rift: RiftDef = {
                 .filter(() => getNextFloat(rng) < STRAGGLING)
                 .map((passage) => straggle(rng, plan, createStragglers(rng, level), passage)),
         ];
-        // More players have more to do, and it stays the same fight.
-        const crowd = { crowded: players - 1 };
+        // More players have more to do, and it stays the same fight. Deeper rifts are stronger.
+        const crowd = { crowded: players - 1, riftborn: level - 1 };
         return {
             dungeon,
             props: [
@@ -220,4 +219,4 @@ export const rift: RiftDef = {
             boss: { ...place<Monster>('unhugged', end.center.x, end.center.y), buffs: crowd },
         };
     },
-};
+} satisfies RiftDef;

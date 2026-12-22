@@ -1,11 +1,12 @@
 // Runs the game server and the client together. Both restart or reload when code changes.
 // Pass --host to let others on your network join, --load and a report's folder to play its
-// world again, and --rift-level and a number for harder rifts.
+// world again, --rift-level 3 to have rifts open up to that level, and --level 3 for the level that
+// new players start at.
 import { spawn } from 'node:child_process';
 
 const args = process.argv.slice(2);
 // Only the server knows what to do with these, and each takes the value after it.
-const SERVER_ONLY = ['--load', '--rift-level'];
+const SERVER_ONLY = ['--load', '--rift-level', '--level'];
 const clientArgs = args.filter(
     (arg, at) => !SERVER_ONLY.includes(arg) && !SERVER_ONLY.includes(args[at - 1]),
 );

@@ -1,7 +1,8 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { ActorDef, Content, SkillDef, SkillValues } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
-import { getCharges, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
+import { getCharges, getSkillIn, hasNeeds, isInUse, isUnlocked } from '../sim/skills.ts';
+import { getOpeningLevel } from '../sim/levels.ts';
 import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
 import type { Lane, StatName } from '../sim/stats.ts';
 import { getIncrease, getSkillMix, getSkillValues, getStats } from '../sim/stats.ts';
@@ -14,6 +15,10 @@ import { pinOnRest } from './tooltipPin.ts';
 
 /** Shorter wind-ups feel instant, so the tooltip only mentions the whole cast. */
 const NOTABLE_WINDUP = 0.3;
+
+/** A padlock. */
+const LOCK =
+    'M7 10 L7 7.5 A5 5 0 0 1 17 7.5 L17 10 L18.5 10 L18.5 20 L5.5 20 L5.5 10 Z M9.2 10 L14.8 10 L14.8 7.5 A2.8 2.8 0 0 0 9.2 7.5 Z';
 
 export interface SkillBar {
     /** Cheap to call every frame. */
@@ -148,10 +153,13 @@ function fillTooltip(
     values: SkillValues,
     pace: SkillPace,
     deals: string | undefined,
+    /** The level at which it opens, while it is locked. */
+    opensAt: number | undefined,
 ): void {
     const keywords = getKeywords(content);
     tooltip.replaceChildren();
     create('name', tooltip, name);
+    if (opensAt !== undefined) create('opens', tooltip, `Opens at level ${opensAt}`);
     const description = create('description', tooltip);
     for (const part of getSkillText(def, values)) {
         if (typeof part === 'string')
@@ -195,6 +203,8 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 pinOnRest(slot, tooltip);
                 tooltips.push({ tooltip, name, skill, def });
             }
+            if (skill !== undefined && getOpeningLevel(player, skill) > 1)
+                create('lock', slot).append(createIcon(LOCK));
             const shade = create('shade', slot);
             const seconds = create('seconds', slot);
             create('key', slot, label);
@@ -219,12 +229,19 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 slots = createSlots(getActorDef(content, kind));
                 shownFor = '';
             }
-            // What they say depends on what the player wears, and on buffs that change stats.
+            // What they say depends on what the player wears, on buffs that change stats, and on what
+            // is still locked.
             const stats = getStats(content, player);
-            const state = JSON.stringify([player.inventory?.worn ?? {}, stats]);
+            const locked = tooltips.filter(({ skill }) => !isUnlocked(content, player, skill));
+            const state = JSON.stringify([
+                player.inventory?.worn ?? {},
+                stats,
+                locked.map(({ skill }) => skill),
+            ]);
             if (state !== shownFor) {
                 shownFor = state;
-                for (const { tooltip, name, skill, def } of tooltips) {
+                for (const one of tooltips) {
+                    const { tooltip, name, skill, def } = one;
                     const pace = {
                         speed: getSkillSpeed(content, player, skill),
                         cooldownRate: getCooldownRate(content, player),
@@ -233,7 +250,10 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                     const deals = isHarmful(def)
                         ? getSkillDeals(content, player, skill)
                         : undefined;
-                    fillTooltip(tooltip, content, name, def, values, pace, deals);
+                    const opensAt = locked.includes(one)
+                        ? getOpeningLevel(getActorDef(content, player.kind), skill)
+                        : undefined;
+                    fillTooltip(tooltip, content, name, def, values, pace, deals, opensAt);
                 }
             }
             for (const { slot, skill, total, shade, seconds, count } of slots) {
@@ -244,7 +264,12 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 const left = charges > 0 ? 0 : all % total || total;
                 if (count && count.textContent !== `${charges}`) count.textContent = `${charges}`;
                 const isUsable = hasNeeds(content, player, skill);
-                const state = left > 0 ? 'cooling' : isUsable ? 'ready' : 'lacking';
+                const usable = isUsable ? 'ready' : 'lacking';
+                const state = !isUnlocked(content, player, skill)
+                    ? 'locked'
+                    : left > 0
+                      ? 'cooling'
+                      : usable;
                 // Changing to ready plays an animation, see index.html.
                 if (slot.dataset.state !== state) slot.dataset.state = state;
                 const isActive = `${health > 0 && isInUse(content, player, skill)}`;

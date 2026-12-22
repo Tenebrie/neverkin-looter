@@ -31,6 +31,7 @@ import { createHearts } from './effects/heartsEffect.ts';
 import { createHooves, createKick } from './effects/hoovesEffects.ts';
 import { createImpact } from './effects/impactEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
+import { createLevelUp } from './effects/levelUpEffect.ts';
 import { createLightning } from './effects/lightningEffect.ts';
 import {
     createBubble,
@@ -132,6 +133,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         heartBurst: createHeartBurst(stage),
         windfall: createWindfall(stage),
         reveal: createReveal(stage),
+        levelUp: createLevelUp(stage),
         shatter: createShatter(stage),
         afterimage: createAfterimage(stage),
     };

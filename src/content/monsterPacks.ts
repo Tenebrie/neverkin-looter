@@ -34,7 +34,7 @@ export function shuffle<T>(rng: Rng, list: readonly T[]): T[] {
 }
 
 /** From this rift level on, the rats that bite come as a swarm rather than a pair of runts. */
-const SWARM_LEVEL = 2;
+export const SWARM_LEVEL = 2;
 
 /** The rats that bite. */
 const getBiter = (level: number): Monster => (level < SWARM_LEVEL ? 'runt' : 'swarmRat');

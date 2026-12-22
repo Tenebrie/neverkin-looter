@@ -6,6 +6,7 @@ type Skill = keyof typeof skills;
 type GameActorDef<Memory extends object> = ActorDef<Memory> &
     Required<Pick<ActorDef<Memory>, 'model'>> & {
         skills: readonly Skill[];
+        opensAt?: Readonly<Partial<Record<Skill, number>>>;
         secondary?: Skill;
         dodge?: Skill;
         recall?: Skill;

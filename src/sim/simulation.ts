@@ -15,6 +15,7 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
+import { createExperience } from './experience.ts';
 import { createGroundSource } from './ground.ts';
 import { spreadActors } from './movement.ts';
 import type { Absence } from './absence.ts';
@@ -87,6 +88,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             items.kill(killer, actor, had);
             drops.died(actor, had);
             passName(world, actor);
+            experience.died(actor, had);
         },
         onBreak: (id) => abilities.cancel(id),
         onDisagreement: host.onDisagreement,
@@ -113,6 +115,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const groundFor = createGroundSource(content);
     const loot = createLoot(content, world, groundFor, emit);
     const drops = createMonsterDrops(content, world, loot);
+    const experience = createExperience(content, world, emit);
     const rifts = createRifts(content, world, combat, emit, removeActor, loot, drops);
     const abilities = createAbilities(
         content,
@@ -177,7 +180,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                     // Taking off what gave health takes it away.
                     actor.health = Math.min(actor.health, getMaxHealth(content, actor));
                 }
-                if (turn?.interact) rifts.interact(actor);
+                if (turn?.interact) rifts.interact(actor, turn.choice);
                 rifts.touch(actor);
             }
         }

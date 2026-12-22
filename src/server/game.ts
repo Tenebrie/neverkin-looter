@@ -9,7 +9,7 @@ import { getActorDef } from '../sim/content.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Absence } from '../sim/absence.ts';
 import type { Rift } from '../sim/rift.ts';
-import { getRiftStatus } from '../sim/rift.ts';
+import { getOpenRiftLevel, getRiftStatus } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput, World } from '../sim/world.ts';
@@ -112,6 +112,8 @@ interface Player {
     inMenu: boolean;
     /** As last sent. */
     rift: Rift | null;
+    /** As last sent, or 1, which clients start from. */
+    openRiftLevel: number;
     /** The smallest backlog during the current window, and how many ticks of it remain. */
     lowestBacklog: number;
     windowLeft: number;
@@ -261,6 +263,7 @@ export function createGame(
             unused: 0,
             inMenu: false,
             rift: null,
+            openRiftLevel: 1,
             lowestBacklog: Infinity,
             windowLeft: BACKLOG_WINDOW,
             excess: 0,
@@ -308,6 +311,7 @@ export function createGame(
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
         const { tick, rift, plainEntities, drops } = world;
+        const openRiftLevel = getOpenRiftLevel(content, world);
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
             if (player.rift !== rift) {
@@ -319,6 +323,10 @@ export function createGame(
                         ? { type: 'riftStatus', status: getRiftStatus(rift) }
                         : { type: 'rift', rift },
                 );
+            }
+            if (player.openRiftLevel !== openRiftLevel) {
+                player.openRiftLevel = openRiftLevel;
+                sendJson(player, { type: 'openRiftLevel', level: openRiftLevel });
             }
             const own = world.actors.find(({ id }) => id === player.id);
             const actors = world.actors.filter(

@@ -6,10 +6,12 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 
 - `npm run dev`: run the game server and client. Add `?lag=100` to the address to
   simulate 100 ms of lag. `npm run dev -- --host` lets others on the network join.
-  `-- --rift-level 3` opens rifts at level 3, as nothing in game chooses the level yet.
+  `-- --rift-level 3` has rifts open up to level 3 from the start, and `-- --level 3` starts new
+  players at level 3.
 - `npm run play -- [commit]`: plays the last commit of this branch, or the one named, at
   http://localhost:3100, beside `npm run dev`. Nothing restarts or reloads when code changes, so it
-  suits playing while someone works. Takes `--host` and `--load` as `dev` does.
+  suits playing while someone works. Takes `--host`, `--load`, `--rift-level` and `--level` as `dev`
+  does.
 - F9 in game, or `?hitboxes` in the address: the areas where a click picks each enemy.
 - F8 in game: the user reports a problem. It becomes a folder in `logs/reports/` with a screenshot,
   the note, client info, the last seconds of events and `world.json`. `npm run dev -- --load <folder>`

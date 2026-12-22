@@ -148,6 +148,8 @@ export const EFFECT_SECONDS = {
     windfall: 0.9,
     /** Something nobody had seen before, revealed in someone's hands. */
     reveal: 1.6,
+    /** A player reached a new level. */
+    levelUp: 1.9,
     /** A resistance that took all of every hit breaks. */
     /** Its radius is the body that breaks, and its ring reaches `SHATTER_REACH` times as far. */
     shatter: 0.7,

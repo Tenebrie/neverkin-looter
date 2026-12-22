@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../../tests/support/host.ts';
 import { giveBuff } from '../../sim/buffs.ts';
+import { getExperienceAt } from '../../sim/levels.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content } from '../gameContent.ts';
@@ -9,6 +10,7 @@ it('keeps everyone in front of her until she stops, and closer together than bef
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'briar', { x: -6, y: 0 });
+    briar.experience = getExperienceAt(content.levels, 3);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const crowd = [
         [2.5, -1.2],
@@ -45,6 +47,7 @@ it('pushes nobody through a wall, however hard she runs into it', async () => {
     };
     world.rift = { dungeon, props: [], openedAt: 0 };
     const briar = spawnActor(world, content, 'briar', { x: 1003, y: 1005 });
+    briar.experience = getExperienceAt(content.levels, 3);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const crowd = [-0.8, 0, 0.8].map((y) =>
         spawnActor(world, content, 'grunt', { x: 1006, y: 1005 + y }),

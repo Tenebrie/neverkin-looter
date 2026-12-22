@@ -2,7 +2,8 @@ import { content } from '../../src/content/gameContent.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, test, untilFree } from './fixtures.ts';
 
-test.use({ spawns: false });
+// With every skill open.
+test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
 
 for (const renderer of ['three', 'flat']) {
     test(`choose the Hexdealer and play her cards with the ${renderer} renderer`, async ({

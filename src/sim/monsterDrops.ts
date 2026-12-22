@@ -6,7 +6,7 @@ import { getActorDef } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { Item } from './items.ts';
 import type { DropOptions, Loot } from './loot.ts';
-import type { RiftDef } from './rift.ts';
+import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import { getUnitShare, isLastOfUnit } from './units.ts';
@@ -61,7 +61,7 @@ export const HIGHEST_ITEM_LEVEL = 10;
 const ORDER = Object.keys(RARITIES) as Rarity[];
 
 /** What the items that a rift's monsters drop roll at: its level, within what items have. */
-export const getItemLevel = ({ level = 1 }: Pick<RiftDef, 'level'>): number =>
+export const getItemLevel = ({ level = 1 }: Pick<Rift, 'level'>): number =>
     Math.min(HIGHEST_ITEM_LEVEL, Math.max(1, Math.round(level)));
 
 /** How much a unit of a kind drops, with these buffs. */
@@ -188,10 +188,10 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
     const isPlayer = ({ kind }: Actor) => getActorDef(content, kind).team === 'players';
 
     const drop = (rank: LootRank, position: Vec2, part?: UnitPart, options?: DropOptions) => {
-        const { loot: table, rift: riftDef } = content;
+        const { loot: table } = content;
         const { rift } = world;
-        if (!table || !riftDef || !rift) return;
-        const roll = () => rollLoot(content, table, rank, getItemLevel(riftDef), world.rng, part);
+        if (!table || !rift) return;
+        const roll = () => rollLoot(content, table, rank, getItemLevel(rift), world.rng, part);
         const players = world.actors.filter(isPlayer);
         const inside = players
             .filter((player) => isInside(rift.dungeon, player.position))

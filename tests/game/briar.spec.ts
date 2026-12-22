@@ -4,7 +4,8 @@ import type { Vec2 } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, test, untilFree } from './fixtures.ts';
 
-test.use({ spawns: false });
+// With every skill open.
+test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
 
 for (const renderer of ['three', 'flat']) {
     test(`fight and heal as Briar with the ${renderer} renderer`, async ({

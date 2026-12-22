@@ -1,6 +1,7 @@
 import { content } from '../content/gameContent.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { forgetTransientStates } from '../sim/affixes.ts';
+import { getHighestLevel } from '../sim/levels.ts';
 import { createGame } from './game.ts';
 import { createReportLog, loadReportedWorld } from './reportLog.ts';
 import { createStatsLog } from './statsLog.ts';
@@ -21,14 +22,23 @@ const portAt = process.argv.indexOf('--port');
 const port = portAt === -1 ? DEFAULT_PORT : Number(process.argv[portAt + 1]);
 if (!Number.isInteger(port)) throw new Error('--port needs a number');
 
-// How hard the rifts that open are, such as `--rift-level 3` for the swarms of later ones.
-const levelAt = process.argv.indexOf('--rift-level');
-const riftLevel = levelAt === -1 ? undefined : Number(process.argv[levelAt + 1]);
-if (riftLevel !== undefined && !(riftLevel >= 1)) throw new Error('--rift-level needs a number');
-const played =
-    riftLevel === undefined || !content.rift
-        ? content
-        : { ...content, rift: { ...content.rift, level: riftLevel } };
+/** The level given after an option, or 1. */
+function readLevel(option: string, highest: number): number {
+    const at = process.argv.indexOf(option);
+    const level = at === -1 ? 1 : Number(process.argv[at + 1]);
+    if (!Number.isInteger(level) || level < 1 || level > highest)
+        throw new Error(`${option} needs a level from 1 to ${highest}`);
+    return level;
+}
+// Rifts up to this level are open from the start.
+const riftLevel = readLevel('--rift-level', content.rift.levels.highest);
+// The level that new players start at.
+const playerLevel = readLevel('--level', getHighestLevel(content.levels));
+const played = {
+    ...content,
+    rift: { ...content.rift, levels: { ...content.rift.levels, open: riftLevel } },
+    levels: { ...content.levels, start: playerLevel },
+};
 
 const stats = createStatsLog('logs/stats.jsonl');
 const monitor = { ...stats, ...createReportLog('logs/reports', stats.note) };
@@ -36,4 +46,5 @@ const game = createGame(played, 'player', Date.now, {}, monitor, saved);
 const running = await serve(game, host, port, stats);
 console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);
-if (riftLevel !== undefined) console.log(`Rifts open at level ${riftLevel}`);
+if (riftLevel > 1) console.log(`Rifts are open up to level ${riftLevel}`);
+if (playerLevel > 1) console.log(`New players start at level ${playerLevel}`);

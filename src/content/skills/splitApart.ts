@@ -21,7 +21,8 @@ export const splitApart = defineMonsterSkill({
                 x: position.x + Math.cos(angle) * apart,
                 y: position.y + Math.sin(angle) * apart,
             };
-            ctx.summon(kind, spot, { buffs: { splinter: 1, crowded: ctx.stacks.crowded ?? 0 } });
+            const { crowded = 0, riftborn = 0 } = ctx.stacks;
+            ctx.summon(kind, spot, { buffs: { splinter: 1, crowded, riftborn } });
         }
     },
 });

@@ -6,6 +6,9 @@ import { getRarity } from '../sim/affixes.ts';
 import { getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
+import type { EntityChoice } from '../sim/entities.ts';
+import { findEntityInReach } from '../sim/entities.ts';
+import { getOpenRiftLevel } from '../sim/rift.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import { findRoomFor } from '../sim/inventory.ts';
@@ -14,9 +17,12 @@ import { getItemDef } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { createBuffBar } from './buffBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
+import { createChoiceBox } from './choiceBox.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels, getDropName } from './dropLabels.ts';
+import { createExperienceBar } from './experienceBar.ts';
+import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
 import { createHitboxOverlay } from './hitboxOverlay.ts';
@@ -92,7 +98,13 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
 const labels = createLabels(document.body);
 const hitboxes = createHitboxOverlay(document.body, content, params.has('hitboxes'));
 const hud = createHud(document.body, content);
+/** What the player chose from the choices of an entity, to use it with on the next tick. */
+let chosen: number | undefined;
+// Before the menu, so that Escape closes it first.
+const choiceBox = createChoiceBox(document.body, (value) => (chosen = value));
 const skillBar = createSkillBar(document.body, content);
+const experienceBar = createExperienceBar(document.body, content);
+const levelBanner = createLevelBanner(document.body, content);
 const buffBar = createBuffBar(document.body, content);
 const resistanceGauges = createResistanceGauges(document.body, content);
 const characterSheet = createCharacterSheet(document.body, content);
@@ -191,6 +203,16 @@ let lockedOn: Actor | undefined;
 let pointedAt: Actor | undefined;
 const lockOnMark = createLockOnMark(content);
 const aimEase = createAimEase();
+
+/** What using the closest entity would ask the player to choose from. Nothing if it wouldn't ask. */
+function findChoices(player: Actor): readonly EntityChoice[] {
+    if (player.health <= 0) return [];
+    const { world } = session;
+    const used = findEntityInReach(content, world, player, (def) => def.interact !== undefined);
+    const choices = used?.def.choices?.(world.rift, getOpenRiftLevel(content, world)) ?? [];
+    return choices.length > 1 ? choices : [];
+}
+
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
@@ -239,12 +261,19 @@ const advance = createFixedStep(() => {
         pickUp(drop.id);
         interact = false;
     }
+    if (interact && findChoices(player).length > 0) {
+        choiceBox.open();
+        interact = false;
+    }
+    const choice = chosen;
+    chosen = undefined;
     const item = itemActions.shift();
     session.tick({
         move,
         aim,
         ...(skill !== undefined && { skill }),
-        ...(interact && { interact: true }),
+        ...((interact || choice !== undefined) && { interact: true }),
+        ...(choice !== undefined && { choice }),
         ...(item && { item }),
     });
     const { action } = player;
@@ -270,7 +299,7 @@ let reportPicture: Promise<unknown> | undefined;
 function startReport() {
     const ui = describeInterface(content, {
         player: session.player,
-        panels: { inventory: inventory.isOpen, menu: menu.isOpen },
+        panels: { inventory: inventory.isOpen, menu: menu.isOpen, choice: choiceBox.isOpen },
         pointedAt,
         lockedOn,
         hitboxes: hitboxes.isOn,
@@ -347,6 +376,8 @@ function frame(time: number) {
         for (const event of shown.events)
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
+            else if (event.type === 'levelUp' && event.actor === player.id)
+                levelBanner.announce(player.kind, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
         const { rift, plainEntities, drops, tick } = session.world;
@@ -416,6 +447,8 @@ function frame(time: number) {
         inventory.show(player);
         characterSheet.show(player, inventory.isOpen);
         skillBar.show(player);
+        experienceBar.show(player);
+        choiceBox.show(menu.isOpen || reportBox.isOpen ? [] : findChoices(player));
         buffBar.show(player);
         resistanceGauges.show(player);
         const boss = findBoss(content, player, shown.actors);

@@ -2,7 +2,9 @@
 // and when to take pictures. The game runs on its own server and port, apart from any game being
 // played.
 //   node scripts/photograph.mjs <scene.mjs> [--class briar] [--out logs/photos/<scene>] [--query wet]
+//     [--level 1]
 //
+// The player starts at the highest level, with every skill open, unless `--level` says otherwise.
 // `--query` is added to the game's address, such as `wet` for `?wet`.
 //
 // A scene file exports a default async function that gets the tools below. It may also export
@@ -26,6 +28,7 @@ import { createGame } from '../src/server/game.ts';
 import { serve } from '../src/server/webSocketServer.ts';
 import { giveBuff } from '../src/sim/buffs.ts';
 import { getActorDef } from '../src/sim/content.ts';
+import { getHighestLevel } from '../src/sim/levels.ts';
 import { fitsSlot } from '../src/sim/items.ts';
 import { spawnActor } from '../src/sim/world.ts';
 
@@ -38,6 +41,7 @@ const { values, positionals } = parseArgs({
     options: {
         class: { type: 'string', default: 'briar' },
         out: { type: 'string' },
+        level: { type: 'string' },
         query: { type: 'string', default: '' },
     },
 });
@@ -53,7 +57,9 @@ const out = resolve(values.out ?? `logs/photos/${basename(sceneFile, '.mjs')}`);
 mkdirSync(out, { recursive: true });
 const kind = values.class;
 
-const content = scene.prepare ? scene.prepare(gameContent) : gameContent;
+const start = Number(values.level ?? getHighestLevel(gameContent.levels));
+const leveled = { ...gameContent, levels: { ...gameContent.levels, start } };
+const content = scene.prepare ? scene.prepare(leveled) : leveled;
 const game = createGame(content, kind, () => 5);
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {

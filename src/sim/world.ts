@@ -4,6 +4,7 @@ import { giveBuff } from './buffs.ts';
 import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import { getExperienceAt } from './levels.ts';
 import type { Entity } from './entities.ts';
 import { spawnEntity } from './entities.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
@@ -50,6 +51,11 @@ export interface World {
      * on, see `ItemDrop.unidentified`. Replaced, never changed. None yet, if missing.
      */
     discovered?: readonly string[];
+    /**
+     * The highest level that rifts can be opened at, for everyone, which grows as bosses die. See
+     * `getOpenRiftLevel`, which also knows where it begins.
+     */
+    openRiftLevel?: number;
 }
 
 /** An entity that moves, fights or has health: players, monsters and the target dummy. */
@@ -91,6 +97,11 @@ export interface Actor extends Entity {
      * missing. Only the server knows.
      */
     unit?: { id: number; size: number };
+    /**
+     * All that a player has gained so far, in fractions too, which decides their level, see
+     * `getLevel`. Missing for monsters, and in worlds saved before there were levels.
+     */
+    experience?: number;
     /** Shown above its head. */
     label?: string;
     /**
@@ -122,6 +133,8 @@ export interface ActorInput {
     skill?: SkillSlot;
     /** Use the closest entity that can be used. */
     interact?: boolean;
+    /** Which of its `choices` the player wants from what they use, by its `value`. */
+    choice?: number;
     /** Something done with items. */
     item?: ItemAction;
     /** Which tick was on the player's screen. What they hit is judged by where things were then. */
@@ -160,7 +173,8 @@ export function spawnActor(
     position: Vec2,
     { buffs = {}, label, unit }: Traits = {},
 ): Actor {
-    const { stats, body, wears = [] } = getActorDef(content, kind);
+    const { stats, body, team, wears = [] } = getActorDef(content, kind);
+    const { levels } = content;
     const actor: Actor = {
         id: world.nextId++,
         kind,
@@ -180,6 +194,8 @@ export function spawnActor(
                 : 0,
         ...(label !== undefined && { label }),
         ...(unit && { unit }),
+        ...(levels &&
+            team === 'players' && { experience: getExperienceAt(levels, levels.start ?? 1) }),
     };
     for (const [buff, stacks] of Object.entries(buffs))
         if (stacks > 0) giveBuff(content, actor, buff, actor.id, { stacks });

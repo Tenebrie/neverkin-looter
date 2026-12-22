@@ -16,5 +16,5 @@ export const ashSpear = defineItem({
     },
     damage: { min: 3, max: 6 },
     speed: 0.95,
-    types: { physical: 1 },
+    weakType: 'physical',
 });

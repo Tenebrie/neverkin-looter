@@ -1,9 +1,9 @@
 import type { DamageType } from '../../sim/api.ts';
 import { defineAffix } from '../../sim/api.ts';
 
-// Alignment: moves what the wearer deals towards one type, rather than adding to it. Its weight
-// counts next to the weapon's, whose types weigh 1 in all, so three of them make a spear mostly
-// static. Values are in percent of that weight.
+// Alignment: moves what the wearer deals to one type, rather than adding to it. A weapon's own type
+// is weak and only fills what is left, so three of these make a spear 90% static. Values are in
+// percent of what the wearer deals.
 
 const align = (name: string, type: DamageType) =>
     defineAffix({

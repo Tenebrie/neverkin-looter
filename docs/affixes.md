@@ -33,7 +33,7 @@ health belong to bases. What stays a plain number is either situational (one res
 
 | Family      | Members (one per item)                                                                                                                                                                        | Slots                                     |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): the item adds 30% weight of its type to what you deal      | weapon, off hand, gloves                  |
+| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                               | weapon, off hand, gloves                  |
 | Build-up    | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% build-up of that status                      | weapon, gloves, hat, belt                 |
 | Opportunist | Against an enemy with a status: **Keen-eyed** +8% precision · **Cruel** +25% ferocity · **Exploiting** 10% more damage against one with two or more                                           | weapon, gloves, hat                       |
 | Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you  | weapon, off hand, chest, legs, back, belt |
@@ -41,8 +41,8 @@ health belong to bases. What stays a plain number is either situational (one res
 | Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type                                                                          | hat, chest, legs, back, feet, hooves      |
 
 Alignment is the flagship: it doesn't add damage, it moves damage. A spear with a Galvanised glove is
-part static, so it starts building shock, and its effects draw blue. Three Galvanised items make a
-physical class a static one, without a new skill. Build-up and Opportunist then turn what alignment
+part static, so it starts building shock, and its effects draw blue. Three Galvanised items make
+90% of it static, without a new skill. Build-up and Opportunist then turn what alignment
 reaches into a build.
 
 Every slot reaches at least three prefix families, so every slot can roll legendary.
@@ -194,7 +194,7 @@ Kept here because the user asked for fun, not because they are ready:
 - **Conditional stats:** a stat line that applies while a condition holds (standing still, full
   barrier, below half health). One mechanism for most of State and Rhythm.
 - **Counters on items** for patina, saved with the item.
-- **Alignment weights** for damage types, from `statDraft.md`.
+- **Alignment** with damage types, from `statDraft.md`.
 - Everything else is an item reaction, like the curios.
 
 ## The first set to build
@@ -211,10 +211,8 @@ Shock's halves, alignment and the rest come with the systems they need.
 
 Built (2026-12-22), with the numbers above for every level for now: the six of Alignment, Build-up
 and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
-Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30% is
-a weight of 0.3 next to a weapon's 1, as the curios' types are, so one Galvanised piece on a physical
-spear makes 23% of its damage static; without a typed item, it counts next to what the class deals
-by nature. Build-up multiplies what each type's effect builds up: wounds (also those that kinetic
+Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
+makes that much of the damage its type, see `statDraft.md`. Build-up multiplies what each type's effect builds up: wounds (also those that kinetic
 hits tear open, by kinetic's), the daze's stagger, burning, chill, static (before Shock's rate) and
 poison. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
 lead to, each type once; Opportunist goes by the target as each hit lands, and the critical roll

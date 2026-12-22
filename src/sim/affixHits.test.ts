@@ -177,7 +177,7 @@ const content: Content = {
         steadfast,
         sharing,
         retorting,
-        // Moves 30% weight of what the wearer deals to static.
+        // Moves 30% of what the wearer deals to static.
         charged: defineAffix({
             name: 'Charged',
             kind: 'prefix',
@@ -466,17 +466,17 @@ describe('of the Lifeline: "When a friend within 8 m falls below 30% health"', (
     });
 });
 
-describe('alignment: "+30% static weight in what you deal"', () => {
-    it('moves a share of what the wearer deals to its type, next to what it deals by nature', async () => {
+describe('alignment: "+30% Static alignment"', () => {
+    it('moves a share of what the wearer deals to its type, and leaves the rest to what it deals by nature', async () => {
         const { hero, hits, step, wait } = arena([{ id: 'charged', value: 30 }]);
         const mix = getDamageMix(content, hero);
-        expect(mix.physical).toBeCloseTo(1 / 1.3, 5);
-        expect(mix.static).toBeCloseTo(0.3 / 1.3, 5);
+        expect(mix.physical).toBeCloseTo(0.7, 5);
+        expect(mix.static).toBeCloseTo(0.3, 5);
         await step(0);
         await wait(2);
         // The static part of the hit builds up static.
         expect(hits[0]?.damageType).toBe('physical');
-        expect(builtUp.map(Math.round)).toEqual([Math.round((100 * 0.3) / 1.3)]);
+        expect(builtUp.map(Math.round)).toEqual([30]);
     });
 });
 

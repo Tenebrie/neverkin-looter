@@ -427,35 +427,34 @@ export function getLanePower(
 }
 
 /**
- * What its damage is made of, as shares that add up to 1. Its weapon gives its types, and other
- * items add theirs. With none, it deals what its kind does by nature. Affixes add their weights on
- * top, so they move some of it to their type, see `AffixDef.types`.
+ * What its damage is made of, as shares that add up to 1. Items and affixes align the wearer with
+ * types, see `ItemDef.types`. What they leave of 100% goes to the weak alignment of its weapons, or
+ * without one to what its kind deals by nature. Above 100% nothing is left, and the types share what
+ * there is.
  */
 export function getDamageMix(content: Content, actor: Wearer): DamageMix {
-    const weights: Partial<Record<DamageType, number>> = {};
-    const add = (mix: DamageMix | undefined) => {
-        for (const [type, weight] of Object.entries(mix ?? {}))
-            weights[type as DamageType] = (weights[type as DamageType] ?? 0) + weight;
+    const mix: Partial<Record<DamageType, number>> = {};
+    const add = (types: DamageMix | undefined, part = 1) => {
+        for (const [type, share] of Object.entries(types ?? {}) as [DamageType, number][])
+            if (share > 0) mix[type] = (mix[type] ?? 0) + share * part;
     };
-    const worn = getWorn(actor);
-    for (const item of worn) add(getItemDef(content, item.kind).types);
-    const byNature = getActorDef(content, actor.kind).types ?? { physical: 1 };
-    const fromItems = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
-    if (fromItems <= 0) add(byNature);
-    let aligned = false;
-    for (const item of worn) {
-        for (const { id, value } of item.affixes ?? []) {
-            const types = findAffixDef(content, id)?.types?.(value);
-            aligned ||= types !== undefined;
-            add(types);
-        }
+    const sumOf = (types: DamageMix) => Object.values(types).reduce((sum, share) => sum + share, 0);
+    const weak: DamageType[] = [];
+    for (const { kind, affixes = [] } of getWorn(actor)) {
+        const def = getItemDef(content, kind);
+        add(def.types);
+        if (def.weakType) weak.push(def.weakType);
+        for (const { id, value } of affixes) add(findAffixDef(content, id)?.types?.(value));
     }
-    if (fromItems <= 0 && !aligned) return byNature;
-    const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
-    if (total <= 0) return byNature;
-    return Object.fromEntries(
-        Object.entries(weights).map(([type, weight]) => [type, weight / total]),
-    );
+    const left = 1 - sumOf(mix);
+    if (left > 0) {
+        const byNature = getActorDef(content, actor.kind).types ?? { physical: 1 };
+        // Two weapons share it.
+        for (const type of weak) add({ [type]: 1 }, left / weak.length);
+        if (weak.length === 0) add(byNature, left / sumOf(byNature));
+    }
+    const total = sumOf(mix);
+    return Object.fromEntries(Object.entries(mix).map(([type, share]) => [type, share / total]));
 }
 
 /** The type with the largest share. The first in `DAMAGE_TYPES` wins a tie. */

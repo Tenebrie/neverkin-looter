@@ -1,7 +1,7 @@
 import type { Content } from './content.ts';
 import type { ItemReactions } from './itemReactions.ts';
 import type { WornModel } from './models.ts';
-import type { DamageMix, StatLine } from './stats.ts';
+import type { DamageMix, DamageType, StatLine } from './stats.ts';
 import type { Theme } from './theme.ts';
 import type { Vec2 } from './world.ts';
 
@@ -95,10 +95,15 @@ export interface ItemDef {
     /** How fast a weapon attacks: 1.2 is a fifth faster than bare hands. */
     speed?: number;
     /**
-     * The types of damage that its wearer deals, as weights that are added to those of the other
-     * items, and then shared out. A weapon gives its own, and other items add theirs.
+     * What it aligns its wearer with: 0.3 fire makes 30% of what they deal fire. Those of all items
+     * add up, see `getDamageMix`.
      */
     types?: DamageMix;
+    /**
+     * What a weapon deals as far as nothing else aligns its wearer: physical for a blade, kinetic for
+     * what shoots. It only fills up to 100%.
+     */
+    weakType?: DamageType;
     /** What it does when its wearer hits, kills, is hit or moves. */
     react?: ItemReactions;
     /**

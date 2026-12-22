@@ -120,7 +120,7 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     maxHealth: number;
     /** What it has before it wears anything, such as a chance of critical hits. */
     stats?: StatLine;
-    /** What its damage is made of when its items say nothing. Physical if missing. */
+    /** What its damage is made of as far as its items say nothing. Physical if missing. */
     types?: DamageMix;
     /** Keys into `Content.skills`. Input refers to them by position in this list. */
     skills: readonly string[];

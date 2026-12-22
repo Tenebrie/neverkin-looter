@@ -107,10 +107,15 @@ export const glossary = {
         name: 'Restoration',
         description: 'Makes worn-down resistances refill faster.',
     },
-    damageWeight: {
-        name: 'Damage weight',
+    alignment: {
+        name: 'Alignment',
         description:
-            "What decides how much of your damage is of each type. A weapon's types weigh 1 in all, and what other items and affixes add weighs on top: +30% static weight on a physical weapon makes 23% of its damage static.",
+            'The types your damage is made of. 30% Fire alignment makes 30% of what you deal fire. If yours add up to more than 100%, they share it out.',
+    },
+    weakAlignment: {
+        name: 'Weak alignment',
+        description:
+            'What a weapon deals on its own. It only fills what your other alignment leaves of 100%: a spear with 30% Fire alignment deals 70% physical, and none once you reach 100%.',
     },
     status: {
         name: 'Status',

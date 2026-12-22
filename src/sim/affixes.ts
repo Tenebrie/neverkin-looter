@@ -125,8 +125,7 @@ export interface AffixDef<State extends AffixState = AffixState> {
     /** What it adds to hits against some targets. */
     against?: Against;
     /**
-     * Weights of damage types that it adds to what the wearer deals, next to those of items, see
-     * `ItemDef.types`. A weapon's add up to 1.
+     * What it aligns the wearer with, next to what items do, see `ItemDef.types`.
      */
     types?(value: number): DamageMix;
     /** What its tooltip says, where its stats don't say it all, such as for reactions. */

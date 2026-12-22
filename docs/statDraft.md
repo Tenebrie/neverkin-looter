@@ -64,9 +64,13 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
 
 ### Damage types
 
-- **The weapon gives its types, and other items add alignment.** Each counts as a weight, and the
-  weights are shared out. A pistol of 100% kinetic and fire, with a ring of 50% cold, deals a third of
-  each.
+- **Alignment decides the types** (the user's, 2026-12-22). 30% Fire alignment makes 30% of the damage
+  fire. Items add theirs up, and some weapons have their own: a fire staff 100% fire, a flaming spear
+  30%.
+- **Martial weapons are weakly aligned,** with physical or kinetic: it only fills what the rest leaves
+  of 100%. A spear with 30% Fire alignment deals 70% physical and 30% fire, and at 100% the physical is
+  gone. Above 100%, the types share it out. Few items or skills align with physical or kinetic
+  outright.
 - **Most skills take the mix of the gear,** and some have a type of their own. An exploding projectile
   cast from a fire staff is a fireball. Cast from a pistol it is still a spell, but kinetic and fire.
 - **The effects take the theme of the main type.** Themes already work this way: an effect draws with

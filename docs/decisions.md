@@ -216,9 +216,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   the server. Skills set off by buffs, items and strikes neither get these nor use them up.
 - **A status is what a damage type leaves:** its `ailment`, and the buffs in its `statuses`, such as
   a freeze. A type counts once, whichever of them someone has.
-- **Affixes reach mechanics through small engine pieces that name none of them:** damage-type weight
-  (`AffixDef.types`, counted in `getDamageMix` next to items' `types`, on top of what the class deals
-  by nature when no item has types), a build-up stat for each type (`AilmentContext.buildUp`), and
+- **Affixes reach mechanics through small engine pieces that name none of them:** alignment
+  (`AffixDef.types`, added up in `getDamageMix` with items' `types`; what they leave of 100% goes to
+  the weapon's `weakType`, or to what the class deals by nature), a build-up stat for each type (`AilmentContext.buildUp`), and
   item reactions to the barrier breaking and filling up again (`barrier`) and to an opponent's hit
   (`struck`). What a hit came from isn't known, so "in melee" is a hit from a monster within reach.
 - **Items keep what they rolled,** level, affixes with their values and the name of a rare or

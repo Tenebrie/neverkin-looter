@@ -76,8 +76,9 @@ export function listItemStats(content: Content, def: ItemDef): [string, string][
     if (def.damage) lines.push(['Damage', `${round(def.damage.min)}–${round(def.damage.max)}`]);
     if (def.damage && def.speed !== undefined && def.speed !== 1)
         lines.push(['Attack speed', `${Math.round(def.speed * 100)}%`]);
-    if (def.types)
-        lines.push([def.damage ? 'Deals' : 'Aligned to', describeMix(content, def.types)]);
+    for (const [type, share] of Object.entries(def.types ?? {}) as [DamageType, number][])
+        lines.push(['Alignment', `${getTypeName(content, type)} ${round(share * 100)}%`]);
+    if (def.weakType) lines.push(['Weak alignment', getTypeName(content, def.weakType)]);
     return [...lines, ...listStats(content, def.stats ?? {})];
 }
 
@@ -96,15 +97,15 @@ const describeStats = (content: Content, line: StatLine) =>
         .map(([stat, value]) => describeStat(content, stat, value))
         .join(', ');
 
-/** Weights of damage types that an affix adds, such as `+30% static weight in what you deal`. */
-const describeWeights = (content: Content, mix: DamageMix) =>
+/** What an affix aligns its wearer with, such as `+30% Static alignment`. */
+const describeAlignment = (content: Content, mix: DamageMix) =>
     (Object.entries(mix) as [DamageType, number][])
-        .filter(([, weight]) => weight !== 0)
+        .filter(([, share]) => share !== 0)
         .map(
-            ([type, weight]) =>
-                `+${round(weight * 100)}% ${getTypeName(content, type).toLowerCase()} [[weight|Damage weight]]`,
+            ([type, share]) =>
+                `+${round(share * 100)}% ${getTypeName(content, type)} [[alignment]]`,
         )
-        .join(', ') + ' in what you deal';
+        .join(', ');
 
 /**
  * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what
@@ -120,11 +121,11 @@ export function describeAffix(
     if (!def) return [];
     const state = readAffixState(def, item, id);
     const always = def.stats && describeStats(content, def.stats(value, state));
-    const weights = def.types?.(value);
+    const alignment = def.types?.(value);
     const { when, afterDodge, against } = def;
     const lines = [
         ...(always ? [{ text: always, conditional: false }] : []),
-        ...(weights ? [{ text: describeWeights(content, weights), conditional: false }] : []),
+        ...(alignment ? [{ text: describeAlignment(content, alignment), conditional: false }] : []),
         ...(when
             ? [
                   {

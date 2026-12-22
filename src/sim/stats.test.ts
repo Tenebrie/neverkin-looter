@@ -113,7 +113,7 @@ const content: Content = {
             shape: ['#'],
             damage: { min: 2, max: 2 },
             speed: 1.5,
-            types: { physical: 1 },
+            weakType: 'physical',
         },
         pistol: {
             name: 'Pistol',
@@ -122,7 +122,8 @@ const content: Content = {
             shape: ['#'],
             damage: { min: 10, max: 10 },
             speed: 0.5,
-            types: { kinetic: 0.5, fire: 0.5 },
+            types: { fire: 0.3 },
+            weakType: 'kinetic',
         },
         charm: {
             name: 'Charm',
@@ -130,6 +131,13 @@ const content: Content = {
             wornOn: 'head',
             shape: ['#'],
             types: { cold: 0.5 },
+        },
+        crown: {
+            name: 'Crown',
+            icon: '',
+            wornOn: 'head',
+            shape: ['#'],
+            types: { cold: 1.2 },
         },
     },
 };
@@ -225,12 +233,23 @@ describe('stats', () => {
         expect(getSkillSpeed(content, player, 'bolt')).toBe(1);
     });
 
-    it('share out the types of everything worn, or deal what the class does without', () => {
-        expect(getDamageMix(content, setup().player)).toEqual({ physical: 1 });
-        const { player } = setup({ main: 'pistol', head: 'charm' });
-        const mix = getDamageMix(content, player);
-        for (const type of ['kinetic', 'fire', 'cold'] as const)
-            expect(mix[type]).toBeCloseTo(1 / 3);
+    it('align what the wearer deals, and weapons fill what is left of 100%', () => {
+        const mixOf = (worn: Record<string, string>) => getDamageMix(content, setup(worn).player);
+        const expectMix = (worn: Record<string, string>, mix: Record<string, number>) => {
+            const found = mixOf(worn);
+            expect(Object.keys(found).sort()).toEqual(Object.keys(mix).sort());
+            for (const [type, share] of Object.entries(mix))
+                expect(found[type as 'fire']).toBeCloseTo(share);
+        };
+        // What the class does by nature is as weak as a weapon.
+        expectMix({}, { physical: 1 });
+        expectMix({ head: 'charm' }, { cold: 0.5, physical: 0.5 });
+        expectMix({ main: 'pistol' }, { fire: 0.3, kinetic: 0.7 });
+        expectMix({ main: 'pistol', head: 'charm' }, { fire: 0.3, cold: 0.5, kinetic: 0.2 });
+        // Two weapons share what is left.
+        expectMix({ main: 'pistol', off: 'knife' }, { fire: 0.3, kinetic: 0.35, physical: 0.35 });
+        // Above 100%, nothing weak is left, and the rest is shared out.
+        expectMix({ main: 'pistol', head: 'crown' }, { fire: 0.2, cold: 0.8 });
     });
 
     it('add up increases of the lane and of the types a hit is made of', () => {

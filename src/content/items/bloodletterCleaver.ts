@@ -27,7 +27,7 @@ export const bloodletterCleaver = defineItem({
     },
     damage: { min: 3, max: 6 },
     speed: 0.9,
-    types: { physical: 1 },
+    weakType: 'physical',
     stats: { precision: 0.1 },
     effect: 'Critical hits on a bleeding enemy tear the wounds open: everything they would still bleed comes out at once, twice over.',
     flavor: 'The butcher sold the shop. The cleaver refused to leave.',

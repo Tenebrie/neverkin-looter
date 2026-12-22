@@ -35,15 +35,21 @@ test('one press uses a skill once, even just before the last one ends', async ({
     await page.mouse.move(900, 300);
     let strikes = 0;
     let last: unknown = null;
+    // Watches from before the clicks, as the first strike can be over by the time they return.
+    let until = Infinity;
+    const watch = async () => {
+        while (game.world.tick < until) {
+            const action = game.world.actors.find(({ kind }) => kind === 'player')?.action ?? null;
+            if (action && action !== last) strikes++;
+            last = action;
+            await new Promise((resolve) => setTimeout(resolve, 4));
+        }
+    };
+    const watching = watch();
     await page.mouse.click(900, 300);
     await page.mouse.click(900, 300);
-    const { tick } = game.world;
-    while (game.world.tick < tick + 90) {
-        const action = game.world.actors.find(({ kind }) => kind === 'player')?.action ?? null;
-        if (action && action !== last) strikes++;
-        last = action;
-        await new Promise((resolve) => setTimeout(resolve, 4));
-    }
+    until = game.world.tick + 90;
+    await watching;
     expect(strikes).toBeLessThanOrEqual(2);
     expect(strikes).toBeGreaterThan(0);
 });

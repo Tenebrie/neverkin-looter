@@ -250,6 +250,11 @@ const diagnostics = {
         window: `${window.innerWidth}x${window.innerHeight}`,
         pixelRatio: window.devicePixelRatio,
         simulatedLag: lag,
+        browser: navigator.userAgent,
+        // Browsers offer it only over https or on this computer.
+        webgpu: 'gpu' in navigator ? 'offered' : isSecureContext ? 'missing' : 'needs https',
+        // Where frames get slow.
+        place: session?.world.rift ? `rift ${session.world.rift.level ?? 1}` : 'town',
     }),
 };
 
@@ -262,7 +267,7 @@ let shownSaveProblem: string | undefined;
 let shownClass: string | undefined;
 function connect() {
     const connection = addLag(openWebSocket(identify(server)), lag);
-    session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
+    session = createSession(connection, content, diagnostics);
     isConnected = true;
     updateMenu();
     viewBuilder = createViewBuilder(content);

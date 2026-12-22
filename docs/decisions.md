@@ -135,7 +135,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A base item can only have stats with an icon.** `BaseStat` in `glossary.ts` is worked out from the
   entries that have one, so an item with any other stat doesn't compile. Resistances have the icon of
   their damage type.
-- **Conditions belong to no skill.** Airborne, Pinned and Immobilized are buffs in `conditions.ts`, with
+- **Conditions belong to no skill.** Those such as Airborne and Slowed are buffs in `conditions.ts`, with
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about
   one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds
   them. Being knocked back happens at once, so it is a push, explained in the glossary.

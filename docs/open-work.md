@@ -8,21 +8,11 @@ While the board in `backlog/` is on trial, the board is kept current and this li
 
 The scope the user set. The game becomes a looter: what drops is worth looking at.
 
-1. **Base items for levels 1–10:** the six outfits, in play rather than only in the test wardrobe.
-2. **Enemies drop loot:** base items of the area's level, at the rarities of `itemDesign.md`. This
-   needs rarity and affixes.
-3. **The boss drops a 3/3 item every time,** with a chance of a unique: a base with an extra
-   effect. The curios' effects are the first unique effects. A unique the player hasn't seen
-   before drops unidentified, and its effect is revealed once, with a flourish the party sees;
-   after that, that unique is known and drops identified. Discovery is
-   shared: a reveal counts for everyone in the party, since partners share drops. Ordinary items
-   are never unidentified. Rolls are stored, not derived from a seed, so balance changes don't
-   rewrite items players own.
-4. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`. Meshy suits large
+1. **Slackwater Row** replaces the forest clearing as the hub, see `barges.md`. Meshy suits large
    composite pieces (its stall fits once shaded our way; its bollards don't, see
    `npm run models:sheet`), and the game's prop material would need textures for them.
-5. **The drowned harbour:** one improved tileset for the rift.
-6. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
+2. **The drowned harbour:** one improved tileset for the rift.
+3. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
 
 ## To build
 
@@ -38,8 +28,7 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%
   of frames take up to 13.3 ms in `npm run perf`, and the target is 10.4.
 - **The town is empty.** It needs people; the stall has no keeper yet.
-- **The boss and side rooms give nothing,** and rare monsters only heal. Only the chest, the
-  curio cabinet and the wardrobe in the town give items. Monster drops need rules for who they are reserved for.
+- **Side rooms give nothing.**
 - **Curios have no worn models,** and a follow-up hit, such as the cleaver's, shows no number.
 - **Force and spirit** have no effect yet. Soulrend waits for the user's thoughts on resources.
 - **More monsters with types.** Fire, cold, nature and static have monsters now; kinetic, force and

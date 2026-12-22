@@ -8,7 +8,7 @@ export const ofNerve = defineAffix({
     rollsOn: ['torso', 'waist', 'head', 'back', 'legs', 'feet', 'hooves'],
     tiers: [{ level: 1, min: 15, max: 15 }],
     when: {
-        text: 'Below half health',
+        text: 'Gain {stat} while on [[low health]].',
         holds: ({ health }) => health < 0.5,
         stats: (value) => ({ increased: value / 100, haste: 0.1 }),
     },

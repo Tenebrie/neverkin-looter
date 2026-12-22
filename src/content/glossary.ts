@@ -202,6 +202,18 @@ export const glossary = {
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },
+    lowHealth: {
+        name: 'Low Health',
+        description: 'Below half of your maximum health.',
+    },
+    stationary: {
+        name: 'Stationary',
+        description: 'Standing still for at least a second.',
+    },
+    revenge: {
+        name: 'Revenge (Melee)',
+        description: 'Happens whenever a monster close to you hits you.',
+    },
     condition: {
         name: 'Condition',
         description:

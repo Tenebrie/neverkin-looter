@@ -4,6 +4,8 @@ import { content } from '../../src/content/gameContent.ts';
 import type { Game } from '../../src/server/game.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { getActorDef } from '../../src/sim/content.ts';
+import type { Actor } from '../../src/sim/world.ts';
+import { getWornItems } from '../../src/sim/inventory.ts';
 import type { Item } from '../../src/sim/items.ts';
 import type { ItemDrop } from '../../src/sim/loot.ts';
 import { createGame } from '../../src/server/game.ts';
@@ -207,3 +209,7 @@ export async function killInRift(page: Page, game: Game) {
     await page.mouse.up();
     return player;
 }
+
+/** Everything that someone carries, worn or in the bag. */
+export const listCarried = ({ inventory }: Actor): Item[] =>
+    inventory ? [...getWornItems(inventory), ...inventory.bag.map(({ item }) => item)] : [];

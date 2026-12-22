@@ -43,6 +43,11 @@ it('names slots of the same label once', () => {
     });
 });
 
+it('names every place of what is made for several, the own one first', () => {
+    const wornOn = ['hooves', 'head'];
+    expect(describeFit({ wornOn }, body, bodies)).toEqual({ text: 'Hooves or Hat', fits: true });
+});
+
 it('names what goes in several slots as those say, by how many it fills, and otherwise each of them', () => {
     const nameOf = (def: Parameters<typeof describeFit>[0]) => describeFit(def, body, bodies).text;
     expect(nameOf({ wornOn: 'weapon' })).toBe('One-Handed');
@@ -97,16 +102,13 @@ it('places the tooltip below and left of the pointer, and elsewhere only without
     });
 });
 
-it('keeps clear of what it explains, above it, or below it if there is no room above', () => {
-    const label = { left: 80, right: 180, top: 290, bottom: 310 };
-    // Beside the pointer across, and above the label, wherever on it the pointer is.
-    expect(placeItemTooltip({ x: 100, y: 300 }, size, room, label)).toEqual({ x: 112, y: 86 });
-    expect(placeItemTooltip({ x: 150, y: 309 }, size, room, label)).toEqual({ x: 162, y: 86 });
-    const high = { left: 80, right: 180, top: 100, bottom: 120 };
-    expect(placeItemTooltip({ x: 100, y: 110 }, size, room, high)).toEqual({ x: 112, y: 124 });
-    // On the ground, it goes right wherever there is room.
-    const far = { left: 860, right: 960, top: 290, bottom: 310 };
-    expect(placeItemTooltip({ x: 900, y: 300 }, size, room, far)).toEqual({ x: 588, y: 86 });
+it('stays in its corner for an item on the ground, wherever the pointer is', () => {
+    const corner = { x: 976, y: 472 };
+    expect(placeItemTooltip({ x: 100, y: 300 }, size, room, corner)).toEqual({ x: 676, y: 272 });
+    expect(placeItemTooltip({ x: 900, y: 50 }, size, room, corner)).toEqual({ x: 676, y: 272 });
+    // Too tall for the window, it stays below its top.
+    const tall = { width: 300, height: 590 };
+    expect(placeItemTooltip({ x: 100, y: 300 }, tall, room, corner)).toEqual({ x: 676, y: 8 });
 });
 
 it('goes above the pointer for what is low on the screen', () => {

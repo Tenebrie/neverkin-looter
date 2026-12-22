@@ -45,6 +45,28 @@ const isOverlapping = (a: Box, b: Box) =>
 const isInside = (at: Vec2, box: Box) =>
     at.x >= box.left && at.y >= box.top && at.x < box.right && at.y < box.bottom;
 
+/** The id of the tooltip for what is on the ground. */
+export const GROUND_TOOLTIP = 'ground-tooltip';
+
+/** How far the tooltip stays from the edges of the window, above the skill bar and the hints. */
+const CORNER = { right: 24, bottom: 128 };
+
+/** The bottom right corner of the tooltip: that of the window, or beside the inventory if it is open. */
+function getCorner(): Vec2 {
+    const panel = document.querySelector('#inventory')?.getBoundingClientRect();
+    const right = panel && panel.width > 0 ? panel.left - 8 : window.innerWidth - CORNER.right;
+    return { x: right, y: window.innerHeight - CORNER.bottom };
+}
+
+export interface DropLabelOptions {
+    /** The pointer is on an enemy, who then takes the click rather than a bag. */
+    isAiming?: boolean;
+    /** The mouse is busy, such as attacking, so nothing here takes it until it is let go. */
+    isBusy?: boolean;
+    /** Only the one that the pointer is on shows its name. */
+    isNameless?: boolean;
+}
+
 /**
  * Names of items on the ground, as in other games of the kind. Clicking one, or the bag that it
  * belongs to, picks it up. Those that
@@ -65,10 +87,7 @@ export function createDropLabels(
         labels: readonly DropLabel[],
         body: BodyDef | undefined,
         wearer?: Actor,
-        /** The pointer is on an enemy, who then takes the click rather than a bag. */
-        isAiming?: boolean,
-        /** The mouse is busy, such as attacking, so nothing here takes it until it is let go. */
-        isBusy?: boolean,
+        options?: DropLabelOptions,
     ): void;
     /** The item whose name or bag the pointer is on, as of the last time they were shown. */
     readonly pointedAt: number | undefined;
@@ -86,22 +105,27 @@ export function createDropLabels(
         get pointedAt() {
             return pointedAt;
         },
-        show(labels, body, wearer, isAiming = false, isBusy = false) {
+        show(labels, body, wearer, { isAiming = false, isBusy = false, isNameless = false } = {}) {
             layer.toggleAttribute('data-busy', isBusy);
+            layer.toggleAttribute('data-nameless', isNameless);
             const unused = new Set(elements.keys());
             const placed: Box[] = [];
             let hovered: { label: DropLabel; box: Box } | undefined;
             // A name goes before a bag that lies behind it.
             let onBag: typeof hovered;
+            let toBag = Infinity;
             const panels =
                 labels.length === 0
                     ? []
                     : [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)]
-                          .filter((panel) =>
-                              panel.checkVisibility({
-                                  opacityProperty: true,
-                                  visibilityProperty: true,
-                              }),
+                          // Their own tooltip would hide the name that it is shown for.
+                          .filter(
+                              (panel) =>
+                                  panel.id !== GROUND_TOOLTIP &&
+                                  panel.checkVisibility({
+                                      opacityProperty: true,
+                                      visibilityProperty: true,
+                                  }),
                           )
                           .map((panel) => panel.getBoundingClientRect());
             // From the bottom of the screen up, so the nearest stay where they belong.
@@ -114,7 +138,7 @@ export function createDropLabels(
                     element.className = 'drop-label';
                     element.dataset.ui = '';
                     element.addEventListener('pointerdown', (event) => {
-                        if (event.button === 0) onClick(id);
+                        if (event.button === 0) onClick(pointedAt ?? id);
                     });
                     layer.append(element);
                     elements.set(id, element);
@@ -160,11 +184,17 @@ export function createDropLabels(
                     ? 'hidden'
                     : '';
                 if (element.style.visibility !== visibility) element.style.visibility = visibility;
-                if (!visibility && !isBusy && isInside(pointer, box)) hovered = { label, box };
+                const isNamed = !isNameless || id === pointedAt;
+                if (isNamed && !visibility && !isBusy && isInside(pointer, box))
+                    hovered = { label, box };
                 const { x, y, radius } = label.bag;
-                const isOnBag = Math.hypot(pointer.x - x, pointer.y - y) < radius;
+                const away = Math.hypot(pointer.x - x, pointer.y - y);
                 const isBagFree = !visibility && !isAiming && !isBusy;
-                if (isBagFree && isOnBag) onBag = { label, box };
+                // Where several lie close together, the closest.
+                if (isBagFree && away < Math.min(radius, toBag)) {
+                    onBag = { label, box };
+                    toBag = away;
+                }
                 const bag = element.querySelector<HTMLElement>('.bag');
                 if (bag) {
                     const [left, top] = [x - radius - box.left, y - radius - box.top];
@@ -190,7 +220,7 @@ export function createDropLabels(
                     key: `${hovered.label.id}`,
                     item: hovered.label.item,
                     body,
-                    beside: hovered.box,
+                    corner: getCorner(),
                     ...(wearer && { wearer }),
                     ...(hovered.label.unidentified && { unidentified: hovered.label.unidentified }),
                 };

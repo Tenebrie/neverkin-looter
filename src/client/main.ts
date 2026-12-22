@@ -11,16 +11,17 @@ import { findEntityInReach } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
-import { findRoomFor } from '../sim/inventory.ts';
+import { findRoomFor, getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import { getItemDef } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
+import { PEEK_ITEM_NAMES } from './bindings.ts';
 import { createBuffBar } from './buffBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { createChoiceBox } from './choiceBox.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
-import { createDropLabels, getDropName } from './dropLabels.ts';
+import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createExperienceBar } from './experienceBar.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -222,6 +223,8 @@ const pickUp = (id: number, toHand = false) => {
             ? !findRoomFor(content, bag, drop.unidentified.shape)
             : plan.inventory.held?.id === drop.item.id;
         if (isHeld) inventory.open();
+        else if (getWornItems(plan.inventory).some((item) => item.id === drop.item.id))
+            hud.say(`Put on ${getDropName(content, drop)}`);
     }
 };
 // Clicked with the inventory open, it goes in the hand, to be put where it belongs. F is for
@@ -229,9 +232,11 @@ const pickUp = (id: number, toHand = false) => {
 const dropLabels = createDropLabels(
     document.body,
     (id) => pickUp(id, inventory.isOpen),
-    createItemTooltip(document.body, content, 'ground-tooltip'),
+    createItemTooltip(document.body, content, GROUND_TOOLTIP),
 );
 const describeDrops = createDropViews(content);
+const NAMELESS_STORED_AS = 'entailorment-nameless-items';
+let areItemsNamed = localStorage.getItem(NAMELESS_STORED_AS) !== 'true';
 const reportBox = createReportBox(document.body, () => {
     updateMenu();
     input.forget();
@@ -467,6 +472,15 @@ function frame(time: number) {
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
     if (input.inventory() && !menu.isOpen) inventory.toggle();
+    if (input.itemNames() && !menu.isOpen) {
+        areItemsNamed = !areItemsNamed;
+        localStorage.setItem(NAMELESS_STORED_AS, `${!areItemsNamed}`);
+        hud.say(
+            areItemsNamed
+                ? 'Item names shown'
+                : `Item names hidden. Hold ${PEEK_ITEM_NAMES.label} to see them`,
+        );
+    }
     if (input.report() && player && !reportBox.isOpen) startReport();
     // A report that was being written when the page reloaded goes on, with a new picture.
     else if (player && !resumedReport && reportBox.hasDraft) startReport();
@@ -544,7 +558,7 @@ function frame(time: number) {
         const getBagSpot = (position: Vec2) => {
             const middle = renderer.toScreen(position, BAG_HEIGHT / 2);
             const top = renderer.toScreen(position, BAG_HEIGHT);
-            return { ...middle, radius: Math.max(16, (middle.y - top.y) * 2.6) };
+            return { ...middle, radius: Math.max(28, (middle.y - top.y) * 4.5) };
         };
         dropLabels.show(
             drops.flatMap((drop) =>
@@ -569,8 +583,11 @@ function frame(time: number) {
             ),
             getActorDef(content, player.kind).body,
             player,
-            pointedAt !== undefined,
-            isHeld || lockedOn !== undefined,
+            {
+                isAiming: pointedAt !== undefined,
+                isBusy: isHeld || lockedOn !== undefined,
+                isNameless: !areItemsNamed && !input.isHeld(PEEK_ITEM_NAMES.codes),
+            },
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(

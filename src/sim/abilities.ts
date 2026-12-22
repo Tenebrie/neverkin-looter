@@ -142,14 +142,8 @@ interface Ability {
     share: number;
 }
 
-/** What a dodge readied: a stronger hit, which the first hit to land after it uses up. */
-interface Readied {
-    spent: boolean;
-}
-
 /** A use of a skill after a dodge. */
 interface UsedAfterDodge {
-    readied: Readied;
     /** Its user's turns since the dodge, when it took effect. Both client and server count them. */
     turns: number;
     /** Its `now` then. */
@@ -195,8 +189,6 @@ export function createAbilities(
     settle?: () => Promise<unknown>,
 ) {
     const running = new Set<Ability>();
-    /** What each actor's last dodge readied. */
-    const readied = new WeakMap<Actor, Readied>();
     let waiting: Waiting[] = [];
     /** Skills set off by something else than their user, for as soon as it is safe to run them. */
     let queued: {
@@ -245,22 +237,19 @@ export function createAbilities(
         const increase = getIncrease(stats, lane, types);
 
         /**
-         * The first hit to land after a dodge uses up what it readied, if it lands soon enough. It is
-         * counted in the user's turns until the skill took effect, and in the skill's time after.
+         * What a dodge adds to a hit that lands soon enough after it. That is counted in the user's
+         * turns until the skill took effect, and in the skill's time after.
          */
         const addAfterDodge = (to: Stats): Stats => {
             const { afterDodge } = ability;
-            if (!afterDodge || afterDodge.readied.spent) return to;
-            const { readied, turns, from } = afterDodge;
+            if (!afterDodge) return to;
+            const { turns, from } = afterDodge;
             const seconds = (turns + ability.now - from) / TICK_RATE;
-            const boosted = getAfterDodgeStats(content, user, to, seconds);
-            if (!boosted) return to;
-            readied.spent = true;
-            return boosted;
+            return getAfterDodgeStats(content, user, to, seconds) ?? to;
         };
 
         /**
-         * What only this hit gets, decided as it lands: what a dodge readied, what affixes add
+         * What only this hit gets, decided as it lands: what it gets after a dodge, what affixes add
          * against the target as it is then, and what buffs give the next hit. Whether it is critical
          * is decided after them, so that their precision and ferocity count. Skills that buffs cast
          * get none of them, and use none up.
@@ -476,7 +465,6 @@ export function createAbilities(
             used,
             share = 1,
         }: Pick<Actor, 'luck' | 'buffs'> & { ticksLate: number; used: boolean; share?: number },
-        dodge?: Readied,
     ) => {
         const def = getSkillDef(content, skill);
         const { area, outlivesUser = false } = def;
@@ -496,8 +484,9 @@ export function createAbilities(
             used,
             share,
         };
-        if (dodge && user.sinceDodge !== undefined)
-            ability.afterDodge = { readied: dodge, turns: user.sinceDodge, from: ability.now };
+        const isDodge = skill === getActorDef(content, user.kind).dodge;
+        if (used && !isDodge && user.sinceDodge !== undefined)
+            ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
         const placed = { ...area, position: { ...position }, facing };
         const ctx = createContext(ability, placed, { ...aim }, buffs);
         running.add(ability);
@@ -512,19 +501,11 @@ export function createAbilities(
 
     return {
         /**
-         * Runs a skill up to its first await. Call `finishTurn` before anything else runs. A dodge
-         * readies a hit for the skills used after it, see `AffixDef.afterDodge`.
+         * Runs a skill up to its first await. Call `finishTurn` before anything else runs.
          */
         start(user: Actor, action: Readonly<Action>, ticksLate: number): void {
             const { luck, buffs } = user;
-            const isDodge = action.skill === getActorDef(content, user.kind).dodge;
-            if (isDodge) readied.set(user, { spent: false });
-            begin(
-                user,
-                action,
-                { luck, buffs, ticksLate, used: true },
-                isDodge ? undefined : readied.get(user),
-            );
+            begin(user, action, { luck, buffs, ticksLate, used: true });
         },
 
         /**

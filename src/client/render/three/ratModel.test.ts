@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { steadyBreath } from '../../../../tests/support/steadyBreath.ts';
 import type { RatModel } from '../renderer.ts';
+import { measureBody } from './actorModels.ts';
 import { createRat } from './ratModel.ts';
 
 steadyBreath();
@@ -41,6 +42,13 @@ describe.each([
     ['fronds', RUNT],
     ['quills', QUILLED],
 ])('a rat with %s', (_growth, model) => {
+    it('is pointed at by its body, and not by its tail', () => {
+        const { body } = createBody(model);
+        const [drawn, picked] = [new THREE.Box3().setFromObject(body, true), measureBody(body)];
+        expect(picked.min.x).toBeGreaterThan(drawn.min.x + model.length * 0.5);
+        expect(picked.max.x).toBeCloseTo(drawn.max.x, 1);
+    });
+
     it('is low-poly, two meshes with one painted material, so that a swarm is cheap', () => {
         const { body, materials } = createBody(model);
         const meshes = getMeshes(body);

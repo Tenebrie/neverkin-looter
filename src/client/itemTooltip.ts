@@ -56,7 +56,14 @@ export function describeFit(
     const findSlots = ({ slots }: Pick<BodyDef, 'slots'>) =>
         slots.filter((slot) => fitsSlot(def, slot));
     const own = findSlots(body);
-    if (own.length >= fills) return { text: nameFit(own, fills).join(' or '), fits: true };
+    if (own.length >= fills) {
+        // Shoes that also go on hooves say so, or they would seem to be for hooves alone.
+        const others = Array.isArray(def.wornOn)
+            ? bodies.map(findSlots).filter((slots) => slots.length >= fills)
+            : [];
+        const names = [own, ...others].flatMap((slots) => nameFit(slots, fills));
+        return { text: [...new Set(names)].join(' or '), fits: true };
+    }
     const elsewhere = bodies.map(findSlots).filter((slots) => slots.length >= fills);
     // What no body has yet is named after what it takes.
     const names =
@@ -247,30 +254,29 @@ function describeUnidentified(shape: readonly string[]): HTMLElement {
 /**
  * Where the item tooltip goes, by its top left corner: close to the pointer, so that it is a short way
  * to its keywords once it pins. In the inventory it is always left of the pointer, so that it doesn't
- * flip from side to side, unless the window, which is `room` large, has no room there. With `beside`,
- * for an item on the ground, it is on whichever side has room, and keeps clear of that, above it or
- * else below it, so that it never covers what it explains. Otherwise it is below the pointer, or
- * above it with `isAbove`, for what is low on the screen.
+ * flip from side to side, unless the window, which is `room` large, has no room there. It is below the
+ * pointer, or above it with `isAbove`, for what is low on the screen. With `corner`, for an item on
+ * the ground, its bottom right corner is always there, out of the way of the fight.
  */
 export function placeItemTooltip(
     pointer: Vec2,
     size: Size,
     room: Size,
-    beside?: Box,
+    corner?: Vec2,
     isAbove = false,
 ): Vec2 {
+    if (corner)
+        return {
+            x: Math.max(MARGIN, corner.x - size.width),
+            y: Math.max(MARGIN, corner.y - size.height),
+        };
     const left = pointer.x - size.width - OFFSET;
     const right = Math.min(pointer.x + OFFSET, room.width - size.width - MARGIN);
-    const isRight = beside ? right >= pointer.x : left < MARGIN && right >= pointer.x;
+    const isRight = left < MARGIN && right >= pointer.x;
     const x = Math.max(MARGIN, isRight ? right : left);
     const bottom = room.height - size.height - MARGIN;
-    if (!beside) {
-        const y = isAbove ? pointer.y - OFFSET - size.height : pointer.y + OFFSET;
-        return { x, y: Math.max(MARGIN, Math.min(y, bottom)) };
-    }
-    const above = beside.top - GAP - size.height;
-    const y = above >= MARGIN ? above : Math.min(beside.bottom + GAP, bottom);
-    return { x, y: Math.max(MARGIN, y) };
+    const y = isAbove ? pointer.y - OFFSET - size.height : pointer.y + OFFSET;
+    return { x, y: Math.max(MARGIN, Math.min(y, bottom)) };
 }
 
 /**
@@ -322,8 +328,8 @@ export interface ItemUnder {
     wearer?: Actor;
     /** Whether the tooltip goes above the pointer rather than below it. */
     isAbove?: boolean;
-    /** What the tooltip keeps clear of, such as the label of an item on the ground. */
-    beside?: Box;
+    /** Where its bottom right corner always is, rather than close to the pointer. */
+    corner?: Vec2;
     /** Set for a unique on the ground that nobody has discovered yet, whose `item` is unknown. */
     unidentified?: ItemDrop['unidentified'];
 }
@@ -372,6 +378,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     let shownBody: BodyDef | undefined;
     let shownLive = '';
     let lastKey: string | undefined;
+    /** How close the pointer has come to it since it was pinned. */
+    let closest = Infinity;
 
     /** How far the pointer is from it, in pixels. Zero on it. */
     const getDistance = (pointer: Vec2) => {
@@ -414,7 +422,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     };
 
     /** Level with the tooltip at the end that is close to the pointer. */
-    const placeComparedBeside = (pointer: Vec2) => {
+    const placeComparedBeside = (pointer: Vec2, isInCorner: boolean) => {
         const shown = compared.filter((other) => !other.hidden);
         if (shown.length === 0) return;
         const main = element.getBoundingClientRect();
@@ -424,7 +432,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             sizes.map(({ width }) => width),
             window.innerWidth,
         );
-        const isAbove = main.top + main.height / 2 < pointer.y;
+        const isAbove = isInCorner || main.top + main.height / 2 < pointer.y;
         for (const [index, other] of shown.entries()) {
             const left = lefts[index];
             const height = sizes[index]?.height ?? 0;
@@ -445,10 +453,13 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             const isOther = key !== lastKey;
             if (pinnedFor !== undefined) {
                 // Pinned, it stays while the pointer is on it or what it explains, or on its way
-                // between them, and while it explains a keyword.
+                // between them, however far, until it turns back, and while it explains a keyword.
                 const distance = getDistance(pointer);
+                closest = key === pinnedFor ? distance : Math.min(closest, distance);
                 const isOnIt =
-                    distance === 0 || key === pinnedFor || (mayStray && distance <= PINNED_SLACK);
+                    distance === 0 ||
+                    key === pinnedFor ||
+                    (mayStray && distance <= closest + PINNED_SLACK);
                 if (isOnIt || element.dataset.held !== undefined) return;
                 unpin();
             }
@@ -486,6 +497,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             }
             if (pin.update(key, performance.now())) {
                 pinnedFor = key;
+                closest = Infinity;
                 element.dataset.pinned = '';
                 return;
             }
@@ -496,12 +508,12 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 pointer,
                 { width, height },
                 screen,
-                under.beside,
+                under.corner,
                 under.isAbove,
             );
             element.style.left = `${at.x}px`;
             element.style.top = `${at.y}px`;
-            placeComparedBeside(pointer);
+            placeComparedBeside(pointer, under.corner !== undefined);
         },
         unpin,
         hide() {

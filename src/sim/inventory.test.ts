@@ -10,6 +10,7 @@ import {
     findRoom,
     fitToBody,
     getWornItems,
+    wearIfFree,
 } from './inventory.ts';
 import type { BodyDef, Item } from './items.ts';
 import { getCells } from './items.ts';
@@ -286,5 +287,35 @@ describe('another body', () => {
             'pike',
         ]);
         expect(left).toEqual([front, hind]);
+    });
+});
+
+describe('something from the ground', () => {
+    const armed: Content = {
+        ...content,
+        items: Object.fromEntries(
+            Object.entries(content.items ?? {}).map(([kind, def]) => [
+                kind,
+                def.wornOn === 'hand' ? { ...def, damage: { min: 1, max: 2 } } : def,
+            ]),
+        ),
+    };
+    const pickUp = (item: Item, worn: Inventory['worn']) =>
+        wearIfFree(armed, body, { bag: [], worn }, item)?.worn;
+
+    it('is worn at once where nothing is, also in the second of two such slots', () => {
+        const [first, second, third] = [make('boot'), make('boot'), make('boot')];
+        expect(pickUp(first, {})).toEqual({ front: first });
+        expect(pickUp(second, { front: first })).toEqual({ front: first, hind: second });
+        expect(pickUp(third, { front: first, hind: second })).toBeUndefined();
+        expect(pickUp(make('slab'), {})).toBeUndefined();
+    });
+
+    it('goes in the hand only if both are empty, for a weapon', () => {
+        const [dagger, pike] = [make('dagger'), make('pike')];
+        expect(pickUp(dagger, {})).toEqual({ main: dagger });
+        expect(pickUp(pike, {})).toEqual({ main: pike, off: pike });
+        expect(pickUp(make('dagger'), { main: dagger })).toBeUndefined();
+        expect(pickUp(pike, { off: dagger })).toBeUndefined();
     });
 });

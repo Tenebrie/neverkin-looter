@@ -334,10 +334,10 @@ function arena(affixes?: Item['affixes'], state?: Item['state']) {
     return { world, hero, dummy, gloves, hits, taken, skillHits, step, wait, addBrute };
 }
 
-describe('of the Sidestep: "The next hit within 1.5 s of a dodge" deals 25% more', () => {
+describe('of the Sidestep: "Gain 25% more damage for 1.5 s after dodging."', () => {
     const sidestep = [{ id: 'ofTheSidestep', value: 25 }];
 
-    it('still readies the next hit when something thrown before the dodge lands first', async () => {
+    it('gives nothing to what was thrown before the dodge', async () => {
         const { hits, step, wait } = arena(sidestep);
         // Thrown, then a dodge while it is in the air.
         await step(1);
@@ -352,13 +352,13 @@ describe('of the Sidestep: "The next hit within 1.5 s of a dodge" deals 25% more
         expect(hits[1]?.amount).toBeCloseTo(125, 5);
     });
 
-    it('gives the bonus to the next hit only, not to every hit of the skill', async () => {
+    it('gives the bonus to every hit until 1.5 s after the dodge', async () => {
         const { hits, step, wait } = arena(sidestep);
         await step('dodge');
         await wait(10);
         await step(2);
         await wait(150);
-        expect(hits.map(({ amount }) => Math.round(amount))).toEqual([125, 100, 100, 100]);
+        expect(hits.map(({ amount }) => Math.round(amount))).toEqual([125, 125, 125, 100]);
     });
 
     it('gives nothing to a hit later than 1.5 s after the dodge', async () => {
@@ -370,7 +370,7 @@ describe('of the Sidestep: "The next hit within 1.5 s of a dodge" deals 25% more
         expect(skillHits()).toEqual([100]);
     });
 
-    it('is neither given to nor spent by what items and strikes deal', async () => {
+    it('is not given to what items and strikes deal', async () => {
         const { hits, skillHits, step, wait } = arena([...sidestep, { id: 'ofThorns', value: 1 }]);
         // Thrown before the dodge, it lands after it and strikes.
         await step(3);

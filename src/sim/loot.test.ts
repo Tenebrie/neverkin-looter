@@ -119,7 +119,9 @@ it('drops things for whoever opened the chest, and only they can pick them up fo
     expect(findDropInReach(world.drops, other, world.tick)).toBe(pack);
     await act(other, { item: { type: 'pickUp', drop: pack.id } });
     expect(world.drops).toEqual([]);
-    expect(other.inventory?.bag.map(({ item }) => item)).toEqual([pack.item]);
+    // Nothing was on their back, so it goes there.
+    expect(other.inventory?.worn.back).toBe(pack.item);
+    expect(other.inventory?.bag).toEqual([]);
 });
 
 it('gives what a chest holds identified, and picking up a unique discovers its kind', async () => {
@@ -241,7 +243,10 @@ it('picks up into the hand when asked, or when the bag is full', async () => {
 
     const crate = { id: 900, kind: 'crate' };
     if (hero.inventory)
-        hero.inventory = { ...hero.inventory, bag: [{ item: crate, x: 0, y: 0, turns: 0 }] };
+        hero.inventory = {
+            worn: { ...hero.inventory.worn, back: { id: 901, kind: 'pack' } },
+            bag: [{ item: crate, x: 0, y: 0, turns: 0 }],
+        };
     await act(hero, { item: { type: 'pickUp', drop: second?.id ?? 0 } });
     expect(hero.inventory?.held).toBe(second?.item);
     // With the hand full too, it stays on the ground.

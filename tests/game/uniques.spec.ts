@@ -2,7 +2,7 @@ import { dropTable } from '../../src/content/dropTable.ts';
 import { content } from '../../src/content/gameContent.ts';
 import type { LootRank } from '../../src/sim/monsterDrops.ts';
 import { getItemDef } from '../../src/sim/items.ts';
-import { expect, killInRift, test } from './fixtures.ts';
+import { expect, killInRift, listCarried, test } from './fixtures.ts';
 
 // Every monster drops one unique and nothing else, whatever its rank.
 const only: LootRank = { given: [{ rarity: 'magic', unique: 1 }] };
@@ -45,14 +45,16 @@ test('a unique nobody has found drops unidentified, and picking it up reveals it
     await page.screenshot({ path: testInfo.outputPath('discovered.png') });
     expect(game.world.drops).toEqual([]);
     expect(game.world.discovered).toEqual([drop.item.kind]);
-    expect(player.inventory?.bag.some(({ item }) => item === drop.item)).toBe(true);
-    // Ours now, it is what it is in the bag too.
+    expect(listCarried(player)).toContain(drop.item);
+    // Ours now, it is what it is on us or in the bag too.
     await expect
         .poll(() =>
-            page.evaluate(
-                (id) => window.game?.world.actors.find((actor) => actor.id === id)?.inventory?.bag,
-                player.id,
-            ),
+            page.evaluate((id) => {
+                const { inventory } =
+                    window.game?.world.actors.find((actor) => actor.id === id) ?? {};
+                const inBag = inventory?.bag.map(({ item }) => item) ?? [];
+                return [...inBag, ...Object.values(inventory?.worn ?? {})];
+            }, player.id),
         )
-        .toContainEqual(expect.objectContaining({ item: drop.item }));
+        .toContainEqual(drop.item);
 });

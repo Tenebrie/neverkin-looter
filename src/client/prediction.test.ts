@@ -115,7 +115,7 @@ async function play(inputs: (ActorInput['skill'] | undefined)[]) {
 
 const idle = (ticks: number) => Array.from({ length: ticks }, () => undefined);
 
-it('predicts the hit after a dodge as the server deals it', async () => {
+it('predicts the hits after a dodge as the server deals them', async () => {
     // Thrown before the dodge and landing after it, then a skill after it, then one of four hits.
     const { served, predicted } = await play([
         1,
@@ -129,6 +129,6 @@ it('predicts the hit after a dodge as the server deals it', async () => {
         2,
         ...idle(150),
     ]);
-    expect(served).toEqual([100, 125, 125, 100, 100, 100]);
+    expect(served).toEqual([100, 125, 125, 125, 125, 100]);
     expect(predicted).toEqual(served);
 });

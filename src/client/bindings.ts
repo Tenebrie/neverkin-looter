@@ -52,6 +52,12 @@ export const TURN: readonly (Binding & { turns: number })[] = [
     { code: 'KeyQ', label: 'Q', turns: 3 },
     { code: 'KeyE', label: 'E', turns: 1 },
 ];
+/** Shows or hides the names of items on the ground, and shows them while the other is held. */
+export const ITEM_NAMES: Binding = { code: 'KeyZ', label: 'Z' };
+export const PEEK_ITEM_NAMES = {
+    codes: ['AltLeft', 'AltRight'],
+    label: isMac ? 'Option' : 'Alt',
+} as const;
 /** Reports a problem, with a picture of the game. */
 export const REPORT: Binding = { code: 'F8', label: 'F8' };
 /** Shows where the pointer is on each monster, for debugging. */

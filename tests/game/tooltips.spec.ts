@@ -5,7 +5,7 @@ import { getItemDef } from '../../src/sim/items.ts';
 import type { Actor } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { BAG } from '../../src/sim/inventory.ts';
-import { expect, runCommand, test } from './fixtures.ts';
+import { expect, runCommand, listCarried, test } from './fixtures.ts';
 
 test.use({ spawns: false });
 
@@ -142,7 +142,7 @@ test('base stats explain themselves under the pointer, and edit mode finds their
     await page.screenshot({ path: testInfo.outputPath('edited.png') });
 });
 
-test('an item on the ground shows its tooltip above its label, which a click still picks it up from', async ({
+test('an item on the ground shows its tooltip in the corner, and a click on its label picks it up', async ({
     page,
     game,
 }, testInfo) => {
@@ -164,7 +164,6 @@ test('an item on the ground shows its tooltip above its label, which a click sti
     // One for somebody else, who isn't here, and one for us, both within reach.
     game.world.drops = [
         drop('softBoots', { x: x + 2, y }, 999),
-        // Low enough on the screen for its tooltip to fit above it.
         drop('kindlingPouch', { x: x - 1.5, y: y + 1.5 }),
     ];
     const tooltip = page.locator('#ground-tooltip');
@@ -180,17 +179,22 @@ test('an item on the ground shows its tooltip above its label, which a click sti
     await label.hover();
     await expect(tooltip.locator('.name')).toHaveText(name('kindlingPouch'));
     await expect(tooltip).toHaveCSS('pointer-events', 'none');
-    const [shown, under] = [await tooltip.boundingBox(), await label.boundingBox()];
-    if (!shown || !under) throw new Error('No tooltip or label');
-    expect(shown.y + shown.height).toBeLessThanOrEqual(under.y);
-    // Pinned, it takes the pointer, but never over its label, so a click there picks the item up.
+    const [shown, view] = [await tooltip.boundingBox(), page.viewportSize()];
+    if (!shown || !view) throw new Error('No tooltip');
+    expect(shown.x + shown.width).toBeCloseTo(view.width - 24, 0);
+    // Pinned, it takes the pointer.
     await expect(tooltip).toHaveAttribute('data-pinned');
     await expect(tooltip).toHaveCSS('pointer-events', 'auto');
     await page.screenshot({ path: testInfo.outputPath('ground.png') });
+    // The way there is long, here with nothing else on it, and it stays while the pointer comes closer.
+    game.world.drops = game.world.drops.filter(({ item }) => item.kind === 'kindlingPouch');
+    await expect(reserved).toHaveCount(0);
+    await page.mouse.move(shown.x + 20, shown.y + 20, { steps: 12 });
+    await expect(tooltip).toHaveAttribute('data-pinned');
     await label.click();
     await expect
-        .poll(() => own()?.inventory?.bag.map(({ item }) => item.kind))
-        .toEqual(['kindlingPouch']);
+        .poll(() => listCarried(own() as Actor).map(({ kind }) => kind))
+        .toContain('kindlingPouch');
     await expect(tooltip).toBeHidden();
 });
 

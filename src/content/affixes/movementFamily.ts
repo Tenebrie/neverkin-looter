@@ -27,7 +27,7 @@ export const purposeful = defineAffix({
     tiers: [{ level: 1, min: 20, max: 20 }],
     stats: (value) => ({ movementSpeed: value / 100 }),
     when: {
-        text: `After moving for ${GOING} s, and for ${AFTER} s after stopping`,
+        text: `Deal {stat} for ${AFTER} s after moving for at least *${GOING} second*.`,
         holds: ({ stillFor, movedFor }) => movedFor >= GOING && stillFor < AFTER,
         stats: () => ({ moreDamage: 0.06 }),
     },

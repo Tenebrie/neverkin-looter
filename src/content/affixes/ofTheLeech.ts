@@ -13,7 +13,7 @@ export const ofTheLeech = defineAffix<Drunk>({
     family: 'leech',
     rollsOn: ['weapon', 'hands', 'head'],
     tiers: [{ level: 1, min: 3, max: 3 }],
-    describe: (value) => `${value}% of damage dealt comes back as health, up to ${MOST} a second`,
+    describe: (value) => `${value}% of damage dealt comes back as health, up to ${MOST} a second.`,
     state: { since: 0, healed: 0 },
     transient: true,
     react: {

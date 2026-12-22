@@ -209,6 +209,23 @@ function chooseSlot(
 }
 
 /**
+ * Wears something from the ground if nothing is worn where it goes, or returns undefined. A weapon
+ * only goes in empty hands, as a second one changes how the first attacks.
+ */
+export function wearIfFree(
+    content: Content,
+    body: BodyDef,
+    inventory: Inventory,
+    item: Item,
+): Inventory | undefined {
+    const isWeapon = ({ kind }: Item) => getItemDef(content, kind).damage !== undefined;
+    if (isWeapon(item) && getWornItems(inventory).some(isWeapon)) return undefined;
+    const slot = chooseSlot(content, body, inventory, item);
+    const result = slot && wearIn(content, body, inventory, item, slot);
+    return result && result.replaced.length === 0 ? result.inventory : undefined;
+}
+
+/**
  * The inventory after an action that stays within it, or undefined if the action isn't possible.
  * Picking up and dropping also involve the ground, see `createLoot`.
  */

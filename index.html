@@ -2061,6 +2061,13 @@
                 cursor: pointer;
                 pointer-events: auto;
             }
+            /* Their bags can still be pointed at, which shows the name. */
+            #drop-labels[data-nameless] .drop-label:not(.pointed-at) {
+                visibility: hidden;
+            }
+            #drop-labels[data-nameless] .bag {
+                visibility: visible;
+            }
             #drop-labels[data-busy] :is(.drop-label, .bag) {
                 pointer-events: none;
             }

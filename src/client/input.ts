@@ -1,6 +1,6 @@
 import type { SkillSlot, Vec2 } from '../sim/world.ts';
 import type { SkillBinding } from './bindings.ts';
-import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS } from './bindings.ts';
+import { INTERACT, INVENTORY, ITEM_NAMES, RECALL, REPORT, SLOTS } from './bindings.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
 
@@ -43,6 +43,8 @@ export interface Input {
     interact(): boolean;
     /** Whether the key for the inventory was just pressed. Call once per frame. */
     inventory(): boolean;
+    /** Whether the key for the names of items was just pressed. Call once per frame. */
+    itemNames(): boolean;
     /** Whether the key for reporting a problem was just pressed. Call once per frame. */
     report(): boolean;
     /** Drops anything remembered, for presses that were meant for a menu. */
@@ -75,9 +77,14 @@ export function createInput(): Input {
     window.addEventListener('keydown', (event) => {
         // Leave shortcuts alone. macOS also never reports keyup for keys held with Cmd.
         if (event.metaKey || event.ctrlKey || event.repeat || isTyping(event)) return;
+        // Held in play, Alt would open the browser's menus, and with a letter do other things there.
+        if (event.altKey) event.preventDefault();
         press(event.code);
     });
-    window.addEventListener('keyup', (event) => held.delete(event.code));
+    window.addEventListener('keyup', (event) => {
+        if (event.key === 'Alt' && !isTyping(event)) event.preventDefault();
+        held.delete(event.code);
+    });
     // The window misses keyup while unfocused, which would leave the player running.
     window.addEventListener('blur', () => held.clear());
     window.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -124,6 +131,7 @@ export function createInput(): Input {
         interact: () => pressed.delete(INTERACT.code),
         // Both are forgotten, so pressing both at once toggles only once.
         inventory: () => INVENTORY.filter(({ code }) => pressed.delete(code)).length > 0,
+        itemNames: () => pressed.delete(ITEM_NAMES.code),
         report: () => pressed.delete(REPORT.code),
         forget() {
             recent = [];

@@ -244,7 +244,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   it is critical. Combat asks the hit's `boost` as it lands, before defences, so its buildup counts
   it too, and the critical roll comes after it, so precision and ferocity from it count. The roll
   itself is made when the skill attacks, from what client and server agree on. Three things add to
-  a hit there: `AffixDef.afterDodge`, for the first hit that a skill used after a dodge lands within
+  a hit there: `AffixDef.afterDodge`, for every hit that skills used after a dodge land within
   its seconds; `AffixDef.against`, for a target as it is then, such as one with a status; and
   `BuffDef.nextHit`, which the first hit uses up. The dodge's time is the user's turns until the
   skill started, then the skill's own time, so the client's prediction of its own skills agrees with

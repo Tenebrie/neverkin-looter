@@ -41,20 +41,19 @@ export interface WearerState {
 
 /** Stats that hold only while something about the wearer does. */
 export interface AffixCondition<State extends AffixState> {
-    /** Such as `While you haven't moved for 1 s`, which goes before the stats in tooltips. */
+    /** Such as `Gain {stat} while [[stationary]].`, a line in tooltips for each of its stats. */
     text: string;
     holds(wearer: WearerState, state: Readonly<State>): boolean;
     stats(value: number, state: Readonly<State>): StatLine;
 }
 
 /**
- * Stats for a single hit: the first that a skill used after a dodge lands, if it lands within
- * `seconds` of the dodge. Hits of skills used before the dodge, and those of items and strikes,
- * neither get them nor use them up. Whether the hit is critical is rolled after them, so precision
+ * Stats for each hit that lands within `seconds` of a dodge, of skills used after it. Hits of skills
+ * used before the dodge, and those of items and strikes, don't get them. Whether the hit is critical is rolled after them, so precision
  * and ferocity count too.
  */
 export interface AfterDodge {
-    /** Such as `The next hit within 1.5 s of a dodge`, which goes before the stats in tooltips. */
+    /** Such as `Gain {stat} for 1.5 s after dodging.`, a line in tooltips for each of its stats. */
     text: string;
     seconds: number;
     stats(value: number): StatLine;
@@ -71,7 +70,7 @@ export interface TargetState {
  * the hit lands, before its critical roll. Items and strikes neither get them.
  */
 export interface Against {
-    /** Such as `Against an enemy with a status`, which goes before the stats in tooltips. */
+    /** Such as `Gain {stat} against enemies with a status.`, a line in tooltips for each stat. */
     text: string;
     holds(target: TargetState): boolean;
     stats(value: number): StatLine;
@@ -120,7 +119,7 @@ export interface AffixDef<State extends AffixState = AffixState> {
     stats?(value: number, state: Readonly<State>): StatLine;
     /** What it adds only while something holds. */
     when?: AffixCondition<State>;
-    /** What it adds to one hit after a dodge. */
+    /** What it adds to hits soon after a dodge. */
     afterDodge?: AfterDodge;
     /** What it adds to hits against some targets. */
     against?: Against;

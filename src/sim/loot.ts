@@ -5,7 +5,7 @@ import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { Ground } from './ground.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory, findRoomFor } from './inventory.ts';
+import { addToBag, changeInventory, findRoomFor, wearIfFree } from './inventory.ts';
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
 import { slide } from './movement.ts';
@@ -116,7 +116,10 @@ export function planItemAction(
         }
         const inHand = !inventory.held && { ...inventory, held: drop.item };
         const changed =
-            (action.toHand && inHand) || addToBag(content, inventory, drop.item) || inHand;
+            (action.toHand && inHand) ||
+            wearIfFree(content, body, inventory, drop.item) ||
+            addToBag(content, inventory, drop.item) ||
+            inHand;
         return changed ? { inventory: changed, pickedUp: drop.id } : undefined;
     }
     if (action.type === 'drop' || action.type === 'stow') {

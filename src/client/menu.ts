@@ -2,7 +2,16 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getSkillIn } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
-import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS, TURN } from './bindings.ts';
+import {
+    INTERACT,
+    INVENTORY,
+    ITEM_NAMES,
+    PEEK_ITEM_NAMES,
+    RECALL,
+    REPORT,
+    SLOTS,
+    TURN,
+} from './bindings.ts';
 import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { isTyping } from './input.ts';
 
@@ -17,6 +26,8 @@ const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
     [[INTERACT.label], 'Use, pick up'],
     [INVENTORY.map(({ label }) => label), 'Inventory'],
     [[...TURN.map(({ label }) => label), 'Wheel'], 'Turn the item you hold'],
+    [[ITEM_NAMES.label], 'Show or hide item names'],
+    [[PEEK_ITEM_NAMES.label], 'Show them while held'],
     [[RECALL.label], 'Town portal'],
     [['Esc'], 'Menu'],
     [[REPORT.label], 'Report a problem'],

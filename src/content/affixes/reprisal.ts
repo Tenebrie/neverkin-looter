@@ -7,6 +7,9 @@ import { defineAffix } from '../../sim/api.ts';
 /** How close the monster has to be, in world units: about as far as a monster's swing reaches. */
 const MELEE = 3;
 
+/** What each of them starts with. The glossary says when that is. */
+const REVENGE = '*[[Revenge (Melee)]]:*';
+
 const reprisal = {
     kind: 'prefix',
     family: 'reprisal',
@@ -22,7 +25,7 @@ export const spiked = defineAffix({
     tiers: [{ level: 1, min: 4, max: 4 }],
     grows: true,
     describe: (value) =>
-        `When a monster hits you in melee, it takes ${value} + ${SPIKE_ARMOR * 100}% of your armor as physical damage`,
+        `${REVENGE} the monster takes ${value} + ${SPIKE_ARMOR * 100}% of your armor as physical damage`,
     react: {
         struck(ctx, { by }) {
             if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;
@@ -51,7 +54,7 @@ export const bracing = defineAffix({
     name: 'Bracing',
     tiers: [{ level: 1, min: BRACED_MORE, max: BRACED_MORE }],
     describe: (value) =>
-        `When a monster hits you in melee, your next hit within ${BRACED_SECONDS} s deals ${value}% more`,
+        `${REVENGE} your next hit within ${BRACED_SECONDS} s deals ${value}% more damage`,
     react: {
         struck(ctx, { by }) {
             if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;
@@ -83,7 +86,7 @@ export const steadfast = defineAffix({
     tiers: [{ level: 1, min: STEADFAST_ARMOR, max: STEADFAST_ARMOR }],
     grows: true,
     describe: (value) =>
-        `When a monster hits you in melee, +${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times`,
+        `${REVENGE} +${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times`,
     react: {
         struck(ctx, { by }) {
             if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;

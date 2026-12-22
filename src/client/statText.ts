@@ -33,7 +33,7 @@ const NAMES: Partial<Record<StatName, string>> = {
 export const getTypeName = (content: Content, type: DamageType): string =>
     content.damageTypes?.[type].name ?? type;
 
-/** What a stat is called, also within a sentence. */
+/** What a stat is called, as a name or a label. */
 export function getStatName(content: Content, stat: StatName): string {
     const known = NAMES[stat];
     if (known) return known;
@@ -123,11 +123,14 @@ export function listBaseStats(
     };
 }
 
-/** A stat as words of its own, such as `+3 Attack Damage`, `+20% Static Resistance` or `6% More Damage`. */
+/**
+ * A stat as words of its own, such as `+3 attack damage` or `6% more damage`. Tooltips write what is a
+ * keyword in it with capitals.
+ */
 function describeStat(content: Content, stat: StatName, value: number): string {
-    if (MORE_STATS.has(stat)) return `${round(value * 100)}% More Damage`;
+    if (MORE_STATS.has(stat)) return `${round(value * 100)}% more damage`;
     if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
-    const name = getStatName(content, stat);
+    const name = getStatName(content, stat).toLowerCase();
     const amount = formatStat(stat, value);
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
 }
@@ -148,10 +151,19 @@ const describeAlignment = (content: Content, mix: DamageMix) =>
         )
         .join(', ');
 
+/** A line for each stat, in the words around it, see `AffixCondition.text`. */
+const describeEach = (content: Content, text: string, line: StatLine, conditional: boolean) =>
+    (Object.entries(line) as [StatName, number][])
+        .filter(([, value]) => value !== 0)
+        .map(([stat, value]) => ({
+            text: text.replace('{stat}', describeStat(content, stat, value)),
+            conditional,
+        }));
+
 /**
  * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what
- * the wearer deals, what it adds while its condition holds, to the hit after a dodge or against
- * some targets, after what that is, and what else it does. None for an affix that content lacks.
+ * the wearer deals, what it adds while its condition holds, after a dodge or against some targets, and
+ * what else it does. None for an affix that content lacks.
  */
 export function describeAffix(
     content: Content,
@@ -167,30 +179,11 @@ export function describeAffix(
     const lines = [
         ...(always ? [{ text: always, conditional: false }] : []),
         ...(alignment ? [{ text: describeAlignment(content, alignment), conditional: false }] : []),
-        ...(when
-            ? [
-                  {
-                      text: `${when.text}: ${describeStats(content, when.stats(value, state))}`,
-                      conditional: true,
-                  },
-              ]
-            : []),
+        ...(when ? describeEach(content, when.text, when.stats(value, state), true) : []),
         ...(afterDodge
-            ? [
-                  {
-                      text: `${afterDodge.text}: ${describeStats(content, afterDodge.stats(value))}`,
-                      conditional: false,
-                  },
-              ]
+            ? describeEach(content, afterDodge.text, afterDodge.stats(value), false)
             : []),
-        ...(against
-            ? [
-                  {
-                      text: `${against.text}: ${describeStats(content, against.stats(value))}`,
-                      conditional: false,
-                  },
-              ]
-            : []),
+        ...(against ? describeEach(content, against.text, against.stats(value), false) : []),
         ...(def.describe ? [{ text: def.describe(round(value)), conditional: false }] : []),
     ];
     return lines;

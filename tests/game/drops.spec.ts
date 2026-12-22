@@ -1,6 +1,6 @@
 import { dropTable } from '../../src/content/dropTable.ts';
 import { getRarity } from '../../src/sim/affixes.ts';
-import { expect, killInRift, test } from './fixtures.ts';
+import { expect, killInRift, listCarried, test } from './fixtures.ts';
 
 // Every monster drops one rare, whatever its rank.
 const always = { sure: 1 };
@@ -35,7 +35,7 @@ test('a monster killed in the rift drops a rolled item that can be picked up', a
 
     await label.click();
     await expect.poll(() => game.world.drops.length).toBe(0);
-    expect(player.inventory?.bag.some(({ item }) => item.id === drop.id)).toBe(true);
+    expect(listCarried(player).some(({ id }) => id === drop.id)).toBe(true);
 });
 
 test('a chest in a side room opens once, with three items for the player', async ({
@@ -66,6 +66,7 @@ test('the bag on the ground lights up with its name, and a click on it picks it 
 }, testInfo) => {
     const player = await killInRift(page, game);
     await expect.poll(() => game.world.drops.length).toBe(1);
+    const before = listCarried(player).length;
     const label = page.locator('.drop-label');
     await expect(label).toBeVisible();
     // Once it has landed, and the camera stands still.
@@ -81,7 +82,7 @@ test('the bag on the ground lights up with its name, and a click on it picks it 
     await page.screenshot({ path: testInfo.outputPath('pointedAt.png') });
     await page.mouse.click(at.x, at.y);
     await expect.poll(() => game.world.drops.length).toBe(0);
-    expect(player.inventory?.bag).toHaveLength(1);
+    expect(listCarried(player)).toHaveLength(before + 1);
 });
 
 test('an item on the ground leaves the mouse alone while it is held to attack', async ({
@@ -101,4 +102,71 @@ test('an item on the ground leaves the mouse alone while it is held to attack', 
     await expect(label).not.toHaveClass(/pointed-at/);
     await page.mouse.up();
     await expect(label).toHaveClass(/pointed-at/);
+});
+
+test('an attack goes through where the tooltip of an item on the ground was a moment ago', async ({
+    page,
+    game,
+}) => {
+    await killInRift(page, game);
+    const label = page.locator('.drop-label');
+    await label.hover();
+    const tooltip = page.locator('#ground-tooltip');
+    // Pinned or not, it is in the corner, far from the item.
+    await expect(tooltip).toBeVisible();
+    const [shown, name] = [await tooltip.boundingBox(), await label.boundingBox()];
+    if (!shown || !name) throw new Error('No tooltip or label');
+    expect(shown.x + shown.width).toBeCloseTo(1280 - 24, 0);
+    expect(shown.x).toBeGreaterThan(name.x + name.width);
+    await page.waitForTimeout(1200);
+    const under = await page.evaluate(
+        ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.tagName,
+        [name.x + name.width / 2, name.y + 142],
+    );
+    expect(under).toBe('CANVAS');
+});
+
+test('the tooltip in the corner leaves the name that it reaches in a small window', async ({
+    page,
+    game,
+}) => {
+    await killInRift(page, game);
+    await page.setViewportSize({ width: 800, height: 600 });
+    const label = page.locator('.drop-label');
+    await label.hover();
+    const tooltip = page.locator('#ground-tooltip');
+    await expect(tooltip).toBeVisible();
+    const [shown, name] = [await tooltip.boundingBox(), await label.boundingBox()];
+    if (!shown || !name) throw new Error('No tooltip or label');
+    expect(shown.x).toBeLessThan(name.x + name.width);
+    await page.waitForTimeout(300);
+    await expect(label).toBeVisible();
+    await expect(tooltip).toBeVisible();
+});
+
+test('Z hides the names of items on the ground, and Alt shows them while it is held', async ({
+    page,
+    game,
+}) => {
+    await killInRift(page, game);
+    const label = page.locator('.drop-label');
+    await expect(label).toBeVisible();
+    // The pointer is still where the monster died, which is on the bag.
+    await page.mouse.move(200, 600);
+    await page.keyboard.press('KeyZ');
+    await expect(label).toHaveCSS('visibility', 'hidden');
+    await page.keyboard.down('Alt');
+    await expect(label).toHaveCSS('visibility', 'visible');
+    await page.keyboard.up('Alt');
+    await expect(label).toHaveCSS('visibility', 'hidden');
+    // Pointing at the bag names it, and picks it up.
+    await page.waitForTimeout(900);
+    const bag = await label.locator('.bag').boundingBox();
+    if (!bag) throw new Error('No bag');
+    await page.mouse.move(bag.x + bag.width / 2, bag.y + bag.height * 0.8);
+    await expect(label).toHaveCSS('visibility', 'visible');
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect.poll(() => game.world.drops.length).toBe(0);
+    await page.keyboard.press('KeyZ');
 });

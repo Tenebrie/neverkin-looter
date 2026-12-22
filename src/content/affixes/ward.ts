@@ -40,7 +40,7 @@ export const sharing = defineAffix({
     tiers: [{ level: 1, min: 10, max: 10 }],
     grows: true,
     describe: (value) =>
-        `When your barrier breaks, other players within ${SHARED_REACH} m gain ${value} barrier for ${SHARED_SECONDS} s`,
+        `When your barrier breaks, other players within ${SHARED_REACH} m gain ${value} barrier for ${SHARED_SECONDS} s.`,
     react: {
         barrier(ctx, change) {
             if (change !== 'broken') return;
@@ -64,7 +64,7 @@ export const retorting = defineAffix({
     tiers: [{ level: 1, min: 6, max: 6 }],
     grows: true,
     describe: (value) =>
-        `When your barrier breaks, deals ${value} + [[${RETORT_SPELL * 100}%|Spell Power]] as force to enemies within ${RETORT_RADIUS} m`,
+        `When your barrier breaks, deals ${value} + [[${RETORT_SPELL * 100}%|Spell Power]] as force to enemies within ${RETORT_RADIUS} m.`,
     react: {
         barrier(ctx, change) {
             if (change !== 'broken') return;

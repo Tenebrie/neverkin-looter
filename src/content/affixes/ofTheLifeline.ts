@@ -36,7 +36,7 @@ export const ofTheLifeline = defineAffix<Thrown>({
     tiers: [{ level: 1, min: 20, max: 20 }],
     grows: true,
     describe: (value) =>
-        `When another player within ${REACH} m falls below ${LOW * 100}% health, you both gain ${value} barrier. Once per ${EVERY} s`,
+        `When another player within ${REACH} m falls below ${LOW * 100}% health, you both gain ${value} barrier. Once per ${EVERY} s.`,
     state: { at: null, low: null },
     react: {
         update(ctx) {

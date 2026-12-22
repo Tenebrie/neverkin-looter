@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
-import { getItemDef } from '../../src/sim/items.ts';
+import { getActorDef } from '../../src/sim/content.ts';
+import { fitsSlot, getItemDef } from '../../src/sim/items.ts';
 import { BAG } from '../../src/sim/inventory.ts';
-import { expect, layOut, test } from './fixtures.ts';
+import type { Actor } from '../../src/sim/world.ts';
+import { expect, layOut, listCarried, test } from './fixtures.ts';
 
 test.use({ spawns: false, lag: 150 });
 
@@ -36,6 +38,15 @@ for (const renderer of ['three', 'flat']) {
         await page.getByRole('button', { name: 'Hexdealer' }).click();
         const witch = () => game.world.actors.find(({ kind }) => kind === 'hexdealer');
         await expect.poll(() => witch()?.inventory?.worn.head?.kind).toBe('pointedHat');
+        // With something in every slot already, what she picks up goes in the bag.
+        const { slots = [] } = getActorDef(content, 'hexdealer').body ?? {};
+        const start = witch()?.inventory ?? { bag: [], worn: {} };
+        const worn = { ...start.worn };
+        for (const slot of slots) {
+            const kind = KINDS.find((one) => fitsSlot(getItemDef(content, one), slot));
+            if (kind) worn[slot.name] ??= { id: game.world.nextId++, kind };
+        }
+        Object.assign(witch() ?? {}, { inventory: { ...start, worn } });
         layOut(
             game,
             witch()?.id ?? 0,
@@ -89,7 +100,7 @@ for (const renderer of ['three', 'flat']) {
         await page.keyboard.down('Shift');
         await page.mouse.click(bag.x + (skirt.x + 0.5) * cell, bag.y + (skirt.y + 0.5) * cell);
         await page.keyboard.up('Shift');
-        await expect.poll(() => witch()?.inventory?.worn.legs?.kind).toBe('patchworkSkirt');
+        await expect.poll(() => witch()?.inventory?.worn.legs?.id).toBe(skirt.item.id);
         expect(witch()?.action).toBeNull();
 
         // The hat goes into the hand, then onto the ground.
@@ -145,7 +156,8 @@ test('walks to an item that is clicked out of reach, and picks it up there, desp
     await label.first().click();
 
     await expect.poll(() => game.world.drops.length).toBe(dropped - 1);
-    await expect.poll(() => hero()?.inventory?.bag.map(({ item }) => item.kind)).toEqual([kind]);
+    // Worn at once if there was nothing in its slot.
+    await expect.poll(() => listCarried(hero() as Actor).map((item) => item.kind)).toContain(kind);
     expect(distanceTo(hero() ?? { position: start })).toBeGreaterThan(2);
 });
 

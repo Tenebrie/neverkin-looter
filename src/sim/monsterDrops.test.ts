@@ -537,7 +537,7 @@ describe('drops in play', () => {
         expect(world.discovered).toBeUndefined();
 
         const events = await pickUp(hero, found);
-        expect(hero.inventory?.bag.map(({ item }) => item)).toEqual([found?.item]);
+        expect(Object.values(hero.inventory?.worn ?? {})).toContain(found?.item);
         expect(world.discovered).toEqual(['idol']);
         expect(events).toContainEqual({
             type: 'discovery',

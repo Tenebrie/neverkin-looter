@@ -219,7 +219,11 @@ function appendNumbers(parent: HTMLElement, text: string): void {
 const writeAsNamed = (text: string, name: string): string =>
     text.toLowerCase().startsWith(name.toLowerCase()) ? name + text.slice(name.length) : text;
 
-/** Appends text with its keywords marked, `asNamed` with their capitals wherever they stand. */
+/** `*word*` stands out. */
+const STRESSED = /\*([^*]+)\*/;
+
+/** Appends text with its keywords marked, `asNamed` with their capitals wherever they stand. Between
+ * asterisks, it is bold. */
 export function appendKeywordText(
     parent: HTMLElement,
     text: string,
@@ -230,6 +234,20 @@ export function appendKeywordText(
         asNamed = false,
     }: { except?: string; boldNumbers?: boolean; asNamed?: boolean } = {},
 ): void {
+    // Every second piece was between asterisks.
+    const pieces = text.split(STRESSED);
+    if (pieces.length > 1) {
+        for (const [index, piece] of pieces.entries()) {
+            const host = index % 2 === 1 ? document.createElement('b') : parent;
+            appendKeywordText(host, piece, keywords, {
+                ...(except !== undefined && { except }),
+                boldNumbers: boldNumbers && host === parent,
+                asNamed,
+            });
+            if (host !== parent) parent.append(host);
+        }
+        return;
+    }
     for (const part of findKeywords(text, keywords, except)) {
         if (typeof part !== 'string') {
             const keyword = keywords.byName.get(part.keyword.toLowerCase());

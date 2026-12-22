@@ -130,16 +130,21 @@ export const createRat: CreateShape<RatModel> = (model, _radius, createMaterial)
         return mesh;
     };
     createSkin([fasten(shapes.torso, torso), fasten(shapes.head, head)], true);
-    createSkin(
-        [
-            fasten(shapes.growth, growth),
-            ...legs.map(({ hip, isHind }) =>
-                fasten(isHind ? shapes.hindLeg : shapes.frontLeg, hip),
-            ),
-            ...shapes.tail.map((shape, index) => fasten(shape, tail[index] ?? torso)),
-        ],
+    const limbs = [
+        fasten(shapes.growth, growth),
+        ...legs.map(({ hip, isHind }) => fasten(isHind ? shapes.hindLeg : shapes.frontLeg, hip)),
+    ];
+    const thin = createSkin(
+        [...limbs, ...shapes.tail.map((shape, index) => fasten(shape, tail[index] ?? torso))],
         false,
     );
+    // Without the tail, which is as long as the rest of it and mostly empty air to point at.
+    const reach = new THREE.Box3();
+    for (const limb of limbs) {
+        limb.computeBoundingBox();
+        if (limb.boundingBox) reach.union(limb.boundingBox);
+    }
+    thin.geometry.boundingBox = reach;
 
     const isQuilled = model.growthKind === 'quills';
     const seed = Math.random() * 100;

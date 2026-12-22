@@ -15,7 +15,7 @@ export const keenEyed = defineAffix({
     name: 'Keen-eyed',
     tiers: [{ level: 1, min: 8, max: 8 }],
     against: {
-        text: 'Against an enemy with a status',
+        text: 'Gain {stat} against enemies with a status.',
         holds: ({ statuses }) => statuses >= 1,
         stats: (value) => ({ precision: value / 100 }),
     },
@@ -26,7 +26,7 @@ export const cruel = defineAffix({
     name: 'Cruel',
     tiers: [{ level: 1, min: 25, max: 25 }],
     against: {
-        text: 'Against an enemy with a status',
+        text: 'Gain {stat} against enemies with a status.',
         holds: ({ statuses }) => statuses >= 1,
         stats: (value) => ({ ferocity: value / 100 }),
     },
@@ -37,7 +37,7 @@ export const exploiting = defineAffix({
     name: 'Exploiting',
     tiers: [{ level: 1, min: 10, max: 10 }],
     against: {
-        text: 'Against an enemy with two statuses or more',
+        text: 'Deal {stat} to enemies with two statuses or more.',
         holds: ({ statuses }) => statuses >= 2,
         stats: (value) => ({ moreDamage: value / 100 }),
     },

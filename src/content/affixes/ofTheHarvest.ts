@@ -8,7 +8,7 @@ export const ofTheHarvest = defineAffix({
     rollsOn: ['weapon', 'waist', 'hands', 'back'],
     tiers: [{ level: 1, min: 3, max: 5 }],
     grows: true,
-    describe: (value) => `Each kill heals you for ${value}`,
+    describe: (value) => `Each kill heals you for ${value}.`,
     react: {
         kill(ctx) {
             ctx.heal(ctx.wearer, ctx.value);

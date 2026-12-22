@@ -1,13 +1,13 @@
 ---
 id: TASK-4
 title: Enemies drop loot
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-21T21:51:05Z'
-updated_date: '2026-12-22T00:08:14Z'
+updated_date: '2026-12-22T00:30:32Z'
 field_updated_at:
+  status: '2026-12-22T00:30:32.559Z'
   content: '2026-12-21T21:55:03.631Z'
-  status: '2026-12-22T00:08:14.318Z'
 labels:
   - mvp-2
   - loot
@@ -21,6 +21,9 @@ workflow_history:
   - at: '2026-12-22T00:08:14Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-22T00:30:32Z'
+    from: In Progress
+    status: Acceptance
 ---
 
 ## Description

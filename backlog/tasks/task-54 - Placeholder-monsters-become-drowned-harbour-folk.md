@@ -1,13 +1,13 @@
 ---
 id: TASK-54
 title: Placeholder monsters become drowned harbour folk
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-22T18:44:51Z'
-updated_date: '2026-12-22T18:59:20Z'
+updated_date: '2026-12-22T19:15:44Z'
 field_updated_at:
-  status: '2026-12-22T18:59:20.425Z'
-  content: '2026-12-22T18:59:20.425Z'
+  status: '2026-12-22T19:15:44.899Z'
+  content: '2026-12-22T19:15:44.899Z'
 labels:
   - content
   - enemies
@@ -20,6 +20,9 @@ workflow_history:
   - at: '2026-12-22T18:59:20Z'
     from: Ideas
     status: In Progress
+  - at: '2026-12-22T19:15:44Z'
+    from: In Progress
+    status: Acceptance
 ---
 
 ## Description
@@ -42,4 +45,6 @@ First sample: one of them, for the user to judge, before the rest.
 
 <!-- SECTION:NOTES:BEGIN -->
 The user loves the designs and wants them all made (2026-12-22), with one new kind and one elemental variant for each rift level, and a small cast rolled for each rift, because rifts had become messy. On branch harbour: riftCasts.ts rolls at most three kinds. Level 1 Bloom Runt and Quill Rat, level 2 Grunt and Rimeling (the runts become swarms), level 3 Spitter and Ember Spitter. Brute and Mender wait for levels 4 and 5. Models follow docs/harbourMonsters.md.
+
+All seven are modelled, on branch harbour together with the skill pass (TASK-49), all checks pass. Groups are now 1 to 3 instead of always 2, and rare ones stand alone, also in main. Left: three similar helpers for bones (boneFigure, boneSkin, dockRig) to merge, Ballast's plates don't burst off when he dies, and the arms option of capsules is unused.
 <!-- SECTION:NOTES:END -->

@@ -5,6 +5,9 @@ for depth. Not Flash, and not overly simple.** Today's look reads as cartoonish 
 "darn hate realism". This note is the lead developer's reading of that, to be adjusted from what the
 first assets show.
 
+The user accepted the Slackwater test and Briar's new look as the direction for MVP-2 (2026-12-22),
+to be reviewed after MVP-2 in case it needs a pivot.
+
 ## Why today reads as Flash
 
 - **Smooth, rounded primitives** (capsules, spheres, cones) with no edges for light to catch.

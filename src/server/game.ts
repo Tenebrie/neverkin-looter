@@ -52,9 +52,10 @@ export interface Game {
     /**
      * Whoever comes back with the same `key` goes on where they left. Windows of the same browser have
      * the same key, and each is a player of its own: the first gets the first character, and so on.
-     * One that has had a character before asks for it by the number of its `window`.
+     * One that has had a character before asks for it by the number of its `window`. A new connection
+     * of the same `page` takes the place of the last one, which may be lost without anyone knowing.
      */
-    join(connection: Connection, key?: string, window?: number): void;
+    join(connection: Connection, key?: string, from?: { window?: number; page?: string }): void;
     /**
      * Call at the simulation rate, also while paused. Wait for it before calling again.
      * `stillDue` is how many more ticks the server is late with, and is about to make up for.
@@ -137,6 +138,16 @@ interface Player {
     id: number;
     /** Of the character, so with the number of the window. */
     key: string | undefined;
+    /** The key of its browser, and the id of its page. */
+    browser: string | undefined;
+    page: string | undefined;
+    /** The number of its window. */
+    window: number;
+    /**
+     * Those who have the numbers that it would rather have had, and may be gone without a word. Until
+     * each has given a sign, its own number isn't sure.
+     */
+    doubted: Set<Player>;
     connection: Connection;
     encodeSnapshot: ReturnType<typeof createSnapshotEncoder>;
     /** Inputs received but not yet used. */
@@ -389,11 +400,12 @@ export function createGame(
             const { file: from, record: replaced } = getSaved();
             const data = from.open(name);
             const copy = from.keepBefore('load', replaced.toData());
+            const aside = from.release();
             record = createGameRecord(content, data);
             replaceWorld();
             saveGame();
             for (const player of players) offerSaves(player);
-            return copy;
+            return { copy, ...(aside !== undefined && { aside }) };
         },
     };
 
@@ -456,19 +468,51 @@ export function createGame(
     };
 
     /** The key of the character for a window: the one it asks for, or else the first that is free. */
-    const findKey = (wanted: string, window = 1): { key: string; window: number } => {
-        const taken = new Set([...players].map(({ key }) => key));
-        const keyOf = (number: number) => (number === 1 ? wanted : `${wanted}.${number}`);
-        const numbers = [window, ...Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1)];
-        const free = numbers.find((number) => !taken.has(keyOf(number))) ?? window;
-        return { key: keyOf(free), window: free };
+    const findKey = (browser: string, window?: number) => {
+        const holderOf = new Map([...players].map((player) => [player.key, player]));
+        const keyOf = (number: number) => (number === 1 ? browser : `${browser}.${number}`);
+        const all = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1);
+        const wanted = [...new Set(window === undefined ? all : [window, ...all])];
+        const at = wanted.findIndex((number) => !holderOf.has(keyOf(number)));
+        const number = wanted[at] ?? 1;
+        const doubted = wanted.slice(0, at).flatMap((other) => holderOf.get(keyOf(other)) ?? []);
+        return { key: keyOf(number), window: number, doubted };
+    };
+
+    const tellWindow = (player: Player) => {
+        if (player.key === undefined || player.doubted.size > 0) return;
+        sendJson(player, { type: 'window', number: player.window });
+    };
+    /** Call at any sign that a player is still there. */
+    const hear = (from: Player) => {
+        for (const player of players) if (player.doubted.delete(from)) tellWindow(player);
+    };
+
+    /** Takes a player out of the game, and remembers them. */
+    const leave = (player: Player) => {
+        // Someone else may have taken their place already.
+        if (!players.delete(player)) return;
+        const absence = simulation.removeActor(player.id);
+        if (player.key !== undefined && absence) {
+            remember(player.key, absence);
+            record?.recordPlayer(player.key, absence);
+        }
+        saveGame();
+        changed = true;
     };
 
     const enter = (
         connection: Connection,
-        wanted?: string,
-        wantedWindow?: number,
+        browser?: string,
+        { window: wantedWindow, page }: { window?: number; page?: string } = {},
     ): Player | undefined => {
+        const last =
+            page !== undefined &&
+            [...players].find((player) => player.page === page && player.browser === browser);
+        if (last) {
+            leave(last);
+            last.connection.close();
+        }
         if (players.size >= MAX_PLAYERS) {
             connection.close();
             return undefined;
@@ -476,7 +520,10 @@ export function createGame(
         // Start over, unless someone who left can still come back to this world. A saved world is
         // there to be tried again, so it always starts over.
         if (players.size === 0 && (absent.size === 0 || saved)) startOver();
-        const { key, window } = wanted === undefined ? {} : findKey(wanted, wantedWindow);
+        const { key, window, doubted } =
+            browser === undefined
+                ? { key: undefined, window: 1, doubted: [] }
+                : findKey(browser, last ? last.window : wantedWindow);
         const start = { x: players.size * 1.5, y: 0 };
         const returning = key === undefined ? undefined : absent.get(key);
         const absence = returning ?? unclaimed.shift();
@@ -491,6 +538,7 @@ export function createGame(
         const player: Player = {
             id,
             key,
+            ...{ browser, page, window, doubted: new Set(doubted) },
             connection,
             encodeSnapshot: createSnapshotEncoder(content, id),
             inbox: [],
@@ -507,9 +555,9 @@ export function createGame(
         changed = true;
         sendJson(player, {
             ...{ type: 'welcome', playerId: id },
-            ...(window !== undefined && { window }),
             ...((returning ?? character) && { isBack: true }),
         });
+        tellWindow(player);
         if (toldProblem !== undefined) tellProblem(player);
         offerTerminal(player);
         return player;
@@ -602,12 +650,14 @@ export function createGame(
             return simulation.world;
         },
 
-        join(connection, key, window) {
+        join(connection, key, from) {
             let player: Player | undefined;
             let closed = false;
             connection.onMessage((data) => {
                 const message = parseClientMessage(data);
-                if (!player || !message) return;
+                if (!player || !players.has(player)) return;
+                hear(player);
+                if (!message) return;
                 if (message.type === 'input') {
                     receiveInput(player, message.input, message.seq);
                 } else if (message.type === 'menu') {
@@ -646,22 +696,17 @@ export function createGame(
                     monitor.report(player.id, message.stats);
                 }
             });
+            connection.onAlive?.(() => {
+                if (player && players.has(player)) hear(player);
+            });
             connection.onClose(() => {
                 closed = true;
                 betweenTicks(() => {
-                    if (!player) return;
-                    players.delete(player);
-                    const absence = simulation.removeActor(player.id);
-                    if (player.key !== undefined && absence) {
-                        remember(player.key, absence);
-                        record?.recordPlayer(player.key, absence);
-                    }
-                    saveGame();
-                    changed = true;
+                    if (player) leave(player);
                 });
             });
             betweenTicks(() => {
-                if (!closed) player = enter(connection, key, window);
+                if (!closed) player = enter(connection, key, from);
             });
         },
 

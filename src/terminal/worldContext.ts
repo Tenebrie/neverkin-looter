@@ -28,8 +28,11 @@ export interface SavedGames {
     getNames(): readonly string[];
     /** Keeps a copy under a name, in place of another of that name only if `replace` is set. */
     save(name: string, options: { replace: boolean }): void;
-    /** Goes back to a copy, for everyone. Returns the name of the copy of what it replaced. */
-    load(name: string): string;
+    /**
+     * Goes back to a copy, for everyone. Returns the name of the copy of what it replaced, and where
+     * the file is now if this version couldn't use it, and so didn't save until now.
+     */
+    load(name: string): { copy: string; aside?: string };
 }
 
 /** Plays another commit in place of this one. */

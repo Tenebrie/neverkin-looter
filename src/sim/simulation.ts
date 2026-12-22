@@ -22,12 +22,12 @@ import { createGroundSource } from './ground.ts';
 import { spreadActors } from './movement.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
-import { dress, fitToBody } from './inventory.ts';
+import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
 import { createLoot } from './loot.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
 import { createRifts } from './rift.ts';
 import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from './savedGame.ts';
-import { isKnownItem, restoreInventory, restoreItem } from './savedGame.ts';
+import { getDropExtra, isKnownItem, restoreInventory, restoreItem } from './savedGame.ts';
 import { updateSpawner } from './spawner.ts';
 import { passName } from './units.ts';
 import type { Actor, Inputs, World } from './world.ts';
@@ -254,7 +254,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);
             if (!actor) return undefined;
-            loot.act(actor, { type: 'stow' });
+            // Without room in the bag, it stays in their hand, as what lies in a rift may be gone.
+            const { held, ...rest } = actor.inventory ?? EMPTY_INVENTORY;
+            if (held) actor.inventory = addToBag(content, rest, held) ?? { ...rest, held };
             const absence = recordAbsence(content, world, actor, rifts);
             rifts.forget(actor);
             removeActor(id);
@@ -277,10 +279,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         restoreWorld({ openRiftLevel, discovered, drops: saved }) {
             world.openRiftLevel = openRiftLevel;
             world.discovered = [...discovered];
-            return saved.filter(({ item, x, y, unidentified = false }) => {
+            return saved.filter((drop) => {
+                const { item, x, y, unidentified = false } = drop;
                 if (!isKnownItem(content, item)) return true;
                 const made = restoreItem(content, item, world.nextId++);
-                loot.lay(made, { x, y }, { unidentified });
+                loot.lay(made, { x, y }, { unidentified, ...getDropExtra(drop) });
                 return false;
             });
         },

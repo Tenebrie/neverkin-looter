@@ -76,18 +76,21 @@ test('windows go on with their own characters after they close and the server re
     await running.server.close();
 });
 
-test('says that nothing is saved when the save is from a newer version', async ({
+test('says that nothing is saved when the save is from another version', async ({
     browser,
 }, testInfo) => {
     const path = testInfo.outputPath('play.json');
-    writeFileSync(path, '{"format": 99}');
+    writeFileSync(path, '{"migrations": ["to2Else"]}');
     const file = createSaveFile(path, { log: () => {} });
     const game = createGame(calm, 'player', Date.now, {}, undefined, undefined, {}, file);
     const server = await serve(game, '127.0.0.1', 0);
     const page = await browser.newPage();
     await prepare(page, `ws://127.0.0.1:${server.port}`, 0);
     await page.goto('/?renderer=flat');
-    await expect(page.locator('#message')).toContainText('from a newer version');
+    const message = page.locator('#message');
+    await expect(message).toContainText('from another version');
+    // All of it can be read.
+    await expect(message).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
     await expect(page.locator('#menu .note')).toContainText('Nothing is saved');
     await page.close();

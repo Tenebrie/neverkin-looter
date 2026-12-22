@@ -108,10 +108,12 @@ function describeWornRolls(worn: Inventory['worn']): string {
 
 /** An item as its carrier hears of it: with only what its affixes show of what they remember. */
 function showItem(content: Content, item: Item): Item {
-    if (!item.state) return item;
-    const { state, ...rest } = item;
-    const shown = getShownState(content, state);
-    return shown ? { ...rest, state: shown } : rest;
+    if (!item.state && !item.extra) return item;
+    const heard = { ...item };
+    delete heard.state;
+    delete heard.extra;
+    const state = getShownState(content, item.state);
+    return state ? { ...heard, state } : heard;
 }
 
 /** What someone carries, as they hear of it, see `showItem`. */

@@ -11,7 +11,13 @@ export const loadCommand = defineWorldCommand({
     examples: ['load beforeTheBoss'],
     args: { name: savedGame },
     run({ savedGames }, { name }) {
-        const copy = savedGames.load(name);
-        return [`Loaded ${name}`, `To go back: load ${copy}`];
+        const { copy, aside } = savedGames.load(name);
+        return [
+            `Loaded ${name}`,
+            ...(aside === undefined
+                ? []
+                : [`The game is saved again. What it couldn't use is kept as ${aside}`]),
+            `To go back: load ${copy}`,
+        ];
     },
 });

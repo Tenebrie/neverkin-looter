@@ -969,6 +969,11 @@
             }
             #message {
                 bottom: max(28%, 190px);
+                /* Long ones, such as why nothing is saved, take several lines. */
+                width: max-content;
+                max-width: min(720px, 90vw);
+                white-space: normal;
+                text-align: center;
                 color: #ffd2a0;
             }
             /* Asks what happened, at the bottom in the middle, above the skill bar. */

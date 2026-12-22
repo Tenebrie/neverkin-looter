@@ -9,6 +9,8 @@ export const DEFAULT_PORT = 7777;
 export const PLAYER_PARAM = 'player';
 /** Which window of their browser it is, if it has been told before. */
 export const WINDOW_PARAM = 'window';
+/** Which page it is. A new connection of the same page takes the place of the last one. */
+export const PAGE_PARAM = 'page';
 export const MAX_PLAYERS = 4;
 
 /** Ticks between two snapshots. */
@@ -49,10 +51,14 @@ export type ClientMessage =
 /** Sent as JSON. Snapshots are binary instead, see `snapshot.ts`. */
 export type ServerMessage =
     /**
-     * `window` is the number to come back with for the same character, and `isBack` is set for one that
-     * was played before, and so has a class already.
+     * `isBack` is set for a character that was played before, and so has a class already.
      */
-    | { type: 'welcome'; playerId: number; window?: number; isBack?: true }
+    | { type: 'welcome'; playerId: number; isBack?: true }
+    /**
+     * The number of the window, to come back with for the same character. Only comes once it is sure
+     * that those with an earlier choice are still there, rather than lost without a word.
+     */
+    | { type: 'window'; number: number }
     | { type: 'pong'; at: number }
     /** Sent before the first snapshot it applies to. */
     | { type: 'rift'; rift: Rift | null }

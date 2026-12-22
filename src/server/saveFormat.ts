@@ -5,6 +5,7 @@ import type {
     SavedItem,
     SavedWorld,
 } from '../sim/savedGame.ts';
+import { DROP_PARTS, getExtra, ITEM_PARTS } from '../sim/savedGame.ts';
 import type { AffixState } from '../sim/items.ts';
 import type { Json, JsonRecord, Migration } from './migrations/allMigrations.ts';
 import { getFormat } from './migrations/allMigrations.ts';
@@ -18,6 +19,8 @@ export interface SaveData {
     players: Json[];
     /** What a migration had no place for, and other things that can't be used. Only ever added to. */
     leftOver: Json[];
+    /** Anything else at the top level, which this version doesn't know. */
+    extra?: JsonRecord;
 }
 
 export interface ReadSave {
@@ -26,9 +29,12 @@ export interface ReadSave {
     from: number;
 }
 
-/** Why a save can't be used: it makes no sense, is from a later version, or couldn't be upgraded. */
+/**
+ * Why a save can't be used: it makes no sense, it went through migrations that this version doesn't
+ * have, or one of those that it still needed failed.
+ */
 export class SaveError extends Error {
-    readonly reason: 'broken' | 'newer' | 'migration';
+    readonly reason: 'broken' | 'unknown' | 'migration';
     constructor(reason: SaveError['reason'], message: string) {
         super(message);
         this.reason = reason;
@@ -38,21 +44,23 @@ export class SaveError extends Error {
 export const isRecord = (value: unknown): value is JsonRecord =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Brings a save up to the current format, through every migration after its own. */
-function upgrade(save: JsonRecord, from: number, migrations: readonly Migration[]): JsonRecord {
+/** Brings a save up to the current format, through every migration that it hasn't been through. */
+function upgrade(save: JsonRecord, missing: readonly Migration[]): JsonRecord {
     let upgraded = save;
-    for (const migration of migrations.slice(from - 1)) {
+    for (const migration of missing) {
         try {
             upgraded = migration.migrate(upgraded);
             if (!isRecord(upgraded)) throw new Error('Nothing came out');
         } catch (error) {
             const why = error instanceof Error ? error.message : String(error);
-            const step = `${migration.from} to ${migration.from + 1}`;
-            throw new SaveError('migration', `Its upgrade from format ${step} failed: ${why}`);
+            throw new SaveError('migration', `Its migration ${migration.name} failed: ${why}`);
         }
     }
     return upgraded;
 }
+
+/** The parts at the top level. */
+const SAVE_PARTS = { migrations: true, world: true, players: true, leftOver: true } as const;
 
 export function readSave(text: string, migrations: readonly Migration[]): ReadSave {
     let save: Json;
@@ -62,32 +70,39 @@ export function readSave(text: string, migrations: readonly Migration[]): ReadSa
         throw new SaveError('broken', 'It is not JSON');
     }
     if (!isRecord(save)) throw new SaveError('broken', 'It is not a save');
-    const { format: from } = save;
-    if (typeof from !== 'number' || !Number.isInteger(from) || from < 1)
-        throw new SaveError('broken', 'It has no format');
-    const current = getFormat(migrations);
-    if (from > current)
+    const { migrations: done } = save;
+    if (!isList(done, (name) => typeof name === 'string'))
+        throw new SaveError('broken', "It doesn't say which migrations it went through");
+    const unknown = done.find((name, index) => name !== migrations[index]?.name);
+    if (unknown !== undefined)
         throw new SaveError(
-            'newer',
-            `It is from a newer version of the game: format ${from}, and this one knows ${current}`,
+            'unknown',
+            `It is from another version of the game, with a migration that this one doesn't have there: ${unknown}`,
         );
-    const upgraded = upgrade(save, from, migrations);
+    const missing = migrations.slice(done.length);
+    const upgraded = upgrade(save, missing);
     const { world, players, leftOver = [] } = upgraded;
     if (!isRecord(world) || !Array.isArray(players))
         throw new SaveError(
-            from < current ? 'migration' : 'broken',
-            from < current
-                ? 'Its upgrade left no world or no players'
+            missing.length > 0 ? 'migration' : 'broken',
+            missing.length > 0
+                ? 'Its migrations left no world or no players'
                 : 'It lacks a world or players',
         );
-    return { data: { world, players, leftOver: [leftOver].flat() }, from };
+    const extra = getExtra(upgraded, SAVE_PARTS) as JsonRecord;
+    return {
+        data: { world, players, leftOver: [leftOver].flat(), extra },
+        from: getFormat(done),
+    };
 }
 
-export const writeSave = (
-    { world, players, leftOver }: SaveData,
+export function writeSave(
+    { world, players, leftOver, extra }: SaveData,
     migrations: readonly Migration[],
-): string =>
-    `${JSON.stringify({ format: getFormat(migrations), world, players, leftOver }, null, 2)}\n`;
+): string {
+    const done = migrations.map(({ name }) => name);
+    return `${JSON.stringify({ migrations: done, world, players, leftOver, ...extra }, null, 2)}\n`;
+}
 
 /** Text that names something. Never one that every object has anyway, such as `constructor`. */
 const isName = (value: unknown): value is string =>
@@ -104,7 +119,10 @@ const isAffix = (value: unknown): value is SavedAffix & JsonRecord =>
 const isState = (value: unknown): value is Record<string, AffixState> =>
     isRecord(value) && Object.entries(value).every(([id, its]) => isName(id) && isRecord(its));
 
-/** An item, or undefined if it can't be understood. A place that makes no sense is left out. */
+/**
+ * An item, or undefined if it can't be understood. A place that makes no sense is left out. Parts that
+ * this version doesn't know stay on it.
+ */
 export function readItem(value: unknown): SavedItem | undefined {
     if (!isRecord(value)) return undefined;
     const { kind, level, affixes, name, state, worn, bag } = value;
@@ -117,11 +135,10 @@ export function readItem(value: unknown): SavedItem | undefined {
     const spot = isRecord(bag) ? [bag.x, bag.y, bag.turns] : [];
     const [x, y, turns] = spot.filter((part) => typeof part === 'number');
     return {
+        ...getExtra(value, ITEM_PARTS),
         kind,
         ...(level !== undefined && { level }),
-        ...(affixes && {
-            affixes: affixes.map(({ id, value: rolled }) => ({ id, value: rolled })),
-        }),
+        ...(affixes && { affixes }),
         ...(name !== undefined && { name }),
         ...(state && { state }),
         ...(isList(worn, isName) && worn.length > 0 && { worn }),
@@ -134,7 +151,13 @@ function readDrop(value: unknown): SavedDrop | undefined {
     const { x, y, unidentified } = value;
     const item = readItem(value.item);
     if (!item || typeof x !== 'number' || typeof y !== 'number') return undefined;
-    return { item, x, y, ...(unidentified === true && { unidentified }) };
+    return {
+        ...getExtra(value, DROP_PARTS),
+        item,
+        x,
+        y,
+        ...(unidentified === true && { unidentified }),
+    };
 }
 
 /** Those that can be understood, and the others. */

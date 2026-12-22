@@ -68,7 +68,7 @@ export interface Session {
     /** What the terminal can do here. Undefined if the server takes no commands. */
     readonly terminal:
         Pick<Extract<ServerMessage, { type: 'terminal' }>, 'builds' | 'saves'> | undefined;
-    /** Which of our browser's windows the server takes us for, see `identify`. */
+    /** Which of our browser's windows the server takes us for, once it is sure, see `identify`. */
     readonly window: number | undefined;
     /** Whether we go on with a character that was played before. */
     readonly isBack: boolean;
@@ -301,7 +301,11 @@ export function createSession(
             saveProblem = message.text ?? undefined;
             return;
         }
-        ({ playerId, window, isBack = false } = message);
+        if (message.type === 'window') {
+            window = message.number;
+            return;
+        }
+        ({ playerId, isBack = false } = message);
         if (inMenu) send({ type: 'menu', open: true });
     });
     connection.onClose(() => {

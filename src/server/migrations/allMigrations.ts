@@ -4,8 +4,11 @@ export type JsonRecord = { [key: string]: Json };
 
 /** Brings a save from one format to the next. */
 export interface Migration {
-    /** The format it starts from. What it returns is the one after. */
-    from: number;
+    /**
+     * The format it leads to and what it is for, such as `to2StashPerCharacter`, which is also the
+     * name of its file. Saves list the names of those they went through, so it never changes.
+     */
+    name: string;
     /**
      * Gets the whole file, and may change it in place. Throws if it can't go on, and then the file
      * stays as it is. What it has to drop or can't place goes into `leftOver`, a list at the top
@@ -15,11 +18,11 @@ export interface Migration {
 }
 
 /**
- * Every change of the format, in order, without gaps. A save goes through all those after its own
- * format, and the current one follows from this list.
+ * Every change of the format since format 1, in order, without gaps. A save goes through all those
+ * that it hasn't been through. One that went through others, as on another branch, can't be used.
  *
- * Each is in a file of its own, such as `from1StashPerCharacter.ts`. It works on plain data as it was
- * at the time, and never uses the types or the content of the game, because those move on.
+ * Each is in a file of its own. It works on plain data as it was at the time, and never uses the
+ * types or the content of the game, because those move on.
  *
  * One that is on `main` is never changed, and a mistake is corrected by a new one, so that saves of
  * the same format stay alike. The exception is one that loses something: it is fixed in place, as
@@ -28,5 +31,5 @@ export interface Migration {
  */
 export const migrations: readonly Migration[] = [];
 
-/** The format that saves have after these. */
-export const getFormat = (list: readonly Migration[]): number => list.length + 1;
+/** The format of a save that went through these. */
+export const getFormat = (list: readonly unknown[]): number => list.length + 1;

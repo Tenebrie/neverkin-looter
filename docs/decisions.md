@@ -295,11 +295,22 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   world waits when nobody is connected, and whoever comes back goes on where they were. After a
   restart they stand in the town, with their class, experience and items. The browser has a key, and
   each of its windows that is open at the same time is a player of its own, numbered by the server.
+- **A lost connection doesn't take a character away.** Each page has an id, which a refresh keeps and
+  a duplicated tab doesn't, and a new connection of the same page takes the place of the last one. The
+  server asks every connection for a sign of life and drops it within ten seconds without one. Browsers
+  answer by themselves, so a page in the background stays. A window only remembers its number once
+  those with an earlier choice have given a sign, because one of them may be such a lost connection.
 - **A save holds facts in a format of its own,** `src/sim/savedGame.ts`, never the types of the running
   game. Loading makes a new world and new characters the usual way and applies the facts. Everything
   read is checked, and what the game doesn't know or can't understand stays in the file: unknown items
-  and classes come back with a version that has them. The file isn't touched if it is from a newer
-  format, if an upgrade fails, or if something else has changed it, and the players are told.
+  and classes come back with a version that has them, and unknown fields stay where they are. The file
+  isn't touched if it is from another version's format, if an upgrade fails, if neither it nor its
+  older copies can be read, or if something else has changed it, and the players are told.
+- **`load` leads out of a save that this version can't use,** which happens when going back to a branch
+  with an older format. The file is first kept as a copy, then the game goes on from the one that was
+  loaded. Nothing brings the two together again: what was played on the other branch stays in its copy.
+- **Saves have regular copies,** the last five at least ten minutes apart, and one from before the first
+  change of each of the last 14 days played. Only copies that this version can read are cleared away.
 - **Whoever changes items or characters** has to look at saves in three cases. A new field of `Item`,
   `RolledAffix` or `Inventory` doesn't compile until `savedGame.ts` handles it. A change of what is
   saved, or a kind of item, class or affix that gets another id, needs a migration in
@@ -307,7 +318,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   Anything else that should last, such as a new field of `Actor`, has to be added to
   `SavedCharacter`, which nothing reminds of.
 - **Saves are upgraded by migrations,** each from one format to the next and in a file of its own. A
-  save goes through all those after its own format, so other code only sees the current one.
+  save lists the names of those it went through, and goes through the rest, so other code only sees the
+  current format. Names rather than a number, because two branches can each have a format 2 of their
+  own: a save whose list isn't the start of the known one is from another version.
   Migrations work on plain data and use nothing of the game, which moves on. What one drops or can't
   place goes into the save's `leftOver`.
 - **A migration on `main` is never changed, unless it loses something.** Another mistake is corrected

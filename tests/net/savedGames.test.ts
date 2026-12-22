@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '../../src/net/connection.ts';
 import type { ServerMessage } from '../../src/net/protocol.ts';
 import type { Game } from '../../src/server/game.ts';
@@ -74,7 +74,10 @@ beforeEach(() => {
     path = joinPath(folder, 'play.json');
     logged = [];
 });
-afterEach(() => rmSync(folder, { recursive: true, force: true }));
+afterEach(() => {
+    vi.unstubAllGlobals();
+    rmSync(folder, { recursive: true, force: true });
+});
 
 /** Starts a server that goes on from the file, as if after a restart. */
 const start = (its: Content = played): Game => {
@@ -82,7 +85,7 @@ const start = (its: Content = played): Game => {
     return createGame(its, 'novice', () => 5, strictHost, undefined, undefined, {}, file);
 };
 
-function join(game: Game, key?: string, window?: number) {
+function join(game: Game, key?: string, from?: { window?: number; page?: string }) {
     let receive: (data: string) => void = () => {};
     let close = () => {};
     const told: ServerMessage[] = [];
@@ -94,7 +97,7 @@ function join(game: Game, key?: string, window?: number) {
         onMessage: (handler) => (receive = handler),
         onClose: (handler) => (close = handler),
     };
-    game.join(connection, key, window);
+    game.join(connection, key, from);
     let id = 0;
     const answer = (line: string) => {
         id++;
@@ -116,6 +119,10 @@ function join(game: Game, key?: string, window?: number) {
         },
         choose: (kind: string) => receive(JSON.stringify({ type: 'class', kind })),
         welcome: () => told.find((message) => message.type === 'welcome'),
+        /** Its number, once the server is sure. */
+        window: () => told.find((message) => message.type === 'window')?.number,
+        /** Any sign that it is still there. */
+        ping: () => receive(JSON.stringify({ type: 'ping', at: 0 })),
         actor(): Actor {
             const found = game.world.actors.find(
                 ({ id: other }) => other === this.welcome()?.playerId,
@@ -132,7 +139,7 @@ const give = (actor: Actor, item: Item, x: number) => {
     actor.inventory = { worn, bag: [...bag, { item, x, y: 0, turns: 0 }] };
 };
 interface Written {
-    format: number;
+    migrations: string[];
     world: SavedWorld;
     players: { key: string; characters: SavedCharacter[] }[];
     leftOver: unknown[];
@@ -141,7 +148,7 @@ const readFile = () => JSON.parse(readFileSync(path, 'utf8')) as Written;
 const writeFile = (save: object) => writeFileSync(path, JSON.stringify(save));
 const emptyWorld: SavedWorld = { openRiftLevel: 1, discovered: [], drops: [] };
 const createSave = (items: readonly (SavedItem | JsonRecord)[], world: object = emptyWorld) => ({
-    ...{ format: 1, world },
+    ...{ migrations: [], world },
     players: [{ key: 'me', characters: [{ class: 'hero', experience: 120, items }] }],
     leftOver: [],
 });
@@ -157,7 +164,8 @@ describe('a character', () => {
     it('comes back after a restart, with affixed items, a unique and what affixes remember', () => {
         const game = start();
         const first = join(game, 'me');
-        expect(first.welcome()).toEqual({ type: 'welcome', playerId: first.actor().id, window: 1 });
+        expect(first.welcome()).toEqual({ type: 'welcome', playerId: first.actor().id });
+        expect(first.window()).toBe(1);
         first.choose('hero');
         const actor = first.actor();
         actor.experience = 140.5;
@@ -184,7 +192,7 @@ describe('a character', () => {
         game.save();
 
         const back = join(start(), 'me');
-        expect(back.welcome()).toMatchObject({ window: 1, isBack: true });
+        expect(back.welcome()).toMatchObject({ isBack: true });
         expect(back.actor()).toMatchObject({
             ...{ kind: 'hero', experience: 140.5, position: { x: 0, y: 0 } },
             // Full, with what the cap adds.
@@ -261,24 +269,95 @@ describe('windows of one browser', () => {
     it('are players of their own, each with the same character every time', () => {
         const game = start();
         const [first, second] = [join(game, 'me'), join(game, 'me')];
-        expect([first, second].map((one) => one.welcome()?.window)).toEqual([1, 2]);
+        first.ping();
+        expect([first, second].map((one) => one.window())).toEqual([1, 2]);
         first.actor().experience = 1;
         second.actor().experience = 2;
         game.save();
 
         // After a restart, whoever is first back asks for its own.
         const later = start();
-        expect(join(later, 'me', 2).actor().experience).toBe(2);
-        expect(join(later, 'me', 1).actor().experience).toBe(1);
+        const back = join(later, 'me', { window: 2 });
+        expect(back.window()).toBe(2);
+        expect(back.actor().experience).toBe(2);
+        const other = join(later, 'me', { window: 1 });
+        expect(other.actor().experience).toBe(1);
         // A copy of a window asks for one that is taken.
-        const third = join(later, 'me', 2);
-        expect(third.welcome()).toMatchObject({ window: 3 });
+        const third = join(later, 'me', { window: 2 });
         expect(third.welcome()).not.toHaveProperty('isBack');
+        other.ping();
+        expect(third.window()).toBeUndefined();
+        back.ping();
+        expect(third.window()).toBe(3);
 
         // New windows after all were closed.
         const last = start();
         expect(join(last, 'me').actor().experience).toBe(1);
         expect(join(last, 'me').actor().experience).toBe(2);
+    });
+
+    it('take the place of their own last connection, if that is still there', () => {
+        const game = start();
+        const [ghost, other] = [join(game, 'me', { page: 'a' }), join(game, 'me', { page: 'b' })];
+        ghost.actor().experience = 200;
+        ghost.actor().position = { x: 5, y: 6 };
+        const back = join(game, 'me', { page: 'a', window: 1 });
+        expect(back.window()).toBe(1);
+        expect(back.actor()).toMatchObject({ experience: 200, position: { x: 5, y: 6 } });
+        expect(game.world.actors).toHaveLength(2);
+        // What the last one still says or does no longer counts.
+        ghost.choose('mage');
+        ghost.leave();
+        expect(back.actor().kind).toBe('novice');
+        expect(game.world.actors).toHaveLength(2);
+        // Only within the same browser.
+        join(game, 'you', { page: 'b' });
+        expect(other.actor()).toBeDefined();
+    });
+
+    it('do not get a number for good that they only have because of a lost connection', () => {
+        const game = start();
+        const ghost = join(game, 'me');
+        const early = join(game, 'me', { window: 1 });
+        ghost.leave();
+        early.ping();
+        expect(early.window()).toBeUndefined();
+    });
+});
+
+describe('a page', () => {
+    it('is the same after a refresh, and another one in a duplicated tab', async () => {
+        type Values = Map<string, string>;
+        const createStore = (values: Values) => ({
+            getItem: (name: string) => values.get(name) ?? null,
+            setItem: (name: string, value: string) => void values.set(name, value),
+            removeItem: (name: string) => void values.delete(name),
+        });
+        vi.stubGlobal('localStorage', createStore(new Map()));
+        const loadPage = async (tab: Values) => {
+            const page = new EventTarget();
+            vi.stubGlobal('sessionStorage', createStore(tab));
+            vi.stubGlobal('window', page);
+            vi.resetModules();
+            const { identify, rememberWindow } = await import('../../src/client/identity.ts');
+            const { searchParams } = new URL(identify('ws://localhost:1'));
+            const read = (name: string) => searchParams.get(name);
+            const again = new URL(identify('ws://localhost:1')).searchParams.get('page');
+            expect(again).toBe(read('page'));
+            return { read, rememberWindow, hide: () => page.dispatchEvent(new Event('pagehide')) };
+        };
+        const tab: Values = new Map();
+        const first = await loadPage(tab);
+        first.rememberWindow(1);
+        const copy = await loadPage(new Map(tab));
+        expect(copy.read('player')).toBe(first.read('player'));
+        expect(copy.read('window')).toBe('1');
+        expect(copy.read('page')).not.toBe(first.read('page'));
+
+        vi.stubGlobal('sessionStorage', createStore(tab));
+        first.hide();
+        const refreshed = await loadPage(tab);
+        expect(refreshed.read('page')).toBe(first.read('page'));
     });
 });
 
@@ -432,33 +511,130 @@ describe('damage', () => {
         ]);
     });
 
-    it('to the whole file puts it aside, and a newer one is left alone, and players hear it', () => {
-        writeFileSync(path, '{"format": 1, "wor');
+    it('to the whole file puts it aside, and one of another version is left alone, and players hear it', () => {
+        writeFileSync(path, '{"migrations": [], "wor');
         const me = join(start(), 'me');
         expect(logged.join()).toContain("play.json can't be read");
         expect(me.told.map(({ type }) => type)).not.toContain('saveProblem');
         const [aside = ''] = readdirSync(joinPath(folder, 'play/broken'));
         expect(readFileSync(joinPath(folder, 'play/broken', aside), 'utf8')).toBe(
-            '{"format": 1, "wor',
+            '{"migrations": [], "wor',
         );
         me.leave();
         expect(readFile().players).toHaveLength(1);
 
-        const newer = JSON.stringify({ format: 99, everything: 'else' });
+        const newer = JSON.stringify({ migrations: ['to2Else'], everything: 'else' });
         writeFileSync(path, newer);
         const game = start();
         const again = join(game, 'me');
         expect(again.told).toContainEqual({
             type: 'saveProblem',
-            text: expect.stringContaining('from a newer version of the game') as string,
+            text: expect.stringContaining('from another version of the game') as string,
         });
-        expect(again.fail('save it')).toContain('newer version');
+        expect(again.fail('save it')).toContain('another version');
         expect(again.run('reset')).toContain('Nothing is saved here');
         again.leave();
         game.save();
         expect(readFileSync(path, 'utf8')).toBe(newer);
         // Neither do keys show up where people look.
         expect(logged.join()).not.toMatch(/\bme\b/);
+    });
+});
+
+describe('what this version does not know', () => {
+    it('stays where it is in the file', () => {
+        const affixes = [{ id: 'sturdy', value: 1, tier: 2 }];
+        const save = createSave([{ kind: 'cap', affixes, worn: ['head'], sockets: [1] }], {
+            ...{ ...emptyWorld, weather: 'rain' },
+            drops: [{ item: { kind: 'cap', dye: 'red' }, x: 1, y: 1, glow: true }],
+        });
+        const [player] = save.players;
+        const [character] = player?.characters ?? [];
+        const written = {
+            ...{ ...save, season: 4 },
+            players: [{ ...player, friends: ['you'], characters: [{ ...character, stash: [7] }] }],
+        };
+        writeFile(written);
+        const game = start();
+        const me = join(game, 'me');
+        me.actor().experience = 121;
+        me.run('home');
+        me.leave();
+        const text = JSON.stringify(written);
+        expect(readFile()).toEqual(JSON.parse(text.replace('120', '121')));
+
+        // It goes along with an item, wherever that goes.
+        const back = join(game, 'me');
+        const { worn = {} } = back.actor().inventory ?? {};
+        back.actor().inventory = { worn: {}, bag: [] };
+        const cap = worn['head'];
+        if (!cap) throw new Error('No cap');
+        give(back.actor(), cap, 0);
+        game.save();
+        expect(readFile().players[0]?.characters[0]?.items).toMatchObject([
+            { sockets: [1], bag: { x: 0 } },
+        ]);
+    });
+});
+
+describe('leaving', () => {
+    it('in a rift with a full bag keeps what is in the hand, also after a restart', () => {
+        const game = start();
+        const [me, watcher] = [join(game, 'me'), join(game, 'you')];
+        me.run('rift 1');
+        const held = { id: game.world.nextId++, kind: 'cap', name: 'Heirloom' };
+        const bag = Array.from({ length: 36 }, (_, index) => ({
+            item: { id: game.world.nextId++, kind: 'cap' },
+            ...{ x: (index % 6) * 2, y: Math.floor(index / 6), turns: 0 as const },
+        }));
+        me.actor().inventory = { bag, worn: {}, held };
+        me.leave();
+        expect(game.world.drops).toEqual([]);
+        const back = join(game, 'me');
+        expect(back.actor().inventory?.held).toEqual(held);
+        back.leave();
+        watcher.leave();
+        // There is no room for it but on the ground in the town.
+        const later = start();
+        join(later, 'me');
+        expect(later.world.drops).toMatchObject([{ item: { name: 'Heirloom' } }]);
+    });
+});
+
+describe('going back from a version with another format', () => {
+    it('is possible with a copy, which the message names, and saving goes on', () => {
+        writeFile(createSave([{ kind: 'cap', worn: ['head'] }]));
+        const next = { name: 'to2Season', migrate: (save: JsonRecord) => ({ ...save, season: 1 }) };
+        const file = createSaveFile(path, { migrations: [next], log: () => {} });
+        const newer = createGame(
+            played,
+            'novice',
+            () => 5,
+            strictHost,
+            undefined,
+            undefined,
+            {},
+            file,
+        );
+        const there = join(newer, 'me');
+        there.actor().experience = 250;
+        there.leave();
+        expect(readFile().migrations).toEqual(['to2Season']);
+
+        const game = start();
+        const me = join(game, 'me');
+        expect(me.actor().kind).toBe('novice');
+        const [problem] = me.told.filter((one) => one.type === 'saveProblem');
+        const advice = / (load before-upgrade-\S+)$/.exec(problem?.text ?? '')?.[1] ?? '';
+        const said = me.run(advice);
+        const aside = /kept as (\S+)/.exec(said)?.[1] ?? '';
+        expect(me.actor()).toMatchObject({ kind: 'hero', experience: 120 });
+        expect(me.told).toContainEqual({ type: 'saveProblem', text: null });
+        expect(me.fail(`load ${aside}`)).toContain('another version');
+        me.actor().experience = 130;
+        me.leave();
+        expect(readFile()).toMatchObject({ migrations: [] });
+        expect(readFile().players[0]?.characters[0]?.experience).toBe(130);
     });
 });
 

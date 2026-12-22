@@ -7,6 +7,8 @@ export interface Connection {
     close(): void;
     onMessage(handler: (data: Message) => void): void;
     onClose(handler: () => void): void;
+    /** Hears of every sign that the other end is still there, for those that can tell. */
+    onAlive?(handler: () => void): void;
 }
 
 /** Delays messages both ways, unevenly but in order, to play as if over the internet. */

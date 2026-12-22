@@ -1,6 +1,12 @@
 import type { Content } from '../sim/content.ts';
 import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from '../sim/savedGame.ts';
-import { isKnownClass, recordCharacter, recordWorld } from '../sim/savedGame.ts';
+import {
+    getExtra,
+    isKnownClass,
+    recordCharacter,
+    recordWorld,
+    WORLD_PARTS,
+} from '../sim/savedGame.ts';
 import type { World } from '../sim/world.ts';
 import type { Json, JsonRecord } from './migrations/allMigrations.ts';
 import type { SaveData } from './saveFormat.ts';
@@ -16,6 +22,8 @@ interface Person {
     playing: number | undefined;
     /** Items of that one that aren't in the game, but stay in the file. */
     unknown: Json[];
+    /** What else the file says about the player. */
+    extra?: JsonRecord;
 }
 
 export type GameRecord = ReturnType<typeof createGameRecord>;
@@ -40,13 +48,16 @@ export function createGameRecord(content: Content, data?: SaveData) {
         if (!isUsable) unreadPlayers.push(player);
         else {
             const characters = [...(player.characters as Json[])];
-            people.set(player.key as string, { characters, playing: undefined, unknown: [] });
+            const extra = toJson(getExtra(player, { key: true, characters: true }));
+            const person = { characters, playing: undefined, unknown: [], extra };
+            people.set(player.key as string, person);
         }
     }
     const first = data && readWorld(data.world);
     leftOver.push(...(first?.leftOver ?? []));
     let world: SavedWorld | undefined = first?.world;
     const unreadDrops = first?.unread ?? [];
+    const worldExtra = data && toJson(getExtra(data.world, WORLD_PARTS));
     /** Those on the ground that aren't in the game. */
     let unknownDrops: SavedDrop[] = [];
 
@@ -87,7 +98,10 @@ export function createGameRecord(content: Content, data?: SaveData) {
             people.set(key, person);
             const { items, ...rest } = recordCharacter(content, player);
             person.playing ??= person.characters.length;
+            const before = person.characters[person.playing];
             person.characters[person.playing] = {
+                // With parts that this version doesn't know.
+                ...(isRecord(before) && before),
                 ...rest,
                 items: [...items.map(toJson), ...person.unknown],
             };
@@ -100,14 +114,20 @@ export function createGameRecord(content: Content, data?: SaveData) {
             const { drops, ...rest } = world ?? { openRiftLevel: 1, discovered: [], drops: [] };
             return {
                 world: {
+                    ...worldExtra,
                     ...rest,
                     drops: [...[...drops, ...unknownDrops].map(toJson), ...unreadDrops],
                 },
                 players: [
-                    ...[...people].map(([key, { characters }]) => ({ key, characters })),
+                    ...[...people].map(([key, { characters, extra }]) => ({
+                        key,
+                        characters,
+                        ...extra,
+                    })),
                     ...unreadPlayers,
                 ],
                 leftOver,
+                ...(data?.extra && { extra: data.extra }),
             };
         },
     };

@@ -25,4 +25,6 @@ workflow_history:
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The world is plain data and reports already write and read it, but nothing saves a game to continue later.
+
+Still open: someone whose class a version doesn't know gets a second character there, and afterwards only one of the two can be reached. Making each class a character of its own would solve it, which the user is deciding.
 <!-- SECTION:DESCRIPTION:END -->

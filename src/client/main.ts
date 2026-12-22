@@ -87,7 +87,7 @@ const PAUSED_REDRAW_MS = 1000;
 /** A longer gap between frames means we were stalled, such as in a hidden tab. */
 const STALL_SECONDS = 0.25;
 /** How long a message about saving stays. The menu goes on showing it. */
-const SAVE_PROBLEM_SECONDS = 8;
+const SAVE_PROBLEM_SECONDS = 12;
 
 let session: Session;
 /** Whether there has been a session yet. */
@@ -407,9 +407,9 @@ function startReport() {
 
 function frame(time: number) {
     const { paused, player } = session;
+    if (session.window !== undefined) rememberWindow(session.window);
     if (player && !askedForClass) {
         askedForClass = true;
-        if (session.window !== undefined) rememberWindow(session.window);
         // One that was played before keeps its class, whatever was last chosen in this browser.
         if (session.isBack && content.classes.some((kind) => kind === player.kind)) {
             wantedClass = player.kind;

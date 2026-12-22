@@ -52,6 +52,34 @@ export interface SavedWorld {
     drops: SavedDrop[];
 }
 
+/** The names of the parts of a type. One that is missing here doesn't compile. */
+type PartNames<Type> = Readonly<Record<keyof Required<Type>, true>>;
+export const ITEM_PARTS: PartNames<SavedItem> = {
+    ...{ kind: true, level: true, affixes: true, name: true, state: true, worn: true, bag: true },
+};
+export const DROP_PARTS: PartNames<SavedDrop> = {
+    item: true,
+    x: true,
+    y: true,
+    unidentified: true,
+};
+export const WORLD_PARTS: PartNames<SavedWorld> = {
+    ...{ openRiftLevel: true, discovered: true, drops: true },
+};
+
+/** The parts of saved data that have none of these names, which another version may know. */
+export const getExtra = (
+    value: object,
+    parts: Readonly<Record<string, true>>,
+): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(value).filter(([name]) => !Object.hasOwn(parts, name)));
+
+/** The same to keep on what is made from it, if there are any. */
+function keepExtra(value: object, parts: Readonly<Record<string, true>>) {
+    const extra = getExtra(value, parts);
+    return Object.keys(extra).length > 0 ? { extra } : {};
+}
+
 /** Every part of something, so that one added to its type doesn't compile until it is handled. */
 type PartsOf<Type> = { [Part in keyof Required<Type>]: Type[Part] | undefined };
 
@@ -65,7 +93,8 @@ function recordAffix(affix: RolledAffix): SavedAffix {
         id: affix.id,
         value: affix.value,
     };
-    return parts;
+    // Also what this version doesn't know about it.
+    return { ...affix, ...parts };
 }
 
 function recordItem(content: Content, item: Item): SavedItem {
@@ -77,12 +106,14 @@ function recordItem(content: Content, item: Item): SavedItem {
         affixes: item.affixes,
         name: item.name,
         state: item.state,
+        extra: item.extra,
     };
     const { level, affixes, name } = parts;
     const lasting = Object.entries(parts.state?.affixes ?? {}).filter(
         ([id]) => !isTransient(content, id),
     );
     return {
+        ...parts.extra,
         kind: item.kind,
         ...(level !== undefined && { level }),
         ...(affixes && { affixes: affixes.map(recordAffix) }),
@@ -137,7 +168,8 @@ export function recordWorld(content: Content, world: World): SavedWorld {
         // What lies in a rift goes with it.
         drops: drops
             .filter(({ position }) => !rift || !isInside(rift.dungeon, position))
-            .map(({ item, position: { x, y }, unidentified }) => ({
+            .map(({ item, position: { x, y }, unidentified, extra }) => ({
+                ...extra,
                 item: recordItem(content, item),
                 ...{ x, y },
                 ...(unidentified && { unidentified: true }),
@@ -178,13 +210,17 @@ export function restoreItem(content: Content, saved: SavedItem, id: number): Ite
     return {
         ...{ id, kind },
         ...(level !== undefined && { level }),
-        ...(affixes && { affixes: affixes.map(({ id, value }) => ({ id, value })) }),
+        ...(affixes && { affixes: affixes.map((affix) => ({ ...affix })) }),
         ...(name !== undefined && { name }),
         ...(remembered.length > 0 && {
             state: { version: 1, affixes: Object.fromEntries(remembered) },
         }),
+        ...keepExtra(saved, ITEM_PARTS),
     };
 }
+
+/** What was saved about something on the ground that this version doesn't know. */
+export const getDropExtra = (saved: SavedDrop) => keepExtra(saved, DROP_PARTS);
 
 /**
  * Puts saved items where they were. One whose slot or place is gone or taken goes where there is

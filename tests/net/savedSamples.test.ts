@@ -135,7 +135,7 @@ function describeShape(value: unknown, part = ''): Shape {
 
 const format = getFormat(migrations);
 const HELP = `What is saved has changed. Saves of format ${format} already exist, so this needs a new one:
-1. Add a migration from ${format} to src/server/migrations, and list it in allMigrations.ts. That raises the format.
+1. Add a migration to src/server/migrations, named to${format + 1} and what it is for, and list it in allMigrations.ts. That raises the format.
 2. Save a game with the new version, with affixed items, a unique, an affix with state, and items on the ground, one of them unidentified.
 3. Commit it as tests/saves/format${format + 1}.json, with made-up player keys. Leave the older samples as they are.`;
 
@@ -148,12 +148,15 @@ describe('the format', () => {
     const sample = () => describeShape(JSON.parse(read(`format${format}.json`)));
 
     it('is still the one of the newest sample, by its types', () => {
-        const everything: Record<keyof SaveData, unknown> = {
+        const everything: Record<Exclude<keyof SaveData, 'extra'>, unknown> = {
             world,
             players: [{ key: 'me', characters: [character] }],
             leftOver: [],
         };
-        expect(describeShape({ format, ...everything }), HELP).toEqual(sample());
+        expect(
+            describeShape({ migrations: migrations.map(({ name }) => name), ...everything }),
+            HELP,
+        ).toEqual(sample());
     });
 
     it('is still the one of the newest sample, by what a game writes', () => {

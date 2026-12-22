@@ -25,6 +25,8 @@ export interface Item {
      * changes in place, so that the item stays the same object wherever it is.
      */
     state?: ItemState;
+    /** What a save said about it that this version of the game doesn't know, kept for one that does. */
+    readonly extra?: Readonly<Record<string, unknown>>;
 }
 
 /** One affix on an item, and the value it rolled. */

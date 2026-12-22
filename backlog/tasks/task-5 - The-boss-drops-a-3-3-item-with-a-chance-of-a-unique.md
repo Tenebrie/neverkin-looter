@@ -1,12 +1,12 @@
 ---
 id: TASK-5
 title: The boss drops a 3/3 item, with a chance of a unique
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-21T21:51:06Z'
-updated_date: '2026-12-22T00:49:58Z'
+updated_date: '2026-12-22T02:18:41Z'
 field_updated_at:
-  status: '2026-12-22T00:49:58.639Z'
+  status: '2026-12-22T02:18:41.108Z'
 labels:
   - mvp-2
   - loot
@@ -23,6 +23,9 @@ workflow_history:
   - at: '2026-12-22T00:49:58Z'
     from: In Progress
     status: Acceptance
+  - at: '2026-12-22T02:18:41Z'
+    from: Acceptance
+    status: Done
 ---
 
 ## Description

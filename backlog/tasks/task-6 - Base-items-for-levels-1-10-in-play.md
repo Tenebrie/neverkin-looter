@@ -1,9 +1,12 @@
 ---
 id: TASK-6
 title: Base items for levels 1-10 in play
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T21:51:06Z'
+updated_date: '2026-12-22T02:18:41Z'
+field_updated_at:
+  status: '2026-12-22T02:18:41.564Z'
 labels:
   - mvp-2
   - loot
@@ -14,6 +17,9 @@ ordinal: 6
 workflow_history:
   - at: '2026-12-21T21:51:06Z'
     status: To Do
+  - at: '2026-12-22T02:18:41Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description

@@ -32,6 +32,10 @@ export interface Gesture {
     right: THREE.Vector3;
     /** How far the chest turns to the left, in radians. */
     turn: number;
+    /** The same for where they look, seen from where they face. */
+    look: number;
+    /** How far the head is bent down, in radians. */
+    bow: number;
 }
 
 export interface PersonOptions {
@@ -174,7 +178,7 @@ export function createPerson(
         hairAside: createSpring(1.7, 0.25, 0.6),
     };
     const now: Gesture = {
-        ...{ clock: 0, step: 0, pose: undefined, pace: 0, turn: 0 },
+        ...{ clock: 0, step: 0, pose: undefined, pace: 0, turn: 0, look: 0, bow: 0 },
         ...{ left: new THREE.Vector3(), right: new THREE.Vector3() },
     };
 
@@ -258,6 +262,7 @@ export function createPerson(
         now.pose = pose;
         now.pace = pace;
         now.turn = heading * 0.25;
+        now.look = now.bow = 0;
         const swing = Math.sin(stride * Math.PI * 2) * pace;
         for (const [hand, side] of [
             [now.left, -1],
@@ -276,8 +281,8 @@ export function createPerson(
         }
         midBack.rotation.set(tilt * 0.4, now.turn + twist, chestLean + air * 0.01);
         // The head keeps looking where they aim.
-        head.rotation.y = -(now.turn + twist);
-        head.rotation.z = -(lean + chestLean) * 0.7 + nod + air * 0.008;
+        head.rotation.y = now.look - (now.turn + twist);
+        head.rotation.z = -now.bow - (lean + chestLean) * 0.7 + nod + air * 0.008;
         head.rotation.x = -tilt * 0.8;
 
         hair.rotation.z = springs.hair.update(

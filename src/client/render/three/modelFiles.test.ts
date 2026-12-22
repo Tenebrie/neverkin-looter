@@ -100,7 +100,10 @@ it('takes note of where a person will stand, and draws nothing there', () => {
 
     const files = new Map([['counter', readModelFile(scene)]]);
     const model = { name: 'file', file: 'counter', color: 0xffffff } as const;
-    const built = buildStillModel(model, () => 0, { files });
+    const built = buildStillModel(model, () => 0, {
+        files,
+        createMaterial: () => new THREE.MeshStandardNodeMaterial(),
+    });
 
     expect(files.get('counter')?.marks.get('person')?.toArray()).toEqual([1, 0, -0.5]);
     expect(built.parts).toHaveLength(1);

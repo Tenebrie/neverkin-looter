@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu';
-import { diffuseColor, materialEmissive } from 'three/tsl';
 import type { ActorModel, CreateRenderer } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
 import { layerBar } from '../../barGhosts.ts';
@@ -50,9 +49,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const scene = new THREE.Scene();
     const places = createPlaces(scene, content, await loadModelFiles(content), { isWet });
     const lightPool = createLightPool(scene);
-    // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
-    // The diffuse colour is the material's, times the shape's own colours where it has them.
-    const glow = diffuseColor.rgb.mul(places.light.onSurface()).add(materialEmissive);
+    const { glow, createMaterial } = places;
 
     const camera = new THREE.PerspectiveCamera(cameraFov.value, 1, 0.1, 200);
     /** Where the camera is, as seen from whoever it follows. */
@@ -98,18 +95,14 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             extent: THREE.Box3;
         }
     >();
-    const createMaterial = (color: number) => {
-        const material = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
-        material.emissiveNode = glow;
-        return material;
-    };
     const drops = createDropModels(scene, glow);
     /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
     const placeCamera = (focus: { x: number; y: number }) => {
         const view = window.gameConfig?.camera;
         adjustCamera();
-        camera.position.set(focus.x, 0, focus.y).add(view ? from.set(...view.from) : cameraOffset);
-        if (view) camera.lookAt(focus.x, view.height, focus.y);
+        const [x, z] = view?.at ?? [focus.x, focus.y];
+        camera.position.set(x, 0, z).add(view ? from.set(...view.from) : cameraOffset);
+        if (view) camera.lookAt(x, view.height, z);
         else camera.quaternion.copy(straight);
         camera.updateMatrixWorld();
     };

@@ -16,7 +16,7 @@ export const hexdealer = defineActor({
     body: humanBody,
     wears: ['pointedHat', 'tarotDeck'],
     radius: 0.5,
-    moveSpeed: 6,
+    moveSpeed: 7,
     acceleration: 120,
     maxHealth: 100,
     stats: { attackDamage: 4, spellPower: 10, precision: 0.05, ferocity: 0.5 },

@@ -32,7 +32,7 @@ export type {
     PropDef,
 } from './entities.ts';
 export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
-export type { WornModel } from './models.ts';
+export type { TownspersonName, WornModel } from './models.ts';
 export type { PlacedMonster, RiftDef } from './rift.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { LevelTable } from './levels.ts';

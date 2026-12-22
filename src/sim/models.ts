@@ -74,8 +74,26 @@ export interface FileModel extends StillModelBase {
     file: string;
 }
 
+/** Someone who lives in the town, and stays where they work. */
+export type TownspersonName =
+    | 'clerk'
+    | 'mechanic'
+    | 'cook'
+    | 'partsDealer'
+    | 'gardener'
+    | 'curioDealer'
+    | 'tailor'
+    | 'bartender'
+    | 'technician';
+
+/** They look at whoever comes close, each player on their own screen. */
+export interface TownspersonModel extends StillModelBase {
+    name: 'townsperson';
+    who: TownspersonName;
+}
+
 /** Anything that stands still: props, and entities that aren't actors. */
-export type StillModel = DrawnModel | ChestModel | FileModel;
+export type StillModel = DrawnModel | ChestModel | FileModel | TownspersonModel;
 
 /** Clothes that take the shape of whoever wears them. Several items may share one, in other colours. */
 export type GarmentName =

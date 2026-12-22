@@ -44,8 +44,8 @@ export interface Part {
 /** A model of something that stands still, ready to be put somewhere. */
 export interface BuiltModel {
     parts?: Part[];
-    /** What moves, if anything. */
-    moving?: { object: THREE.Object3D; update: (clock: number) => void };
+    /** What moves, if anything. `focus` is where our own character is, in the world. */
+    moving?: { object: THREE.Object3D; update: (clock: number, focus: Vec2) => void };
     /** The height its light shines from, above its middle. */
     lightHeight?: number;
     /** Where its light shines from instead, if that isn't above its middle. */
@@ -55,6 +55,8 @@ export interface BuiltModel {
 /** What building a model may need, besides the model. */
 export interface BuildContext {
     files: ModelFiles;
+    /** For what is lit as actors are. */
+    createMaterial: (color: number) => THREE.MeshStandardNodeMaterial;
 }
 
 /** `random` returns numbers from 0 to 1, the same ones for the same place. */

@@ -2,10 +2,12 @@ import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import { createPortalSheet } from './portalModel.ts';
 
+const FOCUS = { x: 0, y: 0 };
+
 it('tears open in place, without being stretched', () => {
     const { object, update } = createPortalSheet(0x6fe08a);
     const measureAt = (clock: number) => {
-        update(clock);
+        update(clock, FOCUS);
         object.updateMatrixWorld(true);
         const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
         let open = 0;
@@ -23,8 +25,8 @@ it('tears open in place, without being stretched', () => {
 
 it('stands on the floor and leans back', () => {
     const { object, update } = createPortalSheet(0x6fe08a);
-    update(0);
-    update(5);
+    update(0, FOCUS);
+    update(5, FOCUS);
     object.updateMatrixWorld(true);
     const { min, max } = new THREE.Box3().setFromObject(object);
     expect(min.y).toBeCloseTo(0);

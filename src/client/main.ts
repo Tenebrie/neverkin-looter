@@ -61,12 +61,12 @@ declare global {
         /**
          * Set before the game starts to choose another server or amount of simulated lag. `camera`
          * may be set at any time, for pictures: where the camera is, as seen from whoever it
-         * follows, and the height it looks at above them.
+         * follows, and the height it looks at above them. With `at`, a place in the world instead.
          */
         gameConfig?: {
             server?: string;
             lag?: number;
-            camera?: { from: [number, number, number]; height: number };
+            camera?: { from: [number, number, number]; height: number; at?: [number, number] };
         };
         /**
          * Lets tests and the console inspect the running game, and run lines in its terminal.

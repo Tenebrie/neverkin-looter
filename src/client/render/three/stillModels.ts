@@ -6,6 +6,7 @@ import { portal } from './models/portalModel.ts';
 import { crystal, pillar, rubble } from './models/ruinsModels.ts';
 import { statue } from './models/statueModel.ts';
 import { torch } from './models/torchModel.ts';
+import { townsperson } from './models/townspersonModel.ts';
 
 type Builders = {
     [Name in StillModel['name']]: BuildModel<Extract<StillModel, { name: Name }>>;
@@ -21,6 +22,7 @@ const stillModels: Builders = {
     crystal,
     rubble,
     file,
+    townsperson,
 };
 
 export function buildStillModel(

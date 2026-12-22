@@ -8,6 +8,8 @@ import type {
     RatModel,
     StillModel,
     GarmentName,
+    TownspersonModel,
+    TownspersonName,
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
@@ -24,6 +26,8 @@ export type {
     StillModel,
     Theme,
     GarmentName,
+    TownspersonModel,
+    TownspersonName,
     WornModel,
 };
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { diffuseColor, materialEmissive } from 'three/tsl';
 import type { Content } from '../../../sim/content.ts';
 import type { Dungeon } from '../../../sim/dungeon.ts';
 import type { Prop } from '../../../sim/entities.ts';
@@ -108,6 +109,15 @@ export function createPlaces(
     const light = createLightMap(townLight);
     const { material, setTime } = createPartsMaterial(light, look);
     const wind = createWind(scene);
+    // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
+    // The diffuse colour is the material's, times the shape's own colours where it has them.
+    const glow = diffuseColor.rgb.mul(light.onSurface()).add(materialEmissive);
+    /** For whoever is lit by the lamps around, wherever they go. */
+    const createMaterial = (color: number) => {
+        const lit = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
+        lit.emissiveNode = glow;
+        return lit;
+    };
     const buildDungeon = createDungeonBuilder(light);
 
     const build = (placed: readonly PlacedModel[]): Group => {
@@ -116,7 +126,10 @@ export function createPlaces(
         const moving: Group['moving'] = [];
         const lights: Group['lights'] = [];
         for (const { model, position, turn = 0, scale: ownScale = 1 } of placed) {
-            const built = buildStillModel(model, randomAt(position.x, position.y), { files });
+            const built = buildStillModel(model, randomAt(position.x, position.y), {
+                files,
+                createMaterial,
+            });
             const scale = (model.scale ?? 1) * ownScale;
             const place = createPlace(position, (model.turn ?? 0) + turn, scale);
             const key = `${Math.floor(position.x / CHUNK)},${Math.floor(position.y / CHUNK)}`;
@@ -273,7 +286,8 @@ export function createPlaces(
     let isFirstFrame = true;
 
     return {
-        light,
+        glow,
+        createMaterial,
         show(
             {
                 rift: next,
@@ -304,7 +318,8 @@ export function createPlaces(
             }
             ambient.color.set(ambientColor.value);
             const groups = [town, ...(riftProps ? [riftProps] : []), ...entities.values()];
-            for (const { moving } of groups) for (const { update: move } of moving) move(clock);
+            for (const { moving } of groups)
+                for (const { update: move } of moving) move(clock, focus);
             setTime(clock);
             sea.setTime(clock);
             wind.show(focus, clock, !isInRift);

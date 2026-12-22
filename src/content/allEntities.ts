@@ -4,6 +4,7 @@ import { hugStatue } from './entities/hugStatue.ts';
 import { portal } from './entities/portal.ts';
 import { riftstone } from './entities/riftstone.ts';
 import { openedSideChest, sideChest } from './entities/sideChest.ts';
+import { townspeople } from './entities/townspeople.ts';
 
 /** Every entity that isn't an actor. Those are in `allActors.ts`. */
 export const entities = {
@@ -13,4 +14,5 @@ export const entities = {
     hugStatue,
     sideChest,
     openedSideChest,
+    ...townspeople,
 } satisfies Record<string, EntityDef>;

@@ -89,3 +89,27 @@ test('barely draws while paused', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect.poll(draws).toBeGreaterThan(before + whilePaused + 30);
 });
+
+test('escape closes the menu before the inventory under it', async ({ page }) => {
+    await page.goto('/?renderer=flat');
+    await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory')).toBeVisible();
+    // As when the player looks at another tab.
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        Reflect.deleteProperty(document, 'hidden');
+    });
+    await expect(page.locator('#menu')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('#inventory')).toBeVisible();
+    // With nothing on top, Escape closes the inventory, and only then opens the menu.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#inventory')).toBeHidden();
+    await expect(page.locator('#menu')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#menu')).toBeVisible();
+});

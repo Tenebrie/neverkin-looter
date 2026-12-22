@@ -3,6 +3,7 @@ import { runLine } from '../../terminal/runCommand.ts';
 import { createEditCommand } from '../terminal/editCommand.ts';
 import type { NoteEdit, TextEdit } from './editLog.ts';
 import { createEditLog, describeEdit } from './editLog.ts';
+import type { Content } from './wording.ts';
 
 let items: Map<string, string>;
 /** As a page does when it loads. */
@@ -19,32 +20,32 @@ const place = {
     about: 'skill jab',
     rect: { x: 1, y: 2, width: 3, height: 4 },
 };
-const text = (to: string): TextEdit => ({
-    ...{ type: 'text', id: 'Deals {} damage', from: ['Deals ', ' damage'], values: ['12'] },
-    ...{ to: to.split('{}'), ...place },
+const text = (...now: Content): TextEdit => ({
+    ...{ type: 'text', id: 'Deals {} damage', was: ['Deals ', 0, ' damage'], values: ['12'] },
+    ...{ now, ...place },
 });
 const note: NoteEdit = { type: 'note', id: place.where, note: 'smaller', ...place };
 
 it('keeps edits over a reload', () => {
     const log = load();
-    log.set(text('Hurts {}'));
+    log.set(text('Hurts ', 0));
     log.set(note);
-    expect(load().list()).toEqual([text('Hurts {}'), note]);
-    expect(load().getText('Deals {} damage')?.to).toEqual(['Hurts ', '']);
+    expect(load().list()).toEqual([text('Hurts ', 0), note]);
+    expect(load().getText('Deals {} damage')?.now).toEqual(['Hurts ', 0]);
     expect(load().getNote(place.where)?.note).toBe('smaller');
 });
 
 it('has one edit for a text that is edited again, and takes changes back one by one', () => {
     const log = load();
-    log.set(text('Hurts {}'));
-    log.set(text('Pains {}'));
+    log.set(text('Hurts ', 0));
+    log.set(text('Pains ', 0));
     log.remove('text', 'Deals {} damage');
     expect(log.list()).toEqual([]);
     const reloaded = load();
-    expect(reloaded.undo()).toEqual(text('Pains {}'));
-    expect(reloaded.list()).toEqual([text('Pains {}')]);
+    expect(reloaded.undo()).toEqual(text('Pains ', 0));
+    expect(reloaded.list()).toEqual([text('Pains ', 0)]);
     reloaded.undo();
-    expect(reloaded.list()).toEqual([text('Hurts {}')]);
+    expect(reloaded.list()).toEqual([text('Hurts ', 0)]);
     reloaded.undo();
     expect(reloaded.list()).toEqual([]);
     expect(reloaded.undo()).toBeUndefined();
@@ -54,6 +55,22 @@ it('has one edit for a text that is edited again, and takes changes back one by 
 it('starts without edits when what is stored cannot be read', () => {
     items.set('entailorment-edits', '{');
     expect(load().list()).toEqual([]);
+});
+
+it('brings edits from before values could move into the new form', () => {
+    const base = { type: 'text', id: 'Deals {} damage', values: ['12'], ...place };
+    const old = { ...base, from: ['Deals ', ' damage'], to: ['Hurts ', ''] };
+    const broken = { ...base, from: ['Deals ', ' damage'] };
+    items.set('entailorment-edits', JSON.stringify([old, broken, note]));
+    expect(load().list()).toEqual([text('Hurts ', 0), note]);
+});
+
+it('says what was removed, and shows line breaks', () => {
+    const at = 'skill jab, #bar > .slot';
+    expect(describeEdit(text())).toBe(`Removed: "Deals {12} damage" · ${at}`);
+    expect(describeEdit(text('Hurts\nmuch'))).toBe(
+        `"Deals {12} damage" → "Hurts ⏎ much", without {12} · ${at}`,
+    );
 });
 
 it('is listed, taken back and cleared by the command', () => {
@@ -83,7 +100,7 @@ it('is listed, taken back and cleared by the command', () => {
         if (said instanceof Promise) throw new Error('It should answer at once');
         return said.join('\n');
     };
-    log.set(text('Hurts {}'));
+    log.set(text('Hurts ', 0));
     log.set(note);
     expect(edit('--list')).toBe(
         [

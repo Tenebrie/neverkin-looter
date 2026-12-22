@@ -151,6 +151,21 @@ const editMode = createEditMode(document.body, {
         itemActions.length = 0;
     },
 });
+/** The class we have last asked for. */
+let wantedClass = getChosenClass();
+// Before everything it covers, so that Escape closes it first.
+const menu = createMenu(document.body, content, {
+    isOpen: wantedClass === undefined,
+    onToggle(open) {
+        updateMenu();
+        if (!open) input.forget();
+    },
+    onChoose(kind) {
+        wantedClass = kind;
+        rememberClass(kind);
+        session.chooseClass(kind);
+    },
+});
 // Before the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
 const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
@@ -161,7 +176,6 @@ const hitboxes = createHitboxOverlay(document.body, content, params.has('hitboxe
 const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
 let chosen: number | undefined;
-// Before the menu, so that Escape closes it first.
 const choiceBox = createChoiceBox(document.body, (value) => (chosen = value));
 const skillBar = createSkillBar(document.body, content);
 const experienceBar = createExperienceBar(document.body, content);
@@ -210,21 +224,6 @@ const dropLabels = createDropLabels(
     createItemTooltip(document.body, content, 'ground-tooltip'),
 );
 const describeDrops = createDropViews(content);
-/** The class we have last asked for. */
-let wantedClass = getChosenClass();
-const menu = createMenu(document.body, content, {
-    isOpen: wantedClass === undefined,
-    onToggle(open) {
-        updateMenu();
-        if (!open) input.forget();
-    },
-    onChoose(kind) {
-        wantedClass = kind;
-        rememberClass(kind);
-        session.chooseClass(kind);
-    },
-});
-
 const reportBox = createReportBox(document.body, () => {
     updateMenu();
     input.forget();
@@ -492,9 +491,11 @@ function frame(time: number) {
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
         if (!terminal.isShading) worldPointer = input.pointer();
-        pointedAt = isLooking
+        const isUnder = isLooking
             ? findPointedAt(content, player, shown.actors, worldPointer, toScreen, getBounds)
             : undefined;
+        const pointedAtId = editMode.keepPointedAt(isUnder?.id, time);
+        pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
         const isHeld = isLooking && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);

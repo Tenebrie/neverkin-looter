@@ -301,7 +301,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Edit mode works on the page as it is, and panels don't know of it.** A text is found again by its
   words, with its numbers left out, so one edit counts wherever that text shows and whatever its
   numbers are. An observer puts the new words in after a panel has written the old ones, before the
-  browser draws them, and only runs while there are edits. A panel marks only what the page can't
+  browser draws them, and only runs while there are edits. What the panel wrote stays beside them, out
+  of sight, so its values can be moved or left out and still update. A panel marks only what the page can't
   tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
   rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
 - **`npm run play` switches builds from outside the server.** The server asks its parent over Node's

@@ -1,9 +1,11 @@
-import { create, VALUE_SELECTOR } from '../elements.ts';
+import { create } from '../elements.ts';
 import type { PageText } from './pageTexts.ts';
-import type { Piece } from './wording.ts';
+import type { Content } from './wording.ts';
+import { groupPieces, joinWords, reword } from './wording.ts';
 
 // Rewriting a text in place: a copy of it that can be typed into lies exactly over it, because its panel
-// may write it again at any time.
+// may write it again at any time. The field changes its content itself instead of leaving that to the
+// browser, so that a value is always there as a whole or not at all.
 
 const TEXT_STYLES = [
     'font-family',
@@ -28,155 +30,153 @@ const PADDING = 4;
 /** What a text of one line may grow to before it wraps, in pixels. */
 const WIDEST = 420;
 
-const VALUES = '.fixed';
+/** One character, or a value. */
+type Atom = string | number;
 
-/** Fills `to` with a copy of a text as it reads now, with its values marked as fixed. */
-function copyText(from: Element, to: HTMLElement, pieces: ReadonlyMap<Node, readonly Piece[]>) {
-    for (const node of from.childNodes) {
-        const own = pieces.get(node);
-        if (node instanceof Text)
-            for (const { text, isValue } of own ?? []) {
-                if (!isValue) to.append(text);
-                else {
-                    const value = document.createElement('span');
-                    value.className = 'fixed';
-                    value.textContent = text;
-                    to.append(value);
-                }
-            }
-        else if (node instanceof SVGElement) {
-            const icon = node.cloneNode(true) as SVGElement;
-            icon.removeAttribute('class');
-            copyStyles(node, icon, ICON_STYLES);
-            to.append(icon);
-        } else if (node instanceof HTMLElement && (own || node.matches('b, .keyword'))) {
-            const copy = document.createElement('span');
-            copyStyles(node, copy, TEXT_STYLES);
-            if (own) copy.className = 'fixed';
-            if (node.matches('.keyword')) copy.classList.add('linked');
-            if (own && !node.matches(VALUE_SELECTOR)) copy.textContent = node.textContent;
-            else if (own)
-                for (const child of node.childNodes)
-                    if (child instanceof SVGElement) copyText(node, copy, new Map());
-                    else copy.append(child.cloneNode(true));
-            else copyText(node, copy, pieces);
-            to.append(copy);
-        }
-    }
-}
+const toAtoms = (content: Content): Atom[] =>
+    content.flatMap((one): Atom[] => (typeof one === 'number' ? [one] : one.split('')));
 
-const collectTextNodes = (root: Node): Text[] => {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const found: Text[] = [];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) found.push(node as Text);
-    return found;
-};
-const findValue = (node: Node): Element | null =>
-    (node instanceof Element ? node : node.parentElement)?.closest(VALUES) ?? null;
-
-/** The words in the field, as `Wording.runs`. */
-function readRuns(field: HTMLElement): string[] {
-    const runs = [''];
-    let last: Element | null = null;
-    for (const node of collectTextNodes(field)) {
-        const value = findValue(node);
-        if (value) {
-            if (value !== last) runs.push('');
-            last = value;
-        } else runs.push(`${runs.pop() ?? ''}${node.data.replace(/\s/g, ' ')}`);
-    }
-    return runs;
-}
-
-const isBefore = (node: Node, other: Node) =>
-    (node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-
-function placeCaret(node: Node, offset: number) {
-    getSelection()?.setBaseAndExtent(node, offset, node, offset);
-}
-
-/** Puts words beside a value, never into it, and the caret after them. */
-function insertBeside(field: HTMLElement, value: Element, text: string, isBefore: boolean) {
-    // Out of what only makes the value bold.
-    let outer = value;
-    const isAtEdge = (one: Element) =>
-        one === (isBefore ? one.parentElement?.firstChild : one.parentElement?.lastChild);
-    while (outer.parentElement && outer.parentElement !== field && isAtEdge(outer))
-        outer = outer.parentElement;
-    let neighbour = isBefore ? outer.previousSibling : outer.nextSibling;
-    if (!(neighbour instanceof Text)) {
-        neighbour = document.createTextNode('');
-        if (isBefore) outer.before(neighbour);
-        else outer.after(neighbour);
-    }
-    const words = neighbour as Text;
-    const at = isBefore ? words.length : 0;
-    words.insertData(at, text);
-    placeCaret(words, at + text.length);
-}
-
-/** Replaces the words in a range, and leaves the values in it where they are. */
-function replaceWords(field: HTMLElement, range: StaticRange, text: string) {
-    const { startContainer, startOffset, endContainer, endOffset } = range;
-    const live = document.createRange();
-    live.setStart(startContainer, startOffset);
-    live.setEnd(endContainer, endOffset);
-    const inside = collectTextNodes(field).filter(
-        (node) => !findValue(node) && live.intersectsNode(node),
-    );
-    const value = findValue(startContainer);
-    const isAtStart = value !== null && startContainer instanceof Text && startOffset === 0;
-    for (const node of inside) {
-        const from = node === startContainer ? startOffset : 0;
-        const until = node === endContainer ? endOffset : node.length;
-        node.deleteData(from, until - from);
-    }
-    // Values that lose all words between them keep a space, so that they stay apart.
-    const touched = [...field.querySelectorAll(VALUES)].filter((one) => live.intersectsNode(one));
-    touched.slice(1).forEach((after, index) => {
-        const before = touched[index];
-        const between = inside.filter(
-            (node) => before && isBefore(before, node) && isBefore(node, after),
-        );
-        if (between.every(({ length }) => length === 0)) between[0]?.appendData(' ');
-    });
-    if (value) insertBeside(field, value, text, isAtStart);
-    else if (startContainer instanceof Text) {
-        startContainer.insertData(startOffset, text);
-        placeCaret(startContainer, startOffset + text.length);
-    } else {
-        const added = document.createTextNode(text);
-        const at = document.createRange();
-        at.setStart(startContainer, startOffset);
-        at.insertNode(added);
-        placeCaret(added, text.length);
-    }
-}
+/** What was last cut or copied, as the clipboard only has its text. Values mean nothing in others. */
+let clip: { key: string; text: string; atoms: readonly Atom[] } | undefined;
 
 export interface TextField {
-    /** The words as typed so far, as `Wording.runs`. */
-    read(): string[];
+    /** What was typed so far. */
+    read(): Content;
+    /** Takes a key before the browser does, and returns whether it did. */
+    press: (event: KeyboardEvent) => boolean;
     remove(): void;
 }
 
+/** Where some atoms are in the field: in a text, or a value of its own. */
+interface Stretch {
+    node: Text | HTMLElement;
+    start: number;
+    end: number;
+}
+
+/** Creates copies of the elements that a text is made of, looking the same outside of it. */
+function createCopier({ element, parts }: PageText) {
+    // They are looked up once, before anything changes on the page.
+    const copies = parts.map(({ node, isValue }) => {
+        const look = document.createElement('span');
+        const styled = isValue ? node : node.parentElement;
+        if (!(styled instanceof HTMLElement) || styled === element) return look;
+        copyStyles(styled, look, TEXT_STYLES);
+        if (styled.closest('.keyword')) look.classList.add('linked');
+        if (!isValue) return look;
+        for (const child of styled.childNodes) {
+            const copy = child.cloneNode(true);
+            if (child instanceof SVGElement && copy instanceof SVGElement) {
+                copy.removeAttribute('class');
+                copyStyles(child, copy, ICON_STYLES);
+            }
+            look.append(copy);
+        }
+        return look;
+    });
+    return (part: number) => copies[part]?.cloneNode(parts[part]?.isValue) as HTMLElement;
+}
+
 /**
- * Opens a field over a text, with the caret at `at` in the window. `pieces` are what the parts of the text say
- * now, and `box` is where it is.
+ * Opens a field over a text, with the caret at `at` in the window. `now` is what it says, and `box`
+ * where it is.
  */
 export function openTextField(
     host: HTMLElement,
-    { element, parts }: PageText,
-    pieces: readonly (readonly Piece[])[],
+    text: PageText,
+    now: Content,
     box: DOMRect,
     at: { x: number; y: number },
 ): TextField {
+    const { element, parts, key, values } = text;
     const field = create('rewording', host);
     field.contentEditable = 'true';
     field.spellcheck = false;
     field.setAttribute('role', 'textbox');
     field.setAttribute('aria-label', 'New words');
     copyStyles(element, field, [...TEXT_STYLES, 'text-align']);
-    copyText(element, field, new Map(parts.map(({ node }, index) => [node, pieces[index] ?? []])));
+    const copyPart = createCopier(text);
+
+    let atoms = toAtoms(now);
+    let stretches: Stretch[] = [];
+    const toContent = (some: readonly Atom[]) => joinWords(some);
+
+    const draw = () => {
+        field.replaceChildren();
+        stretches = [];
+        let start = 0;
+        const add = (node: Text | HTMLElement, length: number) => {
+            stretches.push({ node, start, end: start + length });
+            start += length;
+        };
+        for (const { part, pieces } of groupPieces(parts, reword(parts, toContent(atoms)))) {
+            const isWhole = part !== undefined && parts[part]?.isValue;
+            const around = part === undefined ? field : copyPart(part);
+            if (around !== field) field.append(around);
+            for (const { text: said, value } of pieces)
+                if (value === undefined) {
+                    const words = document.createTextNode(said);
+                    around.append(words);
+                    add(words, said.length);
+                } else {
+                    const fixed = isWhole ? around : document.createElement('span');
+                    if (!isWhole) {
+                        fixed.textContent = said;
+                        around.append(fixed);
+                    }
+                    fixed.classList.add('fixed');
+                    add(fixed, 1);
+                }
+        }
+        // A line that is still empty takes no space without this.
+        if (atoms.length === 0 || atoms.at(-1) === '\n') field.append(document.createElement('br'));
+    };
+
+    /** Where a point of the page is among the atoms. Within a value, it is on the side of `isEnd`. */
+    const findPosition = (node: Node, offset: number, isEnd: boolean): number => {
+        const point = document.createRange();
+        point.setStart(node, offset);
+        for (const { node: own, start, end } of stretches) {
+            if (own === node && own instanceof Text) return start + offset;
+            if (own instanceof HTMLElement && own.contains(node)) {
+                const before = document.createRange();
+                before.selectNodeContents(own);
+                before.setEnd(node, offset);
+                const { length } = before.toString();
+                if (length === 0) return start;
+                return length >= own.textContent.length || isEnd ? end : start;
+            }
+            if (point.comparePoint(own, 0) >= 0) return start;
+        }
+        return atoms.length;
+    };
+    const placeCaret = (position: number) => {
+        const near = stretches.filter(({ start, end }) => start <= position && position <= end);
+        const { node, start } = near.find((one) => one.node instanceof Text) ?? near[0] ?? {};
+        const range = document.createRange();
+        if (node instanceof Text) range.setStart(node, position - (start ?? 0));
+        else if (node) {
+            // Inside its edge, where every browser shows the caret.
+            range.selectNodeContents(node);
+            range.collapse(position === start);
+        } else range.selectNodeContents(field);
+        range.collapse(true);
+        const selection = getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+    };
+    const toPositions = (range: AbstractRange): [number, number] => {
+        const { startContainer, startOffset, endContainer, endOffset, collapsed } = range;
+        const start = findPosition(startContainer, startOffset, false);
+        // In the middle of a value, a caret goes to its start.
+        return collapsed ? [start, start] : [start, findPosition(endContainer, endOffset, true)];
+    };
+    const getSelected = (): [number, number] => {
+        const selection = getSelection();
+        const isHere = selection?.rangeCount && field.contains(selection.anchorNode);
+        return isHere ? toPositions(selection.getRangeAt(0)) : [atoms.length, atoms.length];
+    };
+
     const { paddingLeft, paddingRight, textAlign } = getComputedStyle(element);
     const inner = element.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
     // More than one line keeps the width it wraps at.
@@ -191,55 +191,96 @@ export function openTextField(
         field.style.left = `${Math.max(PADDING, left) - PADDING}px`;
     };
     // A little more, as a rounded width would wrap the last word.
-    field.style.minWidth = `${Math.ceil(width) + 1}px`;
-    field.style.maxWidth = `${isWrapped ? Math.ceil(width) + 1 : Math.max(WIDEST, Math.ceil(width) + 1)}px`;
+    const least = Math.ceil(width) + 1;
+    field.style.minWidth = `${least}px`;
+    field.style.maxWidth = `${isWrapped ? least : Math.max(WIDEST, least)}px`;
     field.style.minHeight = `${box.height}px`;
     field.style.top = `${box.top - PADDING}px`;
-    place();
 
-    const listValues = () => [...field.querySelectorAll(VALUES)].map((value) => value.textContent);
-    const values = listValues().join('\n');
-    let good = [...field.childNodes].map((node) => node.cloneNode(true));
-    field.addEventListener('beforeinput', (event) => {
-        const { inputType } = event;
-        // What is being composed, such as an accent, can't be stopped. It is checked afterwards.
-        if (event.isComposing || inputType.startsWith('history')) return;
-        const isInsert = inputType.startsWith('insert');
-        const isBreak = inputType === 'insertParagraph' || inputType === 'insertLineBreak';
-        const [range] = event.getTargetRanges();
-        if (isBreak || !range || !(isInsert || inputType.startsWith('delete'))) {
-            event.preventDefault();
-            return;
-        }
-        const live = document.createRange();
-        live.setStart(range.startContainer, range.startOffset);
-        live.setEnd(range.endContainer, range.endOffset);
-        const isAtValue = [...field.querySelectorAll(VALUES)].some((one) =>
-            live.intersectsNode(one),
-        );
-        const isTyped = inputType === 'insertText' || !isInsert;
-        // The browser does the rest, and can undo it.
-        if (!isAtValue && isTyped && range.startContainer === range.endContainer) return;
-        event.preventDefault();
-        const text = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
-        replaceWords(field, range, isInsert ? text.replace(/\s+/g, ' ') : '');
-        field.dispatchEvent(new Event('input'));
-    });
-    field.addEventListener('input', () => {
-        // Whatever got past that, the values stay.
-        if (listValues().join('\n') === values)
-            good = [...field.childNodes].map((node) => node.cloneNode(true));
-        else {
-            field.replaceChildren(...good.map((node) => node.cloneNode(true)));
-            placeCaret(field, field.childNodes.length);
-        }
+    interface Step {
+        atoms: Atom[];
+        caret: number;
+    }
+    let undone: Step[] = [];
+    const done: Step[] = [];
+    const show = (step: Step) => {
+        ({ atoms } = step);
+        draw();
         place();
+        placeCaret(step.caret);
+    };
+    const replace = ([start, end]: [number, number], added: readonly Atom[]) => {
+        if (start === end && added.length === 0) return;
+        done.push({ atoms, caret: end });
+        undone = [];
+        show({
+            atoms: [...atoms.slice(0, start), ...added, ...atoms.slice(end)],
+            caret: start + added.length,
+        });
+    };
+
+    const isComposed = ({ isComposing, inputType }: InputEvent) =>
+        isComposing || inputType.includes('Composition');
+    field.addEventListener('beforeinput', (event) => {
+        // What is being composed, such as an accent, can't be stopped. It is put in when done.
+        if (isComposed(event)) return;
+        event.preventDefault();
+        const { inputType, data } = event;
+        const [range] = event.getTargetRanges();
+        const positions = range ? toPositions(range) : getSelected();
+        if (inputType === 'insertLineBreak' || inputType === 'insertParagraph')
+            replace(positions, ['\n']);
+        else if (inputType.startsWith('delete')) replace(positions, []);
+        else if (inputType === 'insertText' || inputType === 'insertReplacementText') {
+            const typed = data ?? event.dataTransfer?.getData('text/plain') ?? '';
+            replace(positions, typed.split(''));
+        }
+    });
+    let composedAt: [number, number] = [0, 0];
+    field.addEventListener('compositionstart', () => (composedAt = getSelected()));
+    field.addEventListener('compositionend', ({ data }) => {
+        show({ atoms, caret: composedAt[1] });
+        replace(composedAt, data.split(''));
+    });
+    // Dragging would drop text without its values.
+    field.addEventListener('dragstart', (event) => event.preventDefault());
+    const copy = (event: ClipboardEvent) => {
+        event.preventDefault();
+        const [start, end] = getSelected();
+        if (start === end) return;
+        const taken = atoms.slice(start, end);
+        const said = taken.map((one) => (typeof one === 'number' ? values[one] : one)).join('');
+        clip = { key, text: said, atoms: taken };
+        event.clipboardData?.setData('text/plain', said);
+        if (event.type === 'cut') replace([start, end], []);
+    };
+    field.addEventListener('copy', copy);
+    field.addEventListener('cut', copy);
+    field.addEventListener('paste', (event) => {
+        event.preventDefault();
+        const raw = event.clipboardData?.getData('text/plain') ?? '';
+        const pasted = raw.replace(/\r\n?/g, '\n').replace(/[^\S\n]/g, ' ');
+        const isOwn = clip?.key === key && clip.text === pasted;
+        replace(getSelected(), isOwn && clip ? clip.atoms : pasted.split(''));
     });
 
+    draw();
+    place();
     field.focus();
     const caret = document.caretPositionFromPoint?.(at.x, at.y);
-    if (caret && field.contains(caret.offsetNode)) placeCaret(caret.offsetNode, caret.offset);
-    else placeCaret(field, field.childNodes.length);
+    const isHit = caret && field.contains(caret.offsetNode);
+    placeCaret(isHit ? findPosition(caret.offsetNode, caret.offset, true) : atoms.length);
 
-    return { read: () => readRuns(field), remove: () => field.remove() };
+    return {
+        read: () => toContent(atoms),
+        press({ key: pressed, metaKey, ctrlKey, shiftKey }) {
+            if (!(metaKey || ctrlKey) || pressed.toLowerCase() !== 'z') return false;
+            const step = (shiftKey ? undone : done).pop();
+            if (!step) return true;
+            (shiftKey ? done : undone).push({ atoms, caret: getSelected()[1] });
+            show(step);
+            return true;
+        },
+        remove: () => field.remove(),
+    };
 }

@@ -41,4 +41,25 @@ export const slackwaterProps = {
     },
     washingLine: { model: kit('washingLine') },
     clutter: { model: kit('clutter') },
+    /** The bar, 11 m wide. Its light is the bar's own, and the terrace has more. */
+    innsmouth: {
+        model: { ...kit('innsmouth'), light: { color: 0xffc890, intensity: 80, range: 9 } },
+    },
+    drumTable: { solid: 0.6, model: kit('drumTable') },
+    hatchTable: { solid: 0.75, model: kit('hatchTable') },
+    bucketStool: { solid: 0.25, model: kit('bucketStool') },
+    woodStool: { solid: 0.25, model: kit('woodStool') },
+    carBench: { solid: 0.7, model: kit('carBench') },
+    menuBoard: { solid: 0.4, model: kit('menuBoard') },
+    barrelLantern: {
+        solid: 0.38,
+        model: { ...kit('barrelLantern'), light: { color: 0xffb060, intensity: 28, range: 7 } },
+    },
+    terraceLights: {
+        model: { ...kit('terraceLights'), light: { color: 0xffcc98, intensity: 65, range: 11 } },
+    },
+    /** The players' storage. */
+    luggageOffice: {
+        model: { ...kit('luggageOffice'), light: { color: 0xe0f0b0, intensity: 30, range: 7 } },
+    },
 } satisfies Record<string, PropDef>;

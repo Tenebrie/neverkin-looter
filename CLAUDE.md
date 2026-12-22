@@ -117,8 +117,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   needed. Run `npm run verify` once before handing work over, and once more after a fix. While
   fixing a slow check, repeat only the failing case, then recheck the rest.
 - Give new features fitting visuals and effects without being asked.
-- List what is left on the board (`npm run board`), and delete items when they are done. Git is the
-  log. `docs/open-work.md` is not kept current while the board is on trial.
+- List what is left on the board (`npm run board`). Move an item to Acceptance when it waits for the
+  user's playtest, and to Done once it is merged into `main`. `docs/open-work.md` is not kept current
+  while the board is on trial.
 - Keep notes and memories factual, in neutral language.
 - Have fun while working on the game, and note what you enjoyed. If you aren't having fun, bring it
   up and we'll discuss it.

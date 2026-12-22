@@ -1,11 +1,11 @@
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
-import { getDamageDealt, getRadius } from './actorStats.ts';
+import { getDamageDealt, getMaxHealth, getRadius } from './actorStats.ts';
 import { giveBuff, isHeld, releaseActor, takeBuff } from './buffs.ts';
 import type { Combat, Hit } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
-import { getActorDef, getSkillDef } from './content.ts';
+import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { hashToFloat } from './rng.ts';
 import { getTargetState } from './affixes.ts';
@@ -88,6 +88,12 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      */
     give(target: Actor, buff: string, options?: { stacks?: number; healing?: number }): void;
     takeFrom(target: Actor, buff: string): void;
+    /** Whether a buff is a condition, see `BuffDef.condition`. */
+    readonly isCondition: (buff: string) => boolean;
+    /** Whether whoever has a buff can't do anything, see `BuffDef.stuns`. */
+    readonly isStun: (buff: string) => boolean;
+    /** The most health someone can have. */
+    maxHealthOf(target: Actor): number;
     /** Whether a buff holds them in place, see `BuffDef.holds`. */
     isHeld(target: Actor): boolean;
     /** Takes away every buff that holds them in place. */
@@ -191,7 +197,13 @@ export function createAbilities(
     const readied = new WeakMap<Actor, Readied>();
     let waiting: Waiting[] = [];
     /** Skills set off by something else than their user, for as soon as it is safe to run them. */
-    let queued: { user: Actor; skill: string; buffs: Actor['buffs']; share: number }[] = [];
+    let queued: {
+        user: Actor;
+        skill: string;
+        buffs: Actor['buffs'];
+        share: number;
+        at?: Vec2 | undefined;
+    }[] = [];
     let nextId = 1;
     /** The only ability whose code may be running. */
     let active: Ability | undefined;
@@ -203,6 +215,7 @@ export function createAbilities(
         buffs: Actor['buffs'],
     ): SkillContext => {
         const { user, skill } = ability;
+        const unforeseen = !ability.used && ({ unforeseen: true } as const);
 
         /** False if the ability was cancelled while its code was still running. */
         const mayAct = () => {
@@ -274,6 +287,7 @@ export function createAbilities(
                         target,
                         amount,
                         types,
+                        ...unforeseen,
                         ...(area && { area }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
@@ -332,7 +346,11 @@ export function createAbilities(
                 const { id, kind } = user;
                 const part = variant !== undefined && { variant };
                 const position = { ...center };
-                emit({ type: 'explosion', source: id, kind, skill, ...part, position, radius });
+                emit({
+                    ...{ type: 'explosion', source: id, kind, skill, position, radius },
+                    ...part,
+                    ...unforeseen,
+                });
             },
             damage(target, amount, { direct = false, buildUp } = {}) {
                 if (!mayAct()) return never();
@@ -349,6 +367,7 @@ export function createAbilities(
                     kind,
                     skill,
                     ...(variant !== undefined && { variant }),
+                    ...unforeseen,
                     position: shown,
                     radius,
                 });
@@ -396,6 +415,9 @@ export function createAbilities(
             takeFrom(target, buff) {
                 if (mayAct()) takeBuff(target, buff);
             },
+            isCondition: (buff) => getBuffDef(content, buff).condition === true,
+            isStun: (buff) => getBuffDef(content, buff).stuns === true,
+            maxHealthOf: (target) => getMaxHealth(content, target),
             isHeld: (target) => isHeld(content, target),
             release(target) {
                 if (mayAct()) releaseActor(content, target);
@@ -496,10 +518,16 @@ export function createAbilities(
 
         /**
          * Uses a skill on top of what its user is doing, the next time that abilities continue. Safe
-         * to call at any moment, also in the middle of another ability. It deals and heals this share.
+         * to call at any moment, also in the middle of another ability. It deals and heals this share,
+         * and is aimed at its user unless told where.
          */
-        cast(user: Actor, skill: string, buffs: Actor['buffs'], share = 1): void {
-            queued.push({ user, skill, buffs, share });
+        cast(
+            user: Actor,
+            skill: string,
+            buffs: Actor['buffs'],
+            { share = 1, at }: { share?: number; at?: Vec2 } = {},
+        ): void {
+            queued.push({ user, skill, buffs, share, at });
         },
 
         finishTurn,
@@ -520,9 +548,9 @@ export function createAbilities(
             }
             // What one sets off may set off more.
             for (let next = queued.shift(); next; next = queued.shift()) {
-                const { user, skill, buffs, share } = next;
+                const { user, skill, buffs, share, at } = next;
                 // Their own luck is for the skills that clients predict.
-                const aim = { ...user.position };
+                const aim = { ...(at ?? user.position) };
                 const cast = { luck: world.tick, buffs, ticksLate: 0, used: false, share };
                 begin(user, { skill, aim }, cast);
                 await finishTurn();

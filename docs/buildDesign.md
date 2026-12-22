@@ -64,7 +64,7 @@ Proposals that came with it, still to discuss:
 
 ## How a skill's text reads
 
-The user is still working this style out (2026-12-22). Pinning Spear is the first in it.
+The user is still working this style out (2026-12-22). The player skills follow it.
 
 - Short sentences, with what the skill does first.
 - Named effects are keywords, such as Pinned, and aren't explained in place. Whatever shows as a

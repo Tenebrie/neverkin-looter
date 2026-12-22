@@ -202,6 +202,18 @@ export const glossary = {
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },
+    condition: {
+        name: 'Condition',
+        description:
+            'Whatever hampers or harms an enemy: Slowed, Withered, Pinned, Immobilized, Airborne, and what damage types leave, such as Burning or Frozen. Each counts once, whoever caused it.',
+        // The word is everywhere.
+        onlyWhereMarked: true,
+    },
+    pulled: {
+        name: 'Pulled',
+        description:
+            'Dragged to one spot, which interrupts whatever they were about to do. Heavy enemies come only half the way, and go on.',
+    },
     knockedBack: {
         name: 'Knocked Back',
         description:

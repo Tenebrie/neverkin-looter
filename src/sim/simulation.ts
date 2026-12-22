@@ -113,7 +113,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         content,
         world,
         () => combat,
-        (user, skill, had, share) => abilities.cast(user, skill, had, share),
+        (user, skill, had, options) => abilities.cast(user, skill, had, options),
     );
     const ailments = createAilments(content, world, () => combat, emit);
     const items = createItemReactions(

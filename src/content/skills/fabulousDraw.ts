@@ -12,7 +12,7 @@ import {
 export const fabulousDraw = definePlayerSkill({
     name: 'Fabulous Draw',
     description: ({ damage, tower }) =>
-        `Swing your next card through everyone in front of you for ${damage} damage. The Tower also explodes for ${tower}, [[Death]] withers, and The Moon slows. Hit someone to draw the card. With ${HAND_SIZE} cards in your hand there is no next one, so spend them.`,
+        `Swing your next card for ${damage} damage. Hit someone to draw it.\nThe Tower explodes for ${tower} damage. [[Death]] leaves enemies Withered. The Moon leaves them Slowed.\nWith ${HAND_SIZE} cards in your hand there is no next one, so spend them.`,
     icon: 'M3 16 L8 4 L13 6 L8 18 Z M10 18 L14.5 6.5 L19 9 L13 20 Z M15.5 20 L20 10.5 L22.5 13 L18 21 Z',
     theme: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
     vfx: {

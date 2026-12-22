@@ -67,7 +67,7 @@ describe('the next card', () => {
     it('already works for the swing that draws it', async () => {
         for (const [name, buff] of [
             ['nextDeath', 'withered'],
-            ['nextMoon', 'moonstruck'],
+            ['nextMoon', 'slowed'],
         ] as const) {
             const { dummies, swing, setNext } = await setup(3);
             setNext(name);

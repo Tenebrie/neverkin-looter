@@ -44,7 +44,7 @@ moved, the other is dragged along._
 - Items and talents can build on it: "Your burns spread along stitches", "Stitched enemies are tied to
   a third".
 
-It needs **Pulled** as a general keyword, which board task 49 also wants for The Devil.
+**Pulled** is a general keyword, which The Devil uses too.
 
 ## Damage
 

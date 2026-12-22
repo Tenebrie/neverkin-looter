@@ -1,6 +1,6 @@
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { LEAF_THEME } from '../treeSap.ts';
+import { LEAF_THEME, tapSap } from '../treeSap.ts';
 
 /** A share of attack damage. */
 export const LUNGE_DAMAGE = 2.5;
@@ -29,8 +29,10 @@ export const spearLunge = definePlayerSkill({
         await Promise.all(
             ctx.targets().map(async (target) => {
                 const { landed } = await ctx.damage(target, damage);
+                if (!landed) return;
+                tapSap(ctx, target);
                 // Stopping attacks is what her hooves are for.
-                if (landed) ctx.push(target, by, seconds, { interrupts: false });
+                ctx.push(target, by, seconds, { interrupts: false });
             }),
         );
     },

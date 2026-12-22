@@ -4,7 +4,7 @@ playwright-report/
 package-lock.json
 logs/
 .venv/
-models/
+/public/models/
 
 # Written by Backlog.md.
 backlog/

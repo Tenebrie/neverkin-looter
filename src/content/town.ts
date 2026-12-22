@@ -85,15 +85,23 @@ const market: Plan = {
     ],
 };
 
+/** Three cabins around a fire. The north-east corner stays free for the gangways. */
 const home: Plan = {
     at: [-14, 8],
     size: [12, 9],
     turn: 4,
-    entities: [['hugStatue', -3.4, 2]],
+    entities: [['hugStatue', 3.8, 2.5]],
     props: [
         ['homeDeck', 0, 0],
-        ['fireBarrel', 1.4, 1.2],
-        ['washingLine', 3.4, 3.2],
+        ['containerHome', -4.1, -2.95],
+        ['doorsHome', -0.3, -2.95],
+        ['deckhouse', -4.3, 1.1, 90],
+        ['rainBarrel', -2.2, -1.2],
+        ['bucketPlants', 2, -1.3],
+        ['bench', 0.3, 0],
+        ['fireBarrel', 0.2, 1.7],
+        ['toyBoat', -1.6, 2.6],
+        ['washingLine', -2.6, 3.9],
     ],
 };
 

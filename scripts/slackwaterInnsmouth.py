@@ -44,8 +44,8 @@ CABLE = 0x1E1E20
 WARM = 0xFFB35C
 CREAM = 0xFFD9A0
 
-# How far the ferry lists: down to the east.
-LIST = Matrix.Rotation(math.radians(-4), 4, "Z")
+# How far the ferry lists: down to the east. Raised, so that its floor stays above the deck there.
+LIST = Matrix.Translation((0, 0.26, 0)) @ Matrix.Rotation(math.radians(-4), 4, "Z")
 ROOF = 2.7
 BAND = 0.8
 # The cut in the ferry's side, from west to east, and how far north the deck above is gone.
@@ -413,8 +413,8 @@ def build_innsmouth():
 
     middle, width = (CUT_WEST + CUT_EAST) / 2, CUT_EAST - CUT_WEST
     top = ROOF + 0.08
-    add_hull(piece, WEST_WING, -0.4, ROOF, runs=((-3.8, 1.3, 0.9), (-2.85, 1.3, 0.7), (-4.6, 2.7, 1.2)))
-    add_hull(piece, EAST_WING, 0.1, ROOF, runs=((4.0, 1.3, 0.8), (4.8, 2.7, 1.1)))
+    add_hull(piece, WEST_WING, -0.85, ROOF, runs=((-3.8, 1.3, 0.9), (-2.85, 1.3, 0.7), (-4.6, 2.7, 1.2)))
+    add_hull(piece, EAST_WING, -0.3, ROOF, runs=((4.0, 1.3, 0.8), (4.8, 2.7, 1.1)))
     add_deck(piece, spread(WEST_WING, 0.07), ROOF)
     add_deck(piece, spread(EAST_WING, 0.07), ROOF)
     # The bar's back wall, and the deck that is left above it, its edge still raw from the torch.
@@ -431,7 +431,7 @@ def build_innsmouth():
     for i in range(count):
         x = CUT_WEST + (i + 0.5) * width / count
         glow = 0.3 + 0.12 * piece.random.random()
-        add(box(width / count - 0.02, 0.2, 3.7, chamfer=0), (0x8A6A4A, 0x7E5E42, 0x947450)[i % 3], at=(x, -0.08, 0.55), glow=glow)
+        add(box(width / count - 0.02, 0.6, 3.7, chamfer=0), (0x8A6A4A, 0x7E5E42, 0x947450)[i % 3], at=(x, -0.28, 0.55), glow=glow)
     add_shelves(piece, add)
     add_counter(piece, add)
     add_doorway(piece)

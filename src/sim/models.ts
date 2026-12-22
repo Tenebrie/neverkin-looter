@@ -53,7 +53,7 @@ interface StillModelBase extends Model {
 
 /** Built by the renderer from simple shapes. */
 export interface DrawnModel extends StillModelBase {
-    name: 'riftstone' | 'portal' | 'statue' | 'torch' | 'pillar' | 'crystal' | 'rubble';
+    name: 'portal' | 'statue' | 'torch' | 'pillar' | 'crystal' | 'rubble';
 }
 
 /** A chest, shut or with its lid up. */

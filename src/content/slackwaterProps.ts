@@ -9,6 +9,11 @@ const kit = (file: string) => ({
 
 const STALL = { width: 2.5, depth: 2 };
 
+const CABIN = { width: 3.5, depth: 2.5 };
+
+/** What comes through the curtains of a cabin, onto the deck around it. */
+const warmWindows = { color: 0xffc890, intensity: 26, range: 8 };
+
 /** Decks, what stands on them, and what floats around them. */
 export const slackwaterProps = {
     plankDeck: { model: kit('plankDeck') },
@@ -129,4 +134,11 @@ export const slackwaterProps = {
         solid: { width: 3.7, depth: 1.9 },
         model: { ...kit('luggageOffice'), light: { color: 0xe0f0b0, intensity: 30, range: 7 } },
     },
+    deckhouse: { solid: CABIN, model: { ...kit('deckhouse'), light: warmWindows } },
+    containerHome: { solid: CABIN, model: { ...kit('containerHome'), light: warmWindows } },
+    doorsHome: { solid: CABIN, model: { ...kit('doorsHome'), light: warmWindows } },
+    bench: { solid: 0.5, model: kit('bench') },
+    bucketPlants: { solid: 0.55, model: kit('bucketPlants') },
+    toyBoat: { solid: 0.55, model: kit('toyBoat') },
+    rainBarrel: { solid: 0.35, model: kit('rainBarrel') },
 } satisfies Record<string, PropDef>;

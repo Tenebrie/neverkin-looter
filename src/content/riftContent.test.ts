@@ -6,6 +6,7 @@ import { createRng } from '../sim/rng.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { content } from './gameContent.ts';
+import { getCasts } from './riftCasts.ts';
 import { rift } from './riftContent.ts';
 
 const getBuff = (name: string): BuffDef => content.buffs[name as keyof typeof content.buffs];
@@ -61,39 +62,47 @@ it.each(seeds)('has a pillar on every cell for one, and one kind in a room (seed
     }
 });
 
-describe('the rats of a rift', () => {
-    const kindsAt = (level: number) =>
-        seeds.slice(0, 10).map((seed) => {
-            const { monsters } = rift.generate(createRng(seed), 1, level);
-            const count = (kind: string) => monsters.filter((one) => one.kind === kind).length;
-            return {
-                runts: count('runt'),
-                swarm: count('swarmRat'),
-                quills: count('quillRat'),
-                all: monsters.length,
-            };
-        });
+describe('who lives in a rift', () => {
+    const kindsAt = (level: number, seed: number) => [
+        ...new Set(rift.generate(createRng(seed), 1, level).monsters.map(({ kind }) => kind)),
+    ];
 
-    it('are runts at first, alone or in pairs, and those that shoot spines', () => {
-        for (const { runts, swarm, quills } of kindsAt(1)) {
-            expect(runts).toBeGreaterThan(0);
-            expect(swarm).toBe(0);
-            expect(quills).toBeGreaterThan(0);
+    it('are at most three kinds, and not the same ones every time', () => {
+        for (const level of [1, 2, 3]) {
+            const casts = seeds.map((seed) => kindsAt(level, seed).sort());
+            for (const kinds of casts) expect(kinds.length).toBeLessThanOrEqual(3);
+            const different = new Set(casts.map((kinds) => kinds.join())).size;
+            expect(different).toBeGreaterThanOrEqual(level === 1 ? 1 : 3);
         }
-        // Nor the grunts and spitters that they took over from.
-        const { monsters } = rift.generate(createRng(1), 1, 1);
-        expect(monsters.some(({ kind }) => kind === 'grunt' || kind === 'spitter')).toBe(false);
     });
 
-    it('come as swarms in later rifts, and not too many in all', () => {
-        for (const level of [2, 3]) {
-            for (const { runts, swarm, quills, all } of kindsAt(level)) {
-                expect(runts).toBe(0);
-                expect(swarm).toBeGreaterThan(30);
-                expect(quills).toBeGreaterThan(0);
-                expect(all).toBeLessThan(230);
+    it('are only rats at first, and somebody new at every level after that', () => {
+        const seen = new Set<string>();
+        for (const level of [1, 2, 3]) {
+            const known = new Set(seen);
+            for (const seed of seeds) {
+                const kinds = kindsAt(level, seed);
+                expect(kinds.some((kind) => !known.has(kind))).toBe(true);
+                for (const kind of kinds) seen.add(kind);
+            }
+            if (level === 1) expect([...seen].sort()).toEqual(['quillRat', 'runt']);
+        }
+    });
+
+    it('come at you and keep away, in every cast', () => {
+        for (const level of [1, 2, 3, 9]) {
+            const casts = getCasts(level);
+            expect(casts.length).toBeGreaterThan(0);
+            for (const { melee, ranged } of casts) {
+                expect(melee.length).toBeGreaterThan(0);
+                expect(ranged.length).toBeGreaterThan(0);
             }
         }
+    });
+
+    it('are never too many in all', () => {
+        for (const seed of seeds)
+            expect(rift.generate(createRng(seed), 1, 3).monsters.length).toBeLessThan(230);
     });
 });
 

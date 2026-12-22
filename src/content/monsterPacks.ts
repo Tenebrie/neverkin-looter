@@ -1,10 +1,10 @@
 import type { PlacedMonster, Rng, UnitRankDef } from '../sim/api.ts';
-import { getNextFloat, getRandomInt, rollUnitSize } from '../sim/api.ts';
+import { getRandomInt, rollUnitSize } from '../sim/api.ts';
 import { actors } from './allActors.ts';
 import type { eliteBuffs, Modifier } from './eliteModifiers.ts';
+import { pick, shuffle } from './randomPicks.ts';
+import type { Cast, Monster } from './riftCasts.ts';
 import { getFitting, isFitting, LEADER_MODIFIERS, PACK_MODIFIERS } from './eliteModifiers.ts';
-
-export type Monster = keyof typeof actors;
 
 /** A unit of one kind before it has a place, see `ActorDef.unitSize`. The first member leads. */
 export type Unit = readonly (Omit<PlacedMonster, 'position' | 'unit'> & { kind: Monster })[];
@@ -23,68 +23,29 @@ const unit = (
 const group = (rng: Rng, ...kinds: readonly Monster[]): Pack =>
     kinds.map((kind) => unit(rng, kind));
 
-export const pick = <T>(rng: Rng, list: readonly [T, ...T[]]): T =>
-    list[getRandomInt(rng, 0, list.length - 1)] ?? list[0];
+/** Everyone in a cast. */
+const everyone = ({ melee, ranged }: Cast): readonly [Monster, ...Monster[]] => [
+    ...melee,
+    ...ranged,
+];
 
-export function shuffle<T>(rng: Rng, list: readonly T[]): T[] {
-    return list
-        .map((item) => ({ item, order: getNextFloat(rng) }))
-        .sort((a, b) => a.order - b.order)
-        .map(({ item }) => item);
+/** One unit of anyone. */
+export const createEasyPack = (rng: Rng, cast: Cast): Pack => group(rng, pick(rng, everyone(cast)));
+
+/** Some in front, and some who shoot from behind them. */
+export const createMixedPack = (rng: Rng, { melee, ranged }: Cast): Pack =>
+    group(rng, pick(rng, melee), pick(rng, ranged));
+
+/** Far too many of the smallest, or else a crowd of whoever comes at you. */
+export function createCrowd(rng: Rng, { melee }: Cast): Pack {
+    if (melee.includes('swarmRat')) return group(rng, 'swarmRat');
+    const kind = pick(rng, melee);
+    return group(rng, kind, kind);
 }
-
-/** From this rift level on, the rats that bite come as a swarm rather than a pair of runts. */
-export const SWARM_LEVEL = 2;
-
-/** The rats that bite. */
-const getBiter = (level: number): Monster => (level < SWARM_LEVEL ? 'runt' : 'swarmRat');
-
-/** One unit, or two that are only dangerous together. */
-export function createEasyPack(rng: Rng, level = 1): Pack {
-    const biter = getBiter(level);
-    return group(
-        rng,
-        ...pick<readonly Monster[]>(rng, [
-            [biter],
-            ['rimeling'],
-            ['quillRat'],
-            ['emberSpitter'],
-            ['quillRat', 'emberSpitter'],
-        ]),
-    );
-}
-
-/** Units that cover for each other. */
-export function createMixedPack(rng: Rng, level = 1): Pack {
-    const biter = getBiter(level);
-    return group(
-        rng,
-        ...pick<readonly Monster[]>(rng, [
-            [biter, 'quillRat'],
-            ['brute', biter],
-            ['brute', 'quillRat'],
-            [biter, 'mender'],
-            ['brute', 'quillRat', 'mender'],
-            ['rimeling', 'quillRat'],
-            ['brute', 'emberSpitter'],
-            ['rimeling', 'emberSpitter'],
-        ]),
-    );
-}
-
-/** Far too many of the smallest. */
-export const createSwarm = (rng: Rng, level = 1): Pack =>
-    level < SWARM_LEVEL ? group(rng, 'runt', 'runt') : group(rng, 'swarmRat');
 
 /** One swarm, or two units of something larger, all with the same modifier. */
-export function createMagicPack(rng: Rng, level = 1): Pack {
-    const kind = pick<Monster>(rng, [
-        getBiter(level),
-        'quillRat',
-        'emberSpitter',
-        'rimeling',
-        'brute',
-    ]);
+export function createMagicPack(rng: Rng, cast: Cast): Pack {
+    const kind = pick(rng, everyone(cast));
     const sizes = Array.from({ length: kind === 'swarmRat' ? 1 : 2 }, () =>
         rollUnitSize(rng, actors[kind]),
     );
@@ -94,8 +55,12 @@ export function createMagicPack(rng: Rng, level = 1): Pack {
 }
 
 /** Something to meet in a passage, where a swarm would be too much. */
-export const createStragglers = (rng: Rng, level = 1): Unit =>
-    unit(rng, level < SWARM_LEVEL ? 'runt' : pick<Monster>(rng, ['quillRat', 'rimeling']));
+export function createStragglers(rng: Rng, cast: Cast): Unit {
+    const [first = cast.ranged[0], ...others] = everyone(cast).filter(
+        (kind) => kind !== 'swarmRat',
+    );
+    return unit(rng, pick(rng, [first, ...others]));
+}
 
 /** How many modifiers a rare unit has. */
 const RARE_MODIFIERS = [2, 3] as const;
@@ -125,9 +90,8 @@ export const unitRanks = {
 } satisfies Partial<Record<keyof typeof eliteBuffs, UnitRankDef>>;
 
 /** A named unit, whose name its leader carries, with a few followers. */
-export function createRarePack(rng: Rng, level = 1): Pack {
-    const biter = getBiter(level);
-    const kind = pick<Monster>(rng, [biter, 'brute', 'quillRat', 'brute']);
+export function createRarePack(rng: Rng, cast: Cast): Pack {
+    const kind = pick(rng, everyone(cast));
     const size = rollUnitSize(rng, actors[kind]);
     const modifiers: Modifier[] = shuffle(rng, getFitting(LEADER_MODIFIERS, size)).slice(
         0,
@@ -135,14 +99,10 @@ export function createRarePack(rng: Rng, level = 1): Pack {
     );
     const buffs = Object.fromEntries(['rare', ...modifiers].map((name) => [name, 1]));
     const label = createRareName(rng);
-    const followers = pick<readonly Monster[]>(rng, [
-        [biter],
-        ['quillRat', 'mender'],
-        [biter, 'quillRat'],
-        ['rimeling', 'emberSpitter'],
-    ]);
     const named = unit(rng, kind, buffs, size).map((member, index) =>
         index === 0 ? { ...member, label } : member,
     );
-    return [named, ...group(rng, ...followers)];
+    // Whoever does what the named one doesn't.
+    const followers = cast.ranged.includes(kind) ? cast.melee : cast.ranged;
+    return [named, ...group(rng, pick(rng, followers))];
 }

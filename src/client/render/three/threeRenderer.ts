@@ -208,7 +208,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     emissive.addScalar(flash * 0.7);
                 }
                 // Whoever is held still keeps the pose they were caught in.
-                if (!still) model.sway?.(clock, step, flash, pose);
+                if (!still) model.sway?.(clock, step, flash, pose, health);
 
                 const { light } = model;
                 if (light)

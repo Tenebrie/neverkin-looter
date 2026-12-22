@@ -22,7 +22,17 @@ interface ActorModelBase extends Model {
 
 /** A body that the renderer builds in one way only, whatever it belongs to. */
 export interface PlainActorModel extends ActorModelBase {
-    name: 'capsule' | 'dummy' | 'witch' | 'dryad' | 'spitter' | 'brute' | 'mender';
+    name:
+        | 'capsule'
+        | 'dummy'
+        | 'witch'
+        | 'dryad'
+        | 'spitter'
+        | 'brute'
+        | 'mender'
+        | 'dockworker'
+        | 'rimeling'
+        | 'unhugged';
     /** Held out wide. */
     arms?: boolean;
 }

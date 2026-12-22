@@ -5,6 +5,9 @@ import type { Theme } from './theme.ts';
 
 export type Pose =
     | 'roll'
+    | 'swipe'
+    | 'embrace'
+    | 'erupt'
     | 'leap'
     | 'kick'
     | 'jab'

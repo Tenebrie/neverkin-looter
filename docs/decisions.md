@@ -135,6 +135,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A base item can only have stats with an icon.** `BaseStat` in `glossary.ts` is worked out from the
   entries that have one, so an item with any other stat doesn't compile. Resistances have the icon of
   their damage type.
+- **A rift rolls a small cast.** At most three kinds live in one, with someone who comes at you and
+  someone who keeps away. Each rift level brings one new kind and one variant, which stay in the pool.
+  `riftCasts.ts` lists who comes when, and packs only draw from the cast.
 - **Conditions belong to no skill.** Airborne, Pinned and Immobilized are buffs in `conditions.ts`, with
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about
   one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds

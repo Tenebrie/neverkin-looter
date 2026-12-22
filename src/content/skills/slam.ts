@@ -3,7 +3,7 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 /** Hits everything around, after a long warning. */
 export const slam = defineMonsterSkill({
     theme: { hot: 0xffd0dc, main: 0xff3468, deep: 0x7a0a2c },
-    vfx: { windup: 'area', cast: 'slam' },
+    vfx: { pose: 'embrace', windup: 'area', cast: 'slam' },
 
     windup: 0.9,
     recovery: 0.8,

@@ -2,7 +2,7 @@ import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
 
 export const claw = defineMonsterSkill({
     theme: { hot: 0xffd8b8, main: 0xff3418, deep: 0x780a04 },
-    vfx: { windup: 'area', cast: 'claw' },
+    vfx: { pose: 'swipe', windup: 'area', cast: 'claw' },
 
     windup: 0.5,
     recovery: 0.7,

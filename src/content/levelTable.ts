@@ -8,7 +8,7 @@ import type { LootRankName } from './dropTable.ts';
  * `levelTable.test.ts` measures that, and says what they should be when rifts have changed.
  */
 export const levelTable = {
-    thresholds: [320, 1120],
+    thresholds: [300, 1065],
     worth: {
         ordinary: 10,
         ranks: { elite: 30, titled: 60, boss: 150 } satisfies Partial<Record<LootRankName, number>>,

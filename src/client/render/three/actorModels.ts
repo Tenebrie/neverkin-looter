@@ -2,7 +2,12 @@ import * as THREE from 'three/webgpu';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
 import { createDryad } from './dryadModel.ts';
-import { createBrute, createMender, createSpitter } from './monsterModels.ts';
+import { createBrute } from './monsters/bruteModel.ts';
+import { createDockworker } from './monsters/dockworkerModel.ts';
+import { createMender } from './monsters/menderModel.ts';
+import { createRimeling } from './monsters/rimelingModel.ts';
+import { createSpitter } from './monsters/spitterModel.ts';
+import { createUnhugged } from './monsters/unhuggedModel.ts';
 import { createRat } from './ratModel.ts';
 import { createWitch } from './witchModel.ts';
 import type { Garment } from './personShapes.ts';
@@ -26,8 +31,17 @@ export interface BuiltActor {
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
     /** Puts on garments, on those whose clothes can change. */
     wear?: (garments: readonly Garment[]) => void;
-    /** Moves parts of the body, if they can. `step` is the time since the last call. */
-    sway?: (clock: number, step: number, flash: number, pose: ActorView['pose']) => void;
+    /**
+     * Moves parts of the body, if they can. `step` is the time since the last call, and `health` what
+     * is left of it, from 0 to 1.
+     */
+    sway?: (
+        clock: number,
+        step: number,
+        flash: number,
+        pose: ActorView['pose'],
+        health?: number,
+    ) => void;
     height: number;
     color: number;
     light: ModelLight | undefined;
@@ -52,7 +66,7 @@ export type CreateShape<Model extends ActorModel = ActorModel> = (
 ) => Shape;
 
 /** A capsule with a wedge pointing where it faces. */
-function createCapsule(
+export function createCapsule(
     model: PlainActorModel,
     radius: number,
     createMaterial: CreateMaterial,
@@ -155,6 +169,9 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     spitter: createSpitter,
     brute: createBrute,
     mender: createMender,
+    dockworker: createDockworker,
+    rimeling: createRimeling,
+    unhugged: createUnhugged,
     rat: createRat,
 };
 

@@ -14,16 +14,18 @@ import type { entities } from './allEntities.ts';
 import type { props } from './allProps.ts';
 import type { tilesets } from './allTilesets.ts';
 import { drownedHarbour } from './tilesets/drownedHarbour.ts';
-import type { Monster, Pack, Unit } from './monsterPacks.ts';
+import type { Pack, Unit } from './monsterPacks.ts';
 import {
+    createCrowd,
     createEasyPack,
     createMagicPack,
     createMixedPack,
     createRarePack,
     createStragglers,
-    createSwarm,
-    shuffle,
 } from './monsterPacks.ts';
+import { shuffle } from './randomPicks.ts';
+import type { Cast, Monster } from './riftCasts.ts';
+import { rollCast } from './riftCasts.ts';
 
 type EntityKind = keyof typeof entities;
 type PropKind = keyof typeof props;
@@ -88,10 +90,10 @@ function populate(
 }
 
 /**
- * Who lives in every room, for a rift of this level. A few of them hold something special, spread
+ * Who of this cast lives in every room. A few of them hold something special, spread
  * over the whole way.
  */
-function settle(rng: Rng, plan: DungeonPlan, level: number): PlacedUnit[] {
+function settle(rng: Rng, plan: DungeonPlan, cast: Cast): PlacedUnit[] {
     const [first, ...path] = plan.rooms.filter(({ role }) => role === 'path');
     const branches = plan.rooms.filter(({ role }) => role === 'branch');
     const packs = new Map<DungeonRoom, Pack[]>();
@@ -99,26 +101,26 @@ function settle(rng: Rng, plan: DungeonPlan, level: number): PlacedUnit[] {
         if (room) packs.set(room, [...(packs.get(room) ?? []), ...added]);
     };
     // Something easy to begin with.
-    add(first, createEasyPack(rng, level), createEasyPack(rng, level));
+    add(first, createEasyPack(rng, cast), createEasyPack(rng, cast));
 
     // Round rooms are arenas, so their owners come first.
     const isArena = ({ shape }: DungeonRoom) => Number(shape === 'round');
     const order = shuffle(rng, path).sort((a, b) => isArena(b) - isArena(a));
     for (const [index, room] of order.entries()) {
-        if (index < 2) add(room, createRarePack(rng, level), createEasyPack(rng, level));
-        else if (index < 5) add(room, createMagicPack(rng, level), createMixedPack(rng, level));
+        if (index < 2) add(room, createRarePack(rng, cast), createEasyPack(rng, cast));
+        else if (index < 5) add(room, createMagicPack(rng, cast), createMixedPack(rng, cast));
         else if (index === 5)
-            add(room, createSwarm(rng, level), createSwarm(rng, level), createEasyPack(rng, level));
-        else add(room, createMixedPack(rng, level), createMixedPack(rng, level));
+            add(room, createCrowd(rng, cast), createCrowd(rng, cast), createEasyPack(rng, cast));
+        else add(room, createMixedPack(rng, cast), createMixedPack(rng, cast));
     }
     // Side rooms are optional, so make them worth a fight.
     for (const [index, room] of shuffle(rng, branches).entries()) {
-        if (index === 0) add(room, createRarePack(rng, level), createMixedPack(rng, level));
+        if (index === 0) add(room, createRarePack(rng, cast), createMixedPack(rng, cast));
         else
             add(
                 room,
-                index % 2 === 1 ? createMagicPack(rng, level) : createMixedPack(rng, level),
-                createEasyPack(rng, level),
+                index % 2 === 1 ? createMagicPack(rng, cast) : createMixedPack(rng, cast),
+                createEasyPack(rng, cast),
             );
     }
     return [...packs].flatMap(([room, living]) => populate(rng, plan, living, room));
@@ -238,11 +240,12 @@ export const rift = {
         });
         const { dungeon, rooms, passages } = plan;
         const end = rooms.find(({ role }) => role === 'end') ?? { center: dungeon.entrance };
+        const cast = rollCast(rng, level);
         const units: PlacedUnit[] = [
-            ...settle(rng, plan, level),
+            ...settle(rng, plan, cast),
             ...passages
                 .filter(() => getNextFloat(rng) < STRAGGLING)
-                .map((passage) => straggle(rng, plan, createStragglers(rng, level), passage)),
+                .map((passage) => straggle(rng, plan, createStragglers(rng, cast), passage)),
         ];
         const crowd = getCrowdBuffs(players, level);
         return {

@@ -209,10 +209,11 @@ test('the picture shows the interface, and the report says what it showed', asyn
     expect(difference).toBeGreaterThan(30);
 });
 
-/** Where a report's picture and what is known about it are kept, after it was saved. */
+/** The picture of the newest report, and what is known about it, after it was saved. */
 function readReport() {
     const folder = test.info().outputPath('reports');
-    const [name] = readdirSync(folder);
+    // They are named by time, and the next in the same second gets a number at the end.
+    const name = readdirSync(folder).sort().at(-1);
     const saved = join(folder, name ?? '');
     const about = JSON.parse(readFileSync(join(saved, 'report.json'), 'utf8')) as {
         ui: Record<string, unknown>;
@@ -281,9 +282,13 @@ test('when the interface cannot be drawn, the box says so and the report says wh
     await expect(page.locator('#inventory')).toBeVisible();
     // The copy of the page goes through SVG as text.
     await page.evaluate(() => {
-        XMLSerializer.prototype.serializeToString = () => {
+        const { prototype } = XMLSerializer;
+        const original = Object.getOwnPropertyDescriptor(prototype, 'serializeToString');
+        prototype.serializeToString = () => {
             throw new Error('No SVG today');
         };
+        const repair = () => Object.defineProperty(prototype, 'serializeToString', original ?? {});
+        window.addEventListener('repair', repair, { once: true });
     });
 
     await page.keyboard.press('F8');
@@ -299,8 +304,13 @@ test('when the interface cannot be drawn, the box says so and the report says wh
         captureError: 'Error: No SVG today',
     });
 
-    // The next report starts without the note.
+    // The next report, which can be drawn again, has no such note, neither at first nor later.
+    await page.evaluate(() => window.dispatchEvent(new Event('repair')));
     await page.keyboard.press('F8');
     await expect(page.locator('#report input')).toBeFocused();
     await expect(mentioned).toBeHidden();
+    await page.keyboard.press('Enter');
+    // The whole message, as that of the first report is still there for a moment.
+    await expect(page.locator('#message')).toHaveText(/^Report saved: \S+$/);
+    expect(readReport().about.ui).toMatchObject({ capture: 'composite' });
 });

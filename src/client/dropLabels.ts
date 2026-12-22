@@ -4,7 +4,7 @@ import { getItemName } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { PANEL_SELECTOR } from './elements.ts';
+import { markAsAbout, PANEL_SELECTOR } from './elements.ts';
 import type { ItemTooltip } from './itemTooltip.ts';
 
 export interface DropLabel {
@@ -102,6 +102,8 @@ export function createDropLabels(
                 const shown = owner === undefined ? text : `${text}\n${owner}`;
                 if (element.dataset.shown !== shown) {
                     element.dataset.shown = shown;
+                    if (label.unidentified) delete element.dataset.item;
+                    else markAsAbout(element, 'item', label.item.kind);
                     element.textContent = text;
                     if (owner !== undefined) {
                         const whose = document.createElement('span');

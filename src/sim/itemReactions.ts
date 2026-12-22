@@ -19,7 +19,7 @@ import type { Actor, Vec2, World } from './world.ts';
 /**
  * What an item can see and do when it reacts to what its wearer does. Runs only on the server. What
  * an item deals leaves the effects of its damage types, unless it is quiet. Its hits set off no item
- * directly, but their static can fill a shocked enemy's build-up, and the lightning that follows is
+ * directly, but their static can fill a shocked enemy's buildup, and the lightning that follows is
  * the wearer's strike, which items react to. Such chains end, because lightning leaves no effects of its own.
  * Kills count too: everyone dies only once, so a chain of them ends when the pack does.
  */

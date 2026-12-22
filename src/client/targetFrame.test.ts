@@ -2,7 +2,14 @@ import { expect, it } from 'vitest';
 import type { ActorDef, Content, SkillDef } from '../sim/content.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import type { ScreenRect } from './render/renderer.ts';
-import { findPointedAt, getDealtTypes, getPickArea, isPickable } from './targetFrame.ts';
+import {
+    describeArmor,
+    describeResistance,
+    findPointedAt,
+    getDealtTypes,
+    getPickArea,
+    isPickable,
+} from './targetFrame.ts';
 
 const skill: SkillDef = {
     windup: 0,
@@ -45,6 +52,18 @@ it('names what a monster deals, with its own type and what its modifiers cast', 
     expect(getDealtTypes(content, burner)).toEqual(['fire', 'static']);
     // Shielding friends hurts nobody.
     expect(getDealtTypes(content, add('healer'))).toEqual([]);
+});
+
+it('says how heavy armor is in words, by the third that it fills', () => {
+    expect(describeArmor(1).text).toBe('Lightly Armored');
+    expect(describeArmor(5).text).toBe('Armored');
+    expect(describeArmor(10)).toEqual({ text: 'Heavily Armored', part: 10 / 15 });
+    expect(describeArmor(40)).toEqual({ text: 'Heavily Armored', part: 1 });
+});
+
+it('gives a resistance as a number, and says what a weakness does', () => {
+    expect(describeResistance(60)).toBe('[[Resistance]] 60%');
+    expect(describeResistance(-30)).toBe('[[Resistance]] \u221230%: takes 30% more of it');
 });
 
 it('points at a monster within its pick area, the one the overlay draws, and not at friends or the dead', () => {

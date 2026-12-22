@@ -1,5 +1,5 @@
 import { REPORT } from './bindings.ts';
-import { create } from './elements.ts';
+import { create, markAsTool } from './elements.ts';
 
 export interface ReportBox {
     readonly isOpen: boolean;
@@ -27,6 +27,7 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
     box.id = 'report';
     box.dataset.ui = '';
     box.hidden = true;
+    markAsTool(box);
     create('title', box, 'Report a problem');
     const field = document.createElement('input');
     field.type = 'text';

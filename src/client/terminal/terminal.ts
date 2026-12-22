@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content.ts';
+import type { Vec2 } from '../../sim/world.ts';
 import { worldCommands } from '../../terminal/allWorldCommands.ts';
 import { splitLine } from '../../terminal/commandLine.ts';
 import { complete } from '../../terminal/completion.ts';
@@ -7,6 +8,8 @@ import { getAvailable, runLine } from '../../terminal/runCommand.ts';
 import type { CommandAnswer } from '../session.ts';
 import { tuning } from '../tuning.ts';
 import { clearCommand } from './clearCommand.ts';
+import type { EditCommands } from './editCommand.ts';
+import { createEditCommand } from './editCommand.ts';
 import { createHelpCommand } from './helpCommand.ts';
 import { createLineEditor } from './lineEditor.ts';
 import type { PageContext } from './pageCommand.ts';
@@ -16,6 +19,10 @@ import { tuneCommand } from './tuneCommand.ts';
 
 export interface Terminal {
     readonly isOpen: boolean;
+    /** Whether it dims the game, which then doesn't react to the pointer. */
+    readonly isShading: boolean;
+    /** Whether it does so while it is open. */
+    setShading: (isWanted: boolean) => void;
     /**
      * Runs a line as if it was typed, for tests and photo scenes. Resolves with what it says, and
      * rejects if it fails.
@@ -32,16 +39,19 @@ export function createTerminal(
     content: Content,
     {
         getAccess,
+        getEditMode,
         send,
         ...options
     }: {
         /** What the server allows. Without it, the terminal doesn't open. */
         getAccess: () => { builds?: readonly string[]; saves?: readonly string[] } | undefined;
+        getEditMode: () => EditCommands;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
         isAside: () => boolean;
         onReport: () => void;
         onToggle: (open: boolean) => void;
+        onPoint: (at: Vec2) => void;
     },
 ): Terminal {
     const getKnown = (): Vocabulary => ({
@@ -51,6 +61,7 @@ export function createTerminal(
     });
     const pageCommands: readonly Command<PageContext>[] = [
         tuneCommand,
+        createEditCommand(getEditMode),
         createHelpCommand(() => getAll()),
         clearCommand,
     ];
@@ -117,6 +128,10 @@ export function createTerminal(
         get isOpen() {
             return view.isOpen;
         },
+        get isShading() {
+            return view.isShading;
+        },
+        setShading: view.setShading,
         run,
     };
 }

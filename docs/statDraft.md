@@ -36,7 +36,7 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
   other, so the same class can change lanes by changing skills, or build both.
 - **Statuses have two halves as well** (the user, 2026-12-21): the attack side is what the blow
   does now, the spell side what lingers, spreads or grows. Shock is the first, and built: attack
-  damage fills its build-up, and spell power makes its strikes. A hybrid gets both, and two players
+  damage fills its buildup, and spell power makes its strikes. A hybrid gets both, and two players
   can share the work. The others follow if it plays well; a first sketch: burning hotter or
   spreading, freeze shattering harder or lasting longer, bleeding deeper or feeding health back,
   poison more or weakening more, stagger longer or pushing. A status keeps the power its giver had when given.
@@ -84,7 +84,7 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
 | **Physical**     | blades, spears, fists: landing the blow  | Bleeding: damage over time from wounds, made worse by any physical hit after it.                                            |
 | **Fire**         |                                          | Burning: damage over time, and it melts armor and weapons, so the target has less armor and deals less damage.              |
 | **Cold**         |                                          | Chill: slows more and more, up to a freeze.                                                                                 |
-| **Static**       |                                          | Build-up, from attack damage. The first fill shocks; then it fills twice as fast, and each fill strikes with spell power.   |
+| **Static**       |                                          | Buildup, from attack damage. The first fill shocks; then it fills twice as fast, and each fill strikes with spell power.    |
 | **Nature**       | poison                                   | Poison against the target's current health weakens it: it deals less and takes more. At 100% it dies.                       |
 | **Force**, rare  | magic used directly, without a form      | Soulrend: drains the target's resource. With none left, it drains health into the caster's resource.                        |
 | **Spirit**, rare | for shamans                              | Delirium: nothing until it passes a threshold. Then the target is helpless, and spirit effects can use it, as mind control. |
@@ -98,10 +98,10 @@ doesn't never will. It measures against current health, so friends' hits help it
 more health for more players needs more poison by itself.
 
 **Static is shared, and against the big:** every static hit adds a base and a share of the
-hitter's attack damage to the target's build-up, so attack speed fills it faster, and anyone's hits
+hitter's attack damage to the target's buildup, so attack speed fills it faster, and anyone's hits
 add up. The first fill gives Shock, which deals nothing. While shocked, it fills twice as fast, and
 every fill strikes the target and its friends nearby, for the spell power of whoever completed it,
-who also gets the credit, and reaches further with more spell power. The strike starts the build-up
+who also gets the credit, and reaches further with more spell power. The strike starts the buildup
 over and renews Shock. Bosses build up half as fast, and it fades a few seconds after the last static
 hit. Small monsters die before they are shocked; big ones are struck again and again. First numbers,
 in `ailments.ts`: 12 + 150% of attack damage a hit, strikes of 200% spell power, 2 m and 0.05 m for
@@ -228,7 +228,7 @@ short of that on a player:
 | Kinetic  | Stagger, as today: stamina, then a short stun.                                                                                                          | Poise                                                 |
 | Fire     | Melts armor for a while. Fire monsters are the answer to an armor build, and fire resistance is the answer to them.                                     | Fire resistance, and stepping out of the flames       |
 | Cold     | Chill slows, more and more, but never freezes a player.                                                                                                 | Cold resistance, Agility                              |
-| Static   | Build-up and Shock, as on monsters, and the strikes also hit friends nearby. A dodge sheds the build-up, not Shock.                                     | Static resistance, dodging in time, and spreading out |
+| Static   | Buildup and Shock, as on monsters, and the strikes also hit friends nearby. A dodge sheds the buildup, not Shock.                                       | Static resistance, dodging in time, and spreading out |
 | Nature   | Poison weakens: less damage dealt, more taken. It never kills a player outright. Healing pushes it back, because it is measured against current health. | Nature resistance, and any healing                    |
 
 Static is a co-op effect: a shocked player should step away from friends, or dodge before it strikes.

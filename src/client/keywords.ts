@@ -1,6 +1,6 @@
 import type { Content } from '../sim/content.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
-import { createIcon, css } from './elements.ts';
+import { createIcon, css, markAsValue } from './elements.ts';
 
 // Words that tooltips mark, so that clicking one explains it, see `keywordStack.ts`. They come from
 // the glossary, the damage types and named buffs, each with its own explanation.
@@ -48,7 +48,15 @@ export function collectKeywords(content: Content): Keyword[] {
         const left = def.ailment && content.buffs?.[def.ailment]?.name;
         const leaves = left ? `Hits leave [[${left}]].` : 'It leaves nothing behind.';
         const description = [def.description, leaves].filter(Boolean).join(' ');
-        return [{ name: def.name, description, color: def.theme.main, onlyWhereMarked: false }];
+        return [
+            {
+                name: def.name,
+                description,
+                ...(def.icon !== undefined && { icon: def.icon }),
+                color: def.theme.main,
+                onlyWhereMarked: false,
+            },
+        ];
     });
     const fromBuffs = Object.values(content.buffs ?? {}).flatMap(
         ({ name, description, icon, theme, onlyWhereMarked = false }): Keyword[] =>
@@ -146,6 +154,17 @@ export function createKeywordElement(keyword: Keyword, text: string): HTMLElemen
 }
 
 /**
+ * A keyword that is only its icon, such as a resistance of a monster. Its explanation also says
+ * `data-detail`, which is about the one it is on, and shows as soon as the pointer is on it.
+ */
+export function createKeywordTile(keyword: Keyword): HTMLElement {
+    const element = createKeywordElement(keyword, '');
+    element.dataset.peek = '';
+    if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
+    return element;
+}
+
+/**
  * A share that text marks with a keyword that has an icon, such as `[[150%|Attack damage]]`. It
  * reads as skill texts show what their values grow with: `(150% ⚔)`.
  */
@@ -155,6 +174,7 @@ const SHARE = /^\d+(?:\.\d+)?%$/;
 export function createShareElement(keyword: Keyword, share: string): HTMLElement {
     const element = createKeywordElement(keyword, `(${share}`);
     element.classList.add('scaling');
+    markAsValue(element);
     if (keyword.icon !== undefined) {
         const icon = createIcon(keyword.icon);
         icon.classList.add('inline-icon');

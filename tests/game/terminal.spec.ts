@@ -112,6 +112,53 @@ test('typing never reaches the game, which waits until the terminal closes', asy
     await page.keyboard.up('KeyD');
 });
 
+test('behind the terminal, nothing reacts to the pointer, but commands go by it', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()?.inventory).toBeDefined();
+    const id = game.world.nextId++;
+    Object.assign(own() ?? {}, {
+        inventory: {
+            bag: [{ item: { id, kind: 'kindlingPouch' }, x: 0, y: 0, turns: 0 }],
+            worn: {},
+        },
+    });
+    await page.keyboard.press('KeyI');
+    const item = await page.locator('#inventory .item').boundingBox();
+    if (!item) throw new Error('No item');
+    const [x, y] = [item.x + item.width / 2, item.y + item.height / 2];
+    const shade = page.locator('#terminal-shade');
+    await expect(shade).toBeHidden();
+    await page.keyboard.press('Backquote');
+    await expect(shade).toBeVisible();
+
+    await page.mouse.move(x - 5, y - 5);
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(200);
+    await expect(page.locator('#item-tooltip')).toBeHidden();
+    expect(own()?.inventory?.held).toBeUndefined();
+    // A click there leaves the line that is being typed alone.
+    await expect(page.locator('#terminal input')).toBeFocused();
+
+    // 32 pixels to a unit, and 5 units right of us.
+    const size = page.viewportSize() ?? { width: 1280, height: 720 };
+    await page.mouse.move(size.width / 2 + 160, size.height / 2);
+    const from = own()?.position.x ?? 0;
+    await runCommand(page, 'spawn grunt --count 1');
+    const grunt = game.world.actors.find(({ kind }) => kind === 'grunt');
+    expect(Math.abs((grunt?.position.x ?? 0) - from - 5)).toBeLessThan(1.5);
+
+    // Once it closes, what is under the pointer reacts without a move.
+    await page.mouse.move(x, y);
+    await page.keyboard.press('Backquote');
+    await expect(shade).toBeHidden();
+    await expect(page.locator('#item-tooltip')).toBeVisible();
+});
+
 test('tests can run commands, and tuned values stay with a reminder', async ({ page, game }) => {
     await page.goto('/?renderer=flat');
     expect(await runCommand(page, 'tp 3 -2')).toBe('You are at 3 -2');

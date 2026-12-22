@@ -17,7 +17,7 @@ export interface SkillBinding extends Binding {
 }
 
 /** Many Macs are played with a trackpad, where Shift is easier. Only the label differs. */
-const isMac = /Mac/.test(navigator.userAgent);
+export const isMac = /Mac/.test(navigator.userAgent);
 
 /** The skill bar. */
 export const SLOTS: readonly SkillBinding[] = [
@@ -46,6 +46,11 @@ export const INTERACT: Binding = { code: 'KeyF', label: 'F' };
 export const INVENTORY: readonly Binding[] = [
     { code: 'KeyI', label: 'I' },
     { code: 'KeyB', label: 'B' },
+];
+/** Turn what is held, while the inventory is open, by quarter turns clockwise. The wheel does too. */
+export const TURN: readonly (Binding & { turns: number })[] = [
+    { code: 'KeyQ', label: 'Q', turns: 3 },
+    { code: 'KeyE', label: 'E', turns: 1 },
 ];
 /** Reports a problem, with a picture of the game. */
 export const REPORT: Binding = { code: 'F8', label: 'F8' };

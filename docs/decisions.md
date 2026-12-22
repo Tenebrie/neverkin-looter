@@ -115,7 +115,17 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `[[word]]` for those with an everyday meaning, which say `onlyWhereMarked`. Clicking one opens its
   explanation beside, and so on deeper, as in Paradox games. See `keywordStack.ts`. Tooltips let the
   pointer through until it rests on what they explain, and only then pin and take clicks, so that
-  they never get in the way of a fight. See `tooltipPin.ts`.
+  they never get in the way of a fight. See `tooltipPin.ts`. A keyword can also be an icon alone, as
+  in the monster's frame, see `createKeywordTile`: that one explains itself as soon as the pointer is
+  on it, with a line about what it is on, such as how much this monster resists.
+- **Conditions belong to no skill.** Airborne, Pinned and Immobilized are buffs in `conditions.ts`, with
+  words and a duration of their own, and are keywords by that alone. What a skill needs to know about
+  one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds
+  them. Being knocked back happens at once, so it is a push, explained in the glossary.
+- **What lies over what is one list,** the `--layer-` variables at the top of `index.html`. A test
+  refuses any other `z-index`.
+- **The open terminal keeps the pointer to itself,** with a shade over everything behind it. Only
+  `input` still hears where the pointer is, because commands go by it. Edit mode lifts the shade.
 - **Critical hits are rolled the same on client and server.** The roll depends only on the actor's
   `luck`, which changes with every skill use, the target, and how often this use has hit it. So what
   we show for our own hits is right at once, in whatever order they land.
@@ -206,7 +216,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
   player's own turns, so clients predict them, and the snapshot carries them exactly.
 - **What only one hit gets is decided as it lands,** not when its skill starts, and so is whether
-  it is critical. Combat asks the hit's `boost` as it lands, before defences, so its build-up counts
+  it is critical. Combat asks the hit's `boost` as it lands, before defences, so its buildup counts
   it too, and the critical roll comes after it, so precision and ferocity from it count. The roll
   itself is made when the skill attacks, from what client and server agree on. Three things add to
   a hit there: `AffixDef.afterDodge`, for the first hit that a skill used after a dodge lands within
@@ -218,7 +228,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   a freeze. A type counts once, whichever of them someone has.
 - **Affixes reach mechanics through small engine pieces that name none of them:** alignment
   (`AffixDef.types`, added up in `getDamageMix` with items' `types`; what they leave of 100% goes to
-  the weapon's `weakType`, or to what the class deals by nature), a build-up stat for each type (`AilmentContext.buildUp`), and
+  the weapon's `weakType`, or to what the class deals by nature), a buildup stat for each type (`AilmentContext.buildUp`), which a single hit can add to (`Attack.buildUp`), and
   item reactions to the barrier breaking and filling up again (`barrier`) and to an opponent's hit
   (`struck`). What a hit came from isn't known, so "in melee" is a hit from a monster within reach.
 - **Items keep what they rolled,** level, affixes with their values and the name of a rare or
@@ -242,14 +252,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
   theme, and called with what got past armor, resistances and barrier, the share of the hit that
   was its type and reached the body, and what the hitter's lanes come to. So an effect can have two
-  halves, an attack one and a spell one, as static's build-up and Shock do. The effects are buffs in
+  halves, an attack one and a spell one, as static's buildup and Shock do. The effects are buffs in
   `ailments.ts`. Buffs can act four times a second through `update`, and `shedByEvading` lets a dodge
   shake one off. What an effect sets off, such as a strike, counts as the attacker's but is decided
   on the server alone, so clients show it from there.
 - **Items react to what their wearer does** through `react` in their own file: a hit, a kill, what
   resistances took, or every tick. `itemReactions.ts` calls them on the server and gives them a small
   context, so systems never ask for a specific item. Hits that items deal set off no item directly.
-  Their static can still fill a shocked enemy's build-up, and the lightning that follows is the
+  Their static can still fill a shocked enemy's buildup, and the lightning that follows is the
   wearer's strike, which items react to. Such chains end, because lightning leaves no effects of
   its own. Kills do count, because everyone dies only once. Hit reactions see the target as the hit
   found it: after its death, or before the hit's types leave their effects. Hits and explosions that
@@ -288,6 +298,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A number about the picture becomes tunable where it is defined,** with `tunable` from
   `src/client/tuning.ts`, and is read every frame. Tuned values stay in the browser, and reports list
   them. Numbers of the simulation aren't tunable, because server and prediction would have to agree.
+- **Edit mode works on the page as it is, and panels don't know of it.** A text is found again by its
+  words, with its numbers left out, so one edit counts wherever that text shows and whatever its
+  numbers are. An observer puts the new words in after a panel has written the old ones, before the
+  browser draws them, and only runs while there are edits. What the panel wrote stays beside them, out
+  of sight, so its values can be moved or left out and still update. A panel marks only what the page can't
+  tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
+  rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
 - **`npm run play` switches builds from outside the server.** The server asks its parent over Node's
   process channel. The parent builds into a new folder and tries the new server at a free port before
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.

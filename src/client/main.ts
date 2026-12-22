@@ -52,6 +52,7 @@ import type { Terminal } from './terminal/terminal.ts';
 import { describeTuned } from './terminal/tuneCommand.ts';
 import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
+import { createEditMode } from './editMode/editMode.ts';
 import { createWalkToDrop } from './walkToDrop.ts';
 import { openWebSocket } from './webSocketClient.ts';
 
@@ -116,17 +117,18 @@ const getAimOf = (
 function updateMenu() {
     // A terminal that was open before a reload opens before there is anyone to tell. `connect` does.
     if (!isConnected) return;
-    session.setMenu(menu.isOpen || reportBox.isOpen || terminal.isOpen);
+    session.setMenu(menu.isOpen || reportBox.isOpen || terminal.isOpen || editMode.isOn);
 }
 
 // Before everything else that listens to keys, so that nothing typed into it reaches them.
 const terminal = createTerminal(document.body, content, {
     getAccess: () => session?.terminal,
+    getEditMode: () => editMode,
     send(line, onAnswer) {
         const { x, y } = renderer.screenToGround(input.pointer());
         session.command(line, { x: x - focus.x, y: y - focus.y }, onAnswer);
     },
-    isAside: () => reportBox.isOpen,
+    isAside: () => reportBox.isOpen || editMode.isTyping,
     onReport: () => {
         if (session.player && !reportBox.isOpen) startReport();
     },
@@ -134,6 +136,39 @@ const terminal = createTerminal(document.body, content, {
         updateMenu();
         input.forget();
     },
+    onPoint: input.movePointer,
+});
+// After the terminal, whose keys come first, and before everything that can be clicked.
+const editMode = createEditMode(document.body, {
+    isAside: () => reportBox.isOpen,
+    onReport: () => {
+        if (session.player && !reportBox.isOpen) startReport();
+    },
+    onToggle(isOn) {
+        // It works on what is behind the terminal, as it does without it.
+        terminal.setShading(!isOn);
+        updateMenu();
+        input.forget();
+        // What was clicked in the bag while the world waited is long past.
+        itemActions.length = 0;
+    },
+});
+/** The class we have last asked for. */
+let wantedClass = getChosenClass();
+// Before everything it covers, so that Escape closes it first.
+const menu = createMenu(document.body, content, {
+    isOpen: wantedClass === undefined,
+    onToggle(open) {
+        updateMenu();
+        if (!open) input.forget();
+    },
+    onChoose(kind) {
+        wantedClass = kind;
+        rememberClass(kind);
+        session.chooseClass(kind);
+    },
+    // Not only the connection, as the server may run another build by now.
+    onPlayHere: () => window.location.reload(),
 });
 // Before the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
@@ -145,7 +180,6 @@ const hitboxes = createHitboxOverlay(document.body, content, params.has('hitboxe
 const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
 let chosen: number | undefined;
-// Before the menu, so that Escape closes it first.
 const choiceBox = createChoiceBox(document.body, (value) => (chosen = value));
 const skillBar = createSkillBar(document.body, content);
 const experienceBar = createExperienceBar(document.body, content);
@@ -194,23 +228,6 @@ const dropLabels = createDropLabels(
     createItemTooltip(document.body, content, 'ground-tooltip'),
 );
 const describeDrops = createDropViews(content);
-/** The class we have last asked for. */
-let wantedClass = getChosenClass();
-const menu = createMenu(document.body, content, {
-    isOpen: wantedClass === undefined,
-    onToggle(open) {
-        updateMenu();
-        if (!open) input.forget();
-    },
-    onChoose(kind) {
-        wantedClass = kind;
-        rememberClass(kind);
-        session.chooseClass(kind);
-    },
-    // Not only the connection, as the server may run another build by now.
-    onPlayHere: () => window.location.reload(),
-});
-
 const reportBox = createReportBox(document.body, () => {
     updateMenu();
     input.forget();
@@ -258,6 +275,8 @@ const lockOn = createLockOn();
 let lockedOn: Actor | undefined;
 /** The opponent under the pointer, as last shown. */
 let pointedAt: Actor | undefined;
+/** Where the pointer is for the world, which it leaves as it is while the terminal dims it. */
+let worldPointer: Vec2 = input.pointer();
 const lockOnMark = createLockOnMark(content);
 const aimEase = createAimEase();
 
@@ -280,11 +299,11 @@ const advance = createFixedStep(() => {
         session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
         return;
     }
-    if (terminal.isOpen) {
+    if (terminal.isOpen || editMode.isOn) {
         walkToDrop.cancel();
-        // Stands still, but goes on aiming, as commands go by the pointer.
+        // Stands still, as above. Commands are told where the pointer is, see `send`.
         const item = itemActions.shift();
-        const aim = getAimOf(player);
+        const aim = { ...player.position };
         session.tick({ move: { x: 0, y: 0 }, aim, ...(item && { item }) });
         return;
     }
@@ -373,20 +392,27 @@ function startReport() {
         hitboxes: hitboxes.isOn,
     });
     const tuned = describeTuned(tuning);
+    const edits = editMode.describe();
+    const hideNotes = editMode.showNotes();
     // Alone, the world waits as it is in the picture until the report has been sent.
     session.setMenu(true);
     // Even while paused, so that the picture is taken at once.
     lastDraw = -Infinity;
     void renderer.capture().then((scene) => {
         // Before the box opens, which the picture leaves out all the same.
-        const picture = captureScreen(scene, ({ id }) => id === 'report');
+        const picture = captureScreen(
+            scene,
+            (element) => element.id === 'report' || element.matches('#edit-mode .lit'),
+        );
         reportPicture = picture;
+        void picture.then(hideNotes);
         reportBox.open((note) => {
             const client = {
                 ...diagnostics.describe(),
                 url: window.location.href,
                 errors: getPageErrors(),
                 ...(tuned.length > 0 && { tuned }),
+                ...(edits.length > 0 && { edits }),
             };
             void picture.then(async ({ image, ...capture }) => {
                 const name = await session.report({
@@ -429,6 +455,7 @@ function frame(time: number) {
         }
         shownClass = player.kind;
     }
+    if (session.terminal) editMode.allow();
     const gap = Math.max(0, time - lastTime) / 1000;
     // Don't make up for a stall. The server would have to work through all those late inputs.
     const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
@@ -459,8 +486,9 @@ function frame(time: number) {
         hud.say(shownSaveProblem ?? 'The game is saved again', SAVE_PROBLEM_SECONDS);
     }
 
-    // What is done in the terminal shows right away, such as another light.
-    const isStill = paused && !terminal.isOpen;
+    // What is done in the terminal shows right away, such as another light, and so do the tooltips
+    // that are to be edited.
+    const isStill = paused && !terminal.isOpen && !editMode.isOn;
     if (player && (!isStill || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
         const shown = session.frame(elapsed, amount);
@@ -481,9 +509,12 @@ function frame(time: number) {
         const isLooking = !inventory.isOpen && !menu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
-        pointedAt = isLooking
-            ? findPointedAt(content, player, shown.actors, input.pointer(), toScreen, getBounds)
+        if (!terminal.isShading) worldPointer = input.pointer();
+        const isUnder = isLooking
+            ? findPointedAt(content, player, shown.actors, worldPointer, toScreen, getBounds)
             : undefined;
+        const pointedAtId = editMode.keepPointedAt(isUnder?.id, time);
+        pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
         const isHeld = isLooking && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);

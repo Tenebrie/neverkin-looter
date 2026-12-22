@@ -7,23 +7,23 @@ import { DAMAGE_TYPES, FLAT_STATS, MORE_STATS } from '../sim/stats.ts';
 // How stats read, wherever players see them.
 
 const NAMES: Partial<Record<StatName, string>> = {
-    attackDamage: 'Attack damage',
-    spellPower: 'Spell power',
+    attackDamage: 'Attack Damage',
+    spellPower: 'Spell Power',
     increased: 'Damage',
-    moreDamage: 'More damage',
-    attackIncreased: 'Attack damage',
-    spellIncreased: 'Spell damage',
+    moreDamage: 'More Damage',
+    attackIncreased: 'Attack Damage',
+    spellIncreased: 'Spell Damage',
     precision: 'Precision',
     ferocity: 'Ferocity',
     haste: 'Haste',
     tempo: 'Tempo',
-    movementSpeed: 'Movement speed',
-    dodgeRecovery: 'Dodge recovery',
+    movementSpeed: 'Movement Speed',
+    dodgeRecovery: 'Dodge Recovery',
     stealth: 'Stealth',
     health: 'Health',
     armor: 'Armor',
     barrier: 'Barrier',
-    barrierSooner: 'Barrier refills sooner',
+    barrierSooner: 'Barrier Refills Sooner',
     regeneration: 'Regeneration',
     fortitude: 'Fortitude',
     restoration: 'Restoration',
@@ -32,14 +32,14 @@ const NAMES: Partial<Record<StatName, string>> = {
 export const getTypeName = (content: Content, type: DamageType): string =>
     content.damageTypes?.[type].name ?? type;
 
-/** What a stat is called. */
+/** What a stat is called, as a name or a label. Within a sentence it goes in lower case. */
 export function getStatName(content: Content, stat: StatName): string {
     const known = NAMES[stat];
     if (known) return known;
     const type = DAMAGE_TYPES.find((one) => stat.startsWith(one)) ?? 'physical';
     const name = getTypeName(content, type);
-    if (stat.endsWith('Resistance')) return `${name} resistance`;
-    return stat.endsWith('BuildUp') ? `${name} [[build-up|Build-up]]` : `${name} damage`;
+    if (stat.endsWith('Resistance')) return `${name} Resistance`;
+    return stat.endsWith('BuildUp') ? `${name} [[Buildup]]` : `${name} Damage`;
 }
 
 const round = (value: number) => Number(value.toFixed(1));
@@ -75,10 +75,10 @@ export function listItemStats(content: Content, def: ItemDef): [string, string][
     const lines: [string, string][] = [];
     if (def.damage) lines.push(['Damage', `${round(def.damage.min)}–${round(def.damage.max)}`]);
     if (def.damage && def.speed !== undefined && def.speed !== 1)
-        lines.push(['Attack speed', `${Math.round(def.speed * 100)}%`]);
+        lines.push(['Attack Speed', `${Math.round(def.speed * 100)}%`]);
     for (const [type, share] of Object.entries(def.types ?? {}) as [DamageType, number][])
         lines.push(['Alignment', `${getTypeName(content, type)} ${round(share * 100)}%`]);
-    if (def.weakType) lines.push(['Weak alignment', getTypeName(content, def.weakType)]);
+    if (def.weakType) lines.push(['Weak Alignment', getTypeName(content, def.weakType)]);
     return [...lines, ...listStats(content, def.stats ?? {})];
 }
 

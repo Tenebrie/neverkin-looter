@@ -6,8 +6,8 @@ import type { BodyDef, Cell, SlotDef, Turns } from '../sim/items.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { INVENTORY } from './bindings.ts';
-import { markAsPanel } from './elements.ts';
+import { TURN } from './bindings.ts';
+import { markAsAbout, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -24,8 +24,6 @@ const EDGE_WIDTH = 1;
  * touch it. Pictures are trimmed tight.
  */
 const PICTURE_GAP = 2;
-/** Turn what is held, while the inventory is open, by quarter turns clockwise. */
-const TURN_KEYS: Readonly<Record<string, number>> = { KeyQ: 3, KeyE: 1 };
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
@@ -246,8 +244,6 @@ export function createInventoryPanel(
     const bag = create('div', 'bag', panel);
     bag.style.setProperty('--width', `${BAG.width}`);
     bag.style.setProperty('--height', `${BAG.height}`);
-    const help = create('div', 'help', panel);
-    help.textContent = `Q and E or scroll to turn what you hold · ${INVENTORY.map(({ label }) => label).join(' or ')} to close`;
     const heldIcon = create('div', '', host);
     heldIcon.id = 'held-item';
     heldIcon.hidden = true;
@@ -317,6 +313,7 @@ export function createInventoryPanel(
             const def = getItemDef(content, placed.item.kind);
             const element = create('div', 'item', bag);
             element.dataset.rarity = getRarity(placed.item);
+            markAsAbout(element, 'item', placed.item.kind);
             const turned = getSize(getCells(def.shape, placed.turns));
             element.style.setProperty('--x', `${placed.x}`);
             element.style.setProperty('--y', `${placed.y}`);
@@ -358,8 +355,13 @@ export function createInventoryPanel(
             const item = inventory?.worn[name];
             element.querySelector('.worn')?.remove();
             element.dataset.state = item ? 'worn' : 'empty';
-            if (item) element.dataset.rarity = getRarity(item);
-            else delete element.dataset.rarity;
+            if (item) {
+                element.dataset.rarity = getRarity(item);
+                markAsAbout(element, 'item', item.kind);
+            } else {
+                delete element.dataset.rarity;
+                delete element.dataset.item;
+            }
             // Its name, for a slot that shows an outline, but not over the tooltip of what is worn.
             const label = body?.slots.find((slot) => slot.name === name)?.label;
             if (item || label === undefined) element.removeAttribute('title');
@@ -536,9 +538,10 @@ export function createInventoryPanel(
         'keydown',
         (event) => {
             if (!isOpen || isTyping(event)) return;
+            const turning = TURN.find(({ code }) => code === event.code);
             if (event.code === 'Escape') setOpen(false);
-            else if (event.code in TURN_KEYS && inventory?.held) {
-                if (!event.repeat) rotate(TURN_KEYS[event.code]);
+            else if (turning && inventory?.held) {
+                if (!event.repeat) rotate(turning.turns);
             } else return;
             event.stopImmediatePropagation();
         },

@@ -2,8 +2,8 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getSkillIn } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
-import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS } from './bindings.ts';
-import { create, createIcon, css } from './elements.ts';
+import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS, TURN } from './bindings.ts';
+import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { isTyping } from './input.ts';
 
 const labelOf = (wanted: SkillSlot) => SLOTS.find(({ slot }) => slot === wanted)?.label ?? '';
@@ -16,6 +16,7 @@ const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
     [[labelOf('dodge')], 'Dodge'],
     [[INTERACT.label], 'Use, pick up'],
     [INVENTORY.map(({ label }) => label), 'Inventory'],
+    [[...TURN.map(({ label }) => label), 'Wheel'], 'Turn the item you hold'],
     [[RECALL.label], 'Town portal'],
     [['Esc'], 'Menu'],
     [[REPORT.label], 'Report a problem'],
@@ -43,6 +44,8 @@ export interface Menu {
 /**
  * The fullscreen menu, toggled with Escape, where players also choose their class. Also shows when
  * there is no connection.
+ *
+ * Create it before other panels, so that Escape closes it before what it covers.
  */
 export function createMenu(
     host: HTMLElement,
@@ -96,6 +99,7 @@ export function createMenu(
         const def = getActorDef(content, kind);
         const button = document.createElement('button');
         button.className = 'class';
+        markAsAbout(button, 'class', kind);
         button.style.setProperty('--main', css(def.model?.color ?? 0xffffff));
         create('name', button, def.name ?? kind);
         create('description', button, def.description ?? '');
@@ -113,6 +117,17 @@ export function createMenu(
         return { kind, button };
     });
 
+    // While it is open it covers everything else, so Escape closes it before what is under it.
+    window.addEventListener(
+        'keydown',
+        (event) => {
+            if (!isOpen || event.code !== 'Escape' || isTyping(event)) return;
+            if (!event.repeat) toggle();
+            event.stopImmediatePropagation();
+        },
+        { capture: true },
+    );
+    // While it is closed it comes last, after whatever else Escape closes.
     window.addEventListener('keydown', (event) => {
         if (event.code === 'Escape' && !event.repeat && !isTyping(event)) toggle();
     });

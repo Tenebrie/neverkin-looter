@@ -2,7 +2,7 @@ import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
-import { create, createIcon, css } from './elements.ts';
+import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { pinOnRest } from './tooltipPin.ts';
 
@@ -35,7 +35,7 @@ export function createBuffBar(host: HTMLElement, content: Content) {
     const createTile = (name: string, row: HTMLElement): Tile => {
         const { name: title, description, icon, theme, tile: kind } = getBuffDef(content, name);
         const element = create(kind ? `buff ${kind}` : 'buff', row);
-        element.dataset.buff = name;
+        markAsAbout(element, 'buff', name);
         element.style.setProperty('--main', css(theme?.main ?? 0xffffff));
         element.style.setProperty('--hot', css(theme?.hot ?? 0xffffff));
         if (icon !== undefined) element.append(createIcon(icon));

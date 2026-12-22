@@ -6,6 +6,31 @@
         <link rel="icon" href="data:," />
         <title>entailorment</title>
         <style>
+            /*
+             * What lies over what, from the bottom up. Everything on the page takes its `z-index` from
+             * here, which a test checks. Within a layer, what comes later in the page is on top.
+             */
+            :root {
+                /* In the world: names of items and players, damage numbers, hitboxes. */
+                --layer-labels: 0;
+                /* What always shows, such as health and buffs. */
+                --layer-hud: 1;
+                /* The skill bar, whose tooltips cover the rest of the HUD, and prompts. */
+                --layer-hud-front: 2;
+                /* The inventory and the character sheet, then what is held over them. */
+                --layer-panels: 3;
+                --layer-held-item: 4;
+                --layer-item-tooltip: 5;
+                /* Covers the whole window. */
+                --layer-menu: 6;
+                /* Explanations of keywords, wherever those are. */
+                --layer-explanations: 7;
+                /* Edit mode, which works on everything below. */
+                --layer-edit-mode: 8;
+                /* With the shade that dims everything below. */
+                --layer-terminal: 9;
+                --layer-report: 10;
+            }
             html,
             body {
                 margin: 0;
@@ -18,6 +43,7 @@
             }
             .hud {
                 position: fixed;
+                z-index: var(--layer-hud);
                 left: 50%;
                 transform: translateX(-50%);
                 color: #eef2ff;
@@ -30,6 +56,7 @@
             }
             #damage-numbers {
                 position: fixed;
+                z-index: var(--layer-labels);
                 inset: 0;
                 width: 100%;
                 height: 100%;
@@ -41,6 +68,7 @@
             /* Over the game and under the panels, see hitboxOverlay.ts. */
             #hitboxes {
                 position: fixed;
+                z-index: var(--layer-labels);
                 inset: 0;
                 width: 100%;
                 height: 100%;
@@ -51,6 +79,7 @@
             }
             .overhead {
                 position: fixed;
+                z-index: var(--layer-labels);
                 left: 0;
                 top: 0;
                 color: #ffe9b8;
@@ -66,7 +95,7 @@
             #prompt {
                 /* Above the buff bar, also in a small window, and over the labels of items. */
                 bottom: max(22%, 150px);
-                z-index: 1;
+                z-index: var(--layer-hud-front);
                 padding: 5px 14px 5px 6px;
                 border-radius: 9px;
                 background: rgb(10 8 20 / 82%);
@@ -209,6 +238,7 @@
             }
             #friends {
                 position: fixed;
+                z-index: var(--layer-hud);
                 top: 20px;
                 left: 20px;
                 display: grid;
@@ -353,15 +383,46 @@
                 background: var(--main);
                 box-shadow: 0 0 6px var(--main);
             }
-            #target .deals,
-            #target .guards {
+            #target :is(.alignment, .guards) {
                 display: flex;
                 justify-content: center;
                 gap: 10px;
                 font-size: 13px;
             }
-            #target .label {
-                color: #8f97bd;
+            #target :is(.alignment, .guards)[hidden] {
+                display: none;
+            }
+            #target .guards {
+                gap: 6px;
+                margin-top: 5px;
+            }
+            /*
+             * What protects it, filled from the bottom as far as it does: steel for armor and
+             * resistances, red for what it is weak to. The icon has the colour of its type.
+             */
+            #target .guard {
+                --fill: #56688f;
+                --edge: #93a5cc;
+                position: relative;
+                box-sizing: border-box;
+                width: 30px;
+                height: 30px;
+                border: 1px solid var(--edge);
+                border-radius: 6px;
+                background: linear-gradient(0deg, var(--fill) var(--part), rgb(12 10 26 / 82%) 0);
+            }
+            #target .guard[data-kind='weakness'] {
+                --fill: #b3123a;
+                --edge: #ff6a80;
+            }
+            #target .guard:hover {
+                border-color: #fff;
+            }
+            #target .guard svg {
+                position: absolute;
+                inset: 3px;
+                fill: color-mix(in srgb, var(--keyword, #e4e8ff) 65%, #fff);
+                filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000);
             }
             #boss .stamina[data-state='broken'] {
                 background: #ffd76a;
@@ -457,6 +518,7 @@
             /* Under the skill bar and as wide, with the level at its left end. */
             #experience {
                 position: fixed;
+                z-index: var(--layer-hud);
                 left: 50%;
                 bottom: 7px;
                 width: 622px;
@@ -497,7 +559,7 @@
                 position: fixed;
                 left: 50%;
                 bottom: calc(max(22%, 150px) + 44px);
-                z-index: 1;
+                z-index: var(--layer-hud-front);
                 display: grid;
                 gap: 6px;
                 width: 330px;
@@ -619,7 +681,7 @@
             }
             /* A tooltip shows over the prompt, as the skill bar's do. */
             #buff-rows:hover {
-                z-index: 1;
+                z-index: var(--layer-hud-front);
             }
             /* From their left end, which is near the edge of the screen. */
             #buffs .tooltip {
@@ -701,7 +763,7 @@
             #keyword-stack {
                 position: fixed;
                 inset: 0;
-                z-index: 6;
+                z-index: var(--layer-explanations);
                 pointer-events: none;
             }
             /*
@@ -739,16 +801,26 @@
             #keyword-stack .explanation .description {
                 margin-bottom: 0;
             }
+            /* About the one it is on, such as how much a monster resists. */
+            #keyword-stack .explanation .detail {
+                margin-top: 2px;
+                color: #e4e8ff;
+                font-weight: 600;
+            }
+            /* Only while the pointer is on its keyword, so there is nothing to click. */
+            #keyword-stack .explanation[data-peeking] {
+                pointer-events: none;
+            }
             .slot[data-state='lacking'] svg {
                 opacity: 0.4;
                 filter: none;
             }
             /* Its tooltips cover the buffs, but not the menu. */
             #skill-bar {
-                z-index: 1;
+                z-index: var(--layer-hud-front);
             }
             #menu {
-                z-index: 2;
+                z-index: var(--layer-menu);
             }
             /*
              * What the class spends, in the middle above the skill bar, and the buffs that come and
@@ -760,6 +832,7 @@
              */
             #buff-rows {
                 position: fixed;
+                z-index: var(--layer-hud);
                 left: 50%;
                 bottom: 88px;
                 display: grid;
@@ -993,7 +1066,7 @@
                 position: fixed;
                 bottom: max(12%, 96px);
                 left: 50%;
-                z-index: 5;
+                z-index: var(--layer-report);
                 width: min(520px, 80vw);
                 padding: 12px 16px;
                 border: 1px solid rgb(160 170 220 / 25%);
@@ -1038,12 +1111,22 @@
                 font-size: 12px;
                 opacity: 0.6;
             }
-            /* The debug terminal, see `terminalWindow.ts`. Beside our character, over everything. */
+            /* Dims everything behind the terminal, and keeps the pointer from it. */
+            #terminal-shade {
+                position: fixed;
+                inset: 0;
+                z-index: var(--layer-terminal);
+                background: rgb(4 3 12 / 58%);
+            }
+            #terminal-shade[hidden] {
+                display: none;
+            }
+            /* The debug terminal, see `terminalWindow.ts`. Beside our character. */
             #terminal {
                 position: fixed;
                 top: 16px;
                 left: 16px;
-                z-index: 6;
+                z-index: var(--layer-terminal);
                 width: min(620px, 44vw);
                 border: 1px solid rgb(160 170 220 / 25%);
                 border-radius: 10px;
@@ -1187,11 +1270,181 @@
                 margin-top: 4px;
                 border-top: 1px solid rgb(160 170 220 / 18%);
             }
+            /* Rewording and notes, see `editMode.ts`. Over what they are about, and only its notes take clicks. */
+            #edit-mode {
+                position: fixed;
+                inset: 0;
+                z-index: var(--layer-edit-mode);
+                color: #cdd3ee;
+                font: 500 13px/1.45 system-ui;
+                pointer-events: none;
+            }
+            #edit-mode [hidden] {
+                display: none;
+            }
+            /* What a panel wrote where an edit says something else, and texts that were removed. */
+            [data-away],
+            [data-edited='removed'] {
+                display: none !important;
+            }
+            [data-new-text] {
+                display: contents;
+            }
+            /* For a moment, to find what is under the pointer even where clicks go through it. */
+            [data-hit-test] body :not([data-tool], [data-tool] *) {
+                pointer-events: auto !important;
+            }
+            #edit-mode .lit {
+                position: fixed;
+                box-sizing: content-box;
+                margin: -4px;
+                padding: 3px;
+                border: 1px solid #6fe0b4;
+                border-radius: 5px;
+                background: rgb(111 224 180 / 16%);
+                box-shadow: 0 0 12px rgb(111 224 180 / 35%);
+            }
+            #edit-mode .lit[data-kind='note'] {
+                border: 1px dashed #ffc66a;
+                background: rgb(255 198 106 / 12%);
+                box-shadow: none;
+            }
+            #edit-mode .lit[data-faint='true'] {
+                border-color: rgb(255 198 106 / 45%);
+                background: none;
+            }
+            #edit-mode .rewording {
+                position: fixed;
+                width: max-content;
+                padding: 3px;
+                border: 1px solid #6fe0b4;
+                border-radius: 5px;
+                outline: none;
+                background: rgb(12 10 26);
+                box-shadow:
+                    0 0 0 3px rgb(111 224 180 / 18%),
+                    0 6px 24px rgb(0 0 0 / 60%);
+                caret-color: #6fe0b4;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                pointer-events: auto;
+                user-select: text;
+                cursor: text;
+            }
+            /* A value from the rules, which can't be reworded. */
+            #edit-mode .rewording .fixed {
+                border-radius: 3px;
+                background: rgb(160 170 220 / 20%);
+                box-shadow: 0 0 0 1px rgb(160 170 220 / 30%);
+            }
+            #edit-mode .rewording .linked {
+                text-decoration: underline dotted;
+                text-underline-offset: 0.2em;
+            }
+            #edit-mode .rewording svg {
+                display: inline-block;
+            }
+            #edit-mode .frame {
+                position: fixed;
+                box-sizing: border-box;
+                border: 1px dashed #ffc66a;
+                border-radius: 5px;
+            }
+            #edit-mode .tag {
+                position: fixed;
+                box-sizing: border-box;
+                max-width: 240px;
+                padding: 3px 9px;
+                border: 1px solid #ffc66a;
+                border-radius: 7px;
+                background: rgb(46 32 10 / 96%);
+                box-shadow: 0 4px 14px rgb(0 0 0 / 55%);
+                color: #ffdfa8;
+                overflow-wrap: anywhere;
+                pointer-events: auto;
+                cursor: pointer;
+                user-select: none;
+            }
+            #edit-mode .note-box,
+            #edit-reminder {
+                position: fixed;
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 92%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+            }
+            #edit-mode .note-box {
+                width: 260px;
+                padding: 10px 12px;
+                pointer-events: auto;
+            }
+            #edit-mode .note-box .title {
+                margin-bottom: 6px;
+                color: #ffc66a;
+                font-weight: 700;
+            }
+            #edit-mode .note-box input {
+                box-sizing: border-box;
+                width: 100%;
+                padding: 6px 9px;
+                border: 1px solid rgb(160 170 220 / 35%);
+                border-radius: 6px;
+                outline: none;
+                background: rgb(0 0 0 / 40%);
+                color: #fff;
+                font: inherit;
+            }
+            #edit-mode .note-box input:focus {
+                border-color: rgb(190 200 255 / 70%);
+            }
+            #edit-mode .note-box .keys {
+                margin-top: 5px;
+                color: #8f97bd;
+                font-size: 12px;
+            }
+            /* Under the tooltips and panels, which are what is edited. */
+            #edit-reminder {
+                z-index: var(--layer-hud);
+                bottom: 16px;
+                left: 16px;
+                width: 250px;
+                padding-bottom: 8px;
+                font: 500 12px/1.45 system-ui;
+                pointer-events: none;
+                user-select: none;
+            }
+            #edit-reminder[hidden] {
+                display: none;
+            }
+            #edit-reminder .title {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 6px;
+                padding: 7px 12px 5px;
+                border-bottom: 1px solid rgb(160 170 220 / 18%);
+                color: #6fe0b4;
+                font-weight: 600;
+            }
+            #edit-reminder .count {
+                color: #ffc66a;
+            }
+            #edit-reminder .keys {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 1px 12px;
+                padding: 0 12px;
+            }
+            #edit-reminder .key {
+                color: #eef2ff;
+            }
+            #edit-reminder .use {
+                color: #8f97bd;
+            }
             #inventory {
                 position: fixed;
                 top: 50%;
                 right: 24px;
-                z-index: 1;
+                z-index: var(--layer-panels);
                 padding: calc(var(--cell) * 0.35) calc(var(--cell) * 0.45);
                 border: 1px solid rgb(160 170 220 / 25%);
                 border-radius: calc(var(--cell) * 0.35);
@@ -1360,26 +1613,20 @@
             #held-item svg .far {
                 stop-color: rgb(242 240 234 / 10%);
             }
-            #inventory .help {
-                margin-top: calc(var(--cell) * 0.25);
-                color: #8f97bd;
-                font-size: calc(var(--cell) * 0.32);
-                text-align: center;
-            }
             #item-catcher {
                 position: fixed;
                 inset: 0;
-                z-index: 1;
+                z-index: var(--layer-panels);
             }
             #held-item {
                 position: fixed;
-                z-index: 3;
+                z-index: var(--layer-held-item);
                 filter: drop-shadow(0 4px 10px #000);
                 pointer-events: none;
             }
             .item-tooltip {
                 position: fixed;
-                z-index: 4;
+                z-index: var(--layer-item-tooltip);
                 --text: max(14px, calc(var(--cell) * 0.36));
                 min-width: calc(var(--text) * 12);
                 max-width: calc(var(--text) * 18.5);
@@ -1572,6 +1819,7 @@
             }
             #drop-labels {
                 position: fixed;
+                z-index: var(--layer-labels);
                 inset: 0;
                 pointer-events: none;
             }
@@ -1625,7 +1873,7 @@
                 position: fixed;
                 top: 50%;
                 left: 24px;
-                z-index: 1;
+                z-index: var(--layer-panels);
                 --text: max(13px, calc(var(--cell) * 0.34));
                 width: calc(var(--text) * 19);
                 max-height: 88vh;
@@ -1732,6 +1980,7 @@
             /* Our resistances while they wear down, above the buffs. */
             #resistances {
                 position: fixed;
+                z-index: var(--layer-hud);
                 left: 50%;
                 bottom: 134px;
                 display: flex;

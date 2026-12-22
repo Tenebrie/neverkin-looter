@@ -90,7 +90,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             hooks.strike(hit);
             items.struck(actor, hit.source, hit.amount);
         },
-        onTypes: (actor, source, parts) => ailments.hit(actor, source, parts),
+        onTypes: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onLanded({ source, target, types = { physical: 1 }, critical = false, cause }, amount) {
             if (cause === 'item') return;
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });

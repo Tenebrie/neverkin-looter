@@ -2,7 +2,7 @@ import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 
-/** How full a buff that fills up is, such as static build-up, and its colour. */
+/** How full a buff that fills up is, such as static buildup, and its colour. */
 export interface BuffMeter {
     /** From 0 to 1. */
     value: number;

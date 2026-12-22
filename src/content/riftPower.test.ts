@@ -69,7 +69,7 @@ describe('what reaches a player', () => {
             // Its own wounds finish it, so nobody has to strike.
             monster.buffs = {
                 ...monster.buffs,
-                bleeding: { stacks: 1, ticksLeft: 600, source: player.id },
+                withered: { stacks: 1, ticksLeft: 600, source: player.id },
             };
         }
         let [hits, most] = [0, 0];
@@ -122,7 +122,7 @@ describe('what reaches a player', () => {
         monster.health = 0.001;
         monster.buffs = {
             ...monster.buffs,
-            bleeding: { stacks: 1, ticksLeft: 600, source: monster.id },
+            withered: { stacks: 1, ticksLeft: 600, source: monster.id },
         };
         for (let i = 0; i < 60; i++) await simulation.step(new Map());
         expect(world.actors.length).toBeGreaterThan(1);

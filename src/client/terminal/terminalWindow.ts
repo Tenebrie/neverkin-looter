@@ -1,6 +1,7 @@
+import type { Vec2 } from '../../sim/world.ts';
 import type { Completion } from '../../terminal/completion.ts';
 import { HITBOXES, REPORT } from '../bindings.ts';
-import { create, markAsPanel } from '../elements.ts';
+import { create, markAsPanel, markAsTool } from '../elements.ts';
 import type { EditorKey, LineEditor } from './lineEditor.ts';
 import { isTerminalKey } from './terminalKey.ts';
 
@@ -9,6 +10,10 @@ export type LineStyle = 'command' | 'answer' | 'error';
 
 export interface TerminalWindow {
     readonly isOpen: boolean;
+    /** Whether it dims everything behind it, which then doesn't react to the pointer. */
+    readonly isShading: boolean;
+    /** Whether it does so while it is open. Edit mode works on what is behind it. */
+    setShading: (isWanted: boolean) => void;
     print(lines: readonly string[], style: LineStyle): void;
     clear: () => void;
     /** What the title says about values that differ from the code. */
@@ -45,7 +50,8 @@ const loadOutput = (): OutputLine[] => {
 
 /**
  * The terminal as it is drawn: the output, the line being typed, and the list of what it could
- * become below. While it is open, no key reaches the game, except those for reports and debugging.
+ * become below. While it is open, no key reaches the game, except those for reports and debugging. It
+ * dims everything behind it, and keeps the pointer from it.
  */
 export function createTerminalWindow(
     host: HTMLElement,
@@ -56,6 +62,7 @@ export function createTerminalWindow(
         onRun,
         onReport,
         onToggle,
+        onPoint,
     }: {
         canOpen: () => boolean;
         /** Whether something else is being typed into, such as a report. */
@@ -63,12 +70,20 @@ export function createTerminalWindow(
         onRun: (line: string) => void;
         onReport: () => void;
         onToggle: (open: boolean) => void;
+        /** The pointer moved while nothing else hears of it, as commands go by where it is. */
+        onPoint: (at: Vec2) => void;
     },
 ): TerminalWindow {
+    const shade = create('', host);
+    shade.id = 'terminal-shade';
+    shade.dataset.ui = '';
+    markAsTool(shade);
+    shade.hidden = true;
     const panel = create('', host);
     panel.id = 'terminal';
     panel.dataset.ui = '';
     markAsPanel(panel);
+    markAsTool(panel);
     panel.hidden = true;
     const title = create('title', panel, 'Terminal');
     const reminder = create('reminder', title);
@@ -129,8 +144,35 @@ export function createTerminalWindow(
         });
     };
 
+    let isShadeWanted = true;
+    /** Where the pointer went while only the terminal heard of it. */
+    let pointedAt: Vec2 | undefined;
+    const updateShade = () => {
+        shade.hidden = panel.hidden || !isShadeWanted;
+        if (!shade.hidden || !pointedAt) return;
+        // Everything else learns where it is now, so that a click without a move goes by that.
+        const { x: clientX, y: clientY } = pointedAt;
+        pointedAt = undefined;
+        const under = document.elementFromPoint(clientX, clientY) ?? host;
+        under.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY, bubbles: true }));
+    };
+    for (const element of [shade, panel]) {
+        element.addEventListener('pointermove', (event) => {
+            if (shade.hidden) return;
+            event.stopPropagation();
+            pointedAt = { x: event.clientX, y: event.clientY };
+            onPoint(pointedAt);
+        });
+        element.addEventListener('wheel', (event) => {
+            if (!shade.hidden) event.stopPropagation();
+        });
+    }
+    // The line being typed keeps the focus.
+    shade.addEventListener('mousedown', (event) => event.preventDefault());
+
     const toggle = () => {
         panel.hidden = !panel.hidden;
+        updateShade();
         sessionStorage.setItem(OPEN_KEY, `${!panel.hidden}`);
         if (panel.hidden) field.blur();
         else {
@@ -217,6 +259,13 @@ export function createTerminalWindow(
     return {
         get isOpen() {
             return !panel.hidden;
+        },
+        get isShading() {
+            return !shade.hidden;
+        },
+        setShading(isWanted) {
+            isShadeWanted = isWanted;
+            updateShade();
         },
         print(texts, style) {
             const added = texts.map((text) => ({ text, style }));

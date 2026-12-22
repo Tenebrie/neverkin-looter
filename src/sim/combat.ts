@@ -57,6 +57,11 @@ export interface Attack {
     area?: Area;
     /** Leaves no effects of its types behind, such as a strike that an effect set off itself. */
     quiet?: boolean;
+    /**
+     * How much more of the statuses of its types it builds up, as a share: 0.5 for half as much more.
+     * Adds up with the buildup of whoever deals it.
+     */
+    buildUp?: number;
     /** What it came from, if not a skill. What items deal sets off no other item. */
     cause?: 'strike' | 'item';
     /**
@@ -86,9 +91,14 @@ export interface CombatHost {
     /**
      * Someone took a hit and lives, and this much of each type got past their armor, resistances
      * and barrier, as an amount and as a share of the whole hit. Damage types leave their effects
-     * through this.
+     * through this. `buildUp` is the hit's own, see `Attack.buildUp`.
      */
-    onTypes?: (actor: Actor, source: number, parts: Partial<Record<DamageType, TypePart>>) => void;
+    onTypes?: (
+        actor: Actor,
+        source: number,
+        parts: Partial<Record<DamageType, TypePart>>,
+        buildUp?: number,
+    ) => void;
     /** Someone lost health and lives. */
     onHurt?: (actor: Actor, hit: TakenHit) => void;
     /**
@@ -221,7 +231,7 @@ export function createCombat(
                         return [type, { amount: part * through, share }];
                     }),
                 );
-                onTypes?.(target, source, reached);
+                onTypes?.(target, source, reached, attack.buildUp);
             }
         }
         return { landed: true, amount };

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ModelLight } from '../renderer.ts';
 
-/** Changing the number of lights makes three.js rebuild every lit material, so it stays the same. */
+/** At most this many shine at once. Every one that does takes time for each pixel. */
 const COUNT = 5;
 /** Lights fade out between these distances, where they no longer reach the screen. */
 const FAR = 36;
@@ -31,7 +31,8 @@ export function createLightPool(scene: THREE.Scene) {
                 .sort((a, b) => a.distance - b.distance);
             for (const [i, light] of lights.entries()) {
                 const next = closest[i];
-                light.intensity = 0;
+                // Those that are out take no time, see `lighting.ts`.
+                light.visible = next !== undefined;
                 if (!next) continue;
                 const { place, distance } = next;
                 const fade = Math.min(1, (FAR - distance) / (FAR - NEAR));

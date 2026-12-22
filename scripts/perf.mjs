@@ -1,5 +1,6 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
 // Options: --only sapflow (or standing, swarm, rift, or any other skill)
+//          --only town for the game as it starts: the middle of town, without any monsters
 //          --anyway to measure while someone is playing
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
 //          --query wet, added to the game's address
@@ -56,7 +57,9 @@ const budget = 1000 / (Number(values.hz) * 0.8);
 const spawner = { kind: 'grunt', limit: MONSTERS, interval: 0.02, minDistance: 8 };
 // With every skill open.
 const levels = { ...content.levels, start: getHighestLevel(content.levels) };
-const game = createGame({ ...content, spawner, levels }, values.class, () => 1);
+const isTown = values.only === 'town';
+const played = isTown ? content : { ...content, spawner, levels };
+const game = createGame(played, values.class, () => 1);
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -113,7 +116,9 @@ try {
     await page.goto(`http://localhost:${PORT}/${values.query ? `?${values.query}` : ''}`);
     await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
     await page.mouse.move(Number(values.width) * 0.6, Number(values.height) * 0.45);
-    while (game.world.actors.length < MONSTERS * 0.9) await page.waitForTimeout(100);
+    // The town settles, such as shaders and pictures that are still on their way.
+    if (isTown) await page.waitForTimeout(3000);
+    else while (game.world.actors.length < MONSTERS * 0.9) await page.waitForTimeout(100);
 
     const measure = () =>
         page.evaluate(
@@ -135,7 +140,7 @@ try {
 
     const backend = values.webgpu ? 'WebGPU' : 'WebGL 2';
     console.log(
-        `${backend}, ${MONSTERS} monsters. 95% of frames must take ${budget.toFixed(1)} ms.\n`,
+        `${backend}, ${isTown ? 'no' : MONSTERS} monsters. 95% of frames must take ${budget.toFixed(1)} ms.\n`,
     );
     const scenes = SLOTS.flatMap(({ slot, code }) => {
         const name = getSkillIn(content.actors[values.class], slot);
@@ -169,6 +174,7 @@ try {
         player.position = { ...monster.position };
     };
     const all = [
+        ...(isTown ? [{ name: 'town' }] : []),
         { name: 'standing' },
         { name: 'swarm', begin: addSwarm },
         ...scenes.map(({ name, code }) => ({

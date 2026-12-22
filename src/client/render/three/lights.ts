@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 
-/** Changing the number of lights makes three.js rebuild every lit material, so it stays the same. */
+/** At most this many shine at once. Every one that does takes time for each pixel. */
 const COUNT = 6;
 
 interface Flash {
@@ -36,8 +36,10 @@ export function createFlashes(scene: THREE.Scene) {
                 .sort((a, b) => b.intensity - a.intensity);
             for (const [i, light] of lights.entries()) {
                 const next = brightest[i];
-                light.intensity = next?.intensity ?? 0;
+                // Those that are out take no time, see `lighting.ts`.
+                light.visible = next !== undefined && next.intensity > 0;
                 if (!next) continue;
+                light.intensity = next.intensity;
                 const { x, y, z, color, range } = next.flash;
                 light.position.set(x, y, z);
                 light.color.set(color);

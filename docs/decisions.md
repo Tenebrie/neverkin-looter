@@ -330,6 +330,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   of sight, so its values can be moved or left out and still update. A panel marks only what the page can't
   tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
   rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
+- **Only lights that are on cost anything.** `lighting.ts` has each pixel loop over the point lights
+  that shine, so that a pooled one that is out must be invisible rather than at intensity 0. The one
+  light with a shadow is a spotlight: a point light draws the whole scene six times for its shadow.
+  Together they took over half of each frame in the town (2026-12-22: 5.8 to 2.8 ms at 4K on an M4 Pro).
 - **`npm run play` has one port, for http and https.** Browsers offer WebGPU only on localhost and over
   https. With `--host`, `scripts/playGate.ts` tells the two apart by the first byte, sends other
   computers on to https with who they are, and hands WebSockets on to the game's server, which only

@@ -37,7 +37,7 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   step or test file gets much slower than usual.
 - `npm run check:times`: how long each step of `check` and `verify` usually takes, now and before.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. Add `-- --webgpu` for
-  WebGPU, `-- --only sapflow` for a single scene, or `-- --class hexdealer` for another class. It refuses to run while someone is playing, because both would
+  WebGPU, `-- --only sapflow` for a single scene, `-- --only town` for the quiet town, or `-- --class hexdealer` for another class. It refuses to run while someone is playing, because both would
   slow down. It loads the whole game and drains the battery, so run it when needed, not every turn.
 - `npm run format`: fix formatting
 - `npm run photograph -- <scene.mjs>`: pictures of the game as a scene file describes, in

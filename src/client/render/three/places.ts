@@ -35,11 +35,19 @@ const townAmbient = tunable('light.town.ambient', 0.8, {
     most: 10,
     help: 'Light from everywhere in the town',
 });
+type Place = readonly [x: number, y: number, z: number];
+
 /**
  * High and to the south-east, so that it reaches every deck about equally, lights the fronts of
- * buildings, and throws their shadows behind them.
+ * buildings, and throws their shadows behind them. The angle takes in the whole town.
  */
-const MOON = { x: 11, y: 30, z: 18 };
+const MOON = {
+    from: [11, 30, 18],
+    to: [4, 0, 9],
+    angle: 57,
+} satisfies { from: Place; to: Place; angle: number };
+/** How far to each side the lamp above our character shines, which is past the edges of the screen. */
+const RIFT_ANGLE = 75;
 const riftMain = tunable('light.rift.main', 215, {
     ...bright,
     help: 'The lamp above our character in rifts',
@@ -210,9 +218,18 @@ export function createPlaces(
 
     const ambient = new THREE.AmbientLight(ambientColor.value, 0.5);
     scene.add(ambient);
-    const main = new THREE.PointLight(0xffc080, 500, 70);
+    // Everything is below it. Shining to all sides, it would draw its shadows six times as often.
+    const main = new THREE.SpotLight(0xffc080, 500, 0);
     main.castShadow = true;
-    scene.add(main);
+    main.shadow.mapSize.set(2048, 2048);
+    main.shadow.camera.near = 1;
+    scene.add(main, main.target);
+    /** Shines from one place towards another, `angle` to each side. */
+    const aim = ([x, y, z]: Place, [atX, atY, atZ]: Place, angle: number) => {
+        main.position.set(x, y, z);
+        main.target.position.set(atX, atY, atZ);
+        main.angle = THREE.MathUtils.degToRad(angle);
+    };
 
     let shown: View['rift'] = null;
     let riftProps: Group | undefined;
@@ -343,12 +360,12 @@ export function createPlaces(
             light.show(isInRift && dungeon ? dungeon.lit : townLight, clock);
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
-                main.position.set(focus.x, 8, focus.y + 1);
+                aim([focus.x, 8, focus.y + 1], [focus.x, 0, focus.y + 1], RIFT_ANGLE);
                 main.color.set(riftColor.value);
                 main.intensity = riftMain.value;
                 ambient.intensity = riftAmbient.value;
             } else {
-                main.position.set(MOON.x, MOON.y, MOON.z);
+                aim(MOON.from, MOON.to, MOON.angle);
                 main.color.set(townColor.value);
                 main.intensity = townMain.value;
                 ambient.intensity = townAmbient.value;

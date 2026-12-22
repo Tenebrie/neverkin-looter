@@ -15,6 +15,7 @@ import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
+import { useOnlyLitLights } from './lighting.ts';
 import { loadModelFiles } from './modelFiles.ts';
 import { createPlaces } from './places.ts';
 import { createPost } from './postProcessing.ts';
@@ -48,6 +49,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const frames = createFrameCapture(renderer.domElement);
 
     const scene = new THREE.Scene();
+    useOnlyLitLights(renderer, scene);
     const places = createPlaces(scene, content, await loadModelFiles(content), { isWet });
     const lightPool = createLightPool(scene);
     const { glow, createMaterial } = places;

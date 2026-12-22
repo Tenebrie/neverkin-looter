@@ -1,13 +1,13 @@
 ---
 id: TASK-54
 title: Placeholder monsters become drowned harbour folk
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-22T18:44:51Z'
-updated_date: '2026-12-22T19:37:37Z'
+updated_date: '2026-12-22T19:50:16Z'
 field_updated_at:
-  status: '2026-12-22T19:15:44.899Z'
-  content: '2026-12-22T19:37:37.992Z'
+  status: '2026-12-22T19:50:16.511Z'
+  content: '2026-12-22T19:50:16.511Z'
 labels:
   - content
   - enemies
@@ -23,6 +23,9 @@ workflow_history:
   - at: '2026-12-22T19:15:44Z'
     from: In Progress
     status: Acceptance
+  - at: '2026-12-22T19:50:16Z'
+    from: Acceptance
+    status: Done
 ---
 
 ## Description
@@ -49,4 +52,6 @@ The user loves the designs and wants them all made (2026-12-22), with one new ki
 All seven are modelled, on branch harbour together with the skill pass (TASK-49), all checks pass. Groups are now 1 to 3 instead of always 2, and rare ones stand alone, also in main. Left: three similar helpers for bones (boneFigure, boneSkin, dockRig) to merge, Ballast's plates don't burst off when he dies, and the arms option of capsules is unused.
 
 The user accepts the monsters (2026-12-22): "We'll keep it, but a revision is coming" for the Unhugged. On branch harbour, commit e749798: the boss turns and walks after players, resists shoving, and rolls one of six alignments and two modifiers for every rift, which waits for a playtest.
+
+Merged into main (2026-12-22), with the boss's rolls.
 <!-- SECTION:NOTES:END -->

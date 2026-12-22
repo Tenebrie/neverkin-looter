@@ -4,10 +4,10 @@ title: Player skills speak in shared mechanics
 status: Acceptance
 assignee: []
 created_date: '2026-12-22T15:00:52Z'
-updated_date: '2026-12-22T18:44:51Z'
+updated_date: '2026-12-22T19:50:17Z'
 field_updated_at:
   status: '2026-12-22T18:44:51.001Z'
-  content: '2026-12-22T18:44:51.001Z'
+  content: '2026-12-22T19:50:17.055Z'
 labels:
   - enhancement
 dependencies: []
@@ -38,4 +38,6 @@ From reading every player skill on 2026-12-22. The rule: what a text shows as a 
 
 <!-- SECTION:NOTES:BEGIN -->
 First pass on branch skills (2026-12-22, from people): Condition, Slowed and Pulled are keywords, Judged explodes by itself and harder with each condition, The Devil shares conditions, Withered grows with Spell Power and Sapflow with maximum health, Stampede ends Airborne, jabs on held enemies give sap. All texts follow Pinning Spear. The user's own pass comes next. Merge people first.
+
+In main since 2026-12-22, and still waits for the user's own pass. Stampede now crashes into walls: extra damage and Stunned for those she pushes (user's idea).
 <!-- SECTION:NOTES:END -->

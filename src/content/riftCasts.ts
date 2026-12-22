@@ -60,7 +60,11 @@ export function getCasts(level: number): Cast[] {
             chosen.filter(({ isRanged = false }) => isRanged === ranged).map(({ kind }) => kind);
         const [melee, ranged] = [kindsOf(false), kindsOf(true)];
         const hasNews = chosen.some((one) => latest.includes(one) && one.kind !== 'swarmRat');
-        return hasNews && isFilled(melee) && isFilled(ranged) ? [{ melee, ranged }] : [];
+        // Alone in front, the swarm would be in nearly every pack.
+        const hasFighter = melee.some((kind) => kind !== 'swarmRat');
+        return hasNews && hasFighter && isFilled(melee) && isFilled(ranged)
+            ? [{ melee, ranged }]
+            : [];
     });
 }
 

@@ -96,13 +96,24 @@ describe('who lives in a rift', () => {
             for (const { melee, ranged } of casts) {
                 expect(melee.length).toBeGreaterThan(0);
                 expect(ranged.length).toBeGreaterThan(0);
+                expect(melee).not.toEqual(['swarmRat']);
             }
+        }
+    });
+
+    it('come in groups of different sizes, and rare ones alone or as a swarm', () => {
+        for (const level of [1, 2, 3]) {
+            const { monsters } = rift.generate(createRng(level), 1, level);
+            const sizes = new Set(monsters.map(({ unit }) => unit?.size));
+            for (const size of [1, 2, 3]) expect(sizes).toContain(size);
+            for (const { kind, buffs, unit } of monsters)
+                if (buffs && 'rare' in buffs && kind !== 'swarmRat') expect(unit?.size).toBe(1);
         }
     });
 
     it('are never too many in all', () => {
         for (const seed of seeds)
-            expect(rift.generate(createRng(seed), 1, 3).monsters.length).toBeLessThan(230);
+            expect(rift.generate(createRng(seed), 1, 3).monsters.length).toBeLessThan(260);
     });
 });
 

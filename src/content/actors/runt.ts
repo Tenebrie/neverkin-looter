@@ -19,7 +19,7 @@ export const runt = defineActor({
     },
     vfx: { death: { style: 'spores', theme: BLOOM_THEME, radius: 0.9 } },
     team: 'monsters',
-    unitSize: 2,
+    unitSize: [1, 3],
     radius: 0.42,
     moveSpeed: 3,
     acceleration: 25,

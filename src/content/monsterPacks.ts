@@ -89,10 +89,13 @@ export const unitRanks = {
     },
 } satisfies Partial<Record<keyof typeof eliteBuffs, UnitRankDef>>;
 
-/** A named unit, whose name its leader carries, with a few followers. */
+/**
+ * Someone with a name, and a few followers. They stand alone, so that they stand out, except for the
+ * rats of a swarm, whose leader carries the name.
+ */
 export function createRarePack(rng: Rng, cast: Cast): Pack {
     const kind = pick(rng, everyone(cast));
-    const size = rollUnitSize(rng, actors[kind]);
+    const size = kind === 'swarmRat' ? rollUnitSize(rng, actors[kind]) : 1;
     const modifiers: Modifier[] = shuffle(rng, getFitting(LEADER_MODIFIERS, size)).slice(
         0,
         getRandomInt(rng, ...RARE_MODIFIERS),
@@ -103,6 +106,8 @@ export function createRarePack(rng: Rng, cast: Cast): Pack {
         index === 0 ? { ...member, label } : member,
     );
     // Whoever does what the named one doesn't.
-    const followers = cast.ranged.includes(kind) ? cast.melee : cast.ranged;
-    return [named, ...group(rng, pick(rng, followers))];
+    if (!cast.ranged.includes(kind)) return [named, ...group(rng, pick(rng, cast.ranged))];
+    // Among a swarm, nobody would notice them.
+    const [first = cast.melee[0], ...others] = cast.melee.filter((one) => one !== 'swarmRat');
+    return [named, ...group(rng, pick(rng, [first, ...others]))];
 }

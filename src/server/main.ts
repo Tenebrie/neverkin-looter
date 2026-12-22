@@ -16,9 +16,14 @@ if (loadAt !== -1 && load === undefined)
 const saved = load === undefined ? undefined : loadReportedWorld(load);
 if (saved) forgetTransientStates(content, saved);
 
+// Another port than the usual, such as for `npm run play` next to `npm run dev`.
+const portAt = process.argv.indexOf('--port');
+const port = portAt === -1 ? DEFAULT_PORT : Number(process.argv[portAt + 1]);
+if (!Number.isInteger(port)) throw new Error('--port needs a number');
+
 const stats = createStatsLog('logs/stats.jsonl');
 const monitor = { ...stats, ...createReportLog('logs/reports', stats.note) };
 const game = createGame(content, 'player', Date.now, {}, monitor, saved);
-const { port } = await serve(game, host, DEFAULT_PORT, stats);
-console.log(`Game server listening on ${host}:${port}`);
+const running = await serve(game, host, port, stats);
+console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);

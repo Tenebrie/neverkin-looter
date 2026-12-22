@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "play": "node scripts/play.mjs",
     "build": "rsbuild build",
     "typecheck": "tsc -p tsconfig.json",
     "typecheck:sim": "tsc -p tsconfig.sim.json",

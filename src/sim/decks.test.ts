@@ -52,7 +52,7 @@ const createContent = (room: Partial<Content['room']> = {}): Content => ({
         house: { solid: { width: 4, depth: 2 } },
         turnedHouse: {
             solid: { width: 4, depth: 2 },
-            model: { name: 'pillar', color: 0, turn: QUARTER },
+            model: { name: 'statue', color: 0, turn: QUARTER },
         },
         rock: { solid: 1 },
     },

@@ -164,9 +164,9 @@ export function createLightMap(first: LitArea) {
     const waver = uniform(1);
     const place = (point: THREE.Node<'vec2'>) => point.sub(bounds.xy).mul(bounds.zw);
     return {
-        /** The light on a surface, depending on which way it faces. */
-        onSurface(): THREE.Node<'vec3'> {
-            const at = place(positionWorld.xz);
+        /** The light on a surface, depending on which way it faces. Read where it is, unless told. */
+        onSurface(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'vec3'> {
+            const at = place(point);
             const facing = normalWorld.dot(directions.sample(at).xyz).mul(0.5).add(0.5).clamp(0, 1);
             // Never quite dark, because walls and floors reflect some light.
             return map.sample(at).rgb.mul(waver).mul(facing.pow(2.5).mul(0.95).add(0.05));
@@ -175,8 +175,8 @@ export function createLightMap(first: LitArea) {
          * Towards where most of the light on the floor here comes from. Directions are kept for
          * chests, so the floor's are steeper.
          */
-        toLight(): THREE.Node<'vec3'> {
-            const found = directions.sample(place(positionWorld.xz)).xyz;
+        toLight(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'vec3'> {
+            const found = directions.sample(place(point)).xyz;
             return vec3(found.x, found.y.mul(1.5).add(0.05), found.z).normalize();
         },
         /** Light in rgb, and the distance to the closest wall in a. */

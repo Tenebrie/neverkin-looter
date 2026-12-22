@@ -70,10 +70,21 @@ export type BuildModel<Model extends StillModel = StillModel> = (
 export interface PartsLook {
     /** Rain-wet: what is made to get wet darkens, shines more and has puddles that mirror lights. */
     isWet?: boolean;
+    /** For walls, which have no light inside of them. */
+    wall?: {
+        /** Where on the ground the light is read that falls on it. */
+        before: THREE.Node<'vec2'>;
+        /** What it shows of itself where no lamp reaches it. */
+        shade: number;
+    };
 }
 
+/** How much of the light in front of a wall it shows whichever way its faces are turned. */
+const ALONG_WALLS = 0.3;
+
 /** For everything that is merged, so there is only one shader to prepare. */
-export function createPartsMaterial(light: LightMap, { isWet = false }: PartsLook = {}) {
+export function createPartsMaterial(light: LightMap, { isWet = false, wall }: PartsLook = {}) {
+    const before = wall?.before ?? positionWorld.xz;
     const time = uniform(0);
     const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
     material.positionNode = positionGeometry.add(swayInWind(time));
@@ -82,12 +93,12 @@ export function createPartsMaterial(light: LightMap, { isWet = false }: PartsLoo
     const metal = surface.y;
     // What is made for the weather, such as decks, is matte when it isn't metal.
     const weathered = ramp(0, 0.05, wet);
-    const toLight = light.toLight();
+    const toLight = light.toLight(before);
     const toEye = cameraPosition.sub(positionWorld).normalize();
     const facing = max(reflect(toEye.negate(), normalWorld).dot(toLight), 0);
     let color: THREE.Node<'vec3'> = attribute<'vec3'>('color', 'vec3');
     // Damp steel: a little metallic, with a soft sheen of the lamps around.
-    let shine: THREE.Node<'vec3'> = light.at().rgb.mul(facing.pow(10).mul(metal.mul(0.15)));
+    let shine: THREE.Node<'vec3'> = light.at(before).rgb.mul(facing.pow(10).mul(metal.mul(0.15)));
     material.metalnessNode = metal.mul(0.12);
     let roughness: THREE.Node<'float'> = mix(
         mix(float(0.85), float(1), weathered),
@@ -104,7 +115,7 @@ export function createPartsMaterial(light: LightMap, { isWet = false }: PartsLoo
         const sheen = facing.pow(14).mul(0.25).add(facing.pow(50).mul(2.5).mul(puddle));
         shine = shine.add(
             light
-                .at()
+                .at(before)
                 .rgb.mul(sheen)
                 .mul(ramp(0.3, 0.6, wet))
                 .add(tint(0x18222c).mul(puddle.mul(0.06))),
@@ -112,9 +123,10 @@ export function createPartsMaterial(light: LightMap, { isWet = false }: PartsLoo
     }
     material.colorNode = color;
     material.roughnessNode = roughness;
-    material.emissiveNode = color
-        .mul(attribute<'float'>('glow', 'float').add(light.onSurface()))
-        .add(shine);
+    let lit: THREE.Node<'vec3'> = light.onSurface(before);
+    // Walls also show some of the light that passes along them.
+    if (wall) lit = lit.add(light.at(before).rgb.mul(ALONG_WALLS)).add(tint(wall.shade));
+    material.emissiveNode = color.mul(attribute<'float'>('glow', 'float').add(lit)).add(shine);
     return { material, setTime: (clock: number) => (time.value = clock) };
 }
 

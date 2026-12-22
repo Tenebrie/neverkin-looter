@@ -375,8 +375,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   Actors that shine share a small pool.
 - **Everything is drawn once while loading,** hidden, because preparing a shader in the middle of the
   game is a noticeable pause. Materials and their shader code are shared for the same reason.
-- **Torches show the way, for now.** Yellow ones stand where the way to the boss goes on, blue ones at
+- **Lamps show the way, for now.** Amber ones stand where the way to the boss goes on, blue ones at
   side rooms. Other lights in a rift must not look like either.
+- **How a rift looks is a tileset, which is data.** `src/content/tilesets` has one file per memory of the
+  Bloom: its walls and how likely each is, its ground, and which props stand around. Every client chooses
+  the walls itself, from the dungeon alone, and merges them area by area over several frames.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.

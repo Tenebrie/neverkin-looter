@@ -55,13 +55,7 @@ interface StillModelBase extends Model {
 
 /** Built by the renderer from simple shapes. */
 export interface DrawnModel extends StillModelBase {
-    name: 'portal' | 'statue' | 'torch' | 'pillar' | 'crystal' | 'rubble';
-}
-
-/** A chest, shut or with its lid up. */
-export interface ChestModel extends StillModelBase {
-    name: 'chest';
-    open?: boolean;
+    name: 'portal' | 'statue';
 }
 
 /**
@@ -72,6 +66,8 @@ export interface FileModel extends StillModelBase {
     name: 'file';
     /** In `public/models`, without `.glb`. */
     file: string;
+    /** What shines of it, such as the glass of a lamp, takes `color` too. */
+    tintsGlow?: boolean;
 }
 
 /** Someone who lives in the town, and stays where they work. */
@@ -93,7 +89,7 @@ export interface TownspersonModel extends StillModelBase {
 }
 
 /** Anything that stands still: props, and entities that aren't actors. */
-export type StillModel = DrawnModel | ChestModel | FileModel | TownspersonModel;
+export type StillModel = DrawnModel | FileModel | TownspersonModel;
 
 /** Clothes that take the shape of whoever wears them. Several items may share one, in other colours. */
 export type GarmentName =

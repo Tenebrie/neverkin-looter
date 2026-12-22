@@ -29,3 +29,25 @@ it('stands a portal where the file marks one', () => {
 it('moves nothing without a flame, a column or a portal, whatever else is marked', () => {
     expect(build({ person: [1, 0, 0] }).moving).toBeUndefined();
 });
+
+it('draws something plain for a file that is missing', () => {
+    const context = { files: new Map() } as unknown as BuildContext;
+    const { parts } = file({ name: 'file', file: 'gone', color: 0x6fe08a }, () => 0, context);
+    expect(parts?.length).toBeGreaterThan(0);
+});
+
+it('gives only what shines its colour, and leaves the file as it was', () => {
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('color', new THREE.Float32BufferAttribute(new Array(6).fill(1), 3));
+    shape.setAttribute('glow', new THREE.Float32BufferAttribute([0, 1], 1));
+    const context = {
+        files: new Map([['lamp', { shape, marks: new Map() }]]),
+    } as unknown as BuildContext;
+    const model = { name: 'file', file: 'lamp', color: 0x0000ff, tintsGlow: true } as const;
+
+    const colors = file(model, () => 0, context).parts?.[0]?.shape.getAttribute('color');
+
+    expect([...(colors?.array ?? [])].slice(0, 5)).toEqual([1, 1, 1, 0, 0]);
+    expect(colors?.getZ(1)).toBeGreaterThan(0);
+    expect([...shape.getAttribute('color').array]).toEqual(new Array(6).fill(1));
+});

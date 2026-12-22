@@ -22,13 +22,21 @@ export interface Rift extends RiftStatus {
     readonly props: readonly Prop[];
     /** Chosen by whoever opened it. 1 if missing, as in worlds saved before it could be. */
     readonly level?: number;
+    /** How it looks, as a key into `Content.tilesets`. The first of them if missing. */
+    readonly tileset?: string;
 }
 
 /** The parts of a rift that stay the same for as long as it exists. */
-export const getRiftBase = ({ dungeon, props, level }: Rift): Omit<Rift, keyof RiftStatus> => ({
+export const getRiftBase = ({
+    dungeon,
+    props,
+    level,
+    tileset,
+}: Rift): Omit<Rift, keyof RiftStatus> => ({
     dungeon,
     props,
     ...(level !== undefined && { level }),
+    ...(tileset !== undefined && { tileset }),
 });
 
 /** How far along a rift is. */
@@ -58,6 +66,8 @@ export interface RiftPlan {
     boss: PlacedMonster;
     /** What else is there, such as chests. */
     entities?: Placement[];
+    /** See `Rift.tileset`. */
+    tileset?: string;
 }
 
 export interface RiftDef {
@@ -164,7 +174,10 @@ export function createRifts(
         boss = { actor, home: { ...plan.boss.position } };
         for (const entity of plan.entities ?? []) spawnEntity(world, entity);
         portalId = spawnEntity(world, portal).id;
-        world.rift = { dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick };
+        world.rift = {
+            ...{ dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick },
+            ...(plan.tileset !== undefined && { tileset: plan.tileset }),
+        };
         // Large ones, or those next to a wall, may not quite fit where they were put.
         const ground = groundFor(world);
         for (const one of world.actors)

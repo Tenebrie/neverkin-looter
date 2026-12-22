@@ -72,7 +72,7 @@ export interface View {
     /** The ground position the camera is centred on. */
     focus: Vec2;
     /** The map of the rift. Both parts stay the same objects until there is another one. */
-    rift: Pick<Rift, 'dungeon' | 'props'> | null;
+    rift: Pick<Rift, 'dungeon' | 'props' | 'tileset'> | null;
     /** Whether the focus is in the rift rather than in the town. */
     isInRift: boolean;
     /** All but the actors. */

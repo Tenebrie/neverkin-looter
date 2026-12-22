@@ -10,17 +10,20 @@ import { rift } from './riftContent.ts';
 
 const getBuff = (name: string): BuffDef => content.buffs[name as keyof typeof content.buffs];
 
+/** The kinds of props that stand on cells of their own. */
+const pillars: string[] = [...content.tilesets.drownedHarbour.props.pillars];
+
 const seeds = Array.from({ length: 40 }, (_, seed) => seed);
 
 it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
     const { dungeon, props, monsters, boss, entities = [] } = rift.generate(createRng(seed), 1);
     const misplaced = [...props, ...monsters, boss, ...entities].filter(
-        ({ kind, position }) => kind !== 'pillar' && !isOpen(dungeon, position),
+        ({ kind, position }) => !pillars.includes(kind) && !isOpen(dungeon, position),
     );
     expect(misplaced).toEqual([]);
-    expect(props.some(({ kind }) => kind === 'wayTorch')).toBe(true);
+    expect(props.some(({ kind }) => kind === 'wayLamp')).toBe(true);
     // Two for every side room.
-    const sideRooms = props.filter(({ kind }) => kind === 'sideTorch').length / 2;
+    const sideRooms = props.filter(({ kind }) => kind === 'sideLamp').length / 2;
     expect(sideRooms).toBeGreaterThanOrEqual(3);
     expect(sideRooms).toBeLessThanOrEqual(6);
     // Each has a chest, with room to walk around it.
@@ -38,6 +41,23 @@ it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
             Math.hypot(other.position.x - position.x, other.position.y - position.y);
         expect(Math.min(...props.map(gap))).toBeGreaterThan(2);
         expect(Math.min(...monsters.map(gap))).toBeGreaterThan(1.5);
+    }
+});
+
+it.each(seeds)('has a pillar on every cell for one, and one kind in a room (seed %i)', (seed) => {
+    const { dungeon, props, tileset } = rift.generate(createRng(seed), 1);
+    expect(Object.keys(content.tilesets)).toContain(tileset);
+    const standing = props.filter(({ kind }) => pillars.includes(kind));
+    const cells = dungeon.rows.join('').split('o').length - 1;
+    expect(new Set(standing.map(({ position: { x, y } }) => `${x},${y}`)).size).toBe(cells);
+    expect(standing).toHaveLength(cells);
+    // Closer to each other than any two rooms are.
+    for (const one of standing) {
+        for (const other of standing) {
+            const { x, y } = one.position;
+            if (Math.hypot(other.position.x - x, other.position.y - y) < 5)
+                expect(other.kind).toBe(one.kind);
+        }
     }
 });
 

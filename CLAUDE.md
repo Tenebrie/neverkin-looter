@@ -78,6 +78,7 @@ Lint enforces these boundaries.
 - `src/content/items`: one file per kind of item, with its rules, numbers, icon and worn model.
 - `src/content/bodies`: one file per body, which decides what its owner can wear.
 - `src/content/allProps.ts`: static scenery.
+- `src/content/tilesets`: one file per place that rifts can be, with its walls, ground and props.
 - `src/content/allBuffs.ts`: lists every buff. Each is defined in the file of the skill that gives it, or in
   a file that several skills share, such as `tarotCards.ts`.
 - `src/terminal`: the debug terminal's language, and one file per command about the world. Those about

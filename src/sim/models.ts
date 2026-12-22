@@ -115,7 +115,19 @@ export type GarmentName =
     | 'rubberBoots'
     | 'heels'
     | 'clogs'
-    | 'climbingBoots';
+    | 'climbingBoots'
+    | 'hoofCovers'
+    | 'hoofWraps'
+    | 'hoofGuards'
+    | 'hoofRibbons'
+    | 'hoofSocks'
+    | 'hoofSpikes'
+    | 'panniers'
+    | 'baskets'
+    | 'portableBar'
+    | 'cableSaddle'
+    | 'barding'
+    | 'caparison';
 
 /**
  * Something worn, drawn on its wearer. Where it goes depends on the name. A body without a way to

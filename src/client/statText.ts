@@ -87,9 +87,6 @@ const rankBaseStat = (stat: StatName): number => {
     return rank >= 0 ? rank : BASE_ORDER.length + (type >= 0 ? type : DAMAGE_TYPES.length);
 };
 
-/** Stats that an item has itself, as a weapon has damage, rather than adds to its wearer. */
-const OWN_STATS: ReadonlySet<StatName> = new Set(['armor', 'barrier']);
-
 /**
  * What an item's tooltip shows of its base, without its alignment: its main stat, and the others. A
  * weapon's main stat is its damage, and `speed` is how fast it attacks, also at 100%, so that weapons
@@ -109,7 +106,8 @@ export function listBaseStats(
             return {
                 name,
                 label: type ? getTypeName(content, type) : name,
-                value: OWN_STATS.has(stat) ? amount.replace('+', '') : amount,
+                // Whole points are what the item has. A share is what it adds, as its sign says.
+                value: FLAT_STATS.has(stat) ? amount.replace('+', '') : amount,
             };
         });
     if (!def.damage) {

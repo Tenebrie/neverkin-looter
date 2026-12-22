@@ -252,7 +252,12 @@ export interface ActorView {
     /** Holds its body as it is, such as when frozen. */
     still?: boolean;
     /** What it wears, drawn on its body. */
-    worn?: readonly WornModel[];
+    worn?: readonly WornView[];
+}
+
+/** Something worn, and the name of the slot it is in, or the first of them. */
+export interface WornView extends WornModel {
+    slot: string;
 }
 
 /** A glowing slice of a circle on the ground. */

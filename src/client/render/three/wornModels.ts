@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { GarmentName, WornModel } from '../renderer.ts';
+import type { GarmentName, WornModel, WornView } from '../renderer.ts';
 import { getGarments } from './garments/allGarments.ts';
 import {
     color,
@@ -57,9 +57,10 @@ const pointedHat: BuildWorn = ({ color }, createMaterial) => {
     const paint = new THREE.Color();
     const brim = createUpright(
         [
-            [-0.03, 0.02, 0.6, 0.62, 0.62],
-            [0.015, 0.02, 0.62, 0.64, 0.64],
-            [0.045, 0, 0.32, 0.33, 0.33],
+            // All around the same middle, or else the rings would tilt.
+            [-0.03, 0, 0.62, 0.6, 0.62],
+            [0.015, 0, 0.64, 0.62, 0.64],
+            [0.045, 0, 0.33, 0.33, 0.33],
         ],
         13,
         { start: -0.06, end: 0 },
@@ -290,7 +291,7 @@ const isHung = (name: WornModel['name']): name is keyof typeof wornModels =>
 /** Puts on what is worn, after taking off what was. */
 export function dressActor(
     model: Dressed,
-    worn: readonly WornModel[],
+    worn: readonly WornView[],
     createMaterial: CreateMaterial,
 ): void {
     for (const { object } of model.worn) {

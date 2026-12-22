@@ -380,6 +380,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.
+- **Garments are cut for humans, and fitted to other bodies.** `dryadClothes.ts` moves each one to
+  where that part of Briar is, and lays its cloth over the deer. Hooves and backs have garments of their own.
 - **Loose cloth is faked.** Each corner of a skirt or coat tail springs back to where it hangs, and
   legs push it out. Corners know only the one above them, which is enough from the game's camera.
 - **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".

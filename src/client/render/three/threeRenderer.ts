@@ -191,7 +191,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     scene.add(model.body, model.bar);
                 }
                 const wearing = worn
-                    .map(({ name, color, trim }) => `${name}:${color}:${trim}`)
+                    .map(({ name, color, trim, slot }) => `${name}:${color}:${trim}:${slot}`)
                     .join();
                 if (wearing !== model.wearing || model.lit.length === 0) {
                     model.wearing = wearing;

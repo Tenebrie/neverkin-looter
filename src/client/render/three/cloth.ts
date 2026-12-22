@@ -25,6 +25,11 @@ export interface ClothSpec {
     columns: number;
     /** From the top, which is sewn on, to the hem. */
     rows: readonly ClothRow[];
+    /**
+     * Where cloth rests instead, `down` metres from the top along it, if something holds it up, such
+     * as the back of a deer. Then it never sinks below that. The rows only say how long it is.
+     */
+    place?: (around: number, down: number) => THREE.Vector3;
     /** How much lower the hem hangs at `around`, in metres. */
     hem?: (around: number) => number;
     /** How firmly the hem keeps its place, 1 for the usual. Leather is stiffer than cotton. */
@@ -50,18 +55,18 @@ export interface Cloth {
  * above them, and not their neighbours.
  */
 export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
-    const { from, to, columns, rows, hem, stiffness = 1, legRoom = 0.1, paint } = spec;
+    const { from, to, columns, rows, hem, stiffness = 1, legRoom = 0.1, paint, place } = spec;
+    const top = rows[0]?.y ?? 0;
     const isClosed = to - from > Math.PI * 2 - 0.001;
     const spots = rows.flatMap((row, index) =>
         Array.from({ length: columns }, (_, column) => {
             const around = from + ((to - from) * column) / (isClosed ? columns : columns - 1);
             const [ahead, aside] = [Math.cos(around), Math.sin(around)];
             const part = index / (rows.length - 1);
-            const rest = new THREE.Vector3(
-                ahead * (ahead > 0 ? row.front : row.back),
-                row.y - (hem?.(around) ?? 0) * part,
-                aside * row.side,
-            );
+            const y = row.y - (hem?.(around) ?? 0) * part;
+            const rest =
+                place?.(around, top - y) ??
+                new THREE.Vector3(ahead * (ahead > 0 ? row.front : row.back), y, aside * row.side);
             return {
                 around,
                 part,
@@ -122,7 +127,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     write();
     geometry.computeBoundingBox();
     // It moves, so it is drawn wherever it could be.
-    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.6);
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), place ? 2.6 : 1.6);
     const mesh = new THREE.Mesh(geometry, material);
 
     const last = new THREE.Matrix4();
@@ -158,6 +163,12 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
                     leg.x * out.x + leg.z * out.z + legRoom * (1 - (aside / LEG.width) ** 2);
                 const short = least - (at.x * out.x + at.z * out.z);
                 if (short > 0) at.addScaledVector(out, short);
+            }
+            // What holds it up is under it and inside it.
+            if (place) {
+                at.y = Math.max(at.y, rest.y - 0.02);
+                const inwards = one.subVectors(rest, at).dot(out);
+                if (inwards > 0) at.addScaledVector(out, inwards);
             }
             // Cloth folds, but it doesn't stretch.
             const above = spots[index - columns];

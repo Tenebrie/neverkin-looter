@@ -1,4 +1,20 @@
-import type { GarmentName, WornModel } from '../../renderer.ts';
+import type { GarmentName, WornView } from '../../renderer.ts';
+import {
+    createBarding,
+    createBaskets,
+    createCableSaddle,
+    createCaparison,
+    createPanniers,
+    createPortableBar,
+} from './beastGarments.ts';
+import {
+    createHoofCovers,
+    createHoofGuards,
+    createHoofRibbons,
+    createHoofSocks,
+    createHoofSpikes,
+    createHoofWraps,
+} from './hoofGarments.ts';
 import type { Garment } from '../personShapes.ts';
 import {
     createDeckBelt,
@@ -89,6 +105,18 @@ const GARMENTS: Readonly<Record<GarmentName, (dyes: Dyes) => Garment>> = {
     heels: createHeels,
     clogs: createClogs,
     climbingBoots: createClimbingBoots,
+    hoofCovers: createHoofCovers,
+    hoofWraps: createHoofWraps,
+    hoofGuards: createHoofGuards,
+    hoofRibbons: createHoofRibbons,
+    hoofSocks: createHoofSocks,
+    hoofSpikes: createHoofSpikes,
+    panniers: createPanniers,
+    baskets: createBaskets,
+    portableBar: createPortableBar,
+    cableSaddle: createCableSaddle,
+    barding: createBarding,
+    caparison: createCaparison,
 };
 
 const isGarment = (name: string): name is GarmentName => Object.hasOwn(GARMENTS, name);
@@ -108,7 +136,7 @@ export function getGarment(name: GarmentName, main: number, trim?: number): Garm
 }
 
 /** Those of the things worn that take the shape of a body. */
-export const getGarments = (worn: readonly WornModel[]): Garment[] =>
-    worn.flatMap(({ name, color: main, trim }) =>
-        isGarment(name) ? [getGarment(name, main, trim)] : [],
+export const getGarments = (worn: readonly WornView[]): Garment[] =>
+    worn.flatMap(({ name, color: main, trim, slot }) =>
+        isGarment(name) ? [{ ...getGarment(name, main, trim), place: slot }] : [],
     );

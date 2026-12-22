@@ -31,6 +31,7 @@ export const gardenersOutfit = defineOutfit({
             name: 'Baskets',
             wornOn: 'back',
             alt: 'A pair of woven willow baskets on a linen pad, draped over an invisible deer’s back and seen from the side, one hanging on each side, full of seedlings and sprigs of herbs.',
+            wornModel: { name: 'baskets', color: 0x9a7a4c, trim: 0x6f7d5a },
             picture: { style: 'facetedFantasy', seed: 41, size: 512 },
         },
         gardenersClogs: {
@@ -44,6 +45,7 @@ export const gardenersOutfit = defineOutfit({
             name: 'Hoof Socks',
             wornOn: 'hooves',
             alt: 'Two knitted woollen socks standing upright side by side, short and narrow, each shaped for a deer’s cloven hoof with two rounded toes and a leather sole.',
+            wornModel: { name: 'hoofSocks', color: 0xa09676, trim: 0x6f7d5a },
             picture: { style: 'facetedFantasy', seed: 52, size: 512 },
         },
     },

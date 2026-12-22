@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { DEER_RINGS } from './deerSurface.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createBlade,
@@ -109,20 +110,7 @@ function createDryadShapes<Leg extends Spot>({
     // along the spine.
     const around = [0, 50, 100, 155, 205, 260, 310].map((degrees) => (degrees * Math.PI) / 180);
     const body = createLoft(
-        (
-            [
-                [-0.97, 1.26, 1, 0.13],
-                [-0.87, 1.345, 0.87, 0.215],
-                [-0.74, 1.36, 0.84, 0.25],
-                [-0.6, 1.345, 0.87, 0.22],
-                [-0.48, 1.325, 0.89, 0.195],
-                [-0.32, 1.315, 0.81, 0.235],
-                [-0.16, 1.32, 0.765, 0.26],
-                [-0.02, 1.34, 0.745, 0.245],
-                [0.1, 1.35, 0.745, 0.215],
-                [0.2, 1.28, 0.79, 0.17],
-            ] as const
-        ).map(([x, high, low, side]) => {
+        DEER_RINGS.map(([x, high, low, side]) => {
             const middle = low + (high - low) * 0.6;
             const reach = (high - middle) / 1.15;
             return { at: [x, middle, 0], size: [reach, side], below: middle - low };

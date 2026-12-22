@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { createBlade, createLoft, paintShape } from '../loftShapes.ts';
 import type { Garment } from '../personShapes.ts';
 import type { Dyes } from './garmentShapes.ts';
+import { createHoofCap } from './hoofGarments.ts';
 import {
     color,
     COPPER,
@@ -85,6 +86,20 @@ export const createSoftBoots = ({ main, trim }: Dyes): Garment => ({
             createBand(-0.13, 0.07, [0.07, 0.083, 0.071], darken(main, 1.25), 7),
             createFoot(main, trim, 1.04),
             createSole(darken(main, 0.55), -0.07, 0.19, 0.016),
+        ],
+        hoof: [
+            createTube(
+                [
+                    [-0.2, 0, 0.046, 0.046, 0.043],
+                    [-0.29, 0, 0.051, 0.051, 0.048],
+                    [-0.39, 0.008, 0.047, 0.045, 0.045],
+                ],
+                7,
+                (_corner, normal) => paint.copy(main).multiplyScalar(1 + 0.25 * normal.y),
+            ),
+            createBand(-0.2, 0.06, [0.053, 0.053, 0.05], darken(main, 1.25), 7),
+            ...createHoofCap(main, darken(main, 0.55)),
+            createBlock([0.085, -0.475, 0.03], [0.02, 0.03, 0.035], trim),
         ],
     },
 });
@@ -218,8 +233,18 @@ export const createSneakers = ({ main, trim }: Dyes): Garment => ({
             createBand(-0.345, 0.012, [0.054, 0.06, 0.054], COPPER, 7),
             createBand(-0.4, 0.012, [0.058, 0.061, 0.056], COPPER, 7),
         ],
+        hoof: [
+            ...createHoofCap(main, trim),
+            createBand(-0.33, 0.1, [0.046, 0.046, 0.043], main, 7),
+            createBand(-0.35, 0.012, [0.05, 0.05, 0.047], COPPER, 7),
+            createBand(-0.4, 0.012, [0.056, 0.054, 0.054], COPPER, 7).translate(0.012, 0, 0),
+        ],
     },
     shine: {
+        hoof: [
+            createBlock([0.07, -0.39, 0.02], [0.01, 0.055, 0.008], color(0xc4e8ff), [0.5, 0, 0.3]),
+            createBlock([0.02, -0.43, 0.06], [0.05, 0.01, 0.008], color(0xc4e8ff), [0, 0, 0.6]),
+        ],
         shin: [
             createBlock(
                 [0.06, -0.385, 0.012],

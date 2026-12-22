@@ -50,10 +50,13 @@ export type PersonPart =
     | 'lowerArm'
     /** From the hip or the knee, down. */
     | 'thigh'
-    | 'shin';
+    | 'shin'
+    /** Of a deer, see `hoofGarments.ts` and `beastGarments.ts`. People have neither. */
+    | 'hoof'
+    | 'beastBack';
 
 /** Where someone wears a garment. Hats and bags are worn on anchors instead, see `wornModels.ts`. */
-export type GarmentSlot = 'legs' | 'feet' | 'torso' | 'waist' | 'hands';
+export type GarmentSlot = 'legs' | 'feet' | 'torso' | 'waist' | 'hands' | 'hooves' | 'back';
 
 /** As `Paint`, or nothing where whatever is underneath shows. */
 export type Cover = (...at: Parameters<Paint>) => THREE.Color | undefined;
@@ -63,6 +66,8 @@ type ByPart<Value> = Partial<Record<PersonPart, Value>>;
 /** Something worn that takes the shape of the body, as far as it covers it. */
 export interface Garment {
     slot: GarmentSlot;
+    /** The name of the slot on its wearer's body, such as `hindHooves`. */
+    place?: string;
     /** What lies closely on the body, painted on it. */
     cover?: ByPart<Cover>;
     /** What else belongs to each part, painted. */

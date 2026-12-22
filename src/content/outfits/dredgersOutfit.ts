@@ -36,6 +36,7 @@ export const dredgersOutfit = defineOutfit({
             name: 'Barding',
             wornOn: 'back',
             alt: 'A heavy rubber cover for a deer’s back and hindquarters, seen from the side as if draped over an invisible back, hanging down in thick flaps with steel rivets along its edges.',
+            wornModel: { name: 'barding', color: 0x59604c, trim: 0x94803a },
             picture: { style: 'facetedFantasy', seed: 40, size: 512 },
         },
         dredgersBoots: {
@@ -51,6 +52,7 @@ export const dredgersOutfit = defineOutfit({
             alt:
                 'Two wide, flat round steel plates side by side, each much wider than a deer’s hoof, like ' +
                 'a small snowshoe, with a short rubber sleeve rising from its centre, to keep the wearer from sinking.',
+            wornModel: { name: 'hoofGuards', color: 0x59604c, trim: 0x85868a },
             picture: { style: 'facetedFantasy', seed: 52, size: 512 },
         },
     },

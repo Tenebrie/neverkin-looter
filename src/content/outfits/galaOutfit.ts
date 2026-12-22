@@ -33,6 +33,7 @@ export const galaOutfit = defineOutfit({
             name: 'Caparison',
             wornOn: 'back',
             alt: 'A long velvet drape for a deer’s back, seen from the side as if draped over an invisible back, falling in folds down to the knees, with a hem embroidered in glowing thread.',
+            wornModel: { name: 'caparison', color: 0x43285c, trim: 0x7a5a9c },
             picture: { style: 'facetedFantasy', seed: 41, size: 512 },
         },
         galaHeels: {
@@ -46,6 +47,7 @@ export const galaOutfit = defineOutfit({
             name: 'Hoof Ribbons',
             wornOn: 'hooves',
             alt: 'Two velvet ribbon anklets standing upright side by side, each a narrow velvet band tied in a large bow, with tiny LED beads, small enough for a deer’s slender ankles.',
+            wornModel: { name: 'hoofRibbons', color: 0x5a3680, trim: 0x7a5a9c },
             picture: { style: 'facetedFantasy', seed: 55, size: 512 },
         },
     },

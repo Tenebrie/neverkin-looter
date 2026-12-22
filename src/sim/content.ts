@@ -4,6 +4,7 @@ import type { AilmentContext } from './ailments.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
 import type { AnyEntityDef, EntityDef, Placement, Prop, PropDef } from './entities.ts';
+import type { Deck } from './decks.ts';
 import type { Ground } from './ground.ts';
 import type { LootTable } from './monsterDrops.ts';
 import type { BodyDef, ItemDef } from './items.ts';
@@ -61,6 +62,8 @@ export interface GlossaryEntry {
     /** An SVG path in a square from 0 to 24. */
     icon?: string;
     theme?: Theme;
+    /** The colour of its icon where that stands for a stat, if not its theme's. Words keep theirs. */
+    iconColor?: number;
     /** Found only where text marks it, because the word also has an everyday meaning. */
     onlyWhereMarked?: boolean;
 }
@@ -69,6 +72,8 @@ export interface DamageTypeDef {
     name: string;
     /** What tooltips say about it, before what it leaves. */
     description?: string;
+    /** An SVG path in a square from 0 to 24. */
+    icon?: string;
     /** Taken by skills of another type that deal this one instead. */
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
@@ -84,10 +89,12 @@ export interface DamageTypeDef {
     vfx?: Pick<SkillVfx, 'explosion'>;
 }
 
-/** A rectangular room centred on the origin, in world units. */
+/** The town: a rectangle centred on the origin, in world units, or decks in the sea within it. */
 export interface RoomDef {
     width: number;
     height: number;
+    /** With any, one can walk only on them. Gangplanks are decks too, which overlap those they join. */
+    decks?: readonly Deck[];
     props?: readonly Prop[];
     // What and who is there from the start.
     entities?: readonly Placement[];
@@ -203,7 +210,7 @@ export type SkillValues = Readonly<Record<string, number>>;
 export interface SkillDef<Values extends SkillValues = SkillValues> {
     // What players see.
     name?: string;
-    /** Gets the same numbers as the rules, so the two can't differ. */
+    /** Gets the same numbers as the rules, so the two can't differ. A new line starts a paragraph. */
     description?(values: Values): string;
     /** An SVG path in a square from 0 to 24. */
     icon?: string;

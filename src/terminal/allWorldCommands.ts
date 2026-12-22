@@ -10,10 +10,12 @@ import { homeCommand } from './commands/homeCommand.ts';
 import { killCommand } from './commands/killCommand.ts';
 import { levelCommand } from './commands/levelCommand.ts';
 import { branchCommand } from './commands/branchCommand.ts';
+import { loadCommand } from './commands/loadCommand.ts';
 import { positionCommand } from './commands/positionCommand.ts';
 import { reloadCommand } from './commands/reloadCommand.ts';
 import { resetCommand } from './commands/resetCommand.ts';
 import { riftCommand } from './commands/riftCommand.ts';
+import { saveCommand } from './commands/saveCommand.ts';
 import { skillCommand } from './commands/skillCommand.ts';
 import { spawnCommand } from './commands/spawnCommand.ts';
 import { teleportCommand } from './commands/teleportCommand.ts';
@@ -40,6 +42,8 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     buffCommand,
     classCommand,
     skillCommand,
+    saveCommand,
+    loadCommand,
     resetCommand,
     branchCommand,
     reloadCommand,

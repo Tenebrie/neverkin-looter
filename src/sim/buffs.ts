@@ -96,6 +96,8 @@ export interface BuffDef {
     castsOnDeath?: string;
     /** Whoever has it can't do anything. */
     stuns?: boolean;
+    /** Holds whoever has it in place, so that something can knock them loose, see `releaseActor`. */
+    holds?: boolean;
     /**
      * Decides what its owner does, in place of their own `think`, as long as it returns something.
      * Players still decide for themselves.
@@ -190,6 +192,16 @@ export function giveBuff(
         giveBuff(content, actor, part, source, {
             stacks: Math.max(1, Math.round(whole * getUnitShare(actor))),
         });
+}
+
+/** Whether something holds them in place, whatever it is. */
+export const isHeld = (content: Content, { buffs }: Pick<Actor, 'buffs'>): boolean =>
+    Object.keys(buffs).some((name) => getBuffDef(content, name).holds);
+
+/** Takes away whatever holds them in place. */
+export function releaseActor(content: Content, actor: Actor): void {
+    for (const name of Object.keys(actor.buffs))
+        if (getBuffDef(content, name).holds) takeBuff(actor, name);
 }
 
 export function takeBuff(actor: Actor, buff: string, stacks = Infinity): void {

@@ -250,7 +250,7 @@ it('picks up into the hand when asked, or when the bag is full', async () => {
     expect(world.drops.map(({ item }) => item)).toEqual([first?.item]);
 });
 
-it('drops what is held at the feet of someone who leaves with a full bag', async () => {
+it('leaves what is held in the hand of someone who leaves with a full bag', async () => {
     const { world, simulation, hero, act } = setup();
     await act(hero, { item: { type: 'take', item: hero.inventory?.worn.head?.id ?? 0 } });
     const cap = hero.inventory?.held;
@@ -258,8 +258,8 @@ it('drops what is held at the feet of someone who leaves with a full bag', async
     if (hero.inventory)
         hero.inventory = { ...hero.inventory, bag: [{ item: crate, x: 0, y: 0, turns: 0 }] };
     const absence = simulation.removeActor(hero.id);
-    expect(absence?.inventory?.held).toBeUndefined();
-    expect(world.drops.map(({ item }) => item)).toEqual([cap]);
+    expect(absence?.inventory?.held).toEqual(cap);
+    expect(world.drops).toEqual([]);
 });
 
 it('lands on the open side of a wall, when it drops right next to one', () => {

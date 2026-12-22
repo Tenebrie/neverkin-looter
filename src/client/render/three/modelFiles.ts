@@ -6,7 +6,10 @@ import type { Content } from '../../../sim/content.ts';
 export interface ModelFile {
     /** Not indexed, with the attributes of painted parts, as `mergeParts` describes. */
     shape: THREE.BufferGeometry;
-    /** Places the file marks by name, such as where its light shines from. */
+    /**
+     * Places the file marks by name: where its `light` shines from, where a `flame` burns, and where a
+     * `person` belonging to it stands, which is only for whoever places people in `town.ts`.
+     */
     marks: ReadonlyMap<string, THREE.Vector3>;
 }
 
@@ -69,12 +72,14 @@ function toPainted(found: THREE.BufferGeometry): THREE.BufferGeometry {
     shape.setAttribute('pivot', read('_pivot', 3, 0));
     const sway = read('_sway', 1, 0);
     const pace = read('_pace', 1, 0);
-    const swayAndPace = new Float32Array(position.count * 2);
+    const ripple = read('_ripple', 1, 1);
+    const swayAndPace = new Float32Array(position.count * 3);
     for (let i = 0; i < position.count; i++) {
-        swayAndPace[i * 2] = sway.getX(i);
-        swayAndPace[i * 2 + 1] = pace.getX(i);
+        swayAndPace[i * 3] = sway.getX(i);
+        swayAndPace[i * 3 + 1] = pace.getX(i);
+        swayAndPace[i * 3 + 2] = ripple.getX(i);
     }
-    shape.setAttribute('sway', new THREE.BufferAttribute(swayAndPace, 2));
+    shape.setAttribute('sway', new THREE.BufferAttribute(swayAndPace, 3));
     const wet = read('_wet', 1, 0);
     const metal = read('_metal', 1, 0);
     const surface = new Float32Array(position.count * 2);

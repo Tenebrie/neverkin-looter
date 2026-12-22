@@ -15,6 +15,8 @@ export interface Entity {
     /** Key into `Content.entities`, or into `Content.actors` for an actor. */
     kind: string;
     position: Vec2;
+    /** As for props. Actors have a `facing` instead. */
+    turn?: number;
 }
 
 /** Static scenery. It is part of the map, so it never changes, and it has no code. */
@@ -22,12 +24,22 @@ export interface Prop {
     /** Key into `Content.props`. */
     readonly kind: string;
     readonly position: Readonly<Vec2>;
+    /**
+     * Around the up axis, in radians, on top of its model's own: counterclockwise as seen from above,
+     * so a quarter turn takes its front from the south to the east. Everything that is placed turns
+     * this way, and so do decks and solid rectangles. `Actor.facing` goes the other way round.
+     */
+    readonly turn?: number;
+    /** How many times larger it is than it was made, with what is solid of it. 1 unless told. */
+    readonly scale?: number;
 }
 
 /** Where something is going to be. */
 export interface Placement {
     kind: string;
     position: Vec2;
+    /** As for props. */
+    turn?: number;
 }
 
 /** What using or touching an entity can see and do. */
@@ -91,16 +103,31 @@ export interface AnyEntityDef {
 /** Everything about a kind of entity that isn't an actor. Those have an `ActorDef`. */
 export interface EntityDef extends AnyEntityDef {
     model?: StillModel;
-    /** The radius of the part that can't be walked through. */
+    /** The radius of the part that can't be walked through, before its model's scale. */
     solid?: number;
 }
 
 /** Everything about a kind of prop. */
 export interface PropDef {
     model?: StillModel;
-    /** The radius of the part that can't be walked through. */
-    solid?: number;
+    /**
+     * The part that can't be walked through: the radius of a circle, or a rectangle around its middle,
+     * along x and y as the model was made. It follows the turn of the model and of the prop.
+     */
+    solid?: number | Readonly<{ width: number; depth: number }>;
 }
+
+/** How many times larger than it was made something is, together with its model's own scale. */
+export const getScale = (
+    { model }: Pick<PropDef, 'model'>,
+    { scale = 1 }: Pick<Prop, 'scale'>,
+): number => (model?.scale ?? 1) * scale;
+
+/** How far something that was placed is turned, together with its model's own turn. */
+export const getTurn = (
+    { model }: Pick<PropDef, 'model'>,
+    { turn = 0 }: Pick<Prop, 'turn'>,
+): number => (model?.turn ?? 0) + turn;
 
 /** Works for actors as well. */
 export function getEntityDef(content: Content, kind: string): AnyEntityDef {
@@ -110,8 +137,11 @@ export function getEntityDef(content: Content, kind: string): AnyEntityDef {
 }
 
 /** Adds an entity that isn't an actor. For those, see `spawnActor`. */
-export function spawnEntity(world: World, { kind, position }: Placement): Entity {
-    const entity: Entity = { id: world.nextId++, kind, position: { ...position } };
+export function spawnEntity(world: World, { kind, position, turn }: Placement): Entity {
+    const entity: Entity = {
+        ...{ id: world.nextId++, kind, position: { ...position } },
+        ...(turn !== undefined && { turn }),
+    };
     world.plainEntities = [...world.plainEntities, entity];
     return entity;
 }

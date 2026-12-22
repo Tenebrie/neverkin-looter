@@ -1,20 +1,14 @@
 import * as THREE from 'three/webgpu';
 import {
-    abs,
     float,
     floor,
     fract,
     hash,
-    max,
     min,
     mix,
     mx_noise_float,
     normalWorld,
-    positionGeometry,
     positionWorld,
-    varying,
-    vec2,
-    vec3,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dungeon } from '../../../sim/dungeon.ts';
@@ -35,112 +29,6 @@ function slabs(point: Point, width: number, depth: number): { shade: Value; seam
     const toSide = min(fract(along), fract(along).oneMinus()).mul(width);
     const toEnd = min(fract(point.y.div(depth)), fract(point.y.div(depth)).oneMinus()).mul(depth);
     return { shade, seam: ramp(0.06, 0.02, min(toSide, toEnd)) };
-}
-
-/** How far a point is from a line between two others. */
-function toLine(point: Point, from: readonly [number, number], to: readonly [number, number]) {
-    const along = vec2(to[0] - from[0], to[1] - from[1]);
-    const offset = point.sub(vec2(from[0], from[1]));
-    const part = offset.dot(along).div(along.dot(along)).clamp(0, 1);
-    return offset.sub(along.mul(part)).length();
-}
-
-const PLAZA = 5.6;
-/** From the middle of the town to where people want to go. */
-const PATHS = [
-    [0, -7],
-    [5.5, -7.5],
-    [-7.5, -4.8],
-    [-6.5, 3.6],
-    [10.2, -0.6],
-] as const;
-
-/** A rectangle of the world around (x, z). */
-export interface Gap {
-    x: number;
-    z: number;
-    width: number;
-    depth: number;
-}
-
-/**
- * Grass that fades into the dark, with a plaza in the middle and paths leading away from it. `gaps`
- * are where something else, such as the sea, takes the place of the ground. Outside the town, where
- * nobody walks, their edges are ragged, as shores are.
- */
-export function createTownFloor(light: LightMap, gaps: readonly Gap[] = []): THREE.Object3D {
-    const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
-    const point = positionWorld.xz;
-    const rough = mx_noise_float(point.mul(0.8));
-    const broad = mx_noise_float(point.mul(0.17).add(40));
-
-    let toPath: Value = point.length().sub(PLAZA - 0.9);
-    for (const end of PATHS) toPath = min(toPath, toLine(point, [0, 0], end));
-    const paved = ramp(1.15, 0.9, toPath.add(rough.mul(0.35)));
-
-    const grass = mix(tint(0x1f4a3c), tint(0x4a7d48), broad.add(rough.mul(0.5)).mul(0.6).add(0.5));
-    const { shade, seam } = slabs(point, 1.5, 1);
-    const stone = mix(tint(0x6d6580), tint(0x9a90a8), shade).mul(seam.mul(-0.45).add(1));
-
-    // A heart of rose stone in the middle, for the hug zone. Pale, because red means danger.
-    const x = point.x.div(1.75);
-    const y = point.y.negate().div(1.75).add(0.12);
-    const round = x.mul(x).add(y.mul(y)).sub(1);
-    const heart = round.mul(round).mul(round).sub(x.mul(x).mul(y).mul(y).mul(y));
-    const inHeart = ramp(0.012, -0.012, heart);
-    const ring = ramp(0.12, 0.06, abs(point.length().sub(PLAZA - 0.85)));
-    const joints = seam.mul(-0.4).add(1);
-    const ringed = mix(stone, tint(0xb9b0c6).mul(joints), ring.mul(0.7));
-    const paving = mix(ringed, tint(0xb57a98).mul(joints), inHeart);
-
-    const outside = max(abs(point.x).sub(17), abs(point.y).sub(14));
-    const dark = ramp(9, 0, outside);
-    let ground = mix(grass, paving, paved).mul(dark);
-    // Where something takes the ground's place, it sinks below the sea level in a bank, rather than
-    // being cut out: a cut-out would keep the graphics card from skipping hidden ground.
-    const shape = new THREE.PlaneGeometry(
-        70,
-        64,
-        gaps.length > 0 ? 140 : 1,
-        gaps.length > 0 ? 128 : 1,
-    );
-    shape.rotateX(-Math.PI / 2);
-    if (gaps.length > 0) {
-        const toShore = varying(measureShore(positionGeometry.xz, gaps));
-        material.positionNode = positionGeometry.add(vec3(0, toShore.min(0).mul(2.5).max(-2), 0));
-        // Darker along the shore, where the ground is wet.
-        ground = ground.mul(ramp(0, 1.2, toShore).mul(0.5).add(0.5));
-    }
-    material.colorNode = ground;
-    material.emissiveNode = ground.mul(light.at().rgb);
-
-    const mesh = new THREE.Mesh(shape, material);
-    mesh.receiveShadow = true;
-    return mesh;
-}
-
-/**
- * How far a point is from the closest gap, less inside one. Outside the town, where nobody walks,
- * shores are ragged. Inside it, decks stand along the gaps' straight edges, so these stay straight.
- */
-function measureShore(point: Point, gaps: readonly Gap[]): Value {
-    let toGap: Value = float(1000);
-    for (const { x: middleX, z: middleZ, width, depth } of gaps) {
-        const away = max(
-            abs(point.x.sub(middleX)).sub(width / 2),
-            abs(point.y.sub(middleZ)).sub(depth / 2),
-        );
-        toGap = min(toGap, away);
-    }
-    const outside = max(abs(point.x).sub(17), abs(point.y).sub(14));
-    const bite = max(
-        mx_noise_float(point.mul(0.3).add(70))
-            .mul(2.2)
-            .add(mx_noise_float(point.mul(1.1).add(90)).mul(0.6))
-            .add(0.7),
-        0,
-    ).mul(ramp(-0.5, 1.5, outside));
-    return toGap.sub(bite);
 }
 
 /** A strip of stone along the foot of every wall. */

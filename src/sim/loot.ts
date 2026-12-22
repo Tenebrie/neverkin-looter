@@ -28,6 +28,8 @@ export interface ItemDrop {
      * up reveals it.
      */
     readonly unidentified?: { readonly shape: readonly string[] };
+    /** See `Item.extra`. */
+    readonly extra?: Readonly<Record<string, unknown>>;
 }
 
 /** The kind of an item that clients don't know, see `ItemDrop.unidentified`. */
@@ -259,6 +261,25 @@ export function createLoot(
             if (filled) actor.inventory = filled;
             else place([item], actor.position);
             return { item, isInBag: filled !== undefined };
+        },
+
+        /** Lays an item on the ground, as close to this spot as anything can lie. */
+        lay(
+            item: Item,
+            spot: Vec2,
+            { unidentified = false, extra }: DropOptions & Pick<ItemDrop, 'extra'> = {},
+        ): void {
+            const position = groundOf(world).findSpot(spot, WALL_CLEARANCE);
+            const drop: ItemDrop = {
+                ...{ id: item.id, item, droppedAt: world.tick },
+                ...{ position, from: { ...position } },
+                ...(extra && { extra }),
+                ...(unidentified &&
+                    isUnknown(item.kind) && {
+                        unidentified: { shape: getItemDef(content, item.kind).shape },
+                    }),
+            };
+            world.drops = [...world.drops, drop];
         },
 
         /** Drops items that someone no longer has room for at their feet. */

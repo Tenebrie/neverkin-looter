@@ -94,4 +94,16 @@ describe('target dummy', () => {
         expect(dummy.position).toEqual({ x: 2, y: 0 });
         expect(hero.position.x).toBeCloseTo(1);
     });
+
+    it('looks at whoever is close, and at nobody far away', async () => {
+        const { hero, dummy, run } = setup();
+        await run(2, {});
+        expect(Math.abs(dummy.facing)).toBeCloseTo(Math.PI);
+        hero.position = { x: 2, y: -4 };
+        await run(2, {});
+        expect(dummy.facing).toBeCloseTo(-Math.PI / 2);
+        hero.position = { x: 15, y: 0 };
+        await run(2, {});
+        expect(dummy.facing).toBeCloseTo(-Math.PI / 2);
+    });
 });

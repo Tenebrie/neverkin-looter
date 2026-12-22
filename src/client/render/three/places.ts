@@ -1,36 +1,42 @@
 import * as THREE from 'three/webgpu';
-import type { Content, RoomDef } from '../../../sim/content.ts';
+import type { Content } from '../../../sim/content.ts';
 import type { Dungeon } from '../../../sim/dungeon.ts';
 import type { Prop } from '../../../sim/entities.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { EntityView, StillModel, View } from '../renderer.ts';
-import { createDungeonBuilder, createTownFloor, distanceToWall } from './floors.ts';
-import type { Gap } from './floors.ts';
+import { createDungeonBuilder, distanceToWall } from './floors.ts';
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
 import type { PlacedLight } from './lightPool.ts';
 import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
-import { createPartsMaterial, mergeParts } from './modelParts.ts';
+import { createPartsMaterial, createPlace, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
+import { createSea } from './sea.ts';
 import { buildStillModel } from './stillModels.ts';
 import { tunable, tunableColor } from '../../tuning.ts';
 import { createWind } from './wind.ts';
 
 const bright = { least: 0, most: 3000 };
-const townMain = tunable('light.town.main', 420, {
+const townMain = tunable('light.town.main', 5200, {
     ...bright,
-    help: 'The lamp above the middle of the town',
+    most: 9000,
+    help: 'The moon above the town',
 });
 const townColor = tunableColor(
     'light.town.color',
-    0xffc48c,
-    'The colour of the main lamp in the town',
+    0xdfe2f2,
+    'The colour of the moon above the town',
 );
-const townAmbient = tunable('light.town.ambient', 0.55, {
+const townAmbient = tunable('light.town.ambient', 0.8, {
     least: 0,
     most: 10,
     help: 'Light from everywhere in the town',
 });
+/**
+ * High and to the south-east, so that it reaches every deck about equally, lights the fronts of
+ * buildings, and throws their shadows behind them.
+ */
+const MOON = { x: 11, y: 30, z: 18 };
 const riftMain = tunable('light.rift.main', 170, {
     ...bright,
     help: 'The lamp above our character in rifts',
@@ -51,8 +57,11 @@ const ambientColor = tunableColor(
     'The colour of light from everywhere',
 );
 
-/** How far the trees go on behind the edge of the town. */
-const FOREST = 9;
+/** How far around the town its lamps light up the sea. */
+const LIT_SEA = 8;
+
+/** What stands within squares of this size is drawn at once, or not at all when it is out of view. */
+const CHUNK = 16;
 
 /** The smallest dungeon that has a floor and every kind of wall. */
 const SAMPLE = { cell: 2, rows: ['###', '#.#', '###'], entrance: { x: 3, y: 3 } };
@@ -60,6 +69,10 @@ const SAMPLE = { cell: 2, rows: ['###', '#.#', '###'], entrance: { x: 3, y: 3 } 
 interface PlacedModel {
     model: StillModel;
     position: Readonly<Vec2>;
+    /** See `Prop.turn`. */
+    turn?: number | undefined;
+    /** See `Prop.scale`. */
+    scale?: number | undefined;
 }
 
 /** Models that were built together, and are drawn all at once. */
@@ -67,8 +80,6 @@ interface Group {
     object: THREE.Object3D;
     moving: NonNullable<BuiltModel['moving']>[];
     lights: PlacedLight[];
-    /** Where the ground isn't drawn, because a model takes its place. */
-    gaps: Gap[];
     dispose(): void;
 }
 
@@ -81,19 +92,18 @@ function randomAt(x: number, y: number): () => number {
     };
 }
 
-/** Draws the town and the rift: their floors, everything that stands around, and the main light. */
+/** Draws the town in its sea, the rift, everything that stands around, and the main light. */
 export function createPlaces(
     scene: THREE.Scene,
     { room, props = {}, entities: entityDefs = {} }: Content,
     files: ModelFiles,
     look: PartsLook = {},
 ) {
-    const edge = FOREST + 2;
     const townLight = createLitArea({
-        x: -room.width / 2 - edge,
-        z: -room.height / 2 - edge,
-        width: room.width + edge * 2,
-        depth: room.height + edge * 2,
+        x: -room.width / 2 - LIT_SEA,
+        z: -room.height / 2 - LIT_SEA,
+        width: room.width + LIT_SEA * 2,
+        depth: room.height + LIT_SEA * 2,
     });
     const light = createLightMap(townLight);
     const { material, setTime } = createPartsMaterial(light, look);
@@ -102,32 +112,35 @@ export function createPlaces(
 
     const build = (placed: readonly PlacedModel[]): Group => {
         const group = new THREE.Group();
-        const parts: { part: Part; place: THREE.Matrix4 }[] = [];
+        const chunks = new Map<string, { part: Part; place: THREE.Matrix4 }[]>();
         const moving: Group['moving'] = [];
         const lights: Group['lights'] = [];
-        const gaps: Group['gaps'] = [];
-        for (const { model, position } of placed) {
-            const { x, y: z } = position;
-            const built = buildStillModel(model, randomAt(x, z), { files, light, at: { x, z } });
-            const turn = model.turn ?? 0;
-            const place = new THREE.Matrix4()
-                .makeRotationY(turn)
-                .premultiply(new THREE.Matrix4().makeTranslation(x, 0, z));
-            for (const part of built.parts ?? []) parts.push({ part, place });
-            if (built.replacesFloor) gaps.push({ x, z, ...built.replacesFloor });
+        for (const { model, position, turn = 0, scale: ownScale = 1 } of placed) {
+            const built = buildStillModel(model, randomAt(position.x, position.y), { files });
+            const scale = (model.scale ?? 1) * ownScale;
+            const place = createPlace(position, (model.turn ?? 0) + turn, scale);
+            const key = `${Math.floor(position.x / CHUNK)},${Math.floor(position.y / CHUNK)}`;
+            const chunk = chunks.get(key) ?? [];
+            chunks.set(key, chunk);
+            for (const part of built.parts ?? []) chunk.push({ part, place });
             if (built.moving) {
                 const holder = new THREE.Group();
-                holder.position.set(x, 0, z);
-                holder.rotation.y = turn;
+                holder.applyMatrix4(place);
                 holder.add(built.moving.object);
                 group.add(holder);
                 moving.push(built.moving);
             }
             if (model.light) {
-                lights.push({ ...model.light, x, height: built.lightHeight ?? 1.5, z });
+                const at = built.lightAt ?? new THREE.Vector3(0, built.lightHeight ?? 1.5, 0);
+                const { x, y: height, z } = at.clone().applyMatrix4(place);
+                const { color, intensity, range } = model.light;
+                // As bright on what is around it as it was before all of it grew.
+                const grown = { intensity: intensity * scale ** 2, range: range * scale };
+                lights.push({ color, ...grown, x, height, z });
             }
         }
-        if (parts.length > 0) {
+        for (const parts of chunks.values()) {
+            if (parts.length === 0) continue;
             const mesh = new THREE.Mesh(mergeParts(parts), material);
             mesh.castShadow = true;
             mesh.receiveShadow = true;
@@ -139,7 +152,6 @@ export function createPlaces(
             object: group,
             moving,
             lights,
-            gaps,
             dispose() {
                 group.removeFromParent();
                 group.traverse((child) => {
@@ -151,19 +163,19 @@ export function createPlaces(
 
     const buildProps = (placed: readonly Prop[]) =>
         build(
-            placed.flatMap(({ kind, position }) => {
+            placed.flatMap(({ kind, position, turn, scale }) => {
                 const model = props[kind]?.model;
-                return model ? [{ model, position }] : [];
+                return model ? [{ model, position, turn, scale }] : [];
             }),
         );
 
     const town = buildProps(room.props ?? []);
-    scene.add(createTownFloor(light, town.gaps));
-    const forest = buildProps(forestAround(room, props, town.gaps));
+    const sea = createSea(light, room);
+    scene.add(sea.object);
 
     const ambient = new THREE.AmbientLight(ambientColor.value, 0.5);
     scene.add(ambient);
-    const main = new THREE.PointLight(0xffc080, 500, 46);
+    const main = new THREE.PointLight(0xffc080, 500, 70);
     main.castShadow = true;
     scene.add(main);
 
@@ -177,7 +189,7 @@ export function createPlaces(
     let pending: (() => void)[] = [];
 
     const getLights = () =>
-        [town, forest, ...(riftProps ? [riftProps] : []), ...entities.values()].flatMap(
+        [town, ...(riftProps ? [riftProps] : []), ...entities.values()].flatMap(
             ({ lights }) => lights,
         );
     /** Whatever stands still lights up the whole place, which is worked out once. */
@@ -214,13 +226,14 @@ export function createPlaces(
             old?.dispose();
             entities.delete(id);
         };
-        for (const { id, model, position } of next) {
+        for (const { id, model, position, turn } of next) {
             unused.delete(id);
             const old = entities.get(id);
             const { x, y } = position;
-            if (old?.model === model && old.position.x === x && old.position.y === y) continue;
+            const isSame = old?.model === model && old.turn === turn;
+            if (isSame && old.position.x === x && old.position.y === y) continue;
             remove(id);
-            const group = { ...build([{ model, position }]), model, position };
+            const group = { ...build([{ model, position, turn }]), model, position, turn };
             entities.set(id, group);
             changed ||= group.lights.length > 0;
         }
@@ -284,43 +297,17 @@ export function createPlaces(
                 main.intensity = riftMain.value;
                 ambient.intensity = riftAmbient.value;
             } else {
-                main.position.set(1, 9, 1);
+                main.position.set(MOON.x, MOON.y, MOON.z);
                 main.color.set(townColor.value);
                 main.intensity = townMain.value;
                 ambient.intensity = townAmbient.value;
             }
             ambient.color.set(ambientColor.value);
-            const groups = [town, forest, ...(riftProps ? [riftProps] : []), ...entities.values()];
+            const groups = [town, ...(riftProps ? [riftProps] : []), ...entities.values()];
             for (const { moving } of groups) for (const { update: move } of moving) move(clock);
             setTime(clock);
+            sea.setTime(clock);
             wind.show(focus, clock, !isInRift);
         },
     };
-}
-
-/** More trees behind the edge, which nobody can reach, except where the ground isn't drawn. */
-function forestAround(
-    { width, height }: RoomDef,
-    props: NonNullable<Content['props']>,
-    gaps: readonly Gap[],
-): Prop[] {
-    const kind = Object.keys(props).find((name) => props[name]?.model?.name === 'tree');
-    if (kind === undefined) return [];
-    const trees: Prop[] = [];
-    const step = 2.7;
-    for (let y = -height / 2 - FOREST; y <= height / 2 + FOREST; y += step) {
-        for (let x = -width / 2 - FOREST; x <= width / 2 + FOREST; x += step) {
-            const random = randomAt(x, y);
-            const position = { x: x + random() * 1.6 - 0.8, y: y + random() * 1.6 - 0.8 };
-            const isOutside =
-                Math.abs(position.x) > width / 2 + 0.9 || Math.abs(position.y) > height / 2 + 0.9;
-            const isInGap = gaps.some(
-                (gap) =>
-                    Math.abs(position.x - gap.x) < gap.width / 2 + 2 &&
-                    Math.abs(position.y - gap.z) < gap.depth / 2 + 2,
-            );
-            if (isOutside && !isInGap) trees.push({ kind, position });
-        }
-    }
-    return trees;
 }

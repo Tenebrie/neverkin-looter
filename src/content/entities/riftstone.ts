@@ -1,18 +1,22 @@
 import type { EntityDef } from '../../sim/api.ts';
+import { BLOOM_THEME } from '../bloomTheme.ts';
+import { TOWN_SCALE } from '../townScale.ts';
 import { describeRiftPower } from '../riftPower.ts';
 
-const violet = { hot: 0xf2dcff, main: 0x9a4dff, deep: 0x3a0f9c };
-
-/** Opens and closes rifts. */
+/** The conduit: a rig around a hole in the deck, down to the Bloom. Opens and closes rifts. */
 export const riftstone: EntityDef = {
     model: {
-        name: 'riftstone',
-        color: violet.main,
-        light: { color: violet.main, intensity: 45, range: 11 },
+        name: 'file',
+        file: 'slackwater/conduit',
+        // As the town around it.
+        scale: TOWN_SCALE,
+        color: BLOOM_THEME.main,
+        // Paler than the column, so that yellow steel stays yellow in it.
+        light: { color: 0xa8ffc0, intensity: 60, range: 12 },
     },
-    vfx: { use: { style: 'nova', theme: violet, radius: 3 } },
-    solid: 1.1,
-    reach: 3,
+    vfx: { use: { style: 'nova', theme: BLOOM_THEME, radius: 3 } },
+    solid: 1.5,
+    reach: 3.2 * TOWN_SCALE,
     prompt(rift) {
         if (!rift) return 'Open a rift';
         if (rift.closesAt !== undefined) return 'Keep the rift open';

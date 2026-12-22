@@ -43,7 +43,7 @@ const content: Content = {
             moveSpeed: 5,
             acceleration: 1000,
             maxHealth: 100,
-            skills: ['poke', 'lob', 'flurry', 'zap'],
+            skills: ['poke', 'lob', 'flurry', 'zap', 'infect'],
             dodge: 'roll',
             body: { slots: [slot('hands')], size: { width: 4, height: 4 } },
         },
@@ -112,6 +112,18 @@ const content: Content = {
                 const [target] = ctx.targets();
                 await ctx.wait(0.4);
                 if (target) void ctx.damage(target, 100, { direct: true });
+            },
+        },
+        // As the poke, but builds up twice as much, one hit at a time and with an explosion.
+        infect: {
+            windup: 0,
+            recovery: 0.05,
+            moveFactor: 0,
+            area: { range: 3, arc: Math.PI * 2 },
+            execute(ctx) {
+                for (const target of ctx.targets())
+                    void ctx.damage(target, 100, { direct: true, buildUp: 1 });
+                void ctx.explode(ctx.user, 3, 100, { buildUp: 1 });
             },
         },
         smash: {
@@ -480,7 +492,7 @@ describe('alignment: "+30% Static alignment"', () => {
     });
 });
 
-describe('build-up: "+50% static build-up"', () => {
+describe('buildup: "+50% static buildup"', () => {
     it('builds up the status of its type by that much more, and no other', async () => {
         const { step, wait } = arena([
             { id: 'charged', value: 30 },
@@ -489,6 +501,16 @@ describe('build-up: "+50% static build-up"', () => {
         await step(0);
         await wait(2);
         expect(buildUps).toEqual({ static: [1.5], physical: [1] });
+    });
+
+    it('adds up with the buildup of the hit itself, whether of one target or an explosion', async () => {
+        const { step, wait } = arena([
+            { id: 'charged', value: 30 },
+            { id: 'crackling', value: 50 },
+        ]);
+        await step(4);
+        await wait(2);
+        expect(buildUps).toEqual({ static: [2.5, 2.5], physical: [2, 2] });
     });
 });
 

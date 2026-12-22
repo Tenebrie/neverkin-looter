@@ -8,6 +8,7 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Absence } from '../sim/absence.ts';
+import type { SavedCharacter } from '../sim/savedGame.ts';
 import type { Rift } from '../sim/rift.ts';
 import { getOpenRiftLevel, getRiftStatus } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
@@ -15,8 +16,10 @@ import { createSimulation } from '../sim/simulation.ts';
 import { worldCommands } from '../terminal/allWorldCommands.ts';
 import { CommandError } from '../terminal/commandError.ts';
 import { runLine } from '../terminal/runCommand.ts';
-import type { BuildSwitch } from '../terminal/worldContext.ts';
-import type { ActorInput, Vec2, World } from '../sim/world.ts';
+import type { BuildSwitch, SavedGames } from '../terminal/worldContext.ts';
+import { createGameRecord } from './gameRecord.ts';
+import type { SaveFile } from './saveFile.ts';
+import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
 import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 
 const defaultHost: Host = {
@@ -41,11 +44,18 @@ const MAX_INBOX = 5 * TICK_RATE;
 const MAX_UNUSED = 5 * TICK_RATE;
 /** Two computers' clocks never run at exactly the same speed. */
 const CLOCK_TOLERANCE = 0.005;
+/** How often to save, in ticks, if something worth saving has changed. */
+const SAVE_TICKS = 2 * TICK_RATE;
 
 export interface Game {
     readonly world: World;
-    /** Whoever comes back with the same `key` goes on where they left. */
-    join(connection: Connection, key?: string): void;
+    /**
+     * Whoever comes back with the same `key` goes on where they left. Windows of the same browser have
+     * the same key, and each is a player of its own: the first gets the first character, and so on.
+     * One that has had a character before asks for it by the number of its `window`. A new connection
+     * of the same `page` takes the place of the last one, which may be lost without anyone knowing.
+     */
+    join(connection: Connection, key?: string, from?: { window?: number; page?: string }): void;
     /**
      * Call at the simulation rate, also while paused. Wait for it before calling again.
      * `stillDue` is how many more ticks the server is late with, and is about to make up for.
@@ -55,6 +65,8 @@ export interface Game {
     skip(ticks: number): void;
     /** Tells everyone to load the page again once this server is gone. */
     announceRestart(): void;
+    /** Saves at once, such as before the server stops. Does nothing without a file. */
+    save(): void;
 }
 
 /** Lets players change the world with commands. For development only. */
@@ -124,7 +136,18 @@ const MAX_COMMANDS = 1000;
 
 interface Player {
     id: number;
+    /** Of the character, so with the number of the window. */
     key: string | undefined;
+    /** The key of its browser, and the id of its page. */
+    browser: string | undefined;
+    page: string | undefined;
+    /** The number of its window. */
+    window: number;
+    /**
+     * Those who have the numbers that it would rather have had, and may be gone without a word. Until
+     * each has given a sign, its own number isn't sure.
+     */
+    doubted: Set<Player>;
     connection: Connection;
     encodeSnapshot: ReturnType<typeof createSnapshotEncoder>;
     /** Inputs received but not yet used. */
@@ -183,6 +206,9 @@ function takeInputs(player: Player, stillDue: number): ActorInput[] {
  * and those who join take them over in their order in `world.actors`.
  *
  * Without `terminal`, commands are refused.
+ *
+ * With a `file`, the game goes on from what it holds, and saves there. Without, it lasts as long as
+ * the server.
  */
 export function createGame(
     content: Content,
@@ -192,13 +218,23 @@ export function createGame(
     monitor: Monitor = silent,
     saved?: World,
     terminal?: TerminalAccess,
+    file?: SaveFile,
 ): Game {
     const players = new Set<Player>();
     /** The players of the saved world, for those who join to take over. */
     let unclaimed: Absence[] = [];
-    const newSimulation = (): Simulation => {
+    /** What is saved, if anything is. */
+    let record = file && createGameRecord(content, file.found);
+    /** Ids in a world that takes the place of another go on from `firstId`. */
+    const newSimulation = (firstId = 1): Simulation => {
         const world = saved ? structuredClone(saved) : createWorld(newSeed());
-        if (!saved) populateRoom(world, content);
+        world.nextId = Math.max(world.nextId, firstId);
+        if (!saved) {
+            populateRoom(world, content);
+            // Open from the start, which then belongs to the world.
+            const open = getOpenRiftLevel(content, world);
+            if (open > 1) world.openRiftLevel = open;
+        }
         // Saved before some kinds of entity were taken out of the game.
         world.plainEntities = world.plainEntities.filter(({ kind }) => content.entities?.[kind]);
         const created = createSimulation(content, world, {
@@ -209,10 +245,13 @@ export function createGame(
                 (host.onDisagreement ?? defaultHost.onDisagreement)(disagreement);
             },
         });
+        if (saved) created.interventions.bringAshore();
         const saves = world.actors.filter(
             ({ kind }) => getActorDef(content, kind).team === 'players',
         );
         unclaimed = saves.flatMap(({ id }) => created.removeActor(id) ?? []);
+        const before = record?.getWorld();
+        if (before) record?.keepDrops(created.restoreWorld(before));
         return created;
     };
     let simulation = newSimulation();
@@ -256,9 +295,54 @@ export function createGame(
     /** Players who left, by key. */
     const absent = new Map<string, Absence>();
 
+    /** The saved character of someone, if the game has their class. */
+    const findCharacter = (key: string | undefined): SavedCharacter | undefined =>
+        key === undefined ? undefined : record?.findCharacter(key);
+    const restore = (actor: Actor, key: string | undefined, character: SavedCharacter) => {
+        const unknown = simulation.restore(actor, character);
+        if (key !== undefined) record?.keepItems(key, unknown);
+    };
+
+    /** Brings what is to be saved up to date, in memory. */
+    const keepRecord = () => {
+        if (!record) return;
+        const { world } = simulation;
+        for (const { id, key } of players) {
+            const actor = world.actors.find((other) => other.id === id);
+            if (actor && key !== undefined) record.recordPlayer(key, actor);
+        }
+        record.recordWorld(world);
+    };
+    const tellProblem = (player: Player) =>
+        sendJson(player, { type: 'saveProblem', text: toldProblem ?? null });
+    /** Why nothing is saved, as the players know it. */
+    let toldProblem = file?.problem;
+    let ticksUntilSave = SAVE_TICKS;
+    const saveGame = () => {
+        if (!file || !record) return;
+        ticksUntilSave = SAVE_TICKS;
+        try {
+            keepRecord();
+            file.write(record.toData());
+        } catch (error) {
+            // The game goes on, and what was last saved stays as it is.
+            console.error('Could not record the game:', error);
+        }
+        if (file.problem === toldProblem) return;
+        toldProblem = file.problem;
+        for (const player of players) tellProblem(player);
+    };
+    /** What `save` and `load` need, or why there is nothing to save to. */
+    const getSaved = () => {
+        if (!file || !record)
+            throw new CommandError('Nothing is saved here: this server has no file to save to');
+        keepRecord();
+        return { file, record };
+    };
+
     /** Forgets what belonged to the world before, once there is another one. */
-    const startOver = () => {
-        simulation = newSimulation();
+    const startOver = (firstId?: number) => {
+        simulation = newSimulation(firstId);
         events = [];
         recentEvents = [];
         usedCommands = [];
@@ -270,22 +354,60 @@ export function createGame(
      * Starts a new world around those who are here. They keep their ids, and time goes on from where it
      * was, so that for their clients it is the same game, in which everything changed at once.
      */
-    const reset = () => {
+    const replaceWorld = () => {
         const { tick, nextId, actors } = simulation.world;
-        startOver();
+        startOver(nextId);
         const { world } = simulation;
         world.tick = Math.max(world.tick, tick);
-        world.nextId = Math.max(world.nextId, nextId);
-        for (const [index, { id }] of [...players].entries()) {
+        for (const [index, { id, key }] of [...players].entries()) {
             const absence = unclaimed.shift();
-            const kind = absence?.kind ?? actors.find((actor) => actor.id === id)?.kind;
+            const character = findCharacter(key);
+            const kind =
+                absence?.kind ?? character?.class ?? actors.find((actor) => actor.id === id)?.kind;
             const start = { x: index * 1.5, y: 0 };
             const made = spawnActor(world, content, kind ?? playerKind, start);
             const actor = { ...made, id };
             world.actors[world.actors.indexOf(made)] = actor;
             if (absence) simulation.resume(actor, absence);
+            else if (character) restore(actor, key, character);
             simulation.addJudge(id);
         }
+        changed = true;
+    };
+
+    /** The same, from nothing. What there was is kept as a copy, whose name it returns. */
+    const reset = (): string | undefined => {
+        let copy: string | undefined;
+        // One that is left alone loses nothing.
+        if (file && record && !file.isBlocked) {
+            keepRecord();
+            copy = file.keepBefore('reset', record.toData());
+        }
+        record = file && createGameRecord(content);
+        replaceWorld();
+        saveGame();
+        for (const player of players) offerSaves(player);
+        return copy;
+    };
+
+    const savedGames: SavedGames = {
+        getNames: () => file?.getNames() ?? [],
+        save(name, { replace }) {
+            const { file: to, record: from } = getSaved();
+            to.keep(name, from.toData(), { replace });
+            for (const player of players) offerSaves(player);
+        },
+        load(name) {
+            const { file: from, record: replaced } = getSaved();
+            const data = from.open(name);
+            const copy = from.keepBefore('load', replaced.toData());
+            const aside = from.release();
+            record = createGameRecord(content, data);
+            replaceWorld();
+            saveGame();
+            for (const player of players) offerSaves(player);
+            return { copy, ...(aside !== undefined && { aside }) };
+        },
     };
 
     /** Runs a line from the terminal, between two ticks, and answers whoever sent it. */
@@ -312,9 +434,10 @@ export function createGame(
                 worldCommands,
                 {
                     ...{ content, world, player: actor, aim: pointed, simulation, reset, builds },
+                    savedGames,
                     say: (text) => answer([text], {}),
                 },
-                { content, ...(builds && { builds: [] }) },
+                { content, ...(builds && { builds: [] }), saves: savedGames.getNames() },
             );
             usedCommands.push({ tick: world.tick, player: player.id, line });
             if (usedCommands.length > MAX_COMMANDS) usedCommands.shift();
@@ -327,10 +450,16 @@ export function createGame(
         }
     };
 
+    /** Tells a client what `load` can go back to. */
+    const offerSaves = (player: Player) => {
+        if (terminal && file) sendJson(player, { type: 'terminal', saves: file.getNames() });
+    };
+
     /** Tells a client that it can use the terminal. */
     const offerTerminal = (player: Player) => {
         if (!terminal) return;
         sendJson(player, { type: 'terminal' });
+        offerSaves(player);
         terminal.builds
             ?.getNames()
             .then((builds) => {
@@ -339,7 +468,56 @@ export function createGame(
             .catch((error: unknown) => console.warn('Could not list what to play:', error));
     };
 
-    const enter = (connection: Connection, wanted?: string): Player | undefined => {
+    /** The key of the character for a window: the one it asks for, or else the first that is free. */
+    const findKey = (browser: string, window?: number) => {
+        const holderOf = new Map([...players].map((player) => [player.key, player]));
+        const keyOf = (number: number) => (number === 1 ? browser : `${browser}.${number}`);
+        const all = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1);
+        const wanted = [...new Set(window === undefined ? all : [window, ...all])];
+        const at = wanted.findIndex((number) => !holderOf.has(keyOf(number)));
+        const number = wanted[at] ?? 1;
+        const doubted = wanted.slice(0, at).flatMap((other) => holderOf.get(keyOf(other)) ?? []);
+        return { key: keyOf(number), window: number, doubted };
+    };
+
+    const tellWindow = (player: Player) => {
+        if (player.key === undefined || player.doubted.size > 0) return;
+        sendJson(player, { type: 'window', number: player.window });
+    };
+    /** Call at any sign that a player is still there. */
+    const hear = (from: Player) => {
+        for (const player of players) if (player.doubted.delete(from)) tellWindow(player);
+    };
+
+    /** Takes a player out of the game, and remembers them. */
+    const leave = (player: Player) => {
+        // Someone else may have taken their place already.
+        if (!players.delete(player)) return;
+        const absence = simulation.removeActor(player.id);
+        if (player.key !== undefined && absence) {
+            remember(player.key, absence);
+            record?.recordPlayer(player.key, absence);
+        }
+        saveGame();
+        changed = true;
+    };
+
+    const enter = (
+        connection: Connection,
+        browser?: string,
+        { window: wantedWindow, page }: { window?: number; page?: string } = {},
+    ): Player | undefined => {
+        const last =
+            page !== undefined &&
+            [...players].find((player) => player.page === page && player.browser === browser);
+        if (last) {
+            // Its page is still there, so others can be sure of their own numbers.
+            hear(last);
+            // Without this, two pages with the same id would take the character from each other forever.
+            sendJson(last, { type: 'replaced' });
+            leave(last);
+            last.connection.close();
+        }
         if (players.size >= MAX_PLAYERS) {
             connection.close();
             return undefined;
@@ -347,20 +525,30 @@ export function createGame(
         // Start over, unless someone who left can still come back to this world. A saved world is
         // there to be tried again, so it always starts over.
         if (players.size === 0 && (absent.size === 0 || saved)) startOver();
-        // A second window may have copied the first one's key.
-        const key = [...players].some((player) => player.key === wanted) ? undefined : wanted;
+        const { key, window, doubted } =
+            browser === undefined
+                ? { key: undefined, window: 1, doubted: [] }
+                : findKey(browser, last ? last.window : wantedWindow);
         const start = { x: players.size * 1.5, y: 0 };
         const returning = key === undefined ? undefined : absent.get(key);
         const absence = returning ?? unclaimed.shift();
-        const kind = absence?.kind ?? playerKind;
+        const character = absence ? undefined : findCharacter(key);
+        const kind = absence?.kind ?? character?.class ?? playerKind;
         const actor = spawnActor(simulation.world, content, kind, start);
         const { id } = actor;
         if (key !== undefined) absent.delete(key);
         if (absence) simulation.resume(actor, absence);
+        else if (character) restore(actor, key, character);
         simulation.addJudge(id);
         const player: Player = {
             id,
             key,
+            ...{
+                browser,
+                page,
+                window,
+                doubted: new Set([...doubted, ...(last ? last.doubted : [])]),
+            },
             connection,
             encodeSnapshot: createSnapshotEncoder(content, id),
             inbox: [],
@@ -375,7 +563,12 @@ export function createGame(
         };
         players.add(player);
         changed = true;
-        sendJson(player, { type: 'welcome', playerId: id });
+        sendJson(player, {
+            ...{ type: 'welcome', playerId: id },
+            ...((returning ?? character) && { isBack: true }),
+        });
+        tellWindow(player);
+        if (toldProblem !== undefined) tellProblem(player);
         offerTerminal(player);
         return player;
     };
@@ -467,12 +660,14 @@ export function createGame(
             return simulation.world;
         },
 
-        join(connection, key) {
+        join(connection, key, from) {
             let player: Player | undefined;
             let closed = false;
             connection.onMessage((data) => {
                 const message = parseClientMessage(data);
-                if (!player || !message) return;
+                if (!player || !players.has(player)) return;
+                hear(player);
+                if (!message) return;
                 if (message.type === 'input') {
                     receiveInput(player, message.input, message.seq);
                 } else if (message.type === 'menu') {
@@ -511,24 +706,25 @@ export function createGame(
                     monitor.report(player.id, message.stats);
                 }
             });
+            connection.onAlive?.(() => {
+                if (player && players.has(player)) hear(player);
+            });
             connection.onClose(() => {
                 closed = true;
                 betweenTicks(() => {
-                    if (!player) return;
-                    players.delete(player);
-                    const absence = simulation.removeActor(player.id);
-                    if (player.key !== undefined && absence) remember(player.key, absence);
-                    changed = true;
+                    if (player) leave(player);
                 });
             });
             betweenTicks(() => {
-                if (!closed) player = enter(connection, key);
+                if (!closed) player = enter(connection, key, from);
             });
         },
 
         announceRestart() {
             for (const player of players) sendJson(player, { type: 'restarting' });
         },
+
+        save: saveGame,
 
         skip(ticks) {
             for (const player of players)
@@ -542,6 +738,7 @@ export function createGame(
             } finally {
                 ticking = false;
                 for (const change of postponed.splice(0)) change();
+                if (players.size > 0 && --ticksUntilSave <= 0) saveGame();
             }
         },
     };

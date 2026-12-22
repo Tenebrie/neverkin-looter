@@ -1,6 +1,7 @@
 import type { ItemDef, StatLine, StatName } from '../sim/api.ts';
 import { FLAT_STATS } from '../sim/api.ts';
 import type { Wearable } from './defineItem.ts';
+import type { BaseStatLine } from './glossary.ts';
 import { patchworkSkirt } from './items/patchworkSkirt.ts';
 import { quiltedVest } from './items/quiltedVest.ts';
 import { saddlebags } from './items/saddlebags.ts';
@@ -31,7 +32,7 @@ interface OutfitDef<Kind extends string> {
     /** What the whole outfit looks like, so that its pictures match. */
     look: string;
     /** What all of its pieces for one body add up to. */
-    stats: StatLine;
+    stats: BaseStatLine;
     pieces: Readonly<Record<Kind, PieceDef>>;
 }
 

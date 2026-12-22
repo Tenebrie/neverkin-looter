@@ -3,12 +3,19 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef, getBuffDef } from '../sim/content.ts';
 import { getArmor } from '../sim/defences.ts';
 import type { DamageType } from '../sim/stats.ts';
-import { DAMAGE_TYPES, getMainType, getSkillMix, getStats, resistanceOf } from '../sim/stats.ts';
+import {
+    DAMAGE_TYPES,
+    getMainType,
+    getSkillMix,
+    getStats,
+    resistanceOf,
+    WEAPON_TYPES,
+} from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type { ScreenRect } from './render/renderer.ts';
 import { getBuffMeter } from './buffMeters.ts';
 import { create, css } from './elements.ts';
-import { appendKeywordText, getKeywords } from './keywords.ts';
+import { appendKeywordText, createKeywordTile, getKeyword, getKeywords } from './keywords.ts';
 import { getTypeName } from './statText.ts';
 
 /** How far from a body the pointer may be and still be on it, in pixels. */
@@ -115,9 +122,35 @@ export function getDealtTypes(content: Content, actor: Actor): DamageType[] {
     return DAMAGE_TYPES.filter((type) => types.includes(type));
 }
 
+/** The armor that fills its icon. Each third has a name of its own, and today's brutes are in the last. */
+const FULL_ARMOR = 15;
+
+/** How heavy armor is, in words and as a part of 1, as players don't need to know the number. */
+export function describeArmor(armor: number): { text: string; part: number } {
+    const part = Math.min(1, armor / FULL_ARMOR);
+    const text = part < 1 / 3 ? 'Lightly Armored' : part < 2 / 3 ? 'Armored' : 'Heavily Armored';
+    return { text, part };
+}
+
+/** A resistance in its explanation. A weakness also says what it does. */
+export const describeResistance = (value: number): string =>
+    value < 0
+        ? `[[Resistance]] \u2212${-value}%: takes ${-value}% more of it`
+        : `[[Resistance]] ${value}%`;
+
+/** An icon in the frame that fills up, for what protects a monster, or for what it is weak to. */
+interface Guard {
+    /** The keyword that explains it. */
+    name: string;
+    detail: string;
+    /** From 0 to 1. */
+    part: number;
+    isWeak: boolean;
+}
+
 /**
- * At the top of the screen: the monster under the pointer, with its health, what it deals and what
- * protects it, so that players can tell what to wear and what to expect.
+ * At the top of the screen: the monster under the pointer, with its health, the types it deals and, as
+ * icons, what protects it, so that players can tell what to wear and what to expect.
  */
 export function createTargetFrame(host: HTMLElement, content: Content) {
     const frame = create('hud', host);
@@ -133,26 +166,64 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     // Also for the boss, under the boss bar.
     const meter = create('meter', frame);
     const meterFill = create('fill', meter);
-    const deals = create('deals', frame);
-    const guards = create('guards', frame);
+    const alignment = create('alignment', frame);
+    const row = create('guards', frame);
+    /** By the keyword, and kept while it changes, so that an explanation under the pointer stays. */
+    const tiles = new Map<string, HTMLElement>();
     let shown = '';
 
     const describe = (actor: Actor) => {
         const def = getActorDef(content, actor.kind);
         const stats = getStats(content, actor);
-        const types = getDealtTypes(content, actor);
+        // What weapons deal is what players expect.
+        const types = getDealtTypes(content, actor).filter((type) => !WEAPON_TYPES.includes(type));
         const armor = Math.round(getArmor(content, actor));
-        const resists = DAMAGE_TYPES.flatMap((type) => {
-            const value = stats[resistanceOf(type)];
-            return value === 0 ? [] : [{ type, text: `${getTypeName(content, type)} ${value}%` }];
-        });
+        const guards: Guard[] = [];
+        if (armor > 0) {
+            const { text, part } = describeArmor(armor);
+            guards.push({ name: 'Armor', detail: text, part, isWeak: false });
+        }
+        for (const type of DAMAGE_TYPES) {
+            const value = Math.round(stats[resistanceOf(type)]);
+            if (value === 0) continue;
+            guards.push({
+                name: getTypeName(content, type),
+                detail: describeResistance(value),
+                part: Math.min(1, Math.abs(value) / 100),
+                isWeak: value < 0,
+            });
+        }
         // Those that stay are what makes it special.
         const modifiers = Object.keys(actor.buffs)
             .map((buff) => getBuffDef(content, buff))
             .filter(({ seconds }) => seconds === undefined)
             .flatMap(({ name: modifier }) => modifier ?? []);
         const title = getTitle(content, actor) ?? actor.label ?? def.name ?? actor.kind;
-        return { title, types, armor, resists, modifiers };
+        return { title, types, guards, modifiers };
+    };
+
+    const drawGuards = (guards: readonly Guard[]) => {
+        for (const [name, tile] of tiles) {
+            if (guards.some((guard) => guard.name === name)) continue;
+            tile.remove();
+            tiles.delete(name);
+        }
+        guards.forEach(({ name: guarded, detail, part, isWeak }, index) => {
+            let tile = tiles.get(guarded);
+            if (!tile) {
+                const keyword = getKeyword(keywords, guarded);
+                if (!keyword) return;
+                tile = createKeywordTile(keyword);
+                tile.classList.add('guard');
+                tiles.set(guarded, tile);
+            }
+            tile.dataset.detail = detail;
+            tile.dataset.kind = isWeak ? 'weakness' : 'resistance';
+            tile.style.setProperty('--part', `${(part * 100).toFixed(1)}%`);
+            // In their order, also when one comes back. Moving one would take the pointer off it.
+            if (row.children[index] !== tile) row.insertBefore(tile, row.children[index] ?? null);
+        });
+        row.hidden = tiles.size === 0;
     };
 
     const colorOf = (type: DamageType) => css(content.damageTypes?.[type].theme.main ?? 0xffffff);
@@ -168,11 +239,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             const filling = target && getBuffMeter(content, target);
             const isEmpty =
                 !about ||
-                (isBoss &&
-                    !filling &&
-                    about.types.length === 0 &&
-                    about.armor <= 0 &&
-                    about.resists.length === 0);
+                (isBoss && !filling && about.types.length === 0 && about.guards.length === 0);
             if (frame.hidden !== isEmpty) frame.hidden = isEmpty;
             setFlag(frame, 'locked', isLockedOn);
             setFlag(frame, 'boss', isBoss);
@@ -191,30 +258,22 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
                 if (meter.style.getPropertyValue('--main') !== color)
                     meter.style.setProperty('--main', color);
             }
-            const { title, types, armor, resists, modifiers } = about;
-            const key = JSON.stringify([target.id, title, types, armor, resists, modifiers]);
+            const { title, types, guards, modifiers } = about;
+            const key = JSON.stringify([target.id, title, types, guards, modifiers]);
             if (key === shown) return;
             shown = key;
             name.replaceChildren(title);
             if (modifiers.length > 0)
                 appendKeywordText(create('modifiers', name), modifiers.join(' · '), keywords);
-            deals.replaceChildren();
-            if (types.length > 0) create('label', deals, 'Deals');
+            alignment.replaceChildren();
             for (const type of types) {
-                const element = create('type', deals);
+                const element = create('type', alignment);
                 element.style.color = colorOf(type);
-                appendKeywordText(element, getTypeName(content, type), keywords);
+                const typeName = getTypeName(content, type);
+                appendKeywordText(element, `[[${typeName} Aligned|${typeName}]]`, keywords);
             }
-            guards.replaceChildren();
-            if (armor > 0 || resists.length > 0)
-                appendKeywordText(create('label', guards), '[[Resists|Resistance]]', keywords);
-            if (armor > 0) appendKeywordText(create('type', guards), `Armor ${armor}`, keywords);
-            for (const { type, text } of resists) {
-                const element = create('type', guards);
-                element.style.color = colorOf(type);
-                appendKeywordText(element, text, keywords);
-            }
-            guards.hidden = armor <= 0 && resists.length === 0;
+            alignment.hidden = types.length === 0;
+            drawGuards(guards);
         },
     };
 }

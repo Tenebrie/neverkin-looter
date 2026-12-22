@@ -1,7 +1,7 @@
 import type { DamageType } from '../../sim/api.ts';
 import { defineAffix } from '../../sim/api.ts';
 
-// Build-up: more of the status that one type leaves, from the same hits. It turns what alignment
+// Buildup: more of the status that one type leaves, from the same hits. It turns what alignment
 // reaches into a build. Values are in percent.
 
 const build = (name: string, type: DamageType) =>

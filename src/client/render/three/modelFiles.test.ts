@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import { readModelFile } from './modelFiles.ts';
+import { buildStillModel } from './stillModels.ts';
 
 /** A triangle as GLTFLoader gives it: indexed, with colours in four channels, and its glow. */
 function createLoadedTriangle(withColors: boolean): THREE.BufferGeometry {
@@ -63,6 +64,7 @@ it('reads how bits sway, how wet they get and what is metal, and nothing of it w
     const swaying = createLoadedTriangle(true);
     swaying.setAttribute('_sway', new THREE.Float32BufferAttribute([0, 0.1, 0.1], 1));
     swaying.setAttribute('_pace', new THREE.Float32BufferAttribute([0, 0.5, 0.5], 1));
+    swaying.setAttribute('_ripple', new THREE.Float32BufferAttribute([0, 0, 1], 1));
     swaying.setAttribute(
         '_pivot',
         new THREE.Float32BufferAttribute([0, 0, 0, 1, 3, 0, 1, 3, 0], 3),
@@ -75,7 +77,7 @@ it('reads how bits sway, how wet they get and what is metal, and nothing of it w
     const { shape } = readModelFile(scene);
 
     expect([...shape.getAttribute('sway').array]).toEqual(
-        [0, 0, 0.1, 0.5, 0.1, 0.5].map(Math.fround),
+        [0, 0, 0, 0.1, 0.5, 0, 0.1, 0.5, 1].map(Math.fround),
     );
     expect([...shape.getAttribute('pivot').array]).toEqual([0, 0, 0, 1, 3, 0, 1, 3, 0]);
     expect([...shape.getAttribute('surface').array]).toEqual([0.5, 1, 1, 1, 0, 0]);
@@ -83,7 +85,25 @@ it('reads how bits sway, how wet they get and what is metal, and nothing of it w
     const still = new THREE.Group();
     still.add(new THREE.Mesh(createLoadedTriangle(true)));
     const { shape: plain } = readModelFile(still);
-    expect([...plain.getAttribute('sway').array]).toEqual(new Array(6).fill(0));
+    // It would ripple, if it swayed at all.
+    expect([...plain.getAttribute('sway').array]).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
     expect([...plain.getAttribute('pivot').array]).toEqual(new Array(9).fill(0));
     expect([...plain.getAttribute('surface').array]).toEqual(new Array(6).fill(0));
+});
+
+it('takes note of where a person will stand, and draws nothing there', () => {
+    const scene = new THREE.Group();
+    const person = new THREE.Object3D();
+    person.name = 'person';
+    person.position.set(1, 0, -0.5);
+    scene.add(new THREE.Mesh(createLoadedTriangle(true)), person);
+
+    const files = new Map([['counter', readModelFile(scene)]]);
+    const model = { name: 'file', file: 'counter', color: 0xffffff } as const;
+    const built = buildStillModel(model, () => 0, { files });
+
+    expect(files.get('counter')?.marks.get('person')?.toArray()).toEqual([1, 0, -0.5]);
+    expect(built.parts).toHaveLength(1);
+    expect(built.parts?.[0]?.shape.getAttribute('position').count).toBe(3);
+    expect(built.moving).toBeUndefined();
 });

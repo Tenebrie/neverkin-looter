@@ -22,10 +22,12 @@ import { createGroundSource } from './ground.ts';
 import { spreadActors } from './movement.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
-import { dress, fitToBody } from './inventory.ts';
+import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
 import { createLoot } from './loot.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
 import { createRifts } from './rift.ts';
+import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from './savedGame.ts';
+import { getDropExtra, isKnownItem, restoreInventory, restoreItem } from './savedGame.ts';
 import { updateSpawner } from './spawner.ts';
 import { passName } from './units.ts';
 import type { Actor, Inputs, World } from './world.ts';
@@ -61,6 +63,13 @@ export interface Simulation {
     removeActor(id: number): Absence | undefined;
     /** Lets a new actor go on where a player left. */
     resume(actor: Actor, absence: Absence): void;
+    /**
+     * Gives a new actor in the town what was saved about a character of its kind. Returns the items
+     * that the game doesn't have.
+     */
+    restore(actor: Actor, saved: SavedCharacter): SavedItem[];
+    /** Gives a new world what was saved about one. Returns the items that the game doesn't have. */
+    restoreWorld(saved: SavedWorld): SavedDrop[];
     /** What can be done to the world from outside its rules, between two ticks. */
     readonly interventions: Interventions;
 }
@@ -81,7 +90,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             hooks.strike(hit);
             items.struck(actor, hit.source, hit.amount);
         },
-        onTypes: (actor, source, parts) => ailments.hit(actor, source, parts),
+        onTypes: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onLanded({ source, target, types = { physical: 1 }, critical = false, cause }, amount) {
             if (cause === 'item') return;
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
@@ -132,7 +141,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         {
             goHome: (user) => rifts.goHome(user),
             summon: (kind, position, traits) => {
-                spawnActor(world, content, kind, position, traits).summoned = true;
+                const { radius } = getActorDef(content, kind);
+                const spot = groundFor(world).findSpot(position, radius);
+                spawnActor(world, content, kind, spot, traits).summoned = true;
             },
         },
         host.onError,
@@ -141,7 +152,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
 
     const runTick = async (inputs: Inputs) => {
         world.tick++;
-        updateSpawner(world, content);
+        updateSpawner(world, content, groundFor(world));
         wakeMonsters(world, content, groundFor(world));
 
         for (const actor of [...world.actors]) {
@@ -245,7 +256,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);
             if (!actor) return undefined;
-            loot.act(actor, { type: 'stow' });
+            // Without room in the bag, it stays in their hand, as what lies in a rift may be gone.
+            const { held, ...rest } = actor.inventory ?? EMPTY_INVENTORY;
+            if (held) actor.inventory = addToBag(content, rest, held) ?? { ...rest, held };
             const absence = recordAbsence(content, world, actor, rifts);
             rifts.forget(actor);
             removeActor(id);
@@ -253,7 +266,33 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         resume(actor, absence) {
             resumeAbsence(content, world, actor, absence);
+            // The town may have changed since, and there may be no ground now where they left.
+            if (!rifts.isInside(actor)) {
+                const { radius } = getActorDef(content, actor.kind);
+                actor.position = groundFor(world).findSpot(actor.position, radius);
+            }
             rifts.arrive(actor);
+        },
+        restore(actor, { experience, items: saved }) {
+            const { body } = getActorDef(content, actor.kind);
+            const createId = () => world.nextId++;
+            const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
+            if (body) actor.inventory = inventory;
+            actor.experience = experience;
+            loot.dropAt(left, actor);
+            actor.health = getMaxHealth(content, actor);
+            return unknown;
+        },
+        restoreWorld({ openRiftLevel, discovered, drops: saved }) {
+            world.openRiftLevel = openRiftLevel;
+            world.discovered = [...discovered];
+            return saved.filter((drop) => {
+                const { item, x, y, unidentified = false } = drop;
+                if (!isKnownItem(content, item)) return true;
+                const made = restoreItem(content, item, world.nextId++);
+                loot.lay(made, { x, y }, { unidentified, ...getDropExtra(drop) });
+                return false;
+            });
         },
         interventions: createInterventions(content, world, {
             ...{ combat, experience, loot, rifts, groundFor },

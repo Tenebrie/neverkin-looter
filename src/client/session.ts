@@ -66,9 +66,18 @@ export interface Session {
         report: Omit<Extract<ClientMessage, { type: 'report' }>, 'type'>,
     ): Promise<string | null>;
     /** What the terminal can do here. Undefined if the server takes no commands. */
-    readonly terminal: Pick<Extract<ServerMessage, { type: 'terminal' }>, 'builds'> | undefined;
+    readonly terminal:
+        Pick<Extract<ServerMessage, { type: 'terminal' }>, 'builds' | 'saves'> | undefined;
+    /** Which of our browser's windows the server takes us for, once it is sure, see `identify`. */
+    readonly window: number | undefined;
+    /** Whether we go on with a character that was played before. */
+    readonly isBack: boolean;
+    /** Why nothing is saved at the moment, if so. */
+    readonly saveProblem: string | undefined;
     /** Whether the server has said that it restarts with another build. */
     readonly isRestarting: boolean;
+    /** Whether another tab goes on with our character instead. */
+    readonly isReplaced: boolean;
     /**
      * Sends a line from the terminal. `aim` is where the pointer is, from our player. `onAnswer`
      * hears what it says, until it is `done`.
@@ -151,6 +160,10 @@ export function createSession(
     const reporting: ((name: string | null) => void)[] = [];
     let terminal: Session['terminal'];
     let isRestarting = false;
+    let isReplaced = false;
+    let window: number | undefined;
+    let isBack = false;
+    let saveProblem: string | undefined;
     /** Commands that aren't done, by the ids they were sent with. */
     const commands = new Map<number, (answer: CommandAnswer) => void>();
     let nextCommandId = 1;
@@ -274,7 +287,7 @@ export function createSession(
             return;
         }
         if (message.type === 'terminal') {
-            terminal = message;
+            terminal = { ...terminal, ...message };
             return;
         }
         if (message.type === 'answer') {
@@ -287,7 +300,19 @@ export function createSession(
             isRestarting = true;
             return;
         }
-        ({ playerId } = message);
+        if (message.type === 'replaced') {
+            isReplaced = true;
+            return;
+        }
+        if (message.type === 'saveProblem') {
+            saveProblem = message.text ?? undefined;
+            return;
+        }
+        if (message.type === 'window') {
+            window = message.number;
+            return;
+        }
+        ({ playerId, isBack = false } = message);
         if (inMenu) send({ type: 'menu', open: true });
     });
     connection.onClose(() => {
@@ -317,8 +342,20 @@ export function createSession(
         get terminal() {
             return terminal;
         },
+        get window() {
+            return window;
+        },
+        get isBack() {
+            return isBack;
+        },
+        get saveProblem() {
+            return saveProblem;
+        },
         get isRestarting() {
             return isRestarting;
+        },
+        get isReplaced() {
+            return isReplaced;
         },
 
         command(line, aim, onAnswer) {

@@ -4,14 +4,13 @@ import { braced, steadfastArmor } from './affixes/reprisal.ts';
 import { sharedBarrier } from './affixes/ward.ts';
 import { ailmentBuffs } from './ailments.ts';
 import { broken } from './breakBar.ts';
+import { conditions } from './conditions.ts';
 import { conga } from './congaLine.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { capacitor } from './items/capacitorVest.ts';
 import { sparked } from './items/staticSneakers.ts';
 import { riftborn } from './riftPower.ts';
-import { airborne } from './skills/hindKick.ts';
 import { judged } from './skills/judgement.ts';
-import { bleeding, impaled, pinned } from './skills/pinningSpear.ts';
 import { sapflowing } from './skills/sapflow.ts';
 import { shielded } from './skills/shieldFriends.ts';
 import { rhythm } from './skills/spearThrust.ts';
@@ -28,10 +27,7 @@ export const buffs = {
     ...sapBuffs,
     sapflowing,
     rhythm,
-    pinned,
-    impaled,
-    bleeding,
-    airborne,
+    ...conditions,
     broken,
     ...eliteBuffs,
     riftborn,

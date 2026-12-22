@@ -157,7 +157,7 @@ describe('static', () => {
         expect(resisted.stacksOf('staticBuildUp')).toBe(10);
     });
 
-    it('builds up by the build-up of whoever deals the hit', () => {
+    it('builds up by the buildup of whoever deals the hit', () => {
         const { ailment, stacksOf, hitter } = createTarget();
         Object.assign(hitter, { attack: 15, buildUp: 1.3 });
         charge(ailment);
@@ -206,7 +206,7 @@ describe('poison', () => {
     });
 });
 
-describe('build-up of whoever deals the hit', () => {
+describe('buildup of whoever deals the hit', () => {
     it('makes every status build up that much faster', () => {
         const plain = createTarget();
         const built = createTarget();

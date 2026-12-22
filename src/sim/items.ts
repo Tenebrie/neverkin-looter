@@ -25,6 +25,8 @@ export interface Item {
      * changes in place, so that the item stays the same object wherever it is.
      */
     state?: ItemState;
+    /** What a save said about it that this version of the game doesn't know, kept for one that does. */
+    readonly extra?: Readonly<Record<string, unknown>>;
 }
 
 /** One affix on an item, and the value it rolled. */
@@ -118,8 +120,13 @@ export interface ItemDef {
 export interface SlotDef {
     /** Unique within its body. */
     name: string;
-    /** What players see. */
+    /** The place on the body, as players see it, such as `Hands`. */
     label: string;
+    /**
+     * What players call an item that fits this slot and others like it, rather than by their labels:
+     * one that fills one of them, one that fills two, and so on.
+     */
+    itemNames?: readonly string[];
     /** What it takes, as in `ItemDef.wornOn`. Several slots can take the same. */
     takes: string;
     /**

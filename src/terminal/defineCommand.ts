@@ -7,6 +7,8 @@ export interface Vocabulary {
     content: Content;
     /** What `play` can switch to. Missing where it can't. */
     builds?: readonly string[] | undefined;
+    /** What `load` can go back to. */
+    saves?: readonly string[] | undefined;
 }
 
 /** A kind of value that a command takes, and how it is typed. See `argumentTypes.ts`. */

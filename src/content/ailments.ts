@@ -2,7 +2,7 @@ import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
 
 // What each type of damage leaves behind on whoever it hits. Lasting harm fades by a share every
 // second, so that it settles where it is fed rather than growing for as long as a fight goes on.
-// Build-ups do something once they reach 100. Bosses can't be locked down for long, and players
+// Buildups do something once they reach 100. Bosses can't be locked down for long, and players
 // never freeze or die of poison.
 
 const BLOOD = { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 };
@@ -13,8 +13,8 @@ const NATURE = { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 };
 const DAZE = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 
 /**
- * How much a hit adds to a build-up, for each share of maximum health that it took, and by the
- * build-up of whoever dealt it.
+ * How much a hit adds to a buildup, for each share of maximum health that it took, and by the
+ * buildup of whoever dealt it.
  */
 const buildUp = (ctx: AilmentContext, amount: number, rate: number) =>
     Math.max(1, Math.round((amount / ctx.maxHealth) * 100 * rate * ctx.buildUp));
@@ -199,10 +199,10 @@ export function defineStatic(numbers: StaticNumbers) {
     const { charge, shockedRate, titledRate, strike, fresh, drain, shockSeconds } = numbers;
 
     const staticBuildUp: BuffDef = {
-        name: 'Static build-up',
+        name: 'Static Buildup',
         icon: 'M13 2 L5 14 L11 14 L10 22 L19 9 L13 9 Z',
         description:
-            `Every static hit adds ${charge.base} + [[${share(charge.attack)}|Attack damage]] of whoever deals it, and everyone's hits add up. ` +
+            `Every static hit adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]] of whoever deals it, and everyone's hits add up. ` +
             'When it fills, whoever has it is Shocked, and if they already were, lightning strikes. ' +
             `Bosses build it up ${describeRate(titledRate)}. It fades ${fresh} s after the last static hit, and a dodge sheds it.`,
         theme: STATIC,
@@ -218,16 +218,16 @@ export function defineStatic(numbers: StaticNumbers) {
         },
     };
 
-    /** Keeps static build-up from fading, for a while after each static hit. */
+    /** Keeps static buildup from fading, for a while after each static hit. */
     const staticFresh: BuffDef = { seconds: fresh };
 
     const shocked: BuffDef = {
         name: 'Shocked',
         icon: 'M14 1 L6 12 L11 12 L8 23 L18 9 L13 9 L16 1 Z M4 4 L6 7 L4 10 L2 7 Z M20 14 L22 17 L20 20 L18 17 Z',
         description:
-            `Static build-up fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
-            `[[${share(strike.spell)}|Spell power]] of whoever filled it, on the shocked and everyone near them: ` +
-            `${strike.radius} m around, and further with more spell power. Each strike starts the build-up over and renews Shocked.`,
+            `Static Buildup fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
+            `[[${share(strike.spell)}|Spell Power]] of whoever filled it, on the shocked and everyone near them: ` +
+            `${strike.radius} m around, and further with more spell power. Each strike starts the buildup over and renews Shocked.`,
         theme: STATIC,
         // Crackles, and glows at half strength, so that the body can still be told apart.
         vfx: { mark: 'static', glows: true, full: 2 },

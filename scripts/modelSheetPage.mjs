@@ -27,7 +27,7 @@ const CAMERA_OFFSET = new THREE.Vector3(0, 20, 13);
 const FOV = 40;
 /** Models are made this many units across, about the size of a crate or a small stall. */
 const SIZE = 2;
-/** Where the model stands: the market stall's place in src/content/town.ts, lit from the side. */
+/** Where the model stands: where the town's first stall was, lit from the side. */
 const SPOT = new THREE.Vector3(11.5, 0, -1.5);
 /** How many colours a texture keeps, like the few coloured parts that models of the game are. */
 const PALETTE = 8;
@@ -47,7 +47,7 @@ main.castShadow = true;
 main.shadow.mapSize.set(2048, 2048);
 main.shadow.bias = -0.0005;
 scene.add(main);
-// The lantern at (9, 1.2) next to the stall, which lights it through the light map at about this
+// A lantern at (9, 1.2) next to that stall, which lit it through the light map at about this
 // strength: an eighth of its colour, mostly on the side that faces it. And the player, who carries
 // a light, standing where photographs of the stall show them: a step to the camera's side of it.
 // The game shares a few lights among actors, so whatever is near the player looks like this.
@@ -61,7 +61,7 @@ const player = new THREE.PointLight(0xd8ffa0, 12, 9);
 player.position.set(-1, 3.2, 2);
 near.add(player);
 scene.add(near);
-// Grass, between the two greens of the town's floor in floors.ts.
+// Green, as the town's grass was and its sea is now, so that new sheets compare with old ones.
 const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: 0x34633f, roughness: 1 }),

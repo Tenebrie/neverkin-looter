@@ -10,6 +10,7 @@ import { spawnEntity } from './entities.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
 import { dress, EMPTY_INVENTORY } from './inventory.ts';
 import type { ItemDrop } from './loot.ts';
+import { getFacing } from './rectangles.ts';
 import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { createRng, getNextFloat } from './rng.ts';
@@ -211,9 +212,9 @@ export function spawnActor(
 export function populateRoom(world: World, content: Content): void {
     const { entities = [], actors = [] } = content.room;
     for (const placement of entities) spawnEntity(world, placement);
-    for (const { kind, position, facing } of actors) {
+    for (const { kind, position, turn, facing } of actors) {
         const actor = spawnActor(world, content, kind, position);
-        actor.facing = facing ?? actor.facing;
+        actor.facing = facing ?? (turn === undefined ? actor.facing : getFacing(turn));
     }
 }
 

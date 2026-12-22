@@ -1,3 +1,4 @@
+import { TOWN_SCALE } from './townScale.ts';
 import type {
     DungeonPlan,
     DungeonRoom,
@@ -178,8 +179,9 @@ const getCrowdBuffs = (players: number, level: number) => ({
 });
 
 export const rift = {
-    portal: place<EntityKind>('portal', 5.5, -8),
-    arrival: { x: 5.5, y: -4.5 },
+    // In the `riftGate` of the town.
+    portal: place<EntityKind>('portal', 3.9 * TOWN_SCALE, -8 * TOWN_SCALE),
+    arrival: { x: 3.9 * TOWN_SCALE, y: -5.2 * TOWN_SCALE },
     exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
     // `npm run dev -- --rift-level 3` has them all open from the start.

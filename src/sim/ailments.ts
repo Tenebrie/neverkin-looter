@@ -26,7 +26,8 @@ export interface AilmentContext {
     readonly share: number;
     /**
      * How much of this type's status the hit builds up, for whoever dealt it: 1, and more by their
-     * build-up of this type, see `StatName`. Each type's effect multiplies what it builds up by it.
+     * buildup of this type, see `StatName`, and by the hit's own, see `Attack.buildUp`. Each type's
+     * effect multiplies what it builds up by it.
      */
     readonly buildUp: number;
     /**
@@ -95,8 +96,16 @@ export function createAilments(
         }
     };
     return {
-        /** What each type dealt to someone's health, after armor, resistances and barrier. */
-        hit(target: Actor, source: number, parts: Partial<Record<DamageType, TypePart>>): void {
+        /**
+         * What each type dealt to someone's health, after armor, resistances and barrier. `more` is
+         * how much more the hit builds up on its own.
+         */
+        hit(
+            target: Actor,
+            source: number,
+            parts: Partial<Record<DamageType, TypePart>>,
+            more = 0,
+        ): void {
             const def = getActorDef(content, target.kind);
             const hitter = world.actors.find(({ id }) => id === source);
             for (const [type, { amount, share }] of Object.entries(parts) as [
@@ -111,9 +120,8 @@ export function createAilments(
                     const dealt = getDamageDealt(content, hitter);
                     return getLanePower(content, hitter, lane) * increase * dealt;
                 };
-                const buildUp = hitter
-                    ? Math.max(0, 1 + getStats(content, hitter)[`${type}BuildUp`])
-                    : 1;
+                const own = hitter ? getStats(content, hitter)[`${type}BuildUp`] : 0;
+                const buildUp = Math.max(0, 1 + own + more);
                 typeDef.onHit(
                     {
                         target,

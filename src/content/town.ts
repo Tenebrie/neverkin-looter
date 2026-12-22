@@ -1,98 +1,204 @@
-import type { Placement, RoomDef } from '../sim/api.ts';
+import type { RoomDef } from '../sim/api.ts';
 import type { actors } from './allActors.ts';
 import type { entities } from './allEntities.ts';
 import type { props } from './allProps.ts';
+import type { DeckPlan } from './deckLayout.ts';
+import { layDecks } from './deckLayout.ts';
+import { TOWN_SCALE } from './townScale.ts';
 
-type Spot<Kind extends string> = readonly [kind: Kind, x: number, y: number];
+// Slackwater Row: a block of the Barges, as mapped in `docs/slackwaterRow.md`. North is up, which is towards
+// -y. Everything is placed from the middle of its deck, and turns with it, see `deckLayout.ts`.
 
-// Players start in the middle, so that stays empty. North is up, which is towards -y.
+/** Lamp posts are taller still, so that nobody walks into the lantern with their antlers. */
+const LAMP = 1.15;
 
-const landmarks: readonly Spot<keyof typeof entities>[] = [
-    ['riftstone', 0, -8],
-    ['hugStatue', -8.5, -6],
+type Plan = DeckPlan<keyof typeof props, keyof typeof entities, keyof typeof actors>;
+
+// The decks were joined for good long ago, so the town is one floor. Its ways are kept free: the middle of
+// the square, the strip in front of everything that sells or serves, and the corners where three decks
+// meet. `npm run town:paths` measures them.
+
+/** From (0, -3), so players start on the mark, 3 to the south of its middle, which stays empty. */
+const square: Plan = {
+    at: [0, -3],
+    size: [12, 18],
+    entities: [['riftstone', 0, -5]],
+    props: [
+        ['squareDeck', 0, 0],
+        ['luggageOffice', -4, -2.9, 3],
+        // The portal of an open rift fills it, see `rift.portal`.
+        ['riftGate', 3.9, -5],
+        ['riftGatePost', 2.3, -5.8],
+        ['riftGatePost', 5.5, -5.8],
+        // At the end of the bridge to the rest of the city.
+        ['closedGate', -3.9, -8.75],
+        ['lampPost', -5.4, 8.4, 0, LAMP],
+        ['lampPost', 5.4, 8.4, 180, LAMP],
+        ['lowRail', -2.6, 8.75],
+        ['coiledRope', 1.2, 8.1],
+    ],
+};
+
+/** The terrace takes up the lanes, whatever is painted on them. */
+const ferry: Plan = {
+    at: [-13.1, -4],
+    size: [13, 12],
+    turn: -1,
+    props: [
+        ['ferryDeck', 0, 0],
+        ['innsmouth', -0.8, -3.3],
+        ['barrelLantern', -5.6, 2.45],
+        ['menuBoard', 5.1, -0.7, -8],
+        // South of the way along the bar.
+        ['terraceLights', -1.6, 2.2],
+        ['mastFoot', -6.1, 2.2],
+        ['mastFoot', 2.9, 2.2],
+        // Tables with room to walk between them, also for a deer.
+        ['drumTable', -4.7, 3.9],
+        ['bucketStool', -5.8, 4.3],
+        ['woodStool', -4.1, 5, 20],
+        ['carBench', 0.1, 2.7, -6],
+        ['hatchTable', 0.3, 3.75, 4],
+        ['bucketStool', 1.7, 4.1],
+        ['barrelLantern', -2.4, 5.95],
+    ],
+};
+
+const yard: Plan = {
+    at: [12.6, -4],
+    size: [12, 12],
+    turn: 1,
+    // Beside the workshop, out of the way.
+    actors: [['targetDummy', -4.2, -3.6, 30]],
+    props: [
+        ['yardDeck', 0, 0],
+        ['workshop', 1.8, -3.5],
+        ['workshopBack', 1.8, -5.5],
+        ['workshopSide', -2, -3.4],
+        ['workshopSide', 5.6, -3.4],
+        ['workshopBench', 0.4, -4.1],
+        ['workshopTools', 4.3, -4],
+        // In the corner, turned to whoever comes from the square or the workshop.
+        ['curioStall', 4, 3.8, -38],
+        ['lampPost', 5.4, 0, 0, LAMP],
+    ],
+};
+
+/** The stalls stand around an open middle. The food stall turns its back to the south. */
+const market: Plan = {
+    at: [12.9, 6.7],
+    size: [12, 8],
+    turn: -1.5,
+    props: [
+        ['marketDeck', 0, 0],
+        ['marketStallFood', -0.6, 2.7, 176],
+        ['marketStallParts', 2.6, -2.1, -34],
+        ['marketStallGreens', 4.5, 1.3, -75],
+        ['lampPost', -5.4, 3.4, 0, LAMP],
+        ['lowRail', 3.4, 3.75],
+    ],
+};
+
+/** Three cabins around a fire. The north-east corner stays free for the ways in. */
+const home: Plan = {
+    at: [-12.6, 7.2],
+    size: [12, 9],
+    turn: 1.5,
+    entities: [['hugStatue', 4.3, 2.9]],
+    props: [
+        ['homeDeck', 0, 0],
+        ['containerHome', -4, -2.8, 0, 1.12],
+        ['doorsHome', 0.2, -2.8, 0, 1.12],
+        ['deckhouse', -4.25, 1.4, 90, 1.1],
+        ['rainBarrel', -2.9, -0.95],
+        ['bucketPlants', 2.9, -3.6],
+        ['bench', 0, 0.9],
+        ['fireBarrel', -0.4, 2.4],
+        ['toyBoat', 0.9, 3.8],
+        ['washingLine', -3.2, 4.15],
+    ],
+};
+
+/** How long one can walk on each, in metres. */
+const SEAMS = { longSeam: 11.6, shortSeam: 4.6, seamPatch: 1.6 };
+
+/** Where two decks are joined, from north to south. With a turn of 90, from west to east. */
+const seam = (kind: keyof typeof SEAMS, x: number, y: number, turn = 0): Plan => ({
+    at: [x, y],
+    // Wider than it looks, so that it reaches well onto both decks.
+    size: [3, SEAMS[kind]],
+    turn,
+    props: [[kind, 0, 0]],
+});
+
+const seams = [
+    seam('longSeam', -6.3, -4, -0.5),
+    seam('longSeam', 6.3, -4, 0.5),
+    seam('shortSeam', -6.3, 4.1, 1),
+    seam('shortSeam', 6.4, 4.1, -1),
+    // Where three decks meet.
+    seam('seamPatch', -6.4, 1.75),
+    seam('seamPatch', 6.4, 1.75),
+    seam('longSeam', -12.8, 2.35, 90),
+    seam('longSeam', 12.8, 2.35, 90),
 ];
 
-const scenery: readonly Spot<keyof typeof props>[] = [
-    ['lantern', -3, -8.5],
-    ['lantern', 3, -8.5],
+/** The free end of the tailor's barge, which lies along the south of the square. */
+const tailor: Plan = {
+    at: [4, 6.7],
+    size: [2.2, 3.4],
+    props: [['tailorBarge', -4, 0.8]],
+};
 
-    ['mushrooms', -10.4, -5],
-    ['mushrooms', -7, -8],
-
-    ['bonfire', -8, 4.5],
-    ['log', -8.2, 7],
-    ['log', -5.6, 5.4],
-    ['tent', -13, 2.5],
-    ['tent', -12.5, 8.5],
-
-    ['stall', 11.5, -1.5],
-    ['crate', 13.8, 0],
-    ['crate', 14.2, -1.6],
-    ['lantern', 9, 1.2],
-    ['lantern', -3, 9.5],
-
-    ['tree', -15.5, -11.5],
-    ['tree', -12.5, -12.5],
-    ['tree', -15.8, -7],
-    ['tree', -6, -12.6],
-    ['tree', 7.5, -12.4],
-    ['tree', 11.5, -11],
-    ['tree', 15.2, -12.4],
-    ['tree', 15.6, -7.5],
-    ['tree', -1, 12.8],
-    ['tree', -8, 12.4],
-    ['tree', -15.6, 12.4],
-    ['mushrooms', 13.6, -9.6],
-    ['mushrooms', -14.4, -9.6],
-    ['mushrooms', -10.2, 11.2],
-];
-
-/**
- * A first corner of Slackwater Row, to try its look: a barge of planks and a steel pontoon, with the
- * sea around them, in the south-east, where the town meets the edge.
- */
-const slackwater: readonly Spot<keyof typeof props>[] = [
-    // Far enough that the camera never sees past it.
-    ['sea', 29, 21],
-    // Overlapping the other a little, so that no ground is left between them.
-    ['seaNorth', 36, -17.5],
-
-    ['plankDeck', 7, 5],
-    ['plankDeck', 7, 11],
-    ['hullEdge', 7, 14.05],
-    ['hullEdgeEast', 10.05, 5],
-    ['hullEdgeEast', 10.05, 11],
-    ['pontoon', 14.5, 5],
-    ['pontoon', 14.5, 11],
-    ['gangplank', 10.75, 8],
-    ...[2.6, 3.6, 4.6, 5.6, 6.6, 9.4, 10.4, 11.4, 12.4, 13.4].map(
-        (y) => ['seaEdge', 10.75, y] as const,
-    ),
-
-    ['lampPost', 4.6, 2.6],
-    ['lampPost', 16.6, 13.3],
-    ['stringLights', 7, 8.2],
-    ['washingLine', 14.5, 3.2],
-    ['fireBarrel', 13.6, 9.2],
-    ['crates', 4.9, 12.6],
-    ['barrel', 6.4, 13.3],
-    ['bollard', 9.5, 3.2],
-    ['bollard', 9.5, 12.8],
-    ['bollard', 12.1, 9.8],
-    ['coiledRope', 8.5, 13.1],
-    ['clutter', 15.6, 10.4],
-    ['clutter', 5.0, 9.8],
-];
-
-const place = ([kind, x, y]: Spot<string>): Placement => ({ kind, position: { x, y } });
-
-const residents: readonly Spot<keyof typeof actors>[] = [['targetDummy', 9.6, -5]];
+/** The rest of the city, across canals about 3 m wide. Nobody walks there. */
+const city: Pick<Plan, 'at' | 'props'> = {
+    at: [0, 0],
+    props: [
+        // To the north, further back behind the square.
+        ['cityNorthPlain', -28, -18.6],
+        ['cityNorthTug', -14, -17.9],
+        ['cityNorthPlain', 0, -19.5],
+        ['cityNorthBoat', 14, -17.9],
+        ['cityNorthPlain', 28, -18.6],
+        ['canalBloom', -13.6, -11.7],
+        ['canalBloom', -1.6, -13.4],
+        ['canalBloom', 13.6, -11.7],
+        ['closedBridge', -3.9, -13.4],
+        // To the east and west. Every other one is turned around, so that they look different.
+        ['citySide', 26.5, -7],
+        ['citySide', 26.5, 7, 180],
+        ['citySide', 26.5, 21],
+        ['canalBloom', 20.4, -5.4, 90],
+        ['canalBloom', 20.4, 6.6, 90],
+        ['citySide', -27.1, -7, 180],
+        ['citySide', -27.1, 7],
+        ['citySide', -27.1, 21, 180],
+        // A second row, for the city to go on as far as one can see.
+        ['citySide', 35.7, -9, 180],
+        ['citySide', 35.7, 5],
+        ['citySide', 35.7, 19, 180],
+        ['citySide', -36.3, -9],
+        ['citySide', -36.3, 5, 180],
+        ['citySide', -36.3, 19],
+        ['cityNorthPlain', 42, -20.2],
+        ['cityNorthPlain', -42, -20.2],
+        ['canalBloom', -21.1, -5.4, 90],
+        ['canalBloom', -21.1, 6.6, 90],
+        // To the south, low, and closer behind the tailor's barge.
+        ['citySouthDecks', -14.2, 17.7],
+        ['citySouthDecks', 0, 15.1, 180],
+        ['citySouthDecks', 14.2, 16.8],
+        ['canalBloom', -13.6, 13.2],
+        ['canalBloom', 0, 10.6],
+        ['canalBloom', 13.6, 12.3],
+        // It will be there next year, too.
+        ['floatingCrate', 20.6, 1, 30],
+    ],
+};
 
 export const town = {
-    width: 34,
-    height: 28,
-    props: [...scenery, ...slackwater].map(place),
-    entities: landmarks.map(place),
-    // Everyone faces the middle.
-    actors: residents.map((spot) => ({ ...place(spot), facing: Math.atan2(-spot[2], -spot[1]) })),
+    // Everything one can walk on has to be within this.
+    width: 60,
+    height: 40,
+    ...layDecks([square, ferry, yard, market, home, tailor, ...seams], city, TOWN_SCALE),
 } satisfies RoomDef;

@@ -100,6 +100,30 @@ describe('walking to an item', () => {
         if (step?.type === 'walk') expect(step.move.y).toBeGreaterThan(0.5);
     });
 
+    it('goes on over a gangplank, however long that leads away from the item', () => {
+        // Two long decks side by side, joined only at their far end.
+        const deck = { width: 30, depth: 4 };
+        const decks = [
+            { position: { x: 0, y: 0 }, ...deck },
+            { position: { x: 0, y: 6 }, ...deck },
+            { position: { x: -14, y: 3 }, width: 1.4, depth: 4.4 },
+        ];
+        const room = { ...content.room, decks };
+        const ground = createGround({ ...content, room }, { rift: null, plainEntities: [] });
+        const across = [dropAt(9, { x: 10, y: 7 })];
+        const player = spawnActor(createWorld(), content, 'walker', { x: 5, y: 0 });
+        const def = content.actors.walker;
+        if (!def) throw new Error('No walker');
+        const walker = createWalkToDrop();
+        walker.start(9, false);
+        let last: DropWalkStep | undefined;
+        for (let i = 0; i < 600 && last?.type !== 'arrive' && last?.type !== 'giveUp'; i++) {
+            last = walker.step(player, across, ground, def.radius);
+            if (last?.type === 'walk') moveActor(player, last.move, def, ground);
+        }
+        expect(last).toEqual({ type: 'arrive', drop: 9, toHand: false });
+    });
+
     it('picks up an item beyond a wall once it is stopped within reach, instead of giving up', () => {
         // A wall one cell thick, from x = 1006 to 1008, between two rooms.
         const dungeon = {

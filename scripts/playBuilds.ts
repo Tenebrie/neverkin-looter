@@ -21,6 +21,8 @@ export interface Build {
     /** What its server understands. Older ones listen at one port, and take no commands. */
     knowsPort: boolean;
     knowsTerminal: boolean;
+    /** Whether it saves. In older ones, what happens is lost. */
+    knowsSave: boolean;
 }
 
 /** The last lines of what a tool printed, which say what went wrong. */
@@ -70,6 +72,7 @@ export function createPlayBuilds({
         return {
             knowsPort: main.includes("'--port'"),
             knowsTerminal: main.includes("'--terminal'"),
+            knowsSave: main.includes("'--save'"),
         };
     };
 

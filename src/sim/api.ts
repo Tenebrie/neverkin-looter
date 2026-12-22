@@ -1,6 +1,7 @@
 /** The part of the engine that content may use. Keep it small: everything here is a promise. */
 export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
+export { turnBy } from './rectangles.ts';
 export { getNextFloat } from './rng.ts';
 export { getPowerFactor } from './powerCurve.ts';
 export { FLAT_STATS } from './stats.ts';
@@ -19,6 +20,7 @@ export type {
     Think,
 } from './content.ts';
 export type { DamageMix, DamageType, Lane, StatLine, StatName } from './stats.ts';
+export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type {

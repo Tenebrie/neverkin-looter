@@ -1,0 +1,269 @@
+import { findAffixDef } from './affixes.ts';
+import type { Content } from './content.ts';
+import { isInside } from './dungeon.ts';
+import type { BagSpot, Inventory } from './inventory.ts';
+import { addToBag, EMPTY_INVENTORY, findInTheWay, getSlotsFor, getWornItems } from './inventory.ts';
+import type { AffixState, BodyDef, Item, PlainValue, RolledAffix } from './items.ts';
+import type { World } from './world.ts';
+
+// What is worth saving of a game, as facts in types of their own, which are what the file holds.
+// They stay as they are when the types of the running game change: only the conversions here do.
+// Changing the types here changes the format of the file, which needs a migration, see
+// `src/server/migrations/allMigrations.ts`.
+
+export interface SavedAffix {
+    id: string;
+    value: number;
+}
+
+export interface SavedItem {
+    kind: string;
+    level?: number;
+    affixes?: SavedAffix[];
+    name?: string;
+    /** What its affixes remember, by affix, except for what they remember only while it is worn. */
+    state?: Record<string, AffixState>;
+    /** The slots it is worn in. */
+    worn?: string[];
+    /** Where it lies in the bag. With neither, it goes wherever there is room. */
+    bag?: { x: number; y: number; turns: number };
+}
+
+export interface SavedCharacter {
+    class: string;
+    /** In total, which decides the level. */
+    experience: number;
+    items: SavedItem[];
+}
+
+/** An item on the ground in the town. */
+export interface SavedDrop {
+    item: SavedItem;
+    x: number;
+    y: number;
+    /** Nobody could see yet what it is, see `ItemDrop.unidentified`. */
+    unidentified?: true;
+}
+
+export interface SavedWorld {
+    openRiftLevel: number;
+    /** The kinds of unique that someone has picked up. */
+    discovered: string[];
+    drops: SavedDrop[];
+}
+
+/** The names of the parts of a type. One that is missing here doesn't compile. */
+type PartNames<Type> = Readonly<Record<keyof Required<Type>, true>>;
+export const ITEM_PARTS: PartNames<SavedItem> = {
+    ...{ kind: true, level: true, affixes: true, name: true, state: true, worn: true, bag: true },
+};
+export const DROP_PARTS: PartNames<SavedDrop> = {
+    item: true,
+    x: true,
+    y: true,
+    unidentified: true,
+};
+export const WORLD_PARTS: PartNames<SavedWorld> = {
+    ...{ openRiftLevel: true, discovered: true, drops: true },
+};
+
+/** The parts of saved data that have none of these names, which another version may know. */
+export const getExtra = (
+    value: object,
+    parts: Readonly<Record<string, true>>,
+): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(value).filter(([name]) => !Object.hasOwn(parts, name)));
+
+/** The same to keep on what is made from it, if there are any. */
+function keepExtra(value: object, parts: Readonly<Record<string, true>>) {
+    const extra = getExtra(value, parts);
+    return Object.keys(extra).length > 0 ? { extra } : {};
+}
+
+/** Every part of something, so that one added to its type doesn't compile until it is handled. */
+type PartsOf<Type> = { [Part in keyof Required<Type>]: Type[Part] | undefined };
+
+const copy = <Data>(data: Data): Data => JSON.parse(JSON.stringify(data)) as Data;
+
+const isTransient = (content: Content, affix: string): boolean =>
+    content.affixes?.[affix]?.transient === true;
+
+function recordAffix(affix: RolledAffix): SavedAffix {
+    const parts: Required<{ [Part in keyof RolledAffix]: RolledAffix[Part] }> = {
+        id: affix.id,
+        value: affix.value,
+    };
+    // Also what this version doesn't know about it.
+    return { ...affix, ...parts };
+}
+
+function recordItem(content: Content, item: Item): SavedItem {
+    const parts: PartsOf<Item> = {
+        // Only means something in the world it is in, and it gets another one in the next.
+        id: undefined,
+        kind: item.kind,
+        level: item.level,
+        affixes: item.affixes,
+        name: item.name,
+        state: item.state,
+        extra: item.extra,
+    };
+    const { level, affixes, name } = parts;
+    const lasting = Object.entries(parts.state?.affixes ?? {}).filter(
+        ([id]) => !isTransient(content, id),
+    );
+    return {
+        ...parts.extra,
+        kind: item.kind,
+        ...(level !== undefined && { level }),
+        ...(affixes && { affixes: affixes.map(recordAffix) }),
+        ...(name !== undefined && { name }),
+        // A copy, as the item's own goes on changing in place.
+        ...(lasting.length > 0 && { state: copy(Object.fromEntries(lasting)) }),
+    };
+}
+
+/** What is saved of a player, who may be here or have left. */
+interface Recorded {
+    kind: string;
+    experience?: number | undefined;
+    inventory?: Inventory | undefined;
+}
+
+/** What is worth saving about a player. */
+export function recordCharacter(
+    content: Content,
+    { kind, experience = 0, inventory = EMPTY_INVENTORY }: Recorded,
+): SavedCharacter {
+    const { bag, worn, held }: PartsOf<Inventory> = {
+        bag: inventory.bag,
+        worn: inventory.worn,
+        held: inventory.held,
+    };
+    const slotsOf = ({ id }: Item) =>
+        Object.entries(worn ?? {}).flatMap(([slot, other]) => (other.id === id ? [slot] : []));
+    return {
+        class: kind,
+        experience,
+        items: [
+            ...getWornItems(inventory).map((item) => ({
+                ...recordItem(content, item),
+                worn: slotsOf(item),
+            })),
+            ...(bag ?? []).map(({ item, x, y, turns }) => ({
+                ...recordItem(content, item),
+                bag: { x, y, turns },
+            })),
+            ...(held ? [recordItem(content, held)] : []),
+        ],
+    };
+}
+
+/** What is worth saving about the world, apart from the players in it. */
+export function recordWorld(content: Content, world: World): SavedWorld {
+    const { openRiftLevel = 1, discovered = [], drops, rift } = world;
+    return {
+        openRiftLevel,
+        discovered: [...discovered],
+        // What lies in a rift goes with it.
+        drops: drops
+            .filter(({ position }) => !rift || !isInside(rift.dungeon, position))
+            .map(({ item, position: { x, y }, unidentified, extra }) => ({
+                ...extra,
+                item: recordItem(content, item),
+                ...{ x, y },
+                ...(unidentified && { unidentified: true }),
+            })),
+    };
+}
+
+/** Whether the game has this kind of item. One it doesn't have stays in the file. */
+export const isKnownItem = (content: Content, { kind }: Pick<SavedItem, 'kind'>): boolean =>
+    Object.hasOwn(content.items ?? {}, kind);
+
+/** Whether the game has this class, or whatever else players start as. */
+export const isKnownClass = (content: Content, kind: string): boolean =>
+    Object.hasOwn(content.actors, kind) && content.actors[kind]?.team === 'players';
+
+/**
+ * What an affix remembered, on top of what it starts from now, for fields that were added since.
+ * Fields that hold something else by now start over.
+ */
+function restoreState(content: Content, id: string, saved: AffixState): AffixState {
+    const starts = findAffixDef(content, id)?.state ?? {};
+    const isAlike = (value: PlainValue, start: PlainValue | undefined) =>
+        start === undefined ||
+        start === null ||
+        (typeof value === typeof start &&
+            value !== null &&
+            Array.isArray(value) === Array.isArray(start));
+    const fitting = Object.entries(saved).filter(([field, value]) => isAlike(value, starts[field]));
+    return copy({ ...starts, ...Object.fromEntries(fitting) });
+}
+
+/** A new item with everything that was saved about it. Its kind must be known. */
+export function restoreItem(content: Content, saved: SavedItem, id: number): Item {
+    const { kind, level, affixes, name, state = {} } = saved;
+    const remembered = Object.entries(state)
+        .filter(([affix]) => !isTransient(content, affix))
+        .map(([affix, its]) => [affix, restoreState(content, affix, its)] as const);
+    return {
+        ...{ id, kind },
+        ...(level !== undefined && { level }),
+        ...(affixes && { affixes: affixes.map((affix) => ({ ...affix })) }),
+        ...(name !== undefined && { name }),
+        ...(remembered.length > 0 && {
+            state: { version: 1, affixes: Object.fromEntries(remembered) },
+        }),
+        ...keepExtra(saved, ITEM_PARTS),
+    };
+}
+
+/** What was saved about something on the ground that this version doesn't know. */
+export const getDropExtra = (saved: SavedDrop) => keepExtra(saved, DROP_PARTS);
+
+/**
+ * Puts saved items where they were. One whose slot or place is gone or taken goes where there is
+ * room in the bag, and `left` is what has none. `unknown` are those that the game doesn't have.
+ */
+export function restoreInventory(
+    content: Content,
+    body: BodyDef | undefined,
+    saved: readonly SavedItem[],
+    createId: () => number,
+): { inventory: Inventory; left: Item[]; unknown: SavedItem[] } {
+    // Whoever can't carry anything in this version of the game may in another.
+    if (!body) return { inventory: EMPTY_INVENTORY, left: [], unknown: [...saved] };
+    let inventory = EMPTY_INVENTORY;
+    const wear = (item: Item, slots: readonly string[]): boolean => {
+        for (const name of slots) {
+            const filled = getSlotsFor(content, body, inventory, item, name);
+            if (!filled || filled.some((slot) => slot.name in inventory.worn)) continue;
+            const added = Object.fromEntries(filled.map((slot) => [slot.name, item]));
+            inventory = { ...inventory, worn: { ...inventory.worn, ...added } };
+            return true;
+        }
+        return false;
+    };
+    const put = (item: Item, { x, y, turns }: NonNullable<SavedItem['bag']>): boolean => {
+        if (![x, y].every(Number.isInteger) || ![0, 1, 2, 3].includes(turns)) return false;
+        const spot = { x, y, turns: turns as BagSpot['turns'] };
+        if (findInTheWay(content, inventory.bag, item, spot)?.length !== 0) return false;
+        inventory = { ...inventory, bag: [...inventory.bag, { item, ...spot }] };
+        return true;
+    };
+    // First whatever still fits where it was, so that nothing else takes its place.
+    const displaced = saved
+        .filter((one) => isKnownItem(content, one))
+        .flatMap((one) => {
+            const item = restoreItem(content, one, createId());
+            const isPlaced = one.worn ? wear(item, one.worn) : one.bag && put(item, one.bag);
+            return isPlaced ? [] : [item];
+        });
+    const left = displaced.filter((item) => {
+        const changed = addToBag(content, inventory, item);
+        inventory = changed ?? inventory;
+        return !changed;
+    });
+    return { inventory, left, unknown: saved.filter((one) => !isKnownItem(content, one)) };
+}

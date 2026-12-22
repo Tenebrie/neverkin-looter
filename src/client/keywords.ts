@@ -1,6 +1,6 @@
 import type { Content } from '../sim/content.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
-import { createIcon, css } from './elements.ts';
+import { createIcon, css, markAsValue } from './elements.ts';
 
 // Words that tooltips mark, so that clicking one explains it, see `keywordStack.ts`. They come from
 // the glossary, the damage types and named buffs, each with its own explanation.
@@ -13,6 +13,8 @@ export interface Keyword {
     /** An SVG path in a square from 0 to 24, shown before its name. */
     icon?: string;
     color?: number;
+    /** That of its icon where it stands for a stat, if not `color`. */
+    iconColor?: number;
     onlyWhereMarked: boolean;
 }
 
@@ -31,14 +33,18 @@ const MARKUP = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** What the resistance to a type is called, by the type's name. */
+export const getResistanceName = (typeName: string) => `${typeName} Resistance`;
+
 /** Every keyword, from the glossary first, then damage types, then buffs. The first of a name wins. */
 export function collectKeywords(content: Content): Keyword[] {
     const fromGlossary = Object.values(content.glossary ?? {}).map(
-        ({ name, description, icon, theme, onlyWhereMarked = false }): Keyword => ({
+        ({ name, description, icon, theme, iconColor, onlyWhereMarked = false }): Keyword => ({
             name,
             description,
             ...(icon !== undefined && { icon }),
             ...(theme && { color: theme.main }),
+            ...(iconColor !== undefined && { iconColor }),
             onlyWhereMarked,
         }),
     );
@@ -48,7 +54,17 @@ export function collectKeywords(content: Content): Keyword[] {
         const left = def.ailment && content.buffs?.[def.ailment]?.name;
         const leaves = left ? `Hits leave [[${left}]].` : 'It leaves nothing behind.';
         const description = [def.description, leaves].filter(Boolean).join(' ');
-        return [{ name: def.name, description, color: def.theme.main, onlyWhereMarked: false }];
+        const look = { ...(def.icon !== undefined && { icon: def.icon }), color: def.theme.main };
+        return [
+            { name: def.name, description, ...look, onlyWhereMarked: false },
+            {
+                name: getResistanceName(def.name),
+                description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
+                ...look,
+                // Texts mark the type and the resistance as words of their own.
+                onlyWhereMarked: true,
+            },
+        ];
     });
     const fromBuffs = Object.values(content.buffs ?? {}).flatMap(
         ({ name, description, icon, theme, onlyWhereMarked = false }): Keyword[] =>
@@ -146,6 +162,27 @@ export function createKeywordElement(keyword: Keyword, text: string): HTMLElemen
 }
 
 /**
+ * A keyword that is only its icon, such as a resistance of a monster. Its explanation also says
+ * `data-detail`, which is about the one it is on, and shows as soon as the pointer is on it.
+ */
+export function createKeywordTile(keyword: Keyword): HTMLElement {
+    const element = createKeywordElement(keyword, '');
+    element.dataset.peek = '';
+    if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
+    return element;
+}
+
+/**
+ * Makes an element of its own explain a keyword as a tile does, such as a stat with its icon and value.
+ * Unlike in a tile, what it says stays a text of its own, which edit mode can reword.
+ */
+export function explainOnHover(element: HTMLElement, keyword: Keyword, detail?: string): void {
+    element.dataset.keyword = keyword.name;
+    element.dataset.peek = '';
+    if (detail !== undefined) element.dataset.detail = detail;
+}
+
+/**
  * A share that text marks with a keyword that has an icon, such as `[[150%|Attack damage]]`. It
  * reads as skill texts show what their values grow with: `(150% ⚔)`.
  */
@@ -155,6 +192,7 @@ const SHARE = /^\d+(?:\.\d+)?%$/;
 export function createShareElement(keyword: Keyword, share: string): HTMLElement {
     const element = createKeywordElement(keyword, `(${share}`);
     element.classList.add('scaling');
+    markAsValue(element);
     if (keyword.icon !== undefined) {
         const icon = createIcon(keyword.icon);
         icon.classList.add('inline-icon');

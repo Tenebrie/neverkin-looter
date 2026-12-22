@@ -2,7 +2,7 @@ import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
-import { isInside, isOpen } from './dungeon.ts';
+import { isInside } from './dungeon.ts';
 import type { Experience } from './experience.ts';
 import type { Ground } from './ground.ts';
 import type { Item } from './items.ts';
@@ -20,6 +20,8 @@ import { spawnActor } from './world.ts';
 const GAP = 2.4;
 /** How far from the boss someone arrives who is sent there, so that it doesn't wake at once. */
 const BOSS_DISTANCE = 14;
+/** How much room an item on the ground needs around it. */
+const DROP_ROOM = 0.3;
 
 export type Interventions = ReturnType<typeof createInterventions>;
 
@@ -41,19 +43,18 @@ export function createInterventions(
     },
 ) {
     /** Whether someone could stand there: in the town, or on the floor of the open rift. */
-    const isGround = (position: Vec2): boolean => {
-        const { room } = content;
-        const { rift } = world;
-        if (rift && isInside(rift.dungeon, position)) return isOpen(rift.dungeon, position);
-        return Math.abs(position.x) <= room.width / 2 && Math.abs(position.y) <= room.height / 2;
+    const isGround = (position: Vec2): boolean => groundFor(world).isOpen(position);
+
+    /** Whether it belongs to the town or the open rift, be it a wall or the sea. */
+    const isInBounds = (position: Vec2): boolean => {
+        const { width, height } = content.room;
+        if (world.rift && isInside(world.rift.dungeon, position)) return true;
+        return Math.abs(position.x) <= width / 2 && Math.abs(position.y) <= height / 2;
     };
 
     /** The place itself, or the closest one next to it that isn't inside anything solid. */
-    const findFree = (position: Vec2, radius: number): Vec2 => {
-        const body = { position: { ...position }, velocity: { x: 0, y: 0 } };
-        groundFor(world).confine(body, radius);
-        return body.position;
-    };
+    const findFree = (position: Vec2, radius: number): Vec2 =>
+        groundFor(world).findSpot(position, radius);
 
     /** How far one gets on a straight line, up to the first wall. */
     const findReachable = (from: Vec2, to: Vec2, radius: number): Vec2 => {
@@ -65,14 +66,34 @@ export function createInterventions(
     /** Takes someone to a place, or as close as they fit. Returns false if nobody can be there. */
     const send = (actor: Actor, to: Vec2): boolean => {
         const spot = findFree(to, getRadius(content, actor));
-        if (!isGround(to) && !(world.rift && isInside(world.rift.dungeon, to) && isGround(spot)))
-            return false;
+        if (!isInBounds(to) || !(isGround(to) || isGround(spot))) return false;
         rifts.travel(actor, spot);
         return true;
     };
 
     return {
         send,
+
+        /**
+         * Moves whatever is in the sea to the closest deck, for a world that was kept from before the
+         * town was what it is now.
+         */
+        bringAshore(): void {
+            if (!content.room.decks) return;
+            const { dungeon } = world.rift ?? {};
+            const isLost = ({ position }: { position: Vec2 }) =>
+                !(dungeon && isInside(dungeon, position)) && !isGround(position);
+            for (const actor of world.actors.filter(isLost))
+                actor.position = findFree(actor.position, getRadius(content, actor));
+            world.plainEntities = world.plainEntities.map((entity) =>
+                isLost(entity) ? { ...entity, position: findFree(entity.position, 0) } : entity,
+            );
+            world.drops = world.drops.map((drop) => {
+                if (!isLost(drop)) return drop;
+                const position = findFree(drop.position, DROP_ROOM);
+                return { ...drop, position, from: { ...position } };
+            });
+        },
 
         /**
          * Adds a whole unit of so many, awake and around a place, or in front of the wall if that is

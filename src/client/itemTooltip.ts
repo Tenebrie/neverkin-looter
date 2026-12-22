@@ -1,15 +1,17 @@
 import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
-import type { BodyDef, Item, ItemDef } from '../sim/items.ts';
+import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { getGrownDef, isHolding } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
-import { markAsPanel } from './elements.ts';
+import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
+import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
-import { appendKeywordText, getKeywords } from './keywords.ts';
-import { describeAffix, listItemStats } from './statText.ts';
+import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
+import type { BaseStatText } from './statText.ts';
+import { describeAffix, listBaseStats } from './statText.ts';
 import { createRestPin } from './tooltipPin.ts';
 
 /** From the pointer to the item tooltip, in pixels. */
@@ -25,41 +27,40 @@ const PINNED_SLACK = 24;
 type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
 type Size = { width: number; height: number };
 
+/** What to call an item by the slots it fits on one body, `fills` of them at once. */
+function nameFit(slots: readonly SlotDef[], fills: number): string[] {
+    // One that fits only one of them, such as the off hand, is named after that.
+    const names = slots.map(
+        ({ label, itemNames }) => (slots.length > 1 ? itemNames?.[fills - 1] : undefined) ?? label,
+    );
+    const isNamed = slots.some(({ itemNames }) => itemNames?.[fills - 1] !== undefined);
+    if (fills > 1 && !isNamed) return [names.slice(0, fills).join(' and ')];
+    return [...new Set(names)];
+}
+
 /**
- * Where an item goes on this body, such as `Worn as Hooves`. Slots of the same label, such as two
- * pairs of hooves, are named once. If this body can't wear it, where it goes on the others, such as
- * `Hooves`, which the tooltip shows in red as an unmet requirement. `bodies` are all of them.
+ * Where an item goes on this body, by the place, such as `Hooves`, or for one that goes in several like
+ * it, as those say, such as `One-Handed Weapon`. Slots of the same label, such as two pairs of hooves,
+ * are named once. If this body can't wear it, where it goes on the others, which the tooltip shows in
+ * red as an unmet requirement. `bodies` are all of them.
  */
 export function describeFit(
     def: Pick<ItemDef, 'wornOn' | 'fills'>,
     body: Pick<BodyDef, 'slots'>,
     bodies: readonly Pick<BodyDef, 'slots'>[],
 ): { text: string; fits: boolean } {
-    const slots = body.slots.filter((slot) => fitsSlot(def, slot));
     const { fills = 1 } = def;
-    if (slots.length < fills) {
-        const elsewhere = bodies
-            .map((other) => other.slots.filter((slot) => fitsSlot(def, slot)))
-            .filter((found) => found.length >= fills);
-        // Several at once, as the first body with enough of them names them.
-        const [first] = elsewhere;
-        if (fills > 1 && first) {
-            const labels = first.slice(0, fills).map(({ label }) => label);
-            return { text: labels.join(' and '), fits: false };
-        }
-        // What no body has yet is named after what it takes.
-        const named = first ? elsewhere.flat().map(({ label }) => label) : [def.wornOn].flat();
-        const labels = [...new Set(named)].map(
-            (label) => label.charAt(0).toUpperCase() + label.slice(1),
-        );
-        return { text: labels.join(' or '), fits: false };
-    }
-    if (fills > 1) {
-        const labels = slots.slice(0, fills).map(({ label }) => label);
-        return { text: `Takes ${labels.join(' and ')}`, fits: true };
-    }
-    const labels = [...new Set(slots.map(({ label }) => label))];
-    return { text: `Worn as ${labels.join(' or ')}`, fits: true };
+    const findSlots = ({ slots }: Pick<BodyDef, 'slots'>) =>
+        slots.filter((slot) => fitsSlot(def, slot));
+    const own = findSlots(body);
+    if (own.length >= fills) return { text: nameFit(own, fills).join(' or '), fits: true };
+    const elsewhere = bodies.map(findSlots).filter((slots) => slots.length >= fills);
+    // What no body has yet is named after what it takes.
+    const names =
+        elsewhere.length > 0
+            ? elsewhere.flatMap((slots) => nameFit(slots, fills))
+            : [def.wornOn].flat().map((name) => name.charAt(0).toUpperCase() + name.slice(1));
+    return { text: [...new Set(names)].join(' or '), fits: false };
 }
 
 /**
@@ -74,6 +75,53 @@ function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): st
             : '',
     );
     return `${holding.join('')}.${item.state?.version ?? 0}`;
+}
+
+/** A stat with its icon, which explains itself: its value, and `label` as its name if it shows one. */
+function createStat(
+    host: HTMLElement,
+    content: Content,
+    { name, value }: BaseStatText,
+    className: string,
+    label?: string,
+): void {
+    const element = create(className, host);
+    const keyword = getKeyword(getKeywords(content), name);
+    if (keyword) {
+        const color = keyword.iconColor ?? keyword.color;
+        if (color !== undefined) element.style.setProperty('--icon', css(color));
+        if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
+        explainOnHover(element, keyword);
+    }
+    create('amount', element, value);
+    if (label !== undefined) create('label', element, label);
+}
+
+/**
+ * What the item is before its affixes: its main stat, large, with a weapon's attack speed beside it,
+ * its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
+ */
+function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): void {
+    const { main, speed, others } = listBaseStats(content, def);
+    const shares = listShares(getItemAlignment(def));
+    if (!main && shares.length === 0) return;
+    const element = create('base-stats', host);
+    if (main) {
+        const row = create('main-stats', element);
+        // The sword and the clock say enough, and every weapon has both.
+        createStat(row, content, main, 'stat main', speed ? undefined : main.name);
+        if (speed) createStat(row, content, speed, 'stat');
+    }
+    const appendBar = () => {
+        if (shares.length > 0) createAlignmentBar(element, content, shares);
+    };
+    // Under the damage that it is made of, or else after everything the item adds.
+    if (speed) appendBar();
+    if (others.length > 0) {
+        const grid = create('other-stats', element);
+        for (const stat of others) createStat(grid, content, stat, 'stat', stat.label);
+    }
+    if (!speed) appendBar();
 }
 
 /**
@@ -120,19 +168,8 @@ function describeItem(
     const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
     const fit = describeFit(def, body, bodies);
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    const stats = document.createElement('div');
-    stats.className = 'stats';
+    appendBaseStats(heading, content, getGrownDef(content, item));
     const keywords = getKeywords(content);
-    const stat = (name: string, value: string) => {
-        const [label, amount] = [document.createElement('span'), document.createElement('span')];
-        appendKeywordText(label, name, keywords);
-        appendKeywordText(amount, value, keywords);
-        amount.className = 'value';
-        stats.append(label, amount);
-    };
-    for (const [name, value] of listItemStats(content, getGrownDef(content, item)))
-        stat(name, value);
-    if (stats.childElementCount > 0) heading.append(stats);
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
@@ -205,12 +242,16 @@ function describeUnidentified(shape: readonly string[]): HTMLElement {
 
 /**
  * Where the item tooltip goes, by its top left corner: close to the pointer, so that it is a short way
- * to its keywords once it pins, on whichever side of it has room in the window, which is `room` large. With `beside`, it
- * keeps clear of that, above it or else below it, so that it never covers what it explains.
+ * to its keywords once it pins. In the inventory it is always left of the pointer, so that it doesn't
+ * flip from side to side, unless the window, which is `room` large, has no room there. With `beside`,
+ * for an item on the ground, it is on whichever side has room, and keeps clear of that, above it or
+ * else below it, so that it never covers what it explains.
  */
 export function placeItemTooltip(pointer: Vec2, size: Size, room: Size, beside?: Box): Vec2 {
+    const left = pointer.x - size.width - OFFSET;
     const right = Math.min(pointer.x + OFFSET, room.width - size.width - MARGIN);
-    const x = Math.max(MARGIN, right < pointer.x ? pointer.x - size.width - OFFSET : right);
+    const isRight = beside ? right >= pointer.x : left < MARGIN && right >= pointer.x;
+    const x = Math.max(MARGIN, isRight ? right : left);
     const bottom = room.height - size.height - MARGIN;
     if (!beside) return { x, y: Math.max(MARGIN, Math.min(pointer.y + OFFSET, bottom)) };
     const above = beside.top - GAP - size.height;
@@ -311,6 +352,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                     element.dataset.rarity = getRarity(under.item);
                     const { body, item, wearer, unidentified } = under;
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
+                    if (unidentified) delete element.dataset.item;
+                    else markAsAbout(element, 'item', item.kind);
                     element.replaceChildren(
                         unidentified
                             ? describeUnidentified(unidentified.shape)

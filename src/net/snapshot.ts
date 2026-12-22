@@ -108,10 +108,12 @@ function describeWornRolls(worn: Inventory['worn']): string {
 
 /** An item as its carrier hears of it: with only what its affixes show of what they remember. */
 function showItem(content: Content, item: Item): Item {
-    if (!item.state) return item;
-    const { state, ...rest } = item;
-    const shown = getShownState(content, state);
-    return shown ? { ...rest, state: shown } : rest;
+    if (!item.state && !item.extra) return item;
+    const heard = { ...item };
+    delete heard.state;
+    delete heard.extra;
+    const state = getShownState(content, item.state);
+    return state ? { ...heard, state } : heard;
 }
 
 /** What someone carries, as they hear of it, see `showItem`. */
@@ -335,11 +337,12 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             const before = new Set(knownEntities);
             const changed = plainEntities.filter((entity) => !before.has(entity));
             writer.uint(changed.length);
-            for (const { id, kind, position } of changed) {
+            for (const { id, kind, position, turn = 0 } of changed) {
                 writer.uint(id);
                 writer.uint(nameOf(kind));
                 writer.float(position.x);
                 writer.float(position.y);
+                writer.float(turn);
             }
             knownEntities = plainEntities;
         }
@@ -597,7 +600,8 @@ export function createSnapshotDecoder() {
             for (let left = reader.uint(); left > 0; left--) {
                 const [id, kind] = [reader.uint(), nameAt(reader.uint())];
                 const position = { x: reader.float(), y: reader.float() };
-                entities.set(id, { id, kind, position });
+                const turn = reader.float();
+                entities.set(id, { id, kind, position, ...(turn !== 0 && { turn }) });
             }
             plainEntities = [...entities.values()];
         }

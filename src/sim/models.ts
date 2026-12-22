@@ -47,28 +47,15 @@ export type ActorModel = PlainActorModel | RatModel;
 
 /** What everything that stands still has. */
 interface StillModelBase extends Model {
-    /** Turned around the up axis, in radians, from the way it was made. */
+    /** Turned around the up axis, in radians, from the way it was made, as `Prop.turn` is. */
     turn?: number;
+    /** How many times larger it is than it was made. */
+    scale?: number;
 }
 
 /** Built by the renderer from simple shapes. */
 export interface DrawnModel extends StillModelBase {
-    name:
-        | 'riftstone'
-        | 'portal'
-        | 'statue'
-        | 'bonfire'
-        | 'torch'
-        | 'log'
-        | 'tent'
-        | 'stall'
-        | 'crate'
-        | 'lantern'
-        | 'tree'
-        | 'mushrooms'
-        | 'pillar'
-        | 'crystal'
-        | 'rubble';
+    name: 'portal' | 'statue' | 'torch' | 'pillar' | 'crystal' | 'rubble';
 }
 
 /** A chest, shut or with its lid up. */
@@ -87,15 +74,8 @@ export interface FileModel extends StillModelBase {
     file: string;
 }
 
-/** Sea that takes the place of the ground under it, as a rectangle around where it stands. */
-export interface SeaModel extends StillModelBase {
-    name: 'sea';
-    width: number;
-    depth: number;
-}
-
 /** Anything that stands still: props, and entities that aren't actors. */
-export type StillModel = DrawnModel | ChestModel | FileModel | SeaModel;
+export type StillModel = DrawnModel | ChestModel | FileModel;
 
 /** Something worn, drawn on its wearer. Where it goes depends on the name. */
 export interface WornModel extends Model {

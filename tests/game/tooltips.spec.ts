@@ -5,7 +5,7 @@ import { getItemDef } from '../../src/sim/items.ts';
 import type { Actor } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { BAG } from '../../src/sim/inventory.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, runCommand, test } from './fixtures.ts';
 
 test.use({ spawns: false });
 
@@ -76,14 +76,70 @@ test('the item tooltip follows the pointer and lets it through, until the pointe
     await expect(page.locator('#keyword-stack .explanation')).toHaveCount(0);
     await page.mouse.move(secondX, secondY, { steps: 3 });
     await expect(tooltip).not.toHaveAttribute('data-pinned');
-    // Beside the pointer again, on whichever side has room.
+    // Left of the pointer again.
     await expect
         .poll(async () => {
             const box = await tooltip.boundingBox();
-            if (!box) return Infinity;
-            return Math.min(Math.abs(box.x - secondX), Math.abs(box.x + box.width - secondX));
+            return box ? secondX - box.x - box.width : Infinity;
         })
-        .toBeLessThan(13);
+        .toBeCloseTo(12, 0);
+});
+
+test('base stats explain themselves under the pointer, and edit mode finds their names', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()?.inventory).toBeDefined();
+    const item = { id: game.world.nextId++, kind: 'capacitorVest' };
+    Object.assign(own() ?? {}, {
+        inventory: { bag: [{ item, x: 0, y: 0, turns: 0 }], worn: {} },
+    });
+    await page.keyboard.press('KeyI');
+    const tooltip = page.locator('#item-tooltip');
+    const explanation = page.locator('#keyword-stack .explanation');
+    // Its picture lets the pointer through to the cells under it.
+    const hoverItem = () => page.locator('#inventory .item').hover({ force: true });
+    await hoverItem();
+    await expect(tooltip).toHaveAttribute('data-pinned');
+    await expect(tooltip.locator('.stat.main .label')).toHaveText('Armor');
+
+    // By its exact name, and gone with the pointer. A click keeps it.
+    const resistance = tooltip.locator('.stat[data-keyword="Fire Resistance"]');
+    await resistance.hover();
+    await expect(explanation).toHaveAttribute('data-explains', 'Fire Resistance');
+    await expect(explanation).toHaveAttribute('data-peeking');
+    await tooltip.locator('.name').hover();
+    await expect(explanation).toHaveCount(0);
+    await resistance.click();
+    await expect(explanation).toHaveAttribute('data-explains', 'Fire Resistance');
+    await expect(explanation).not.toHaveAttribute('data-peeking');
+    await page.keyboard.press('Escape');
+    await expect(explanation).toHaveCount(0);
+
+    // The sheet's bar says that what bare hands deal is weak.
+    await page.locator('#character .alignment-bar .part').hover();
+    await expect(explanation.locator('.detail')).toHaveText('Weak Alignment 100%');
+
+    await runCommand(page, 'edit');
+    await hoverItem();
+    await expect(tooltip).toHaveAttribute('data-pinned');
+    // By where it is, as edit mode takes the click before the label would.
+    const label = resistance.locator('.label');
+    const box = await label.boundingBox();
+    if (!box) throw new Error('No label');
+    const [labelX, labelY] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(labelX, labelY, { steps: 4 });
+    await page.mouse.click(labelX, labelY);
+    await expect(page.locator('#edit-mode .rewording')).toBeFocused();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type('Warmth');
+    await page.keyboard.press('Enter');
+    // Only the name: the value beside it is a text of its own.
+    await expect(label.locator('[data-new-text]')).toHaveText('Warmth');
+    await expect(resistance.locator('.amount')).toHaveText(/^\d+%$/);
+    await page.screenshot({ path: testInfo.outputPath('edited.png') });
 });
 
 test('an item on the ground shows its tooltip above its label, which a click still picks it up from', async ({
@@ -205,12 +261,19 @@ test('the target frame lets clicks through to monsters, except while locked on b
     await page.keyboard.down('KeyQ');
     await expect(frame).toHaveAttribute('data-locked');
     await expect(keyword).toHaveCSS('pointer-events', 'auto');
+    // Its icons explain themselves under the pointer, and stop as soon as it leaves.
+    const explanation = page.locator('#keyword-stack .explanation');
+    await frame.locator('.guard[data-keyword="Armor"]').hover();
+    await expect(explanation).toHaveAttribute('data-explains', 'Armor');
+    await expect(explanation.locator('.detail')).toHaveText('Heavily Armored');
+    await toBrute();
+    await expect(explanation).toHaveCount(0);
     await page.keyboard.up('KeyQ');
     await expect(frame).not.toHaveAttribute('data-locked');
     await expect(keyword).toHaveCSS('pointer-events', 'none');
 });
 
-test('static build-up fills a line in the target frame, and its tile names its lane with an icon', async ({
+test('static buildup fills a line in the target frame, and its tile names its lane with an icon', async ({
     page,
     game,
 }) => {
@@ -233,7 +296,7 @@ test('static build-up fills a line in the target frame, and its tile names its l
     }
     const tile = page.locator('.buff[data-buff="staticBuildUp"]');
     await tile.hover();
-    const share = tile.locator('.tooltip .keyword.scaling[data-keyword="Attack damage"]');
+    const share = tile.locator('.tooltip .keyword.scaling[data-keyword="Attack Damage"]');
     await expect(share).toHaveText('(150%)');
     await expect(share.locator('svg.inline-icon')).toHaveCount(1);
 

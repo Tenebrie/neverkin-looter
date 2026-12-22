@@ -1,4 +1,4 @@
-import { defineBody } from '../defineItem.ts';
+import { defineBody, WEAPON_NAMES } from '../defineItem.ts';
 
 /**
  * A person from the waist up, and a deer below. No legs to wear anything on, but four hooves for two
@@ -11,7 +11,7 @@ export const cervitaurBody = defineBody({
     slots: [
         {
             name: 'head',
-            label: 'Hat',
+            label: 'Head',
             takes: 'head',
             silhouette: 'pointedHat',
             at: { x: 2.75, y: 0 },
@@ -27,7 +27,7 @@ export const cervitaurBody = defineBody({
         },
         {
             name: 'waist',
-            label: 'Belt',
+            label: 'Waist',
             takes: 'waist',
             silhouette: 'ropeBelt',
             at: { x: 2.25, y: 5.5 },
@@ -35,7 +35,7 @@ export const cervitaurBody = defineBody({
         },
         {
             name: 'hands',
-            label: 'Gloves',
+            label: 'Hands',
             takes: 'hands',
             silhouette: 'workGloves',
             at: { x: 0, y: 4.75 },
@@ -43,7 +43,8 @@ export const cervitaurBody = defineBody({
         },
         {
             name: 'mainHand',
-            label: 'Main hand',
+            label: 'Main Hand',
+            itemNames: WEAPON_NAMES,
             takes: 'weapon',
             silhouette: 'ashSpear',
             // Both hands alike, as the same weapons go in either.
@@ -52,7 +53,8 @@ export const cervitaurBody = defineBody({
         },
         {
             name: 'offHand',
-            label: 'Off hand',
+            label: 'Off Hand',
+            itemNames: WEAPON_NAMES,
             takes: 'weapon',
             silhouette: 'tarotDeck',
             at: { x: 5.5, y: 0.5 },
@@ -60,7 +62,7 @@ export const cervitaurBody = defineBody({
         },
         {
             name: 'back',
-            label: 'Back',
+            label: 'Beast Back',
             takes: 'back',
             silhouette: 'saddlebags',
             at: { x: 5.5, y: 4.75 },

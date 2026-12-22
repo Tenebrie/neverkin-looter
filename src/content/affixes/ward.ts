@@ -64,7 +64,7 @@ export const retorting = defineAffix({
     tiers: [{ level: 1, min: 6, max: 6 }],
     grows: true,
     describe: (value) =>
-        `When your barrier breaks, deals ${value} + [[${RETORT_SPELL * 100}%|Spell power]] as force to enemies within ${RETORT_RADIUS} m`,
+        `When your barrier breaks, deals ${value} + [[${RETORT_SPELL * 100}%|Spell Power]] as force to enemies within ${RETORT_RADIUS} m`,
     react: {
         barrier(ctx, change) {
             if (change !== 'broken') return;

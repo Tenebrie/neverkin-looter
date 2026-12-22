@@ -4,12 +4,22 @@ import { setImmediate } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import type { Connection } from '../net/connection.ts';
-import { PLAYER_PARAM } from '../net/protocol.ts';
+import { MAX_PLAYERS, PAGE_PARAM, PLAYER_PARAM, WINDOW_PARAM } from '../net/protocol.ts';
 import type { Game, Monitor } from './game.ts';
 import { createPace } from './tickPace.ts';
 
 /** Reports carry a picture of the screen, which can take a few megabytes on a large one. */
 const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
+/**
+ * How often to ask each client whether it is still there, and how many questions in a row may go
+ * unanswered, which makes ten seconds at most. Browsers answer by themselves, also for a page in the
+ * background that hardly runs. Counted rather than timed, so that nobody is taken for gone because
+ * this computer slept.
+ */
+const HEARTBEAT_MS = 2500;
+const MAX_UNANSWERED = 3;
+/** Keys and ids are shorter than this. */
+const MAX_KEY = 64;
 
 export interface RunningServer {
     port: number;
@@ -22,11 +32,34 @@ export async function serve(
     host: string,
     port: number,
     monitor?: Monitor,
+    heartbeatMs = HEARTBEAT_MS,
 ): Promise<RunningServer> {
     const server = new WebSocketServer({ host, port, maxPayload: MAX_MESSAGE_BYTES });
+    /** How many questions in a row each client hasn't answered. */
+    const unanswered = new WeakMap<WebSocket, number>();
+    const heartbeat = setInterval(() => {
+        for (const socket of server.clients) {
+            const count = unanswered.get(socket) ?? 0;
+            // Its close follows at once, without waiting for the other end.
+            if (count >= MAX_UNANSWERED) socket.terminate();
+            else if (socket.readyState === socket.OPEN) {
+                unanswered.set(socket, count + 1);
+                socket.ping();
+            }
+        }
+    }, heartbeatMs);
     server.on('connection', (socket, { url = '/' }) => {
-        const key = new URL(url, 'ws://localhost').searchParams.get(PLAYER_PARAM);
-        game.join(toConnection(socket), key?.slice(0, 64));
+        const { searchParams } = new URL(url, 'ws://localhost');
+        const key = searchParams.get(PLAYER_PARAM);
+        const window = Number(searchParams.get(WINDOW_PARAM));
+        const isWindow = Number.isInteger(window) && window >= 1 && window <= MAX_PLAYERS;
+        const page = searchParams.get(PAGE_PARAM)?.slice(0, MAX_KEY);
+        unanswered.set(socket, 0);
+        for (const sign of ['pong', 'message']) socket.on(sign, () => unanswered.set(socket, 0));
+        game.join(toConnection(socket), key?.slice(0, MAX_KEY), {
+            ...(isWindow && { window }),
+            ...(page !== undefined && { page }),
+        });
     });
     await once(server, 'listening');
 
@@ -60,6 +93,7 @@ export async function serve(
         port: (server.address() as AddressInfo).port,
         async close() {
             clearInterval(timer);
+            clearInterval(heartbeat);
             for (const socket of server.clients) socket.terminate();
             server.close();
             await once(server, 'close');
@@ -76,5 +110,6 @@ function toConnection(socket: WebSocket): Connection {
         onMessage: (handler) =>
             socket.on('message', (data) => handler((data as Buffer).toString())),
         onClose: (handler) => socket.on('close', handler),
+        onAlive: (handler) => socket.on('pong', handler),
     };
 }

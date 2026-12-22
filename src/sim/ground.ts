@@ -1,8 +1,13 @@
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import type { Deck, Decks } from './decks.ts';
+import { createDecks } from './decks.ts';
 import type { Dungeon } from './dungeon.ts';
-import { isInside } from './dungeon.ts';
-import type { Prop } from './entities.ts';
+import { isInside, isOpen } from './dungeon.ts';
+import type { EntityDef, Prop, PropDef } from './entities.ts';
+import { getScale, getTurn } from './entities.ts';
+import type { Outline } from './rectangles.ts';
+import { toLocal, toOutline } from './rectangles.ts';
 import type { Rift } from './rift.ts';
 import type { Vec2, World } from './world.ts';
 
@@ -20,13 +25,30 @@ export interface Route {
 export interface Ground {
     /** Moves a body out of anything solid, and stops it from moving further in. */
     confine(body: { position: Vec2; velocity: Vec2 }, radius: number): void;
+    /** Whether there is something to stand on: a deck, the floor of the dungeon, or the open town. */
+    isOpen(position: Vec2): boolean;
+    /**
+     * The place itself, or the closest one found where a body has room, for whoever or whatever
+     * appears there rather than walking there.
+     */
+    findSpot(position: Vec2, radius: number): Vec2;
     /** Undefined if there is no way, or it is very long. */
     route(from: Vec2, to: Vec2, radius: number): Route | undefined;
 }
 
+/** Round, or a rectangle. */
 interface Solid {
     position: Readonly<Vec2>;
+    /** Of a rectangle, how far its corners are from its middle. */
     radius: number;
+    outline?: Outline;
+}
+
+/** How to get a body out of something: which way, with a length of 1, and how far. */
+interface WayOut {
+    x: number;
+    y: number;
+    amount: number;
 }
 
 /** Longer routes aren't worth looking for. */
@@ -39,6 +61,12 @@ const WAY_OUT = 3;
 const PAST_EDGE = 0.01;
 /** Touching two walls at once takes a few rounds to settle. */
 const PUSH_ROUNDS = 3;
+/** Bodies may touch solid things by this much and still have room. */
+const TOUCH = 1e-3;
+/** How far and how closely to look for a place with room. */
+const SPOT_REACH = 12;
+const SPOT_STEP = 0.25;
+const SPOT_DIRECTIONS = 24;
 
 function push(body: { position: Vec2; velocity: Vec2 }, x: number, y: number, amount: number) {
     const { position, velocity } = body;
@@ -58,6 +86,39 @@ function straight(from: Vec2, to: Vec2): Route {
     return { direction: { x: x * scale, y: y * scale }, distance, direct: true };
 }
 
+/** The way out of a rectangle, or undefined for a body that doesn't touch it. */
+function leaveRectangle(
+    outline: Outline,
+    position: Vec2,
+    radius: number,
+    decks: Decks | undefined,
+): WayOut | undefined {
+    const { cos, sin, halfWidth, halfDepth } = outline;
+    const { x, y } = toLocal(outline, position);
+    const outX = x - Math.min(Math.max(x, -halfWidth), halfWidth);
+    const outY = y - Math.min(Math.max(y, -halfDepth), halfDepth);
+    const turned = (sideX: number, sideY: number, amount: number): WayOut => ({
+        x: sideX * cos + sideY * sin,
+        y: sideY * cos - sideX * sin,
+        amount,
+    });
+    if (outX !== 0 || outY !== 0) {
+        const distance = Math.sqrt(outX * outX + outY * outY);
+        if (distance >= radius) return undefined;
+        return turned(outX / distance, outY / distance, radius - distance);
+    }
+    // Its middle is inside: through the closest side, but not into the sea if there is another.
+    const ways = [
+        turned(1, 0, halfWidth - x + radius),
+        turned(-1, 0, halfWidth + x + radius),
+        turned(0, 1, halfDepth - y + radius),
+        turned(0, -1, halfDepth + y + radius),
+    ].sort((a, b) => a.amount - b.amount);
+    const isDry = ({ x: toX, y: toY, amount }: WayOut) =>
+        !decks || decks.contains({ x: position.x + toX * amount, y: position.y + toY * amount });
+    return ways.find(isDry) ?? ways[0];
+}
+
 /** What decides where one can walk. */
 type Place = Pick<World, 'plainEntities'> & { rift: Pick<Rift, 'dungeon' | 'props'> | null };
 
@@ -69,14 +130,21 @@ export function createGround(
 ): Ground {
     const dungeon = rift?.dungeon;
     const solidsOf = (
-        defs: Readonly<Record<string, { solid?: number }>> = {},
+        defs: Readonly<Record<string, EntityDef | PropDef>> = {},
         things: readonly Prop[] = [],
     ): Solid[] =>
-        things.flatMap(({ kind, position }) => {
-            const radius = defs[kind]?.solid;
-            return radius === undefined ? [] : [{ position, radius }];
+        things.flatMap((thing): Solid[] => {
+            const { position } = thing;
+            const def = defs[thing.kind];
+            if (def?.solid === undefined) return [];
+            const scale = getScale(def, thing);
+            if (typeof def.solid === 'number') return [{ position, radius: def.solid * scale }];
+            const [width, depth] = [def.solid.width * scale, def.solid.depth * scale];
+            const outline = toOutline({ position, width, depth, turn: getTurn(def, thing) });
+            return [{ position, radius: Math.hypot(width, depth) / 2, outline }];
         });
     const { room } = content;
+    const decks = room.decks && decksOf(room.decks);
     const fixedActors = (room.actors ?? []).flatMap(({ kind, position }): Solid[] => {
         const { fixed, radius } = getActorDef(content, kind);
         return fixed ? [{ position, radius }] : [];
@@ -86,28 +154,57 @@ export function createGround(
     const roomSolids = [...solidsOf(content.props, room.props), ...entitySolids, ...fixedActors];
     const dungeonSolids = [...solidsOf(content.props, rift?.props), ...entitySolids];
 
+    /** Undefined for a body that doesn't touch it. */
+    const findWayOut = (solid: Solid, position: Vec2, radius: number): WayOut | undefined => {
+        const x = position.x - solid.position.x;
+        const y = position.y - solid.position.y;
+        const reach = radius + solid.radius;
+        if (Math.abs(x) >= reach || Math.abs(y) >= reach) return undefined;
+        if (solid.outline) return leaveRectangle(solid.outline, position, radius, decks);
+        const distance = Math.sqrt(x * x + y * y);
+        if (distance >= reach) return undefined;
+        if (distance === 0) return { x: 0, y: 1, amount: reach };
+        return { x: x / distance, y: y / distance, amount: reach - distance };
+    };
+    /** Returns whether it touched any. */
     const pushFromSolids = (
         body: { position: Vec2; velocity: Vec2 },
         radius: number,
         solids: readonly Solid[],
-    ) => {
+    ): boolean => {
+        let isPushed = false;
         for (const solid of solids) {
-            const x = body.position.x - solid.position.x;
-            const y = body.position.y - solid.position.y;
-            const reach = radius + solid.radius;
-            if (Math.abs(x) >= reach || Math.abs(y) >= reach) continue;
-            const distance = Math.sqrt(x * x + y * y);
-            if (distance >= reach) continue;
-            if (distance > 0) push(body, x / distance, y / distance, reach - distance);
-            else push(body, 0, 1, reach);
+            const way = findWayOut(solid, body.position, radius);
+            if (!way) continue;
+            push(body, way.x, way.y, way.amount);
+            isPushed = true;
         }
+        return isPushed;
     };
 
-    return {
+    /** Brings a body that left the decks back to the closest one. Returns whether it had. */
+    const keepOnDecks = (body: { position: Vec2; velocity: Vec2 }, { findClosest }: Decks) => {
+        const { position } = body;
+        const closest = findClosest(position);
+        if (closest === position) return false;
+        const { direction, distance } = straight(position, closest);
+        push(body, direction.x, direction.y, distance);
+        return true;
+    };
+
+    const ground: Ground = {
         confine(body, radius) {
             if (maze && dungeon && isInside(dungeon, body.position)) {
                 pushFromSolids(body, radius, dungeonSolids);
                 maze.pushFromWalls(body, radius);
+                return;
+            }
+            if (decks) {
+                // One may push it back into the other. The decks have the last word.
+                for (let round = 0; round < PUSH_ROUNDS; round++) {
+                    const isPushed = pushFromSolids(body, radius, roomSolids);
+                    if (!keepOnDecks(body, decks) || !isPushed) return;
+                }
                 return;
             }
             pushFromSolids(body, radius, roomSolids);
@@ -124,13 +221,59 @@ export function createGround(
             }
         },
 
+        isOpen(position) {
+            if (dungeon && isInside(dungeon, position)) return isOpen(dungeon, position);
+            if (decks) return decks.contains(position);
+            return (
+                Math.abs(position.x) <= room.width / 2 && Math.abs(position.y) <= room.height / 2
+            );
+        },
+
+        findSpot(position, radius) {
+            const body = { position: { ...position }, velocity: { x: 0, y: 0 } };
+            ground.confine(body, radius);
+            const { position: start } = body;
+            if (!decks || (dungeon && isInside(dungeon, start))) return start;
+            const hasRoom = (spot: Vec2) =>
+                decks.contains(spot) &&
+                roomSolids.every(
+                    (solid) => (findWayOut(solid, spot, radius)?.amount ?? 0) <= TOUCH,
+                );
+            if (hasRoom(start)) return start;
+            for (let distance = SPOT_STEP; distance <= SPOT_REACH; distance += SPOT_STEP) {
+                for (let i = 0; i < SPOT_DIRECTIONS; i++) {
+                    const angle = (i / SPOT_DIRECTIONS) * Math.PI * 2;
+                    const spot = {
+                        x: start.x + Math.cos(angle) * distance,
+                        y: start.y + Math.sin(angle) * distance,
+                    };
+                    if (hasRoom(spot)) return spot;
+                }
+            }
+            return start;
+        },
+
         route(from, to, radius) {
             const isFromInside = dungeon !== undefined && isInside(dungeon, from);
             const isToInside = dungeon !== undefined && isInside(dungeon, to);
             if (isFromInside !== isToInside) return undefined;
-            return isFromInside && maze ? maze.route(from, to, radius) : straight(from, to);
+            if (isFromInside && maze) return maze.route(from, to, radius);
+            if (!decks) return straight(from, to);
+            const way = decks.findWay(from, to);
+            if (!way) return undefined;
+            const { next, distance, direct } = way;
+            return { direction: straight(from, next).direction, distance, direct };
         },
     };
+    return ground;
+}
+
+/** The ways between decks, which are the same for as long as the room is. */
+const knownDecks = new WeakMap<readonly Deck[], Decks>();
+function decksOf(defs: readonly Deck[]): Decks {
+    const known = knownDecks.get(defs) ?? createDecks(defs);
+    knownDecks.set(defs, known);
+    return known;
 }
 
 /** Keeps the ground until something about it changes, and the routes for as long as the dungeon. */

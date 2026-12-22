@@ -2,8 +2,8 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getSkillIn } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
-import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS } from './bindings.ts';
-import { create, createIcon, css } from './elements.ts';
+import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS, TURN } from './bindings.ts';
+import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { isTyping } from './input.ts';
 
 const labelOf = (wanted: SkillSlot) => SLOTS.find(({ slot }) => slot === wanted)?.label ?? '';
@@ -16,6 +16,7 @@ const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
     [[labelOf('dodge')], 'Dodge'],
     [[INTERACT.label], 'Use, pick up'],
     [INVENTORY.map(({ label }) => label), 'Inventory'],
+    [[...TURN.map(({ label }) => label), 'Wheel'], 'Turn the item you hold'],
     [[RECALL.label], 'Town portal'],
     [['Esc'], 'Menu'],
     [[REPORT.label], 'Report a problem'],
@@ -23,11 +24,15 @@ const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
 
 interface MenuStatus {
     connected: boolean;
+    /** Whether another tab goes on with our character. Then we aren't connected. */
+    isReplaced: boolean;
     paused: boolean;
     /** The class we are now. */
     kind: string | undefined;
     /** Classes can only be changed in the town. */
     isInRift: boolean;
+    /** Why nothing is saved, if so. */
+    saveProblem: string | undefined;
 }
 
 export interface Menu {
@@ -39,6 +44,8 @@ export interface Menu {
 /**
  * The fullscreen menu, toggled with Escape, where players also choose their class. Also shows when
  * there is no connection.
+ *
+ * Create it before other panels, so that Escape closes it before what it covers.
  */
 export function createMenu(
     host: HTMLElement,
@@ -47,7 +54,14 @@ export function createMenu(
         isOpen: startsOpen,
         onToggle,
         onChoose,
-    }: { isOpen: boolean; onToggle: (open: boolean) => void; onChoose: (kind: string) => void },
+        onPlayHere,
+    }: {
+        isOpen: boolean;
+        onToggle: (open: boolean) => void;
+        onChoose: (kind: string) => void;
+        /** Takes the character back from another tab. */
+        onPlayHere: () => void;
+    },
 ): Menu {
     let isOpen = startsOpen;
     /** Until a class was chosen for the first time, or the menu was closed without. */
@@ -58,6 +72,11 @@ export function createMenu(
     const title = create('title', overlay);
     const classes = create('classes', overlay);
     const note = create('note', overlay);
+    const playHere = document.createElement('button');
+    playHere.className = 'play-here';
+    playHere.textContent = 'Play here instead';
+    playHere.addEventListener('click', onPlayHere);
+    overlay.append(playHere);
     const controls = create('controls', overlay);
     for (const [keys, use] of CONTROLS) {
         const control = create('control', controls);
@@ -80,6 +99,7 @@ export function createMenu(
         const def = getActorDef(content, kind);
         const button = document.createElement('button');
         button.className = 'class';
+        markAsAbout(button, 'class', kind);
         button.style.setProperty('--main', css(def.model?.color ?? 0xffffff));
         create('name', button, def.name ?? kind);
         create('description', button, def.description ?? '');
@@ -97,6 +117,17 @@ export function createMenu(
         return { kind, button };
     });
 
+    // While it is open it covers everything else, so Escape closes it before what is under it.
+    window.addEventListener(
+        'keydown',
+        (event) => {
+            if (!isOpen || event.code !== 'Escape' || isTyping(event)) return;
+            if (!event.repeat) toggle();
+            event.stopImmediatePropagation();
+        },
+        { capture: true },
+    );
+    // While it is closed it comes last, after whatever else Escape closes.
     window.addEventListener('keydown', (event) => {
         if (event.code === 'Escape' && !event.repeat && !isTyping(event)) toggle();
     });
@@ -112,11 +143,14 @@ export function createMenu(
         get isOpen() {
             return isOpen;
         },
-        show({ connected, paused, kind, isInRift }) {
+        show({ connected, isReplaced, paused, kind, isInRift, saveProblem }) {
             const usual = paused ? 'Paused' : 'Menu (others are still playing)';
             const open = isFirst ? 'Choose your class' : usual;
-            setText(title, connected ? open : 'Connecting...');
-            setText(note, isInRift ? 'You can change your class in the town.' : '');
+            const missing = isReplaced ? 'The game goes on in another tab' : 'Connecting...';
+            setText(title, connected ? open : missing);
+            playHere.hidden = !isReplaced;
+            const place = isInRift ? 'You can change your class in the town.' : '';
+            setText(note, isReplaced ? '' : (saveProblem ?? place));
             classes.hidden = controls.hidden = !connected;
             for (const { kind: option, button } of buttons) {
                 button.disabled = isInRift;

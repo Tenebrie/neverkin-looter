@@ -1,7 +1,7 @@
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
 import { getDamageDealt, getRadius } from './actorStats.ts';
-import { giveBuff, takeBuff } from './buffs.ts';
+import { giveBuff, isHeld, releaseActor, takeBuff } from './buffs.ts';
 import type { Combat, Hit } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
@@ -42,17 +42,22 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     /**
      * Lands if the target touches the skill's area, where it was when the skill took effect. With
      * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
+     * `buildUp` is how much more of its statuses the hit builds up, see `Attack.buildUp`.
      */
-    damage(target: Actor, amount: number, options?: { direct?: boolean }): PromiseLike<Hit>;
+    damage(
+        target: Actor,
+        amount: number,
+        options?: { direct?: boolean; buildUp?: number },
+    ): PromiseLike<Hit>;
     /**
      * Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. Here
-     * and in `telegraph`, `variant` picks one of `SkillVfx.variants`.
+     * and in `telegraph`, `variant` picks one of `SkillVfx.variants`. `buildUp` is as in `damage`.
      */
     explode(
         center: Vec2 | Actor,
         radius: number,
         amount: number,
-        options?: { variant?: string },
+        options?: { variant?: string; buildUp?: number },
     ): PromiseLike<(Hit & { target: Actor })[]>;
     heal(target: Actor, amount: number): void;
     /** Adds an actor, who is awake right away. */
@@ -83,6 +88,10 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      */
     give(target: Actor, buff: string, options?: { stacks?: number; healing?: number }): void;
     takeFrom(target: Actor, buff: string): void;
+    /** Whether a buff holds them in place, see `BuffDef.holds`. */
+    isHeld(target: Actor): boolean;
+    /** Takes away every buff that holds them in place. */
+    release(target: Actor): void;
     /**
      * Pushes someone by this much. It interrupts what they were about to do, unless told not to. If
      * they are heavy, they move half as far and go on, but it wears down their stamina. Returns
@@ -255,7 +264,7 @@ export function createAbilities(
             return { factor: more * (critical ? 1 + hit.ferocity : 1), critical };
         };
 
-        const attack = (target: Actor, baseAmount: number, area?: Area) =>
+        const attack = (target: Actor, baseAmount: number, area?: Area, buildUp?: number) =>
             new Promise<Hit>((resolve) => {
                 const dealt = getDamageDealt(content, user) * ability.share;
                 const amount = baseAmount * increase * dealt;
@@ -266,6 +275,7 @@ export function createAbilities(
                         amount,
                         types,
                         ...(area && { area }),
+                        ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
                     },
                     (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
@@ -324,10 +334,11 @@ export function createAbilities(
                 const position = { ...center };
                 emit({ type: 'explosion', source: id, kind, skill, ...part, position, radius });
             },
-            damage(target, amount, { direct = false } = {}) {
-                return mayAct() ? attack(target, amount, direct ? undefined : skillArea) : never();
+            damage(target, amount, { direct = false, buildUp } = {}) {
+                if (!mayAct()) return never();
+                return attack(target, amount, direct ? undefined : skillArea, buildUp);
             },
-            explode(center, radius, amount, { variant } = {}) {
+            explode(center, radius, amount, { variant, buildUp } = {}) {
                 if (!mayAct()) return never();
                 const { id, kind } = user;
                 const isActor = 'id' in center;
@@ -346,7 +357,7 @@ export function createAbilities(
                 const targets = combat.targetsIn(user, area);
                 return Promise.all(
                     targets.map((target) =>
-                        attack(target, amount, area).then((hit) => ({ ...hit, target })),
+                        attack(target, amount, area, buildUp).then((hit) => ({ ...hit, target })),
                     ),
                 );
             },
@@ -384,6 +395,10 @@ export function createAbilities(
             },
             takeFrom(target, buff) {
                 if (mayAct()) takeBuff(target, buff);
+            },
+            isHeld: (target) => isHeld(content, target),
+            release(target) {
+                if (mayAct()) releaseActor(content, target);
             },
             push: (target, by, seconds, { interrupts } = {}) =>
                 mayAct() && combat.push(target, by, seconds, interrupts),

@@ -7,19 +7,25 @@
 // In the game's terminal, `branch <name>` switches to another one: the server asks this script,
 // which builds it, starts the server again, and the pages load again by themselves.
 //
+// The game is saved in `saves/play.json` of the main checkout, or in the file given with --save, and
+// goes on from there, also with another commit. A report that is loaded neither reads nor changes it.
+//
 // A second one can run beside the first, with a worktree and ports of its own: [--folder <path>]
-// [--client-port <number>] [--server-port <number>].
+// [--client-port <number>] [--server-port <number>], and a --save of its own.
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createPlayBuilds, readPage } from './playBuilds.ts';
+import { getSaveFile } from './saveFolder.ts';
 
 /** Where servers listen that can't be told another port: commits from before `--port`. */
 const OLD_SERVER_PORT = 7777;
 /** How long a new server may take to start before it counts as broken. */
 const START_MS = 20_000;
+/** Said about commits from before there were saves. The save itself stays as it is. */
+const NEVER_SAVES = 'is from before games were saved, so what happens in it will be lost.';
 const here = resolve(import.meta.dirname, '..');
 
 const { values, positionals } = parseArgs({
@@ -29,6 +35,7 @@ const { values, positionals } = parseArgs({
         load: { type: 'string' },
         'rift-level': { type: 'string' },
         level: { type: 'string' },
+        save: { type: 'string' },
         folder: { type: 'string', default: resolve(here, '..', 'entailorment-play') },
         'client-port': { type: 'string', default: '3100' },
         'server-port': { type: 'string', default: '7778' },
@@ -45,11 +52,16 @@ const levelArgs = ['rift-level', 'level'].flatMap((name) =>
 );
 const load = values.load === undefined ? undefined : resolve(values.load);
 
+const save = load ? undefined : resolve(values.save ?? getSaveFile('play'));
+
 const place = resolve(values.folder);
 const builds = createPlayBuilds({ repo: here, place });
 
-/** Starts the server of what is checked out. `port` is where it listens, if it can be told. */
-const startServer = (build, port, options = {}) =>
+/**
+ * Starts the server of what is checked out. `port` is where it listens, if it can be told. It only
+ * saves if it is the one that is `played`.
+ */
+const startServer = (build, port, { played = true, ...options } = {}) =>
     spawn(
         process.execPath,
         [
@@ -58,6 +70,7 @@ const startServer = (build, port, options = {}) =>
             ...(build.knowsTerminal ? ['--terminal', '--can-switch'] : []),
             ...(values.host ? ['--host'] : []),
             ...(load ? ['--load', load] : []),
+            ...(save && played && build.knowsSave ? ['--save', save] : []),
             ...levelArgs,
         ],
         { cwd: place, stdio: ['inherit', 'inherit', 'inherit', 'ipc'], ...options },
@@ -66,7 +79,10 @@ const startServer = (build, port, options = {}) =>
 /** Whether the server of what is checked out starts, tried at a free port. Says what went wrong. */
 const tryServer = (build) =>
     new Promise((resolve) => {
-        const child = startServer(build, 0, { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+        const child = startServer(build, 0, {
+            stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+            played: false,
+        });
         let printed = '';
         const finish = (problem) => {
             clearTimeout(timer);
@@ -97,6 +113,7 @@ const show = (build) => {
     playing = build;
     page = readPage(build, build.knowsPort ? serverPort : OLD_SERVER_PORT);
     console.log(`Playing ${build.title}`);
+    if (save && !build.knowsSave) console.log(`It ${NEVER_SAVES}`);
 };
 
 const run = () => {
@@ -126,7 +143,7 @@ const prepare = async (name = playingName, anyway = false, isReload = false) => 
             throw new Error(`The server of ${found.title} doesn't start:\n${problem}`);
         }
         prepared = { ...build, name };
-        return build.title;
+        return save && !build.knowsSave ? `${build.title}, which ${NEVER_SAVES}` : build.title;
     } finally {
         isPreparing = false;
     }

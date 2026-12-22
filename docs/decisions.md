@@ -52,7 +52,20 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   its definition decides. Actors are entities that move, fight or have health, and have a list of
   their own, because most rules are only about them.
 - **A prop is static scenery.** It is part of the map like a wall, so it has no id and no code, never
-  changes, and is sent with the map. The simulation only knows which ones are solid.
+  changes, and is sent with the map. The simulation only knows which ones are solid, as a circle or a
+  rectangle.
+- **Everything that is placed turns the same way:** counterclockwise as seen from above, in radians, on
+  top of its model's own turn, see `Prop.turn`. Models, solid rectangles, decks and lights follow it.
+  `Actor.facing` goes the other way round, so whoever is placed with a turn gets their facing from it.
+- **The town is decks in the sea,** `RoomDef.decks`: rectangles, and gangplanks are rectangles too. One
+  can walk wherever the middle of a body is on any of them, a little in from the edge whatever its size,
+  so nobody snags where two overlap and wide monsters fit on gangplanks. The water stops everything
+  that moves, leaps included, as a wall does. Ways between decks lead through the places where they
+  overlap, and don't look at what stands on them. Whatever appears rather than walks, such as a saved
+  item or a returning player, goes through `Ground.findSpot`, so the map can change without a
+  migration.
+- **`town.ts` lists each deck once, with what stands on it,** measured from the deck's middle and turned
+  with it, see `deckLayout.ts`.
 - **Projectiles aren't entities.** A throw is a warning and a picture, until something can block or
   deflect it.
 - **`Thing` is one of them, and `ThingDef` describes the kind:** `Actor` and `ActorDef`, `Prop` and
@@ -115,7 +128,21 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `[[word]]` for those with an everyday meaning, which say `onlyWhereMarked`. Clicking one opens its
   explanation beside, and so on deeper, as in Paradox games. See `keywordStack.ts`. Tooltips let the
   pointer through until it rests on what they explain, and only then pin and take clicks, so that
-  they never get in the way of a fight. See `tooltipPin.ts`.
+  they never get in the way of a fight. See `tooltipPin.ts`. A keyword can also be an icon alone, as
+  in the monster's frame, see `createKeywordTile`: that one explains itself as soon as the pointer is
+  on it, with a line about what it is on, such as how much this monster resists. So do the base stats
+  in an item's tooltip, with `explainOnHover`.
+- **A base item can only have stats with an icon.** `BaseStat` in `glossary.ts` is worked out from the
+  entries that have one, so an item with any other stat doesn't compile. Resistances have the icon of
+  their damage type.
+- **Conditions belong to no skill.** Airborne, Pinned and Immobilized are buffs in `conditions.ts`, with
+  words and a duration of their own, and are keywords by that alone. What a skill needs to know about
+  one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds
+  them. Being knocked back happens at once, so it is a push, explained in the glossary.
+- **What lies over what is one list,** the `--layer-` variables at the top of `index.html`. A test
+  refuses any other `z-index`.
+- **The open terminal keeps the pointer to itself,** with a shade over everything behind it. Only
+  `input` still hears where the pointer is, because commands go by it. Edit mode lifts the shade.
 - **Critical hits are rolled the same on client and server.** The roll depends only on the actor's
   `luck`, which changes with every skill use, the target, and how often this use has hit it. So what
   we show for our own hits is right at once, in whatever order they land.
@@ -206,7 +233,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
   player's own turns, so clients predict them, and the snapshot carries them exactly.
 - **What only one hit gets is decided as it lands,** not when its skill starts, and so is whether
-  it is critical. Combat asks the hit's `boost` as it lands, before defences, so its build-up counts
+  it is critical. Combat asks the hit's `boost` as it lands, before defences, so its buildup counts
   it too, and the critical roll comes after it, so precision and ferocity from it count. The roll
   itself is made when the skill attacks, from what client and server agree on. Three things add to
   a hit there: `AffixDef.afterDodge`, for the first hit that a skill used after a dodge lands within
@@ -218,7 +245,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   a freeze. A type counts once, whichever of them someone has.
 - **Affixes reach mechanics through small engine pieces that name none of them:** alignment
   (`AffixDef.types`, added up in `getDamageMix` with items' `types`; what they leave of 100% goes to
-  the weapon's `weakType`, or to what the class deals by nature), a build-up stat for each type (`AilmentContext.buildUp`), and
+  the weapon's `weakType`, or to what the class deals by nature), a buildup stat for each type (`AilmentContext.buildUp`), which a single hit can add to (`Attack.buildUp`), and
   item reactions to the barrier breaking and filling up again (`barrier`) and to an opponent's hit
   (`struck`). What a hit came from isn't known, so "in melee" is a hit from a monster within reach.
 - **Items keep what they rolled,** level, affixes with their values and the name of a rare or
@@ -242,14 +269,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
   theme, and called with what got past armor, resistances and barrier, the share of the hit that
   was its type and reached the body, and what the hitter's lanes come to. So an effect can have two
-  halves, an attack one and a spell one, as static's build-up and Shock do. The effects are buffs in
+  halves, an attack one and a spell one, as static's buildup and Shock do. The effects are buffs in
   `ailments.ts`. Buffs can act four times a second through `update`, and `shedByEvading` lets a dodge
   shake one off. What an effect sets off, such as a strike, counts as the attacker's but is decided
   on the server alone, so clients show it from there.
 - **Items react to what their wearer does** through `react` in their own file: a hit, a kill, what
   resistances took, or every tick. `itemReactions.ts` calls them on the server and gives them a small
   context, so systems never ask for a specific item. Hits that items deal set off no item directly.
-  Their static can still fill a shocked enemy's build-up, and the lightning that follows is the
+  Their static can still fill a shocked enemy's buildup, and the lightning that follows is the
   wearer's strike, which items react to. Such chains end, because lightning leaves no effects of
   its own. Kills do count, because everyone dies only once. Hit reactions see the target as the hit
   found it: after its death, or before the hit's types leave their effects. Hits and explosions that
@@ -288,12 +315,58 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A number about the picture becomes tunable where it is defined,** with `tunable` from
   `src/client/tuning.ts`, and is read every frame. Tuned values stay in the browser, and reports list
   them. Numbers of the simulation aren't tunable, because server and prediction would have to agree.
+- **Edit mode works on the page as it is, and panels don't know of it.** A text is found again by its
+  words, with its numbers left out, so one edit counts wherever that text shows and whatever its
+  numbers are. An observer puts the new words in after a panel has written the old ones, before the
+  browser draws them, and only runs while there are edits. What the panel wrote stays beside them, out
+  of sight, so its values can be moved or left out and still update. A panel marks only what the page can't
+  tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
+  rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
 - **`npm run play` switches builds from outside the server.** The server asks its parent over Node's
   process channel. The parent builds into a new folder and tries the new server at a free port before
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.
-- **The world lives as long as the server,** and waits while nobody is connected. Each browser tab
-  has a key, so whoever refreshes or reconnects goes on where they were. The server remembers the
-  last 32 who left. Without anyone to come back, the world starts over.
+- **Characters and the world's progress are saved, and a fight is not.** While the server runs, the
+  world waits when nobody is connected, and whoever comes back goes on where they were. After a
+  restart they stand in the town, with their class, experience and items. The browser has a key, and
+  each of its windows that is open at the same time is a player of its own, numbered by the server.
+- **A lost connection doesn't take a character away.** Each page has an id, which a refresh keeps and
+  a duplicated tab doesn't, and a new connection of the same page takes the place of the last one. The
+  server asks every connection for a sign of life and drops it within ten seconds without one. Browsers
+  answer by themselves, so a page in the background stays. A window only remembers its number once
+  those with an earlier choice have given a sign, because one of them may be such a lost connection.
+  Two tabs can still share an id, when one is duplicated while it shows another site. So the one that
+  is replaced hears why, and only takes the character back when the player asks for it.
+- **Saves are also tested with random games,** `tests/net/randomGames.test.ts` and
+  `randomBranches.test.ts`, which check after every step that nothing is lost or doubled. The normal
+  tests play a few with fixed seeds. `RANDOM_RUNS=400 npx vitest run tests/net/random` plays that many
+  with new seeds, and `RANDOM_SEED=<seed>` instead repeats the one that a failure names.
+- **A save holds facts in a format of its own,** `src/sim/savedGame.ts`, never the types of the running
+  game. Loading makes a new world and new characters the usual way and applies the facts. Everything
+  read is checked, and what the game doesn't know or can't understand stays in the file: unknown items
+  and classes come back with a version that has them, and unknown fields stay where they are. The file
+  isn't touched if it is from another version's format, if an upgrade fails, if neither it nor its
+  older copies can be read, or if something else has changed it, and the players are told.
+- **`load` leads out of a save that this version can't use,** which happens when going back to a branch
+  with an older format. The file is first kept as a copy, then the game goes on from the one that was
+  loaded. Nothing brings the two together again: what was played on the other branch stays in its copy.
+- **Saves have regular copies,** the last five at least ten minutes apart, and one from before the first
+  change of each of the last 14 days played. Only copies that this version can read are cleared away.
+- **Whoever changes items or characters** has to look at saves in three cases. A new field of `Item`,
+  `RolledAffix` or `Inventory` doesn't compile until `savedGame.ts` handles it. A change of what is
+  saved, or a kind of item, class or affix that gets another id, needs a migration in
+  `src/server/migrations` and a new sample in `tests/saves`; tests fail until then and say what to do.
+  Anything else that should last, such as a new field of `Actor`, has to be added to
+  `SavedCharacter`, which nothing reminds of.
+- **Saves are upgraded by migrations,** each from one format to the next and in a file of its own. A
+  save lists the names of those it went through, and goes through the rest, so other code only sees the
+  current format. Names rather than a number, because two branches can each have a format 2 of their
+  own: a save whose list isn't the start of the known one is from another version.
+  Migrations work on plain data and use nothing of the game, which moves on. What one drops or can't
+  place goes into the save's `leftOver`.
+- **A migration on `main` is never changed, unless it loses something.** Another mistake is corrected
+  by a new migration, so that saves of a format stay alike. But nothing later can bring back what is
+  lost, so that is fixed in place. Saves that already went through it are repaired by loading the
+  copy from before the upgrade, which is never cleared away.
 - **Light from things that stand still is worked out once,** and stored in a small texture per place.
   So there can be any number of them, they reach across the whole screen, and walls block them. The
   texture also says how close the next wall is, which darkens corners. A second one says where the

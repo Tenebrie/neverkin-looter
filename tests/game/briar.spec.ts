@@ -2,7 +2,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, test, untilFree } from './fixtures.ts';
+import { expect, readPosition, test, untilFree } from './fixtures.ts';
 
 // With every skill open.
 test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
@@ -34,6 +34,9 @@ for (const renderer of ['three', 'flat']) {
             return actor;
         };
         await page.mouse.move(900, 350);
+        // In the west of the square, with room for the spear to carry someone east before the water.
+        briar.position = { x: -5, y: 0 };
+        await expect.poll(async () => (await readPosition(page)).x).toBeLessThan(-4.9);
 
         // A spear catches whoever was kicked into the air.
         const grunt = add('grunt', 1.8);
@@ -43,10 +46,10 @@ for (const renderer of ['three', 'flat']) {
         // Once the kick is over, so that the throw starts at once.
         await untilFree(page);
         await page.keyboard.press('KeyC');
-        await expect.poll(() => 'impaled' in grunt.buffs, { intervals: [10] }).toBe(true);
+        await expect.poll(() => 'immobilized' in grunt.buffs, { intervals: [10] }).toBe(true);
         expect(grunt.buffs).not.toHaveProperty('airborne');
         await page.waitForTimeout(350);
-        await photograph('impaled');
+        await photograph('immobilized');
         await expect.poll(() => grunt.position.x - start).toBeGreaterThan(6);
         await expect(page.locator('.slot[data-skill="pinningSpear"] .charges')).toHaveText('2');
 

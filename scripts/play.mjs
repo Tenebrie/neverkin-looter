@@ -4,7 +4,7 @@
 // [--host] [--load <report folder>] [--rift-level <number>] [--level <number>], as for `npm run dev`.
 // Uncommitted changes are never in it.
 //
-// In the game's terminal, `play <branch>` switches to another one: the server asks this script,
+// In the game's terminal, `branch <name>` switches to another one: the server asks this script,
 // which builds it, starts the server again, and the pages load again by themselves.
 //
 // A second one can run beside the first, with a worktree and ports of its own: [--folder <path>]
@@ -117,7 +117,7 @@ const prepare = async (name = playingName, anyway = false, isReload = false) => 
             throw new Error(`${found.title} is too old to be played beside npm run dev`);
         if (!found.knowsTerminal && !anyway)
             throw new Error(
-                `${found.title} has no terminal, so you couldn't come back from inside the game, only with npm run play. To switch all the same: play ${name} --anyway`,
+                `${found.title} has no terminal, so you couldn't come back from inside the game, only with npm run play. To switch all the same: branch ${name} --anyway`,
             );
         const build = await builds.prepare(found, playing);
         const problem = await tryServer(build);

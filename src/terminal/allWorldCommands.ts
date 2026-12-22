@@ -9,7 +9,7 @@ import { healCommand } from './commands/healCommand.ts';
 import { homeCommand } from './commands/homeCommand.ts';
 import { killCommand } from './commands/killCommand.ts';
 import { levelCommand } from './commands/levelCommand.ts';
-import { playCommand } from './commands/playCommand.ts';
+import { branchCommand } from './commands/branchCommand.ts';
 import { positionCommand } from './commands/positionCommand.ts';
 import { reloadCommand } from './commands/reloadCommand.ts';
 import { resetCommand } from './commands/resetCommand.ts';
@@ -41,7 +41,7 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     classCommand,
     skillCommand,
     resetCommand,
-    playCommand,
+    branchCommand,
     reloadCommand,
     congaCommand,
 ];

@@ -26,7 +26,8 @@ first assets show.
 5. **Three scales of detail.** Big shapes (a barge), medium (crates, bollards, rails), small (rope
    coils, bolts, bottles, tins). The small scale is cheap and is what makes a place feel lived in.
 6. **Wear and story.** Things are salvaged, patched and lashed together: rust streaks as darker faces,
-   mismatched planks, tarps, rope. Slightly wrong, never grim.
+   mismatched planks, tarps, rope. Slightly wrong, never grim. One small imperfection can carry a
+   feeling: the user loved the single broken bulb on a string of lights (2026-12-22).
 7. **Low-ish poly.** A prop is a few hundred triangles; a building-sized piece a few thousand.
    Silhouettes are clean from the game's camera.
 

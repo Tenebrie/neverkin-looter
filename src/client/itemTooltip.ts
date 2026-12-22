@@ -6,10 +6,12 @@ import type { ItemDrop } from '../sim/loot.ts';
 import { getGrownDef, isHolding } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
-import { markAsAbout, markAsPanel } from './elements.ts';
+import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
+import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
-import { appendKeywordText, getKeywords } from './keywords.ts';
-import { describeAffix, listItemStats } from './statText.ts';
+import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
+import type { BaseStatText } from './statText.ts';
+import { describeAffix, listBaseStats } from './statText.ts';
 import { createRestPin } from './tooltipPin.ts';
 
 /** From the pointer to the item tooltip, in pixels. */
@@ -75,6 +77,53 @@ function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): st
     return `${holding.join('')}.${item.state?.version ?? 0}`;
 }
 
+/** A stat with its icon, which explains itself: its value, and `label` as its name if it shows one. */
+function createStat(
+    host: HTMLElement,
+    content: Content,
+    { name, value }: BaseStatText,
+    className: string,
+    label?: string,
+): void {
+    const element = create(className, host);
+    const keyword = getKeyword(getKeywords(content), name);
+    if (keyword) {
+        const color = keyword.iconColor ?? keyword.color;
+        if (color !== undefined) element.style.setProperty('--icon', css(color));
+        if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
+        explainOnHover(element, keyword);
+    }
+    create('amount', element, value);
+    if (label !== undefined) create('label', element, label);
+}
+
+/**
+ * What the item is before its affixes: its main stat, large, with a weapon's attack speed beside it,
+ * its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
+ */
+function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): void {
+    const { main, speed, others } = listBaseStats(content, def);
+    const shares = listShares(getItemAlignment(def));
+    if (!main && shares.length === 0) return;
+    const element = create('base-stats', host);
+    if (main) {
+        const row = create('main-stats', element);
+        // The sword and the clock say enough, and every weapon has both.
+        createStat(row, content, main, 'stat main', speed ? undefined : main.name);
+        if (speed) createStat(row, content, speed, 'stat');
+    }
+    const appendBar = () => {
+        if (shares.length > 0) createAlignmentBar(element, content, shares);
+    };
+    // Under the damage that it is made of, or else after everything the item adds.
+    if (speed) appendBar();
+    if (others.length > 0) {
+        const grid = create('other-stats', element);
+        for (const stat of others) createStat(grid, content, stat, 'stat', stat.label);
+    }
+    if (!speed) appendBar();
+}
+
 /**
  * Its tooltip. A header with its picture on the left, and its name in the colour of its rarity,
  * where it goes on this body and its base values to the right; then its affixes, prefixes and
@@ -119,19 +168,8 @@ function describeItem(
     const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
     const fit = describeFit(def, body, bodies);
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    const stats = document.createElement('div');
-    stats.className = 'stats';
+    appendBaseStats(heading, content, getGrownDef(content, item));
     const keywords = getKeywords(content);
-    const stat = (name: string, value: string) => {
-        const [label, amount] = [document.createElement('span'), document.createElement('span')];
-        appendKeywordText(label, name, keywords);
-        appendKeywordText(amount, value, keywords);
-        amount.className = 'value';
-        stats.append(label, amount);
-    };
-    for (const [name, value] of listItemStats(content, getGrownDef(content, item)))
-        stat(name, value);
-    if (stats.childElementCount > 0) heading.append(stats);
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';

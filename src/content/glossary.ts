@@ -1,4 +1,4 @@
-import type { GlossaryEntry, Theme } from '../sim/api.ts';
+import type { DamageType, GlossaryEntry, StatName, Theme } from '../sim/api.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
 // go by their own names, so that the character sheet finds them.
@@ -20,6 +20,47 @@ const ARMOR_ICON =
     'M12 1.5 L20.5 4.5 L20.5 11.5 C20.5 17 17 20.8 12 22.8 C7 20.8 3.5 17 3.5 11.5 L3.5 4.5 Z ' +
     'M12 4.7 L12 19.4 C15.3 17.8 17.5 15.2 17.5 11.5 L17.5 6.6 Z';
 
+/** A stopwatch. */
+const ATTACK_SPEED_ICON =
+    'M12 3 A9.5 9.5 0 1 0 12.01 3 Z M12 5.4 A7.1 7.1 0 1 1 11.99 5.4 Z ' +
+    'M11 7.5 L13 7.5 L13 11.6 L16.6 14 L15.4 15.7 L11 12.8 Z M9.5 0.5 L14.5 0.5 L14.5 2.2 L9.5 2.2 Z';
+
+/** A boot with the wind behind it. */
+const MOVEMENT_ICON =
+    'M7 2 L14 2 L14 11 L21 14.5 C22.4 15.3 22.5 17 22.5 18 L7 18 Z M7 19.4 L22.5 19.4 L22.5 21.6 L7 21.6 Z ' +
+    'M1 6 L5.4 6 L5.4 7.8 L1 7.8 Z M2.4 10 L5.4 10 L5.4 11.8 L2.4 11.8 Z M1 14 L5.4 14 L5.4 15.8 L1 15.8 Z';
+
+/** A tower. */
+const FORTITUDE_ICON =
+    'M4 2 L7.6 2 L7.6 4.6 L10.2 4.6 L10.2 2 L13.8 2 L13.8 4.6 L16.4 4.6 L16.4 2 L20 2 L20 8.4 L17 11 ' +
+    'L17 16.4 L19.4 18.6 L4.6 18.6 L7 16.4 L7 11 L4 8.4 Z M3 19.8 L21 19.8 L21 22.6 L3 22.6 Z';
+
+/** Two chevrons, on their way right. */
+const HASTE_ICON =
+    'M2 4 L6.5 4 L13 12 L6.5 20 L2 20 L8.5 12 Z M11 4 L15.5 4 L22 12 L15.5 20 L11 20 L17.5 12 Z';
+
+/** A crosshair. */
+const PRECISION_ICON =
+    'M12 3.5 A8.5 8.5 0 1 0 12.01 3.5 Z M12 5.9 A6.1 6.1 0 1 1 11.99 5.9 Z M12 9.8 A2.2 2.2 0 1 0 12.01 9.8 Z ' +
+    'M10.9 0.4 L13.1 0.4 L13.1 3.4 L10.9 3.4 Z M10.9 20.6 L13.1 20.6 L13.1 23.6 L10.9 23.6 Z ' +
+    'M0.4 10.9 L3.4 10.9 L3.4 13.1 L0.4 13.1 Z M20.6 10.9 L23.6 10.9 L23.6 13.1 L20.6 13.1 Z';
+
+const HEART =
+    'M12 21.5 C5 16 1.5 12.2 1.5 8 A5.4 5.4 0 0 1 12 5.6 A5.4 5.4 0 0 1 22.5 8 C22.5 12.2 19 16 12 21.5 Z';
+
+/** A heart with a plus cut out. */
+const REGENERATION_ICON = `${HEART} M10.8 7.8 L13.2 7.8 L13.2 10.3 L15.7 10.3 L15.7 12.7 L13.2 12.7 L13.2 15.2 L10.8 15.2 L10.8 12.7 L8.3 12.7 L8.3 10.3 L10.8 10.3 Z`;
+
+/** A small heart in a shell with six sides. */
+const BARRIER_ICON =
+    'M12 1 L21.5 6.5 L21.5 17.5 L12 23 L2.5 17.5 L2.5 6.5 Z M12 3.8 L4.9 7.9 L4.9 16.1 L12 20.2 L19.1 16.1 L19.1 7.9 Z ' +
+    'M12 17 C8.4 14.2 7 12.5 7 10.5 A2.55 2.55 0 0 1 12 9.5 A2.55 2.55 0 0 1 17 10.5 C17 12.5 15.6 14.2 12 17 Z';
+
+/** A shield with an arrow up cut out. */
+const RESTORATION_ICON =
+    'M12 1.5 L20.5 4.5 L20.5 11.5 C20.5 17 17 20.8 12 22.8 C7 20.8 3.5 17 3.5 11.5 L3.5 4.5 Z ' +
+    'M12 5.5 L17 11 L13.6 11 L13.6 17.5 L10.4 17.5 L10.4 11 L7 11 Z';
+
 const ATTACK_THEME: Theme = { hot: 0xffe2c2, main: 0xffad6a, deep: 0x7a3a10 };
 const SPELL_THEME: Theme = { hot: 0xe6ecff, main: 0xa6b6ff, deep: 0x2a3480 };
 
@@ -30,6 +71,7 @@ export const glossary = {
             'What weapons roll, and attack damage from everything else on top. Attacks deal a share of it, such as 110%.',
         icon: ATTACK_ICON,
         theme: ATTACK_THEME,
+        iconColor: 0xf4f2ea,
     },
     spellPower: {
         name: 'Spell Power',
@@ -41,10 +83,14 @@ export const glossary = {
         name: 'Attack Speed',
         description:
             'How fast weapons swing. Attacks are that much faster to use, and two weapons are faster than one.',
+        icon: ATTACK_SPEED_ICON,
+        iconColor: 0xaab2d6,
     },
     precision: {
         name: 'Precision',
         description: 'The chance that a hit is a critical hit.',
+        icon: PRECISION_ICON,
+        iconColor: 0xffb3a6,
     },
     ferocity: {
         name: 'Ferocity',
@@ -58,6 +104,8 @@ export const glossary = {
     haste: {
         name: 'Haste',
         description: 'Makes skills faster to use, from the wind-up to the recovery.',
+        icon: HASTE_ICON,
+        iconColor: 0xf0d9a0,
     },
     tempo: {
         name: 'Tempo',
@@ -66,6 +114,8 @@ export const glossary = {
     movementSpeed: {
         name: 'Movement Speed',
         description: 'How much faster you walk.',
+        icon: MOVEMENT_ICON,
+        iconColor: 0x8fe0c0,
     },
     moreDamage: {
         name: 'More Damage',
@@ -80,11 +130,20 @@ export const glossary = {
         name: 'Stealth',
         description: 'Sleeping monsters let you come that much closer before they wake.',
     },
+    health: {
+        name: 'Health',
+        description: 'How much you can take before you fall.',
+        icon: HEART,
+        iconColor: 0xff8f9e,
+        // Nearly every text mentions it.
+        onlyWhereMarked: true,
+    },
     armor: {
         name: 'Armor',
         description:
             'Takes damage off every physical and kinetic hit, a larger share of small hits than of large ones.',
         icon: ARMOR_ICON,
+        iconColor: 0xc9d2ea,
     },
     resistance: {
         name: 'Resistance',
@@ -100,18 +159,26 @@ export const glossary = {
         name: 'Barrier',
         description:
             'A second bar over health, which hits empty first. It fills up again after 4 s without a hit.',
+        icon: BARRIER_ICON,
+        iconColor: 0x9cc4ff,
     },
     regeneration: {
         name: 'Regeneration',
         description: 'Health regained every second. It also refills resistances faster.',
+        icon: REGENERATION_ICON,
+        iconColor: 0xa9e6b4,
     },
     fortitude: {
         name: 'Fortitude',
         description: 'Makes each point of resistance hold more damage before it wears down.',
+        icon: FORTITUDE_ICON,
+        iconColor: 0xe6c79a,
     },
     restoration: {
         name: 'Restoration',
         description: 'Makes worn-down resistances refill faster.',
+        icon: RESTORATION_ICON,
+        iconColor: 0xc6b8f2,
     },
     alignment: {
         name: 'Alignment',
@@ -151,3 +218,16 @@ export const glossary = {
             'Strikes whoever is shocked when their Static Buildup fills: static damage to them and everyone near them, for the spell power of whoever filled it. It leaves no effects of its own.',
     },
 } satisfies Record<string, GlossaryEntry>;
+
+type Glossary = typeof glossary;
+type WithIcon = {
+    [Name in keyof Glossary]: Glossary[Name] extends { icon: string } ? Name : never;
+}[keyof Glossary];
+
+/**
+ * The stats that a base item can have. Its tooltip shows each with an icon, so only those with one
+ * here count, and resistances, which have that of their damage type.
+ */
+export type BaseStat = (WithIcon & StatName) | `${DamageType}Resistance`;
+
+export type BaseStatLine = Readonly<Partial<Record<BaseStat, number>>>;

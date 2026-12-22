@@ -8,6 +8,7 @@ import type { BodyDef } from './items.ts';
 import { createSimulation } from './simulation.ts';
 import {
     getAttackDamage,
+    getAlignment,
     getDamageMix,
     getIncrease,
     getSkillValues,
@@ -250,6 +251,20 @@ describe('stats', () => {
         expectMix({ main: 'pistol', off: 'knife' }, { fire: 0.3, kinetic: 0.35, physical: 0.35 });
         // Above 100%, nothing weak is left, and the rest is shared out.
         expectMix({ main: 'pistol', head: 'crown' }, { fire: 0.2, cold: 0.8 });
+    });
+
+    it('tell what aligns the wearer from what only fills the rest', () => {
+        const alignmentOf = (worn: Record<string, string>) =>
+            getAlignment(content, setup(worn).player);
+        expect(alignmentOf({})).toEqual({ own: {}, weak: { physical: 1 } });
+        const { own, weak } = alignmentOf({ main: 'pistol', off: 'knife' });
+        expect(own).toEqual({ fire: 0.3 });
+        expect(weak.kinetic).toBeCloseTo(0.35);
+        expect(weak.physical).toBeCloseTo(0.35);
+        // As worn, so more than 100% in all.
+        const full = alignmentOf({ main: 'pistol', head: 'crown' });
+        expect(full.own.cold).toBeCloseTo(1.2);
+        expect(full.weak).toEqual({});
     });
 
     it('add up increases of the lane and of the types a hit is made of', () => {

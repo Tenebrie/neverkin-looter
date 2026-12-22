@@ -2,7 +2,8 @@ import { findAffixDef, readAffixState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
-import { DAMAGE_TYPES, FLAT_STATS, MORE_STATS } from '../sim/stats.ts';
+import { DAMAGE_TYPES, FLAT_STATS, MORE_STATS, resistanceOf } from '../sim/stats.ts';
+import { getResistanceName } from './keywords.ts';
 
 // How stats read, wherever players see them.
 
@@ -38,7 +39,7 @@ export function getStatName(content: Content, stat: StatName): string {
     if (known) return known;
     const type = DAMAGE_TYPES.find((one) => stat.startsWith(one)) ?? 'physical';
     const name = getTypeName(content, type);
-    if (stat.endsWith('Resistance')) return `${name} Resistance`;
+    if (stat.endsWith('Resistance')) return getResistanceName(name);
     return stat.endsWith('BuildUp') ? `${name} [[Buildup]]` : `${name} Damage`;
 }
 
@@ -53,33 +54,75 @@ export function formatStat(stat: StatName, value: number): string {
     return `${value < 0 ? '' : '+'}${round(value * 100)}%`;
 }
 
-/** The lines of a stat line that aren't zero, in a fixed order. */
-export function listStats(content: Content, line: StatLine): [string, string][] {
-    return (Object.entries(line) as [StatName, number][])
+/** One stat of a base item, as its tooltip shows it. */
+export interface BaseStatText {
+    /** Its exact name, which is also the keyword that explains it. */
+    name: string;
+    /** What it is called where there is little room: a resistance goes by its type. */
+    label: string;
+    value: string;
+}
+
+/**
+ * Which stat of a base item is its main one: the first it has. The others follow in this order, and
+ * resistances come after all of these.
+ */
+const BASE_ORDER: readonly StatName[] = [
+    'armor',
+    'spellPower',
+    'attackDamage',
+    'barrier',
+    'health',
+    'haste',
+    'movementSpeed',
+    'precision',
+    'regeneration',
+    'fortitude',
+    'restoration',
+];
+
+const rankBaseStat = (stat: StatName): number => {
+    const rank = BASE_ORDER.indexOf(stat);
+    const type = DAMAGE_TYPES.findIndex((one) => stat === resistanceOf(one));
+    return rank >= 0 ? rank : BASE_ORDER.length + (type >= 0 ? type : DAMAGE_TYPES.length);
+};
+
+/** Stats that an item has itself, as a weapon has damage, rather than adds to its wearer. */
+const OWN_STATS: ReadonlySet<StatName> = new Set(['armor', 'barrier']);
+
+/**
+ * What an item's tooltip shows of its base, without its alignment: its main stat, and the others. A
+ * weapon's main stat is its damage, and `speed` is how fast it attacks, also at 100%, so that weapons
+ * compare easily. For its level, see `getGrownDef`.
+ */
+export function listBaseStats(
+    content: Content,
+    def: Pick<ItemDef, 'damage' | 'speed' | 'stats'>,
+): { main?: BaseStatText; speed?: BaseStatText; others: BaseStatText[] } {
+    const others = (Object.entries(def.stats ?? {}) as [StatName, number][])
         .filter(([, value]) => value !== 0)
-        .map(([stat, value]) => [getStatName(content, stat), formatStat(stat, value)]);
-}
-
-/** Its types as shares, such as `Kinetic 50% · Fire 50%`. */
-export function describeMix(content: Content, mix: DamageMix): string {
-    const parts = (Object.entries(mix) as [DamageType, number][]).filter(([, share]) => share > 0);
-    // One type needs no share.
-    if (parts.length === 1) return getTypeName(content, parts[0]![0]);
-    return parts
-        .map(([type, share]) => `${getTypeName(content, type)} ${Math.round(share * 100)}%`)
-        .join(' · ');
-}
-
-/** What an item's tooltip lists, after its name and where it goes. For its level, see `getGrownDef`. */
-export function listItemStats(content: Content, def: ItemDef): [string, string][] {
-    const lines: [string, string][] = [];
-    if (def.damage) lines.push(['Damage', `${round(def.damage.min)}–${round(def.damage.max)}`]);
-    if (def.damage && def.speed !== undefined && def.speed !== 1)
-        lines.push(['Attack Speed', `${Math.round(def.speed * 100)}%`]);
-    for (const [type, share] of Object.entries(def.types ?? {}) as [DamageType, number][])
-        lines.push(['Alignment', `${getTypeName(content, type)} ${round(share * 100)}%`]);
-    if (def.weakType) lines.push(['Weak Alignment', getTypeName(content, def.weakType)]);
-    return [...lines, ...listStats(content, def.stats ?? {})];
+        .sort(([a], [b]) => rankBaseStat(a) - rankBaseStat(b))
+        .map(([stat, value]): BaseStatText => {
+            const name = getStatName(content, stat);
+            const type = DAMAGE_TYPES.find((one) => stat === resistanceOf(one));
+            const amount = formatStat(stat, value);
+            return {
+                name,
+                label: type ? getTypeName(content, type) : name,
+                value: OWN_STATS.has(stat) ? amount.replace('+', '') : amount,
+            };
+        });
+    if (!def.damage) {
+        const [main, ...rest] = others;
+        return { ...(main && { main }), others: rest };
+    }
+    const named = (name: string, value: string) => ({ name, label: name, value });
+    const { min, max } = def.damage;
+    return {
+        main: named('Attack Damage', `${round(min)}–${round(max)}`),
+        speed: named('Attack Speed', `${Math.round((def.speed ?? 1) * 100)}%`),
+        others,
+    };
 }
 
 /** A stat as words of its own, such as `+3 attack damage`, `+20% static resistance` or `6% more damage`. */

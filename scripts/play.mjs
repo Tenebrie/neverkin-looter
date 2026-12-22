@@ -9,6 +9,8 @@ import { extname, join, normalize, resolve } from 'node:path';
 
 const CLIENT_PORT = 3100;
 const SERVER_PORT = 7778;
+/** Where servers listen that can't be told another port: commits from before `--port`. */
+const OLD_SERVER_PORT = 7777;
 const here = resolve(import.meta.dirname, '..');
 const place = resolve(here, '..', 'entailorment-play');
 
@@ -37,6 +39,12 @@ console.log(`Playing ${git('log', '-1', '--format=%h %s', commit)}`);
 
 execFileSync('node_modules/.bin/rsbuild', ['build'], { cwd: place, stdio: 'ignore' });
 
+// Commits from before `--port` listen where `npm run dev` does, so only one of them can run.
+const knowsPort = readFileSync(join(place, 'src/server/main.ts'), 'utf8').includes("'--port'");
+const serverPort = knowsPort ? SERVER_PORT : OLD_SERVER_PORT;
+if (!knowsPort)
+    console.log(`This commit's server only listens on ${OLD_SERVER_PORT}: stop npm run dev first.`);
+
 const dist = join(place, 'dist');
 const types = {
     '.html': 'text/html',
@@ -50,7 +58,7 @@ const types = {
     '.wasm': 'application/wasm',
 };
 // Points the page at this server rather than the usual one.
-const config = `<script>window.gameConfig = { server: 'ws://' + location.hostname + ':${SERVER_PORT}' };</script>`;
+const config = `<script>window.gameConfig = { server: 'ws://' + location.hostname + ':${serverPort}' };</script>`;
 const page = readFileSync(join(dist, 'index.html'), 'utf8').replace('<head>', `<head>${config}`);
 const client = createServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname));
@@ -68,8 +76,7 @@ const server = spawn(
     process.execPath,
     [
         'src/server/main.ts',
-        '--port',
-        String(SERVER_PORT),
+        ...(knowsPort ? ['--port', String(SERVER_PORT)] : []),
         ...(host ? ['--host'] : []),
         ...(load ? ['--load', load] : []),
     ],

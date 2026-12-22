@@ -157,12 +157,14 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
             };
             for (const prop of [...(room.props ?? []), ...(view.rift?.props ?? [])]) {
                 const { model, solid } = content.props?.[prop.kind] ?? {};
+                const scale = (model?.scale ?? 1) * (prop.scale ?? 1);
                 if (typeof solid === 'object') {
                     context.globalAlpha = 1;
                     context.fillStyle = css(model?.color ?? 0xffffff);
                     const turn = (model?.turn ?? 0) + (prop.turn ?? 0);
-                    fillRectangle({ position: prop.position, ...solid, turn });
-                } else drawCircle(prop, model?.color, solid);
+                    const [width, depth] = [solid.width * scale, solid.depth * scale];
+                    fillRectangle({ position: prop.position, width, depth, turn });
+                } else drawCircle(prop, model?.color, solid && solid * scale);
             }
             for (const entity of view.entities) {
                 const { solid, reach } = content.entities?.[entity.kind] ?? {};

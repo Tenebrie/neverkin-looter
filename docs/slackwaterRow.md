@@ -25,16 +25,20 @@ The user accepted the corner as the direction. Compared with it, the town should
 
 ## The map
 
-Metres, x to the east and y to the south, as in `town.ts`. The camera looks from the south, from above.
-Players start at (0, 0). Turns are
-counterclockwise as seen from above. The decks, as rectangles by their middle:
+The kit's metres, x to the east and y to the south, as in `town.ts`. The camera looks from the south,
+from above. Players start at (0, 0). Turns are counterclockwise as seen from above.
+
+**Everything is 1.2 times larger in the world,** see `SCALE` in `town.ts`, because Briar is wide and the
+town felt tiny around her. Pieces are still built, and placed, in the kit's own metres. Lamp posts are
+larger again, so that nobody walks into the lantern with their antlers.
+The decks, as rectangles by their middle:
 
 | Deck       | Middle     | Size    | Turn  | Material                    | What stands on it                                        |
 | ---------- | ---------- | ------- | ----- | --------------------------- | -------------------------------------------------------- |
 | The square | 0, -3      | 12 × 18 | 0°    | steel pontoon               | the conduit at (0, -8), the storage                      |
 | The ferry  | -13.1, -4  | 13 × 12 | -1°   | a ferry's worn painted deck | Innsmouth along the north, its terrace                   |
 | The yard   | 12.6, -4   | 12 × 12 | 1°    | tarred planks               | the workshop along the north, the dummy, the curio stall |
-| The market | 12.9, 6.7  | 12 × 8  | -1.5° | pale planks                 | stalls along the north                                   |
+| The market | 12.9, 6.7  | 12 × 8  | -1.5° | pale planks                 | stalls in a crescent, open to the square                 |
 | Home       | -12.6, 7.2 | 12 × 9  | 1.5°  | mixed planks and plates     | three cabins around a fire                               |
 
 The tailor's narrowboat lies south of the square. The decks are joined along their whole sides, and the
@@ -43,7 +47,8 @@ seams are plated over, so the town is one floor.
 **Ways.** Players go from anywhere to anywhere: shops, storage, crafting, the rift. `npm run town:paths`
 walks every such pair and adds up how far it is and how many things stand on the straight line, with the
 places visited most counting most. Keep that low when moving or adding something, but not at the cost of
-the town's flavour. Decoration belongs along edges, never in front of a counter or where decks meet.
+the town's flavour. It also names places that one fits into only just, and gets stuck in: close such a gap
+or open it. Decoration belongs along edges, never in front of a counter or where decks meet.
 
 **Tall things stand along the north edge of their deck,** with their fronts to the south, so they never
 hide a player. What stands along the south edge is lower than a metre.
@@ -79,7 +84,8 @@ deck, so the game can find it.
   floats beside a deck reaches down to the sea at -0.6.
 - **Triangles:** up to 9000 for Innsmouth and the conduit, 5000 for other buildings and boats, 600 for a
   prop. Spend them on the outline and on what the camera sees.
-- **People are 1.7 m tall,** and Briar about 2.2 m with her antlers. Doors are 2.2 m.
+- **People are 1.7 m tall,** and Briar about 2.2 m with her antlers, in the world's metres. Doors are
+  2.2 m in the kit's.
 - **Judge from the game's camera, in the game's light.** `npm run models:sheet` first, then a photo in
   the game with a player beside it.
 - Original designs of this world. No real brands, and no pieces copied from another game.

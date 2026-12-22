@@ -8,6 +8,14 @@ import { layDecks } from './deckLayout.ts';
 // Slackwater Row: a block of the Barges, as mapped in `docs/slackwaterRow.md`. North is up, which is towards
 // -y. Everything is placed from the middle of its deck, and turns with it, see `deckLayout.ts`.
 
+/**
+ * Everything here is in the kit's own metres, and becomes this much larger in the world. Briar is wide,
+ * and the town was made for people.
+ */
+const SCALE = 1.2;
+/** Lamp posts are taller still, so that nobody walks into the lantern with their antlers. */
+const LAMP = 1.15;
+
 type Plan = DeckPlan<keyof typeof props, keyof typeof entities, keyof typeof actors>;
 
 // The decks were joined for good long ago, so the town is one floor. Its ways are kept free: the middle of
@@ -22,8 +30,10 @@ const square: Plan = {
     props: [
         ['squareDeck', 0, 0],
         ['luggageOffice', -4, -2.9, 3],
-        ['lampPost', -5.4, 8.4],
-        ['lampPost', 5.4, 8.4, 180],
+        // At the end of the bridge to the rest of the city.
+        ['closedGate', -3.9, -8.75],
+        ['lampPost', -5.4, 8.4, 0, LAMP],
+        ['lampPost', 5.4, 8.4, 180, LAMP],
         ['lowRail', -2.6, 8.75],
         ['coiledRope', 1.2, 8.1],
     ],
@@ -37,19 +47,20 @@ const ferry: Plan = {
     props: [
         ['ferryDeck', 0, 0],
         ['innsmouth', -0.8, -3.3],
-        ['barrelLantern', -5.6, 0.2],
+        ['barrelLantern', -5.6, 2.45],
         ['menuBoard', 5.1, -0.7, -8],
         // South of the way along the bar.
         ['terraceLights', -1.6, 2.2],
         ['mastFoot', -6.1, 2.2],
         ['mastFoot', 2.9, 2.2],
-        ['drumTable', -4.1, 3.7],
-        ['bucketStool', -5.3, 4],
-        ['woodStool', -3.1, 4.5, 20],
-        ['carBench', 0.2, 3.2, -6],
-        ['hatchTable', 0.4, 4.7, 4],
-        ['bucketStool', 1.8, 5],
-        ['barrelLantern', -1.7, 5.4],
+        // Tables with room to walk between them, also for a deer.
+        ['drumTable', -4.7, 3.9],
+        ['bucketStool', -5.8, 4.3],
+        ['woodStool', -4.1, 5, 20],
+        ['carBench', 0.1, 2.7, -6],
+        ['hatchTable', 0.3, 3.75, 4],
+        ['bucketStool', 1.7, 4.1],
+        ['barrelLantern', -2.4, 5.95],
     ],
 };
 
@@ -57,33 +68,33 @@ const yard: Plan = {
     at: [12.6, -4],
     size: [12, 12],
     turn: 1,
-    actors: [['targetDummy', -2.9, -1.2, -64]],
+    // Beside the workshop, out of the way.
+    actors: [['targetDummy', -4.2, -3.6, 30]],
     props: [
         ['yardDeck', 0, 0],
         ['workshop', 1.8, -3.5],
         ['workshopBack', 1.8, -5.5],
         ['workshopSide', -2, -3.4],
         ['workshopSide', 5.6, -3.4],
-        ['workshopBench', 1.05, -3.2],
-        ['workshopTools', 4.3, -3.6],
-        // Where everyone crosses between the workshop and the market.
-        ['curioStall', -0.5, 3.2, 4],
-        ['lampPost', 5.4, 2.6],
-        ['barrel', -5.2, -5.2],
+        ['workshopBench', 0.4, -4.1],
+        ['workshopTools', 4.3, -4],
+        // In the corner, turned to whoever comes from the square or the workshop.
+        ['curioStall', 4, 3.8, -38],
+        ['lampPost', 5.4, 0, 0, LAMP],
     ],
 };
 
-/** The stalls stand side by side, with a way around both ends. */
+/** The stalls stand in a crescent that opens to whoever comes from the square. */
 const market: Plan = {
     at: [12.9, 6.7],
     size: [12, 8],
     turn: -1.5,
     props: [
         ['marketDeck', 0, 0],
-        ['marketStallFood', -3, -2.5, 1],
-        ['marketStallParts', -0.15, -2.5, -1],
-        ['marketStallGreens', 2.7, -2.5],
-        ['lampPost', -5.4, 3.4],
+        ['marketStallFood', -2.4, -2.5, -8],
+        ['marketStallParts', 2.6, -2.1, -34],
+        ['marketStallGreens', 4.5, 1.3, -75],
+        ['lampPost', -5.4, 3.4, 0, LAMP],
         ['lowRail', -1, 3.75],
     ],
 };
@@ -93,18 +104,18 @@ const home: Plan = {
     at: [-12.6, 7.2],
     size: [12, 9],
     turn: 1.5,
-    entities: [['hugStatue', 3.8, 2.5]],
+    entities: [['hugStatue', 4.3, 2.9]],
     props: [
         ['homeDeck', 0, 0],
-        ['containerHome', -4.1, -2.95],
-        ['doorsHome', -0.3, -2.95],
-        ['deckhouse', -4.3, 1.1, 90],
-        ['rainBarrel', -2.2, -1.2],
-        ['bucketPlants', 2.4, -3],
-        ['bench', -0.5, 0.1],
-        ['fireBarrel', -0.6, 1.8],
-        ['toyBoat', -2, 3],
-        ['washingLine', -2.6, 3.9],
+        ['containerHome', -4, -2.8, 0, 1.12],
+        ['doorsHome', 0.2, -2.8, 0, 1.12],
+        ['deckhouse', -4.25, 1.4, 90, 1.1],
+        ['rainBarrel', -2.9, -0.95],
+        ['bucketPlants', 2.9, -3.6],
+        ['bench', 0, 0.9],
+        ['fireBarrel', -0.4, 2.4],
+        ['toyBoat', 0.9, 3.8],
+        ['washingLine', -3.2, 4.15],
     ],
 };
 
@@ -146,7 +157,7 @@ const city: Pick<Plan, 'at' | 'props'> = {
         ['canalBloom', -13.6, -11.7],
         ['canalBloom', -1.6, -13.4],
         ['canalBloom', 13.6, -11.7],
-        ['closedBridge', 3.6, -13.4],
+        ['closedBridge', -3.9, -13.4],
         // To the east and west. Every other one is turned around, so that they look different.
         ['citySide', 26.5, -7],
         ['citySide', 26.5, 7, 180],
@@ -156,6 +167,15 @@ const city: Pick<Plan, 'at' | 'props'> = {
         ['citySide', -27.1, -7, 180],
         ['citySide', -27.1, 7],
         ['citySide', -27.1, 21, 180],
+        // A second row, for the city to go on as far as one can see.
+        ['citySide', 35.7, -9, 180],
+        ['citySide', 35.7, 5],
+        ['citySide', 35.7, 19, 180],
+        ['citySide', -36.3, -9],
+        ['citySide', -36.3, 5, 180],
+        ['citySide', -36.3, 19],
+        ['cityNorthPlain', 42, -20.2],
+        ['cityNorthPlain', -42, -20.2],
         ['canalBloom', -21.1, -5.4, 90],
         ['canalBloom', -21.1, 6.6, 90],
         // To the south, low, and closer behind the tailor's barge.
@@ -172,7 +192,7 @@ const city: Pick<Plan, 'at' | 'props'> = {
 
 export const town = {
     // Everything one can walk on has to be within this.
-    width: 46,
-    height: 30,
-    ...layDecks([square, ferry, yard, market, home, tailor, ...seams], city),
+    width: 54,
+    height: 36,
+    ...layDecks([square, ferry, yard, market, home, tailor, ...seams], city, SCALE),
 } satisfies RoomDef;

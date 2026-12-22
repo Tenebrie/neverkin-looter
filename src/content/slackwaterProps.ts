@@ -90,8 +90,8 @@ export const slackwaterProps = {
     /** Walls and furniture of the workshop, which one can walk into. */
     workshopBack: { solid: { width: 7.9, depth: 0.7 } },
     workshopSide: { solid: { width: 0.4, depth: 4 } },
-    workshopBench: { solid: { width: 2.8, depth: 0.8 } },
-    workshopTools: { solid: { width: 1.6, depth: 1.6 } },
+    workshopBench: { solid: { width: 4, depth: 1.8 } },
+    workshopTools: { solid: { width: 2.4, depth: 2.4 } },
     workshop: {
         model: { ...kit('workshop'), light: { color: 0xffe4c4, intensity: 55, range: 11 } },
     },
@@ -120,10 +120,11 @@ export const slackwaterProps = {
         solid: { width: 11.2, depth: 4.6 },
         model: { ...kit('innsmouth'), light: { color: 0xffc890, intensity: 80, range: 9 } },
     },
+    /** Stools give way, so that nobody gets stuck between them. */
     drumTable: { solid: 0.6, model: kit('drumTable') },
     hatchTable: { solid: 0.75, model: kit('hatchTable') },
-    bucketStool: { solid: 0.25, model: kit('bucketStool') },
-    woodStool: { solid: 0.25, model: kit('woodStool') },
+    bucketStool: { model: kit('bucketStool') },
+    woodStool: { model: kit('woodStool') },
     carBench: { solid: 0.7, model: kit('carBench') },
     menuBoard: { solid: 0.4, model: kit('menuBoard') },
     barrelLantern: {
@@ -154,5 +155,7 @@ export const slackwaterProps = {
     citySide: { model: { ...kit('citySide'), light: cityLamp } },
     citySouthDecks: { model: { ...kit('citySouthDecks'), light: cityLamp } },
     canalBloom: { model: kit('canalBloom') },
+    /** Its gate, which is on a deck. */
+    closedGate: { solid: { width: 2.2, depth: 0.5 } },
     closedBridge: { model: { ...kit('closedBridge'), light: cityLamp } },
 } satisfies Record<string, PropDef>;

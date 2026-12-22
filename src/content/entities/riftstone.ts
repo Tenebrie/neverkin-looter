@@ -7,13 +7,15 @@ export const riftstone: EntityDef = {
     model: {
         name: 'file',
         file: 'slackwater/conduit',
+        // As the town around it.
+        scale: 1.2,
         color: BLOOM_THEME.main,
         // Paler than the column, so that yellow steel stays yellow in it.
         light: { color: 0xa8ffc0, intensity: 60, range: 12 },
     },
     vfx: { use: { style: 'nova', theme: BLOOM_THEME, radius: 3 } },
     solid: 1.5,
-    reach: 3.4,
+    reach: 3.8,
     prompt(rift) {
         if (!rift) return 'Open a rift';
         if (rift.closesAt !== undefined) return 'Keep the rift open';

@@ -8,7 +8,7 @@ face corners, from rays cast against the piece itself and the ground under it.
 Pieces are written in the game's axes, in metres: x to the east, y up and z to the south, towards
 the camera. The top of a deck is at y = 0, where everyone walks, and the sea is at y = -0.6.
 Bits that shine have a `_glow` attribute, read by src/client/render/three/modelFiles.ts. Steel has `_metal`. Bits that
-sway in the wind have `_sway` (how far, in radians), `_pace` (how fast) and `_pivot` (what they hang
+sway in the wind have `_sway` (how far, in radians), `_pace` (how fast), `_ripple` (0 if stiff) and `_pivot` (what they hang
 from, in the game's axes). `_wet` says how wet each face corner gets in the rain: 1 in puddles.
 Empties mark where a piece's light shines from (`light`) and where flames burn (`flame`).
 """
@@ -207,13 +207,14 @@ def desaturate(color, amount):
 class Sway:
     """How a part moves in the wind: it turns around `pivot` by up to `amount` radians, `pace` times
     as fast as the lamps. With `along_x`, the pivot follows each corner along x, for things that hang
-    from a line, such as clothes and bulbs."""
+    from a line, such as clothes and bulbs. It ripples like cloth unless it is `stiff`."""
 
-    def __init__(self, pivot, amount, pace, along_x=False):
+    def __init__(self, pivot, amount, pace, along_x=False, stiff=False):
         self.pivot = Vector(pivot)
         self.amount = amount
         self.pace = pace
         self.along_x = along_x
+        self.stiff = stiff
 
     def pivot_for(self, at):
         return Vector((at.x, self.pivot.y, self.pivot.z)) if self.along_x else self.pivot
@@ -330,6 +331,7 @@ def export(piece, folder):
     if swaying:
         sway = mesh.attributes.new(name="_sway", type="FLOAT", domain="POINT")
         pace = mesh.attributes.new(name="_pace", type="FLOAT", domain="POINT")
+        ripple = mesh.attributes.new(name="_ripple", type="FLOAT", domain="POINT")
         pivot = mesh.attributes.new(name="_pivot", type="FLOAT_VECTOR", domain="POINT")
     wet = mesh.attributes.new(name="_wet", type="FLOAT", domain="CORNER") if piece.wet else None
     if piece.metal:
@@ -360,6 +362,7 @@ def export(piece, folder):
             if moves:
                 sway.data[vertex].value = moves.amount
                 pace.data[vertex].value = moves.pace
+                ripple.data[vertex].value = 0 if moves.stiff else 1
                 pivot.data[vertex].vector = moves.pivot_for(at)
         polygon.use_smooth = False
     mesh.color_attributes.active_color = paint

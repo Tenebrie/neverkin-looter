@@ -17,7 +17,7 @@ import { tunable, tunableColor } from '../../tuning.ts';
 import { createWind } from './wind.ts';
 
 const bright = { least: 0, most: 3000 };
-const townMain = tunable('light.town.main', 3600, {
+const townMain = tunable('light.town.main', 5200, {
     ...bright,
     most: 9000,
     help: 'The moon above the town',
@@ -36,7 +36,7 @@ const townAmbient = tunable('light.town.ambient', 0.8, {
  * High and to the south-east, so that it reaches every deck about equally, lights the fronts of
  * buildings, and throws their shadows behind them.
  */
-const MOON = { x: 9, y: 25, z: 15 };
+const MOON = { x: 11, y: 30, z: 18 };
 const riftMain = tunable('light.rift.main', 170, {
     ...bright,
     help: 'The lamp above our character in rifts',
@@ -61,7 +61,7 @@ const ambientColor = tunableColor(
 const LIT_SEA = 8;
 
 /** What stands within squares of this size is drawn at once, or not at all when it is out of view. */
-const CHUNK = 14;
+const CHUNK = 16;
 
 /** The smallest dungeon that has a floor and every kind of wall. */
 const SAMPLE = { cell: 2, rows: ['###', '#.#', '###'], entrance: { x: 3, y: 3 } };
@@ -71,6 +71,8 @@ interface PlacedModel {
     position: Readonly<Vec2>;
     /** See `Prop.turn`. */
     turn?: number | undefined;
+    /** See `Prop.scale`. */
+    scale?: number | undefined;
 }
 
 /** Models that were built together, and are drawn all at once. */
@@ -113,9 +115,10 @@ export function createPlaces(
         const chunks = new Map<string, { part: Part; place: THREE.Matrix4 }[]>();
         const moving: Group['moving'] = [];
         const lights: Group['lights'] = [];
-        for (const { model, position, turn = 0 } of placed) {
+        for (const { model, position, turn = 0, scale: ownScale = 1 } of placed) {
             const built = buildStillModel(model, randomAt(position.x, position.y), { files });
-            const place = createPlace(position, (model.turn ?? 0) + turn);
+            const scale = (model.scale ?? 1) * ownScale;
+            const place = createPlace(position, (model.turn ?? 0) + turn, scale);
             const key = `${Math.floor(position.x / CHUNK)},${Math.floor(position.y / CHUNK)}`;
             const chunk = chunks.get(key) ?? [];
             chunks.set(key, chunk);
@@ -130,7 +133,10 @@ export function createPlaces(
             if (model.light) {
                 const at = built.lightAt ?? new THREE.Vector3(0, built.lightHeight ?? 1.5, 0);
                 const { x, y: height, z } = at.clone().applyMatrix4(place);
-                lights.push({ ...model.light, x, height, z });
+                const { color, intensity, range } = model.light;
+                // As bright on what is around it as it was before all of it grew.
+                const grown = { intensity: intensity * scale ** 2, range: range * scale };
+                lights.push({ color, ...grown, x, height, z });
             }
         }
         for (const parts of chunks.values()) {
@@ -157,9 +163,9 @@ export function createPlaces(
 
     const buildProps = (placed: readonly Prop[]) =>
         build(
-            placed.flatMap(({ kind, position, turn }) => {
+            placed.flatMap(({ kind, position, turn, scale }) => {
                 const model = props[kind]?.model;
-                return model ? [{ model, position, turn }] : [];
+                return model ? [{ model, position, turn, scale }] : [];
             }),
         );
 

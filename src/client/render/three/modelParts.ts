@@ -36,7 +36,7 @@ export interface Part {
     /**
      * Its colours come with the shape, in its `color` attribute, and its shine in `glow`. Bits that
      * sway in the wind turn around `pivot` (vec3) by up to `sway.x` radians, `sway.y` times as fast
-     * as lanterns. `surface` is how wet it gets in the rain (1 in puddles), and whether it is metal.
+     * as lanterns, and ripple by `sway.z`, which is 0 for stiff things and 1 for cloth. `surface` is how wet it gets in the rain (1 in puddles), and whether it is metal.
      */
     painted?: boolean;
 }
@@ -121,7 +121,7 @@ export function createPartsMaterial(light: LightMap, { isWet = false }: PartsLoo
  * swing in a slow, uneven gust that differs from place to place, and cloth ripples.
  */
 function swayInWind(time: THREE.UniformNode<'float', number>): THREE.Node<'vec3'> {
-    const sway = attribute<'vec2'>('sway', 'vec2');
+    const sway = attribute<'vec3'>('sway', 'vec3');
     const pivot = attribute<'vec3'>('pivot', 'vec3');
     const away = positionGeometry.sub(pivot);
     const phase = pivot.x.mul(0.6).add(pivot.z.mul(0.9));
@@ -142,7 +142,8 @@ function swayInWind(time: THREE.UniformNode<'float', number>): THREE.Node<'vec3'
     const hang = max(away.y.negate(), 0);
     const ripple = sin(clock.mul(2.6).add(positionGeometry.x.mul(5)).add(phase))
         .mul(hang.mul(hang))
-        .mul(sway.x.mul(0.35));
+        .mul(sway.x.mul(0.35))
+        .mul(sway.z);
     // A small turn: the cross product of the turn with the way from the pivot.
     return vec3(
         turnZ.negate().mul(away.y),
@@ -166,8 +167,11 @@ export function createMatrix({
 }
 
 /** Puts a model at a place in the world, turned as `Prop.turn` says. */
-export const createPlace = ({ x, y }: Readonly<Vec2>, turn: number): THREE.Matrix4 =>
-    new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, y);
+export const createPlace = ({ x, y }: Readonly<Vec2>, turn: number, scale = 1): THREE.Matrix4 =>
+    new THREE.Matrix4()
+        .makeRotationY(turn)
+        .scale(new THREE.Vector3(scale, scale, scale))
+        .setPosition(x, 0, y);
 
 /** Merges parts that have been placed in the world. */
 export function mergeParts(
@@ -195,7 +199,7 @@ export function mergeParts(
         const glows = new Float32Array(count).fill(part.glow ?? 0);
         shape.setAttribute('glow', new THREE.BufferAttribute(glows, 1));
         shape.setAttribute('pivot', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-        shape.setAttribute('sway', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+        shape.setAttribute('sway', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
         shape.setAttribute('surface', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
         return shape;
     });

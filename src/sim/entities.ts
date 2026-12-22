@@ -30,6 +30,8 @@ export interface Prop {
      * this way, and so do decks and solid rectangles. `Actor.facing` goes the other way round.
      */
     readonly turn?: number;
+    /** How many times larger it is than it was made, with what is solid of it. 1 unless told. */
+    readonly scale?: number;
 }
 
 /** Where something is going to be. */
@@ -101,7 +103,7 @@ export interface AnyEntityDef {
 /** Everything about a kind of entity that isn't an actor. Those have an `ActorDef`. */
 export interface EntityDef extends AnyEntityDef {
     model?: StillModel;
-    /** The radius of the part that can't be walked through. */
+    /** The radius of the part that can't be walked through, before its model's scale. */
     solid?: number;
 }
 
@@ -114,6 +116,12 @@ export interface PropDef {
      */
     solid?: number | Readonly<{ width: number; depth: number }>;
 }
+
+/** How many times larger than it was made something is, together with its model's own scale. */
+export const getScale = (
+    { model }: Pick<PropDef, 'model'>,
+    { scale = 1 }: Pick<Prop, 'scale'>,
+): number => (model?.scale ?? 1) * scale;
 
 /** How far something that was placed is turned, together with its model's own turn. */
 export const getTurn = (

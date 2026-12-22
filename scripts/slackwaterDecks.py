@@ -751,15 +751,7 @@ def build_market_deck():
     for x in (-2.02, 2.02):
         piece.add(open_below(box(0.1, 0.014, bottom - top, chamfer=0.004)), (0.55, 0.58, 0.61), at=(x, 0.002, 0), vary=0.02)
         add_bolts(piece, [(x, 0.012, z) for z in steps(top, bottom, 0.8)], color=0x4A4C50, size=0.04)
-    # The plots: each stall's corners in its own colour.
-    for x, color in ((-3.0, (0.62, 0.45, 0.45)), (-0.15, (0.34, 0.52, 0.54)), (2.7, (0.64, 0.55, 0.36))):
-        marks = []
-        for side in (-1, 1):
-            corner = (x + side * 1.4, -1.35)
-            marks += worn_strip(rng, corner, (corner[0] - side * 0.6, corner[1]), 0.09, wear=0.1, step=0.3)
-            marks += worn_strip(rng, (corner[0], corner[1] + 0.045), (corner[0], corner[1] - 0.6), 0.09, wear=0.1, step=0.3)
-        add_paint(piece, marks, color)
-    add_hopscotch(piece, 4.3, 3.2, 0.09)
+    add_hopscotch(piece, -2.6, 1.3, 0.09)
     # Planks from somewhere else, still in their old paint.
     for x, z, long, color in ((-5.35, 2.5, 1.7, (0.46, 0.58, 0.60)), (0.9, 3.0, 1.2, (0.64, 0.54, 0.55)), (3.0, -2.9, 1.4, (0.46, 0.58, 0.60))):
         piece.add(open_below(box(0.27, 0.02, long, chamfer=0.006)), color, at=(x, 0.002, z), vary=0.02)

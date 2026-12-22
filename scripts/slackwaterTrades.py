@@ -357,7 +357,7 @@ def add_tarp(piece):
 def add_whale(piece, at):
     """A coin-operated whale that children rode, hoisted up to have its side mended."""
     x, y, z = at
-    swing = Sway((x, BEAM, z), 0.025, 0.5)
+    swing = Sway((x, BEAM, z), 0.025, 0.5, stiff=True)
     tilt = 0.1
     blue, belly = 0x4C86B4, 0xD2CDBC
     body = [

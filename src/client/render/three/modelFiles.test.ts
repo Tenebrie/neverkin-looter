@@ -64,6 +64,7 @@ it('reads how bits sway, how wet they get and what is metal, and nothing of it w
     const swaying = createLoadedTriangle(true);
     swaying.setAttribute('_sway', new THREE.Float32BufferAttribute([0, 0.1, 0.1], 1));
     swaying.setAttribute('_pace', new THREE.Float32BufferAttribute([0, 0.5, 0.5], 1));
+    swaying.setAttribute('_ripple', new THREE.Float32BufferAttribute([0, 0, 1], 1));
     swaying.setAttribute(
         '_pivot',
         new THREE.Float32BufferAttribute([0, 0, 0, 1, 3, 0, 1, 3, 0], 3),
@@ -76,7 +77,7 @@ it('reads how bits sway, how wet they get and what is metal, and nothing of it w
     const { shape } = readModelFile(scene);
 
     expect([...shape.getAttribute('sway').array]).toEqual(
-        [0, 0, 0.1, 0.5, 0.1, 0.5].map(Math.fround),
+        [0, 0, 0, 0.1, 0.5, 0, 0.1, 0.5, 1].map(Math.fround),
     );
     expect([...shape.getAttribute('pivot').array]).toEqual([0, 0, 0, 1, 3, 0, 1, 3, 0]);
     expect([...shape.getAttribute('surface').array]).toEqual([0.5, 1, 1, 1, 0, 0]);
@@ -84,7 +85,8 @@ it('reads how bits sway, how wet they get and what is metal, and nothing of it w
     const still = new THREE.Group();
     still.add(new THREE.Mesh(createLoadedTriangle(true)));
     const { shape: plain } = readModelFile(still);
-    expect([...plain.getAttribute('sway').array]).toEqual(new Array(6).fill(0));
+    // It would ripple, if it swayed at all.
+    expect([...plain.getAttribute('sway').array]).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
     expect([...plain.getAttribute('pivot').array]).toEqual(new Array(9).fill(0));
     expect([...plain.getAttribute('surface').array]).toEqual(new Array(6).fill(0));
 });

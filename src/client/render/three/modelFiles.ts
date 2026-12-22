@@ -72,12 +72,14 @@ function toPainted(found: THREE.BufferGeometry): THREE.BufferGeometry {
     shape.setAttribute('pivot', read('_pivot', 3, 0));
     const sway = read('_sway', 1, 0);
     const pace = read('_pace', 1, 0);
-    const swayAndPace = new Float32Array(position.count * 2);
+    const ripple = read('_ripple', 1, 1);
+    const swayAndPace = new Float32Array(position.count * 3);
     for (let i = 0; i < position.count; i++) {
-        swayAndPace[i * 2] = sway.getX(i);
-        swayAndPace[i * 2 + 1] = pace.getX(i);
+        swayAndPace[i * 3] = sway.getX(i);
+        swayAndPace[i * 3 + 1] = pace.getX(i);
+        swayAndPace[i * 3 + 2] = ripple.getX(i);
     }
-    shape.setAttribute('sway', new THREE.BufferAttribute(swayAndPace, 2));
+    shape.setAttribute('sway', new THREE.BufferAttribute(swayAndPace, 3));
     const wet = read('_wet', 1, 0);
     const metal = read('_metal', 1, 0);
     const surface = new Float32Array(position.count * 2);

@@ -49,6 +49,8 @@ export type ActorModel = PlainActorModel | RatModel;
 interface StillModelBase extends Model {
     /** Turned around the up axis, in radians, from the way it was made, as `Prop.turn` is. */
     turn?: number;
+    /** How many times larger it is than it was made. */
+    scale?: number;
 }
 
 /** Built by the renderer from simple shapes. */

@@ -3,6 +3,7 @@ import { getDamageDealt, getMaxHealth } from '../sim/actorStats.ts';
 import type { BuffDef } from '../sim/buffs.ts';
 import { isOpen } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
+import { getSkillMix } from '../sim/stats.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { content } from './gameContent.ts';
@@ -169,6 +170,24 @@ describe('the monsters of a rift', () => {
             spawnAll(1, players).reduce((sum, { health }) => sum + health, 0);
         expect(total(2)).toBeCloseTo(total(1) * 1.5);
         expect(total(4)).toBeGreaterThan(total(3));
+    });
+
+    it('are led by a boss with a type of its own and two modifiers, not always the same', () => {
+        const seen = new Set<string>();
+        for (const seed of seeds) {
+            const { boss } = rift.generate(createRng(seed), 1);
+            const actor = spawnActor(createWorld(), content, boss.kind, { x: 0, y: 0 }, boss);
+            const names = Object.keys(actor.buffs).filter((name) => 'name' in getBuff(name));
+            const aligned = names.filter((name) => getBuff(name).types);
+            expect(aligned).toHaveLength(1);
+            expect(names).toHaveLength(3);
+            // All it does by itself is of that type.
+            const types = getBuff(aligned[0] ?? '').types;
+            for (const skill of content.actors.unhugged.skills)
+                expect(getSkillMix(content, actor, skill)).toEqual(types);
+            seen.add(names.join());
+        }
+        expect(seen.size).toBeGreaterThan(10);
     });
 
     it('never take more than 40% of a full health bar with one hit, at any level of rift', () => {

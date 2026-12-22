@@ -171,6 +171,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     fixed?: boolean;
     /** Pushed and dragged only half as far, never interrupted by it, and slowed less. */
     heavy?: boolean;
+    /** The share of a push that moves someone heavy, from 0 to 1. Half if missing. */
+    pushedBy?: number;
     /** What pushes wear down, for someone heavy. */
     stamina?: StaminaDef;
     /** Takes hits like anyone else, but never loses health. */

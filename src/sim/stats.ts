@@ -153,7 +153,7 @@ const grownDefs = new WeakMap<ItemDef, Map<number, ItemDef>>();
 
 /**
  * The definition of an item, with its base's amounts as they are at its level, see `getPowerFactor`:
- * its damage and flat stats. Worked out from the level, so that balance changes reach every item. An
+ * its damage and flat stats, in whole numbers. Worked out from the level, so that balance changes reach every item. An
  * item without a level counts as level 1.
  */
 export function getGrownDef(content: Content, { kind, level = 1 }: Omit<Item, 'id'>): ItemDef {
@@ -167,12 +167,14 @@ export function getGrownDef(content: Content, { kind, level = 1 }: Omit<Item, 'i
     const { stats, damage } = def;
     const grown: ItemDef = {
         ...def,
-        ...(damage && { damage: { min: damage.min * factor, max: damage.max * factor } }),
+        ...(damage && {
+            damage: { min: Math.round(damage.min * factor), max: Math.round(damage.max * factor) },
+        }),
         ...(stats && {
             stats: Object.fromEntries(
                 (Object.entries(stats) as [StatName, number][]).map(([name, value]) => [
                     name,
-                    GROWING_STATS.has(name) ? value * factor : value,
+                    GROWING_STATS.has(name) ? Math.round(value * factor) : value,
                 ]),
             ),
         }),
@@ -442,6 +444,18 @@ export interface Alignment {
     weak: DamageMix;
 }
 
+/** What someone's damage is made of without any items, if a buff or their kind says so. */
+export function getNaturalTypes(
+    content: Content,
+    { kind, buffs }: Pick<Wearer, 'kind' | 'buffs'>,
+): DamageMix | undefined {
+    for (const name in buffs) {
+        const { types } = getBuffDef(content, name);
+        if (types) return types;
+    }
+    return getActorDef(content, kind).types;
+}
+
 /**
  * Items and affixes align their wearer with types, see `ItemDef.types`. What they leave of 100% goes to
  * the weak alignment of its weapons, or without one to what its kind deals by nature.
@@ -459,7 +473,7 @@ export function getAlignment(content: Content, actor: Wearer): Alignment {
     }
     const left = 1 - sumOf(own);
     if (left > 0) {
-        const byNature = getActorDef(content, actor.kind).types ?? { physical: 1 };
+        const byNature = getNaturalTypes(content, actor) ?? { physical: 1 };
         // Two weapons share it.
         for (const type of weakTypes) addMix(weak, { [type]: 1 }, left / weakTypes.length);
         if (weakTypes.length === 0) addMix(weak, byNature, left / sumOf(byNature));

@@ -7,6 +7,11 @@ import { getLostPower } from '../riftPower.ts';
 const FLIGHT = 1.3;
 /** Between two looks at what the spines touch. */
 const STEP = 0.05;
+/**
+ * How much further than its width a spine asks whether it hit someone. Players answer for where they
+ * are on their own screen, which can be a step ahead.
+ */
+const LENIENCE = 1;
 /** Where the spines leave its back, from its middle. */
 const BACK = 0.3;
 /** How far its spines fly, and the angle that they spread over, in radians. */
@@ -32,18 +37,23 @@ export const quillVolley = defineMonsterSkill({
         const { facing } = ctx.user;
         const start = { ...ctx.user.position };
         const speed = range / FLIGHT;
-        let flying = Array.from(
-            { length: spines },
-            (_, index) => facing + spread * (spines > 1 ? index / (spines - 1) - 0.5 : 0),
-        );
+        let flying = Array.from({ length: spines }, (_, index) => ({
+            angle: facing + spread * (spines > 1 ? index / (spines - 1) - 0.5 : 0),
+            state: 'free',
+        }));
         for (let flown = BACK; flown <= range && flying.length > 0; flown += speed * STEP) {
-            flying = flying.filter((angle) => {
-                const way = toVector(angle, flown);
+            flying = flying.filter(({ state }) => state !== 'stopped');
+            for (const spine of flying) {
+                if (spine.state === 'asking') continue;
+                const way = toVector(spine.angle, flown);
                 const at = { x: start.x + way.x, y: start.y + way.y };
-                if (ctx.opponents(at, width).length === 0) return true;
-                ctx.explode(at, width, damage * getLostPower(ctx));
-                return false;
-            });
+                if (ctx.opponents(at, width + LENIENCE).length === 0) continue;
+                spine.state = 'asking';
+                // It flies on until someone says that it hit them.
+                void ctx.explode(at, width, damage * getLostPower(ctx)).then((hits) => {
+                    spine.state = hits.some(({ landed }) => landed) ? 'stopped' : 'free';
+                });
+            }
             await ctx.wait(STEP);
         }
     },

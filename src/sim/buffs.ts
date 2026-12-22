@@ -4,7 +4,7 @@ import { getMaxHealth } from './actorStats.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
-import type { Lane, StatLine } from './stats.ts';
+import type { DamageMix, Lane, StatLine } from './stats.ts';
 import { getLanePower } from './stats.ts';
 import { getUnitShare, isLeading } from './units.ts';
 import type { Theme } from './theme.ts';
@@ -82,6 +82,8 @@ export interface BuffDef {
      * their stats otherwise. Hits of items and strikes neither get it nor use it up.
      */
     nextHit?: StatLine;
+    /** What their damage is made of while they have it, in place of `ActorDef.types`. */
+    types?: DamageMix;
     /** Multiplies their armor, once for every stack. */
     armorFactor?: number;
     /** Makes them heavy, see `ActorDef.heavy`. */

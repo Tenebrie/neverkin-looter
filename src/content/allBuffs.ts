@@ -3,6 +3,7 @@ import { lifeline } from './affixes/ofTheLifeline.ts';
 import { braced, steadfastArmor } from './affixes/reprisal.ts';
 import { sharedBarrier } from './affixes/ward.ts';
 import { ailmentBuffs } from './ailments.ts';
+import { bossAlignments } from './bossAlignments.ts';
 import { broken } from './breakBar.ts';
 import { conditions } from './conditions.ts';
 import { conga } from './congaLine.ts';
@@ -27,6 +28,7 @@ export const buffs = {
     rhythm,
     ...conditions,
     broken,
+    ...bossAlignments,
     ...eliteBuffs,
     riftborn,
     shielded,

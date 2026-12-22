@@ -5,9 +5,10 @@ export const eruption = defineMonsterSkill({
     theme: { hot: 0xffe0c0, main: 0xff4a2a, deep: 0x7a1408 },
     vfx: { pose: 'erupt', explosion: 'fire' },
 
-    damageType: 'fire',
     windup: 0.6,
     recovery: 2.4,
+    // Counted from the first blast, so that it comes after anyone in between.
+    cooldown: 5.5,
     moveFactor: 0.6,
     area: { range: 14, arc: toRadians(360) },
     hitsAllAround: true,

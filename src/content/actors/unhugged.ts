@@ -22,13 +22,17 @@ export const unhugged = defineActor({
     team: 'monsters',
     unitSize: 1,
     radius: 1.2,
-    moveSpeed: 3.4,
+    moveSpeed: 4.2,
+    turnSpeed: 5,
     acceleration: 25,
     maxHealth: 1400,
     skills: ['slam', 'eruption'],
     wakeDistance: 13,
     spreads: true,
     heavy: true,
+    pushedBy: 0.15,
+    // Unless the rift says otherwise, see `bossAlignments.ts`.
+    types: { fire: 1 },
     stamina: { amount: 45, regainedPerSecond: 0.5, broken: 'broken' },
     think: chase,
 });

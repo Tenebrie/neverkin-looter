@@ -25,6 +25,32 @@ const content: Content = {
 
 const isHit = ({ health }: { health: number }) => health < 100;
 
+it('stops in players only where they say that it touched them', async () => {
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    const rat = spawnActor(world, content, 'quillRat', { x: 0, y: 0 });
+    rat.facing = 0;
+    const player = spawnActor(world, content, 'target', { x: 5, y: 0 });
+    simulation.addJudge(player.id);
+    const aim = { x: 10, y: 0 };
+    let asked: { hitId: number }[] = [];
+    let hitAt: number | undefined;
+    for (let tick = 0; tick < 3 * 60; tick++) {
+        const verdicts = asked.map(({ hitId }) => ({ hitId, position: { ...player.position } }));
+        const inputs = new Map([
+            [rat.id, { move: { x: 0, y: 0 }, aim, ...(tick === 0 && { skill: 0 as const }) }],
+            [player.id, { move: { x: 0, y: 0 }, aim, verdicts }],
+        ]);
+        const events = await simulation.step(inputs);
+        asked = events.filter((event) => event.type === 'incoming');
+        if (isHit(player)) hitAt ??= tick / 60;
+    }
+    // Once, when the spine has flown there, at 9 units in 1.3 seconds.
+    expect(player.health).toBeGreaterThan(85);
+    expect(hitAt).toBeGreaterThan(0.8 + (4.3 / 9) * 1.3 - 0.1);
+    expect(hitAt).toBeLessThan(0.8 + (5.7 / 9) * 1.3 + 0.1);
+});
+
 it('turns its back first, then fires a fan of slow spines that can be stood between', async () => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);

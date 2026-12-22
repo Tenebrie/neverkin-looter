@@ -22,7 +22,7 @@ import { createSight } from './playerSight.ts';
 import { createTrust } from './trust.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
-/** The part of a push that moves someone heavy. */
+/** The part of a push that moves someone heavy, unless they say otherwise. */
 const HEAVY_PUSH = 0.5;
 /** How long a player may take to answer before the server decides for them. */
 const VERDICT_SECONDS = 0.5;
@@ -310,6 +310,12 @@ export function createCombat(
             });
         },
 
+        /** Opponents touching the area where the user sees them, players too. */
+        touchedBy: (user: Actor, area: Area): Actor[] =>
+            findOpponents(world, content, user).filter((target) =>
+                isTouching(area, target, user.id),
+            ),
+
         /** Returns the result, or undefined if it has to wait. It then goes to `onResult`. */
         attack(attack: Attack, onResult: (hit: Hit) => void): Hit | undefined {
             const { source, target, amount, area } = attack;
@@ -337,7 +343,8 @@ export function createCombat(
             if (getActorDef(content, target.kind).fixed) return false;
             const heavy = isHeavy(content, target);
             const ticks = toTicks(seconds);
-            const pace = ((heavy ? HEAVY_PUSH : 1) * TICK_RATE) / ticks;
+            const { pushedBy = HEAVY_PUSH } = getActorDef(content, target.kind);
+            const pace = ((heavy ? pushedBy : 1) * TICK_RATE) / ticks;
             target.drag = { velocity: { x: by.x * pace, y: by.y * pace }, ticksLeft: ticks };
             if (!heavy) {
                 if (interrupts && target.action && !target.action.executed) target.action = null;

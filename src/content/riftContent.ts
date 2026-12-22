@@ -13,6 +13,8 @@ import { carveDungeon, isOpen, getNextFloat, getRandomInt } from '../sim/api.ts'
 import type { entities } from './allEntities.ts';
 import type { props } from './allProps.ts';
 import type { tilesets } from './allTilesets.ts';
+import { BOSS_ALIGNMENTS } from './bossAlignments.ts';
+import { BOSS_MODIFIERS } from './eliteModifiers.ts';
 import { drownedHarbour } from './tilesets/drownedHarbour.ts';
 import type { Pack, Unit } from './monsterPacks.ts';
 import {
@@ -23,7 +25,7 @@ import {
     createRarePack,
     createStragglers,
 } from './monsterPacks.ts';
-import { shuffle } from './randomPicks.ts';
+import { pick, shuffle } from './randomPicks.ts';
 import type { Cast, Monster } from './riftCasts.ts';
 import { rollCast } from './riftCasts.ts';
 
@@ -212,6 +214,16 @@ function decorate(
     return decorations;
 }
 
+/** How many modifiers a boss has, besides its alignment. */
+const BOSS_MODIFIER_COUNT = 2;
+
+/** What makes the boss of this rift different from the last one: a type of damage, and modifiers. */
+function rollBossBuffs(rng: Rng): Record<string, number> {
+    const alignment = pick(rng, BOSS_ALIGNMENTS);
+    const modifiers = shuffle(rng, BOSS_MODIFIERS).slice(0, BOSS_MODIFIER_COUNT);
+    return Object.fromEntries([alignment, ...modifiers].map((name) => [name, 1]));
+}
+
 /** More players have more to do, and it stays the same fight. Deeper rifts are stronger. */
 const getCrowdBuffs = (players: number, level: number) => ({
     crowded: players - 1,
@@ -266,7 +278,10 @@ export const rift = {
             entities: rooms
                 .filter(({ role }) => role === 'branch')
                 .map(({ center }) => place<EntityKind>('sideChest', center.x, center.y)),
-            boss: { ...place<Monster>('unhugged', end.center.x, end.center.y), buffs: crowd },
+            boss: {
+                ...place<Monster>('unhugged', end.center.x, end.center.y),
+                buffs: { ...rollBossBuffs(rng), ...crowd },
+            },
         };
     },
 } satisfies RiftDef;

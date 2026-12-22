@@ -216,7 +216,8 @@ describe('stats', () => {
         expect(read(wearing())).toEqual(base);
         expect(read(wearing(1))).toEqual(base);
         expect(read(wearing(11))).toEqual({ ...base, armor: 6, health: 20 });
-        expect(read(wearing(2)).armor).toBeCloseTo(3.2153, 3);
+        // In whole numbers: 3.2 here.
+        expect(read(wearing(2)).armor).toBe(3);
         // The hero has 2 attack damage of its own.
         expect(getAttackDamage(grown, wearing(1), 0)).toBeCloseTo(6);
         expect(getAttackDamage(grown, wearing(11), 0)).toBeCloseTo(10);

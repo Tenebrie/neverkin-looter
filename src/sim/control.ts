@@ -46,7 +46,10 @@ function act(
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
     // buys a moment.
     const isBound = current?.dash !== undefined || def.turnSpeed !== undefined;
-    const canTurn = isWindingUp ? current?.followsAim : !actor.action || !isBound;
+    // Except for what they do all around them on the way, or else they would walk backwards.
+    const isOnTheWay =
+        def.turnSpeed !== undefined && current?.hitsAllAround === true && current.moveFactor > 0;
+    const canTurn = isOnTheWay || (isWindingUp ? current?.followsAim : !actor.action || !isBound);
     const turn = (aim: Vec2) =>
         def.turnSpeed === undefined ? aimActor(actor, aim) : turnActor(actor, aim, def.turnSpeed);
     if (input && canTurn && turn(input.aim) && isWindingUp && actor.action)

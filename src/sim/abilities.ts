@@ -336,7 +336,7 @@ export function createAbilities(
                     return Math.hypot(x - point.x, y - point.y);
                 };
                 return combat
-                    .targetsIn(user, area)
+                    .touchedBy(user, area)
                     .map((target) => ({ target, distance: distanceTo(target) }))
                     .sort((a, b) => a.distance - b.distance)
                     .map(({ target }) => target);

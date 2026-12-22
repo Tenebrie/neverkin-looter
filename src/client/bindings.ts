@@ -17,7 +17,7 @@ export interface SkillBinding extends Binding {
 }
 
 /** Many Macs are played with a trackpad, where Shift is easier. Only the label differs. */
-const isMac = /Mac/.test(navigator.userAgent);
+export const isMac = /Mac/.test(navigator.userAgent);
 
 /** The skill bar. */
 export const SLOTS: readonly SkillBinding[] = [

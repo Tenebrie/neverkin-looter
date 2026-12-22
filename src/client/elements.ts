@@ -21,6 +21,40 @@ export function markAsPanel(element: HTMLElement): void {
     element.dataset.panel = '';
 }
 
+/** What `markAsTool` marks. */
+export const TOOL_SELECTOR = '[data-tool]';
+
+/** Marks something for working on the game, such as the terminal, which edit mode leaves alone. */
+export function markAsTool(element: HTMLElement): void {
+    element.dataset.tool = '';
+}
+
+/** What `markAsValue` marks. */
+export const VALUE_SELECTOR = '[data-value]';
+
+/**
+ * Marks a part of a text that comes from the rules, such as a key, so that edit mode doesn't let it be
+ * reworded. Numbers in a text need no mark.
+ */
+export function markAsValue(element: HTMLElement): void {
+    element.dataset.value = '';
+}
+
+/** What a panel or tooltip can be about, as `data-` names. */
+export const SUBJECTS = ['skill', 'item', 'buff', 'class', 'explains'] as const;
+
+/**
+ * Says what a tile or tooltip is about, by its name in the content, so that the notes and edits made in
+ * the game say it too.
+ */
+export function markAsAbout(
+    element: HTMLElement,
+    subject: 'skill' | 'item' | 'buff' | 'class',
+    name: string,
+): void {
+    element.dataset[subject] = name;
+}
+
 /** Draws an SVG path in a square from 0 to 24. */
 export function createIcon(path: string): SVGElement {
     const space = 'http://www.w3.org/2000/svg';

@@ -16,6 +16,9 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   `spawn swarmRat rare`, `rift 2`, `tune light.lamps 1.2` and, in `play`, `play <branch>`. Game tests
   and photo scenes run the same lines, with `runCommand(page, line)` and `run(line)`.
 - F9 in game, or `?hitboxes` in the address: the areas where a click picks each enemy.
+- `edit` in the game's terminal: edit mode, in which the user rewords texts and pins notes to elements.
+  Every F8 report lists the edits as `client.edits` in `report.json`, with the old text, the new one and
+  where it was. Apply them at the source, after which `edit --clear` empties the list.
 - F8 in game: the user reports a problem. It becomes a folder in `logs/reports/` with a screenshot,
   the note, client info, the last seconds of events and `world.json`. `npm run dev -- --load <folder>`
   starts from that world, and whoever joins first takes over the reporter's character.

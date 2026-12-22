@@ -7,7 +7,7 @@ import { getRarity } from '../sim/affixes.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { INVENTORY } from './bindings.ts';
-import { markAsPanel } from './elements.ts';
+import { markAsAbout, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -317,6 +317,7 @@ export function createInventoryPanel(
             const def = getItemDef(content, placed.item.kind);
             const element = create('div', 'item', bag);
             element.dataset.rarity = getRarity(placed.item);
+            markAsAbout(element, 'item', placed.item.kind);
             const turned = getSize(getCells(def.shape, placed.turns));
             element.style.setProperty('--x', `${placed.x}`);
             element.style.setProperty('--y', `${placed.y}`);
@@ -358,8 +359,13 @@ export function createInventoryPanel(
             const item = inventory?.worn[name];
             element.querySelector('.worn')?.remove();
             element.dataset.state = item ? 'worn' : 'empty';
-            if (item) element.dataset.rarity = getRarity(item);
-            else delete element.dataset.rarity;
+            if (item) {
+                element.dataset.rarity = getRarity(item);
+                markAsAbout(element, 'item', item.kind);
+            } else {
+                delete element.dataset.rarity;
+                delete element.dataset.item;
+            }
             // Its name, for a slot that shows an outline, but not over the tooltip of what is worn.
             const label = body?.slots.find((slot) => slot.name === name)?.label;
             if (item || label === undefined) element.removeAttribute('title');

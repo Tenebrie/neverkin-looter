@@ -9,7 +9,7 @@ import { getIncrease, getSkillMix, getSkillValues, getStats } from '../sim/stats
 import { describeMix } from './statText.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
-import { create, createIcon, css } from './elements.ts';
+import { create, createIcon, css, markAsAbout, markAsValue } from './elements.ts';
 import { appendKeywordText, createShareElement, getKeyword, getKeywords } from './keywords.ts';
 import { pinOnRest } from './tooltipPin.ts';
 
@@ -142,6 +142,7 @@ function appendScaled(parent: HTMLElement, content: Content, { value, share, lan
         : Object.assign(document.createElement('span'), { textContent: `(${text})` });
     scaling.classList.add('scaling');
     scaling.dataset.lane = lane;
+    markAsValue(scaling);
     parent.append(scaling);
 }
 
@@ -192,7 +193,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
             const def = skill === undefined ? undefined : getSkillDef(content, skill);
             if (skill !== undefined && def) {
                 const name = def.name ?? skill;
-                slot.dataset.skill = skill;
+                markAsAbout(slot, 'skill', skill);
                 const { main, hot } = def.theme ?? { main: 0xffffff, hot: 0xffffff };
                 slot.style.setProperty('--main', css(main));
                 slot.style.setProperty('--hot', css(hot));
@@ -207,7 +208,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 create('lock', slot).append(createIcon(LOCK));
             const shade = create('shade', slot);
             const seconds = create('seconds', slot);
-            create('key', slot, label);
+            markAsValue(create('key', slot, label));
             const hasCharges = (def?.charges ?? 1) > 1;
             const count = hasCharges ? create('charges', slot) : undefined;
             const total = (def?.cooldown ?? 0) * TICK_RATE;

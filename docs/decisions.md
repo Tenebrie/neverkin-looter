@@ -288,6 +288,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A number about the picture becomes tunable where it is defined,** with `tunable` from
   `src/client/tuning.ts`, and is read every frame. Tuned values stay in the browser, and reports list
   them. Numbers of the simulation aren't tunable, because server and prediction would have to agree.
+- **Edit mode works on the page as it is, and panels don't know of it.** A text is found again by its
+  words, with its numbers left out, so one edit counts wherever that text shows and whatever its
+  numbers are. An observer puts the new words in after a panel has written the old ones, before the
+  browser draws them, and only runs while there are edits. A panel marks only what the page can't
+  tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
+  rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
 - **`npm run play` switches builds from outside the server.** The server asks its parent over Node's
   process channel. The parent builds into a new folder and tries the new server at a free port before
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.

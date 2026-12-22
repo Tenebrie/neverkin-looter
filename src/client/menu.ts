@@ -3,7 +3,7 @@ import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getSkillIn } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import { INTERACT, INVENTORY, RECALL, REPORT, SLOTS } from './bindings.ts';
-import { create, createIcon, css } from './elements.ts';
+import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { isTyping } from './input.ts';
 
 const labelOf = (wanted: SkillSlot) => SLOTS.find(({ slot }) => slot === wanted)?.label ?? '';
@@ -80,6 +80,7 @@ export function createMenu(
         const def = getActorDef(content, kind);
         const button = document.createElement('button');
         button.className = 'class';
+        markAsAbout(button, 'class', kind);
         button.style.setProperty('--main', css(def.model?.color ?? 0xffffff));
         create('name', button, def.name ?? kind);
         create('description', button, def.description ?? '');

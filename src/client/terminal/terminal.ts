@@ -7,6 +7,8 @@ import { getAvailable, runLine } from '../../terminal/runCommand.ts';
 import type { CommandAnswer } from '../session.ts';
 import { tuning } from '../tuning.ts';
 import { clearCommand } from './clearCommand.ts';
+import type { EditCommands } from './editCommand.ts';
+import { createEditCommand } from './editCommand.ts';
 import { createHelpCommand } from './helpCommand.ts';
 import { createLineEditor } from './lineEditor.ts';
 import type { PageContext } from './pageCommand.ts';
@@ -32,11 +34,13 @@ export function createTerminal(
     content: Content,
     {
         getAccess,
+        getEditMode,
         send,
         ...options
     }: {
         /** What the server allows. Without it, the terminal doesn't open. */
         getAccess: () => { builds?: readonly string[] } | undefined;
+        getEditMode: () => EditCommands;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
         isAside: () => boolean;
@@ -47,6 +51,7 @@ export function createTerminal(
     const getKnown = (): Vocabulary => ({ content, builds: getAccess()?.builds });
     const pageCommands: readonly Command<PageContext>[] = [
         tuneCommand,
+        createEditCommand(getEditMode),
         createHelpCommand(() => getAll()),
         clearCommand,
     ];

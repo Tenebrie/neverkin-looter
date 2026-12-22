@@ -1,6 +1,6 @@
 import type { Completion } from '../../terminal/completion.ts';
 import { HITBOXES, REPORT } from '../bindings.ts';
-import { create, markAsPanel } from '../elements.ts';
+import { create, markAsPanel, markAsTool } from '../elements.ts';
 import type { EditorKey, LineEditor } from './lineEditor.ts';
 import { isTerminalKey } from './terminalKey.ts';
 
@@ -69,6 +69,7 @@ export function createTerminalWindow(
     panel.id = 'terminal';
     panel.dataset.ui = '';
     markAsPanel(panel);
+    markAsTool(panel);
     panel.hidden = true;
     const title = create('title', panel, 'Terminal');
     const reminder = create('reminder', title);

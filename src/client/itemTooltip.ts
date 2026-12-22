@@ -6,7 +6,7 @@ import type { ItemDrop } from '../sim/loot.ts';
 import { getGrownDef, isHolding } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
-import { markAsPanel } from './elements.ts';
+import { markAsAbout, markAsPanel } from './elements.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { describeAffix, listItemStats } from './statText.ts';
@@ -311,6 +311,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                     element.dataset.rarity = getRarity(under.item);
                     const { body, item, wearer, unidentified } = under;
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
+                    if (unidentified) delete element.dataset.item;
+                    else markAsAbout(element, 'item', item.kind);
                     element.replaceChildren(
                         unidentified
                             ? describeUnidentified(unidentified.shape)

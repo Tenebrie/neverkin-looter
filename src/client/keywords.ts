@@ -1,6 +1,6 @@
 import type { Content } from '../sim/content.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
-import { createIcon, css } from './elements.ts';
+import { createIcon, css, markAsValue } from './elements.ts';
 
 // Words that tooltips mark, so that clicking one explains it, see `keywordStack.ts`. They come from
 // the glossary, the damage types and named buffs, each with its own explanation.
@@ -155,6 +155,7 @@ const SHARE = /^\d+(?:\.\d+)?%$/;
 export function createShareElement(keyword: Keyword, share: string): HTMLElement {
     const element = createKeywordElement(keyword, `(${share}`);
     element.classList.add('scaling');
+    markAsValue(element);
     if (keyword.icon !== undefined) {
         const icon = createIcon(keyword.icon);
         icon.classList.add('inline-icon');

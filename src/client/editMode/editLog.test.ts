@@ -1,0 +1,100 @@
+import { beforeEach, expect, it } from 'vitest';
+import { runLine } from '../../terminal/runCommand.ts';
+import { createEditCommand } from '../terminal/editCommand.ts';
+import type { NoteEdit, TextEdit } from './editLog.ts';
+import { createEditLog, describeEdit } from './editLog.ts';
+
+let items: Map<string, string>;
+/** As a page does when it loads. */
+const load = () =>
+    createEditLog({
+        getItem: (key) => items.get(key) ?? null,
+        setItem: (key, value) => void items.set(key, value),
+        removeItem: (key) => void items.delete(key),
+    });
+beforeEach(() => (items = new Map()));
+
+const place = {
+    where: '#bar > .slot',
+    about: 'skill jab',
+    rect: { x: 1, y: 2, width: 3, height: 4 },
+};
+const text = (to: string): TextEdit => ({
+    ...{ type: 'text', id: 'Deals {} damage', from: ['Deals ', ' damage'], values: ['12'] },
+    ...{ to: to.split('{}'), ...place },
+});
+const note: NoteEdit = { type: 'note', id: place.where, note: 'smaller', ...place };
+
+it('keeps edits over a reload', () => {
+    const log = load();
+    log.set(text('Hurts {}'));
+    log.set(note);
+    expect(load().list()).toEqual([text('Hurts {}'), note]);
+    expect(load().getText('Deals {} damage')?.to).toEqual(['Hurts ', '']);
+    expect(load().getNote(place.where)?.note).toBe('smaller');
+});
+
+it('has one edit for a text that is edited again, and takes changes back one by one', () => {
+    const log = load();
+    log.set(text('Hurts {}'));
+    log.set(text('Pains {}'));
+    log.remove('text', 'Deals {} damage');
+    expect(log.list()).toEqual([]);
+    const reloaded = load();
+    expect(reloaded.undo()).toEqual(text('Pains {}'));
+    expect(reloaded.list()).toEqual([text('Pains {}')]);
+    reloaded.undo();
+    expect(reloaded.list()).toEqual([text('Hurts {}')]);
+    reloaded.undo();
+    expect(reloaded.list()).toEqual([]);
+    expect(reloaded.undo()).toBeUndefined();
+    expect(items.size).toBe(0);
+});
+
+it('starts without edits when what is stored cannot be read', () => {
+    items.set('entailorment-edits', '{');
+    expect(load().list()).toEqual([]);
+});
+
+it('is listed, taken back and cleared by the command', () => {
+    const log = load();
+    let isOn = false;
+    const editMode = {
+        get isOn() {
+            return isOn;
+        },
+        toggle: () => void (isOn = !isOn),
+        list: () => log.list().map(describeEdit),
+        undo() {
+            const undone = log.undo();
+            return undone && describeEdit(undone);
+        },
+        clear() {
+            const { length } = log.list();
+            log.clear();
+            return length;
+        },
+    };
+    const known = { content: { room: { width: 1, height: 1 }, actors: {}, skills: {} } };
+    const command = createEditCommand(() => editMode);
+    const edit = (flags: string) => {
+        const context = { known, commands: [], clear() {} };
+        const said = runLine(`edit ${flags}`, [command], context, known);
+        if (said instanceof Promise) throw new Error('It should answer at once');
+        return said.join('\n');
+    };
+    log.set(text('Hurts {}'));
+    log.set(note);
+    expect(edit('--list')).toBe(
+        [
+            '"Deals {12} damage" → "Hurts {12}" · skill jab, #bar > .slot',
+            'Note: smaller · skill jab, #bar > .slot',
+        ].join('\n'),
+    );
+    expect(edit('--undo')).toContain('smaller');
+    expect(edit('--clear')).toBe('Removed 1 edit');
+    expect(edit('--list')).toBe('There are no edits');
+    expect(isOn).toBe(false);
+    expect(edit('')).toContain('is on');
+    expect(edit('')).toContain('is off');
+});

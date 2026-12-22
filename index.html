@@ -1170,6 +1170,167 @@
                 margin-top: 4px;
                 border-top: 1px solid rgb(160 170 220 / 18%);
             }
+            /* Rewording and notes, see `editMode.ts`. Over everything, and only its notes take clicks. */
+            #edit-mode {
+                position: fixed;
+                inset: 0;
+                z-index: 7;
+                color: #cdd3ee;
+                font: 500 13px/1.45 system-ui;
+                pointer-events: none;
+            }
+            #edit-mode [hidden] {
+                display: none;
+            }
+            /* For a moment, to find what is under the pointer even where clicks go through it. */
+            [data-hit-test] body :not([data-tool], [data-tool] *) {
+                pointer-events: auto !important;
+            }
+            #edit-mode .lit {
+                position: fixed;
+                box-sizing: content-box;
+                margin: -4px;
+                padding: 3px;
+                border: 1px solid #6fe0b4;
+                border-radius: 5px;
+                background: rgb(111 224 180 / 16%);
+                box-shadow: 0 0 12px rgb(111 224 180 / 35%);
+            }
+            #edit-mode .lit[data-kind='note'] {
+                border: 1px dashed #ffc66a;
+                background: rgb(255 198 106 / 12%);
+                box-shadow: none;
+            }
+            #edit-mode .lit[data-faint='true'] {
+                border-color: rgb(255 198 106 / 45%);
+                background: none;
+            }
+            #edit-mode .rewording {
+                position: fixed;
+                width: max-content;
+                padding: 3px;
+                border: 1px solid #6fe0b4;
+                border-radius: 5px;
+                outline: none;
+                background: rgb(12 10 26);
+                box-shadow:
+                    0 0 0 3px rgb(111 224 180 / 18%),
+                    0 6px 24px rgb(0 0 0 / 60%);
+                caret-color: #6fe0b4;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                pointer-events: auto;
+                user-select: text;
+                cursor: text;
+            }
+            /* A value from the rules, which can't be reworded. */
+            #edit-mode .rewording .fixed {
+                border-radius: 3px;
+                background: rgb(160 170 220 / 20%);
+                box-shadow: 0 0 0 1px rgb(160 170 220 / 30%);
+            }
+            #edit-mode .rewording .linked {
+                text-decoration: underline dotted;
+                text-underline-offset: 0.2em;
+            }
+            #edit-mode .rewording svg {
+                display: inline-block;
+            }
+            #edit-mode .frame {
+                position: fixed;
+                box-sizing: border-box;
+                border: 1px dashed #ffc66a;
+                border-radius: 5px;
+            }
+            #edit-mode .tag {
+                position: fixed;
+                box-sizing: border-box;
+                max-width: 240px;
+                padding: 3px 9px;
+                border: 1px solid #ffc66a;
+                border-radius: 7px;
+                background: rgb(46 32 10 / 96%);
+                box-shadow: 0 4px 14px rgb(0 0 0 / 55%);
+                color: #ffdfa8;
+                overflow-wrap: anywhere;
+                pointer-events: auto;
+                cursor: pointer;
+                user-select: none;
+            }
+            #edit-mode .note-box,
+            #edit-reminder {
+                position: fixed;
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 92%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+            }
+            #edit-mode .note-box {
+                width: 260px;
+                padding: 10px 12px;
+                pointer-events: auto;
+            }
+            #edit-mode .note-box .title {
+                margin-bottom: 6px;
+                color: #ffc66a;
+                font-weight: 700;
+            }
+            #edit-mode .note-box input {
+                box-sizing: border-box;
+                width: 100%;
+                padding: 6px 9px;
+                border: 1px solid rgb(160 170 220 / 35%);
+                border-radius: 6px;
+                outline: none;
+                background: rgb(0 0 0 / 40%);
+                color: #fff;
+                font: inherit;
+            }
+            #edit-mode .note-box input:focus {
+                border-color: rgb(190 200 255 / 70%);
+            }
+            #edit-mode .note-box .keys {
+                margin-top: 5px;
+                color: #8f97bd;
+                font-size: 12px;
+            }
+            /* Under the tooltips and panels, which are what is edited. */
+            #edit-reminder {
+                bottom: 16px;
+                left: 16px;
+                width: 250px;
+                padding-bottom: 8px;
+                font: 500 12px/1.45 system-ui;
+                pointer-events: none;
+                user-select: none;
+            }
+            #edit-reminder[hidden] {
+                display: none;
+            }
+            #edit-reminder .title {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 6px;
+                padding: 7px 12px 5px;
+                border-bottom: 1px solid rgb(160 170 220 / 18%);
+                color: #6fe0b4;
+                font-weight: 600;
+            }
+            #edit-reminder .count {
+                color: #ffc66a;
+            }
+            #edit-reminder .keys {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 1px 12px;
+                padding: 0 12px;
+            }
+            #edit-reminder .key {
+                color: #eef2ff;
+            }
+            #edit-reminder .use {
+                color: #8f97bd;
+            }
             #inventory {
                 position: fixed;
                 top: 50%;

@@ -52,6 +52,7 @@ import type { Terminal } from './terminal/terminal.ts';
 import { describeTuned } from './terminal/tuneCommand.ts';
 import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
+import { createEditMode } from './editMode/editMode.ts';
 import { createWalkToDrop } from './walkToDrop.ts';
 import { openWebSocket } from './webSocketClient.ts';
 
@@ -114,16 +115,28 @@ const getAimOf = (
 function updateMenu() {
     // A terminal that was open before a reload opens before there is anyone to tell. `connect` does.
     if (!isConnected) return;
-    session.setMenu(menu.isOpen || reportBox.isOpen || terminal.isOpen);
+    session.setMenu(menu.isOpen || reportBox.isOpen || terminal.isOpen || editMode.isOn);
 }
 
 // Before everything else that listens to keys, so that nothing typed into it reaches them.
 const terminal = createTerminal(document.body, content, {
     getAccess: () => session?.terminal,
+    getEditMode: () => editMode,
     send(line, onAnswer) {
         const { x, y } = renderer.screenToGround(input.pointer());
         session.command(line, { x: x - focus.x, y: y - focus.y }, onAnswer);
     },
+    isAside: () => reportBox.isOpen || editMode.isTyping,
+    onReport: () => {
+        if (session.player && !reportBox.isOpen) startReport();
+    },
+    onToggle() {
+        updateMenu();
+        input.forget();
+    },
+});
+// After the terminal, whose keys come first, and before everything that can be clicked.
+const editMode = createEditMode(document.body, {
     isAside: () => reportBox.isOpen,
     onReport: () => {
         if (session.player && !reportBox.isOpen) startReport();
@@ -131,6 +144,8 @@ const terminal = createTerminal(document.body, content, {
     onToggle() {
         updateMenu();
         input.forget();
+        // What was clicked in the bag while the world waited is long past.
+        itemActions.length = 0;
     },
 });
 // Before the panels, so that Escape closes explanations before it closes those.
@@ -273,11 +288,11 @@ const advance = createFixedStep(() => {
         session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
         return;
     }
-    if (terminal.isOpen) {
+    if (terminal.isOpen || editMode.isOn) {
         walkToDrop.cancel();
-        // Stands still, but goes on aiming, as commands go by the pointer.
+        // Stands still, but goes on aiming in the terminal, as commands go by the pointer.
         const item = itemActions.shift();
-        const aim = getAimOf(player);
+        const aim = terminal.isOpen ? getAimOf(player) : { ...player.position };
         session.tick({ move: { x: 0, y: 0 }, aim, ...(item && { item }) });
         return;
     }
@@ -366,20 +381,27 @@ function startReport() {
         hitboxes: hitboxes.isOn,
     });
     const tuned = describeTuned(tuning);
+    const edits = editMode.describe();
+    const hideNotes = editMode.showNotes();
     // Alone, the world waits as it is in the picture until the report has been sent.
     session.setMenu(true);
     // Even while paused, so that the picture is taken at once.
     lastDraw = -Infinity;
     void renderer.capture().then((scene) => {
         // Before the box opens, which the picture leaves out all the same.
-        const picture = captureScreen(scene, ({ id }) => id === 'report');
+        const picture = captureScreen(
+            scene,
+            (element) => element.id === 'report' || element.matches('#edit-mode .lit'),
+        );
         reportPicture = picture;
+        void picture.then(hideNotes);
         reportBox.open((note) => {
             const client = {
                 ...diagnostics.describe(),
                 url: window.location.href,
                 errors: getPageErrors(),
                 ...(tuned.length > 0 && { tuned }),
+                ...(edits.length > 0 && { edits }),
             };
             void picture.then(async ({ image, ...capture }) => {
                 const name = await session.report({
@@ -416,6 +438,7 @@ function frame(time: number) {
         }
         shownClass = player.kind;
     }
+    if (session.terminal) editMode.allow();
     const gap = Math.max(0, time - lastTime) / 1000;
     // Don't make up for a stall. The server would have to work through all those late inputs.
     const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
@@ -440,8 +463,9 @@ function frame(time: number) {
         isInRift: isFarAway,
     });
 
-    // What is done in the terminal shows right away, such as another light.
-    const isStill = paused && !terminal.isOpen;
+    // What is done in the terminal shows right away, such as another light, and so do the tooltips
+    // that are to be edited.
+    const isStill = paused && !terminal.isOpen && !editMode.isOn;
     if (player && (!isStill || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
         const shown = session.frame(elapsed, amount);

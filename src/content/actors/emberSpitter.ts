@@ -6,7 +6,7 @@ export const emberSpitter = defineActor({
     name: 'Ember Spitter',
     model: { name: 'spitter', color: 0xff7a2a, height: 1.5, stove: true },
     team: 'monsters',
-    unitSize: 2,
+    unitSize: [1, 3],
     radius: 0.5,
     moveSpeed: 3.8,
     acceleration: 30,

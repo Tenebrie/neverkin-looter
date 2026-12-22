@@ -68,6 +68,24 @@ const content: Content = {
                 size: { width: 2, height: 2 },
             },
         },
+        // Has feet, and no head.
+        footed: {
+            ...body,
+            team: 'players',
+            skills: [],
+            body: {
+                slots: [
+                    {
+                        name: 'feet',
+                        label: 'Feet',
+                        takes: 'feet',
+                        at: { x: 0, y: 0 },
+                        size: { width: 2, height: 2 },
+                    },
+                ],
+                size: { width: 2, height: 2 },
+            },
+        },
         mob: { ...body, team: 'monsters', skills: [] },
         chief: { ...body, team: 'monsters', skills: [], loot: 'chief' },
     },
@@ -300,6 +318,40 @@ describe('what a monster drops', () => {
         },
     );
 
+    describe('for someone who can only wear caps', () => {
+        const canWear = ({ name }: ItemDef) => name === 'Cap' || name === 'Charm';
+        const roll = (rank: LootTable['ordinary'], times: number) => {
+            const rng = createRng(21);
+            return Array.from({ length: times }, () =>
+                rollLoot(content, table, rank, 1, rng, undefined, canWear),
+            ).flat();
+        };
+
+        it('rolls once more what drops by chance, so that the rest is rarer', () => {
+            // Three in four are hoods, and so nine in sixteen are after a second try.
+            const items = roll({ chance: 1 }, 12000);
+            expect(items).toHaveLength(12000);
+            const hoods = items.filter(({ kind }) => kind === 'hood').length / items.length;
+            expect(Math.abs(hoods - 9 / 16)).toBeLessThan(0.02);
+        });
+
+        it('keeps the rarity that was rolled', () => {
+            const items = roll({ chance: 1, steps: 1 }, 12000);
+            const weights = getRarityWeights(table, 1);
+            for (const rarity of ['common', 'magic', 'rare', 'legendary'] as const) {
+                const share = items.filter((one) => getRarity(one) === rarity).length / 12000;
+                expect(Math.abs(share - weights[rarity] / 100)).toBeLessThan(0.02);
+            }
+        });
+
+        it('gives nothing else for sure, uniques included', () => {
+            for (const rank of [table.ranks.boss!, table.ranks.chest!, uniquesOnly.ordinary]) {
+                const kinds = new Set(roll(rank, 500).map(({ kind }) => kind));
+                for (const kind of kinds) expect(['cap', 'charm']).toContain(kind);
+            }
+        });
+    });
+
     it('rolls at the level of the rift, from 1 to 10', () => {
         expect(getItemLevel({ level: 4 })).toBe(4);
         expect(getItemLevel({})).toBe(1);
@@ -330,9 +382,9 @@ describe('whom drops are for', () => {
 });
 
 describe('drops in play', () => {
-    function setup(players = 1, loot: LootTable = forced) {
+    function setup(players = 1, loot: LootTable = forced, items = content.items ?? {}) {
         const world = createWorld(3);
-        const played = { ...content, loot };
+        const played = { ...content, loot, items };
         populateRoom(world, played);
         const simulation = createSimulation(played, world, strictHost);
         const heroes = Array.from({ length: players }, (_, index) =>
@@ -429,6 +481,25 @@ describe('drops in play', () => {
         }
         expect(world.drops).toHaveLength(4);
         expect(world.drops.some(({ owner }) => owner === inTown.id)).toBe(false);
+    });
+
+    it('gives each player for sure what their own body can wear', async () => {
+        const loot = { ...table, ordinary: { sure: 1 } };
+        const { world, heroes, openRift, kill } = setup(2, loot, {
+            ...content.items,
+            socks: item('Socks', { wornOn: 'feet', drop: 1 }),
+        });
+        const [first, second] = heroes as [Actor, Actor];
+        second.kind = 'footed';
+        const entrance = openRift();
+        second.position = { x: entrance.x, y: entrance.y + 4 };
+        for (let index = 0; index < 4; index++) await kill(first, 'mob', entrance);
+        await kill(first, 'mob', entrance, { buffs: { boss: 1 } });
+        const kindsOf = ({ id }: Actor) =>
+            world.drops.filter(({ owner }) => owner === id).map(({ item }) => item.kind);
+        expect(kindsOf(first)).toHaveLength(4);
+        expect(kindsOf(first)).not.toContain('socks');
+        expect(kindsOf(second)).toEqual(['socks', 'socks', 'socks', 'socks']);
     });
 
     it('opens a chest once, for each player in the rift', async () => {

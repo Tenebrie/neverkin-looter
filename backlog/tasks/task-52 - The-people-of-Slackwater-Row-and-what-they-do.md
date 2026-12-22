@@ -4,6 +4,9 @@ title: The people of Slackwater Row, and what they do
 status: To Do
 assignee: []
 created_date: '2026-12-22T15:31:52Z'
+updated_date: '2026-12-22T18:34:16Z'
+field_updated_at:
+  content: '2026-12-22T18:34:16.982Z'
 labels:
   - world
   - content
@@ -20,3 +23,9 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The user (2026-12-22): the hub needs a shop zone, a crafting/workshop zone and a way to check one's storage. Their places are being built with the hub (TASK-7), see 'Who works here, and where' in docs/slackwaterRow.md: a clerk at the left-luggage office (storage), stall keepers and the curio dealer (shops), the mechanic (crafting, TASK-10), the tailor (outfits), the bartender (rumours) and a technician at the conduit. This is for the people themselves and what they do. Storage first: it needs no new economy, and characters are saved now.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22: all nine people stand at their places on branch people, for looks only, and wait for the user's playtest with TASK-53. What they do comes later, one system at a time, storage first. The user decided that storage is shared between characters.
+<!-- SECTION:NOTES:END -->

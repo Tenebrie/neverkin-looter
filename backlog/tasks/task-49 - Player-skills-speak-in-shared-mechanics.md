@@ -1,9 +1,13 @@
 ---
 id: TASK-49
 title: Player skills speak in shared mechanics
-status: To Do
+status: Acceptance
 assignee: []
 created_date: '2026-12-22T15:00:52Z'
+updated_date: '2026-12-22T18:44:51Z'
+field_updated_at:
+  status: '2026-12-22T18:44:51.001Z'
+  content: '2026-12-22T18:44:51.001Z'
 labels:
   - enhancement
 dependencies: []
@@ -12,6 +16,9 @@ ordinal: 19040
 workflow_history:
   - at: '2026-12-22T15:00:52Z'
     status: To Do
+  - at: '2026-12-22T18:44:51Z'
+    from: To Do
+    status: Acceptance
 ---
 
 ## Description
@@ -26,3 +33,9 @@ From reading every player skill on 2026-12-22. The rule: what a text shows as a 
 - Only Hind Kick (held enemies) and Pinning Spear (airborne ones) react to a condition. No skill of the Hexdealer reacts to anything on an enemy, so she sets up combinations but can't finish one.
 - The texts of all skills in the style of Pinning Spear, once the user has seen that one in play.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+First pass on branch skills (2026-12-22, from people): Condition, Slowed and Pulled are keywords, Judged explodes by itself and harder with each condition, The Devil shares conditions, Withered grows with Spell Power and Sapflow with maximum health, Stampede ends Airborne, jabs on held enemies give sap. All texts follow Pinning Spear. The user's own pass comes next. Merge people first.
+<!-- SECTION:NOTES:END -->

@@ -12,7 +12,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const memoryDir = join(homedir(), '.claude/projects', root.replace(/[/.]/g, '-'), 'memory');
+// Worktrees share the memories of the main checkout, whose git folder they use.
+const gitDir = execSync('git rev-parse --path-format=absolute --git-common-dir', {
+    cwd: root,
+    encoding: 'utf8',
+}).trim();
+const mainCheckout = dirname(gitDir);
+const memoryDir = join(homedir(), '.claude/projects', mainCheckout.replace(/[/.]/g, '-'), 'memory');
 const markFile = join(root, '.claude/housekeeping.json');
 // Everything that instructs an agent or me. Not the game, its design notes or its tests.
 const SCOPE = [

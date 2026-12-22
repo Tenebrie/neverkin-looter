@@ -8,8 +8,7 @@ While the board in `backlog/` is on trial, the board is kept current and this li
 
 The scope the user set. The game becomes a looter: what drops is worth looking at.
 
-1. **The drowned harbour:** one improved tileset for the rift.
-2. **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
+- **Feel:** the small things that make the game feel a bit off, from the user's reports (F8).
 
 ## To build
 
@@ -39,7 +38,7 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
 - **Storms strike inside walls** too, where nobody can stand. It only looks odd.
 - **More players who join later** don't make an open rift harder. It goes by who was there when it was
   opened.
-- **Finding the way** by torch colour is a first try. See how it plays.
+- **Finding the way** by lamp colour is a first try. See how it plays.
 - **Retire the prototype class,** if the user agrees. Players can't choose it any more, but most
   game tests and the default of `npm run perf` still use it, and so does everyone who hasn't
   chosen a class yet.

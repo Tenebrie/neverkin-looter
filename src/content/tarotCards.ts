@@ -59,7 +59,7 @@ export function drawNextCard(
 /** What a card does to everyone it hits, apart from damage. */
 export function applyCard({ give }: Pick<SkillContext, 'give'>, card: Card, target: Actor): void {
     if (card === 'death') give(target, 'withered');
-    if (card === 'moon') give(target, 'moonstruck');
+    if (card === 'moon') give(target, 'slowed');
 }
 
 /** The hand she had when a skill took effect, card by card. */
@@ -97,7 +97,7 @@ const cards = {
     },
     death: {
         name: 'Death',
-        description: 'Withers whoever it hits.',
+        description: 'Enemies hit are Withered.',
         // Not where something explodes on death.
         onlyWhereMarked: true,
         icon: 'M12 3 A8 8 0 0 0 6 16 L8 17 L8 21 L16 21 L16 17 L18 16 A8 8 0 0 0 12 3 Z M9 13 A2 2 0 1 1 9.1 13 Z M15 13 A2 2 0 1 1 15.1 13 Z',
@@ -107,7 +107,7 @@ const cards = {
     },
     moon: {
         name: 'The Moon',
-        description: 'Slows whoever it hits.',
+        description: 'Enemies hit are Slowed.',
         icon: 'M15 3 A9.5 9.5 0 1 0 20 17 A8 8 0 0 1 15 3 Z',
         theme: CARD_THEMES.moon,
         tile: 'card',
@@ -130,13 +130,4 @@ export const tarotBuffs = {
     /** She hit someone or was hurt, not long ago. */
     fighting: { seconds: REST_SECONDS },
     shuffling: { seconds: IDLE_DRAW_SECONDS, onEnd: drawIdly },
-    moonstruck: {
-        name: 'Moonstruck',
-        icon: 'M10.39 4.02 A9 9 0 1 0 19.63 15.56 A7.5 7.5 0 0 1 10.39 4.02 Z M18.5 1.5 L19.14 3.86 L21.5 4.5 L19.14 5.14 L18.5 7.5 L17.86 5.14 L15.5 4.5 L17.86 3.86 Z',
-        description: 'Slowed.',
-        theme: CARD_THEMES.moon,
-        vfx: { mark: 'moons' },
-        seconds: 3,
-        moveFactor: 0.45,
-    },
 } satisfies Record<string, BuffDef>;

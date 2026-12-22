@@ -7,6 +7,7 @@ import type { Summary } from '../../src/net/meter.ts';
 import { createMeter } from '../../src/net/meter.ts';
 import { createSnapshotDecoder } from '../../src/net/snapshot.ts';
 import { createGame } from '../../src/server/game.ts';
+import { giveBuff } from '../../src/sim/buffs.ts';
 import type { Disagreement } from '../../src/sim/combat.ts';
 import { TICK_RATE } from '../../src/sim/config.ts';
 import type { ActorDef, Content } from '../../src/sim/content.ts';
@@ -44,8 +45,19 @@ const content: Content = {
     buffs: {
         card: { maxStacks: 5 },
         shuffling: { seconds: 0.7, onEnd: (self) => self.give('card') },
+        marked: { seconds: 0.3, burstsInto: 'burst' },
     },
     skills: {
+        burst: {
+            windup: 0,
+            recovery: 0,
+            moveFactor: 1,
+            area: { range: 1, arc: Math.PI * 2 },
+            outlivesUser: true,
+            execute(ctx) {
+                ctx.explode(ctx.aim, 2, 1);
+            },
+        },
         draw: {
             windup: 0.1,
             recovery: 0.2,
@@ -570,6 +582,21 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
         for (const client of [a, b]) {
             expect(sizes(client)).toEqual([1, 2, 3]);
             expect(client.events.filter(({ type }) => type === 'hit')).toHaveLength(3);
+        }
+    });
+
+    it('shows everyone once what a mark of ours sets off, although we could not foresee it', async () => {
+        const { game, join, run, onServer } = setup(lag);
+        const [a, b] = [join(), join()];
+        await run(1);
+        const dummy = spawnActor(game.world, content, 'dummy', { x: 5, y: 0 });
+        giveBuff(content, dummy, 'marked', onServer(a).id);
+        await run(1.5);
+        for (const { events } of [a, b]) {
+            const explosions = events.filter(({ type }) => type === 'explosion');
+            expect(explosions).toHaveLength(1);
+            expect(explosions[0]).toMatchObject({ position: { x: 5, y: 0 } });
+            expect(events.filter(({ type }) => type === 'hit')).toHaveLength(1);
         }
     });
 

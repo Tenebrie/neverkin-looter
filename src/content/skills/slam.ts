@@ -7,6 +7,7 @@ export const slam = defineMonsterSkill({
 
     windup: 0.9,
     recovery: 0.8,
+    cooldown: 2.4,
     moveFactor: 0,
     area: { range: 3.6, arc: toRadians(360) },
     hitsAllAround: true,

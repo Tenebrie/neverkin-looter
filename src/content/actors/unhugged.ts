@@ -9,8 +9,7 @@ export const unhugged = defineActor({
     model: {
         name: 'unhugged',
         color: 0xd8306a,
-        height: 3.2,
-        arms: true,
+        height: 3.8,
         light: { color: 0xff3d78, intensity: 40, range: 12 },
     },
     vfx: {
@@ -23,13 +22,17 @@ export const unhugged = defineActor({
     team: 'monsters',
     unitSize: 1,
     radius: 1.2,
-    moveSpeed: 3.4,
+    moveSpeed: 4.2,
+    turnSpeed: 5,
     acceleration: 25,
     maxHealth: 1400,
     skills: ['slam', 'eruption'],
     wakeDistance: 13,
     spreads: true,
     heavy: true,
+    pushedBy: 0.15,
+    // Unless the rift says otherwise, see `bossAlignments.ts`.
+    types: { fire: 1 },
     stamina: { amount: 45, regainedPerSecond: 0.5, broken: 'broken' },
     think: chase,
 });

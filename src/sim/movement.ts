@@ -135,7 +135,10 @@ export function slide(
     }
 }
 
-/** Pushes overlapping actors apart, for those whose definition asks for it. */
+/**
+ * Pushes overlapping actors apart, for those whose definition asks for it. The larger one gives way
+ * less, by how much ground each covers, so that a crowd of small ones doesn't shove a boss around.
+ */
 export function spreadActors(world: World, content: Content, ground: Ground): void {
     const crowd = world.actors
         .filter(({ kind, health }) => health > 0 && getActorDef(content, kind).spreads)
@@ -150,12 +153,13 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
             const overlap = a.radius + b.radius - distance;
             if (overlap <= 0) continue;
             // Actors on exactly the same spot have no direction to part in, so pick one.
-            const pushX = (distance > 0 ? x / distance : 1) * (overlap / 2);
-            const pushY = (distance > 0 ? y / distance : 0) * (overlap / 2);
-            a.actor.position.x -= pushX;
-            a.actor.position.y -= pushY;
-            b.actor.position.x += pushX;
-            b.actor.position.y += pushY;
+            const pushX = (distance > 0 ? x / distance : 1) * overlap;
+            const pushY = (distance > 0 ? y / distance : 0) * overlap;
+            const share = b.radius ** 2 / (a.radius ** 2 + b.radius ** 2);
+            a.actor.position.x -= pushX * share;
+            a.actor.position.y -= pushY * share;
+            b.actor.position.x += pushX * (1 - share);
+            b.actor.position.y += pushY * (1 - share);
         }
     }
     // Moved back and then along the way, so that nobody is squeezed through a wall.

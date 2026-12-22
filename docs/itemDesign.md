@@ -1,6 +1,6 @@
 # Items: rarity, affixes and crafting
 
-The design agreed with the user, before any of it is built. It follows Path of Exile 2 in shape, and
+The design agreed with the user. It follows Path of Exile 2 in shape, and
 answers what the user finds wrong there: affixes an item is worthless without, crafting that is
 nearly all gambling, too few real choices, and uniques that can't be improved. Outfits and base items
 are in `docs/outfits.md`.

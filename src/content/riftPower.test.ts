@@ -122,7 +122,7 @@ describe('what reaches a player', () => {
         monster.health = 0.001;
         monster.buffs = {
             ...monster.buffs,
-            withered: { stacks: 1, ticksLeft: 600, source: monster.id },
+            burning: { stacks: 100, ticksLeft: 600, source: monster.id },
         };
         for (let i = 0; i < 60; i++) await simulation.step(new Map());
         expect(world.actors.length).toBeGreaterThan(1);

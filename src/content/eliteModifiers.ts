@@ -110,6 +110,11 @@ export const LEADER_MODIFIERS: readonly Modifier[] = [
     ...(['volatile', 'frenzied', 'splitting', 'stormbound', 'warding'] as const),
 ];
 
+/** What suits someone large who fights alone. There are never several bosses, so none splits. */
+export const BOSS_MODIFIERS: readonly Modifier[] = [
+    ...(['volatile', 'frenzied', 'stormbound', 'unshakable'] as const),
+];
+
 /**
  * The largest unit that a modifier suits, if not any: those that ward each other would all have to die
  * first, and a swarm that splits is too many.

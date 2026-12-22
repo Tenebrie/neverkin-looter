@@ -12,11 +12,36 @@ const defineCondition = (
     def: BuffDef & { name: string; description: string; icon: string },
 ): BuffDef => ({
     ...def,
+    condition: true,
     description:
         def.seconds === undefined ? def.description : `${def.description} Lasts ${def.seconds} s.`,
 });
 
+/** The share of the giver's spell power that it takes every second, and what everyone who hits gets. */
+const WITHERING = { share: 0.36, healing: 2 };
+
 export const conditions = {
+    slowed: defineCondition({
+        name: 'Slowed',
+        icon: 'M5 1.5 L19 1.5 L19 4 L17.6 4 C17.6 8 15.5 10.2 13.4 12 C15.5 13.8 17.6 16 17.6 20 L19 20 L19 22.5 L5 22.5 L5 20 L6.4 20 C6.4 16 8.5 13.8 10.6 12 C8.5 10.2 6.4 8 6.4 4 L5 4 Z',
+        description: 'Moves at less than half speed.',
+        theme: { hot: 0xf4f8ff, main: 0x8fb4ff, deep: 0x2a3a90 },
+        vfx: { mark: 'moons' },
+        seconds: 3,
+        moveFactor: 0.45,
+    }),
+    withered: defineCondition({
+        name: 'Withered',
+        icon: 'M8.6 23 L8.6 10 C8.6 2.5 19.5 2 19.5 9 L17.2 9 C17.2 4.8 10.9 5 10.9 10 L10.9 23 Z M13.6 9.6 L23 9.6 L22.3 15 L20.6 13.4 L18.4 16.8 L16.2 13.4 L14.4 15 Z M8 19.5 C4.5 19.8 1.6 17.6 1 14 C4.6 13.8 7.4 15.8 8 17.5 Z M19.5 19 L21 20.5 L19.5 22 L18 20.5 Z',
+        description:
+            `Loses health every second, [[${WITHERING.share * 100}%|Spell Power]] of whoever caused it. ` +
+            `Anyone who hits it heals for ${WITHERING.healing}.`,
+        theme: { hot: 0xe6ffb0, main: 0x7fd83a, deep: 0x1f4a12 },
+        vfx: { mark: 'wisps' },
+        seconds: 5,
+        wearBy: { lane: 'spell', share: WITHERING.share },
+        onHit: (ctx, { source }) => ctx.heal(source, WITHERING.healing),
+    }),
     airborne: defineCondition({
         name: 'Airborne',
         icon: 'M4 9.5 L12 1.5 L20 9.5 L20 13 L12 5 L4 13 Z M4 16.5 L12 8.5 L20 16.5 L20 20 L12 12 L4 20 Z M7 21.5 L17 21.5 L17 23 L7 23 Z',

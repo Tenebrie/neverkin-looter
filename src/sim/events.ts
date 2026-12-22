@@ -37,6 +37,8 @@ export type SimEvent =
           hitId?: number;
           /** What it came from, if not a skill. Only the server knows of these. */
           cause?: 'strike' | 'item';
+          /** From a skill that a buff cast, which its user's client doesn't foresee. */
+          unforeseen?: true;
       }
     /** A resistance that took all of every hit wore down below 100. */
     | { type: 'shatter'; actor: number; damageType: DamageType }
@@ -54,6 +56,8 @@ export type SimEvent =
           item?: string;
           /** What it looks like, if not what the skill or the damage type says. */
           vfx?: SkillVfx['explosion'];
+          /** As for a hit. */
+          unforeseen?: true;
           position: Vec2;
           radius: number;
       }

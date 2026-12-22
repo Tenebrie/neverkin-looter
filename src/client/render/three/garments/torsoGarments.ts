@@ -12,6 +12,7 @@ import {
     createSkirtRows,
     createTube,
     darken,
+    FLAT,
     IRON,
     paintPlain,
 } from './garmentShapes.ts';
@@ -349,14 +350,20 @@ export function createWaistcoat({ main, trim }: Dyes): Garment {
                         [0.5, 0, 0.114, 0.12, 0.17],
                     ],
                     10,
-                    (corner, normal, middle) => {
-                        // Open down to a point.
-                        const isOpen =
-                            normal.x > 0.5 && middle.y > 0.4 && Math.abs(middle.z) < 0.07;
-                        return isOpen
-                            ? paint.copy(shirt)
-                            : paintPlain(main)(corner, normal, middle);
-                    },
+                    paintPlain(main),
+                ),
+                // The shirt where it is open, down to a point. A piece of its own, because faces that
+                // are painted one by one leave a jagged edge.
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [0.15, 0.37, 0], size: [0.03, 0.004] },
+                            { at: [0.152, 0.43, 0], size: [0.03, 0.04] },
+                            { at: [0.112, 0.505, 0], size: [0.03, 0.075] },
+                        ],
+                        { up: [1, 0.2, 0], angles: FLAT, start: 0, end: 0 },
+                    ),
+                    paintPlain(shirt),
                 ),
                 ...[0.2, 0.27, 0.34].map((y) =>
                     createBlock([y > 0.3 ? 0.155 : 0.13, y, 0], [0.014, 0.02, 0.02], trim),

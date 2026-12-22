@@ -59,7 +59,10 @@ export const chase: Think = (world, content, actor, ground) => {
     if (!route.direct) return follow(actor, route);
     const aim = { ...target.position };
     const skill = findSkill(content, actor, target, route.distance);
-    if (skill < 0) return { move: route.direction, aim };
+    if (skill < 0) {
+        const touching = getRadius(content, actor) + getRadius(content, target);
+        return { move: route.distance <= touching ? STILL : route.direction, aim };
+    }
     // Skills that let their user move are used on the way.
     const isClose = route.distance <= reachOf(content, actor, target);
     return { move: isClose ? STILL : route.direction, aim, skill };

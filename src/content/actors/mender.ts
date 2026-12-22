@@ -7,7 +7,7 @@ export const mender = defineActor({
     model: {
         name: 'mender',
         color: 0x2f9c8c,
-        height: 1.9,
+        height: 2.1,
         light: { color: 0x3fe0c0, intensity: 10, range: 6 },
     },
     team: 'monsters',

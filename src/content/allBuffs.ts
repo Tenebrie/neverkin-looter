@@ -3,6 +3,7 @@ import { lifeline } from './affixes/ofTheLifeline.ts';
 import { braced, steadfastArmor } from './affixes/reprisal.ts';
 import { sharedBarrier } from './affixes/ward.ts';
 import { ailmentBuffs } from './ailments.ts';
+import { bossAlignments } from './bossAlignments.ts';
 import { broken } from './breakBar.ts';
 import { conditions } from './conditions.ts';
 import { conga } from './congaLine.ts';
@@ -15,20 +16,19 @@ import { sapflowing } from './skills/sapflow.ts';
 import { shielded } from './skills/shieldFriends.ts';
 import { rhythm } from './skills/spearThrust.ts';
 import { warded } from './skills/wardFriends.ts';
-import { withered } from './skills/wither.ts';
 import { tarotBuffs } from './tarotCards.ts';
 import { sapBuffs } from './treeSap.ts';
 
 export const buffs = {
     ...tarotBuffs,
     ...ailmentBuffs,
-    withered,
     judged,
     ...sapBuffs,
     sapflowing,
     rhythm,
     ...conditions,
     broken,
+    ...bossAlignments,
     ...eliteBuffs,
     riftborn,
     shielded,

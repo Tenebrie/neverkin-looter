@@ -269,11 +269,10 @@ export function createLoot(
             spot: Vec2,
             { unidentified = false, extra }: DropOptions & Pick<ItemDrop, 'extra'> = {},
         ): void {
-            const body = { position: { ...spot }, velocity: { x: 0, y: 0 } };
-            groundOf(world).confine(body, WALL_CLEARANCE);
+            const position = groundOf(world).findSpot(spot, WALL_CLEARANCE);
             const drop: ItemDrop = {
                 ...{ id: item.id, item, droppedAt: world.tick },
-                ...{ position: body.position, from: { ...body.position } },
+                ...{ position, from: { ...position } },
                 ...(extra && { extra }),
                 ...(unidentified &&
                     isUnknown(item.kind) && {

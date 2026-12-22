@@ -1,25 +1,18 @@
 import type { PropDef } from '../sim/api.ts';
 
 /** The kit of Slackwater Row, from `npm run models:slackwater`. Only the colours of fires are ours. */
-const kit = (file: string, turn = 0) => ({
+const kit = (file: string) => ({
     name: 'file' as const,
     file: `slackwater/${file}`,
     color: 0xffffff,
-    turn,
 });
 
-/** The first corner of Slackwater Row: decks, the sea around them, and what stands on them. */
+/** Decks and what stands on them, until the artists' pieces take their place. */
 export const slackwaterProps = {
-    sea: { model: { name: 'sea', width: 50, depth: 38, color: 0x2a7a55 } },
-    seaNorth: { model: { name: 'sea', width: 36, depth: 41, color: 0x2a7a55 } },
-    /** Keeps everyone out of the water between two decks. */
-    seaEdge: { solid: 0.55 },
     plankDeck: { model: kit('plankDeck') },
     pontoon: { model: kit('pontoon') },
     gangplank: { model: kit('gangplank') },
-    /** Faces south. */
     hullEdge: { model: kit('hullEdge') },
-    hullEdgeEast: { model: kit('hullEdge', Math.PI / 2) },
     bollard: { solid: 0.35, model: kit('bollard') },
     coiledRope: { model: kit('coiledRope') },
     lampPost: {

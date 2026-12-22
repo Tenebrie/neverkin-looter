@@ -1,98 +1,122 @@
-import type { Placement, RoomDef } from '../sim/api.ts';
+import type { RoomDef } from '../sim/api.ts';
 import type { actors } from './allActors.ts';
 import type { entities } from './allEntities.ts';
 import type { props } from './allProps.ts';
+import type { DeckPlan } from './deckLayout.ts';
+import { coverWith, layDecks } from './deckLayout.ts';
 
-type Spot<Kind extends string> = readonly [kind: Kind, x: number, y: number];
+// Slackwater Row: decks in the sea, as mapped in `docs/slackwaterRow.md`. North is up, which is towards
+// -y. Everything is placed from the middle of its deck, and turns with it, see `deckLayout.ts`.
 
-// Players start in the middle, so that stays empty. North is up, which is towards -y.
+type Plan = DeckPlan<keyof typeof props, keyof typeof entities, keyof typeof actors>;
 
-const landmarks: readonly Spot<keyof typeof entities>[] = [
-    ['riftstone', 0, -8],
-    ['hugStatue', -8.5, -6],
+/** The length of a piece of floor. */
+const PIECE = 6;
+
+/** From (0, -3), so players start 3 to the south of its middle, which stays empty. */
+const square: Plan = {
+    at: [0, -3],
+    size: [12, 18],
+    entities: [['riftstone', 0, -5]],
+    props: [
+        ...coverWith('pontoon', PIECE, [12, 18]),
+        ['hullEdge', -3, 9.05],
+        ['hullEdge', 3, 9.05],
+        ['lampPost', -4.6, -6.5],
+        ['lampPost', 4.4, 7.6],
+        ['bollard', 5.2, 0.8],
+        ['bollard', -5.2, 5.6, 180],
+        ['coiledRope', -4.6, 7.9],
+    ],
+};
+
+const ferry: Plan = {
+    at: [-14.5, -4],
+    size: [13, 12],
+    turn: -2,
+    props: [
+        ...coverWith('plankDeck', PIECE, [13, 12]),
+        ['hullEdge', -3.5, 6.05],
+        ['hullEdge', 3.5, 6.05],
+        ['stringLights', -1, 0],
+        ['lampPost', 5.2, 4.6],
+        ['bollard', 5.6, -3.2],
+        ['clutter', -5.2, 4.6],
+    ],
+};
+
+const yard: Plan = {
+    at: [13.8, -4],
+    size: [12, 12],
+    turn: 2,
+    actors: [['targetDummy', -4.16, -1.15, -64]],
+    props: [
+        ...coverWith('plankDeck', PIECE, [12, 12]),
+        ['hullEdge', -3, 6.05],
+        ['hullEdge', 3, 6.05],
+        ['lampPost', 4.8, -4.6],
+        ['crates', -1.5, -4.6],
+        ['barrel', 0.6, -4.9],
+        ['barrel', 1.1, -4.2],
+        ['coiledRope', 4.8, 4.6],
+        ['bollard', -5.4, 4.6, 180],
+    ],
+};
+
+const market: Plan = {
+    at: [14.5, 7.5],
+    size: [12, 8],
+    turn: -4,
+    props: [
+        ...coverWith('plankDeck', PIECE, [12, 8]),
+        ['hullEdge', -3, 4.05],
+        ['hullEdge', 3, 4.05],
+        ['lampPost', -4.9, -3.2],
+        ['stringLights', 1.4, -1],
+        ['crates', 4.2, -2.6],
+        ['barrel', 2.6, -3.1],
+        ['clutter', 4.6, 2.6],
+    ],
+};
+
+const home: Plan = {
+    at: [-14, 8],
+    size: [12, 9],
+    turn: 4,
+    entities: [['hugStatue', -2.2, 0.4]],
+    props: [
+        ...coverWith('plankDeck', PIECE, [12, 9]),
+        ['hullEdge', -3, 4.55],
+        ['hullEdge', 3, 4.55],
+        ['washingLine', 3.2, -3.4],
+        ['fireBarrel', 1.8, 0.8],
+        ['lampPost', -5, -3.4],
+        ['clutter', 4.4, 2.8],
+        ['bollard', 5.2, 3.6],
+    ],
+};
+
+/** Across the water from west to east. With a turn of 90, from north to south. */
+const gangplank = (x: number, y: number, turn = 0): Plan => ({
+    at: [x, y],
+    // Longer than it looks, so that it reaches well onto both decks, and a little wider.
+    size: [4.4, 1.4],
+    turn,
+    props: [['gangplank', 0, 0]],
+});
+
+const gangplanks = [
+    gangplank(-7, -3.5),
+    gangplank(6.9, -4),
+    gangplank(-7, 4.6),
+    gangplank(7.3, 5),
+    gangplank(-14.2, 2.8, 90),
+    gangplank(14.2, 2.7, 90),
 ];
-
-const scenery: readonly Spot<keyof typeof props>[] = [
-    ['lantern', -3, -8.5],
-    ['lantern', 3, -8.5],
-
-    ['mushrooms', -10.4, -5],
-    ['mushrooms', -7, -8],
-
-    ['bonfire', -8, 4.5],
-    ['log', -8.2, 7],
-    ['log', -5.6, 5.4],
-    ['tent', -13, 2.5],
-    ['tent', -12.5, 8.5],
-
-    ['stall', 11.5, -1.5],
-    ['crate', 13.8, 0],
-    ['crate', 14.2, -1.6],
-    ['lantern', 9, 1.2],
-    ['lantern', -3, 9.5],
-
-    ['tree', -15.5, -11.5],
-    ['tree', -12.5, -12.5],
-    ['tree', -15.8, -7],
-    ['tree', -6, -12.6],
-    ['tree', 7.5, -12.4],
-    ['tree', 11.5, -11],
-    ['tree', 15.2, -12.4],
-    ['tree', 15.6, -7.5],
-    ['tree', -1, 12.8],
-    ['tree', -8, 12.4],
-    ['tree', -15.6, 12.4],
-    ['mushrooms', 13.6, -9.6],
-    ['mushrooms', -14.4, -9.6],
-    ['mushrooms', -10.2, 11.2],
-];
-
-/**
- * A first corner of Slackwater Row, to try its look: a barge of planks and a steel pontoon, with the
- * sea around them, in the south-east, where the town meets the edge.
- */
-const slackwater: readonly Spot<keyof typeof props>[] = [
-    // Far enough that the camera never sees past it.
-    ['sea', 29, 21],
-    // Overlapping the other a little, so that no ground is left between them.
-    ['seaNorth', 36, -17.5],
-
-    ['plankDeck', 7, 5],
-    ['plankDeck', 7, 11],
-    ['hullEdge', 7, 14.05],
-    ['hullEdgeEast', 10.05, 5],
-    ['hullEdgeEast', 10.05, 11],
-    ['pontoon', 14.5, 5],
-    ['pontoon', 14.5, 11],
-    ['gangplank', 10.75, 8],
-    ...[2.6, 3.6, 4.6, 5.6, 6.6, 9.4, 10.4, 11.4, 12.4, 13.4].map(
-        (y) => ['seaEdge', 10.75, y] as const,
-    ),
-
-    ['lampPost', 4.6, 2.6],
-    ['lampPost', 16.6, 13.3],
-    ['stringLights', 7, 8.2],
-    ['washingLine', 14.5, 3.2],
-    ['fireBarrel', 13.6, 9.2],
-    ['crates', 4.9, 12.6],
-    ['barrel', 6.4, 13.3],
-    ['bollard', 9.5, 3.2],
-    ['bollard', 9.5, 12.8],
-    ['bollard', 12.1, 9.8],
-    ['coiledRope', 8.5, 13.1],
-    ['clutter', 15.6, 10.4],
-    ['clutter', 5.0, 9.8],
-];
-
-const place = ([kind, x, y]: Spot<string>): Placement => ({ kind, position: { x, y } });
-
-const residents: readonly Spot<keyof typeof actors>[] = [['targetDummy', 9.6, -5]];
 
 export const town = {
-    width: 34,
-    height: 28,
-    props: [...scenery, ...slackwater].map(place),
-    entities: landmarks.map(place),
-    // Everyone faces the middle.
-    actors: residents.map((spot) => ({ ...place(spot), facing: Math.atan2(-spot[2], -spot[1]) })),
+    // Everything has to be within this.
+    width: 46,
+    height: 30,
+    ...layDecks([square, ferry, yard, market, home, ...gangplanks]),
 } satisfies RoomDef;

@@ -1,6 +1,7 @@
 import { toTicks } from './config.ts';
 import type { Content, RoomDef } from './content.ts';
 import { getActorDef } from './content.ts';
+import type { Ground } from './ground.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import type { Vec2, World } from './world.ts';
@@ -8,7 +9,7 @@ import { spawnActor } from './world.ts';
 
 const MAX_ATTEMPTS = 10;
 
-export function updateSpawner(world: World, content: Content): void {
+export function updateSpawner(world: World, content: Content, ground: Ground): void {
     const { spawner, room } = content;
     if (!spawner) return;
     if (world.spawnIn > 0) world.spawnIn--;
@@ -25,9 +26,10 @@ export function updateSpawner(world: World, content: Content): void {
                 Math.hypot(position.x - point.x, position.y - point.y) >= spawner.minDistance,
         );
 
-    let point = pointOnEdge(world.rng, room, radius);
+    const pick = () => ground.findSpot(pointOnEdge(world.rng, room, radius), radius);
+    let point = pick();
     for (let i = 1; i < MAX_ATTEMPTS && !isClear(point); i++) {
-        point = pointOnEdge(world.rng, room, radius);
+        point = pick();
     }
     spawnActor(world, content, spawner.kind, point);
     world.spawnIn = toTicks(spawner.interval);

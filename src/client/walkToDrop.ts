@@ -44,10 +44,12 @@ export interface WalkToDrop {
  * input, so prediction and the server see plain walking and a pickup.
  */
 export function createWalkToDrop(): WalkToDrop {
-    let errand: { drop: number; toHand: boolean; closest: number; stuck: number } | undefined;
+    let errand:
+        | { drop: number; toHand: boolean; closest: number; shortest: number; stuck: number }
+        | undefined;
     return {
         start(drop, toHand) {
-            errand = { drop, toHand, closest: Infinity, stuck: 0 };
+            errand = { drop, toHand, closest: Infinity, shortest: Infinity, stuck: 0 };
         },
         cancel() {
             errand = undefined;
@@ -61,15 +63,20 @@ export function createWalkToDrop(): WalkToDrop {
             }
             const { x, y } = drop.position;
             const distance = Math.hypot(x - player.position.x, y - player.position.y);
-            if (distance < errand.closest - 0.01) [errand.closest, errand.stuck] = [distance, 0];
-            else errand.stuck++;
+            const route = ground.route(player.position, drop.position, radius);
+            // Around a corner or over a gangplank, one gets further away before one gets closer.
+            const left = route?.distance ?? Infinity;
+            if (distance < errand.closest - 0.01 || left < errand.shortest - 0.01) {
+                errand.closest = Math.min(errand.closest, distance);
+                errand.shortest = Math.min(errand.shortest, left);
+                errand.stuck = 0;
+            } else errand.stuck++;
             const isStalled = errand.stuck >= STALLED_TICKS && distance <= STALLED_REACH;
             if (distance <= ARRIVAL || isStalled) {
                 const { toHand } = errand;
                 errand = undefined;
                 return { type: 'arrive', drop: drop.id, toHand };
             }
-            const route = ground.route(player.position, drop.position, radius);
             if (!route || errand.stuck > STUCK_TICKS) {
                 errand = undefined;
                 return { type: 'giveUp' };

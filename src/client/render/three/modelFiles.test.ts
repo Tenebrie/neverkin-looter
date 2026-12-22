@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import { readModelFile } from './modelFiles.ts';
+import { buildStillModel } from './stillModels.ts';
 
 /** A triangle as GLTFLoader gives it: indexed, with colours in four channels, and its glow. */
 function createLoadedTriangle(withColors: boolean): THREE.BufferGeometry {
@@ -86,4 +87,21 @@ it('reads how bits sway, how wet they get and what is metal, and nothing of it w
     expect([...plain.getAttribute('sway').array]).toEqual(new Array(6).fill(0));
     expect([...plain.getAttribute('pivot').array]).toEqual(new Array(9).fill(0));
     expect([...plain.getAttribute('surface').array]).toEqual(new Array(6).fill(0));
+});
+
+it('takes note of where a person will stand, and draws nothing there', () => {
+    const scene = new THREE.Group();
+    const person = new THREE.Object3D();
+    person.name = 'person';
+    person.position.set(1, 0, -0.5);
+    scene.add(new THREE.Mesh(createLoadedTriangle(true)), person);
+
+    const files = new Map([['counter', readModelFile(scene)]]);
+    const model = { name: 'file', file: 'counter', color: 0xffffff } as const;
+    const built = buildStillModel(model, () => 0, { files });
+
+    expect(files.get('counter')?.marks.get('person')?.toArray()).toEqual([1, 0, -0.5]);
+    expect(built.parts).toHaveLength(1);
+    expect(built.parts?.[0]?.shape.getAttribute('position').count).toBe(3);
+    expect(built.moving).toBeUndefined();
 });

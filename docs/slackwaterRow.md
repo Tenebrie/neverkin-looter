@@ -26,7 +26,8 @@ The user accepted the corner as the direction. Compared with it, the town should
 ## The map
 
 Metres, x to the east and y to the south, as in `town.ts`. The camera looks from the south, from above.
-Players start at (0, 0). The decks, as rectangles by their middle:
+Players start at (0, 0). Turns are
+counterclockwise as seen from above. The decks, as rectangles by their middle:
 
 | Deck       | Middle    | Size    | Turn | Material                    | What stands on it                       |
 | ---------- | --------- | ------- | ---- | --------------------------- | --------------------------------------- |

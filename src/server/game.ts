@@ -245,6 +245,7 @@ export function createGame(
                 (host.onDisagreement ?? defaultHost.onDisagreement)(disagreement);
             },
         });
+        if (saved) created.interventions.bringAshore();
         const saves = world.actors.filter(
             ({ kind }) => getActorDef(content, kind).team === 'players',
         );

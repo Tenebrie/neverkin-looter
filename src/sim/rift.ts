@@ -233,7 +233,7 @@ export function createRifts(
             }),
         replaceWith(kind) {
             removeEntities(world, ({ id }) => id === entity.id);
-            spawnEntity(world, { kind, position: entity.position });
+            spawnEntity(world, { ...entity, kind });
         },
         openRift: (level) => open(level),
         closeRift: close,

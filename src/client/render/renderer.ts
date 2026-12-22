@@ -6,7 +6,6 @@ import type {
     ModelLight,
     PlainActorModel,
     RatModel,
-    SeaModel,
     StillModel,
     WornModel,
 } from '../../sim/models.ts';
@@ -21,7 +20,6 @@ export type {
     PlainActorModel,
     Pose,
     RatModel,
-    SeaModel,
     StillModel,
     Theme,
     WornModel,
@@ -202,6 +200,8 @@ export interface EntityView {
     id: number;
     kind: string;
     position: Vec2;
+    /** See `Prop.turn`. */
+    turn?: number;
     model: StillModel;
 }
 

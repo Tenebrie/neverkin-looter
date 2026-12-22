@@ -19,6 +19,7 @@ import { tint } from './instances.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import { WIND } from './wind.ts';
 import type { LightMap } from './lightMap.ts';
+import type { Vec2 } from '../../../sim/world.ts';
 import type { StillModel } from '../renderer.ts';
 
 type Three = readonly [number, number, number];
@@ -45,18 +46,15 @@ export interface BuiltModel {
     parts?: Part[];
     /** What moves, if anything. */
     moving?: { object: THREE.Object3D; update: (clock: number) => void };
-    /** The height its light shines from. */
+    /** The height its light shines from, above its middle. */
     lightHeight?: number;
-    /** A rectangle around it, where the ground isn't drawn, because this takes its place. */
-    replacesFloor?: { width: number; depth: number };
+    /** Where its light shines from instead, if that isn't above its middle. */
+    lightAt?: THREE.Vector3;
 }
 
 /** What building a model may need, besides the model. */
 export interface BuildContext {
     files: ModelFiles;
-    light: LightMap;
-    /** Where in the world it stands. */
-    at: { x: number; z: number };
 }
 
 /** `random` returns numbers from 0 to 1, the same ones for the same place. */
@@ -166,6 +164,10 @@ export function createMatrix({
             : new THREE.Vector3(...scale),
     );
 }
+
+/** Puts a model at a place in the world, turned as `Prop.turn` says. */
+export const createPlace = ({ x, y }: Readonly<Vec2>, turn: number): THREE.Matrix4 =>
+    new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, y);
 
 /** Merges parts that have been placed in the world. */
 export function mergeParts(

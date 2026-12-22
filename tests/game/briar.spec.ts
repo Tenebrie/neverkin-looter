@@ -2,7 +2,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, test, untilFree } from './fixtures.ts';
+import { expect, readPosition, test, untilFree } from './fixtures.ts';
 
 // With every skill open.
 test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
@@ -34,6 +34,9 @@ for (const renderer of ['three', 'flat']) {
             return actor;
         };
         await page.mouse.move(900, 350);
+        // In the west of the square, with room for the spear to carry someone east before the water.
+        briar.position = { x: -5, y: 0 };
+        await expect.poll(async () => (await readPosition(page)).x).toBeLessThan(-4.9);
 
         // A spear catches whoever was kicked into the air.
         const grunt = add('grunt', 1.8);

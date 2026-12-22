@@ -1,3 +1,4 @@
+import type { Rectangle } from '../../sim/rectangles.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import { layerBar } from '../barGhosts.ts';
 import { createFrameCapture } from './frameCapture.ts';
@@ -5,6 +6,8 @@ import type { CreateRenderer, EffectView } from './renderer.ts';
 import { DROP_SECONDS } from './renderer.ts';
 
 const PIXELS_PER_UNIT = 32;
+const SEA = '#12382e';
+const DECK = '#454350';
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
@@ -90,6 +93,10 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
             const scale = PIXELS_PER_UNIT * window.devicePixelRatio;
             context.setTransform(1, 0, 0, 1, 0, 0);
             context.clearRect(0, 0, canvas.width, canvas.height);
+            if (room.decks && !view.isInRift) {
+                context.fillStyle = SEA;
+                context.fillRect(0, 0, canvas.width, canvas.height);
+            }
             context.setTransform(
                 scale,
                 0,
@@ -99,8 +106,18 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 canvas.height / 2 - focus.y * scale,
             );
 
-            context.fillStyle = '#22222c';
-            context.fillRect(-room.width / 2, -room.height / 2, room.width, room.height);
+            const fillRectangle = ({ position, width, depth, turn = 0 }: Rectangle) => {
+                context.save();
+                context.translate(position.x, position.y);
+                // The canvas turns clockwise, and the world the other way, see `Prop.turn`.
+                context.rotate(-turn);
+                context.fillRect(-width / 2, -depth / 2, width, depth);
+                context.restore();
+            };
+            const { width, height, decks } = room;
+            context.fillStyle = decks ? DECK : '#22222c';
+            for (const deck of decks ?? [{ position: { x: 0, y: 0 }, width, depth: height }])
+                fillRectangle(deck);
             context.strokeStyle = '#353542';
             context.lineWidth = 0.04;
             context.beginPath();
@@ -140,7 +157,12 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
             };
             for (const prop of [...(room.props ?? []), ...(view.rift?.props ?? [])]) {
                 const { model, solid } = content.props?.[prop.kind] ?? {};
-                drawCircle(prop, model?.color, solid);
+                if (typeof solid === 'object') {
+                    context.globalAlpha = 1;
+                    context.fillStyle = css(model?.color ?? 0xffffff);
+                    const turn = (model?.turn ?? 0) + (prop.turn ?? 0);
+                    fillRectangle({ position: prop.position, ...solid, turn });
+                } else drawCircle(prop, model?.color, solid);
             }
             for (const entity of view.entities) {
                 const { solid, reach } = content.entities?.[entity.kind] ?? {};

@@ -6,7 +6,10 @@ import type { Content } from '../../../sim/content.ts';
 export interface ModelFile {
     /** Not indexed, with the attributes of painted parts, as `mergeParts` describes. */
     shape: THREE.BufferGeometry;
-    /** Places the file marks by name, such as where its light shines from. */
+    /**
+     * Places the file marks by name: where its `light` shines from, where a `flame` burns, and where a
+     * `person` belonging to it stands, which is only for whoever places people in `town.ts`.
+     */
     marks: ReadonlyMap<string, THREE.Vector3>;
 }
 

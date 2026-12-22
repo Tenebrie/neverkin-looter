@@ -290,7 +290,7 @@ describe('snapshots', () => {
         };
         expect(receive()).toEqual([]);
         const stone = spawnEntity(world, { kind: 'stone', position: { x: 1 / 3, y: -Math.PI } });
-        spawnEntity(world, { kind: 'portal', position: { x: 5, y: 1000.1 } });
+        spawnEntity(world, { kind: 'portal', position: { x: 5, y: 1000.1 }, turn: 1 / 3 });
         const received = receive();
         expect(received).toEqual(world.plainEntities);
         // The very same list, so that clients can tell that nothing happened.

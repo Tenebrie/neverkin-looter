@@ -4,8 +4,8 @@ import type { EntityView } from '../render/renderer.ts';
 
 /** The entities that aren't actors. Where their models come from is settled here, not in renderers. */
 export function describeEntities(content: Content, plainEntities: readonly Entity[]): EntityView[] {
-    return plainEntities.flatMap(({ id, kind, position }) => {
+    return plainEntities.flatMap(({ id, kind, position, turn }) => {
         const model = content.entities?.[kind]?.model;
-        return model ? [{ id, kind, position, model }] : [];
+        return model ? [{ id, kind, position, model, ...(turn !== undefined && { turn }) }] : [];
     });
 }

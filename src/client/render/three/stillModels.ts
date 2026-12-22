@@ -1,14 +1,12 @@
 import type { StillModel } from '../renderer.ts';
-import { bonfire, crate, lantern, log, stall, tent, torch } from './models/campModels.ts';
 import { chest } from './models/chestModel.ts';
 import { file } from './models/fileModel.ts';
-import { mushrooms, tree } from './models/natureModels.ts';
 import type { BuildContext, BuildModel, BuiltModel } from './modelParts.ts';
 import { portal } from './models/portalModel.ts';
 import { riftstone } from './models/riftstoneModel.ts';
 import { crystal, pillar, rubble } from './models/ruinsModels.ts';
-import { sea } from './models/seaModel.ts';
 import { statue } from './models/statueModel.ts';
+import { torch } from './models/torchModel.ts';
 
 type Builders = {
     [Name in StillModel['name']]: BuildModel<Extract<StillModel, { name: Name }>>;
@@ -20,20 +18,11 @@ const stillModels: Builders = {
     portal,
     statue,
     chest,
-    bonfire,
     torch,
-    log,
-    tent,
-    stall,
-    crate,
-    lantern,
-    tree,
-    mushrooms,
     pillar,
     crystal,
     rubble,
     file,
-    sea,
 };
 
 export function buildStillModel(

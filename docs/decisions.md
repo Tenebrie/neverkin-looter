@@ -52,7 +52,20 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   its definition decides. Actors are entities that move, fight or have health, and have a list of
   their own, because most rules are only about them.
 - **A prop is static scenery.** It is part of the map like a wall, so it has no id and no code, never
-  changes, and is sent with the map. The simulation only knows which ones are solid.
+  changes, and is sent with the map. The simulation only knows which ones are solid, as a circle or a
+  rectangle.
+- **Everything that is placed turns the same way:** counterclockwise as seen from above, in radians, on
+  top of its model's own turn, see `Prop.turn`. Models, solid rectangles, decks and lights follow it.
+  `Actor.facing` goes the other way round, so whoever is placed with a turn gets their facing from it.
+- **The town is decks in the sea,** `RoomDef.decks`: rectangles, and gangplanks are rectangles too. One
+  can walk wherever the middle of a body is on any of them, a little in from the edge whatever its size,
+  so nobody snags where two overlap and wide monsters fit on gangplanks. The water stops everything
+  that moves, leaps included, as a wall does. Ways between decks lead through the places where they
+  overlap, and don't look at what stands on them. Whatever appears rather than walks, such as a saved
+  item or a returning player, goes through `Ground.findSpot`, so the map can change without a
+  migration.
+- **`town.ts` lists each deck once, with what stands on it,** measured from the deck's middle and turned
+  with it, see `deckLayout.ts`.
 - **Projectiles aren't entities.** A throw is a warning and a picture, until something can block or
   deflect it.
 - **`Thing` is one of them, and `ThingDef` describes the kind:** `Actor` and `ActorDef`, `Prop` and

@@ -141,7 +141,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         {
             goHome: (user) => rifts.goHome(user),
             summon: (kind, position, traits) => {
-                spawnActor(world, content, kind, position, traits).summoned = true;
+                const { radius } = getActorDef(content, kind);
+                const spot = groundFor(world).findSpot(position, radius);
+                spawnActor(world, content, kind, spot, traits).summoned = true;
             },
         },
         host.onError,
@@ -150,7 +152,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
 
     const runTick = async (inputs: Inputs) => {
         world.tick++;
-        updateSpawner(world, content);
+        updateSpawner(world, content, groundFor(world));
         wakeMonsters(world, content, groundFor(world));
 
         for (const actor of [...world.actors]) {
@@ -264,6 +266,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         resume(actor, absence) {
             resumeAbsence(content, world, actor, absence);
+            // The town may have changed since, and there may be no ground now where they left.
+            if (!rifts.isInside(actor)) {
+                const { radius } = getActorDef(content, actor.kind);
+                actor.position = groundFor(world).findSpot(actor.position, radius);
+            }
             rifts.arrive(actor);
         },
         restore(actor, { experience, items: saved }) {

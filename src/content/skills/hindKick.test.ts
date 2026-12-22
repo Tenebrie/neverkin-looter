@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../../tests/support/host.ts';
+import { getExperienceAt } from '../../sim/levels.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content } from '../gameContent.ts';
@@ -8,6 +9,7 @@ it('hits everyone in the circle that its effect shows, and nobody else', async (
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'briar', { x: 0, y: 0 });
+    briar.experience = getExperienceAt(content.levels, 3);
     const { range } = content.skills.hindKick.area;
     const add = (x: number, y: number) => {
         // Too far away from the middle to have walked out of the circle, or into it, by then.

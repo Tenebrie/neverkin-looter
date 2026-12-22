@@ -3,6 +3,7 @@ import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
+import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo } from './movement.ts';
 import { getStats } from './stats.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
@@ -31,10 +32,21 @@ const FACING_SLACK = 0.3;
 export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =>
     typeof slot === 'number' ? def.skills[slot] : def[slot];
 
-/** What a slot would use right now, which is the follow-up of its skill if that is due. */
+/** Whether an actor has reached the level at which a skill of its kind opens. */
+export const isUnlocked = (
+    content: Content,
+    actor: Pick<Actor, 'kind' | 'experience'>,
+    skill: string,
+): boolean => getLevel(content, actor) >= getOpeningLevel(getActorDef(content, actor.kind), skill);
+
+/**
+ * What a slot would use right now, which is the follow-up of its skill if that is due. Nothing while
+ * the skill is locked, which client and server go by alike.
+ */
 export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): string | undefined {
     const skill = getSkillIn(getActorDef(content, actor.kind), slot);
-    const followUp = skill === undefined ? undefined : getSkillDef(content, skill).followUp;
+    if (skill === undefined || !isUnlocked(content, actor, skill)) return undefined;
+    const { followUp } = getSkillDef(content, skill);
     if (!followUp) return skill;
     const { stacks = 0 } = actor.buffs[followUp.buff] ?? {};
     return stacks >= followUp.stacks ? followUp.skill : skill;

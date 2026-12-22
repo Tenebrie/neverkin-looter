@@ -20,6 +20,7 @@ export const briar = defineActor({
     maxHealth: 140,
     stats: { attackDamage: 8, spellPower: 6, precision: 0.05, ferocity: 0.5 },
     skills: ['spearThrust', 'sapflow', 'hindKick', 'stampede'],
+    opensAt: { hindKick: 2, stampede: 3 },
     secondary: 'pinningSpear',
     dodge: 'leap',
     recall: 'recall',

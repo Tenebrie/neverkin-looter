@@ -2,6 +2,7 @@ import { getMaxHealth } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
+import { getLevel } from '../sim/levels.ts';
 import type { Rift } from '../sim/rift.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { create, createIcon, css } from './elements.ts';
@@ -12,6 +13,8 @@ const ARROW = 'M4 4 L21 12 L4 20 L8.5 12 Z';
 export interface FriendState {
     id: number;
     name: string;
+    /** Missing where nobody has levels. */
+    level?: number;
     color: number;
     /** From 0 (dead) to 1. */
     health: number;
@@ -42,6 +45,7 @@ export function describeFriends(
             return {
                 id,
                 name,
+                ...(content.levels && { level: getLevel(content, friend) }),
                 color: model?.color ?? 0xffffff,
                 health,
                 note: health === 0 ? 'Fallen' : isTogether ? '' : place,
@@ -60,11 +64,12 @@ export function createFriendBars(host: HTMLElement) {
     const createEntry = () => {
         const entry = create('friend', list);
         const name = create('name', entry);
+        const level = create('level', entry);
         const note = create('note', entry);
         const fill = create('', create('bar', entry));
         const arrow = createIcon(ARROW);
         entry.append(arrow);
-        return { entry, name, note, fill, arrow, shown: '' };
+        return { entry, name, level, note, fill, arrow, shown: '' };
     };
     const entries = new Map<number, ReturnType<typeof createEntry>>();
 
@@ -72,18 +77,19 @@ export function createFriendBars(host: HTMLElement) {
         /** Cheap to call every frame. */
         show(friends: readonly FriendState[]): void {
             const gone = new Set(entries.keys());
-            for (const { id, name, color, health, note, direction } of friends) {
+            for (const { id, name, level, color, health, note, direction } of friends) {
                 gone.delete(id);
                 const parts = entries.get(id) ?? createEntry();
                 entries.set(id, parts);
                 const degrees =
                     direction === undefined ? '' : `${Math.round((direction * 180) / Math.PI)}`;
-                const state = [name, color, health.toFixed(3), note, degrees].join('|');
+                const state = [name, level, color, health.toFixed(3), note, degrees].join('|');
                 if (parts.shown === state) continue;
                 parts.shown = state;
                 parts.entry.style.setProperty('--main', css(color));
                 parts.entry.dataset.state = health === 0 ? 'fallen' : 'alive';
                 parts.name.textContent = name;
+                parts.level.textContent = level === undefined ? '' : `Level ${level}`;
                 parts.note.textContent = note;
                 parts.fill.style.transform = `scaleX(${health.toFixed(3)})`;
                 parts.arrow.style.visibility = degrees === '' ? 'hidden' : 'visible';

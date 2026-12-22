@@ -5,6 +5,7 @@ import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findEntityInReach } from '../sim/entities.ts';
 import { findDropInReach } from '../sim/loot.ts';
+import { getOpenRiftLevel } from '../sim/rift.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerBar } from './barGhosts.ts';
@@ -47,7 +48,10 @@ export interface Hud {
         /** Whose health the boss bar shows, see `findBoss`. */
         boss: Actor | undefined;
         /** As of the last snapshot. */
-        world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift'>;
+        world: Pick<
+            World,
+            'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift' | 'openRiftLevel'
+        >;
         /** The ghost of their health bar, see `createBarGhosts`. */
         healthGhostOf: (id: number) => number | undefined;
     }): void;
@@ -90,6 +94,10 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     const showPrompt = createLine('prompt', INTERACT.label);
     const showHint = createLine('hint', RECALL.label);
     const showNotice = createLine('notice');
+    const showRiftLevel = createLine('rift-level');
+    /** The highest open level as last seen, and the one that opened while this rift was. */
+    let openLevel = Infinity;
+    let opened: number | undefined;
     const showBoss = createLine('boss');
     const showVictory = createLine('victory');
     const victoryTime = document.createElement('div');
@@ -139,14 +147,24 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showDiscovery(discovery?.text);
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
+            showRiftLevel(
+                isInRift && content.rift?.levels ? `Rift level ${rift.level ?? 1}` : undefined,
+            );
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
             showFallen(isAlive ? undefined : `You return to the ${isInRift ? 'entrance' : 'town'}`);
             const { openedAt = 0, completedAt } = rift ?? {};
+            const nowOpen = getOpenRiftLevel(content, world);
+            // Whoever joins hears of all that opened before, which is no news.
+            if (nowOpen > openLevel && completedAt !== undefined) opened = nowOpen;
+            if (!rift) opened = undefined;
+            openLevel = nowOpen;
             const isVictory =
                 completedAt !== undefined && tick - completedAt < VICTORY_SECONDS * TICK_RATE;
             showVictory(isVictory ? (content.rift?.victory ?? 'Rift completed') : undefined);
             if (isVictory) {
-                const line = `Rift completed in ${formatMinutes((completedAt - openedAt) / TICK_RATE)}`;
+                const time = formatMinutes((completedAt - openedAt) / TICK_RATE);
+                const next = opened === undefined ? '' : ` · Level ${opened} is open`;
+                const line = `Rift completed in ${time}${next}`;
                 if (victoryTime.textContent !== line) victoryTime.textContent = line;
             }
             showNotice(

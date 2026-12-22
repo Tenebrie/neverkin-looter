@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { INTERACT, SLOTS } from '../src/client/bindings.ts';
 import { giveBuff } from '../src/sim/buffs.ts';
+import { getHighestLevel } from '../src/sim/levels.ts';
 import { getSkillIn } from '../src/sim/skills.ts';
 import { spawnActor } from '../src/sim/world.ts';
 import { content } from '../src/content/gameContent.ts';
@@ -61,7 +62,9 @@ if (!values.anyway && isSomeonePlaying()) {
 const budget = 1000 / (Number(values.hz) * 0.8);
 
 const spawner = { kind: 'grunt', limit: MONSTERS, interval: 0.02, minDistance: 8 };
-const game = createGame({ ...content, spawner }, values.class, () => 1);
+// With every skill open.
+const levels = { ...content.levels, start: getHighestLevel(content.levels) };
+const game = createGame({ ...content, spawner, levels }, values.class, () => 1);
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
     stdio: ['ignore', 'pipe', 'inherit'],

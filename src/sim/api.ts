@@ -2,6 +2,7 @@
 export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { getNextFloat } from './rng.ts';
+export { getPowerFactor } from './powerCurve.ts';
 export { FLAT_STATS } from './stats.ts';
 export { fitsSlot } from './items.ts';
 export { defineAffix } from './affixes.ts';
@@ -19,10 +20,18 @@ export type {
 export type { DamageMix, DamageType, Lane, StatLine, StatName } from './stats.ts';
 export type { Theme } from './theme.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
-export type { EntityContext, EntityDef, Placement, Prop, PropDef } from './entities.ts';
+export type {
+    EntityChoice,
+    EntityContext,
+    EntityDef,
+    Placement,
+    Prop,
+    PropDef,
+} from './entities.ts';
 export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
 export type { PlacedMonster, RiftDef } from './rift.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
+export type { LevelTable } from './levels.ts';
 export type { Rng } from './rng.ts';
 export type { SkillContext } from './abilities.ts';
 export type { Hit } from './combat.ts';

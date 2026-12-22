@@ -83,4 +83,6 @@ export type SimEvent =
     | { type: 'cancel'; source: number; ability: number }
     /** A player picked up a unique of a kind that nobody had found before, see `World.discovered`. */
     | { type: 'discovery'; actor: number; kind: string; position: Vec2 }
+    /** A player's experience reached the next level, or more than one at once. */
+    | { type: 'levelUp'; actor: number; from: number; level: number; position: Vec2 }
     | { type: 'death'; actor: number; kind: string; position: Vec2 };

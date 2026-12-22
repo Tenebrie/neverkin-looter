@@ -24,6 +24,18 @@ const rift: Rift = {
     openedAt: 0,
 };
 
+it('tells the level of friends, where there are levels', () => {
+    const leveled = { ...content, levels: { thresholds: [10], worth: { ordinary: 1, ranks: {} } } };
+    const world = createWorld(1);
+    const self = spawnActor(world, leveled, 'healer', { x: 0, y: 0 });
+    const friend = spawnActor(world, leveled, 'healer', { x: 1, y: 0 });
+    friend.experience = 12;
+    const [shown] = describeFriends(leveled, self, world.actors, null, () => true);
+    expect(shown?.level).toBe(2);
+    const [plain] = describeFriends(content, self, world.actors, null, () => true);
+    expect(plain).not.toHaveProperty('level');
+});
+
 it('tells how every other player is doing, and where they are', () => {
     const world = createWorld(1);
     const self = spawnActor(world, content, 'healer', { x: 0, y: 0 });

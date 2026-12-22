@@ -7,6 +7,7 @@ import type { AnyEntityDef, EntityDef, Placement, Prop, PropDef } from './entiti
 import type { Ground } from './ground.ts';
 import type { LootTable } from './monsterDrops.ts';
 import type { BodyDef, ItemDef } from './items.ts';
+import type { LevelTable } from './levels.ts';
 import type { ActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
 import type { DamageMix, DamageType, Lane, StatLine } from './stats.ts';
@@ -42,6 +43,8 @@ export interface Content {
     rift?: RiftDef;
     /** What monsters in the rift drop. Nothing, if missing. */
     loot?: LootTable;
+    /** How players level up. They don't, if missing. */
+    levels?: LevelTable;
 }
 
 /**
@@ -121,6 +124,11 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     types?: DamageMix;
     /** Keys into `Content.skills`. Input refers to them by position in this list. */
     skills: readonly string[];
+    /**
+     * The levels at which some of its skills open, by key into `Content.skills`. It can use the
+     * others from the start.
+     */
+    opensAt?: Readonly<Partial<Record<string, number>>>;
     // Skills with a place of their own, also as keys into `Content.skills`.
     /** The big one that goes with the first. */
     secondary?: string;
@@ -132,7 +140,10 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     wakeDistance?: number;
     /** Important enough to show its name and health to everyone nearby. */
     title?: string;
-    /** What it drops when it dies, as a key into `LootTable.ranks`, if its buffs say less. */
+    /**
+     * What it drops when it dies, as a key into `LootTable.ranks`, if its buffs say less. The
+     * experience it gives goes by the same name, see `LevelTable.worth`.
+     */
     loot?: string;
     /** Seconds until it returns after dying. Without this, it is removed instead. */
     respawnTime?: number;

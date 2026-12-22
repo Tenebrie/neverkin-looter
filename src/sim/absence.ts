@@ -20,6 +20,8 @@ export interface Absence {
     /** Where the portal would have taken them. */
     returnTo: Vec2 | undefined;
     inventory: Inventory | undefined;
+    /** Missing in worlds saved before there were levels. */
+    experience: number | undefined;
 }
 
 /** Call as a player leaves. The world forgets about them, apart from what this returns. */
@@ -43,6 +45,7 @@ export function recordAbsence(
         isInside: rifts.isInside(actor),
         returnTo,
         inventory: actor.inventory,
+        experience: actor.experience,
     };
 }
 
@@ -53,9 +56,11 @@ export function resumeAbsence(
     actor: Actor,
     absence: Absence,
 ): void {
-    const { position, facing, health, cooldowns, buffs, returnTo, inventory } = absence;
+    const { position, facing, health, cooldowns, buffs, returnTo, inventory, experience } = absence;
     if (inventory) actor.inventory = inventory;
     const isSameRift = absence.dungeon !== undefined && absence.dungeon === world.rift?.dungeon;
+    // Without any, they start where new players do.
+    if (experience !== undefined) actor.experience = experience;
     actor.health = health;
     actor.cooldowns = { ...cooldowns };
     actor.buffs = buffs;

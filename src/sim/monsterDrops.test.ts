@@ -114,7 +114,6 @@ const content: Content = {
         arrival: { x: 0, y: 0 },
         exit: 'gate',
         closeDelay: 1,
-        level: 4,
         generate(rng) {
             const { dungeon } = carveDungeon(rng, {
                 cell: 2,
@@ -302,7 +301,7 @@ describe('drops in play', () => {
         const openRift = () => {
             const rng = createRng(1);
             const plan = played.rift!.generate(rng, players);
-            world.rift = { dungeon: plan.dungeon, props: [], openedAt: 0 };
+            world.rift = { dungeon: plan.dungeon, props: [], level: 4, openedAt: 0 };
             return plan.dungeon.entrance;
         };
         const kill = async (

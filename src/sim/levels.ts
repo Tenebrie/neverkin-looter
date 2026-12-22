@@ -1,0 +1,42 @@
+import type { ActorDef, Content } from './content.ts';
+import type { Actor } from './world.ts';
+
+// Levels follow from experience, and are never stored beside it. The numbers live in content.
+
+/** How players level up, in one table, so that it is easy to tune. */
+export interface LevelTable {
+    /**
+     * The total experience at which each level after the first begins. There are no levels beyond
+     * these, and experience stops at the last.
+     */
+    thresholds: readonly number[];
+    /** The level that new players start at. 1 if missing. */
+    start?: number;
+    /**
+     * The experience that a whole unit of monsters gives, see `getUnitShare`: by the ranks that kinds
+     * and buffs give, see `ActorDef.loot`, of which the highest counts, or else as an ordinary one.
+     */
+    worth: { ordinary: number; ranks: Readonly<Record<string, number>> };
+}
+
+/** Absorbs floating point error, so that ten tenths of a unit are as good as a whole one. */
+const TINY = 1e-6;
+
+export const getHighestLevel = ({ thresholds }: LevelTable): number => thresholds.length + 1;
+
+/** The total experience at which a level begins. */
+export const getExperienceAt = ({ thresholds }: LevelTable, level: number): number =>
+    level <= 1 ? 0 : (thresholds[level - 2] ?? thresholds.at(-1) ?? 0);
+
+/** The level of an actor. Monsters have no experience, and so are at 1. */
+export function getLevel(
+    { levels }: Pick<Content, 'levels'>,
+    { experience }: Pick<Actor, 'experience'>,
+): number {
+    if (experience === undefined || !levels) return 1;
+    return 1 + levels.thresholds.filter((from) => experience + TINY >= from).length;
+}
+
+/** The level at which a skill of this kind of actor opens. 1 if it always is. */
+export const getOpeningLevel = ({ opensAt }: Pick<ActorDef, 'opensAt'>, skill: string): number =>
+    opensAt?.[skill] ?? 1;

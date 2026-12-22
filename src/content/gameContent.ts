@@ -7,6 +7,7 @@ import { dropTable } from './dropTable.ts';
 import { entities } from './allEntities.ts';
 import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
+import { levelTable } from './levelTable.ts';
 import { props } from './allProps.ts';
 import { rareNames } from './rareNames.ts';
 import { rift } from './riftContent.ts';
@@ -28,4 +29,5 @@ export const content = {
     glossary,
     rift,
     loot: dropTable,
+    levels: levelTable,
 } satisfies Content;

@@ -12,6 +12,7 @@ import { controlActor } from '../sim/control.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Ground } from '../sim/ground.ts';
 import { createGroundSource } from '../sim/ground.ts';
+import { getRiftBase } from '../sim/rift.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import { isEvading } from '../sim/skills.ts';
@@ -41,7 +42,10 @@ export interface Diagnostics {
 
 export interface Session {
     /** The latest known state, with our own player predicted ahead of it. */
-    readonly world: Pick<World, 'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift'>;
+    readonly world: Pick<
+        World,
+        'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift' | 'openRiftLevel'
+    >;
     readonly playerId: number | undefined;
     /** Undefined until we have joined. */
     readonly player: Actor | undefined;
@@ -171,7 +175,8 @@ export function createSession(
             event.type === 'use' ||
             event.type === 'travel' ||
             event.type === 'shatter' ||
-            event.type === 'discovery'
+            event.type === 'discovery' ||
+            event.type === 'levelUp'
         )
             return false;
         // What a damage type or an item sets off is up to the server, even when it counts as ours.
@@ -237,8 +242,11 @@ export function createSession(
         }
         if (message.type === 'riftStatus') {
             if (!world.rift) return;
-            const { dungeon, props } = world.rift;
-            world.rift = { dungeon, props, ...message.status };
+            world.rift = { ...getRiftBase(world.rift), ...message.status };
+            return;
+        }
+        if (message.type === 'openRiftLevel') {
+            world.openRiftLevel = message.level;
             return;
         }
         if (message.type === 'reportSaved') {

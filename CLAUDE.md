@@ -43,9 +43,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `npm run models:fix -- <glb files or folders> [--triangles 1500] [--out logs/models/fixed]`: generated
   models repaired in Blender to fit the props: loose bits gone, one colour per face, simplified, standing
   on y = 0. Inspects them as `models:sheet -- --inspect` does, and prints each verdict before and after.
-- `npm run models:slackwater`: the kit of Slackwater Row built from code in Blender, by
-  `scripts/slackwaterKit.py`, as one GLB per piece in `public/models/slackwater`: flat faces, small
-  chamfers, colour per face and ambient occlusion baked into the colours.
+- `npm run models:slackwater`: builds the Slackwater Row kit in Blender, one GLB per piece in
+  `public/models/slackwater`, see `scripts/slackwaterKit.py`.
 - `npm run board`: the Backlog.md board of open work, at http://127.0.0.1:6420.
 - `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 
@@ -119,8 +118,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   needed. Run `npm run verify` once before handing work over, and once more after a fix. While
   fixing a slow check, repeat only the failing case, then recheck the rest.
 - Give new features fitting visuals and effects without being asked.
-- List what is left on the board (`npm run board`), and delete items when they are done. Git is the
-  log. `docs/open-work.md` is not kept current while the board is on trial.
+- List what is left on the board (`npm run board`). Move an item to Acceptance when it waits for the
+  user's playtest, and to Done once it is merged into `main`. `docs/open-work.md` is not kept current
+  while the board is on trial.
 - Keep notes and memories factual, in neutral language.
 - Have fun while working on the game, and note what you enjoyed. If you aren't having fun, bring it
   up and we'll discuss it.

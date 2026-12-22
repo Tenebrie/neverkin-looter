@@ -1,0 +1,40 @@
+# Early progression
+
+The user's scope for MVP-2 (2026-12-22): a representative early progression over levels 1–3, with
+experience, levelling up, rifts that scale and loot that is slightly overtuned. The numbers are first
+guesses, to tune in play.
+
+## Units
+
+The user's design. Monsters are chosen, balanced and rewarded in **units** of 1 to 100, never one by
+one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, rolled when it spawns.
+
+- **A kind says how many make a unit,** as a fixed number or a range. What fills a room counts units.
+- **Units of the same rank are worth the same:** the same expected loot and the same experience, and
+  about the same danger. Each member carries its share, one divided by how many spawned.
+- **Chances are split by share,** so a swarm drops as much on average as one big monster.
+- **What a unit drops for sure** comes from its last member to die.
+- **Magic and rare belong to the unit,** so a whole swarm can be rare: one name, the same modifiers on
+  all, and the health that being rare adds is split by share.
+- Summoned monsters belong to no unit and give nothing.
+
+## Loot at levels 1–3
+
+- **Ordinary drops:** 80% common, 20% magic. Rare and legendary have no weight of their own.
+- **Magic find** is the step up the rarities that exists already. One step gives 40% common, 50% magic
+  and 10% rare, so only special monsters and chests give rares.
+- **Side rooms** each have a chest with three items at one step for every player in the rift: 1.5
+  magic items expected, and a 27% chance of a rare or better.
+- **The boss** gives every player in the rift one rare and one legendary. The legendary has a 30%
+  chance to be a unique, which then has 5–6 affixes as well as its effect.
+- **Affixes grow with item level:** today's numbers at level 1, and about 15% more per level.
+
+## Experience and levels
+
+- **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.
+- **Clearing one rift** of your own level is worth about one level. The highest level is 3 for now.
+- **A level gives** 10% more base health, attack damage and spell power, a full heal, and a skill.
+- **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.
+- **Rift level** is chosen at the riftstone, 1–3. Beating the boss opens the next for everyone, and
+  lower ones stay open. Monsters have 25% more health and deal 15% more per level.
+- Nothing is saved yet: levels last as long as the server does. Saving comes next.

@@ -1,12 +1,12 @@
 ---
 id: TASK-45
 title: A debug command line in the game
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-22T12:22:21Z'
-updated_date: '2026-12-22T12:40:38Z'
+updated_date: '2026-12-22T13:04:41Z'
 field_updated_at:
-  status: '2026-12-22T12:40:38.695Z'
+  status: '2026-12-22T13:04:41.455Z'
 labels:
   - tech
   - tooling
@@ -18,6 +18,9 @@ workflow_history:
   - at: '2026-12-22T12:40:38Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-22T13:04:41Z'
+    from: In Progress
+    status: Acceptance
 ---
 
 ## Description

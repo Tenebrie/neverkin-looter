@@ -59,6 +59,18 @@ function getKick(pose: Pose | undefined): number {
     return part < 0.7 ? -part / 0.7 : -1 + ((part - 0.7) / 0.3) * 2;
 }
 
+/**
+ * How her tail sits, turned up from straight back, and how its flicks go: each lasts `flick`
+ * seconds, and the next comes `gap` to `gap + spread` seconds later.
+ */
+const TAIL = { turn: 1.1, flick: 0.45, gap: 2.5, spread: 4 };
+
+/** From 0 to 1, scattered, the same for the same number. */
+function scatter(seed: number): number {
+    const hash = Math.sin(seed * 12.9898) * 43758.5453;
+    return hash - Math.floor(hash);
+}
+
 const HIP = 0.98;
 /** Where her upper body joins the deer, as seen from the deer. */
 const WAIST = new THREE.Vector3(0.04, 1.08, 0);
@@ -114,7 +126,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
 
     // The deer. Slender in the middle, strong at both ends.
     add(deer, shapes.deer);
-    const tail = add(deer, shapes.tail, [-0.96, 1.24, 0], [0, 0, 1.1]);
+    const tail = add(deer, shapes.tail, [-0.96, 1.24, 0], [0, 0, TAIL.turn]);
     const legs = shapes.legs.map(({ x, z, phase, thighShape, shinShape }) => {
         const thigh = new THREE.Group();
         const shin = new THREE.Group();
@@ -225,6 +237,8 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     /** Jabs go high and low in turns. */
     let side = -1;
     let lastProgress = 1;
+    /** When her tail last flicked, and when it will next. */
+    const flick = { at: -Infinity, next: 1.5, count: 0 };
     let last: { x: number; z: number } | undefined;
     let stride = 0;
     /** Where she is going, seen from where she looks. Together at most 1, at full speed. */
@@ -392,8 +406,19 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
             );
             hair.rotation.z = swing;
             hair.rotation.x = motion.hairAside.update(-tilt * 0.8, rightward * 0.5, step);
-            // Never quite still.
-            tail.rotation.x = Math.sin(clock * 9) * 0.25 * Math.max(0, Math.sin(clock * 0.9)) ** 4;
+            // Her tail is never quite still: it sways, rises as she runs, and flicks now and then, at
+            // times that never quite repeat.
+            if (clock >= flick.next || clock < flick.at) {
+                flick.at = clock;
+                flick.count++;
+                flick.next = clock + TAIL.gap + TAIL.spread * scatter(flick.count);
+            }
+            const since = Math.min(1, (clock - flick.at) / TAIL.flick);
+            const wag = Math.sin(since * Math.PI * 4) * (1 - since);
+            tail.rotation.x =
+                Math.sin(clock * 1.3) * 0.1 + Math.sin(clock * 0.47 + 1) * 0.06 + wag * 0.55;
+            tail.rotation.z =
+                TAIL.turn + Math.sin(clock * 0.9) * 0.05 - 0.3 * pace - 0.35 * (1 - since);
         },
     };
 };

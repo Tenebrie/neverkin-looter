@@ -49,7 +49,9 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
 ## Experience and levels
 
 - **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.
-- **Clearing one rift** of your own level is worth about one level. The highest level is 3 for now.
+- **The first level is quick:** level 2 comes a few rooms into the first rift, after about 30% of it.
+  Level 3 takes about 80% of a rift more, so it comes early in the second. The highest is 3 for now.
+- **Everyone starts with the plain weapon of their class,** so that the first drop has something to beat.
 - **A level gives** a skill and a full heal, and no stats.
 - **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.
 - **Rift level** is chosen at the riftstone, 1–3. Beating the boss opens the next for everyone, and

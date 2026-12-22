@@ -82,12 +82,14 @@ const LABEL_GAP = 0.3;
 const DROP_LABEL_HEIGHT = 0.5;
 /** Further away than this is never on screen. */
 const SIGHT = 30;
-/** The picture is frozen while paused, so redraw just often enough to recover from a resize. */
+/** The picture is frozen while paused, except for the terminal, so redraw just often enough to recover from a resize. */
 const PAUSED_REDRAW_MS = 1000;
 /** A longer gap between frames means we were stalled, such as in a hidden tab. */
 const STALL_SECONDS = 0.25;
 
 let session: Session;
+/** Whether there has been a session yet. */
+let isConnected = false;
 let focus = { x: 0, y: 0 };
 
 // From the start, for reports.
@@ -108,6 +110,13 @@ const getAimOf = (
     x: x + seen.x - focus.x,
     y: y + seen.y - focus.y,
 });
+/** Tells the server whether we are in anything that the world waits for. */
+function updateMenu() {
+    // A terminal that was open before a reload opens before there is anyone to tell. `connect` does.
+    if (!isConnected) return;
+    session.setMenu(menu.isOpen || reportBox.isOpen || terminal.isOpen);
+}
+
 // Before everything else that listens to keys, so that nothing typed into it reaches them.
 const terminal = createTerminal(document.body, content, {
     getAccess: () => session?.terminal,
@@ -119,7 +128,10 @@ const terminal = createTerminal(document.body, content, {
     onReport: () => {
         if (session.player && !reportBox.isOpen) startReport();
     },
-    onToggle: () => input.forget(),
+    onToggle() {
+        updateMenu();
+        input.forget();
+    },
 });
 // Before the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
@@ -185,7 +197,7 @@ let wantedClass = getChosenClass();
 const menu = createMenu(document.body, content, {
     isOpen: wantedClass === undefined,
     onToggle(open) {
-        session.setMenu(open);
+        updateMenu();
         if (!open) input.forget();
     },
     onChoose(kind) {
@@ -196,7 +208,7 @@ const menu = createMenu(document.body, content, {
 });
 
 const reportBox = createReportBox(document.body, () => {
-    session.setMenu(menu.isOpen);
+    updateMenu();
     input.forget();
 });
 
@@ -219,7 +231,8 @@ let shownClass: string | undefined;
 function connect() {
     const connection = addLag(openWebSocket(identify(server)), lag);
     session = createSession(connection, content, import.meta.env.DEV ? diagnostics : undefined);
-    session.setMenu(menu.isOpen);
+    isConnected = true;
+    updateMenu();
     viewBuilder = createViewBuilder(content);
     if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run });
     askedForClass = false;
@@ -427,7 +440,9 @@ function frame(time: number) {
         isInRift: isFarAway,
     });
 
-    if (player && (!paused || time - lastDraw >= PAUSED_REDRAW_MS)) {
+    // What is done in the terminal shows right away, such as another light.
+    const isStill = paused && !terminal.isOpen;
+    if (player && (!isStill || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
         const shown = session.frame(elapsed, amount);
         viewBuilder.record(shown.events, shown.time, player.id);

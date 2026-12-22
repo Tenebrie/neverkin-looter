@@ -61,9 +61,17 @@ test('the terminal opens, completes and runs a command, and remembers it', async
     await expect(page.locator('#menu')).toBeHidden();
 });
 
-test('typing never reaches the game, which goes on', async ({ page, game }) => {
+test('typing never reaches the game, which waits until the terminal closes', async ({
+    page,
+    game,
+}) => {
     await page.goto('/?renderer=flat');
     const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    const isWaiting = async () => {
+        const { tick } = game.world;
+        await page.waitForTimeout(200);
+        return game.world.tick === tick;
+    };
     await expect.poll(() => own()).toBeDefined();
     // Still held as the terminal opens.
     await page.keyboard.down('KeyD');
@@ -71,15 +79,30 @@ test('typing never reaches the game, which goes on', async ({ page, game }) => {
     await page.keyboard.press('Backquote');
     await expect(page.locator('#terminal input')).toBeFocused();
     await page.keyboard.up('KeyD');
-    await expect.poll(() => Math.hypot(own()?.velocity.x ?? 1, own()?.velocity.y ?? 1)).toBe(0);
+    await expect.poll(isWaiting).toBe(true);
     const before = { ...own()?.position };
-    const { tick } = game.world;
     // Each of these moves, uses a skill or opens something.
     await page.keyboard.type('wasd qerf i 1234 ');
-    await expect.poll(() => game.world.tick).toBeGreaterThan(tick + 20);
+    await expect(page.locator('#inventory')).toBeHidden();
+
+    // Commands still work.
+    const count = () => game.world.actors.length;
+    const { length } = game.world.actors;
+    await page.keyboard.press('Control+c');
+    await page.keyboard.type('spawn grunt --count 3');
+    await page.keyboard.press('Enter');
+    await expect.poll(count).toBeGreaterThanOrEqual(length + 3);
+    expect(await isWaiting()).toBe(true);
+    await page.keyboard.type('kill all');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#terminal .output')).toContainText('Killed');
+
+    // It is still open, and the game still waits, after a reload.
+    await page.reload();
+    await expect(page.locator('#terminal input')).toBeFocused();
+    await expect.poll(isWaiting).toBe(true);
     expect(own()?.position).toEqual(before);
     expect(own()?.action).toBeNull();
-    await expect(page.locator('#inventory')).toBeHidden();
 
     // The same key closes it, without typing itself, and playing goes on.
     await page.keyboard.press('Backquote');

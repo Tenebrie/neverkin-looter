@@ -44,7 +44,13 @@ export function createTimeline() {
                 serverTime += error * 0.1;
                 jitter = Math.max(Math.abs(error), jitter * 0.98);
             }
-            snapshots = [...snapshots.filter((snapshot) => snapshot.tick < tick), { tick, actors }];
+            // A second one of the same tick means that the world was changed while it is paused, such as
+            // from the terminal. Time won't get there until it goes on, so that is shown at once.
+            const isPaused = snapshots.at(-1)?.tick === tick;
+            snapshots = [
+                ...(isPaused ? [] : snapshots.filter((snapshot) => snapshot.tick < tick)),
+                { tick, actors },
+            ];
             events.push(...newEvents);
         },
 

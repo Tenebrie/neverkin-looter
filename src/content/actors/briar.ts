@@ -14,6 +14,7 @@ export const briar = defineActor({
     },
     team: 'players',
     body: cervitaurBody,
+    wears: ['ashSpear'],
     radius: 0.6,
     moveSpeed: 8,
     acceleration: 120,

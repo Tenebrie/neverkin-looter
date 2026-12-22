@@ -14,7 +14,7 @@ export const hexdealer = defineActor({
     },
     team: 'players',
     body: humanBody,
-    wears: ['pointedHat'],
+    wears: ['pointedHat', 'tarotDeck'],
     radius: 0.5,
     moveSpeed: 8,
     acceleration: 120,

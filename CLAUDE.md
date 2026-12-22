@@ -12,7 +12,7 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   http://localhost:3100, beside `npm run dev`. Nothing restarts or reloads when code changes, so it
   suits playing while someone works. Takes `--host`, `--load`, `--rift-level` and `--level` as `dev`
   does.
-- The key left of 1 in game: a terminal, in `dev` and `play` only. `help` lists its commands, such as
+- The key left of 1 in game: a terminal, in `dev` and `play` only. The world waits while it is open. `help` lists its commands, such as
   `spawn swarmRat rare`, `rift 2`, `tune light.lamps 1.2` and, in `play`, `play <branch>`. Game tests
   and photo scenes run the same lines, with `runCommand(page, line)` and `run(line)`.
 - F9 in game, or `?hitboxes` in the address: the areas where a click picks each enemy.

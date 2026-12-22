@@ -6,8 +6,8 @@ import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 import { levelTable } from './levelTable.ts';
 
-/** The part of a rift that a player clears to gain the level of the next one. */
-const CLEARED = 0.8;
+/** The part of a rift of their own level that a player clears to gain each level. The first is quick. */
+const CLEARED = [0.3, 0.8];
 /** How far from that the table may be. Rounder numbers are nicer. */
 const TOLERANCE = 0.06;
 const RIFTS = 40;
@@ -37,10 +37,10 @@ async function measureRift(level: number): Promise<number> {
     return sum / RIFTS;
 }
 
-it('takes a player up a level for about 80% of a rift of their own level', async () => {
+it('takes a player up a level for the part of a rift that it should', async () => {
     const needed: number[] = [];
     for (const [index] of levelTable.thresholds.entries())
-        needed.push((await measureRift(index + 1)) * CLEARED);
+        needed.push((await measureRift(index + 1)) * (CLEARED[index] ?? 1));
     const totals = needed.map((_, index) =>
         Math.round(needed.slice(0, index + 1).reduce((sum, value) => sum + value, 0)),
     );

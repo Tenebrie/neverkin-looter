@@ -385,7 +385,7 @@ describe('play', () => {
     });
 
     it('offers names, says that it builds, and passes on what went wrong', async () => {
-        const switchTo = vi.fn((name: string) =>
+        const switchTo = vi.fn((name: string | undefined) =>
             name === 'main'
                 ? Promise.resolve('abc123 A commit')
                 : Promise.reject(new CommandError("It doesn't build")),
@@ -407,6 +407,10 @@ describe('play', () => {
         await vi.waitFor(() =>
             expect(last()).toMatchObject({ lines: ["It doesn't build"], failed: true }),
         );
+        // The slash is a habit from elsewhere.
+        client.type('/reload');
+        await vi.waitFor(() => expect(switchTo).toHaveBeenCalledTimes(3));
+        expect(switchTo).toHaveBeenLastCalledWith(undefined, { anyway: false });
         game.announceRestart();
         expect(last()).toEqual({ type: 'restarting' });
     });

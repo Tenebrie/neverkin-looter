@@ -24,17 +24,20 @@ export const getAvailable = <Context>(
     known: Vocabulary,
 ): Command<Context>[] => commands.filter(({ isAvailable }) => isAvailable?.(known) ?? true);
 
+/** The name of a command as it was typed. A slash before it is fine, out of habit from elsewhere. */
+export const readName = (word: string): string => word.replace(/^\//, '').toLowerCase();
+
 /** Finds a command by its name. A part of it isn't enough, so that no typo runs another. */
 export function findCommand<Context>(
     name: string,
     commands: readonly Command<Context>[],
 ): Command<Context> {
-    const found = commands.find((command) => command.name === name.toLowerCase());
+    const found = commands.find((command) => command.name === readName(name));
     if (found) return found;
     const options = commands.map((command) => ({ value: command.name }));
     let guess: string | undefined;
     try {
-        guess = findMeant(name, options, 'command').value;
+        guess = findMeant(readName(name), options, 'command').value;
     } catch {
         // Nothing comes close.
     }

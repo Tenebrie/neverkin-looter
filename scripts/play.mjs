@@ -85,6 +85,8 @@ const tryServer = (build) =>
     });
 
 let playing;
+/** What `playing` was asked for as, such as a branch, whose latest commit `reload` gets. */
+let playingName = positionals[0] ?? 'HEAD';
 let page;
 let server;
 /** What was built, and waits for the server to say that everyone knows. */
@@ -104,11 +106,13 @@ const run = () => {
 };
 
 /** Builds what someone in the game asked for, and says no if it couldn't be played. */
-const prepare = async (name, anyway) => {
+const prepare = async (name = playingName, anyway = false, isReload = false) => {
     if (isPreparing || prepared) throw new Error('Another one is being built already');
     isPreparing = true;
     try {
         const found = await builds.find(name);
+        if (isReload && found.commit === playing.commit)
+            throw new Error(`Nothing new: you are playing the latest, ${found.title}`);
         if (!found.knowsPort)
             throw new Error(`${found.title} is too old to be played beside npm run dev`);
         if (!found.knowsTerminal && !anyway)
@@ -121,7 +125,7 @@ const prepare = async (name, anyway) => {
             await builds.goBack(playing, build);
             throw new Error(`The server of ${found.title} doesn't start:\n${problem}`);
         }
-        prepared = build;
+        prepared = { ...build, name };
         return build.title;
     } finally {
         isPreparing = false;
@@ -133,6 +137,7 @@ const answer = async (from, request) => {
         if (!prepared) return;
         const last = playing;
         // Before the old server goes, because pages load again as soon as it has.
+        playingName = prepared.name;
         show(prepared);
         prepared = undefined;
         from.off('exit', stop);
@@ -147,7 +152,10 @@ const answer = async (from, request) => {
     const reply = (result) => from.connected && from.send({ id, ...result });
     try {
         if (request.type === 'listBuilds') reply({ names: await builds.getNames() });
-        else reply({ ready: await prepare(request.name, request.anyway) });
+        else
+            reply({
+                ready: await prepare(request.name, request.anyway, request.name === undefined),
+            });
     } catch (error) {
         reply({ failed: error.message });
     }
@@ -185,7 +193,7 @@ function stop() {
 
 // Left over from the last time.
 rmSync(join(place, 'dist'), { recursive: true, force: true });
-const first = await builds.prepare(await builds.find(positionals[0] ?? 'HEAD'));
+const first = await builds.prepare(await builds.find(playingName));
 if (!first.knowsPort)
     console.log(`This commit's server only listens on ${OLD_SERVER_PORT}: stop npm run dev first.`);
 show(first);

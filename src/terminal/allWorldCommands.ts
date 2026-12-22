@@ -11,6 +11,7 @@ import { killCommand } from './commands/killCommand.ts';
 import { levelCommand } from './commands/levelCommand.ts';
 import { playCommand } from './commands/playCommand.ts';
 import { positionCommand } from './commands/positionCommand.ts';
+import { reloadCommand } from './commands/reloadCommand.ts';
 import { resetCommand } from './commands/resetCommand.ts';
 import { riftCommand } from './commands/riftCommand.ts';
 import { skillCommand } from './commands/skillCommand.ts';
@@ -41,5 +42,6 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     skillCommand,
     resetCommand,
     playCommand,
+    reloadCommand,
     congaCommand,
 ];

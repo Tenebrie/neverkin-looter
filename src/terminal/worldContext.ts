@@ -24,9 +24,9 @@ export interface BuildSwitch {
     /** The names it can be asked for, such as those of branches. */
     getNames(): Promise<readonly string[]>;
     /**
-     * Gets a branch or commit ready, which takes a while, and then restarts the game with it.
+     * Gets a branch or commit ready, or the latest of what is being played if none is named, which takes a while, and then restarts the game with it.
      * Resolves just before that, with what it is called. Rejects with a `CommandError`, and the game
      * goes on, if it can't be played, or if it has no terminal, unless `anyway` is set.
      */
-    switchTo(name: string, options: { anyway: boolean }): Promise<string>;
+    switchTo(name: string | undefined, options: { anyway: boolean }): Promise<string>;
 }

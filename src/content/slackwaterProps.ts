@@ -14,6 +14,9 @@ const CABIN = { width: 3.5, depth: 2.5 };
 /** What comes through the curtains of a cabin, onto the deck around it. */
 const warmWindows = { color: 0xffc890, intensity: 26, range: 8 };
 
+/** A single lamp of the city around the town, dimmer than those of the town. */
+const cityLamp = { color: 0xffb868, intensity: 24, range: 8 };
+
 /** Decks, what stands on them, and what floats around them. */
 export const slackwaterProps = {
     plankDeck: { model: kit('plankDeck') },
@@ -144,4 +147,12 @@ export const slackwaterProps = {
     bucketPlants: { solid: 0.55, model: kit('bucketPlants') },
     toyBoat: { solid: 0.55, model: kit('toyBoat') },
     rainBarrel: { solid: 0.35, model: kit('rainBarrel') },
+    /** The rest of the city, across the canals, where nobody walks. Quays face the town. */
+    cityNorthPlain: { model: { ...kit('cityNorthPlain'), light: cityLamp } },
+    cityNorthBoat: { model: { ...kit('cityNorthBoat'), light: cityLamp } },
+    cityNorthTug: { model: { ...kit('cityNorthTug'), light: cityLamp } },
+    citySide: { model: { ...kit('citySide'), light: cityLamp } },
+    citySouthDecks: { model: { ...kit('citySouthDecks'), light: cityLamp } },
+    canalBloom: { model: kit('canalBloom') },
+    closedBridge: { model: { ...kit('closedBridge'), light: cityLamp } },
 } satisfies Record<string, PropDef>;

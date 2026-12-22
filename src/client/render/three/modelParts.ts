@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { ModelFiles } from './modelFiles.ts';
 import type { LightMap } from './lightMap.ts';
 import type { StillModel } from '../renderer.ts';
 
@@ -15,6 +16,8 @@ export interface Part {
     at?: Three;
     turn?: Three;
     scale?: number | Three;
+    /** Its colours come with the shape, in its `color` attribute, and its shine in `glow`. */
+    painted?: boolean;
 }
 
 /** A model of something that stands still, ready to be put somewhere. */
@@ -24,10 +27,22 @@ export interface BuiltModel {
     moving?: { object: THREE.Object3D; update: (clock: number) => void };
     /** The height its light shines from. */
     lightHeight?: number;
+    /** A rectangle around it, where the ground isn't drawn, because this takes its place. */
+    replacesFloor?: { width: number; depth: number };
+}
+
+/** What building a model may need, besides the model. */
+export interface BuildContext {
+    files: ModelFiles;
+    light: LightMap;
 }
 
 /** `random` returns numbers from 0 to 1, the same ones for the same place. */
-export type BuildModel = (model: StillModel, random: () => number) => BuiltModel;
+export type BuildModel<Model extends StillModel = StillModel> = (
+    model: Model,
+    random: () => number,
+    context: BuildContext,
+) => BuiltModel;
 
 /** For everything that is merged, so there is only one shader to prepare. */
 export function createPartsMaterial(light: LightMap): THREE.Material {
@@ -63,6 +78,7 @@ export function mergeParts(
         shape.deleteAttribute('normal');
         shape.applyMatrix4(createMatrix(part).premultiply(place));
         shape.computeVertexNormals();
+        if (part.painted) return shape;
         const count = shape.getAttribute('position').count;
         color.set(part.color);
         const colors = new Float32Array(count * 3);

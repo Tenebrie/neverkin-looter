@@ -11,6 +11,7 @@ import {
     mx_noise_float,
     normalWorld,
     positionWorld,
+    step,
     vec2,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -53,7 +54,16 @@ const PATHS = [
 ] as const;
 
 /** Grass that fades into the dark, with a plaza in the middle and paths leading away from it. */
-export function createTownFloor(light: LightMap): THREE.Object3D {
+/** A rectangle of the world around (x, z). */
+export interface Gap {
+    x: number;
+    z: number;
+    width: number;
+    depth: number;
+}
+
+/** `gaps` are where something else, such as the sea, takes the place of the ground. */
+export function createTownFloor(light: LightMap, gaps: readonly Gap[] = []): THREE.Object3D {
     const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
     const point = positionWorld.xz;
     const rough = mx_noise_float(point.mul(0.8));
@@ -83,6 +93,18 @@ export function createTownFloor(light: LightMap): THREE.Object3D {
     const ground = mix(grass, paving, paved).mul(dark);
     material.colorNode = ground;
     material.emissiveNode = ground.mul(light.at().rgb);
+    if (gaps.length > 0) {
+        let shown: Value = float(1);
+        for (const { x: middleX, z: middleZ, width, depth } of gaps) {
+            const inside = max(
+                abs(point.x.sub(middleX)).sub(width / 2),
+                abs(point.y.sub(middleZ)).sub(depth / 2),
+            );
+            shown = shown.mul(step(0, inside));
+        }
+        material.opacityNode = shown;
+        material.alphaTest = 0.5;
+    }
 
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(70, 64), material);
     mesh.rotation.x = -Math.PI / 2;

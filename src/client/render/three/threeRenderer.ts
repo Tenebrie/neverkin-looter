@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { materialColor, materialEmissive } from 'three/tsl';
+import { diffuseColor, materialEmissive } from 'three/tsl';
 import type { ActorModel, CreateRenderer } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
 import { layerBar } from '../../barGhosts.ts';
@@ -15,6 +15,7 @@ import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { createLightPool } from './lightPool.ts';
+import { loadModelFiles } from './modelFiles.ts';
 import { createPlaces } from './places.ts';
 import { createPost } from './postProcessing.ts';
 import type { BuiltWorn } from './wornModels.ts';
@@ -32,10 +33,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
     const frames = createFrameCapture(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const places = createPlaces(scene, content);
+    const places = createPlaces(scene, content, await loadModelFiles(content));
     const lightPool = createLightPool(scene);
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
-    const glow = materialColor.mul(places.light.onSurface()).add(materialEmissive);
+    // The diffuse colour is the material's, times the shape's own colours where it has them.
+    const glow = diffuseColor.rgb.mul(places.light.onSurface()).add(materialEmissive);
 
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
     camera.position.copy(CAMERA_OFFSET);
@@ -71,6 +73,15 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
         return material;
     };
     const drops = createDropModels(scene, glow);
+    /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
+    const placeCamera = (focus: { x: number; y: number }) => {
+        const view = window.gameConfig?.camera;
+        camera.position.set(focus.x, 0, focus.y).add(view ? from.set(...view.from) : CAMERA_OFFSET);
+        if (view) camera.lookAt(focus.x, view.height, focus.y);
+        else camera.quaternion.copy(straight);
+        camera.updateMatrixWorld();
+    };
+    const from = new THREE.Vector3();
     const raycaster = new THREE.Raycaster();
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const pointer = new THREE.Vector2();
@@ -208,8 +219,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
 
             lightPool.show(lights, focus);
 
-            camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
-            camera.updateMatrixWorld();
+            placeCamera(focus);
             const { shake, waves } = effects.show(clock, {
                 focus,
                 areas,
@@ -226,9 +236,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content }) => 
             camera.updateMatrixWorld();
             post.render(waves, shake);
             frames.take();
-            camera.position.set(focus.x, 0, focus.y).add(CAMERA_OFFSET);
-            camera.quaternion.copy(straight);
-            camera.updateMatrixWorld();
+            placeCamera(focus);
         },
 
         capture: () => frames.capture(),

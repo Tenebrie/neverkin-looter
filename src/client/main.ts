@@ -47,8 +47,16 @@ import { openWebSocket } from './webSocketClient.ts';
 
 declare global {
     interface Window {
-        /** Set before the game starts to choose another server or amount of simulated lag. */
-        gameConfig?: { server?: string; lag?: number };
+        /**
+         * Set before the game starts to choose another server or amount of simulated lag. `camera`
+         * may be set at any time, for pictures: where the camera is, as seen from whoever it
+         * follows, and the height it looks at above them.
+         */
+        gameConfig?: {
+            server?: string;
+            lag?: number;
+            camera?: { from: [number, number, number]; height: number };
+        };
         /** Lets tests and the console inspect the running game. Development only. */
         game?: Pick<Session, 'world' | 'playerId' | 'paused'>;
     }

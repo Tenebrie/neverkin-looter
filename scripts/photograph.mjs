@@ -7,6 +7,9 @@
 // `prepare(content)`, which returns changed content before the game starts, such as a class that
 // always lands critical hits.
 //
+// For a view other than the game's, such as from the side at eye level, set
+// `window.gameConfig.camera` in the page, see `src/client/main.ts`, and unset it to go back.
+//
 // The client predicts its own player, so move the player on the server only before the scene
 // starts acting, or while it stands still: a player moved mid-skill disagrees with the client, and
 // the skill is lost. Move monsters freely.

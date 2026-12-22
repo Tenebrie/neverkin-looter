@@ -22,8 +22,14 @@ export interface ActorModel extends Model {
     arms?: boolean;
 }
 
-/** Anything that stands still: props, and entities that aren't actors. */
-export interface StillModel extends Model {
+/** What everything that stands still has. */
+interface StillModelBase extends Model {
+    /** Turned around the up axis, in radians, from the way it was made. */
+    turn?: number;
+}
+
+/** Built by the renderer from simple shapes. */
+export interface DrawnModel extends StillModelBase {
     name:
         | 'riftstone'
         | 'portal'
@@ -42,6 +48,26 @@ export interface StillModel extends Model {
         | 'crystal'
         | 'rubble';
 }
+
+/**
+ * Made elsewhere, such as in Blender, with its own colours. `color` is for what the renderer adds,
+ * such as the flames of a fire.
+ */
+export interface FileModel extends StillModelBase {
+    name: 'file';
+    /** In `public/models`, without `.glb`. */
+    file: string;
+}
+
+/** Sea that takes the place of the ground under it, as a rectangle around where it stands. */
+export interface SeaModel extends StillModelBase {
+    name: 'sea';
+    width: number;
+    depth: number;
+}
+
+/** Anything that stands still: props, and entities that aren't actors. */
+export type StillModel = DrawnModel | FileModel | SeaModel;
 
 /** Something worn, drawn on its wearer. Where it goes depends on the name. */
 export interface WornModel extends Model {

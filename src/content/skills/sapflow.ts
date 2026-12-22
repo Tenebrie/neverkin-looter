@@ -4,6 +4,7 @@ import { limitThrow } from '../limitThrow.ts';
 import { costsSap, SAP_THEME } from '../treeSap.ts';
 
 const COST = 40;
+const percent = (share: number) => `${Math.round(share * 100)}%`;
 const SECONDS = 6;
 const ICON =
     'M12 2 C16 8 19 11.5 19 15 A7 7 0 0 1 5 15 C5 11.5 8 8 12 2 Z M11 11 L11 14 L8 14 L8 16 L11 16 L11 19 L13 19 L13 16 L16 16 L16 14 L13 14 L13 11 Z';
@@ -24,7 +25,7 @@ export const sapflowing: BuffDef = {
 export const sapflow = definePlayerSkill({
     name: 'Sapflow',
     description: ({ healing, now }) =>
-        `Costs ${COST} sap. Heals you, and allies where you aim, for ${healing * now} at once and ${healing * (1 - now)} over ${SECONDS} s. Healing that is still to come adds up.`,
+        `Heal yourself, and allies where you aim, for ${percent(healing * now)} of their health at once and ${percent(healing * (1 - now))} over ${SECONDS} s. Healing that is still to come adds up.\nCosts ${COST} sap.`,
     icon: ICON,
     theme: SAP_THEME,
     vfx: { cast: 'throw', flight: 'orb', explosion: 'bloom' },
@@ -34,7 +35,8 @@ export const sapflow = definePlayerSkill({
     cooldown: 1,
     moveFactor: 0.7,
     area: { range: 1, arc: toRadians(60) },
-    values: { healing: 40, now: 0.3, radius: 3, maxThrow: 12, flight: 0.3 },
+    // A share of the maximum health of whoever is healed.
+    values: { healing: 0.3, now: 0.3, radius: 3, maxThrow: 12, flight: 0.3 },
     outlivesUser: true,
     ...costsSap(COST),
     async execute(ctx) {
@@ -47,8 +49,9 @@ export const sapflow = definePlayerSkill({
         const self = ctx.friends(user.position, 0).filter(({ id }) => id === user.id);
         for (const friend of [...self, ...others]) {
             ctx.show(friend.position, 1.3);
-            ctx.heal(friend, healing * now);
-            ctx.give(friend, 'sapflowing', { healing: healing * (1 - now) });
+            const amount = healing * ctx.maxHealthOf(friend);
+            ctx.heal(friend, amount * now);
+            ctx.give(friend, 'sapflowing', { healing: amount * (1 - now) });
         }
     },
 });

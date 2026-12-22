@@ -4,7 +4,8 @@ import { getMaxHealth } from './actorStats.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
-import type { StatLine } from './stats.ts';
+import type { Lane, StatLine } from './stats.ts';
+import { getLanePower } from './stats.ts';
 import { getUnitShare, isLeading } from './units.ts';
 import type { Theme } from './theme.ts';
 import type { BuffVfx } from './vfx.ts';
@@ -49,6 +50,18 @@ export interface BuffDef {
     maxStacks?: number;
     /** Health lost per second, for every stack. */
     wear?: number;
+    /** The same, as a share of what whoever gave it has in this lane at the moment. */
+    wearBy?: { lane: Lane; share: number };
+    /**
+     * Hampers or harms whoever has it, so it counts as a condition, for what goes by how many someone
+     * has or passes them on.
+     */
+    condition?: boolean;
+    /**
+     * A skill that whoever gave it uses where its owner is, once its time is up or its owner dies. It
+     * knows the owner's buffs as its `stacks`, and needs `outlivesUser`.
+     */
+    burstsInto?: string;
     // These multiply something about whoever has it, once for every stack.
     moveFactor?: number;
     /** How fast they use skills. */
@@ -251,8 +264,21 @@ export function createBuffEffects(
      * Uses a skill on top of what its user is doing, with the buffs that it should know of, and this
      * share of what it deals and heals.
      */
-    cast: (user: Actor, skill: string, buffs: Actor['buffs'], share?: number) => void,
+    cast: (
+        user: Actor,
+        skill: string,
+        buffs: Actor['buffs'],
+        options?: { share?: number; at?: Vec2 },
+    ) => void,
 ) {
+    const findActor = (id: number) => world.actors.find((other) => other.id === id);
+    /** What someone has just lost goes off, for whoever gave it to them. */
+    const burst = (owner: Actor, name: string, had: Actor['buffs']) => {
+        const { burstsInto } = getBuffDef(content, name);
+        const giver = findActor(had[name]?.source ?? -1);
+        if (burstsInto !== undefined && giver)
+            cast(giver, burstsInto, had, { at: { ...owner.position } });
+    };
     const contextOf = (actor: Actor): BuffContext => {
         const maxHealth = getMaxHealth(content, actor);
         return {
@@ -269,7 +295,7 @@ export function createBuffEffects(
                 if (amount > 0) combat().wear(actor, amount, source);
             },
             heal(id, amount) {
-                const target = world.actors.find((other) => other.id === id);
+                const target = findActor(id);
                 if (target) combat().heal(target, amount);
             },
         };
@@ -289,7 +315,9 @@ export function createBuffEffects(
         died(actor: Actor, had: Actor['buffs']): void {
             for (const name in had) {
                 const { castsOnDeath } = getBuffDef(content, name);
-                if (castsOnDeath !== undefined) cast(actor, castsOnDeath, had, getUnitShare(actor));
+                if (castsOnDeath !== undefined)
+                    cast(actor, castsOnDeath, had, { share: getUnitShare(actor) });
+                burst(actor, name, had);
             }
         },
         hit(actor: Actor, hit: { amount: number; source: number }): void {
@@ -310,6 +338,12 @@ export function createBuffEffects(
                 const { x, y } = actor.position;
                 if (Math.hypot(x - from.x, y - from.y) > tether) takeBuff(actor, name);
             }
+            for (const [name, { ticksLeft }] of Object.entries(actor.buffs)) {
+                if (getBuffDef(content, name).burstsInto === undefined || ticksLeft > 1) continue;
+                const had = actor.buffs;
+                takeBuff(actor, name);
+                burst(actor, name, had);
+            }
             if ((world.tick + actor.id) % WEAR_TICKS !== 0) return;
             for (const name of Object.keys(actor.buffs)) {
                 const def = getBuffDef(content, name);
@@ -322,9 +356,12 @@ export function createBuffEffects(
                     actor.buffs = { ...actor.buffs, [name]: { ...buff, healing: healing - now } };
                     combat().heal(actor, now);
                 }
-                const { wear = 0 } = getBuffDef(content, name);
-                if (wear <= 0) continue;
-                combat().wear(actor, (wear * stacks * WEAR_TICKS) / TICK_RATE, source);
+                const { wear = 0, wearBy } = getBuffDef(content, name);
+                const giver = wearBy && findActor(source);
+                const grown =
+                    wearBy && giver ? wearBy.share * getLanePower(content, giver, wearBy.lane) : 0;
+                const lost = ((wear + grown) * stacks * WEAR_TICKS) / TICK_RATE;
+                if (lost > 0) combat().wear(actor, lost, source);
             }
         },
     };

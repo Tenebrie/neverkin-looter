@@ -35,6 +35,7 @@ const WOUND = 5;
 const WOUND_FADE = 0.4;
 
 export const wounded: BuffDef = {
+    condition: true,
     name: 'Wounded',
     icon: 'M12 3 C12 3 5 11 5 15 A7 7 0 0 0 19 15 C19 11 12 3 12 3 Z',
     description: 'Bleeding. Every physical or kinetic hit makes it worse.',
@@ -66,6 +67,7 @@ export const staggering: BuffDef = {
 };
 
 export const dazed: BuffDef = {
+    condition: true,
     name: 'Dazed',
     icon: 'M12 3 L14.5 9.5 L21 10 L16 14 L17.5 21 L12 17.5 L6.5 21 L8 14 L3 10 L9.5 9.5 Z',
     description: 'Knocked off balance, and can do nothing for a moment.',
@@ -93,6 +95,7 @@ export function stagger(ctx: AilmentContext, amount: number): void {
 // Fire: burns, and melts armor and weapons, so that whoever burns takes more and deals less.
 
 export const burning: BuffDef = {
+    condition: true,
     name: 'Burning',
     icon: 'M12 2 C13 6 18 8 18 14 A6 6 0 0 1 6 14 C6 10 8.5 9 9 6 C10 8.5 11 9.5 12.5 10 C12.5 7 11 4.5 12 2 Z',
     description: 'Losing health. Armor and weapons soften in the heat.',
@@ -115,6 +118,7 @@ export const burn = (ctx: AilmentContext, amount: number) =>
 const PLAYER_CHILL = 60;
 
 export const chilled: BuffDef = {
+    condition: true,
     name: 'Chilled',
     icon: 'M12 2 L13.5 9 L20.7 7 L15 12 L20.7 17 L13.5 15 L12 22 L10.5 15 L3.3 17 L9 12 L3.3 7 L10.5 9 Z',
     description: 'Slower to move and to act, the more so the colder. Freezes when full.',
@@ -128,6 +132,7 @@ export const chilled: BuffDef = {
 };
 
 export const frozen: BuffDef = {
+    condition: true,
     name: 'Frozen',
     icon: 'M12 2 L16 7 L16 17 L12 22 L8 17 L8 7 Z M5 9 L7 11 L7 18 L4 15 Z M19 9 L17 11 L17 18 L20 15 Z',
     description: 'Can do nothing until it thaws.',
@@ -222,6 +227,7 @@ export function defineStatic(numbers: StaticNumbers) {
     const staticFresh: BuffDef = { seconds: fresh };
 
     const shocked: BuffDef = {
+        condition: true,
         name: 'Shocked',
         icon: 'M14 1 L6 12 L11 12 L8 23 L18 9 L13 9 L16 1 Z M4 4 L6 7 L4 10 L2 7 Z M20 14 L22 17 L20 20 L18 17 Z',
         description:
@@ -280,6 +286,7 @@ export const weakened: BuffDef = {
 };
 
 export const poisoned: BuffDef = {
+    condition: true,
     name: 'Poisoned',
     icon: 'M14 3 A5 5 0 1 1 13.99 3 Z M7 13 A3.5 3.5 0 1 1 6.99 13 Z M16 16 A2.5 2.5 0 1 1 15.99 16 Z',
     description:

@@ -1,7 +1,7 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { LEAF_THEME } from '../treeSap.ts';
+import { LEAF_THEME, TAPPED, tapSap } from '../treeSap.ts';
 import { LUNGE_DAMAGE, SPEAR_ICON } from './spearLunge.ts';
 
 const JABS = 2;
@@ -13,7 +13,7 @@ export const rhythm: BuffDef = { seconds: 1, maxStacks: JABS };
 export const spearThrust = definePlayerSkill({
     name: 'Spear Thrust',
     description: ({ damage, lunge }) =>
-        `Jab with your spear for ${damage} damage. After ${JABS} jabs in a row, the next is a lunge that deals ${lunge} and shoves enemies back.`,
+        `Jab with your spear for ${damage} damage. After ${JABS} jabs in a row, lunge for ${lunge} and shove enemies back.\nEach hit on a Pinned or Immobilized enemy gives ${TAPPED} sap.`,
     icon: SPEAR_ICON,
     theme: LEAF_THEME,
     vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
@@ -33,7 +33,9 @@ export const spearThrust = definePlayerSkill({
         await Promise.all(
             ctx.targets().map(async (target) => {
                 const { landed } = await ctx.damage(target, damage);
-                if (landed) ctx.push(target, by, seconds, { interrupts: false });
+                if (!landed) return;
+                tapSap(ctx, target);
+                ctx.push(target, by, seconds, { interrupts: false });
             }),
         );
     },

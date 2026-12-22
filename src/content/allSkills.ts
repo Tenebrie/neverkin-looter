@@ -27,6 +27,7 @@ import { stormStrikes } from './skills/stormStrikes.ts';
 import { strike } from './skills/strike.ts';
 import { theDevil } from './skills/theDevil.ts';
 import { theSpread } from './skills/theSpread.ts';
+import { verdict } from './skills/verdict.ts';
 import { volatileBurst } from './skills/volatileBurst.ts';
 import { wardFriends } from './skills/wardFriends.ts';
 import { wither } from './skills/wither.ts';
@@ -39,6 +40,7 @@ export const skills = {
     theSpread,
     wither,
     judgement,
+    verdict,
     theDevil,
     spearThrust,
     spearLunge,

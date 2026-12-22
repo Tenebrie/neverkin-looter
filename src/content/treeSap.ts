@@ -1,4 +1,11 @@
-import type { ActorContext, BuffDef, SelfContext, TakenHit } from '../sim/api.ts';
+import type {
+    Actor,
+    ActorContext,
+    BuffDef,
+    SelfContext,
+    SkillContext,
+    TakenHit,
+} from '../sim/api.ts';
 
 /** Briar's resource. It rises by itself, and faster when she or her friends get hurt. */
 export const SAP_LIMIT = 100;
@@ -20,6 +27,16 @@ export const gainSapWhenHurt = (ctx: ActorContext, { amount }: TakenHit): void =
 export const gainSapForFriend = (ctx: ActorContext, { amount }: TakenHit): void =>
     ctx.give('sap', Math.ceil(amount * PER_DAMAGE.friend));
 
+/** How much sap she gets for each enemy she hits with her spear while something holds them. */
+export const TAPPED = 3;
+
+export function tapSap(
+    { user, isHeld, give }: Pick<SkillContext, 'user' | 'isHeld' | 'give'>,
+    target: Actor,
+): void {
+    if (isHeld(target)) give(user, 'sap', { stacks: TAPPED });
+}
+
 /** The parts of a skill's definition that make it cost sap. */
 export const costsSap = (sap: number) => ({
     canUse: (self: Pick<SelfContext, 'stacksOf'>) => self.stacksOf('sap') >= sap,
@@ -38,7 +55,8 @@ export const paySap =
 export const sapBuffs = {
     sap: {
         name: 'Tree Sap',
-        description: 'Spent on Sapflow, and later on Stampede.',
+        description:
+            'Rises by itself, and faster when you or another ally are hurt. Spent on Sapflow and Stampede.',
         theme: SAP_THEME,
         tile: 'gauge',
         maxStacks: SAP_LIMIT,

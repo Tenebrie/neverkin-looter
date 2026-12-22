@@ -15,14 +15,12 @@ import { sapflowing } from './skills/sapflow.ts';
 import { shielded } from './skills/shieldFriends.ts';
 import { rhythm } from './skills/spearThrust.ts';
 import { warded } from './skills/wardFriends.ts';
-import { withered } from './skills/wither.ts';
 import { tarotBuffs } from './tarotCards.ts';
 import { sapBuffs } from './treeSap.ts';
 
 export const buffs = {
     ...tarotBuffs,
     ...ailmentBuffs,
-    withered,
     judged,
     ...sapBuffs,
     sapflowing,

@@ -13,7 +13,7 @@ const UPKEEP = { sap: 5, every: 0.1 };
 export const stampede = definePlayerSkill({
     name: 'Stampede',
     description: ({ damage }) =>
-        `Costs ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second. Charge towards the cursor, deal ${damage} damage to everyone in your way, and push them along in front of you.`,
+        `Charge towards the cursor for ${damage} damage, and push enemies along in front of you. When you stop, they are thrown forwards and Airborne.\nCosts ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second.`,
     icon: 'M2 6 L9 12 L2 18 L2 14 L4.5 12 L2 10 Z M9 6 L16 12 L9 18 L9 14 L11.5 12 L9 10 Z M16 6 L23 12 L16 18 L16 14 L18.5 12 L16 10 Z',
     theme: SAP_THEME,
     vfx: { trail: 'hooves' },
@@ -46,6 +46,7 @@ export const stampede = definePlayerSkill({
                 if (met.has(target.id)) continue;
                 met.add(target.id);
                 void ctx.damage(target, damage, { direct: true });
+                ctx.release(target);
                 // Someone heavy is only shoved aside. The others are carried from the next line on.
                 if (!ctx.push(target, toVector(facing, shove), 0.3)) continue;
                 const [x, y] = [target.position.x - position.x, target.position.y - position.y];
@@ -61,6 +62,7 @@ export const stampede = definePlayerSkill({
             }
             await ctx.wait(STEP);
         } while (ctx.isInUse());
-        for (const { target } of carried) ctx.push(target, toVector(user.facing, toss), 0.2);
+        for (const { target } of carried)
+            if (ctx.push(target, toVector(user.facing, toss), 0.2)) ctx.give(target, 'airborne');
     },
 });

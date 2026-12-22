@@ -35,7 +35,7 @@ The decks, as rectangles by their middle:
 
 | Deck       | Middle     | Size    | Turn  | Material                    | What stands on it                                        |
 | ---------- | ---------- | ------- | ----- | --------------------------- | -------------------------------------------------------- |
-| The square | 0, -3      | 12 × 18 | 0°    | steel pontoon               | the conduit at (0, -8), the storage                      |
+| The square | 0, -3      | 12 × 18 | 0°    | steel pontoon               | the conduit at (0, -8), the rift gate, the storage       |
 | The ferry  | -13.1, -4  | 13 × 12 | -1°   | a ferry's worn painted deck | Innsmouth along the north, its terrace                   |
 | The yard   | 12.6, -4   | 12 × 12 | 1°    | tarred planks               | the workshop along the north, the dummy, the curio stall |
 | The market | 12.9, 6.7  | 12 × 8  | -1.5° | pale planks                 | stalls in a crescent, open to the square                 |
@@ -65,7 +65,7 @@ storage. The people come later, and their places are built now.
 | **Crafting** | the workshop, in the yard              | the mechanic, at the workbench                   |
 | Outfits      | the tailor's barge                     | the tailor, on the free deck at its east end     |
 | Rumours      | Innsmouth                              | the bartender, and guests on the terrace         |
-| Rifts        | the conduit                            | one of the team, at the control desk             |
+| Rifts        | the conduit, and the gate beside it    | one of the team, at the control desk             |
 
 **The left-luggage office** has a counter with a wall of mismatched lockers from a drowned railway
 station, around (-4, -5.9), west of the way from the start to the conduit. Everyone passes it before

@@ -1,6 +1,7 @@
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import { expect, test } from './fixtures.ts';
+import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 
 test.use({ spawns: false });
 
@@ -25,7 +26,7 @@ test('shows how a friend is doing, what dying means, and how a rift ends', async
     const arrow = bar.locator('svg');
     await expect(bar).toHaveCount(1);
     await expect(arrow).toBeHidden();
-    self.position = { x: 0, y: -5.5 };
+    self.position = getSpotBesideRiftstone();
     await expect(page.getByText('Open a rift')).toBeVisible();
     await page.keyboard.press('KeyF');
     await expect.poll(() => game.world.rift).not.toBeNull();

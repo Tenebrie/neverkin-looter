@@ -12,6 +12,7 @@ import { isInside } from '../../src/sim/dungeon.ts';
 import { createRng, getNextFloat } from '../../src/sim/rng.ts';
 import type { ActorInput, Vec2 } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
+import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 
 const still: ActorInput = { move: { x: 0, y: 0 }, aim: { x: 0, y: 0 } };
 const north: ActorInput = { ...still, move: { x: 0, y: -1 } };
@@ -111,7 +112,7 @@ it.each([0, 100, 250])('goes through a rift and back with %i ms of lag', async (
     const [a, b] = [join(), join()];
     await run(1);
     const { portal } = content.rift;
-    onServer(a).position = { x: 0, y: -5.5 };
+    onServer(a).position = getSpotBesideRiftstone();
     await run(0.6);
     await press(a, { interact: true });
     await run(0.6);
@@ -172,7 +173,7 @@ it('lets a player who left go on at the same place', async () => {
     const { game, join, run, onServer, press } = setup(0);
     const before = join('me');
     await run(0.1);
-    onServer(before).position = { x: 0, y: -5.5 };
+    onServer(before).position = getSpotBesideRiftstone();
     await press(before, { interact: true });
     const dungeon = game.world.rift?.dungeon;
     if (!dungeon) throw new Error('No rift');
@@ -195,7 +196,7 @@ it('brings a player who left home if their rift has closed', async () => {
     const { game, join, run, onServer, press } = setup(0);
     const [leaver, other] = [join('me'), join('you')];
     await run(0.1);
-    onServer(other).position = { x: 0, y: -5.5 };
+    onServer(other).position = getSpotBesideRiftstone();
     await press(other, { interact: true });
     const entrance = game.world.rift?.dungeon.entrance;
     if (!entrance) throw new Error('No rift');
@@ -216,7 +217,7 @@ it('sends the map of a rift once, and after that only how far along it is', asyn
     const inTown = ['riftstone', 'hugStatue'];
     const kinds = ({ session }: Client) => session.world.plainEntities.map(({ kind }) => kind);
     expect(kinds(a)).toEqual(inTown);
-    onServer(a).position = { x: 0, y: -5.5 };
+    onServer(a).position = getSpotBesideRiftstone();
     await press(a, { interact: true });
     await run(0.5);
     const chests = kinds(b).filter((kind) => kind === 'sideChest');

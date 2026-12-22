@@ -30,6 +30,10 @@ const square: Plan = {
     props: [
         ['squareDeck', 0, 0],
         ['luggageOffice', -4, -2.9, 3],
+        // The portal of an open rift fills it, see `rift.portal`.
+        ['riftGate', 3.9, -5],
+        ['riftGatePost', 2.3, -5.8],
+        ['riftGatePost', 5.5, -5.8],
         // At the end of the bridge to the rest of the city.
         ['closedGate', -3.9, -8.75],
         ['lampPost', -5.4, 8.4, 0, LAMP],

@@ -2,6 +2,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { getExperienceAt } from '../../src/sim/levels.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, test } from './fixtures.ts';
+import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 
 test.use({ spawns: false });
 
@@ -20,7 +21,7 @@ test('a new level opens a skill, and says so', async ({ page, game }, testInfo) 
     // Into a rift, where one more kill is enough.
     const briar = game.world.actors.find(({ kind }) => kind === 'briar');
     if (!briar) throw new Error('No Briar');
-    briar.position = { x: 0, y: -5.5 };
+    briar.position = getSpotBesideRiftstone();
     await expect(page.getByText('Open a rift')).toBeVisible();
     await page.keyboard.press('KeyF');
     await expect.poll(() => game.world.rift).not.toBeNull();
@@ -52,7 +53,7 @@ test('the riftstone asks for a level once there are several', async ({ page, gam
     game.world.openRiftLevel = 3;
     const player = game.world.actors.find(({ kind }) => kind === 'player');
     if (!player) throw new Error('No player');
-    player.position = { x: 0, y: -5.5 };
+    player.position = getSpotBesideRiftstone();
     const box = page.locator('#choice');
     const use = async () => {
         await expect(page.getByText('Open a rift')).toBeVisible();
@@ -76,7 +77,7 @@ test('the riftstone asks for a level once there are several', async ({ page, gam
     await use();
     player.position = { x: 0, y: 4 };
     await expect(box).toBeHidden();
-    player.position = { x: 0, y: -5.5 };
+    player.position = getSpotBesideRiftstone();
 
     await use();
     await page.keyboard.press('Digit2');

@@ -38,3 +38,12 @@ it('lies within its bounds, with every solid thing on a deck', () => {
     for (const { kind, position } of room.props ?? [])
         if (props[kind]?.solid !== undefined) expect(ground.isOpen(position), kind).toBe(true);
 });
+
+it('opens the portal inside its gate', () => {
+    const gate = room.props?.find(({ kind }) => kind === 'riftGate');
+    const portal = rift?.portal;
+    expect(portal?.position.x).toBeCloseTo(gate?.position.x ?? NaN);
+    expect(portal?.position.y).toBeCloseTo(gate?.position.y ?? NaN);
+    expect(portal?.turn ?? 0).toBeCloseTo(gate?.turn ?? NaN);
+    expect(content.entities.portal.model?.scale).toBe(gate?.scale);
+});

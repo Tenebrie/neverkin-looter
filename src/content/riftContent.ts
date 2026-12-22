@@ -178,8 +178,9 @@ const getCrowdBuffs = (players: number, level: number) => ({
 });
 
 export const rift = {
-    portal: place<EntityKind>('portal', 4.9, -10),
-    arrival: { x: 4.9, y: -6.5 },
+    // In the `riftGate` of the town.
+    portal: place<EntityKind>('portal', 4.68, -9.6),
+    arrival: { x: 4.68, y: -6.2 },
     exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
     // `npm run dev -- --rift-level 3` has them all open from the start.

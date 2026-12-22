@@ -233,6 +233,18 @@ describe('walls', () => {
         for (const step of steps) expect(step).toBeCloseTo(5 / 60, 5);
     });
 
+    it.each([
+        ['in a corner', { x: 1001.02, y: 1001.02 }],
+        ['between two rooms', { x: 1006.9, y: 1003 }],
+    ])('let out a large body whose middle got inside them, %s', (_, from) => {
+        const position = { ...from };
+        ground.confine({ position, velocity: { x: 0, y: 0 } }, 0.95);
+        expect(isOpen(dungeon, position)).toBe(true);
+        const before = { ...position };
+        ground.confine({ position, velocity: { x: 0, y: 0 } }, 0.95);
+        expect(position).toEqual(before);
+    });
+
     it('are walked around', () => {
         const from = { x: 1004, y: 1003 };
         const to = { x: 1010, y: 1003 };

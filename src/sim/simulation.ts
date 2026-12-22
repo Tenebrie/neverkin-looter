@@ -116,7 +116,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const loot = createLoot(content, world, groundFor, emit);
     const drops = createMonsterDrops(content, world, loot);
     const experience = createExperience(content, world, emit);
-    const rifts = createRifts(content, world, combat, emit, removeActor, loot, drops);
+    const rifts = createRifts(content, world, combat, emit, removeActor, loot, drops, groundFor);
     const abilities = createAbilities(
         content,
         world,

@@ -1,4 +1,4 @@
-import { getMaxHealth } from './actorStats.ts';
+import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
 import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
@@ -8,6 +8,7 @@ import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
 import { findEntityInReach, removeEntities, spawnEntity } from './entities.ts';
+import type { Ground } from './ground.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
 import type { Rng } from './rng.ts';
@@ -106,6 +107,7 @@ export function createRifts(
     removeActor: (id: number) => void,
     loot: Pick<Loot, 'drop'>,
     drops: Pick<MonsterDrops, 'give'>,
+    groundFor: (world: World) => Ground,
 ) {
     let boss: { actor: Actor; home: Vec2 } | undefined;
     let portalId: number | undefined;
@@ -159,6 +161,10 @@ export function createRifts(
         for (const entity of plan.entities ?? []) spawnEntity(world, entity);
         portalId = spawnEntity(world, portal).id;
         world.rift = { dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick };
+        // Large ones, or those next to a wall, may not quite fit where they were put.
+        const ground = groundFor(world);
+        for (const one of world.actors)
+            if (isInRift(one)) ground.confine(one, getRadius(content, one));
     };
 
     const collapse = () => {

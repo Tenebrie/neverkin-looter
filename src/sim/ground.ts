@@ -34,6 +34,9 @@ const MAX_STEPS = 40;
 const FIELDS_KEPT = 12;
 /** How far apart to look for walls along a line. */
 const LOOK_STEP = 0.5;
+/** How many cells away a body that got into a wall looks for the way out. */
+const WAY_OUT = 3;
+const PAST_EDGE = 0.01;
 /** Touching two walls at once takes a few rounds to settle. */
 const PUSH_ROUNDS = 3;
 
@@ -214,9 +217,33 @@ function createMaze({ origin, cell, rows }: Dungeon) {
         return true;
     };
 
+    /** Brings someone whose middle is inside a wall back to the closest floor. */
+    const leaveWall = (position: Vec2): void => {
+        const column = columnOf(position.x);
+        const row = rowOf(position.y);
+        if (!isSolid(column, row)) return;
+        let closest = Infinity;
+        let out: Vec2 | undefined;
+        for (let r = row - WAY_OUT; r <= row + WAY_OUT; r++) {
+            for (let c = column - WAY_OUT; c <= column + WAY_OUT; c++) {
+                if (isSolid(c, r)) continue;
+                const [left, top] = [origin.x + c * cell, origin.y + r * cell];
+                // Just past the edge, so that walls push it further in rather than back.
+                const x = Math.min(Math.max(position.x, left + PAST_EDGE), left + cell - PAST_EDGE);
+                const y = Math.min(Math.max(position.y, top + PAST_EDGE), top + cell - PAST_EDGE);
+                const distance = Math.hypot(x - position.x, y - position.y);
+                if (distance >= closest) continue;
+                closest = distance;
+                out = { x, y };
+            }
+        }
+        if (out) Object.assign(position, out);
+    };
+
     return {
         pushFromWalls(body: { position: Vec2; velocity: Vec2 }, radius: number): void {
             const { position } = body;
+            leaveWall(position);
             for (let round = 0; round < PUSH_ROUNDS; round++) {
                 let deepest = 0;
                 let pushX = 0;

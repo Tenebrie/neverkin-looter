@@ -1,7 +1,7 @@
 // With the page rather than once someone reports. The dev server builds a module imported later only
 // when it is asked for, and hands it over through its live updates, which can stall. A report is
 // needed most when something is broken.
-import { domToJpeg } from 'modern-screenshot';
+import { domToForeignObjectSvg } from 'modern-screenshot';
 import { getItemDef } from '../sim/items.ts';
 import type { Content } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
@@ -11,6 +11,12 @@ import { JPEG_QUALITY, SCENE_CANVAS } from './render/frameCapture.ts';
 const PAGE_TIMEOUT_MS = 8000;
 /** How long the copy of the page waits for one of its pictures, which is left out after that. */
 const RESOURCE_TIMEOUT_MS = 3000;
+/**
+ * How often the copy is drawn, and how long apart. Firefox leaves out pictures inside the copy that it
+ * hasn't decoded yet, and only starts on them when the copy is drawn.
+ */
+const DRAWINGS = 3;
+const DRAWING_INTERVAL_MS = 100;
 
 /**
  * A picture for a report. `composite` is the game with the page on top of it, and `plain` the game
@@ -48,9 +54,11 @@ export function captureScreen(
             });
         }
         try {
-            return await domToJpeg(document.body, {
-                scale: Math.min(window.devicePixelRatio, 2),
-                quality: JPEG_QUALITY,
+            const scale = Math.min(window.devicePixelRatio, 2);
+            const { width, height } = document.body.getBoundingClientRect();
+            const copy = await domToForeignObjectSvg(document.body, {
+                width,
+                height,
                 timeout: RESOURCE_TIMEOUT_MS,
                 // Its margins are left out of the copy, which would then have the default ones.
                 style: { margin: '0' },
@@ -58,6 +66,7 @@ export function captureScreen(
                 font: false,
                 filter: (node) => !(node instanceof Element && leaveOut(node)),
             });
+            return await drawCopy(copy, width * scale, height * scale);
         } finally {
             for (const canvas of canvases) Reflect.deleteProperty(canvas, 'toDataURL');
         }
@@ -75,6 +84,29 @@ export function captureScreen(
             return { image: scene, capture: 'plain', captureError: String(error) };
         },
     );
+}
+
+/**
+ * Draws a copy of the page, an SVG, as a JPEG data URL. The library can do this too, but in Firefox it
+ * draws again for every element with a picture or gradient, 100 ms apart, which takes longer than
+ * `PAGE_TIMEOUT_MS` with a few items in the bag.
+ */
+async function drawCopy(copy: SVGElement, width: number, height: number): Promise<string> {
+    const image = new Image();
+    const source = new XMLSerializer().serializeToString(copy);
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(width);
+    canvas.height = Math.floor(height);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('No canvas to draw the page on');
+    for (let drawing = 0; drawing < DRAWINGS; drawing++) {
+        if (drawing > 0) await new Promise((resolve) => setTimeout(resolve, DRAWING_INTERVAL_MS));
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    }
+    return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 }
 
 /** What the interface showed, for a report, such as what was open and the text of tooltips. */

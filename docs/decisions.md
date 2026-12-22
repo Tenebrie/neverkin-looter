@@ -73,8 +73,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **An item is plain data, always in exactly one place:** on the ground, in a bag, worn, or held while
   it is being moved. Its id goes with it. `ItemDef` describes the kind. On the ground it is an
   `ItemDrop`, in `World.drops`, since everything about it comes from its item.
-- **Picking up goes to the bag, but a name clicked with the inventory open goes to the hand,** to be
-  put somewhere chosen. F is for gathering quickly. With the bag full, it goes to the hand and the inventory opens. What is held when a player
+- **Picking up goes on an empty slot, or else to the bag, but a name clicked with the inventory open
+  goes to the hand,** to be put somewhere chosen. A weapon only goes in empty hands. With the bag full,
+  it goes to the hand and the inventory opens. What is held when a player
   leaves goes in the bag, or falls at their feet if there is no room.
 - **The inventory lays out the slots as a paper doll, without a model.** The body places them, in
   bag cells, and each is as large as the largest item it takes, so what is worn shows at its bag
@@ -192,8 +193,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The view says what happens, the renderer how it looks.** `viewBuilder.ts` makes one for every frame. Effects are plain data with a style,
   colours and progress. In three.js, particles follow paths
   worked out in the shader from how they started, so thousands cost no CPU time.
-- **Effects must work on WebGL 2 as well.** Browsers only allow WebGPU on `localhost` and HTTPS, so
-  friends joining over the network get WebGL 2.
+- **Effects must work on WebGL 2 as well.** Friends who join `npm run dev` over the network get it, as
+  that has no https.
 - **Lasting marks on the ground mean gameplay.** If the floor burns, standing on it must matter, so
   purely visual effects leave nothing behind there.
 - **Red warnings can hurt us.** Our own skills never use red for theirs.
@@ -240,8 +241,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
   player's own turns, so clients predict them, and the snapshot carries them exactly.
-- **What only one hit gets is decided as it lands,** not when its skill starts, and so is whether
-  it is critical. Combat asks the hit's `boost` as it lands, before defences, so its buildup counts
+- **What only some hits get is decided as they land,** not when their skill starts, and so is whether
+  they are critical. Combat asks the hit's `boost` as it lands, before defences, so its buildup counts
   it too, and the critical roll comes after it, so precision and ferocity from it count. The roll
   itself is made when the skill attacks, from what client and server agree on. Three things add to
   a hit there: `AffixDef.afterDodge`, for every hit that skills used after a dodge land within
@@ -333,7 +334,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Only lights that are on cost anything.** `lighting.ts` has each pixel loop over the point lights
   that shine, so that a pooled one that is out must be invisible rather than at intensity 0. The one
   light with a shadow is a spotlight: a point light draws the whole scene six times for its shadow.
-  Together they took over half of each frame in the town (2026-12-22: 5.8 to 2.8 ms at 4K on an M4 Pro).
+  Together they took over half of each frame in the town.
 - **`npm run play` has one port, for http and https.** Browsers offer WebGPU only on localhost and over
   https. With `--host`, `scripts/playGate.ts` tells the two apart by the first byte, sends other
   computers on to https with who they are, and hands WebSockets on to the game's server, which only

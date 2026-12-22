@@ -25,7 +25,7 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - F8 in game: the user reports a problem. It becomes a folder in `logs/reports/` with a screenshot,
   the note, client info, the last seconds of events and `world.json`. `npm run dev -- --load <folder>`
   starts from that world, and whoever joins first takes over the reporter's character.
-- `logs/stats.jsonl`: written while `npm run dev` runs. What the server and every client measured,
+- `logs/stats.jsonl`: written while `dev` or `play` runs. What the server and every client measured,
   such as ping, frame times, corrections and input gaps.
 - `saves/` in the main checkout: `play.json` and `dev.json`, where `npm run play` and `npm run dev` save
   by themselves, in whatever worktree they run. In the game's terminal, `save <name>` and

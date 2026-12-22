@@ -1030,7 +1030,6 @@
                 width: min(620px, 44vw);
                 border: 1px solid rgb(160 170 220 / 25%);
                 border-radius: 10px;
-                background: rgb(12 10 26 / 88%);
                 box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
                 color: #cdd3ee;
                 font:
@@ -1038,6 +1037,16 @@
                     Menlo,
                     Consolas,
                     monospace;
+            }
+            /* A layer of its own: a blur on the terminal itself would keep the list from blurring the game. */
+            #terminal::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                border-radius: 9px;
+                background: rgb(12 10 26 / 80%);
+                backdrop-filter: blur(14px);
             }
             #terminal[hidden],
             #terminal .list[hidden] {
@@ -1110,7 +1119,8 @@
                 border: 1px solid rgb(160 170 220 / 25%);
                 border-radius: 8px;
                 overflow: hidden;
-                background: rgb(12 10 26 / 94%);
+                background: rgb(12 10 26 / 84%);
+                backdrop-filter: blur(14px);
                 box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
             }
             #terminal .options {

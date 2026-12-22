@@ -23,10 +23,11 @@ export function createGlows(scene: THREE.Scene) {
     material.vertexNode = cameraProjectionMatrix.mul(vec4(centre.add(corner), 1));
     const point = uv().mul(2).sub(1);
     const distance = point.length();
-    const soft = ramp(1, 0, distance).pow(3);
+    const soft = ramp(1, 0, distance).max(0).pow(3);
     const diagonal = vec2(point.x.add(point.y), point.x.sub(point.y)).mul(0.707);
     const ray = (at: THREE.Node<'vec2'>, length: number) =>
         max(abs(at.x.mul(at.y)).mul(60).oneMinus(), 0)
+            .max(0)
             .pow(3)
             .mul(ramp(length, 0, distance));
     const rays = ray(point, 1).add(ray(diagonal, 0.6)).mul(shine.w);

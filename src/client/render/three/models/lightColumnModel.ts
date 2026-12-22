@@ -39,9 +39,10 @@ export function createLightColumn(color: number): NonNullable<BuiltModel['moving
             .mul(up)
             .mul(0.07);
         material.positionNode = positionGeometry.add(vec3(lean, 0, lean.mul(0.5)));
-        material.colorNode = mix(tint(color), vec3(1, 1, 1), folds.pow(3).mul(0.2));
+        material.colorNode = mix(tint(color), vec3(1, 1, 1), folds.max(0).pow(3).mul(0.2));
         material.opacityNode = float(1)
             .sub(up)
+            .max(0)
             .pow(1.4)
             .mul(folds.mul(1.1).add(0.2))
             .mul(brightness);

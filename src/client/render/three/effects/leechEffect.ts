@@ -86,9 +86,10 @@ function createTendrils(scene: THREE.Scene) {
     const pulses = sin(u.mul(16).sub(to.w.mul(26)).add(from.w.mul(60)))
         .mul(0.5)
         .add(0.5)
+        .max(0)
         .pow(3);
     const core = ramp(0.35, 0, v);
-    const halo = ramp(1, 0, v).pow(2);
+    const halo = ramp(1, 0, v).max(0).pow(2);
     material.colorNode = mix(four('main').xyz, four('hot').xyz, core.mul(pulses.mul(0.6).add(0.4)));
     material.opacityNode = halo.mul(0.5).add(core).mul(pulses.mul(1.4).add(0.35)).mul(state.z);
     const strip = new THREE.PlaneGeometry(1, 1, 40, 1);

@@ -179,7 +179,7 @@ function createBubbles(scene: THREE.Scene) {
     });
     material.positionNode = positionGeometry.mul(place.w).add(place.xyz);
     const edge = abs(normalView.z).oneMinus();
-    material.colorNode = shine.xyz.mul(edge.pow(2.5).mul(1.2).add(0.05)).mul(shine.w);
+    material.colorNode = shine.xyz.mul(edge.max(0).pow(2.5).mul(1.2).add(0.05)).mul(shine.w);
     const layer = createLayer(
         scene,
         new THREE.IcosahedronGeometry(1, 4),

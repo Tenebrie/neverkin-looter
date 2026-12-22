@@ -120,6 +120,22 @@ export default defineConfig(
     { files: ['src/client/render/**/*.ts'], rules: restrictImports(noThree, drawOnly) },
     { files: ['src/client/render/three/**/*.ts'], rules: restrictImports(drawOnly) },
     {
+        files: ['src/client/render/three/**/*.ts'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...[
+                    "CallExpression[callee.name='pow']",
+                    "CallExpression[callee.property.name='pow'][callee.object.name!='Math']:not([callee.object.callee.property.name='max'])",
+                ].map((selector) => ({
+                    selector,
+                    message:
+                        'In a shader, a power of less than 0 is invalid, and the glow spreads it into a black square. Write `x.max(0).pow(y)`.',
+                })),
+            ],
+        },
+    },
+    {
         files: ['src/sim/**/*.ts'],
         ignores: ['**/*.test.ts'],
         rules: {

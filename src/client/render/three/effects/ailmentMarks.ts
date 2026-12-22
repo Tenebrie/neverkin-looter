@@ -129,7 +129,7 @@ function createShells(scene: THREE.Scene) {
     });
     material.positionNode = positionGeometry.mul(place.w).add(place.xyz);
     const edge = abs(normalView.z).oneMinus();
-    material.colorNode = shine.xyz.mul(edge.pow(1.5).mul(0.9).add(0.12)).mul(shine.w);
+    material.colorNode = shine.xyz.mul(edge.max(0).pow(1.5).mul(0.9).add(0.12)).mul(shine.w);
     const layer = createLayer(
         scene,
         new THREE.IcosahedronGeometry(1, 1),

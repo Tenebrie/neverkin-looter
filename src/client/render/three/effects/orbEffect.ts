@@ -65,13 +65,13 @@ function createTrails(scene: THREE.Scene) {
             const height = from.y.mul(t.oneMinus()).add(to.z.mul(4).mul(t).mul(t.oneMinus()));
             return vec3(mix(from.x, to.x, t), height, mix(from.z, to.y, t));
         },
-        (part) => part.pow(0.8).mul(0.3),
+        (part) => part.max(0).pow(0.8).mul(0.3),
     );
     const u = uv().x;
     const v = abs(uv().y.mul(2).sub(1));
-    const core = ramp(0.5, 0, v).mul(u.pow(2));
+    const core = ramp(0.5, 0, v).mul(u.max(0).pow(2));
     material.colorNode = mix(four('main').xyz, four('hot').xyz, core);
-    material.opacityNode = ramp(1, 0, v).pow(1.5).mul(u.pow(1.5)).add(core).mul(2.5);
+    material.opacityNode = ramp(1, 0, v).max(0).pow(1.5).mul(u.max(0).pow(1.5)).add(core).mul(2.5);
     const strip = new THREE.PlaneGeometry(1, 1, 32, 1);
     const layer = createLayer(scene, strip, material, ['from', 'to', 'hot', 'main'], 32);
     layer.mesh.renderOrder = 5;

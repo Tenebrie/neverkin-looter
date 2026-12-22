@@ -57,7 +57,7 @@ function createBolts(scene: THREE.Scene) {
     const v = abs(uv().y.mul(2).sub(1));
     const core = ramp(0.35, 0, v);
     material.colorNode = mix(four('main').xyz, four('hot').xyz, core).mul(2.2);
-    material.opacityNode = ramp(1, 0, v).pow(2).mul(0.6).add(core).mul(place.w);
+    material.opacityNode = ramp(1, 0, v).max(0).pow(2).mul(0.6).add(core).mul(place.w);
     const strip = new THREE.PlaneGeometry(1, 1, 40, 1);
     const layer = createLayer(scene, strip, material, ['place', 'hot', 'main'], 32);
     layer.mesh.renderOrder = 6;

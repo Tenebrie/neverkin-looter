@@ -11,7 +11,6 @@ import {
     normalize,
     positionGeometry,
     positionLocal,
-    pow,
     rotate,
     select,
     sin,
@@ -118,16 +117,20 @@ export function createParticles(scene: THREE.Scene) {
         depthWrite: false,
         blending: THREE.AdditiveBlending,
     });
-    sparkMaterial.vertexNode = streak(tint.w.mul(aged.oneMinus().pow(0.6)));
+    sparkMaterial.vertexNode = streak(tint.w.mul(aged.oneMinus().max(0).pow(0.6)));
     const centre = uv().mul(2).sub(1);
-    const glow = ramp(1, 0, centre.length()).pow(2);
+    const glow = ramp(1, 0, centre.length()).max(0).pow(2);
     // Saturated colours stay bright longest, so white-hot sparks cool down to their own colour.
     const strongest = max(tint.x, max(tint.y, max(tint.z, 0.001)));
-    const cooled = pow(tint.xyz.div(strongest), vec3(aged.mul(2.5).add(1))).mul(strongest);
+    const cooled = tint.xyz
+        .div(strongest)
+        .max(0)
+        .pow(vec3(aged.mul(2.5).add(1)))
+        .mul(strongest);
     sparkMaterial.colorNode = cooled.mul(glow).mul(aged.oneMinus());
 
     const smokeMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-    smokeMaterial.vertexNode = streak(tint.w.mul(aged.pow(0.4).mul(0.75).add(0.35)));
+    smokeMaterial.vertexNode = streak(tint.w.mul(aged.max(0).pow(0.4).mul(0.75).add(0.35)));
     const billow = mx_fractal_noise_float(
         vec3(centre.mul(1.6).add(random.mul(50)), aged.mul(1.5).add(random.mul(9))),
         3,
@@ -136,13 +139,13 @@ export function createParticles(scene: THREE.Scene) {
     const lit = centre.y.mul(0.35).add(0.8).add(billow.mul(0.5));
     smokeMaterial.colorNode = tint.xyz.mul(lit);
     smokeMaterial.opacityNode = puff
-        .mul(aged.oneMinus().pow(1.5))
+        .mul(aged.oneMinus().max(0).pow(1.5))
         .mul(ramp(0, 0.08, aged))
         .mul(0.7);
 
     const shardMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.5, flatShading: true });
     const tumble = vec3(random.mul(6), random.mul(11), random.mul(17)).add(
-        vec3(7, 5, 9).mul(aged.oneMinus().pow(2).oneMinus().mul(random.add(0.4))),
+        vec3(7, 5, 9).mul(aged.oneMinus().max(0).pow(2).oneMinus().mul(random.add(0.4))),
     );
     const shardSize = select(alive, tint.w.mul(ramp(1, 0.75, aged)), 0);
     shardMaterial.positionNode = rotate(positionLocal, tumble).mul(shardSize).add(positionAt(age));

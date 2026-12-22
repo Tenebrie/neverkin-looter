@@ -98,7 +98,9 @@ export function createPartsMaterial(light: LightMap, { isWet = false, wall }: Pa
     const facing = max(reflect(toEye.negate(), normalWorld).dot(toLight), 0);
     let color: THREE.Node<'vec3'> = attribute<'vec3'>('color', 'vec3');
     // Damp steel: a little metallic, with a soft sheen of the lamps around.
-    let shine: THREE.Node<'vec3'> = light.at(before).rgb.mul(facing.pow(10).mul(metal.mul(0.15)));
+    let shine: THREE.Node<'vec3'> = light
+        .at(before)
+        .rgb.mul(facing.max(0).pow(10).mul(metal.mul(0.15)));
     material.metalnessNode = metal.mul(0.12);
     let roughness: THREE.Node<'float'> = mix(
         mix(float(0.85), float(1), weathered),
@@ -112,7 +114,11 @@ export function createPartsMaterial(light: LightMap, { isWet = false, wall }: Pa
         roughness = mix(roughness, float(0.15), puddle).sub(wet.mul(0.1));
         // A soft sheen of the lamps on wet decks, a sharper image in puddles, which also mirror the
         // night sky a little.
-        const sheen = facing.pow(14).mul(0.25).add(facing.pow(50).mul(2.5).mul(puddle));
+        const sheen = facing
+            .max(0)
+            .pow(14)
+            .mul(0.25)
+            .add(facing.max(0).pow(50).mul(2.5).mul(puddle));
         shine = shine.add(
             light
                 .at(before)

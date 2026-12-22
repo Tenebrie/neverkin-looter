@@ -125,8 +125,9 @@ function createFireballs(scene: THREE.Scene) {
     const lumps = mx_fractal_noise_float(seeded, 3);
     const spikes = abs(mx_noise_float(direction.mul(3.2).add(state.y)))
         .oneMinus()
+        .max(0)
         .pow(5);
-    const swell = state.x.oneMinus().pow(4).oneMinus();
+    const swell = state.x.oneMinus().max(0).pow(4).oneMinus();
     const radius = place.w.mul(swell).mul(lumps.mul(0.55).add(0.85).add(spikes.mul(state.z)));
     const rise = state.x.mul(state.x).mul(place.w).mul(0.5);
     material.positionNode = place.xyz
@@ -143,7 +144,7 @@ function createFireballs(scene: THREE.Scene) {
         const deep = four('deep').xyz.mul(0.12);
         const warm = mix(deep, four('main').xyz, ramp(0.05, 0.4, heat));
         const hottest = mix(warm, four('hot').xyz, ramp(0.5, 1.15, heat));
-        return hottest.mul(heat.clamp(0, 1.2).pow(2).mul(state.w).add(0.5));
+        return hottest.mul(heat.clamp(0, 1.2).max(0).pow(2).mul(state.w).add(0.5));
     })();
 
     // Triangles share their corners, so that the noise is worked out once for each instead of six times.

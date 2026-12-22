@@ -69,7 +69,7 @@ export function createWind(scene: THREE.Scene) {
     const within = along.sub(head.sub(SHOWN)).div(SHOWN).clamp(0, 1);
     const taper = within.mul(Math.PI).sin();
     const fade = ramp(0, 0.1, progress).mul(ramp(1, 0.85, progress));
-    const width = taper.pow(0.8).mul(thickness);
+    const width = taper.max(0).pow(0.8).mul(thickness);
     const flat = here.add(vec2(ahead.y.negate(), ahead.x).mul(side.mul(width)));
     const material = new THREE.MeshBasicNodeMaterial({
         transparent: true,

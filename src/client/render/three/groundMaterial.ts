@@ -144,9 +144,10 @@ export function createGroundMaterial(light: LightMap, ground: GroundDef) {
     const toEye = cameraPosition.sub(positionWorld).normalize();
     const facing = max(reflect(toEye.negate(), vec3(0, 1, 0)).dot(light.toLight()), 0);
     const sheen = facing
+        .max(0)
         .pow(12)
         .mul(0.05)
-        .add(facing.pow(24).mul(0.2).mul(puddle.add(steel)))
+        .add(facing.max(0).pow(24).mul(0.2).mul(puddle.add(steel)))
         .mul(wet * 2);
     material.colorNode = color;
     material.roughnessNode = mix(0.9, 0.62, puddle.mul(wet > 0 ? 1 : 0));

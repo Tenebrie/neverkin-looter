@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, float, max, normalView, pow, uniform, uv } from 'three/tsl';
+import { float, normalView, uniform, uv } from 'three/tsl';
 import type { DropView } from '../renderer.ts';
 import { DROP_SECONDS } from '../renderer.ts';
 import { easeOut } from './stage.ts';
@@ -63,9 +63,9 @@ function createLightMaterial(opacity: THREE.Node<'float'>): THREE.MeshBasicNodeM
 }
 
 /** Bright at the bottom and down the middle, soft towards the top and the edges. */
-const BEAM_OPACITY = pow(float(1).sub(uv().y), 1.1).mul(pow(abs(normalView.z), 1.3));
+const BEAM_OPACITY = float(1).sub(uv().y).max(0).pow(1.1).mul(normalView.z.abs().max(0).pow(1.3));
 /** A round pool of light on the ground, brightest in the middle. */
-const POOL_OPACITY = pow(max(float(1).sub(uv().sub(0.5).length().mul(2)), 0), 2);
+const POOL_OPACITY = float(1).sub(uv().sub(0.5).length().mul(2)).max(0).pow(2);
 
 /** Items on the ground: small bundles that arc out to where they land, then glint. */
 export function createDropModels(scene: THREE.Scene, glow: THREE.Node<'vec3'>) {

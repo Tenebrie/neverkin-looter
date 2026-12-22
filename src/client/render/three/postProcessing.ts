@@ -16,6 +16,8 @@ import { tunable } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
 
 const MAX_WAVES = 4;
+/** More than anything shines, so that the glow stays finite. */
+const BRIGHTEST = 1000;
 
 const exposure = tunable('picture.exposure', 1, {
     least: 0,
@@ -80,7 +82,9 @@ export function createPost(
         picture.sample(at).g,
         picture.sample(at.sub(split)).b,
     );
-    const glow = bloom(picture, bloomStrength.value, bloomRadius.value, bloomThreshold.value);
+    // The glow spreads whatever it is given, so one invalid pixel would become a black square.
+    const glowing = picture.max(0).min(BRIGHTEST);
+    const glow = bloom(glowing, bloomStrength.value, bloomRadius.value, bloomThreshold.value);
     const pipeline = new THREE.RenderPipeline(renderer);
     pipeline.outputNode = vec4(bent.add(glow.rgb), float(1));
 

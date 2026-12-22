@@ -169,7 +169,7 @@ export function createLightMap(first: LitArea) {
             const at = place(point);
             const facing = normalWorld.dot(directions.sample(at).xyz).mul(0.5).add(0.5).clamp(0, 1);
             // Never quite dark, because walls and floors reflect some light.
-            return map.sample(at).rgb.mul(waver).mul(facing.pow(2.5).mul(0.95).add(0.05));
+            return map.sample(at).rgb.mul(waver).mul(facing.max(0).pow(2.5).mul(0.95).add(0.05));
         },
         /**
          * Towards where most of the light on the floor here comes from. Directions are kept for

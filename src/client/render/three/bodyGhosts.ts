@@ -40,7 +40,7 @@ export function createBodyGhosts(scene: THREE.Scene) {
             .clamp(0, 1)
             .oneMinus();
         material.colorNode = mix(color, color.add(0.6), rim.mul(0.5));
-        material.opacityNode = rim.pow(1.5).mul(0.7).add(0.14).mul(fade);
+        material.opacityNode = rim.max(0).pow(1.5).mul(0.7).add(0.14).mul(fade);
         const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
         mesh.frustumCulled = false;
         mesh.renderOrder = 5;

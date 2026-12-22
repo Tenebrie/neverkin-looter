@@ -99,7 +99,7 @@ export function createRings(scene: THREE.Scene) {
 
     const turn = positionGeometry.x.add(0.5).mul(TAU);
     const direction = vec2(cos(turn), sin(turn));
-    const front = state.x.oneMinus().pow(3).oneMinus().mul(0.95);
+    const front = state.x.oneMinus().max(0).pow(3).oneMinus().mul(0.95);
     const uneven = mx_noise_float(vec3(direction.mul(5), state.y.add(front.mul(2)))).mul(0.06);
     const outside = front.add(uneven);
     const distance = max(outside.sub(mix(0.32, -0.03, positionGeometry.y.add(0.5))), 0);
@@ -113,10 +113,10 @@ export function createRings(scene: THREE.Scene) {
             .add(0.6),
     );
     const band = ramp(-0.03, 0.01, behind).mul(ramp(0.32, 0, behind));
-    material.colorNode = mix(four('main').xyz, four('hot').xyz, band.pow(4));
+    material.colorNode = mix(four('main').xyz, four('hot').xyz, band.max(0).pow(4));
     material.opacityNode = band
         .mul(band.add(streaks))
-        .mul(state.x.oneMinus().pow(1.5))
+        .mul(state.x.oneMinus().max(0).pow(1.5))
         .mul(state.z);
 
     const strip = new THREE.PlaneGeometry(1, 1, 256, 1);

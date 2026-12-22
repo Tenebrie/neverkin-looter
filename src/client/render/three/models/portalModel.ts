@@ -45,9 +45,9 @@ function createWater(color: number) {
     const ripples = mx_noise_float(
         vec3(point.mul(vec3(3, 4.2, 1).xy).add(clouds.mul(0.6)), time.mul(0.5)),
     );
-    const glints = float(1).sub(ripples.abs().mul(7)).clamp(0, 1).pow(2);
+    const glints = float(1).sub(ripples.abs().mul(7)).clamp(0, 1).max(0).pow(2);
     const heart = ramp(0.75, 0, distance);
-    const light = arms.pow(2).mul(0.55).add(heart.mul(0.5)).add(glints.mul(0.22));
+    const light = arms.max(0).pow(2).mul(0.55).add(heart.mul(0.5)).add(glints.mul(0.22));
 
     const material = new THREE.MeshBasicNodeMaterial({
         transparent: true,
@@ -55,7 +55,7 @@ function createWater(color: number) {
         side: THREE.DoubleSide,
     });
     // Deeper than its colour, which is as pale as the light that it gives.
-    const deep = tint(color).pow(1.7);
+    const deep = tint(color).max(0).pow(1.7);
     const lit = mix(deep.mul(0.1), deep.mul(1.35), light.clamp(0, 1));
     const bright = heart.mul(arms).mul(0.45).add(glints.mul(arms).mul(0.22));
     // It tears from a crack in the middle, and the tear eats its way outwards.

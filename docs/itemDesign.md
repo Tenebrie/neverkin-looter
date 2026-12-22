@@ -52,6 +52,11 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Colours:** white, blue, yellow and orange for the name and the frame, in the tooltip, the bag
   and on labels; a unique's name is verdigris green, with "Unique" under it. Prefixes are listed in
   blue and suffixes in green, under the base values; a condition that doesn't hold now is dimmed.
+- **Base stats stand out** in the tooltip: a weapon's damage and attack speed, or the main stat of
+  anything else, which is the first it has in the order of `listBaseStats`, and the others smaller.
+  What it deals is a bar with a piece for each type, striped where it is weak alignment and so gives
+  way. An item without damage leaves the rest of its bar empty. The character sheet has the same bar
+  for everything worn, see `alignmentBar.ts`.
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Item level multiplies amounts,** along the curve of `progression.md`: affixes that say they give

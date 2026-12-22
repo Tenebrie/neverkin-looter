@@ -1,12 +1,13 @@
 // Draws icons on skill-bar tiles, and beside each on a buff tile, to see how they read at their real
 // sizes.
-//   node scripts/iconSheet.mjs                    every skill, buff and damage type with an icon
+//   node scripts/iconSheet.mjs                    every skill, buff, damage type and stat with an icon
 //   node scripts/iconSheet.mjs hindKick wounded   those, by name
 //   node scripts/iconSheet.mjs 'M4 3 L10 3 Z' ... drafts, as SVG paths in a 24 by 24 box
 // The picture is written to logs/icons.png.
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { buffs } from '../src/content/allBuffs.ts';
+import { glossary } from '../src/content/glossary.ts';
 import { skills } from '../src/content/allSkills.ts';
 import { damageTypes } from '../src/content/damageTypes.ts';
 
@@ -16,7 +17,7 @@ const GAP = 12;
 
 const wanted = process.argv.slice(2);
 const isPath = (arg) => /^[Mm][\s\d.-]/.test(arg);
-const everything = { ...damageTypes, ...buffs, ...skills };
+const everything = { ...glossary, ...damageTypes, ...buffs, ...skills };
 const icons =
     wanted.length === 0
         ? Object.entries(everything)

@@ -10,19 +10,20 @@ import {
     getResistanceLeft,
     reduceByArmor,
 } from '../sim/defences.ts';
-import type { DamageType, StatName } from '../sim/stats.ts';
+import type { StatName } from '../sim/stats.ts';
 import {
     DAMAGE_TYPES,
-    getDamageMix,
+    getAlignment,
     getStats,
     getWeapons,
     getWeaponSpeed,
     resistanceOf,
 } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
+import { createAlignmentBar, listShares } from './alignmentBar.ts';
 import { create, css, markAsPanel } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
-import { describeMix, formatStat, getStatName, getTypeName } from './statText.ts';
+import { formatStat, getStatName, getTypeName } from './statText.ts';
 
 /** Hits that armor is shown against, small and large. */
 const SAMPLE_HITS = [10, 40];
@@ -95,18 +96,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             if (stats[stat] !== 0)
                 line(offence, getStatName(content, stat), formatStat(stat, stats[stat]));
 
-        const mix = getDamageMix(content, player);
-        const types = create('types', offence);
-        for (const [type, share] of Object.entries(mix) as [DamageType, number][]) {
-            const part = create('type', types);
-            part.style.flexGrow = `${share}`;
-            part.style.setProperty(
-                '--main',
-                css(content.damageTypes?.[type].theme.main ?? 0xffffff),
-            );
-            part.title = `${getTypeName(content, type)} ${Math.round(share * 100)}%`;
-        }
-        appendKeywordText(create('mix', offence), describeMix(content, mix), keywords);
+        createAlignmentBar(offence, content, listShares(getAlignment(content, player)));
 
         const defence = section('Defence');
         const maxHealth = getMaxHealth(content, player);

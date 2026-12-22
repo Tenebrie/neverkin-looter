@@ -426,33 +426,55 @@ export function getLanePower(
         : getStats(content, actor).spellPower;
 }
 
+const sumOf = (mix: DamageMix) => Object.values(mix).reduce((sum, share) => sum + share, 0);
+
+/** Adds the shares of a mix to a sum, each times `part`. */
+function addMix(sum: Partial<Record<DamageType, number>>, mix: DamageMix, part = 1): void {
+    for (const [type, share] of Object.entries(mix) as [DamageType, number][])
+        if (share > 0) sum[type] = (sum[type] ?? 0) + share * part;
+}
+
+/** What someone's damage is made of, by where it comes from. */
+export interface Alignment {
+    /** What items and affixes align them with. More than 1 in all if those add up to that. */
+    own: DamageMix;
+    /** What fills the rest up to 1, and gives way to any other. */
+    weak: DamageMix;
+}
+
 /**
- * What its damage is made of, as shares that add up to 1. Items and affixes align the wearer with
- * types, see `ItemDef.types`. What they leave of 100% goes to the weak alignment of its weapons, or
- * without one to what its kind deals by nature. Above 100% nothing is left, and the types share what
- * there is.
+ * Items and affixes align their wearer with types, see `ItemDef.types`. What they leave of 100% goes to
+ * the weak alignment of its weapons, or without one to what its kind deals by nature.
  */
-export function getDamageMix(content: Content, actor: Wearer): DamageMix {
-    const mix: Partial<Record<DamageType, number>> = {};
-    const add = (types: DamageMix | undefined, part = 1) => {
-        for (const [type, share] of Object.entries(types ?? {}) as [DamageType, number][])
-            if (share > 0) mix[type] = (mix[type] ?? 0) + share * part;
-    };
-    const sumOf = (types: DamageMix) => Object.values(types).reduce((sum, share) => sum + share, 0);
-    const weak: DamageType[] = [];
+export function getAlignment(content: Content, actor: Wearer): Alignment {
+    const own: Partial<Record<DamageType, number>> = {};
+    const weak: Partial<Record<DamageType, number>> = {};
+    const weakTypes: DamageType[] = [];
     for (const { kind, affixes = [] } of getWorn(actor)) {
         const def = getItemDef(content, kind);
-        add(def.types);
-        if (def.weakType) weak.push(def.weakType);
-        for (const { id, value } of affixes) add(findAffixDef(content, id)?.types?.(value));
+        addMix(own, def.types ?? {});
+        if (def.weakType) weakTypes.push(def.weakType);
+        for (const { id, value } of affixes)
+            addMix(own, findAffixDef(content, id)?.types?.(value) ?? {});
     }
-    const left = 1 - sumOf(mix);
+    const left = 1 - sumOf(own);
     if (left > 0) {
         const byNature = getActorDef(content, actor.kind).types ?? { physical: 1 };
         // Two weapons share it.
-        for (const type of weak) add({ [type]: 1 }, left / weak.length);
-        if (weak.length === 0) add(byNature, left / sumOf(byNature));
+        for (const type of weakTypes) addMix(weak, { [type]: 1 }, left / weakTypes.length);
+        if (weakTypes.length === 0) addMix(weak, byNature, left / sumOf(byNature));
     }
+    return { own, weak };
+}
+
+/**
+ * What its damage is made of, as shares that add up to 1, see `getAlignment`. Above 100% nothing weak
+ * is left, and the types share what there is.
+ */
+export function getDamageMix(content: Content, actor: Wearer): DamageMix {
+    const { own, weak } = getAlignment(content, actor);
+    const mix = { ...own };
+    addMix(mix, weak);
     const total = sumOf(mix);
     return Object.fromEntries(Object.entries(mix).map(([type, share]) => [type, share / total]));
 }

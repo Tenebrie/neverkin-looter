@@ -747,6 +747,10 @@
             .keyword:hover {
                 text-decoration-style: solid;
             }
+            /* A stat or an icon that explains itself, also under the pointer. */
+            [data-peek] {
+                cursor: pointer;
+            }
             /* What a value grows with: its share of attack damage or spell power, and an icon. */
             .keyword.scaling {
                 font-size: 0.9em;
@@ -1679,12 +1683,126 @@
                 );
                 object-fit: contain;
             }
-            /* Its base values belong to the header, under its name. */
-            .item-tooltip .stats {
-                margin-top: 4px;
-                padding-top: 0;
-                border-top: none;
+            /* What the item is before its affixes, in the header under its name, see itemTooltip.ts. */
+            .item-tooltip .base-stats {
+                display: grid;
+                gap: calc(var(--text) * 0.65);
+                margin-top: calc(var(--text) * 0.55);
+            }
+            .item-tooltip .main-stats {
+                display: flex;
+                flex-wrap: wrap;
+                gap: calc(var(--text) * 0.4) calc(var(--text) * 1.4);
+                align-items: center;
+            }
+            .item-tooltip .stat {
+                display: flex;
+                gap: calc(var(--text) * 0.55);
+                align-items: center;
+            }
+            .item-tooltip .stat svg {
+                flex: none;
+                width: calc(var(--text) * 1.55);
+                fill: var(--icon, #cdd3ee);
+            }
+            .item-tooltip .stat .amount {
+                color: #e8eaf8;
+                font: 650 calc(var(--text) * 1.28) / 1.1 system-ui;
+                white-space: nowrap;
+            }
+            .item-tooltip .stat.main svg {
+                width: calc(var(--text) * 1.85);
+            }
+            .item-tooltip .stat.main .amount {
+                color: #fff;
+                font: 700 calc(var(--text) * 1.78) / 1.05 system-ui;
+                letter-spacing: -0.01em;
+            }
+            .item-tooltip .stat .label {
+                color: #9aa2cc;
+                line-height: 1.2;
+            }
+            /* Two columns, so that four of them are a square. */
+            .item-tooltip .other-stats {
+                display: grid;
+                grid-template-columns: repeat(2, max-content);
+                gap: calc(var(--text) * 0.55) calc(var(--text) * 1.3);
+            }
+            /* The name is under the value, and the icon beside both. */
+            .item-tooltip .other-stats .stat {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 0 calc(var(--text) * 0.5);
+            }
+            .item-tooltip .other-stats .stat svg {
+                grid-row: 1 / 3;
+            }
+            .item-tooltip .other-stats .amount {
+                font-size: calc(var(--text) * 1.07);
+            }
+            .item-tooltip .other-stats .label {
+                font-size: 0.86em;
+            }
+            /*
+             * What damage is made of, in item tooltips and on the character sheet, see alignmentBar.ts.
+             * The parts below are as wide as their pieces, unless their text needs more: then the
+             * others move aside, and as a last resort they wrap.
+             */
+            .alignment-bar :is(.pieces, .legend) {
+                display: flex;
+                gap: 2px;
+            }
+            .alignment-bar .legend {
+                flex-wrap: wrap;
+                margin-top: 0.2em;
+            }
+            .alignment-bar :is(.piece, .part) {
+                /* Above 1, as flex items that grow by less in all leave space empty. */
+                flex: calc(var(--share) * 100) 1 0;
+            }
+            .alignment-bar .piece {
+                height: 0.64em;
+                border-radius: 2px;
+                background: var(--main);
+            }
+            .alignment-bar .piece.weak {
+                background: repeating-linear-gradient(
+                    115deg,
+                    var(--main) 0 3px,
+                    color-mix(in srgb, var(--main) 30%, transparent) 3px 6px
+                );
+            }
+            .alignment-bar .piece.rest {
+                background: rgb(160 170 220 / 13%);
+            }
+            .alignment-bar .part {
+                display: flex;
+                gap: 0.3em;
+                align-items: center;
+                box-sizing: border-box;
+                min-width: max-content;
+                padding-right: 0.5em;
+                color: var(--main);
                 font-size: 0.93em;
+                font-weight: 600;
+                line-height: 1.4;
+            }
+            .alignment-bar .part:last-child {
+                padding-right: 0;
+            }
+            .alignment-bar .part.weak {
+                opacity: 0.75;
+            }
+            .alignment-bar .part svg {
+                flex: none;
+                width: 1.38em;
+                fill: var(--main);
+            }
+            .alignment-bar .part.rest {
+                justify-content: end;
+                color: #9aa2cc;
+                font-size: 0.86em;
+                font-weight: 400;
             }
             .item-tooltip .details {
                 margin-top: 8px;
@@ -1922,24 +2040,9 @@
                 color: #7f87ad;
                 font-size: 0.82em;
             }
-            #character .types {
+            #character .alignment-bar {
                 grid-column: 1 / -1;
-                display: flex;
-                gap: 2px;
-                height: 0.45em;
                 margin-top: 0.5em;
-                overflow: hidden;
-                border-radius: 99px;
-            }
-            #character .type {
-                background: var(--main);
-                box-shadow: 0 0 8px var(--main);
-            }
-            #character .mix {
-                grid-column: 1 / -1;
-                margin-top: 0.25em;
-                color: #aab2d8;
-                font-size: 0.86em;
             }
             #character .resistance {
                 display: grid;

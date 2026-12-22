@@ -29,7 +29,11 @@ test('a rare from the wardrobe shows its name and frame in yellow, and its affix
     await page.keyboard.press('KeyF');
     await expect.poll(() => game.world.drops.length).toBeGreaterThan(3);
 
-    const rare = game.world.drops.find(({ item }) => getRarity(item) === 'rare')?.item;
+    // Rares are named from short word lists, so two can share a name: take one whose name is its own.
+    const named = (name?: string) => game.world.drops.filter(({ item }) => item.name === name);
+    const rare = game.world.drops.find(
+        ({ item }) => getRarity(item) === 'rare' && named(item.name).length === 1,
+    )?.item;
     if (!rare?.name || !rare.affixes) throw new Error('No rare');
     const label = page.locator('.drop-label', { hasText: rare.name });
     await expect(label).toHaveAttribute('data-rarity', 'rare');

@@ -215,6 +215,7 @@ export function createAbilities(
         buffs: Actor['buffs'],
     ): SkillContext => {
         const { user, skill } = ability;
+        const unforeseen = !ability.used && ({ unforeseen: true } as const);
 
         /** False if the ability was cancelled while its code was still running. */
         const mayAct = () => {
@@ -286,6 +287,7 @@ export function createAbilities(
                         target,
                         amount,
                         types,
+                        ...unforeseen,
                         ...(area && { area }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
@@ -344,7 +346,11 @@ export function createAbilities(
                 const { id, kind } = user;
                 const part = variant !== undefined && { variant };
                 const position = { ...center };
-                emit({ type: 'explosion', source: id, kind, skill, ...part, position, radius });
+                emit({
+                    ...{ type: 'explosion', source: id, kind, skill, position, radius },
+                    ...part,
+                    ...unforeseen,
+                });
             },
             damage(target, amount, { direct = false, buildUp } = {}) {
                 if (!mayAct()) return never();
@@ -361,6 +367,7 @@ export function createAbilities(
                     kind,
                     skill,
                     ...(variant !== undefined && { variant }),
+                    ...unforeseen,
                     position: shown,
                     radius,
                 });

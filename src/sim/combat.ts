@@ -64,6 +64,8 @@ export interface Attack {
     buildUp?: number;
     /** What it came from, if not a skill. What items deal sets off no other item. */
     cause?: 'strike' | 'item';
+    /** See `SimEvent`. */
+    unforeseen?: true;
     /**
      * Already through the target's defences, such as a share of a hit that was: no damage taken,
      * armor, resistance or barrier counts again, and none of them wears down.
@@ -206,6 +208,7 @@ export function createCombat(
             ...(critical && { critical }),
             ...(hitId !== undefined && { hitId }),
             ...(attack.cause && { cause: attack.cause }),
+            ...(attack.unforeseen && { unforeseen: true as const }),
         });
         for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
         for (const [type, part] of Object.entries(resistedByType) as [DamageType, number][])

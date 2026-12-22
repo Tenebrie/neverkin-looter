@@ -139,6 +139,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about
   one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds
   them. Being knocked back happens at once, so it is a push, explained in the glossary.
+- **Skills combine through conditions, not through each other.** A buff with `condition` counts for
+  whatever goes by them, such as Judgement's explosion and The Devil. What a buff sets off when it ends
+  is `burstsInto` on the buff, so anything can give Judged. The giver's client can't foresee such a
+  skill, so its events are marked `unforeseen`, and that client shows them when the server says so.
 - **What lies over what is one list,** the `--layer-` variables at the top of `index.html`. A test
   refuses any other `z-index`.
 - **The open terminal keeps the pointer to itself,** with a shade over everything behind it. Only

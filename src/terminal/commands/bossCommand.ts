@@ -1,0 +1,12 @@
+import { CommandError } from '../commandError.ts';
+import { defineWorldCommand } from '../defineCommand.ts';
+
+export const bossCommand = defineWorldCommand({
+    name: 'boss',
+    help: 'Takes you to the room of the boss, at its entrance',
+    run({ player, simulation: { interventions } }) {
+        if (!interventions.sendToBoss(player))
+            throw new CommandError('No rift is open. Try: rift 1');
+        return 'The boss is ahead';
+    },
+});

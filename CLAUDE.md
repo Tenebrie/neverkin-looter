@@ -12,6 +12,9 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
   http://localhost:3100, beside `npm run dev`. Nothing restarts or reloads when code changes, so it
   suits playing while someone works. Takes `--host`, `--load`, `--rift-level` and `--level` as `dev`
   does.
+- The key left of 1 in game: a terminal, in `dev` and `play` only. `help` lists its commands, such as
+  `spawn swarmRat rare`, `rift 2`, `tune light.lamps 1.2` and, in `play`, `play <branch>`. Game tests
+  and photo scenes run the same lines, with `runCommand(page, line)` and `run(line)`.
 - F9 in game, or `?hitboxes` in the address: the areas where a click picks each enemy.
 - F8 in game: the user reports a problem. It becomes a folder in `logs/reports/` with a screenshot,
   the note, client info, the last seconds of events and `world.json`. `npm run dev -- --load <folder>`
@@ -66,6 +69,8 @@ Lint enforces these boundaries.
 - `src/content/allProps.ts`: static scenery.
 - `src/content/allBuffs.ts`: lists every buff. Each is defined in the file of the skill that gives it, or in
   a file that several skills share, such as `tarotCards.ts`.
+- `src/terminal`: the debug terminal's language, and one file per command about the world. Those about
+  the picture are in `src/client/terminal`.
 - `src/net`: messages and connections, shared by client and server.
 - `src/server`: runs the simulation and has the final say.
 - `src/client`: input, prediction and drawing. Never decides game outcomes.

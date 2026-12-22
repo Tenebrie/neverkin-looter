@@ -1,8 +1,8 @@
-import type { PlacedMonster, Rng } from '../sim/api.ts';
+import type { PlacedMonster, Rng, UnitRankDef } from '../sim/api.ts';
 import { getNextFloat, getRandomInt, rollUnitSize } from '../sim/api.ts';
 import { actors } from './allActors.ts';
-import type { Modifier } from './eliteModifiers.ts';
-import { getFitting, LEADER_MODIFIERS, PACK_MODIFIERS } from './eliteModifiers.ts';
+import type { eliteBuffs, Modifier } from './eliteModifiers.ts';
+import { getFitting, isFitting, LEADER_MODIFIERS, PACK_MODIFIERS } from './eliteModifiers.ts';
 
 export type Monster = keyof typeof actors;
 
@@ -97,6 +97,9 @@ export function createMagicPack(rng: Rng, level = 1): Pack {
 export const createStragglers = (rng: Rng, level = 1): Unit =>
     unit(rng, level < SWARM_LEVEL ? 'runt' : pick<Monster>(rng, ['quillRat', 'rimeling']));
 
+/** How many modifiers a rare unit has. */
+const RARE_MODIFIERS = [2, 3] as const;
+
 const NAMES = [
     ...['Old Snag', 'Auntie Gnash', 'Mister Teeth', 'Sir Bonk', 'Grumblebelly', 'Little Doom'],
     ...['Uncle Crunch', 'Mudwig', 'Lady Splat', 'Gristle', 'Big Regret', 'Nobody Nice'],
@@ -108,6 +111,19 @@ const EPITHETS = [
     ...['the Unlicensed', 'the Previous Tenant'],
 ] as const;
 
+const createRareName = (rng: Rng): string => `${pick(rng, NAMES)} ${pick(rng, EPITHETS)}`;
+
+/** The ranks that a unit can have, for whoever makes one outside of a pack. */
+export const unitRanks = {
+    magic: { modifiers: PACK_MODIFIERS, count: 1, fits: isFitting },
+    rare: {
+        modifiers: LEADER_MODIFIERS,
+        count: RARE_MODIFIERS,
+        fits: isFitting,
+        createName: createRareName,
+    },
+} satisfies Partial<Record<keyof typeof eliteBuffs, UnitRankDef>>;
+
 /** A named unit, whose name its leader carries, with a few followers. */
 export function createRarePack(rng: Rng, level = 1): Pack {
     const biter = getBiter(level);
@@ -115,10 +131,10 @@ export function createRarePack(rng: Rng, level = 1): Pack {
     const size = rollUnitSize(rng, actors[kind]);
     const modifiers: Modifier[] = shuffle(rng, getFitting(LEADER_MODIFIERS, size)).slice(
         0,
-        getRandomInt(rng, 2, 3),
+        getRandomInt(rng, ...RARE_MODIFIERS),
     );
     const buffs = Object.fromEntries(['rare', ...modifiers].map((name) => [name, 1]));
-    const label = `${pick(rng, NAMES)} ${pick(rng, EPITHETS)}`;
+    const label = createRareName(rng);
     const followers = pick<readonly Monster[]>(rng, [
         [biter],
         ['quillRat', 'mender'],

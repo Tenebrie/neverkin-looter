@@ -2,6 +2,8 @@ import { createAbilities } from './abilities.ts';
 import { forgetTakenOff } from './affixes.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { createAilments } from './ailments.ts';
+import type { Interventions } from './interventions.ts';
+import { createInterventions } from './interventions.ts';
 import { createItemReactions } from './itemReactions.ts';
 import { wakeMonsters } from './ai.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
@@ -50,12 +52,17 @@ export interface Simulation {
     step(inputs: Inputs): Promise<SimEvent[]>;
     /** Lets an actor decide for itself whether attacks touched it, through its input. */
     addJudge(id: number): void;
-    /** Makes a living player start over as another kind of actor. Only possible in the town. */
-    changeKind(id: number, kind: string): void;
+    /**
+     * Makes a living player start over as another kind of actor. Only possible in the town, unless
+     * `anywhere` is set.
+     */
+    changeKind(id: number, kind: string, options?: { anywhere?: boolean }): void;
     /** Returns what is needed to let a player go on later. */
     removeActor(id: number): Absence | undefined;
     /** Lets a new actor go on where a player left. */
     resume(actor: Actor, absence: Absence): void;
+    /** What can be done to the world from outside its rules, between two ticks. */
+    readonly interventions: Interventions;
 }
 
 /**
@@ -211,9 +218,10 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             return happened;
         },
         addJudge: (id) => combat.addJudge(id),
-        changeKind(id, kind) {
+        changeKind(id, kind, { anywhere = false } = {}) {
             const actor = world.actors.find((other) => other.id === id);
-            if (!actor || actor.kind === kind || actor.health <= 0 || rifts.isInside(actor)) return;
+            if (!actor || actor.kind === kind || actor.health <= 0) return;
+            if (!anywhere && rifts.isInside(actor)) return;
             abilities.cancel(id);
             const { body, wears = [] } = getActorDef(content, kind);
             if (actor.inventory && body) {
@@ -249,5 +257,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             resumeAbsence(content, world, actor, absence);
             rifts.arrive(actor);
         },
+        interventions: createInterventions(content, world, {
+            ...{ combat, experience, loot, rifts, groundFor },
+        }),
     };
 }

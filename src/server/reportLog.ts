@@ -22,10 +22,13 @@ export function createReportLog(
     now = () => new Date(),
 ): Required<Pick<Monitor, 'saveReport'>> {
     return {
-        saveReport({ note, image, client, ui, player, tick, events, world }) {
+        saveReport({ note, image, client, ui, player, tick, events, commands, world }) {
             // At once, as the world goes on.
             const files = {
-                'report.json': stringifyData({ note, player, tick, client, ui, events }, 2),
+                'report.json': stringifyData(
+                    { note, player, tick, client, ui, commands, events },
+                    2,
+                ),
                 'world.json': stringifyData(world),
             };
             try {

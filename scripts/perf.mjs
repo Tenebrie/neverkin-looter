@@ -4,7 +4,7 @@
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
 //          --query wet, added to the game's address
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { INTERACT, SLOTS } from '../src/client/bindings.ts';
@@ -15,6 +15,7 @@ import { spawnActor } from '../src/sim/world.ts';
 import { content } from '../src/content/gameContent.ts';
 import { createGame } from '../src/server/game.ts';
 import { serve } from '../src/server/webSocketServer.ts';
+import { findRunningGames, findStatsFiles } from './runningGames.ts';
 
 const PORT = 5321;
 const MONSTERS = 150;
@@ -39,19 +40,9 @@ const { values } = parseArgs({
     },
 });
 
-/** Every open game that isn't paused reports every 5 seconds. */
-const STATS = 'logs/stats.jsonl';
-const RECENT_MS = 12_000;
-const isSomeonePlaying = () =>
-    existsSync(STATS) &&
-    readFileSync(STATS, 'utf8')
-        .trimEnd()
-        .split('\n')
-        .slice(-20)
-        .some((line) => {
-            const { at, client } = JSON.parse(line);
-            return client !== undefined && Date.now() - Date.parse(at) < RECENT_MS;
-        });
+// Also in other worktrees, and with `npm run play`.
+const statsFiles = findStatsFiles(resolve(import.meta.dirname, '..'));
+const isSomeonePlaying = () => findRunningGames(statsFiles).length > 0;
 if (!values.anyway && isSomeonePlaying()) {
     console.error(
         'Someone is playing, which would slow down both. Pause the game, or add --anyway.',

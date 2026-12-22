@@ -12,7 +12,11 @@ import type { Rift } from '../sim/rift.ts';
 import { getOpenRiftLevel, getRiftStatus } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
-import type { ActorInput, World } from '../sim/world.ts';
+import { worldCommands } from '../terminal/allWorldCommands.ts';
+import { CommandError } from '../terminal/commandError.ts';
+import { runLine } from '../terminal/runCommand.ts';
+import type { BuildSwitch } from '../terminal/worldContext.ts';
+import type { ActorInput, Vec2, World } from '../sim/world.ts';
 import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 
 const defaultHost: Host = {
@@ -49,6 +53,21 @@ export interface Game {
     tick(stillDue?: number): Promise<void>;
     /** Call when time passes that will never be simulated, because the server is overloaded. */
     skip(ticks: number): void;
+    /** Tells everyone to load the page again once this server is gone. */
+    announceRestart(): void;
+}
+
+/** Lets players change the world with commands. For development only. */
+export interface TerminalAccess {
+    /** Lets them switch to another commit. */
+    builds?: BuildSwitch;
+}
+
+/** A command that someone used. */
+export interface UsedCommand {
+    tick: number;
+    player: number;
+    line: string;
 }
 
 /** Receives measurements. */
@@ -78,6 +97,8 @@ export interface IssueReport {
     tick: number;
     /** What happened in the last `REPORTED_SECONDS`, oldest first. */
     events: readonly TimedEvent[];
+    /** The commands used since the world began, if any, which explain what looks impossible. */
+    commands?: readonly UsedCommand[];
     world: World;
 }
 
@@ -97,6 +118,9 @@ const UNANSWERED_TICKS = 30;
 
 /** How far back a report tells what happened. */
 const REPORTED_SECONDS = 5;
+
+/** How many of the last commands are remembered for reports. */
+const MAX_COMMANDS = 1000;
 
 interface Player {
     id: number;
@@ -157,6 +181,8 @@ function takeInputs(player: Player, stillDue: number): ActorInput[] {
  * With a `saved` world, the game starts from a copy of it instead of a new world, and again each time
  * everyone has left, so that what happened there can be tried again. Its players are taken out of it,
  * and those who join take them over in their order in `world.actors`.
+ *
+ * Without `terminal`, commands are refused.
  */
 export function createGame(
     content: Content,
@@ -165,6 +191,7 @@ export function createGame(
     host: Partial<Host> = {},
     monitor: Monitor = silent,
     saved?: World,
+    terminal?: TerminalAccess,
 ): Game {
     const players = new Set<Player>();
     /** The players of the saved world, for those who join to take over. */
@@ -192,6 +219,7 @@ export function createGame(
     let events: TimedEvent[] = [];
     /** The last `REPORTED_SECONDS` of `events`, for reports. */
     let recentEvents: TimedEvent[] = [];
+    let usedCommands: UsedCommand[] = [];
     /** Set when players must hear something right away, even if the game is paused. */
     let changed = false;
     let ticking = false;
@@ -228,6 +256,89 @@ export function createGame(
     /** Players who left, by key. */
     const absent = new Map<string, Absence>();
 
+    /** Forgets what belonged to the world before, once there is another one. */
+    const startOver = () => {
+        simulation = newSimulation();
+        events = [];
+        recentEvents = [];
+        usedCommands = [];
+        asked.clear();
+        absent.clear();
+    };
+
+    /**
+     * Starts a new world around those who are here. They keep their ids, and time goes on from where it
+     * was, so that for their clients it is the same game, in which everything changed at once.
+     */
+    const reset = () => {
+        const { tick, nextId, actors } = simulation.world;
+        startOver();
+        const { world } = simulation;
+        world.tick = Math.max(world.tick, tick);
+        world.nextId = Math.max(world.nextId, nextId);
+        for (const [index, { id }] of [...players].entries()) {
+            const absence = unclaimed.shift();
+            const kind = absence?.kind ?? actors.find((actor) => actor.id === id)?.kind;
+            const start = { x: index * 1.5, y: 0 };
+            const made = spawnActor(world, content, kind ?? playerKind, start);
+            const actor = { ...made, id };
+            world.actors[world.actors.indexOf(made)] = actor;
+            if (absence) simulation.resume(actor, absence);
+            simulation.addJudge(id);
+        }
+    };
+
+    /** Runs a line from the terminal, between two ticks, and answers whoever sent it. */
+    const runCommand = (player: Player, id: number, line: string, aim: Vec2) => {
+        const answer = (lines: readonly string[], end: { failed?: true; done?: true }) => {
+            if (players.has(player)) sendJson(player, { type: 'answer', id, lines, ...end });
+        };
+        const fail = (error: unknown) => {
+            if (!(error instanceof CommandError)) console.error('A command failed:', error);
+            answer([error instanceof Error ? error.message : String(error)], {
+                failed: true,
+                done: true,
+            });
+        };
+        try {
+            if (!terminal) throw new CommandError('Commands are for development only');
+            const { world } = simulation;
+            const actor = world.actors.find((other) => other.id === player.id);
+            if (!actor) throw new CommandError('You have no character');
+            const { builds } = terminal;
+            const pointed = { x: actor.position.x + aim.x, y: actor.position.y + aim.y };
+            const said = runLine(
+                line,
+                worldCommands,
+                {
+                    ...{ content, world, player: actor, aim: pointed, simulation, reset, builds },
+                    say: (text) => answer([text], {}),
+                },
+                { content, ...(builds && { builds: [] }) },
+            );
+            usedCommands.push({ tick: world.tick, player: player.id, line });
+            if (usedCommands.length > MAX_COMMANDS) usedCommands.shift();
+            changed = true;
+            if (said instanceof Promise)
+                said.then((lines) => answer(lines, { done: true })).catch(fail);
+            else answer(said, { done: true });
+        } catch (error) {
+            fail(error);
+        }
+    };
+
+    /** Tells a client that it can use the terminal. */
+    const offerTerminal = (player: Player) => {
+        if (!terminal) return;
+        sendJson(player, { type: 'terminal' });
+        terminal.builds
+            ?.getNames()
+            .then((builds) => {
+                if (players.has(player)) sendJson(player, { type: 'terminal', builds });
+            })
+            .catch((error: unknown) => console.warn('Could not list what to play:', error));
+    };
+
     const enter = (connection: Connection, wanted?: string): Player | undefined => {
         if (players.size >= MAX_PLAYERS) {
             connection.close();
@@ -235,13 +346,7 @@ export function createGame(
         }
         // Start over, unless someone who left can still come back to this world. A saved world is
         // there to be tried again, so it always starts over.
-        if (players.size === 0 && (absent.size === 0 || saved)) {
-            simulation = newSimulation();
-            events = [];
-            recentEvents = [];
-            asked.clear();
-            absent.clear();
-        }
+        if (players.size === 0 && (absent.size === 0 || saved)) startOver();
         // A second window may have copied the first one's key.
         const key = [...players].some((player) => player.key === wanted) ? undefined : wanted;
         const start = { x: players.size * 1.5, y: 0 };
@@ -271,6 +376,7 @@ export function createGame(
         players.add(player);
         changed = true;
         sendJson(player, { type: 'welcome', playerId: id });
+        offerTerminal(player);
         return player;
     };
 
@@ -380,6 +486,10 @@ export function createGame(
                         simulation.changeKind(id, kind);
                         changed = true;
                     });
+                } else if (message.type === 'command') {
+                    const sender = player;
+                    const { id, line, aim } = message;
+                    betweenTicks(() => runCommand(sender, id, line, aim));
                 } else if (message.type === 'ping') {
                     sendJson(player, { type: 'pong', at: message.at });
                 } else if (message.type === 'report') {
@@ -393,6 +503,7 @@ export function createGame(
                         const name = monitor.saveReport?.({
                             ...{ note, image, client, ...(ui && { ui }), player: { id, kind } },
                             ...{ tick: world.tick, events: recentEvents, world },
+                            ...(usedCommands.length > 0 && { commands: usedCommands }),
                         });
                         sendJson(reporter, { type: 'reportSaved', name: name ?? null });
                     });
@@ -413,6 +524,10 @@ export function createGame(
             betweenTicks(() => {
                 if (!closed) player = enter(connection, key);
             });
+        },
+
+        announceRestart() {
+            for (const player of players) sendJson(player, { type: 'restarting' });
         },
 
         skip(ticks) {

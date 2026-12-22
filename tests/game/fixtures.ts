@@ -90,7 +90,8 @@ export const test = base.extend<Fixtures>({
         const reports = createReportLog(testInfo.outputPath('reports'));
         const monitor = { record() {}, report() {}, ...reports };
         const played = { ...(spawns ? calmContent : content), ...changes };
-        await use(createGame(played, 'player', Date.now, host, monitor));
+        const terminal = {};
+        await use(createGame(played, 'player', Date.now, host, monitor, undefined, terminal));
         expect(problems, 'skill errors, or disagreements between client and server').toEqual([]);
     },
     serverUrl: async ({ game }, use) => {
@@ -139,6 +140,16 @@ export function layOut(
     });
     world.drops = [...world.drops, ...laid];
 }
+
+/**
+ * Runs a line as if it was typed into the terminal, such as `spawn swarmRat rare`, and resolves with
+ * what it says. Commands go by where the pointer is. Rejects if it fails.
+ */
+export const runCommand = (page: Page, line: string): Promise<string> =>
+    page.evaluate((text) => {
+        if (!window.game) throw new Error('There is no game yet');
+        return window.game.run(text);
+    }, line);
 
 /** Where our player is, as the screen shows it. */
 export const readPosition = (page: Page) =>

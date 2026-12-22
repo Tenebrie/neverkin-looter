@@ -3,57 +3,156 @@
 // server without watching. Usage: npm run play -- [commit or branch, default this branch's last]
 // [--host] [--load <report folder>] [--rift-level <number>] [--level <number>], as for `npm run dev`.
 // Uncommitted changes are never in it.
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, symlinkSync } from 'node:fs';
+//
+// In the game's terminal, `play <branch>` switches to another one: the server asks this script,
+// which builds it, starts the server again, and the pages load again by themselves.
+//
+// A second one can run beside the first, with a worktree and ports of its own: [--folder <path>]
+// [--client-port <number>] [--server-port <number>].
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { createPlayBuilds, readPage } from './playBuilds.ts';
 
-const CLIENT_PORT = 3100;
-const SERVER_PORT = 7778;
 /** Where servers listen that can't be told another port: commits from before `--port`. */
 const OLD_SERVER_PORT = 7777;
+/** How long a new server may take to start before it counts as broken. */
+const START_MS = 20_000;
 const here = resolve(import.meta.dirname, '..');
-const place = resolve(here, '..', 'entailorment-play');
 
-const args = process.argv.slice(2);
-const host = args.includes('--host');
-const loadAt = args.indexOf('--load');
-const load = loadAt === -1 ? undefined : resolve(args[loadAt + 1] ?? '');
-/** Options for the server alone, passed on as they are, each with the value after it. */
-const LEVELS = ['--rift-level', '--level'];
-const levelArgs = LEVELS.flatMap((option) => {
-    const at = args.indexOf(option);
-    return at === -1 || args[at + 1] === undefined ? [] : [option, args[at + 1]];
+const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+        host: { type: 'boolean', default: false },
+        load: { type: 'string' },
+        'rift-level': { type: 'string' },
+        level: { type: 'string' },
+        folder: { type: 'string', default: resolve(here, '..', 'entailorment-play') },
+        'client-port': { type: 'string', default: '3100' },
+        'server-port': { type: 'string', default: '7778' },
+    },
 });
-/** Whether it is the value of an option, rather than the commit. */
-const isValue = (at) => (loadAt !== -1 && at === loadAt + 1) || LEVELS.includes(args[at - 1]);
-const ref = args.find((arg, at) => !arg.startsWith('--') && !isValue(at)) ?? 'HEAD';
+const [clientPort, serverPort] = ['client-port', 'server-port'].map((name) => {
+    const port = Number(values[name]);
+    if (!Number.isInteger(port)) throw new Error(`--${name} needs a number`);
+    return port;
+});
+/** Options for the server alone, passed on as they are. */
+const levelArgs = ['rift-level', 'level'].flatMap((name) =>
+    values[name] === undefined ? [] : [`--${name}`, values[name]],
+);
+const load = values.load === undefined ? undefined : resolve(values.load);
 
-const git = (...rest) => execFileSync('git', rest, { cwd: here, encoding: 'utf8' }).trim();
-const commit = git('rev-parse', '--verify', `${ref}^{commit}`);
-if (existsSync(place)) {
-    execFileSync('git', ['checkout', '--detach', '--force', commit], {
-        cwd: place,
-        stdio: 'ignore',
+const place = resolve(values.folder);
+const builds = createPlayBuilds({ repo: here, place });
+
+/** Starts the server of what is checked out. `port` is where it listens, if it can be told. */
+const startServer = (build, port, options = {}) =>
+    spawn(
+        process.execPath,
+        [
+            'src/server/main.ts',
+            ...(build.knowsPort ? ['--port', String(port)] : []),
+            ...(build.knowsTerminal ? ['--terminal', '--can-switch'] : []),
+            ...(values.host ? ['--host'] : []),
+            ...(load ? ['--load', load] : []),
+            ...levelArgs,
+        ],
+        { cwd: place, stdio: ['inherit', 'inherit', 'inherit', 'ipc'], ...options },
+    );
+
+/** Whether the server of what is checked out starts, tried at a free port. Says what went wrong. */
+const tryServer = (build) =>
+    new Promise((resolve) => {
+        const child = startServer(build, 0, { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+        let printed = '';
+        const finish = (problem) => {
+            clearTimeout(timer);
+            child.removeAllListeners();
+            child.kill();
+            resolve(problem);
+        };
+        const timer = setTimeout(() => finish('It took too long'), START_MS);
+        const hear = (data) => {
+            printed += data;
+            if (printed.includes('listening')) finish(undefined);
+        };
+        child.stdout.on('data', hear);
+        child.stderr.on('data', hear);
+        child.on('exit', () => finish(printed.trim().split('\n').slice(-12).join('\n')));
     });
-} else {
-    git('worktree', 'add', '--detach', place, commit);
-}
-// The same packages, and reports and stats land where the other tools look for them.
-for (const name of ['node_modules', 'logs']) {
-    if (!existsSync(join(place, name))) symlinkSync(join(here, name), join(place, name));
-}
-console.log(`Playing ${git('log', '-1', '--format=%h %s', commit)}`);
 
-execFileSync('node_modules/.bin/rsbuild', ['build'], { cwd: place, stdio: 'ignore' });
+let playing;
+let page;
+let server;
+/** What was built, and waits for the server to say that everyone knows. */
+let prepared;
+let isPreparing = false;
 
-// Commits from before `--port` listen where `npm run dev` does, so only one of them can run.
-const knowsPort = readFileSync(join(place, 'src/server/main.ts'), 'utf8').includes("'--port'");
-const serverPort = knowsPort ? SERVER_PORT : OLD_SERVER_PORT;
-if (!knowsPort)
-    console.log(`This commit's server only listens on ${OLD_SERVER_PORT}: stop npm run dev first.`);
+const show = (build) => {
+    playing = build;
+    page = readPage(build, build.knowsPort ? serverPort : OLD_SERVER_PORT);
+    console.log(`Playing ${build.title}`);
+};
 
-const dist = join(place, 'dist');
+const run = () => {
+    server = startServer(playing, serverPort);
+    server.on('message', (request) => void answer(server, request));
+    server.on('exit', stop);
+};
+
+/** Builds what someone in the game asked for, and says no if it couldn't be played. */
+const prepare = async (name, anyway) => {
+    if (isPreparing || prepared) throw new Error('Another one is being built already');
+    isPreparing = true;
+    try {
+        const found = await builds.find(name);
+        if (!found.knowsPort)
+            throw new Error(`${found.title} is too old to be played beside npm run dev`);
+        if (!found.knowsTerminal && !anyway)
+            throw new Error(
+                `${found.title} has no terminal, so you couldn't come back from inside the game, only with npm run play. To switch all the same: play ${name} --anyway`,
+            );
+        const build = await builds.prepare(found, playing);
+        const problem = await tryServer(build);
+        if (problem !== undefined) {
+            await builds.goBack(playing, build);
+            throw new Error(`The server of ${found.title} doesn't start:\n${problem}`);
+        }
+        prepared = build;
+        return build.title;
+    } finally {
+        isPreparing = false;
+    }
+};
+
+const answer = async (from, request) => {
+    if (request.type === 'restart') {
+        if (!prepared) return;
+        const last = playing;
+        // Before the old server goes, because pages load again as soon as it has.
+        show(prepared);
+        prepared = undefined;
+        from.off('exit', stop);
+        from.on('exit', () => {
+            builds.discard(last);
+            run();
+        });
+        from.kill();
+        return;
+    }
+    const { id } = request;
+    const reply = (result) => from.connected && from.send({ id, ...result });
+    try {
+        if (request.type === 'listBuilds') reply({ names: await builds.getNames() });
+        else reply({ ready: await prepare(request.name, request.anyway) });
+    } catch (error) {
+        reply({ failed: error.message });
+    }
+};
+
 const types = {
     '.html': 'text/html',
     '.js': 'text/javascript',
@@ -65,37 +164,32 @@ const types = {
     '.glb': 'model/gltf-binary',
     '.wasm': 'application/wasm',
 };
-// Points the page at this server rather than the usual one.
-const config = `<script>window.gameConfig = { server: 'ws://' + location.hostname + ':${serverPort}' };</script>`;
-const page = readFileSync(join(dist, 'index.html'), 'utf8').replace('<head>', `<head>${config}`);
 const client = createServer((request, response) => {
+    const { dist } = playing;
     const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname));
     const file = join(dist, path);
     if (path === '/' || !file.startsWith(dist) || !existsSync(file) || extname(file) === '') {
-        response.writeHead(200, { 'content-type': 'text/html' }).end(page);
+        // Never kept, because the next build has another one.
+        const headers = { 'content-type': 'text/html', 'cache-control': 'no-store' };
+        response.writeHead(200, headers).end(page);
         return;
     }
     const type = types[extname(file)] ?? 'application/octet-stream';
     response.writeHead(200, { 'content-type': type }).end(readFileSync(file));
 });
-client.listen(CLIENT_PORT, host ? '0.0.0.0' : 'localhost');
 
-const server = spawn(
-    process.execPath,
-    [
-        'src/server/main.ts',
-        ...(knowsPort ? ['--port', String(SERVER_PORT)] : []),
-        ...(host ? ['--host'] : []),
-        ...(load ? ['--load', load] : []),
-        ...levelArgs,
-    ],
-    { cwd: place, stdio: 'inherit' },
-);
-console.log(`Open http://localhost:${CLIENT_PORT}`);
-
-const stop = () => {
-    server.kill();
+function stop() {
+    server?.kill();
     client.close();
-};
-server.on('exit', () => client.close());
+}
+
+// Left over from the last time.
+rmSync(join(place, 'dist'), { recursive: true, force: true });
+const first = await builds.prepare(await builds.find(positionals[0] ?? 'HEAD'));
+if (!first.knowsPort)
+    console.log(`This commit's server only listens on ${OLD_SERVER_PORT}: stop npm run dev first.`);
+show(first);
+client.listen(clientPort, values.host ? '0.0.0.0' : 'localhost');
+run();
+console.log(`Open http://localhost:${clientPort}`);
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, stop);

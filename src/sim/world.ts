@@ -102,6 +102,8 @@ export interface Actor extends Entity {
      * `getLevel`. Missing for monsters, and in worlds saved before there were levels.
      */
     experience?: number;
+    /** Takes hits but never loses health, like all of a kind with `ActorDef.invulnerable`. */
+    invulnerable?: boolean;
     /** Shown above its head. */
     label?: string;
     /**

@@ -114,11 +114,17 @@ export const LEADER_MODIFIERS: readonly Modifier[] = [
  * The largest unit that a modifier suits, if not any: those that ward each other would all have to die
  * first, and a swarm that splits is too many.
  */
-const LARGEST_UNIT: Partial<Record<Modifier, number>> = { warding: 1, splitting: 4 };
+const LARGEST_UNIT: Readonly<Partial<Record<string, number>>> = {
+    warding: 1,
+    splitting: 4,
+} satisfies Partial<Record<Modifier, number>>;
+
+export const isFitting = (modifier: string, size: number): boolean =>
+    size <= (LARGEST_UNIT[modifier] ?? Infinity);
 
 /** Which of these modifiers a unit of this size can have. */
 export const getFitting = (modifiers: readonly Modifier[], size: number): Modifier[] =>
-    modifiers.filter((modifier) => size <= (LARGEST_UNIT[modifier] ?? Infinity));
+    modifiers.filter((modifier) => isFitting(modifier, size));
 
 export const eliteBuffs = {
     ...ranks,

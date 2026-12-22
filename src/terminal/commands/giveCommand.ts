@@ -1,0 +1,66 @@
+import { getRarity, getItemName, getTier, RARITIES, rollItem } from '../../sim/affixes.ts';
+import { getItemDef } from '../../sim/items.ts';
+import { HIGHEST_ITEM_LEVEL, getItemLevel } from '../../sim/monsterDrops.ts';
+import { affix, item, number, rarity as rarityType } from '../argumentTypes.ts';
+import { CommandError } from '../commandError.ts';
+import { defineWorldCommand, many, optional } from '../defineCommand.ts';
+
+export const giveCommand = defineWorldCommand({
+    name: 'give',
+    help: 'Makes an item for you, in your bag if there is room, or else at your feet',
+    details: [
+        'It rolls like one that dropped. With affixes but no rarity, it has only those.',
+        'The level is that of the open rift, or 1.',
+    ],
+    examples: ['give pointedHat rare', 'give hatchet --affix searing --level 5'],
+    args: { kind: item, rarity: optional(rarityType) },
+    flags: {
+        level: number({ label: 'level', least: 1, most: HIGHEST_ITEM_LEVEL, isWhole: true }),
+        affix: many(affix),
+    },
+    run(
+        { content, world, player, simulation },
+        { kind, rarity: wanted, level: given, affix: affixes },
+    ) {
+        const def = getItemDef(content, kind);
+        const level = given ?? (world.rift ? getItemLevel(world.rift) : 1);
+        const slots = [def.wornOn].flat();
+        const families = new Set<string>();
+        for (const id of affixes) {
+            const its = content.affixes?.[id];
+            if (!its) continue;
+            if (!its.rollsOn.some((slot) => slots.includes(slot)))
+                throw new CommandError(
+                    `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}. It goes on ${its.rollsOn.join(', ')}`,
+                );
+            if (!getTier(its, level))
+                throw new CommandError(
+                    `${id} only rolls from level ${Math.min(...its.tiers.map((tier) => tier.level))} on`,
+                );
+            if (families.has(its.family))
+                throw new CommandError(`An item has only one affix of the family ${its.family}`);
+            families.add(its.family);
+        }
+        const rarity = wanted ?? getRarity({ affixes: affixes.map((id) => ({ id, value: 0 })) });
+        const countOf = (side: string) =>
+            affixes.filter((id) => content.affixes?.[id]?.kind === side).length;
+        const { most, ofEach } = RARITIES[rarity];
+        if (affixes.length > most || countOf('prefix') > ofEach || countOf('suffix') > ofEach)
+            throw new CommandError(
+                `A ${rarity} item has up to ${most} affixes, and up to ${ofEach} of each kind`,
+            );
+        const rolled = rollItem(content, kind, level, rarity, world.rng, { wanted: affixes });
+        const made =
+            wanted === undefined
+                ? {
+                      ...rolled,
+                      affixes: (rolled.affixes ?? []).filter(({ id }) => affixes.includes(id)),
+                  }
+                : rolled;
+        const { item: added, isInBag } = simulation.interventions.giveItem(player, made);
+        const rolls = (added.affixes ?? []).map(({ id, value }) => `${id} ${value}`).join(', ');
+        const { name } = getItemName(content, added);
+        const where = isInBag ? 'In your bag' : 'At your feet';
+        return `${where}: ${name}, ${getRarity(added)} ${kind} of level ${level}${rolls && `: ${rolls}`}`;
+    },
+});

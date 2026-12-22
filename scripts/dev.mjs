@@ -11,9 +11,11 @@ const clientArgs = args.filter(
     (arg, at) => !SERVER_ONLY.includes(arg) && !SERVER_ONLY.includes(args[at - 1]),
 );
 const children = [
-    spawn(process.execPath, ['--watch', '--watch-preserve-output', 'src/server/main.ts', ...args], {
-        stdio: 'inherit',
-    }),
+    spawn(
+        process.execPath,
+        ['--watch', '--watch-preserve-output', 'src/server/main.ts', '--terminal', ...args],
+        { stdio: 'inherit' },
+    ),
     spawn('node_modules/.bin/rsbuild', ['dev', ...clientArgs], { stdio: 'inherit' }),
 ];
 

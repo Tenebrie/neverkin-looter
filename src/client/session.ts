@@ -65,11 +65,26 @@ export interface Session {
     report(
         report: Omit<Extract<ClientMessage, { type: 'report' }>, 'type'>,
     ): Promise<string | null>;
+    /** What the terminal can do here. Undefined if the server takes no commands. */
+    readonly terminal: Pick<Extract<ServerMessage, { type: 'terminal' }>, 'builds'> | undefined;
+    /** Whether the server has said that it restarts with another build. */
+    readonly isRestarting: boolean;
+    /**
+     * Sends a line from the terminal. `aim` is where the pointer is, from our player. `onAnswer`
+     * hears what it says, until it is `done`.
+     */
+    command(line: string, aim: Vec2, onAnswer: (answer: CommandAnswer) => void): void;
     /** Acts for one tick. Call at the simulation rate, except while paused. */
     tick(input: ActorInput): void;
     /** What to show now. `amount` is how far we are into the next tick. */
     frame(elapsedSeconds: number, amount: number): Frame;
 }
+
+/** A part of what a command says, see `ServerMessage`. */
+export type CommandAnswer = Pick<
+    Extract<ServerMessage, { type: 'answer' }>,
+    'lines' | 'failed' | 'done'
+>;
 
 export interface Frame {
     /** In ticks. Only meaningful compared with other frames. */
@@ -134,6 +149,11 @@ export function createSession(
     const offset: Vec2 = { x: 0, y: 0 };
     /** Reports the server hasn't answered yet, in the order they were sent. */
     const reporting: ((name: string | null) => void)[] = [];
+    let terminal: Session['terminal'];
+    let isRestarting = false;
+    /** Commands that aren't done, by the ids they were sent with. */
+    const commands = new Map<number, (answer: CommandAnswer) => void>();
+    let nextCommandId = 1;
 
     const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
@@ -253,8 +273,27 @@ export function createSession(
             reporting.shift()?.(message.name);
             return;
         }
+        if (message.type === 'terminal') {
+            terminal = message;
+            return;
+        }
+        if (message.type === 'answer') {
+            const { id, ...answer } = message;
+            commands.get(id)?.(answer);
+            if (answer.done) commands.delete(id);
+            return;
+        }
+        if (message.type === 'restarting') {
+            isRestarting = true;
+            return;
+        }
         ({ playerId } = message);
         if (inMenu) send({ type: 'menu', open: true });
+    });
+    connection.onClose(() => {
+        const lines = ['The connection was lost before it was done'];
+        for (const onAnswer of commands.values()) onAnswer({ lines, failed: true, done: true });
+        commands.clear();
     });
 
     return {
@@ -273,6 +312,19 @@ export function createSession(
         },
         get ground() {
             return groundFor(world);
+        },
+
+        get terminal() {
+            return terminal;
+        },
+        get isRestarting() {
+            return isRestarting;
+        },
+
+        command(line, aim, onAnswer) {
+            const id = nextCommandId++;
+            commands.set(id, onAnswer);
+            send({ type: 'command', id, line, aim });
         },
 
         setMenu(open) {

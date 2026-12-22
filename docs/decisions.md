@@ -278,6 +278,19 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `eliteModifiers.ts`, and packs into `monsterPacks.ts`.
 - **Nothing takes more than 40% of a full health bar at once,** which a test checks. Standing still in
   a pack is what kills. Longer fights come from health, not from larger hits.
+- **The debug terminal sends lines of text, and the server runs them between two ticks.** Every command
+  is a file that defines its name, typed arguments, help and effect, and a type of argument brings its
+  own completions, from the content that is passed in. Client and server share `src/terminal`, so the
+  client completes what the server will accept. Commands change the world only through
+  `Simulation.interventions`, which know nothing of the terminal, and what follows obeys the rules.
+  Only `--terminal` turns them on, which `npm run dev` and `npm run play` pass; otherwise the server
+  refuses. They make no exception for prediction: clients see the outcome in the next snapshot.
+- **A number about the picture becomes tunable where it is defined,** with `tunable` from
+  `src/client/tuning.ts`, and is read every frame. Tuned values stay in the browser, and reports list
+  them. Numbers of the simulation aren't tunable, because server and prediction would have to agree.
+- **`npm run play` switches builds from outside the server.** The server asks its parent over Node's
+  process channel. The parent builds into a new folder and tries the new server at a free port before
+  it replaces anything, so a commit that doesn't build or start never ends the game that is running.
 - **The world lives as long as the server,** and waits while nobody is connected. Each browser tab
   has a key, so whoever refreshes or reconnects goes on where they were. The server remembers the
   last 32 who left. Without anyone to come back, the world starts over.

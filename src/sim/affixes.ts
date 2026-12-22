@@ -234,7 +234,8 @@ const roundValue = (value: number) => Math.round(value * 100) / 100;
  * Rolls a new item of a kind: its affixes and their values, and a name for rares and better. The
  * same random numbers roll the same item. With fewer affixes for its slot than its rarity asks for,
  * it gets as many as there are. `full` gives it as many as its rarity allows, of each kind: a
- * legendary 3 prefixes and 3 suffixes.
+ * legendary 3 prefixes and 3 suffixes. `wanted` affixes, by id, take the place of random ones; those
+ * that its slot, level or rarity has no room for are left out.
  */
 export function rollItem(
     content: Content,
@@ -242,7 +243,7 @@ export function rollItem(
     level: number,
     rarity: Rarity,
     rng: Rng,
-    { full = false }: { full?: boolean } = {},
+    { full = false, wanted = [] }: { full?: boolean; wanted?: readonly string[] } = {},
 ): Omit<Item, 'id'> {
     const def = getItemDef(content, kind);
     const wornOn = wornOnOf(def);
@@ -276,12 +277,24 @@ export function rollItem(
         count - mostSuffixes,
         guaranteed.length > 0 && count > 0 ? 1 : 0,
     );
-    const prefixCount = full
+    const rolledPrefixes = full
         ? Math.min(mostPrefixes, count)
         : fewestPrefixes + random(Math.min(mostPrefixes, count) - fewestPrefixes + 1);
+    const wantedOf = (kind: AffixKind) =>
+        wanted.filter((id) => content.affixes?.[id]?.kind === kind).length;
+    // Room for those that are wanted, as far as there is any.
+    const prefixCount = Math.max(
+        Math.min(wantedOf('prefix'), mostPrefixes, count),
+        Math.min(rolledPrefixes, count - Math.min(wantedOf('suffix'), mostSuffixes, count)),
+    );
 
     const affixes: RolledAffix[] = [];
     const used = new Set<string>();
+    const add = (id: string, affix: AffixDef, tier: AffixTier) => {
+        const rolled = tier.min + random(tier.max - tier.min + 1);
+        const value = affix.grows ? roundValue(rolled * getPowerFactor(level)) : rolled;
+        affixes.push({ id, value });
+    };
     const rollOne = (kind: AffixKind, families: readonly string[]) => {
         const family = pick(families.filter((one) => !used.has(one)));
         if (family === undefined) return;
@@ -291,14 +304,28 @@ export function rollItem(
         );
         const [id, affix] = pick(members) ?? [];
         const tier = affix && getTier(affix, level);
-        if (id === undefined || !tier) return;
-        const rolled = tier.min + random(tier.max - tier.min + 1);
-        const value = affix.grows ? roundValue(rolled * getPowerFactor(level)) : rolled;
-        affixes.push({ id, value });
+        if (id !== undefined && tier) add(id, affix, tier);
     };
-    for (let index = 0; index < prefixCount; index++)
-        rollOne('prefix', index === 0 && guaranteed.length > 0 ? guaranteed : prefixes);
-    for (let index = prefixCount; index < count; index++) rollOne('suffix', suffixes);
+    /** Adds those of a kind that are wanted, up to so many, and returns how many. */
+    const addWanted = (kind: AffixKind, most: number): number => {
+        const before = affixes.length;
+        for (const id of wanted) {
+            const [, affix] = candidates.find(([other]) => other === id) ?? [];
+            const tier = affix && getTier(affix, level);
+            if (affix?.kind !== kind || !tier || used.has(affix.family)) continue;
+            if (affixes.length - before >= most) break;
+            used.add(affix.family);
+            add(id, affix, tier);
+        }
+        return affixes.length - before;
+    };
+    for (let index = addWanted('prefix', prefixCount); index < prefixCount; index++) {
+        const isMissing = guaranteed.length > 0 && !guaranteed.some((one) => used.has(one));
+        rollOne('prefix', isMissing ? guaranteed : prefixes);
+    }
+    const suffixCount = count - prefixCount;
+    for (let index = addWanted('suffix', suffixCount); index < suffixCount; index++)
+        rollOne('suffix', suffixes);
 
     const rolled = { kind, level, ...(affixes.length > 0 && { affixes }) };
     const names = content.rareNames;

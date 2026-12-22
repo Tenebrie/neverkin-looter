@@ -27,6 +27,12 @@ export type ClientMessage =
     /** Measurements for the server's log. Development only. */
     | { type: 'stats'; stats: Record<string, unknown> }
     /**
+     * A line typed into the terminal, answered with `answer`. `aim` is where on the ground the player
+     * points, from their character, who may just have been taken somewhere else. Refused unless the
+     * server has said `terminal`.
+     */
+    | { type: 'command'; id: number; line: string; aim: Vec2 }
+    /**
      * A problem the player saw, answered with `reportSaved`. `image` is a JPEG data URL of the view,
      * `client` is whatever helps to reproduce it, and `ui` what the interface showed.
      */
@@ -49,7 +55,19 @@ export type ServerMessage =
     /** The highest level that rifts can be opened at, when it isn't 1 or has changed. */
     | { type: 'openRiftLevel'; level: number }
     /** The name a report is kept under, or null if it wasn't kept. */
-    | { type: 'reportSaved'; name: string | null };
+    | { type: 'reportSaved'; name: string | null }
+    /**
+     * The server takes commands from the terminal. `builds` are the names that the game can be switched
+     * to, if it can.
+     */
+    | { type: 'terminal'; builds?: readonly string[] }
+    /** What the command with this id says, perhaps in several parts. Unless `done`, more follows. */
+    | { type: 'answer'; id: number; lines: readonly string[]; failed?: true; done?: true }
+    /** The server is about to restart with another build, so the page has to load again as well. */
+    | { type: 'restarting' };
+
+/** Longer lines are not from anyone who types. */
+const MAX_LINE = 2000;
 
 /** Returns undefined for anything malformed, so a broken client can't crash the server. */
 export function parseClientMessage(data: Message): ClientMessage | undefined {
@@ -67,6 +85,16 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     }
     if (message.type === 'class' && typeof message.kind === 'string') {
         return { type: 'class', kind: message.kind };
+    }
+    if (
+        message.type === 'command' &&
+        isCount(message.id) &&
+        typeof message.line === 'string' &&
+        message.line.length <= MAX_LINE &&
+        isVec2(message.aim)
+    ) {
+        const { id, line, aim } = message;
+        return { type: 'command', id, line, aim: { x: aim.x, y: aim.y } };
     }
     if (message.type === 'ping' && typeof message.at === 'number') {
         return { type: 'ping', at: message.at };

@@ -82,6 +82,8 @@ export interface RiftDef {
      * the highest open one opens the next. There is only one level if missing.
      */
     levels?: { highest: number; open?: number };
+    /** The buffs of everyone who lives in a rift of this level, with this many players. */
+    getCrowdBuffs?: (players: number, level: number) => Readonly<Record<string, number>>;
 }
 
 /** The highest level that rifts can be opened at now. */
@@ -138,10 +140,12 @@ export function createRifts(
         emit({ type: 'travel', actor: actor.id, from, to: { ...to } });
     };
 
-    const open = (level = getOpenRiftLevel(content, world)) => {
+    const open = (
+        level = getOpenRiftLevel(content, world),
+        highest = getOpenRiftLevel(content, world),
+    ) => {
         if (world.rift || !content.rift) return;
-        if (!Number.isInteger(level) || level < 1 || level > getOpenRiftLevel(content, world))
-            return;
+        if (!Number.isInteger(level) || level < 1 || level > highest) return;
         const { generate, portal } = content.rift;
         const plan = generate(world.rng, world.actors.filter(isPlayer).length, level);
         const unitIds = new Map<number, number>();
@@ -231,7 +235,7 @@ export function createRifts(
             removeEntities(world, ({ id }) => id === entity.id);
             spawnEntity(world, { kind, position: entity.position });
         },
-        openRift: open,
+        openRift: (level) => open(level),
         closeRift: close,
         keepRift: keep,
         enterRift: () => enter(actor),
@@ -244,6 +248,29 @@ export function createRifts(
 
     return {
         goHome,
+        enter,
+        /** Takes someone to any place at once. */
+        travel,
+
+        /**
+         * Opens a rift at any level there is, whether or not it has been earned, in place of the one
+         * that is open. Whoever is in that one goes home.
+         */
+        replace(level: number): void {
+            collapse();
+            open(level, content.rift?.levels?.highest);
+        },
+
+        /** Where the boss of the open rift lives, or lived. */
+        getBossHome(): Vec2 | undefined {
+            // A world that was loaded only has the boss itself.
+            const titled = () =>
+                world.actors.find(
+                    (actor) =>
+                        isInRift(actor) && getActorDef(content, actor.kind).title !== undefined,
+                );
+            return world.rift ? (boss?.home ?? titled()?.position) : undefined;
+        },
 
         /** Uses the closest entity in reach, in the way the player chose if there are several. */
         interact(actor: Actor, choice?: number): void {

@@ -1,0 +1,118 @@
+import type { Content } from '../../sim/content.ts';
+import { worldCommands } from '../../terminal/allWorldCommands.ts';
+import { splitLine } from '../../terminal/commandLine.ts';
+import { complete } from '../../terminal/completion.ts';
+import type { Command, Vocabulary } from '../../terminal/defineCommand.ts';
+import { getAvailable, runLine } from '../../terminal/runCommand.ts';
+import type { CommandAnswer } from '../session.ts';
+import { tuning } from '../tuning.ts';
+import { clearCommand } from './clearCommand.ts';
+import { createHelpCommand } from './helpCommand.ts';
+import { createLineEditor } from './lineEditor.ts';
+import type { PageContext } from './pageCommand.ts';
+import { createTerminalHistory } from './terminalHistory.ts';
+import { createTerminalWindow } from './terminalWindow.ts';
+import { tuneCommand } from './tuneCommand.ts';
+
+export interface Terminal {
+    readonly isOpen: boolean;
+    /**
+     * Runs a line as if it was typed, for tests and photo scenes. Resolves with what it says, and
+     * rejects if it fails.
+     */
+    run: (line: string) => Promise<string>;
+}
+
+/**
+ * A command line in the game, for development. Commands about the picture run here, and the others go
+ * to the server as text. See `src/terminal` for the commands about the world.
+ */
+export function createTerminal(
+    host: HTMLElement,
+    content: Content,
+    {
+        getAccess,
+        send,
+        ...options
+    }: {
+        /** What the server allows. Without it, the terminal doesn't open. */
+        getAccess: () => { builds?: readonly string[] } | undefined;
+        /** Sends a line to the server. */
+        send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
+        isAside: () => boolean;
+        onReport: () => void;
+        onToggle: (open: boolean) => void;
+    },
+): Terminal {
+    const getKnown = (): Vocabulary => ({ content, builds: getAccess()?.builds });
+    const pageCommands: readonly Command<PageContext>[] = [
+        tuneCommand,
+        createHelpCommand(() => getAll()),
+        clearCommand,
+    ];
+    const getAll = (): readonly Command<never>[] =>
+        getAvailable<never>([...worldCommands, ...pageCommands], getKnown());
+    const isPageCommand = (line: string) => {
+        const name = splitLine(line).words[0]?.text.toLowerCase();
+        return pageCommands.some((command) => command.name === name);
+    };
+
+    const remind = () => {
+        const count = tuning.listTuned().length;
+        view.setReminder(
+            count === 0
+                ? ''
+                : `${count} value${count === 1 ? ' is' : 's are'} tuned · tune --diff, tune --reset`,
+        );
+    };
+
+    const run = (line: string): Promise<string> =>
+        new Promise((resolve, reject) => {
+            view.print([line], 'command');
+            const said: string[] = [];
+            const hear = ({
+                lines,
+                failed,
+                done,
+            }: {
+                lines: readonly string[];
+                failed?: boolean;
+                done?: boolean;
+            }) => {
+                view.print(lines, failed ? 'error' : 'answer');
+                said.push(...lines);
+                if (failed) reject(new Error(lines.join('\n')));
+                else if (done) resolve(said.join('\n'));
+            };
+            if (splitLine(line).words.length === 0) hear({ lines: [], done: true });
+            else if (isPageCommand(line)) {
+                const context = { known: getKnown(), commands: getAll(), clear: view.clear };
+                Promise.resolve()
+                    .then(() => runLine(line, pageCommands, context, context.known))
+                    .then((lines) => hear({ lines, done: true }))
+                    .catch((error: unknown) =>
+                        hear({ lines: [(error as Error).message], failed: true, done: true }),
+                    )
+                    .finally(remind);
+            } else if (getAccess()) send(line, hear);
+            else hear({ lines: ['The server takes no commands'], failed: true, done: true });
+        });
+
+    const editor = createLineEditor(createTerminalHistory(localStorage), (line, cursor) =>
+        complete(line, cursor, getAll(), getKnown()),
+    );
+    const view = createTerminalWindow(host, editor, {
+        ...options,
+        canOpen: () => getAccess() !== undefined,
+        // What went wrong has been printed.
+        onRun: (line) => void run(line).catch(() => {}),
+    });
+    remind();
+
+    return {
+        get isOpen() {
+            return view.isOpen;
+        },
+        run,
+    };
+}

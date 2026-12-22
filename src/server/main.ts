@@ -2,6 +2,9 @@ import { content } from '../content/gameContent.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { forgetTransientStates } from '../sim/affixes.ts';
 import { getHighestLevel } from '../sim/levels.ts';
+import type { SwitchReply } from './buildSwitch.ts';
+import { createBuildSwitch } from './buildSwitch.ts';
+import type { Game } from './game.ts';
 import { createGame } from './game.ts';
 import { createReportLog, loadReportedWorld } from './reportLog.ts';
 import { createStatsLog } from './statsLog.ts';
@@ -30,6 +33,14 @@ function readLevel(option: string, highest: number): number {
         throw new Error(`${option} needs a level from 1 to ${highest}`);
     return level;
 }
+/** The channel to the process that started this one, without which this one ends too. */
+function toChannel(): Parameters<typeof createBuildSwitch>[0] {
+    process.on('disconnect', () => process.exit());
+    return {
+        send: (request) => process.send?.(request),
+        onMessage: (handler) => process.on('message', (reply) => handler(reply as SwitchReply)),
+    };
+}
 // Rifts up to this level are open from the start.
 const riftLevel = readLevel('--rift-level', content.rift.levels.highest);
 // The level that new players start at.
@@ -42,7 +53,13 @@ const played = {
 
 const stats = createStatsLog('logs/stats.jsonl');
 const monitor = { ...stats, ...createReportLog('logs/reports', stats.note) };
-const game = createGame(played, 'player', Date.now, {}, monitor, saved);
+// Lets players use commands, which `npm run dev` and `npm run play` do. Off by default.
+const takesCommands = process.argv.includes('--terminal');
+// `npm run play` can also switch to other commits when it is asked to.
+const canSwitch = takesCommands && process.argv.includes('--can-switch');
+const builds = canSwitch && createBuildSwitch(toChannel(), () => game.announceRestart());
+const terminal = takesCommands ? { ...(builds && { builds }) } : undefined;
+const game: Game = createGame(played, 'player', Date.now, {}, monitor, saved, terminal);
 const running = await serve(game, host, port, stats);
 console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);

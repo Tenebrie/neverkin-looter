@@ -22,6 +22,7 @@ export interface Absence {
     inventory: Inventory | undefined;
     /** Missing in worlds saved before there were levels. */
     experience: number | undefined;
+    invulnerable: boolean | undefined;
 }
 
 /** Call as a player leaves. The world forgets about them, apart from what this returns. */
@@ -46,6 +47,7 @@ export function recordAbsence(
         returnTo,
         inventory: actor.inventory,
         experience: actor.experience,
+        invulnerable: actor.invulnerable,
     };
 }
 
@@ -61,6 +63,7 @@ export function resumeAbsence(
     const isSameRift = absence.dungeon !== undefined && absence.dungeon === world.rift?.dungeon;
     // Without any, they start where new players do.
     if (experience !== undefined) actor.experience = experience;
+    if (absence.invulnerable !== undefined) actor.invulnerable = absence.invulnerable;
     actor.health = health;
     actor.cooldowns = { ...cooldowns };
     actor.buffs = buffs;

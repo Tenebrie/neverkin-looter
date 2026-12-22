@@ -248,6 +248,19 @@ export function createLoot(
             place(items, center, owner, options);
         },
 
+        /**
+         * Makes a new item for someone, in their bag if there is room, or else at their feet. Returns
+         * it, and whether it went in the bag.
+         */
+        hand(made: Omit<Item, 'id'>, actor: Actor): { item: Item; isInBag: boolean } {
+            const item = { id: world.nextId++, ...made };
+            const { inventory } = actor;
+            const filled = inventory && addToBag(content, inventory, item);
+            if (filled) actor.inventory = filled;
+            else place([item], actor.position);
+            return { item, isInBag: filled !== undefined };
+        },
+
         /** Drops items that someone no longer has room for at their feet. */
         dropAt(items: readonly Item[], actor: Actor): void {
             place(items, actor.position);

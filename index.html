@@ -1021,6 +1021,145 @@
                 font-size: 12px;
                 opacity: 0.6;
             }
+            /* The debug terminal, see `terminalWindow.ts`. Beside our character, over everything. */
+            #terminal {
+                position: fixed;
+                top: 16px;
+                left: 16px;
+                z-index: 6;
+                width: min(620px, 44vw);
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 88%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+                color: #cdd3ee;
+                font:
+                    500 13px / 1.5 ui-monospace,
+                    Menlo,
+                    Consolas,
+                    monospace;
+            }
+            #terminal[hidden],
+            #terminal .list[hidden] {
+                display: none;
+            }
+            #terminal .title {
+                display: flex;
+                justify-content: space-between;
+                padding: 7px 12px 5px;
+                border-bottom: 1px solid rgb(160 170 220 / 18%);
+                color: #8f97bd;
+                font: 600 12px system-ui;
+                user-select: none;
+            }
+            #terminal .reminder {
+                color: #ffc66a;
+            }
+            #terminal .output {
+                height: 30vh;
+                overflow-y: auto;
+                padding: 8px 12px 4px;
+                overscroll-behavior: contain;
+                scrollbar-color: rgb(160 170 220 / 35%) transparent;
+                scrollbar-width: thin;
+            }
+            #terminal .line {
+                min-height: 1.5em;
+                /* A long line goes on indented, so that the next one is easy to tell apart. */
+                padding-left: 2ch;
+                text-indent: -2ch;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+            #terminal .line.command {
+                color: #fff;
+            }
+            #terminal .line.command::before,
+            #terminal .prompt::before {
+                content: '> ';
+                color: #6fe0b4;
+                white-space: pre;
+            }
+            #terminal .line.error {
+                color: #ff8a96;
+            }
+            #terminal .prompt {
+                display: flex;
+                padding: 5px 12px 9px;
+            }
+            #terminal .prompt input {
+                flex: 1;
+                min-width: 0;
+                padding: 0;
+                border: none;
+                outline: none;
+                background: none;
+                color: #fff;
+                font: inherit;
+                caret-color: #6fe0b4;
+            }
+            #terminal .prompt input::placeholder {
+                color: #6b7299;
+            }
+            /* What the word being typed could become, below, so that the output stays readable. */
+            #terminal .list {
+                position: absolute;
+                top: calc(100% + 4px);
+                right: -1px;
+                left: -1px;
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: 8px;
+                overflow: hidden;
+                background: rgb(12 10 26 / 94%);
+                box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+            }
+            #terminal .options {
+                max-height: calc(1.5em * 8 + 6px);
+                overflow-y: auto;
+                scrollbar-color: rgb(160 170 220 / 35%) transparent;
+                scrollbar-width: thin;
+            }
+            #terminal .option {
+                display: flex;
+                gap: 2ch;
+                padding: 0 11px;
+                cursor: pointer;
+            }
+            #terminal .option:first-child {
+                margin-top: 4px;
+            }
+            #terminal .option .value {
+                flex: none;
+                min-width: 16ch;
+                color: #eef2ff;
+            }
+            #terminal .option .note {
+                overflow: hidden;
+                color: #8f97bd;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            /* The one that Tab takes. */
+            #terminal .options:not(:has([data-marked='true'])) .option:first-child::after,
+            #terminal .option[data-marked='true']::after {
+                content: 'Tab';
+                margin-left: auto;
+                color: #6b7299;
+            }
+            #terminal .option:hover {
+                background: rgb(160 170 220 / 12%);
+            }
+            #terminal .option[data-marked='true'] {
+                background: rgb(111 224 180 / 22%);
+            }
+            #terminal .usage {
+                padding: 3px 11px 5px;
+                color: #8f97bd;
+            }
+            #terminal .options:not(:empty) + .usage:not(:empty) {
+                margin-top: 4px;
+                border-top: 1px solid rgb(160 170 220 / 18%);
+            }
             #inventory {
                 position: fixed;
                 top: 50%;

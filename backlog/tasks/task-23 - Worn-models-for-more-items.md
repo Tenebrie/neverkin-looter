@@ -4,6 +4,9 @@ title: Worn models for more items
 status: To Do
 assignee: []
 created_date: '2026-12-21T21:51:13Z'
+updated_date: '2026-12-22T19:10:18Z'
+field_updated_at:
+  content: '2026-12-22T19:10:18.366Z'
 labels:
   - art
 dependencies: []
@@ -18,5 +21,5 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Only the hat and saddlebags have them, as a proof. More wait for a lasting visual style.
+Only weapons are missing: outfits and all other base items show on whoever wears them since 2026-12-22. TASK-16 has the curios.
 <!-- SECTION:DESCRIPTION:END -->

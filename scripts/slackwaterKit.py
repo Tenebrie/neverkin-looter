@@ -245,6 +245,8 @@ class Piece:
         self.paint = None
         # wet(piece, part, at, normal) -> 0 to 1, for each face corner, in the game's axes.
         self.wet = None
+        # Tops whose colours flow from face to face, without steps from occlusion.
+        self.smooth_tops = False
         # 1 for metal, which the game makes a little metallic and shiny.
         self.metal = 0.0
 
@@ -303,7 +305,8 @@ def occlude(piece):
         other = normal.cross(side)
         directions = [side * r.x + other * r.y + normal * r.z for r in rays]
         for loop in face.loops:
-            start = loop.vert.co.lerp(middle, 0.2) + normal * 0.004
+            inset = 0.0 if piece.smooth_tops and normal.z > 0.9 else 0.2
+            start = loop.vert.co.lerp(middle, inset) + normal * 0.004
             blocked = 0.0
             for direction in directions:
                 hit = tree.ray_cast(start, direction, REACH)
@@ -441,19 +444,21 @@ def to_plank(info, at):
     return x * cos - z * sin, x * sin + z * cos
 
 
-def paint_planks(piece, part, at, normal, color, middle):
+def paint_planks(piece, part, at, normal, color, _middle):
     info = piece.infos[part].get("plank")
     if not info:
         return color
     across, along = to_plank(info, at)
-    middle_across, _ = to_plank(info, middle)
     half_width, half_length = info["width"] / 2, info["length"] / 2
-    # Grain: bands along the plank, each a little lighter or darker, a face at a time, and streaks
-    # that come and go along it.
-    band = 1.0
-    for edge, shade in info["grain"]:
-        if middle_across > edge:
-            band = shade
+    # Grain: a shade at each cut across the plank, flowing smoothly from one to the next, and
+    # streaks that come and go along it. Corners in the same place get the same colour.
+    grain = info["grain"]
+    band = grain[0][1]
+    for (left, shade), (right, next_shade) in zip(grain, grain[1:]):
+        if left <= across <= right:
+            band = shade + (next_shade - shade) * (across - left) / max(right - left, 1e-6)
+    if across > grain[-1][0]:
+        band = grain[-1][1]
     seed = info["seed"]
     streak = 1 + 0.07 * value_noise(Vector((across * 9, seed, along * 0.6)), 1)
     value = band * streak * (1 + 0.05 * value_noise(at, 0.5, 7))
@@ -500,8 +505,9 @@ def add_plank(piece, x, z, width, length, color, yaw=0.0, lift=0.0, joists=(), k
         "warp": rng.uniform(0.006, 0.016) if rng.random() < 0.18 else 0.0,
     }
     # Grain: three to five bands across, at random places, some light, some dark.
-    edges = sorted(rng.uniform(-width / 2 + 0.02, width / 2 - 0.02) for _ in range(rng.randint(3, 5)))
-    info["grain"] = [(edge, rng.choice((0.84, 0.9, 0.96, 1.05, 1.1, 0.78))) for edge in edges]
+    edges = sorted(rng.uniform(-width / 2 + 0.02, width / 2 - 0.02) for _ in range(rng.randint(4, 6)))
+    # Gentle shades at the cuts and at both sides, so the grain is soft streaks, not stripes.
+    info["grain"] = [(position, rng.uniform(0.9, 1.08)) for position in [-width / 2, *edges, width / 2]]
     plank = box(width, PLANK_HEIGHT, length, chamfer=0.009)
     cut(plank, 2, steps(-length / 2, length / 2, 0.3), facing_up)
     cut(plank, 0, edges, facing_up)
@@ -545,7 +551,8 @@ def build_plank_deck():
     down past the water line: grain and knots, splintered ends, a few warped or tilted, rot along
     the seams, a cracked plank, a missing one, and a patch of newer planks nailed over."""
     piece = Piece("plankDeck", ground=None)
-    piece.face_variation = 0.01
+    piece.face_variation = 0
+    piece.smooth_tops = True
     piece.paint = paint_planks
     piece.wet = wet_deck(PLANK_PUDDLES)
     size = 6.0
@@ -554,23 +561,30 @@ def build_plank_deck():
     for z in JOISTS:
         piece.add(box(size - 0.1, 0.12, 0.12), 0x3A3026, at=(0, -PLANK_HEIGHT - 0.06, z))
     piece.add(box(size - 0.1, 0.05, size - 0.1, chamfer=0), 0x16120E, at=(0, -0.45, 0))
+    patched = []
     x = -size / 2 + 0.01
     while x < size / 2 - 0.15:
         width = min(rng.uniform(0.2, 0.34), size / 2 - x - 0.01)
         middle = x + width / 2
         color = rng.choice(WOODS[:3]) if rng.random() < 0.8 else rng.choice(WOODS[3:])
+        holes = []
+        if abs(middle - MISSING[0]) < width / 2:
+            holes.append(MISSING[1:])
+        if abs(middle - PATCH[0]) < 0.35:
+            holes.append((PATCH[1] - 0.3, PATCH[1] + 0.3))
+            patched.append((x, x + width))
         z = -size / 2
         while z < size / 2 - 0.2:
             length = min(size / 2 - z, rng.uniform(0.9, 3.0))
             if size / 2 - z - length < 0.5:
                 length = size / 2 - z
-            missing_x, missing_from, missing_to = MISSING
-            if abs(middle - missing_x) < width / 2 and z < missing_to and z + length > missing_from:
-                # Up to the gap, the gap, and on from it.
-                if z < missing_from - 0.2:
-                    length = missing_from - z
+            hole = next((h for h in holes if z < h[1] and z + length > h[0]), None)
+            if hole:
+                # Up to the hole, or on from it.
+                if z < hole[0] - 0.12:
+                    length = hole[0] - z
                 else:
-                    z = missing_to
+                    z = hole[1]
                     continue
             gap = rng.uniform(0.006, 0.016)
             if abs(middle - CRACKED[0]) < width / 2 and z < CRACKED[1] < z + length:
@@ -591,18 +605,18 @@ def build_plank_deck():
                 add_plank(piece, middle, z + length / 2, width - gap, length - gap, color, joists=JOISTS)
             z += length
         x += width
-    # A patch of newer, paler planks nailed across the old ones.
+    # A patch of newer, paler planks laid across, flush with the old ones, where those were cut out.
+    left, right = min(a for a, _ in patched), max(b for _, b in patched)
     for i in range(3):
         add_plank(
             piece,
-            PATCH[0],
+            (left + right) / 2,
             PATCH[1] + (i - 1) * 0.2,
-            0.185,
-            0.75 + piece.jitter(0.06),
+            0.19,
+            right - left - 0.012,
             NEW_WOOD,
             yaw=math.pi / 2,
-            lift=PLANK_HEIGHT * 0.45,
-            joists=(PATCH[0] - 0.3, PATCH[0] + 0.3),
+            joists=(left + 0.07, right - 0.07),
         )
     # The sides, from the deck down past the water line.
     depth = 0.9

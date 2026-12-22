@@ -16,7 +16,7 @@ export const briar = defineActor({
     body: cervitaurBody,
     wears: ['ashSpear'],
     radius: 0.6,
-    moveSpeed: 8,
+    moveSpeed: 6,
     acceleration: 120,
     maxHealth: 140,
     stats: { attackDamage: 8, spellPower: 6, precision: 0.05, ferocity: 0.5 },

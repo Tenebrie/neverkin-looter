@@ -78,6 +78,10 @@ boss sometimes a unique.
 - **What drops is content.** An item's `drop` is its weight among the kinds that drop, and the
   chances are one table, `src/content/dropTable.ts`. A monster's kind or buff names its rank there:
   elites, titled ones and the boss. Chests name theirs too.
+- **Drops suit the body of whoever they are for,** so their owner is known before they are rolled. What
+  drops for sure, such as from the boss, named monsters and chests, is always something they can wear.
+  What drops by chance is rolled once more if it isn't, at the same rarity: a quarter of all items fit
+  only the other body, so that is one drop in sixteen, to give to a friend.
 - **How many, by unit** (see `progression.md`): an ordinary unit 18% for one item, a magic one 50%, a
   rare one one for sure and 35% for a second. The members of a unit share the chance, and the last to
   die drops what is sure.

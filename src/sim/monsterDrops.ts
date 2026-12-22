@@ -4,7 +4,8 @@ import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import { isInside } from './dungeon.ts';
-import type { Item } from './items.ts';
+import type { Item, ItemDef } from './items.ts';
+import { fitsSlot } from './items.ts';
 import type { DropOptions, Loot } from './loot.ts';
 import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
@@ -118,39 +119,85 @@ export interface UnitPart {
 
 const WHOLE: UnitPart = { share: 1, isLast: true };
 
+/** An item that is going to drop, before anyone knows what kind it is. */
+interface PlannedItem extends GivenItem {
+    /** It drops for sure, so it is always something that whoever it is for can wear. */
+    isSure: boolean;
+}
+
+/** How many items a member of a unit of a rank drops, or a unit of one, and of which rarities. */
+function planLoot(
+    table: LootTable,
+    { sure = 0, given = [], chance = 0, steps = 0 }: LootRank,
+    rng: Rng,
+    { share, isLast }: UnitPart,
+): PlannedItem[] {
+    const weights = Object.entries(getRarityWeights(table, steps)) as [Rarity, number][];
+    const any = (isSure: boolean) => ({ rarity: pickByWeight(rng, weights) ?? 'common', isSure });
+    return [
+        ...(isLast ? given.map((item) => ({ ...item, isSure: true })) : []),
+        ...Array.from({ length: isLast ? sure : 0 }, () => any(true)),
+        ...(chance > 0 && getNextFloat(rng) < chance * share ? [any(false)] : []),
+    ];
+}
+
+type CanWear = (def: ItemDef) => boolean;
+
+/** Whether someone of this kind has any slot that takes an item. */
+export function canEverWear(content: Content, kind: string, def: ItemDef): boolean {
+    return getActorDef(content, kind).body?.slots.some((slot) => fitsSlot(def, slot)) ?? false;
+}
+
+/**
+ * Rolls what a planned item is, and its affixes. What drops by chance is rolled once more if it can't
+ * be worn, at the same rarity, so that it still can drop but rarely does.
+ */
+function rollPlanned(
+    content: Content,
+    { rarity, full = false, unique = 0, isSure }: PlannedItem,
+    level: number,
+    rng: Rng,
+    canWear: CanWear,
+): Omit<Item, 'id'>[] {
+    const pickKind = (uniques: boolean) => {
+        const dropping = Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
+            (def.drop ?? 0) > 0 && isUnique(def) === uniques
+                ? [{ choice: [kind, def.drop ?? 0] as const, fits: canWear(def) }]
+                : [],
+        );
+        const fitting = dropping.filter(({ fits }) => fits);
+        const pick = (from: typeof dropping) =>
+            pickByWeight(
+                rng,
+                from.map(({ choice }) => choice),
+            );
+        if (isSure) return pick(fitting);
+        const first = pick(dropping);
+        return fitting.some(({ choice: [kind] }) => kind === first) ? first : pick(dropping);
+    };
+    const special = unique > 0 && getNextFloat(rng) < unique ? pickKind(true) : undefined;
+    const kind = special ?? pickKind(false);
+    if (kind === undefined) return [];
+    return [rollItem(content, kind, level, rarity, rng, { full: full && !special })];
+}
+
 /**
  * Rolls what a member of a unit of a rank drops, or a unit of one: how many, of which kinds and
- * rarities, and their affixes. Units of any size drop the same on average.
+ * rarities, and their affixes. Units of any size drop the same on average. `canWear` is about whom it
+ * is for.
  */
 export function rollLoot(
     content: Content,
     table: LootTable,
-    { sure = 0, given = [], chance = 0, steps = 0 }: LootRank,
+    rank: LootRank,
     level: number,
     rng: Rng,
-    { share, isLast }: UnitPart = WHOLE,
+    part: UnitPart = WHOLE,
+    canWear: CanWear = () => true,
 ): Omit<Item, 'id'>[] {
-    const dropping = (uniques: boolean) =>
-        Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
-            (def.drop ?? 0) > 0 && isUnique(def) === uniques
-                ? [[kind, def.drop ?? 0] as const]
-                : [],
-        );
-    const roll = ({ rarity, full = false, unique = 0 }: GivenItem) => {
-        const special =
-            unique > 0 && getNextFloat(rng) < unique
-                ? pickByWeight(rng, dropping(true))
-                : undefined;
-        const kind = special ?? pickByWeight(rng, dropping(false));
-        if (kind === undefined) return [];
-        return [rollItem(content, kind, level, rarity, rng, { full: full && !special })];
-    };
-    const weights = Object.entries(getRarityWeights(table, steps)) as [Rarity, number][];
-    const count = (isLast ? sure : 0) + (chance > 0 && getNextFloat(rng) < chance * share ? 1 : 0);
-    const any = Array.from({ length: count }, () =>
-        roll({ rarity: pickByWeight(rng, weights) ?? 'common' }),
+    return planLoot(table, rank, rng, part).flatMap((planned) =>
+        rollPlanned(content, planned, level, rng, canWear),
     );
-    return [...(isLast ? given.map(roll) : []), ...any].flat();
 }
 
 /**
@@ -187,33 +234,55 @@ export type MonsterDrops = ReturnType<typeof createMonsterDrops>;
 export function createMonsterDrops(content: Content, world: World, loot: Pick<Loot, 'drop'>) {
     const isPlayer = ({ kind }: Actor) => getActorDef(content, kind).team === 'players';
 
-    const drop = (rank: LootRank, position: Vec2, part?: UnitPart, options?: DropOptions) => {
+    const drop = (
+        rank: LootRank,
+        position: Vec2,
+        part: UnitPart = WHOLE,
+        options?: DropOptions,
+    ) => {
         const { loot: table } = content;
         const { rift } = world;
         if (!table || !rift) return;
-        const roll = () => rollLoot(content, table, rank, getItemLevel(rift), world.rng, part);
+        const { rng } = world;
+        const level = getItemLevel(rift);
         const players = world.actors.filter(isPlayer);
-        const inside = players
-            .filter((player) => isInside(rift.dungeon, player.position))
-            .map(({ id }) => id);
-        const land = (items: Omit<Item, 'id'>[], owners: (number | undefined)[]) => {
-            if (items.length > 0)
-                loot.drop(items, position, owners, { ...options, unidentified: true });
+        const inside = players.filter((player) => isInside(rift.dungeon, player.position));
+        const canWearOf = (id: number | undefined): CanWear => {
+            const owner = players.find((player) => player.id === id);
+            // For whoever comes by.
+            return owner ? (def) => canEverWear(content, owner.kind, def) : () => true;
+        };
+        const plan = () => planLoot(table, rank, rng, part);
+        const land = (planned: readonly (PlannedItem & { owner: number | undefined })[]) => {
+            const items = planned.flatMap(({ owner, ...one }) =>
+                rollPlanned(content, one, level, rng, canWearOf(owner)).map((item) => ({
+                    item,
+                    owner,
+                })),
+            );
+            if (items.length === 0) return;
+            loot.drop(
+                items.map(({ item }) => item),
+                position,
+                items.map(({ owner }) => owner),
+                { ...options, unidentified: true },
+            );
         };
         if (rank.each) {
-            const theirs = inside.flatMap((owner) => roll().map((item) => ({ item, owner })));
-            land(
-                theirs.map(({ item }) => item),
-                theirs.map(({ owner }) => owner),
-            );
+            land(inside.flatMap(({ id }) => plan().map((one) => ({ ...one, owner: id }))));
             return;
         }
-        const items = roll();
-        if (items.length === 0) return;
-        const around = players.map(({ id }) => id);
-        const { owners, turns } = takeTurns(world.lootTurns ?? [], around, inside, items.length);
+        // Whom it is for comes first, because what it is depends on what they can wear.
+        const planned = plan();
+        if (planned.length === 0) return;
+        const { owners, turns } = takeTurns(
+            world.lootTurns ?? [],
+            players.map(({ id }) => id),
+            inside.map(({ id }) => id),
+            planned.length,
+        );
         world.lootTurns = turns;
-        land(items, owners);
+        land(planned.map((one, index) => ({ ...one, owner: owners[index] })));
     };
 
     return {

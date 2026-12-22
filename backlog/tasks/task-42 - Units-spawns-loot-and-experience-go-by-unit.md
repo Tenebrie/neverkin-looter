@@ -1,12 +1,12 @@
 ---
 id: TASK-42
 title: 'Units: spawns, loot and experience go by unit'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-22T12:14:33Z'
-updated_date: '2026-12-22T12:38:05Z'
+updated_date: '2026-12-22T13:26:49Z'
 field_updated_at:
-  status: '2026-12-22T12:38:05.230Z'
+  status: '2026-12-22T13:26:49.935Z'
 labels:
   - mvp-2
   - loot
@@ -19,6 +19,9 @@ workflow_history:
   - at: '2026-12-22T12:38:05Z'
     from: In Progress
     status: Acceptance
+  - at: '2026-12-22T13:26:49Z'
+    from: Acceptance
+    status: Done
 ---
 
 ## Description

@@ -1,12 +1,12 @@
 ---
 id: TASK-38
 title: 'Bloom rats: the first enemy, its swarm and its quill strain'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-22T01:50:44Z'
-updated_date: '2026-12-22T02:48:41Z'
+updated_date: '2026-12-22T13:26:49Z'
 field_updated_at:
-  status: '2026-12-22T02:48:41.149Z'
+  status: '2026-12-22T13:26:49.144Z'
 labels:
   - content
   - enemies
@@ -18,6 +18,9 @@ workflow_history:
   - at: '2026-12-22T02:48:41Z'
     from: To Do
     status: Acceptance
+  - at: '2026-12-22T13:26:49Z'
+    from: Acceptance
+    status: Done
 ---
 
 ## Description

@@ -57,8 +57,8 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 - `npm run models:fix -- <glb files or folders> [--triangles 1500] [--out logs/models/fixed]`: generated
   models repaired in Blender to fit the props: loose bits gone, one colour per face, simplified, standing
   on y = 0. Inspects them as `models:sheet -- --inspect` does, and prints each verdict before and after.
-- `npm run models:slackwater`: builds the Slackwater Row kit in Blender, one GLB per piece in
-  `public/models/slackwater`, see `scripts/buildSlackwater.py`.
+- `npm run models:slackwater` and `npm run models:harbour`: build a kit in Blender, one GLB per piece in
+  `public/models/slackwater` or `harbour`, see `scripts/buildKit.py`. `-- <names>` builds only those.
 - `npm run town:paths`: how far it is to walk between everything useful in town, and what stands in the
   way. Run it after moving or adding something there.
 - `npm run board`: the Backlog.md board of open work, at http://127.0.0.1:6420.

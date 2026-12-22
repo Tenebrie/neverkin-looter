@@ -128,8 +128,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   in the `glossary` of content. Tooltips find them by name, so texts need no markup, except
   `[[word]]` for those with an everyday meaning, which say `onlyWhereMarked`. Clicking one opens its
   explanation beside, and so on deeper, as in Paradox games. See `keywordStack.ts`. Tooltips let the
-  pointer through until it rests on what they explain, and only then pin and take clicks, so that
-  they never get in the way of a fight. See `tooltipPin.ts`. A keyword can also be an icon alone, as
+  pointer through, and only take clicks once pinned, so that they never get in the way of a fight. See `tooltipPin.ts`. A keyword can also be an icon alone, as
   in the monster's frame, see `createKeywordTile`: that one explains itself as soon as the pointer is
   on it, with a line about what it is on, such as how much this monster resists. So do the base stats
   in an item's tooltip, with `explainOnHover`.

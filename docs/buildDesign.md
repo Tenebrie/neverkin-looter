@@ -69,6 +69,8 @@ The user is still working this style out (2026-12-22). The player skills follow 
 - Short sentences, with what the skill does first.
 - Named effects are keywords, such as Pinned, and aren't explained in place. Whatever shows as a
   keyword is a general mechanic that any skill, item or monster can use.
+- Names of stats and effects have capitals, such as Precision or Pinned. Keywords that are ordinary
+  words don't, such as stationary, low health or more: they have `isPlainWord` in the glossary.
 - No base durations: a keyword's explanation says how long it lasts. A skill that changes that says so.
 - A special case, such as what happens to airborne enemies, gets a paragraph of its own.
 

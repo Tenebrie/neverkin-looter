@@ -21,7 +21,7 @@ export const judgement = definePlayerSkill({
         `Deal ${damage} damage to the enemy closest to the cursor, and pass judgement on it. When it dies, or after ${SECONDS} s, it explodes for ${blast} damage.`,
     icon: 'M11 2 L13 2 L13 5 L20 6.5 L23 14 A4 4 0 0 1 15 14 L18 8 L13 7 L13 19 L17 21 L7 21 L11 19 L11 7 L6 8 L9 14 A4 4 0 0 1 1 14 L4 6.5 L11 5 Z',
     theme,
-    vfx: { cast: 'throw', explosion: 'burst' },
+    vfx: { cast: 'throw', pose: 'deal', explosion: 'burst' },
 
     lane: 'spell',
     scales: { damage: 'spell', blast: 'spell' },

@@ -13,6 +13,7 @@ export const sporeCrown = defineItem({
     shape: ['##'],
     // As a unique, among uniques.
     drop: 1,
+    wornModel: { name: 'crown', color: 0x4c5c36, trim: 0xb5a384 },
     icon:
         'M4 16 L44 16 L44 22 L4 22 Z M5 16 Q5 8 11 8 Q17 8 17 16 Z ' +
         'M18 16 Q18 3 24 3 Q30 3 30 16 Z M31 16 Q31 8 37 8 Q43 8 43 16 Z',

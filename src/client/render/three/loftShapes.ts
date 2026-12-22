@@ -131,6 +131,48 @@ export function createLoft(
     return shape;
 }
 
+/** Rings along y, each with its middle at `x` and reaching forward, back and to the sides. */
+export function createUpright(
+    rings: readonly (readonly [y: number, x: number, front: number, back: number, side: number])[],
+    sides: number,
+    ends: { start?: number; end?: number } = {},
+    z = 0,
+): THREE.BufferGeometry {
+    return createLoft(
+        rings.map(([y, x, front, back, side]) => ({
+            at: [x, y, z],
+            size: [front, side],
+            below: back,
+        })),
+        { up: [1, 0, 0], sides, ...ends },
+    );
+}
+
+/**
+ * A faceted ball where two parts bend against each other, so that they meet at every angle.
+ * `back` is how far it reaches behind, as the point of a hock.
+ */
+export function createKnob(
+    at: Three,
+    radius: number,
+    back = radius,
+    sides = 6,
+): THREE.BufferGeometry {
+    const [x, y, z] = at;
+    // Long and tapered, so that it runs into both parts rather than sitting on them.
+    const ring = (height: number, part: number) => ({
+        at: [x, y + height, z] as const,
+        size: [radius * part, radius * part] as const,
+        below: back * part,
+    });
+    return createLoft([ring(-radius * 1.4, 0.8), ring(0, 1), ring(radius * 1.4, 0.8)], {
+        up: [1, 0, 0],
+        sides,
+        start: radius * 0.6,
+        end: radius * 0.6,
+    });
+}
+
 /** A flat, pointed blade, such as a leaf: from `from` towards `to`, widest a third along. */
 export function createBlade(
     from: Three,

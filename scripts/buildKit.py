@@ -1,10 +1,11 @@
-"""Exports the kit of Slackwater Row, one GLB per piece, for `npm run models:slackwater`:
+"""Exports a kit, one GLB per piece, for `npm run models:slackwater` and `npm run models:harbour`:
 
     blender -b --factory-startup --python-exit-code 1 \
-        --python scripts/buildSlackwater.py -- <folder> [piece names]
+        --python scripts/buildKit.py -- <folder> [piece names]
 
-Without names, every piece. `slackwaterKit.py` has the shapes and the first pieces, and every other
-`slackwater*.py` next to it adds its own, as a list called PIECES of functions that return a Piece.
+Without names, every piece. The kit is called as its folder is, and every `<kit>*.py` next to this
+file adds pieces to it, as a list called PIECES of functions that return a Piece. `slackwaterKit.py`
+has the shapes that all kits are made of.
 """
 
 import importlib
@@ -19,9 +20,10 @@ from slackwaterKit import export  # noqa: E402
 folder, *wanted = sys.argv[sys.argv.index("--") + 1 :]
 folder = os.path.abspath(folder)
 os.makedirs(folder, exist_ok=True)
+kit = os.path.basename(folder)
 found = set()
 for file in sorted(os.listdir(HERE)):
-    if not (file.startswith("slackwater") and file.endswith(".py")):
+    if not (file.startswith(kit) and file.endswith(".py")):
         continue
     for build in importlib.import_module(file[:-3]).PIECES:
         # build_plank_deck makes plankDeck.

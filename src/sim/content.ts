@@ -13,6 +13,7 @@ import type { ActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
 import type { DamageMix, DamageType, Lane, StatLine } from './stats.ts';
 import type { Theme } from './theme.ts';
+import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
 import type { ActorVfx, SkillVfx } from './vfx.ts';
 import type { Actor, ActorInput, World } from './world.ts';
@@ -43,6 +44,8 @@ export interface Content {
     /** Words that tooltips explain and that no other definition owns, such as stats. */
     glossary?: Readonly<Record<string, GlossaryEntry>>;
     rift?: RiftDef;
+    /** How rifts can look. */
+    tilesets?: Readonly<Record<string, TilesetDef>>;
     /** What can set units of monsters apart, by the buff that gives the rank, from the least on. */
     unitRanks?: Readonly<Record<string, UnitRankDef>>;
     /** What monsters in the rift drop. Nothing, if missing. */

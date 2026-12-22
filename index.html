@@ -1722,6 +1722,19 @@
                 color: #9aa2cc;
                 line-height: 1.2;
             }
+            /* The name is under the value here too, as for the other stats below. */
+            .item-tooltip .stat.main:has(.label) {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 0 calc(var(--text) * 0.6);
+            }
+            .item-tooltip .stat.main:has(.label) svg {
+                grid-row: 1 / 3;
+                width: calc(var(--text) * 2.2);
+            }
+            .item-tooltip .stat.main .label {
+                color: #b9c0e4;
+            }
             /* Two columns, so that four of them are a square. */
             .item-tooltip .other-stats {
                 display: grid;

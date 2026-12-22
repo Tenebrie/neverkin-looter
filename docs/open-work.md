@@ -14,16 +14,14 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
 ## To build
 
 - **Outfits and crafting.** The user loves crafting their own gear. The first six outfits of
-  `outfits.md` are in the game and drop in rifts, with pictures but no
-  worn models yet. Their later pieces (hat, belt) and the slots by level
+  `outfits.md` are in the game and drop in rifts. Their later pieces (hat, belt) and the slots by level
   are still to come. Crafting makes outfit pieces from resources; resources, stations and
   upkeep need a design.
 - **Stats without players.** The server writes to `logs/stats.jsonl` every 5 seconds even when nobody
   is connected, so the file grows for nothing and looks like someone is playing.
 - **Rework the leech bomb** into a tamer base version. With about 80 monsters exploding at once, 95%
   of frames take up to 13.3 ms in `npm run perf`, and the target is 10.4.
-- **The town is empty.** It needs people; the stall has no keeper yet.
-- **Curios have no worn models,** and a follow-up hit, such as the cleaver's, shows no number.
+- **Weapons have no worn models,** and a follow-up hit, such as the cleaver's, shows no number.
 - **Force and spirit** have no effect yet. Soulrend waits for the user's thoughts on resources.
 - **More monsters with types.** Fire, cold, nature and static have monsters now; kinetic, force and
   spirit have none. Co-op scaling of packs and bosses from the stat draft isn't built.
@@ -35,8 +33,6 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
   interactions and room to grow, such as saddlebags that add space, and leaving the rift by other
   means than at will.
 - **Items on the ground all look like the same bundle.** Each kind could have its own model there.
-- **Worn models exist for the hat and the saddlebags only,** as a proof of the mechanism. More wait
-  for a lasting visual style.
 - **Kill credit for burning and poison** goes to whoever gave the buff last, because `giveBuff`
   overwrites `source`. In co-op, a teammate's single stack can take a Kindling Pouch or Spore Crown
   kill. It needs a design for shared credit.

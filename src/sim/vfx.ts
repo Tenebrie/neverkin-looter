@@ -5,11 +5,18 @@ import type { Theme } from './theme.ts';
 
 export type Pose =
     | 'roll'
+    | 'swipe'
+    | 'embrace'
+    | 'erupt'
     | 'leap'
     | 'kick'
     | 'jab'
     | 'lunge'
     | 'toss'
+    /** A card, flicked straight ahead. */
+    | 'deal'
+    /** A wide sweep with a whole hand of cards. */
+    | 'flourish'
     | 'spit'
     | 'smash'
     /** Up on its hind legs, and down with its teeth. */

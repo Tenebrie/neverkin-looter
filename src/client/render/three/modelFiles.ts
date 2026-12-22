@@ -15,21 +15,37 @@ export interface ModelFile {
 
 export type ModelFiles = ReadonlyMap<string, ModelFile>;
 
-/** Every model file that the content names, each loaded once. */
-export async function loadModelFiles({ props = {}, entities = {} }: Content): Promise<ModelFiles> {
-    const names = new Set(
-        [...Object.values(props), ...Object.values(entities)].flatMap(({ model }) =>
-            model?.name === 'file' ? [model.file] : [],
-        ),
+type NamesFiles = Pick<Content, 'props' | 'entities' | 'tilesets'>;
+
+/** Every model file that the content names, once. */
+export function listModelFiles({ props = {}, entities = {}, tilesets = {} }: NamesFiles): string[] {
+    const models = [...Object.values(props), ...Object.values(entities)].flatMap(({ model }) =>
+        model?.name === 'file' ? [model.file] : [],
     );
+    const walls = Object.values(tilesets).flatMap((tileset) =>
+        tileset.walls.pieces.map(({ file }) => file),
+    );
+    return [...new Set([...models, ...walls])];
+}
+
+/**
+ * Loads every model file that the content names. Those that are missing or broken are left out with a
+ * warning, and whatever needs them draws something plain instead.
+ */
+export async function loadModelFiles(content: NamesFiles): Promise<ModelFiles> {
     const loader = new GLTFLoader();
     const loaded = await Promise.all(
-        [...names].map(async (name) => {
-            const { scene } = await loader.loadAsync(`models/${name}.glb`);
-            return [name, readModelFile(scene)] as const;
+        listModelFiles(content).map(async (name) => {
+            try {
+                const { scene } = await loader.loadAsync(`models/${name}.glb`);
+                return [[name, readModelFile(scene)] as const];
+            } catch (error) {
+                console.warn(`The model file ${name} couldn't be loaded`, error);
+                return [];
+            }
         }),
     );
-    return new Map(loaded);
+    return new Map(loaded.flat());
 }
 
 /** One mesh and the empties around it, as they come out of a GLB. */

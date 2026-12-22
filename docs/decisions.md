@@ -135,6 +135,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A base item can only have stats with an icon.** `BaseStat` in `glossary.ts` is worked out from the
   entries that have one, so an item with any other stat doesn't compile. Resistances have the icon of
   their damage type.
+- **A rift rolls a small cast.** At most three kinds live in one, with someone who comes at you and
+  someone who keeps away. Each rift level brings one new kind and one variant, which stay in the pool.
+  `riftCasts.ts` lists who comes when, and packs only draw from the cast.
 - **Conditions belong to no skill.** Airborne, Pinned and Immobilized are buffs in `conditions.ts`, with
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about
   one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds
@@ -375,8 +378,18 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   Actors that shine share a small pool.
 - **Everything is drawn once while loading,** hidden, because preparing a shader in the middle of the
   game is a noticeable pause. Materials and their shader code are shared for the same reason.
-- **Torches show the way, for now.** Yellow ones stand where the way to the boss goes on, blue ones at
+- **Lamps show the way, for now.** Amber ones stand where the way to the boss goes on, blue ones at
   side rooms. Other lights in a rift must not look like either.
+- **How a rift looks is a tileset, which is data.** `src/content/tilesets` has one file per memory of the
+  Bloom: its walls and how likely each is, its ground, and which props stand around. Every client chooses
+  the walls itself, from the dungeon alone, and merges them area by area over several frames.
+- **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
+  colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
+  Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.
+- **Garments are cut for humans, and fitted to other bodies.** `dryadClothes.ts` moves each one to
+  where that part of Briar is, and lays its cloth over the deer. Hooves and backs have garments of their own.
+- **Loose cloth is faked.** Each corner of a skirt or coat tail springs back to where it hangs, and
+  legs push it out. Corners know only the one above them, which is enough from the game's camera.
 - **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".
 
 ## MVP

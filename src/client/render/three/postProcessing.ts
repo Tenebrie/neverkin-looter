@@ -22,11 +22,6 @@ const exposure = tunable('picture.exposure', 1, {
     most: 10,
     help: 'How bright the whole picture is',
 });
-const darkness = tunable('picture.corners', 0.45, {
-    least: 0,
-    most: 1,
-    help: 'How much darker the corners are',
-});
 const bloomStrength = tunable('bloom.strength', 0.14, {
     least: 0,
     most: 3,
@@ -52,7 +47,7 @@ export interface Wave {
     strength: number;
 }
 
-/** Draws the scene with glow, shockwaves that bend the picture, and darker corners. */
+/** Draws the scene with glow, and shockwaves that bend the picture. */
 export function createPost(
     renderer: THREE.WebGPURenderer,
     scene: THREE.Scene,
@@ -86,12 +81,8 @@ export function createPost(
         picture.sample(at.sub(split)).b,
     );
     const glow = bloom(picture, bloomStrength.value, bloomRadius.value, bloomThreshold.value);
-    const cornerDarkness = uniform(darkness.value);
-    const corners = ramp(1.05, 0.35, length(middle.mul(vec2(1.1, 1))))
-        .mul(cornerDarkness)
-        .add(cornerDarkness.oneMinus());
     const pipeline = new THREE.RenderPipeline(renderer);
-    pipeline.outputNode = vec4(bent.add(glow.rgb).mul(corners), float(1));
+    pipeline.outputNode = vec4(bent.add(glow.rgb), float(1));
 
     return {
         render(shown: readonly Wave[], shake: number): void {
@@ -101,7 +92,6 @@ export function createPost(
             glow.strength.value = bloomStrength.value;
             glow.radius.value = bloomRadius.value;
             glow.threshold.value = bloomThreshold.value;
-            cornerDarkness.value = darkness.value;
             for (const [i, value] of values.entries()) {
                 const wave = shown[i];
                 if (wave) value.set(wave.x, wave.y, wave.radius, wave.strength);

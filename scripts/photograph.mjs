@@ -2,9 +2,10 @@
 // and when to take pictures. The game runs on its own server and port, apart from any game being
 // played.
 //   node scripts/photograph.mjs <scene.mjs> [--class briar] [--out logs/photos/<scene>] [--query wet]
-//     [--level 1]
+//     [--level 1] [--port 5331]
 //
 // The player starts at the highest level, with every skill open, unless `--level` says otherwise.
+// `--port` lets several run at once, each with its own `--out`.
 // `--query` is added to the game's address, such as `wet` for `?wet`.
 //
 // A scene file exports a default async function that gets the tools below. It may also export
@@ -32,7 +33,6 @@ import { getHighestLevel } from '../src/sim/levels.ts';
 import { fitsSlot } from '../src/sim/items.ts';
 import { spawnActor } from '../src/sim/world.ts';
 
-const PORT = 5331;
 /** A scene takes seconds, so after this long something is stuck. */
 const TIME_LIMIT = 180;
 
@@ -43,8 +43,10 @@ const { values, positionals } = parseArgs({
         out: { type: 'string' },
         level: { type: 'string' },
         query: { type: 'string', default: '' },
+        port: { type: 'string', default: '5331' },
     },
 });
+const PORT = Number(values.port);
 const [sceneFile] = positionals;
 if (!sceneFile) {
     console.error(

@@ -13,6 +13,7 @@ import { unitRanks } from './monsterPacks.ts';
 import { rareNames } from './rareNames.ts';
 import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
+import { tilesets } from './allTilesets.ts';
 import { town } from './town.ts';
 
 export const content = {
@@ -29,6 +30,7 @@ export const content = {
     damageTypes,
     glossary,
     rift,
+    tilesets,
     unitRanks,
     loot: dropTable,
     levels: levelTable,

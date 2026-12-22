@@ -1,16 +1,17 @@
 import * as THREE from 'three/webgpu';
+import { DEER_RINGS } from './deerSurface.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createBlade,
+    createKnob,
     createLoft,
+    createUpright,
     mergeShapes,
     mute,
     paintShape,
     placeShape,
     ramp,
 } from './loftShapes.ts';
-
-type Three = readonly [number, number, number];
 
 /** Muted colours: the light around her brings the rest, see docs/artDirection.md. */
 const CREAM = 0xdccaa6;
@@ -80,23 +81,6 @@ const furDark = mute(0xa8683a, 0.8, 0.62);
 /** Reused by every painter, which hands it back before the next call. */
 const paint = new THREE.Color();
 
-/** Rings along y, each with its middle at `x` and reaching forward, back and to the sides. */
-function createUpright(
-    rings: readonly (readonly [y: number, x: number, front: number, back: number, side: number])[],
-    sides: number,
-    ends: { start?: number; end?: number } = {},
-    z = 0,
-): THREE.BufferGeometry {
-    return createLoft(
-        rings.map(([y, x, front, back, side]) => ({
-            at: [x, y, z],
-            size: [front, side],
-            below: back,
-        })),
-        { up: [1, 0, 0], sides, ...ends },
-    );
-}
-
 /**
  * Briar's shapes, built once for each colour, since building them takes a while. Each body gets
  * copies, so it can let go of them as it likes.
@@ -126,20 +110,7 @@ function createDryadShapes<Leg extends Spot>({
     // along the spine.
     const around = [0, 50, 100, 155, 205, 260, 310].map((degrees) => (degrees * Math.PI) / 180);
     const body = createLoft(
-        (
-            [
-                [-0.97, 1.26, 1, 0.13],
-                [-0.87, 1.345, 0.87, 0.215],
-                [-0.74, 1.36, 0.84, 0.25],
-                [-0.6, 1.345, 0.87, 0.22],
-                [-0.48, 1.325, 0.89, 0.195],
-                [-0.32, 1.315, 0.81, 0.235],
-                [-0.16, 1.32, 0.765, 0.26],
-                [-0.02, 1.34, 0.745, 0.245],
-                [0.1, 1.35, 0.745, 0.215],
-                [0.2, 1.28, 0.79, 0.17],
-            ] as const
-        ).map(([x, high, low, side]) => {
+        DEER_RINGS.map(([x, high, low, side]) => {
             const middle = low + (high - low) * 0.6;
             const reach = (high - middle) / 1.15;
             return { at: [x, middle, 0], size: [reach, side], below: middle - low };
@@ -182,26 +153,6 @@ function createDryadShapes<Leg extends Spot>({
         return paint.multiplyScalar(Math.max(0.3, shade));
     };
     const deer = paintShape(mergeShapes([body, ...blades]), paintDeer);
-
-    /**
-     * A faceted ball where two parts bend against each other, so that they meet at every angle.
-     * `back` is how far it reaches behind, as the point of a hock.
-     */
-    const createKnob = (at: Three, radius: number, back = radius, sides = 6) => {
-        const [x, y, z] = at;
-        // Long and tapered, so that it runs into both parts rather than sitting on them.
-        const ring = (height: number, part: number) => ({
-            at: [x, y + height, z] as const,
-            size: [radius * part, radius * part] as const,
-            below: back * part,
-        });
-        return createLoft([ring(-radius * 1.4, 0.8), ring(0, 1), ring(radius * 1.4, 0.8)], {
-            up: [1, 0, 0],
-            sides,
-            start: radius * 0.6,
-            end: radius * 0.6,
-        });
-    };
 
     // A tail long enough to see from above, brown above and white beneath.
     const tail = paintShape(

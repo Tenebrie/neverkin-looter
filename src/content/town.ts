@@ -22,7 +22,11 @@ type Plan = DeckPlan<keyof typeof props, keyof typeof entities, keyof typeof act
 const square: Plan = {
     at: [0, -3],
     size: [12, 18],
-    entities: [['riftstone', 0, -5]],
+    entities: [
+        ['riftstone', 0, -5],
+        ['clerk', -4, -2.84, 3],
+        ['technician', 1.6, -3.85, -60],
+    ],
     props: [
         ['squareDeck', 0, 0],
         ['luggageOffice', -4, -2.9, 3],
@@ -44,6 +48,7 @@ const ferry: Plan = {
     at: [-13.1, -4],
     size: [13, 12],
     turn: -1,
+    entities: [['bartender', -1, -2.35]],
     props: [
         ['ferryDeck', 0, 0],
         ['innsmouth', -0.8, -3.3],
@@ -70,6 +75,10 @@ const yard: Plan = {
     turn: 1,
     // Beside the workshop, out of the way.
     actors: [['targetDummy', -4.2, -3.6, 30]],
+    entities: [
+        ['mechanic', 1.05, -4],
+        ['curioDealer', 4.33, 4.76, -38],
+    ],
     props: [
         ['yardDeck', 0, 0],
         ['workshop', 1.8, -3.5],
@@ -89,6 +98,11 @@ const market: Plan = {
     at: [12.9, 6.7],
     size: [12, 8],
     turn: -1.5,
+    entities: [
+        ['cook', -2.45, 2.35, -70],
+        ['partsDealer', 2.82, -2.43, -34],
+        ['gardener', 4.89, 1.2, -75],
+    ],
     props: [
         ['marketDeck', 0, 0],
         ['marketStallFood', -0.6, 2.7, 176],
@@ -147,6 +161,7 @@ const seams = [
 const tailor: Plan = {
     at: [4, 6.7],
     size: [2.2, 3.4],
+    entities: [['tailor', -0.1, 0.8]],
     props: [['tailorBarge', -4, 0.8]],
 };
 

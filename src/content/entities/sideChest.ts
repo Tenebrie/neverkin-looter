@@ -1,16 +1,18 @@
 import type { EntityDef } from '../../sim/api.ts';
 import type { LootRankName } from '../dropTable.ts';
 
-// What a side room is worth going to. Green stands out from the violet of a rift, and from the yellow
-// and blue of the torches that show the ways.
+// What a side room is worth going to. Green stands out from the amber and blue of the lamps that show
+// the ways.
 const theme = { hot: 0xeafff0, main: 0x5ae08a, deep: 0x125a38 };
 const solid = 0.8;
 
 /** Stands in the middle of every side room. Whoever opens it does so for everyone in the rift. */
 export const sideChest: EntityDef = {
     model: {
-        name: 'chest',
+        name: 'file',
+        file: 'harbour/harbourChest',
         color: theme.main,
+        tintsGlow: true,
         light: { color: theme.main, intensity: 14, range: 7 },
     },
     vfx: { use: { style: 'nova', theme, radius: 3 } },
@@ -25,6 +27,10 @@ export const sideChest: EntityDef = {
 
 /** What it leaves: the same chest, open and empty. */
 export const openedSideChest: EntityDef = {
-    model: { name: 'chest', color: theme.main, open: true },
+    model: {
+        name: 'file',
+        file: 'harbour/harbourChestOpen',
+        color: theme.main,
+    },
     solid,
 };

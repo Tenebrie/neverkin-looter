@@ -115,6 +115,11 @@ export interface PropDef {
      * along x and y as the model was made. It follows the turn of the model and of the prop.
      */
     solid?: number | Readonly<{ width: number; depth: number }>;
+    /**
+     * Drawn a little beside its place where its model would reach into the walls of a dungeon. Only
+     * for what isn't solid, because the rules don't know about it.
+     */
+    avoidsWalls?: boolean;
 }
 
 /** How many times larger than it was made something is, together with its model's own scale. */

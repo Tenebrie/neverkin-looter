@@ -2,7 +2,8 @@
 
 The hub and the rift, from the lore in `docs/setting.md`. The user accepted the direction and left
 the details to the lead developer (2026-12-21). The hub is built, as mapped in
-`slackwaterRow.md`. The rift is still caves of rooms and passages.
+`slackwaterRow.md`. The rift is rooms and passages in the look of the first memory,
+see `drownedHarbour.md`.
 
 ## The hub: Slackwater Row
 

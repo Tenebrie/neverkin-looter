@@ -1,5 +1,5 @@
 import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
-import { getWornItems } from '../../sim/inventory.ts';
+import type { Inventory } from '../../sim/inventory.ts';
 import { getItemDef } from '../../sim/items.ts';
 import { getMaxHealth, getSize } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
@@ -9,7 +9,7 @@ import { getRecoveryProgress, getWindupProgress } from '../../sim/skills.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter } from '../buffMeters.ts';
-import type { ActorModel, ActorView } from '../render/renderer.ts';
+import type { ActorModel, ActorView, WornView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getHop } from './hops.ts';
 import type { RecentHits } from './recentHits.ts';
@@ -20,6 +20,16 @@ const LIFT = { height: 2.2, fallPerSecond: 9 };
 
 /** For actors that don't have their own. */
 const PLAIN_MODEL: ActorModel = { name: 'capsule', color: 0xffffff, height: 1.8 };
+
+/** What to draw of what someone wears, and in which slot. What fills several counts for the first. */
+function getWornModels(content: Content, { worn }: Pick<Inventory, 'worn'>): WornView[] {
+    const slots = Object.keys(worn);
+    return Object.entries(worn).flatMap(([slot, { id, kind }]) => {
+        const { wornModel } = getItemDef(content, kind);
+        const isFirst = slots.find((other) => worn[other]?.id === id) === slot;
+        return wornModel && isFirst ? [{ ...wornModel, slot }] : [];
+    });
+}
 
 /** The bodies: where everyone is, and what can be seen of their health, skills and buffs. */
 export function createActorViews(content: Content, hits: RecentHits) {
@@ -39,11 +49,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const still = Object.keys(actor.buffs).some(
             (buff) => getBuffDef(content, buff).vfx?.stills,
         );
-        const worn = actor.inventory
-            ? getWornItems(actor.inventory).flatMap(
-                  ({ kind: item }) => getItemDef(content, item).wornModel ?? [],
-              )
-            : [];
+        const worn = actor.inventory ? getWornModels(content, actor.inventory) : [];
         return {
             id,
             kind,

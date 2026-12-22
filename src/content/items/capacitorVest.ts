@@ -23,6 +23,7 @@ export const capacitorVest = defineItem({
     shape: ['##', '##', '##'],
     // As a unique, among uniques.
     drop: 1,
+    wornModel: { name: 'wiredVest', color: 0x5f6048, trim: 0x2c2c30 },
     icon:
         'M10 4 L18 4 Q24 12 30 4 L38 4 L46 12 L40 20 L40 46 L8 46 L8 20 L2 12 Z ' +
         'M15 24 L33 24 L33 28 L15 28 Z M15 32 L33 32 L33 36 L15 36 Z',

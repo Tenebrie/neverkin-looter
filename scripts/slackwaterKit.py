@@ -1,5 +1,5 @@
 """The shapes that the kit of Slackwater Row is built from in Blender, and its first pieces. Exported by
-`buildSlackwater.py`, for `npm run models:slackwater`.
+`buildKit.py`, for `npm run models:slackwater`.
 
 Follows docs/artDirection.md: flat faces, one small chamfer on every hard edge, a muted colour per
 part with a little variation from face to face, and ambient occlusion baked into the colours of the

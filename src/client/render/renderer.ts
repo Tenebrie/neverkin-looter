@@ -7,6 +7,9 @@ import type {
     PlainActorModel,
     RatModel,
     StillModel,
+    GarmentName,
+    TownspersonModel,
+    TownspersonName,
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
@@ -22,6 +25,9 @@ export type {
     RatModel,
     StillModel,
     Theme,
+    GarmentName,
+    TownspersonModel,
+    TownspersonName,
     WornModel,
 };
 
@@ -66,7 +72,7 @@ export interface View {
     /** The ground position the camera is centred on. */
     focus: Vec2;
     /** The map of the rift. Both parts stay the same objects until there is another one. */
-    rift: Pick<Rift, 'dungeon' | 'props'> | null;
+    rift: Pick<Rift, 'dungeon' | 'props' | 'tileset'> | null;
     /** Whether the focus is in the rift rather than in the town. */
     isInRift: boolean;
     /** All but the actors. */
@@ -250,7 +256,12 @@ export interface ActorView {
     /** Holds its body as it is, such as when frozen. */
     still?: boolean;
     /** What it wears, drawn on its body. */
-    worn?: readonly WornModel[];
+    worn?: readonly WornView[];
+}
+
+/** Something worn, and the name of the slot it is in, or the first of them. */
+export interface WornView extends WornModel {
+    slot: string;
 }
 
 /** A glowing slice of a circle on the ground. */

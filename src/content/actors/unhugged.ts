@@ -7,7 +7,7 @@ export const unhugged = defineActor({
     title: 'The Unhugged',
     loot: 'boss' satisfies LootRankName,
     model: {
-        name: 'capsule',
+        name: 'unhugged',
         color: 0xd8306a,
         height: 3.2,
         arms: true,

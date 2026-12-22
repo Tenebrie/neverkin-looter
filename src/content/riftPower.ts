@@ -1,6 +1,5 @@
 import type { BuffDef, SkillContext } from '../sim/api.ts';
 import { getPowerFactor } from '../sim/api.ts';
-import { SWARM_LEVEL } from './monsterPacks.ts';
 
 /** What one more level multiplies by, so that stacks compound along the curve. */
 const PER_LEVEL = getPowerFactor(2);
@@ -21,8 +20,8 @@ export const getLostPower = ({ user, stacks }: Pick<SkillContext, 'user' | 'stac
 
 /** What a rift of this level does to its monsters, for whoever chooses it. */
 export function describeRiftPower(level: number): string {
-    if (level < SWARM_LEVEL) return 'A few rats, and worse further in';
+    if (level === 1) return 'A few rats, and worse further in';
     const more = Math.round((getPowerFactor(level) - 1) * 100);
     const stronger = `monsters are ${more}% stronger`;
-    return level === SWARM_LEVEL ? `The rats come in swarms, and ${stronger}` : `The ${stronger}`;
+    return `Something new lives there, and ${stronger}`;
 }

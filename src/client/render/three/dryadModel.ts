@@ -2,7 +2,12 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import { createSpring } from './spring.ts';
 import type { CreateShape } from './actorModels.ts';
+import type { Cloth } from './cloth.ts';
+import { createCloth } from './cloth.ts';
+import { DEER_BACK, DEER_WAIST } from './deerSurface.ts';
+import { dressPart, getDeerCloth } from './dryadClothes.ts';
 import { getDryadShapes } from './dryadShapes.ts';
+import type { Garment, PersonPart } from './personShapes.ts';
 
 type Place = readonly [number, number, number];
 type Pose = NonNullable<ActorView['pose']>;
@@ -73,7 +78,7 @@ function scatter(seed: number): number {
 
 const HIP = 0.98;
 /** Where her upper body joins the deer, as seen from the deer. */
-const WAIST = new THREE.Vector3(0.04, 1.08, 0);
+const WAIST = DEER_WAIST;
 /** Where her spine bends, above her waist. */
 const MID_BACK = 0.27;
 /** Where her hair grows from, on her head. */
@@ -124,6 +129,14 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
         return mesh;
     };
 
+    /** Her parts that clothes go on, bare. */
+    const dressable: {
+        part: PersonPart;
+        mesh: THREE.Mesh;
+        own?: THREE.BufferGeometry;
+        place?: string;
+    }[] = [];
+
     // The deer. Slender in the middle, strong at both ends.
     add(deer, shapes.deer);
     const tail = add(deer, shapes.tail, [-0.96, 1.24, 0], [0, 0, TAIL.turn]);
@@ -136,12 +149,17 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
         thigh.add(shin);
         deer.add(thigh);
         add(thigh, thighShape);
-        add(shin, shinShape);
+        dressable.push({
+            part: 'hoof',
+            mesh: add(shin, shinShape),
+            own: shinShape,
+            place: isHind ? 'hindHooves' : 'frontHooves',
+        });
         return { thigh, shin, phase, isHind };
     });
 
     // The woman. Bark for armour, leaves for hair.
-    add(upper, shapes.waist);
+    dressable.push({ part: 'hips', mesh: add(upper, shapes.waist), own: shapes.waist });
     // Her spine bends at the middle of her back, so that her chest moves on its own. Everything
     // above it keeps its place as seen from her waist.
     const chest = new THREE.Group();
@@ -150,7 +168,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     const aboveWaist = new THREE.Group();
     aboveWaist.position.y = -MID_BACK;
     chest.add(aboveWaist);
-    add(aboveWaist, shapes.chest);
+    dressable.push({ part: 'chest', mesh: add(aboveWaist, shapes.chest), own: shapes.chest });
     const head = new THREE.Group();
     head.position.y = 0.9;
     aboveWaist.add(head);
@@ -160,7 +178,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     hatPlace.scale.setScalar(0.62);
     head.add(hatPlace);
     const back = new THREE.Group();
-    back.position.set(-0.34, 1.29, 0);
+    back.position.copy(DEER_BACK);
     deer.add(back);
     add(head, shapes.head);
     // It swings from the back of her head: swept back when she runs, and hanging when she stands.
@@ -175,8 +193,12 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     spear.rotation.z = 0.06;
     aboveWaist.add(spear);
     add(spear, shapes.spear);
-    const createLimb = (shape: THREE.BufferGeometry) => add(aboveWaist, shape);
-    const createArm = () => [createLimb(shapes.upperArm), createLimb(shapes.lowerArm)] as const;
+    const createLimb = (part: 'upperArm' | 'lowerArm') => {
+        const mesh = add(aboveWaist, shapes[part]);
+        dressable.push({ part, mesh, own: shapes[part] });
+        return mesh;
+    };
+    const createArm = () => [createLimb('upperArm'), createLimb('lowerArm')] as const;
     const arms = ARMS.map((arm) => ({ ...arm, limbs: createArm() }));
     const [hand, elbow, along] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     const stretch = (limb: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3) => {
@@ -232,6 +254,42 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
     };
     holdSpear(0, false, 1);
 
+    // What she wears. It is cut for people, and `dryadClothes.ts` fits it to her.
+    const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
+    let extras: THREE.Mesh[] = [];
+    let cloths: readonly Cloth[] = [];
+    const alongLegs = legs.flatMap(() => [0, 1, 2, 3].map(() => new THREE.Vector3()));
+    const wear = (garments: readonly Garment[]) => {
+        for (const mesh of [...extras, ...cloths.map((cloth) => cloth.mesh)]) {
+            mesh.removeFromParent();
+            mesh.geometry.dispose();
+        }
+        extras = [];
+        const addExtra = (
+            parent: THREE.Object3D,
+            shape: THREE.BufferGeometry | undefined,
+            material: THREE.Material,
+        ) => {
+            if (!shape) return;
+            const mesh = new THREE.Mesh(shape, material);
+            if (material === bright) mesh.userData['castsShadow'] = false;
+            parent.add(mesh);
+            extras.push(mesh);
+        };
+        for (const { part, mesh, own, place } of dressable) {
+            const dressed = dressPart(part, own, garments, place);
+            if (!dressed) continue;
+            mesh.geometry.dispose();
+            mesh.geometry = dressed.shape;
+            addExtra(mesh, dressed.shine, bright);
+        }
+        const load = dressPart('beastBack', undefined, garments);
+        addExtra(back, load?.shape, painted);
+        addExtra(back, load?.shine, bright);
+        cloths = getDeerCloth(garments).map((spec) => createCloth(spec, painted));
+        for (const { mesh } of cloths) deer.add(mesh);
+    };
+
     let reach = 0;
     let isLunge = false;
     /** Jabs go high and low in turns. */
@@ -276,6 +334,7 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
         body,
         materials: [painted],
         anchors: { head: hatPlace, back },
+        wear,
         sway(clock, step, flash, pose) {
             const { x, z } = body.position;
             const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];
@@ -419,6 +478,18 @@ export const createDryad: CreateShape = (model, _radius, createMaterial) => {
                 Math.sin(clock * 1.3) * 0.1 + Math.sin(clock * 0.47 + 1) * 0.06 + wag * 0.55;
             tail.rotation.z =
                 TAIL.turn + Math.sin(clock * 0.9) * 0.05 - 0.3 * pace - 0.35 * (1 - since);
+
+            if (cloths.length === 0) return;
+            legs.forEach(({ thigh, shin }, leg) => {
+                thigh.updateMatrix();
+                shin.updateMatrix();
+                for (let index = 0; index < 4; index++) {
+                    const at = alongLegs[leg * 4 + index]?.set(0, -0.23 * (index % 2) - 0.1, 0);
+                    if (index > 1) at?.applyMatrix4(shin.matrix);
+                    at?.applyMatrix4(thigh.matrix);
+                }
+            });
+            for (const cloth of cloths) cloth.update(clock, step, alongLegs);
         },
     };
 };

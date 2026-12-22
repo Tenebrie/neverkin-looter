@@ -12,7 +12,7 @@ export const player = defineActor({
     team: 'players',
     body: humanBody,
     radius: 0.5,
-    moveSpeed: 8,
+    moveSpeed: 7,
     acceleration: 120,
     maxHealth: 100,
     stats: { attackDamage: 8, spellPower: 10, precision: 0.05, ferocity: 0.5 },

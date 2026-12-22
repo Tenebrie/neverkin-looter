@@ -22,7 +22,17 @@ interface ActorModelBase extends Model {
 
 /** A body that the renderer builds in one way only, whatever it belongs to. */
 export interface PlainActorModel extends ActorModelBase {
-    name: 'capsule' | 'dummy' | 'witch' | 'dryad' | 'spitter' | 'brute' | 'mender';
+    name:
+        | 'capsule'
+        | 'dummy'
+        | 'witch'
+        | 'dryad'
+        | 'spitter'
+        | 'brute'
+        | 'mender'
+        | 'dockworker'
+        | 'rimeling'
+        | 'unhugged';
     /** Held out wide. */
     arms?: boolean;
 }
@@ -55,13 +65,7 @@ interface StillModelBase extends Model {
 
 /** Built by the renderer from simple shapes. */
 export interface DrawnModel extends StillModelBase {
-    name: 'portal' | 'statue' | 'torch' | 'pillar' | 'crystal' | 'rubble';
-}
-
-/** A chest, shut or with its lid up. */
-export interface ChestModel extends StillModelBase {
-    name: 'chest';
-    open?: boolean;
+    name: 'portal' | 'statue';
 }
 
 /**
@@ -72,12 +76,89 @@ export interface FileModel extends StillModelBase {
     name: 'file';
     /** In `public/models`, without `.glb`. */
     file: string;
+    /** What shines of it, such as the glass of a lamp, takes `color` too. */
+    tintsGlow?: boolean;
+}
+
+/** Someone who lives in the town, and stays where they work. */
+export type TownspersonName =
+    | 'clerk'
+    | 'mechanic'
+    | 'cook'
+    | 'partsDealer'
+    | 'gardener'
+    | 'curioDealer'
+    | 'tailor'
+    | 'bartender'
+    | 'technician';
+
+/** They look at whoever comes close, each player on their own screen. */
+export interface TownspersonModel extends StillModelBase {
+    name: 'townsperson';
+    who: TownspersonName;
 }
 
 /** Anything that stands still: props, and entities that aren't actors. */
-export type StillModel = DrawnModel | ChestModel | FileModel;
+export type StillModel = DrawnModel | FileModel | TownspersonModel;
 
-/** Something worn, drawn on its wearer. Where it goes depends on the name. */
+/** Clothes that take the shape of whoever wears them. Several items may share one, in other colours. */
+export type GarmentName =
+    | 'capedBodice'
+    | 'vest'
+    | 'wiredVest'
+    | 'longCoat'
+    | 'apron'
+    | 'splitSkirt'
+    | 'patchworkSkirt'
+    | 'trousers'
+    | 'lacedBoots'
+    | 'softBoots'
+    | 'sneakers'
+    | 'workGloves'
+    | 'longGloves'
+    | 'mittens'
+    | 'gauntlets'
+    | 'deckBelt'
+    | 'ropeBelt'
+    | 'emitterBelt'
+    | 'pouchBelt'
+    | 'flaskBelt'
+    | 'waistcoat'
+    | 'jacket'
+    | 'smock'
+    | 'gown'
+    | 'sleeveGarters'
+    | 'fingerlessGloves'
+    | 'operaGloves'
+    | 'paddedTrousers'
+    | 'waders'
+    | 'kneeSkirt'
+    | 'hitchedSkirt'
+    | 'shoes'
+    | 'runners'
+    | 'rubberBoots'
+    | 'heels'
+    | 'clogs'
+    | 'climbingBoots'
+    | 'hoofCovers'
+    | 'hoofWraps'
+    | 'hoofGuards'
+    | 'hoofRibbons'
+    | 'hoofSocks'
+    | 'hoofSpikes'
+    | 'panniers'
+    | 'baskets'
+    | 'portableBar'
+    | 'cableSaddle'
+    | 'barding'
+    | 'caparison';
+
+/**
+ * Something worn, drawn on its wearer. Where it goes depends on the name. A body without a way to
+ * wear it shows nothing.
+ */
 export interface WornModel extends Model {
-    name: 'pointedHat' | 'saddlebags';
+    name: 'pointedHat' | 'headband' | 'crown' | 'saddlebags' | GarmentName;
+    /** For hems, cuffs and patches. A darker `color` unless told. */
+    trim?: number;
 }

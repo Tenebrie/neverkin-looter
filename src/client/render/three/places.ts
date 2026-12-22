@@ -1,9 +1,11 @@
 import * as THREE from 'three/webgpu';
+import { diffuseColor, materialEmissive } from 'three/tsl';
 import type { Content } from '../../../sim/content.ts';
 import type { Dungeon } from '../../../sim/dungeon.ts';
 import type { Prop } from '../../../sim/entities.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { EntityView, StillModel, View } from '../renderer.ts';
+import type { BuiltDungeon } from './floors.ts';
 import { createDungeonBuilder, distanceToWall } from './floors.ts';
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
@@ -14,6 +16,7 @@ import type { ModelFiles } from './modelFiles.ts';
 import { createSea } from './sea.ts';
 import { buildStillModel } from './stillModels.ts';
 import { tunable, tunableColor } from '../../tuning.ts';
+import { findOutline, moveClear } from './wallClearance.ts';
 import { createWind } from './wind.ts';
 
 const bright = { least: 0, most: 3000 };
@@ -37,16 +40,16 @@ const townAmbient = tunable('light.town.ambient', 0.8, {
  * buildings, and throws their shadows behind them.
  */
 const MOON = { x: 11, y: 30, z: 18 };
-const riftMain = tunable('light.rift.main', 170, {
+const riftMain = tunable('light.rift.main', 215, {
     ...bright,
     help: 'The lamp above our character in rifts',
 });
 const riftColor = tunableColor(
     'light.rift.color',
-    0xb8b0ff,
+    0xc4d2e4,
     'The colour of the main lamp in rifts',
 );
-const riftAmbient = tunable('light.rift.ambient', 0.4, {
+const riftAmbient = tunable('light.rift.ambient', 1, {
     least: 0,
     most: 10,
     help: 'Light from everywhere in rifts',
@@ -95,7 +98,7 @@ function randomAt(x: number, y: number): () => number {
 /** Draws the town in its sea, the rift, everything that stands around, and the main light. */
 export function createPlaces(
     scene: THREE.Scene,
-    { room, props = {}, entities: entityDefs = {} }: Content,
+    { room, props = {}, entities: entityDefs = {}, tilesets = {} }: Content,
     files: ModelFiles,
     look: PartsLook = {},
 ) {
@@ -108,7 +111,20 @@ export function createPlaces(
     const light = createLightMap(townLight);
     const { material, setTime } = createPartsMaterial(light, look);
     const wind = createWind(scene);
-    const buildDungeon = createDungeonBuilder(light);
+    // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
+    // The diffuse colour is the material's, times the shape's own colours where it has them.
+    const glow = diffuseColor.rgb.mul(light.onSurface()).add(materialEmissive);
+    /** For whoever is lit by the lamps around, wherever they go. */
+    const createMaterial = (color: number) => {
+        const lit = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
+        lit.emissiveNode = glow;
+        return lit;
+    };
+    const builders = new Map(
+        Object.entries(tilesets).map(
+            ([name, tileset]) => [name, createDungeonBuilder(light, tileset, files)] as const,
+        ),
+    );
 
     const build = (placed: readonly PlacedModel[]): Group => {
         const group = new THREE.Group();
@@ -116,7 +132,10 @@ export function createPlaces(
         const moving: Group['moving'] = [];
         const lights: Group['lights'] = [];
         for (const { model, position, turn = 0, scale: ownScale = 1 } of placed) {
-            const built = buildStillModel(model, randomAt(position.x, position.y), { files });
+            const built = buildStillModel(model, randomAt(position.x, position.y), {
+                files,
+                createMaterial,
+            });
             const scale = (model.scale ?? 1) * ownScale;
             const place = createPlace(position, (model.turn ?? 0) + turn, scale);
             const key = `${Math.floor(position.x / CHUNK)},${Math.floor(position.y / CHUNK)}`;
@@ -161,11 +180,27 @@ export function createPlaces(
         };
     };
 
-    const buildProps = (placed: readonly Prop[]) =>
+    /** By model file. */
+    const outlines = new Map<string, Vec2[]>();
+    const getOutline = (name: string): Vec2[] => {
+        const known = outlines.get(name);
+        if (known) return known;
+        const file = files.get(name);
+        const outline = file ? findOutline(file.shape) : [];
+        outlines.set(name, outline);
+        return outline;
+    };
+    const buildProps = (placed: readonly Prop[], toWall?: (x: number, z: number) => number) =>
         build(
-            placed.flatMap(({ kind, position, turn, scale }) => {
-                const model = props[kind]?.model;
-                return model ? [{ model, position, turn, scale }] : [];
+            placed.flatMap(({ kind, position, turn = 0, scale }) => {
+                const { model, avoidsWalls = false } = props[kind] ?? {};
+                if (!model) return [];
+                const isMoved = avoidsWalls && toWall && model.name === 'file';
+                const whole = (model.turn ?? 0) + turn;
+                const spot = isMoved
+                    ? moveClear(position, getOutline(model.file), whole, toWall)
+                    : position;
+                return [{ model, position: spot, turn, scale }];
             }),
         );
 
@@ -181,8 +216,7 @@ export function createPlaces(
 
     let shown: View['rift'] = null;
     let riftProps: Group | undefined;
-    let dungeon:
-        { plan: Dungeon; built: ReturnType<typeof buildDungeon>; lit: LitArea } | undefined;
+    let dungeon: { look: string; built: BuiltDungeon; lit: LitArea } | undefined;
     const entities = new Map<number, Group & PlacedModel>();
 
     /** Work for the next frames, one piece each. All at once, it would be a noticeable pause. */
@@ -195,16 +229,20 @@ export function createPlaces(
     /** Whatever stands still lights up the whole place, which is worked out once. */
     const relight = [() => townLight.light(getLights()), () => dungeon?.lit.light(getLights())];
 
-    const showDungeon = (plan: Dungeon | undefined) => {
+    const showDungeon = (rift: View['rift']) => {
         // Compared by content, because a new connection brings a new object.
-        if (dungeon && plan && JSON.stringify(dungeon.plan) === JSON.stringify(plan)) return;
+        const look = JSON.stringify([rift?.dungeon, rift?.tileset]);
+        if (dungeon && rift && dungeon.look === look) return;
         dungeon?.built.object.removeFromParent();
         dungeon?.built.dispose();
         dungeon?.lit.dispose();
         dungeon = undefined;
-        if (!plan) return;
+        const [first] = builders.values();
+        const builder = builders.get(rift?.tileset ?? '') ?? first;
+        if (!rift || !builder) return;
+        const plan: Dungeon = rift.dungeon;
         const { origin, cell, rows } = plan;
-        const built = buildDungeon(plan);
+        const built = builder.build(plan);
         scene.add(built.object);
         const lit = createLitArea({
             x: origin.x,
@@ -213,7 +251,11 @@ export function createPlaces(
             depth: rows.length * cell,
             toWall: distanceToWall(plan),
         });
-        dungeon = { plan, built, lit };
+        dungeon = { look, built, lit };
+    };
+    /** The walls go up area by area. */
+    const showWalls = () => {
+        if (dungeon?.built.buildMore()) pending.unshift(showWalls);
     };
 
     /** Returns whether anything that shines came or went. */
@@ -249,9 +291,12 @@ export function createPlaces(
             pending = [
                 () => {
                     riftProps?.dispose();
-                    riftProps = next ? buildProps(next.props) : undefined;
+                    riftProps = next
+                        ? buildProps(next.props, distanceToWall(next.dungeon))
+                        : undefined;
                 },
-                () => showDungeon(next?.dungeon),
+                () => showDungeon(next),
+                showWalls,
             ];
         }
         if (isOther || isRelit)
@@ -266,14 +311,20 @@ export function createPlaces(
             model ? [{ model, position: { x: 0, y: 0 } }] : [],
         ),
     );
-    samples.add(everything.object, buildDungeon({ ...SAMPLE, origin: { x: 0, y: 0 } }).object);
+    samples.add(everything.object);
+    for (const { build: buildSample } of builders.values()) {
+        const sample = buildSample({ ...SAMPLE, origin: { x: 0, y: 0 } });
+        while (sample.buildMore());
+        samples.add(sample.object);
+    }
     samples.position.y = -50;
     samples.traverse((child) => (child.frustumCulled = false));
     scene.add(samples);
     let isFirstFrame = true;
 
     return {
-        light,
+        glow,
+        createMaterial,
         show(
             {
                 rift: next,
@@ -286,9 +337,9 @@ export function createPlaces(
             samples.visible = isFirstFrame;
             isFirstFrame = false;
             update(next, nextEntities);
-            // Whoever is already inside, such as after a refresh, needs the floor right away.
+            // Whoever is already inside, such as after a refresh, needs floor and walls right away.
             do pending.shift()?.();
-            while (isInRift && !dungeon && pending.length > 0);
+            while (isInRift && (!dungeon || pending[0] === showWalls) && pending.length > 0);
             light.show(isInRift && dungeon ? dungeon.lit : townLight, clock);
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
@@ -304,8 +355,10 @@ export function createPlaces(
             }
             ambient.color.set(ambientColor.value);
             const groups = [town, ...(riftProps ? [riftProps] : []), ...entities.values()];
-            for (const { moving } of groups) for (const { update: move } of moving) move(clock);
+            for (const { moving } of groups)
+                for (const { update: move } of moving) move(clock, focus);
             setTime(clock);
+            for (const builder of builders.values()) builder.setTime(clock);
             sea.setTime(clock);
             wind.show(focus, clock, !isInRift);
         },

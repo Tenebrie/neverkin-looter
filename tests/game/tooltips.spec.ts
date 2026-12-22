@@ -164,7 +164,8 @@ test('an item on the ground shows its tooltip above its label, which a click sti
     // One for somebody else, who isn't here, and one for us, both within reach.
     game.world.drops = [
         drop('softBoots', { x: x + 2, y }, 999),
-        drop('kindlingPouch', { x: x - 2, y }),
+        // Low enough on the screen for its tooltip to fit above it.
+        drop('kindlingPouch', { x: x - 1.5, y: y + 1.5 }),
     ];
     const tooltip = page.locator('#ground-tooltip');
     const name = (kind: string) => getItemDef(content, kind).name;

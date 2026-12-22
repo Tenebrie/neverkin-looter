@@ -6,6 +6,7 @@ export const spitter = defineActor({
     name: 'Spitter',
     model: { name: 'spitter', color: 0x8fc93a, height: 1.5 },
     team: 'monsters',
+    unitSize: 2,
     radius: 0.5,
     moveSpeed: 3.8,
     acceleration: 30,

@@ -53,7 +53,6 @@ const PATHS = [
     [10.2, -0.6],
 ] as const;
 
-/** Grass that fades into the dark, with a plaza in the middle and paths leading away from it. */
 /** A rectangle of the world around (x, z). */
 export interface Gap {
     x: number;
@@ -62,7 +61,11 @@ export interface Gap {
     depth: number;
 }
 
-/** `gaps` are where something else, such as the sea, takes the place of the ground. */
+/**
+ * Grass that fades into the dark, with a plaza in the middle and paths leading away from it. `gaps`
+ * are where something else, such as the sea, takes the place of the ground. Outside the town, where
+ * nobody walks, their edges are ragged, as shores are.
+ */
 export function createTownFloor(light: LightMap, gaps: readonly Gap[] = []): THREE.Object3D {
     const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
     const point = positionWorld.xz;
@@ -90,21 +93,32 @@ export function createTownFloor(light: LightMap, gaps: readonly Gap[] = []): THR
 
     const outside = max(abs(point.x).sub(17), abs(point.y).sub(14));
     const dark = ramp(9, 0, outside);
-    const ground = mix(grass, paving, paved).mul(dark);
-    material.colorNode = ground;
-    material.emissiveNode = ground.mul(light.at().rgb);
+    let ground = mix(grass, paving, paved).mul(dark);
     if (gaps.length > 0) {
-        let shown: Value = float(1);
+        let toGap: Value = float(1000);
         for (const { x: middleX, z: middleZ, width, depth } of gaps) {
-            const inside = max(
+            const away = max(
                 abs(point.x.sub(middleX)).sub(width / 2),
                 abs(point.y.sub(middleZ)).sub(depth / 2),
             );
-            shown = shown.mul(step(0, inside));
+            toGap = min(toGap, away);
         }
-        material.opacityNode = shown;
+        // Inside the town, decks stand along the gaps' straight edges, so the ground stays to them.
+        const bite = max(
+            mx_noise_float(point.mul(0.3).add(70))
+                .mul(2.2)
+                .add(mx_noise_float(point.mul(1.1).add(90)).mul(0.6))
+                .add(0.7),
+            0,
+        ).mul(ramp(-0.5, 1.5, outside));
+        const toShore = toGap.sub(bite);
+        material.opacityNode = step(0, toShore);
         material.alphaTest = 0.5;
+        // Darker along the shore, where the ground is wet.
+        ground = ground.mul(ramp(0, 1.2, toShore).mul(0.5).add(0.5));
     }
+    material.colorNode = ground;
+    material.emissiveNode = ground.mul(light.at().rgb);
 
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(70, 64), material);
     mesh.rotation.x = -Math.PI / 2;

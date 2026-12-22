@@ -1,7 +1,9 @@
 // Photographs the game in Chrome, as a scene file describes: where everyone stands, what happens,
 // and when to take pictures. The game runs on its own server and port, apart from any game being
 // played.
-//   node scripts/photograph.mjs <scene.mjs> [--class briar] [--out logs/photos/<scene>]
+//   node scripts/photograph.mjs <scene.mjs> [--class briar] [--out logs/photos/<scene>] [--query wet]
+//
+// `--query` is added to the game's address, such as `wet` for `?wet`.
 //
 // A scene file exports a default async function that gets the tools below. It may also export
 // `prepare(content)`, which returns changed content before the game starts, such as a class that
@@ -30,11 +32,17 @@ const TIME_LIMIT = 180;
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { class: { type: 'string', default: 'briar' }, out: { type: 'string' } },
+    options: {
+        class: { type: 'string', default: 'briar' },
+        out: { type: 'string' },
+        query: { type: 'string', default: '' },
+    },
 });
 const [sceneFile] = positionals;
 if (!sceneFile) {
-    console.error('Usage: node scripts/photograph.mjs <scene.mjs> [--class briar] [--out dir]');
+    console.error(
+        'Usage: node scripts/photograph.mjs <scene.mjs> [--class briar] [--out dir] [--query wet]',
+    );
     process.exit(2);
 }
 const scene = await import(pathToFileURL(resolve(sceneFile)).href);
@@ -83,7 +91,7 @@ try {
         },
         [`ws://127.0.0.1:${server.port}`, kind],
     );
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(`http://localhost:${PORT}/${values.query ? `?${values.query}` : ''}`);
     await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
 
     const { world } = game;

@@ -2,6 +2,7 @@
 // Options: --only leechBomb (or standing, rift, or any other skill)
 //          --anyway to measure while someone is playing
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
+//          --query wet, added to the game's address
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -30,6 +31,7 @@ const { values } = parseArgs({
         only: { type: 'string' },
         class: { type: 'string', default: 'player' },
         anyway: { type: 'boolean', default: false },
+        query: { type: 'string', default: '' },
     },
 });
 
@@ -110,7 +112,7 @@ try {
         },
         { url: `ws://127.0.0.1:${server.port}`, webgpu: values.webgpu, kind: values.class },
     );
-    await page.goto(`http://localhost:${PORT}/`);
+    await page.goto(`http://localhost:${PORT}/${values.query ? `?${values.query}` : ''}`);
     await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
     await page.mouse.move(Number(values.width) * 0.6, Number(values.height) * 0.45);
     while (game.world.actors.length < MONSTERS * 0.9) await page.waitForTimeout(100);

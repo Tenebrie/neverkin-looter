@@ -9,7 +9,7 @@ import type { Gap } from './floors.ts';
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
 import type { PlacedLight } from './lightPool.ts';
-import type { BuiltModel, Part } from './modelParts.ts';
+import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
 import { createPartsMaterial, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import { buildStillModel } from './stillModels.ts';
@@ -49,6 +49,7 @@ export function createPlaces(
     scene: THREE.Scene,
     { room, props = {}, entities: entityDefs = {} }: Content,
     files: ModelFiles,
+    look: PartsLook = {},
 ) {
     const edge = FOREST + 2;
     const townLight = createLitArea({
@@ -58,7 +59,7 @@ export function createPlaces(
         depth: room.height + edge * 2,
     });
     const light = createLightMap(townLight);
-    const material = createPartsMaterial(light);
+    const { material, setTime } = createPartsMaterial(light, look);
     const buildDungeon = createDungeonBuilder(light);
 
     const build = (placed: readonly PlacedModel[]): Group => {
@@ -69,7 +70,7 @@ export function createPlaces(
         const gaps: Group['gaps'] = [];
         for (const { model, position } of placed) {
             const { x, y: z } = position;
-            const built = buildStillModel(model, randomAt(x, z), { files, light });
+            const built = buildStillModel(model, randomAt(x, z), { files, light, at: { x, z } });
             const turn = model.turn ?? 0;
             const place = new THREE.Matrix4()
                 .makeRotationY(turn)
@@ -252,6 +253,7 @@ export function createPlaces(
             }
             const groups = [town, forest, ...(riftProps ? [riftProps] : []), ...entities.values()];
             for (const { moving } of groups) for (const { update: move } of moving) move(clock);
+            setTime(clock);
         },
     };
 }
@@ -274,8 +276,8 @@ function forestAround(
                 Math.abs(position.x) > width / 2 + 0.9 || Math.abs(position.y) > height / 2 + 0.9;
             const isInGap = gaps.some(
                 (gap) =>
-                    Math.abs(position.x - gap.x) < gap.width / 2 + 1 &&
-                    Math.abs(position.y - gap.z) < gap.depth / 2 + 1,
+                    Math.abs(position.x - gap.x) < gap.width / 2 + 2 &&
+                    Math.abs(position.y - gap.z) < gap.depth / 2 + 2,
             );
             if (isOutside && !isInGap) trees.push({ kind, position });
         }

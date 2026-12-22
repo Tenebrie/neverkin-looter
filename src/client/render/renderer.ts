@@ -44,6 +44,8 @@ export type CreateRenderer = (host: HTMLElement, setup: RenderSetup) => Promise<
 
 export interface RenderSetup {
     content: Content;
+    /** Rain-wet decks, while their look is tried out. `?wet` in the address. */
+    isWet?: boolean;
 }
 
 /** What to draw this frame. */

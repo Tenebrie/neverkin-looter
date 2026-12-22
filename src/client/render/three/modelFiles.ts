@@ -4,7 +4,7 @@ import type { Content } from '../../../sim/content.ts';
 
 /** A model made elsewhere, such as by `scripts/slackwaterKit.py`, ready to be merged as a part. */
 export interface ModelFile {
-    /** Not indexed, with a colour for each corner in `color` and how much it shines in `glow`. */
+    /** Not indexed, with the attributes of painted parts, as `mergeParts` describes. */
     shape: THREE.BufferGeometry;
     /** Places the file marks by name, such as where its light shines from. */
     marks: ReadonlyMap<string, THREE.Vector3>;
@@ -49,23 +49,32 @@ export function readModelFile(scene: THREE.Object3D): ModelFile {
     return { shape, marks };
 }
 
-/** Only where it is, its colour and its shine, the way merged parts have them. */
+/** Only where it is and how it is painted, the way merged parts have it. */
 function toPainted(found: THREE.BufferGeometry): THREE.BufferGeometry {
     const position = found.getAttribute('position');
-    const color = found.getAttribute('color');
-    const glow = found.getAttribute('_glow');
-    const count = position.count;
-    const colors = new Float32Array(count * 3);
-    const glows = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-        colors[i * 3] = color ? color.getX(i) : 1;
-        colors[i * 3 + 1] = color ? color.getY(i) : 1;
-        colors[i * 3 + 2] = color ? color.getZ(i) : 1;
-        glows[i] = glow ? glow.getX(i) : 0;
-    }
+    const read = (name: string, size: number, fallback: number) => {
+        const from = found.getAttribute(name);
+        const values = new Float32Array(position.count * size);
+        for (let i = 0; i < position.count; i++) {
+            for (let c = 0; c < size; c++) {
+                values[i * size + c] = from ? from.getComponent(i, c) : fallback;
+            }
+        }
+        return new THREE.BufferAttribute(values, size);
+    };
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', position.clone());
-    shape.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    shape.setAttribute('glow', new THREE.BufferAttribute(glows, 1));
+    shape.setAttribute('color', read('color', 3, 1));
+    shape.setAttribute('glow', read('_glow', 1, 0));
+    shape.setAttribute('pivot', read('_pivot', 3, 0));
+    const sway = read('_sway', 1, 0);
+    const pace = read('_pace', 1, 0);
+    const swayAndPace = new Float32Array(position.count * 2);
+    for (let i = 0; i < position.count; i++) {
+        swayAndPace[i * 2] = sway.getX(i);
+        swayAndPace[i * 2 + 1] = pace.getX(i);
+    }
+    shape.setAttribute('sway', new THREE.BufferAttribute(swayAndPace, 2));
+    shape.setAttribute('wet', read('_wet', 1, 0));
     return shape;
 }

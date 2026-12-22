@@ -19,7 +19,8 @@ const square: Plan = {
         ['squareDeck', 0, 0],
         // Next to the conduit, where its wares come from.
         ['curioStall', -4.3, -7.6, 6],
-        ['lampPost', -5.2, -0.6],
+        ['luggageOffice', -3.9, -1.8, 3],
+        ['lampPost', -5.3, 3.4],
         ['lampPost', 5.2, 7.6, 180],
         ['lowRail', -3.6, 8.75],
         ['bollard', -5.2, 6.4, 180],
@@ -27,14 +28,26 @@ const square: Plan = {
     ],
 };
 
+/** The terrace takes up the lanes, whatever is painted on them. */
 const ferry: Plan = {
     at: [-14.5, -4],
     size: [13, 12],
     turn: -2,
     props: [
         ['ferryDeck', 0, 0],
-        ['stringLights', -1.5, 1.2],
-        ['lampPost', 5.6, -1.6],
+        ['innsmouth', -0.6, -3.3],
+        ['terraceLights', -0.6, 1.3],
+        ['mastFoot', -5.3, 1.3],
+        ['mastFoot', 4.1, 1.3],
+        ['barrelLantern', -5.6, 0.2],
+        ['menuBoard', 4.7, 0, -8],
+        ['drumTable', -3.6, 3.2],
+        ['bucketStool', -4.8, 3.5],
+        ['woodStool', -2.6, 4, 20],
+        ['carBench', 0.9, 2.7, -6],
+        ['hatchTable', 1.1, 4.2, 4],
+        ['bucketStool', 2.6, 4.6],
+        ['barrelLantern', -1.2, 5.4],
     ],
 };
 

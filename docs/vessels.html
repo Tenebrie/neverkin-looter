@@ -709,7 +709,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     target: 1,
                     level: 1,
                     ghost: 1,
-                    hold: 0,
                     tilt: 0,
                     sway: 0,
                     wave: 0.15,
@@ -737,9 +736,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 const thick = v.name === 'briar';
                 if (v.target < v.level - 0.0005) v.level = near(v.level, v.target, 16, dt);
                 else v.level = near(v.level, v.target, thick ? 3.2 : 5, dt);
-                v.hold -= dt;
                 if (v.ghost < v.level) v.ghost = v.level;
-                else if (v.hold < 0) v.ghost = near(v.ghost, v.level, 2.6, dt);
+                else v.ghost = near(v.ghost, v.level, 2.6, dt);
                 // Slosh: a pendulum, slower and sooner still in sap.
                 v.sway += (-v.tilt * (thick ? 16 : 52) - v.sway * (thick ? 4.5 : 3.6)) * dt;
                 v.tilt += v.sway * dt;
@@ -849,7 +847,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 }
                 health.target = clamp(health.target - by);
                 if (health.target < 0.04) health.target = 1;
-                health.hold = 0.35;
                 health.hit = 1;
                 shake(health, 1.1 + by * 6);
             }
@@ -896,7 +893,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     spend() {
                         if (briar.target < 0.1) return;
                         briar.target = clamp(briar.target - 0.35);
-                        briar.hold = 0.3;
                         shake(briar, 1.3);
                     },
                 },

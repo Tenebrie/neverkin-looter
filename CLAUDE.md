@@ -30,6 +30,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run check:times`: how long checks take, and which tests failed by chance.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. It loads the
   whole game and drains the battery, so run it when needed, not every turn.
+- `npm run fights -- [commit]`: whether random fights still play out exactly as in that commit. Run it
+  after changing code without meaning to change the game.
 - `npm run format`: fixes the formatting.
 - `npm run playtest -- start|do|stop <name>`: plays the game in steps, which waits in between. The
   `playtester` agent uses it to try the game as a player who doesn't know the code.

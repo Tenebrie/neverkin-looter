@@ -13,9 +13,9 @@ uniform vec3 uSwishHue;
 `;
 
 const MIST = /* glsl */ `
-// The mist between the orbs, 858 by 150. It drifts out of both, and what happens moves it.
+// The mist between the orbs. It drifts out of both, and what happens moves it.
 vec4 mist(vec2 at) {
-  vec2 p = at * vec2(858., 150.), q = p; float fromLeft = p.x - 98., fromRight = 760. - p.x, t = uTime;
+  vec2 p = at * MIST, q = p; float fromLeft = p.x - ORB, fromRight = MIST.x - ORB - p.x, t = uTime;
   vec3 red = vec3(1., .20, .12), puff = vec3(0.);
   float ends = ramp(20., 90., fromLeft) * ramp(20., 90., fromRight);
   for (int i = 0; i < BUTTONS; i++) {
@@ -27,7 +27,7 @@ vec4 mist(vec2 at) {
   // Several at once stay a colour, and never turn white.
   puff *= .55 / max(1., max(puff.r, max(puff.g, puff.b)) * .9); puff = max(vec3(0.), mix(vec3(dot(puff, vec3(.3, .55, .15))), puff, 1.35));
   // An ultimate sweeps the mist both ways, from the middle to the orbs.
-  float side = abs(p.x - 429.), way = p.x < 429. ? -1. : 1., lead = 520. * (1. - exp(-uSwish * 1.6)), lasts = ramp(0., .07, uSwish) * ramp(1.9, .5, uSwish);
+  float side = abs(p.x - MIST.x * .5), way = p.x < MIST.x * .5 ? -1. : 1., lead = 520. * (1. - exp(-uSwish * 1.6)), lasts = ramp(0., .07, uSwish) * ramp(1.9, .5, uSwish);
   float bow = side + 16. * pow((p.y - 62.) / 40., 2.) + 9. * sin(p.y * .07 + uSwish * 5.);
   float crest = exp(-pow((bow - lead) / 30., 2.)) * lasts, trail = ramp(lead + 10., lead - 60., bow) * ramp(lead - 300., lead - 40., bow) * lasts;
   q.x -= way * ramp(0., 40., side) * (crest * 46. + trail * 26.); q.y += way * crest * 10. * sin(side * .03);

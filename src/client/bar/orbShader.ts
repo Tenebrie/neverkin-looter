@@ -19,7 +19,7 @@ void main() {
   vec2 p = (gl_FragCoord.xy / uSize * 2. - 1.) * EXTENT;
   float r = length(p), pixel = 2. * EXTENT / uSize.x;
   float jitter = fract(hash(vec3(gl_FragCoord.xy, 1.)) + floor(uTime * 120.) * .61803);
-  float alarm = uLow * exp(-fract(uTime * mix(1.05, 2.0, uLow)) * 3.2), power = uPower;
+  float alarm = uLow * exp(-uBeats * 3.2), power = uPower;
   vec3 tint = uTint;
   // Inside is what it holds. On the ring around it is the same, mirrored, so that the metal carries its light.
   const float WIDE = .074;
@@ -63,7 +63,7 @@ void main() {
 /** A ball of glass in a ring of metal. `holds` is GLSL for what is in it, see `VesselLook.holds`. */
 export const createOrbShader = (holds: string): string =>
     `${PRELUDE}
-uniform float uHit, uGain, uShell, uLow, uPower;
+uniform float uHit, uGain, uShell, uLow, uBeats, uPower; // uBeats: how far it is into a heartbeat
 uniform vec3 uTint, uAlloy;
 const float EXTENT = 1.24;
 ${holds}${GLASS}${FROST}${MAIN}`;

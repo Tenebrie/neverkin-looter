@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { createHandMotion } from './handLook.ts';
+import { createHealthMotion } from './healthLook.ts';
 import { createLiquidMotion, THIN } from './liquidMotion.ts';
 
 const [MOON, TOWER, DEATH] = [0, 1, 2];
@@ -64,4 +65,18 @@ it('starts at its level without filling up, and flashes more for a larger loss',
     expect(lose(0.1)).toBe(1);
     // Such as poison wearing it down.
     expect(lose(0.799)).toBe(0);
+});
+
+it('never skips in its heartbeat, however long the game has gone on and the level sinks', () => {
+    const health = createHealthMotion();
+    const step = 1 / 60;
+    const beat = () => (health.describe() as { uBeats: number }).uBeats;
+    let level = 0.38;
+    health.move({ level, barrier: 0, poison: 0 }, 3600);
+    for (let frame = 0; frame < 120; frame++) {
+        const before = beat();
+        level -= 0.002;
+        health.move({ level, barrier: 0, poison: 0 }, step);
+        expect((beat() - before + 1) % 1).toBeLessThan(2.01 * step);
+    }
 });

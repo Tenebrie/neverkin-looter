@@ -4,10 +4,11 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { Ground } from './ground.ts';
-import type { Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory, findRoomFor, wearIfFree } from './inventory.ts';
+import type { BagItem, Inventory, ItemAction } from './inventory.ts';
+import { addToBag, changeInventory, changeLocker, findRoomFor, wearIfFree } from './inventory.ts';
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
+import { getLockerInReach, setLocker } from './lockers.ts';
 import { slide } from './movement.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -87,6 +88,8 @@ export interface ItemPlan {
     pickedUp?: number;
     /** What goes on the ground. */
     dropped?: Item;
+    /** What is in their locker then, if that changes. */
+    locker?: readonly BagItem[];
 }
 
 /**
@@ -95,10 +98,11 @@ export interface ItemPlan {
  */
 export function planItemAction(
     content: Content,
-    { drops, tick }: Pick<World, 'drops' | 'tick'>,
+    world: Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'lockers'>,
     actor: Actor,
     action: ItemAction,
 ): ItemPlan | undefined {
+    const { drops, tick } = world;
     const { inventory } = actor;
     const { body } = getActorDef(content, actor);
     if (!inventory || !body || actor.health <= 0) return undefined;
@@ -111,7 +115,7 @@ export function planItemAction(
         if (drop.item.kind === UNKNOWN_KIND) {
             // Only whether it fits, which its shape says, so that a client can say so at once.
             const { shape = [] } = drop.unidentified ?? {};
-            const fits = !inventory.held || findRoomFor(content, inventory.bag, shape);
+            const fits = !inventory.held || findRoomFor(content, 'bag', inventory.bag, shape);
             return fits ? { inventory, pickedUp: drop.id } : undefined;
         }
         const inHand = !inventory.held && { ...inventory, held: drop.item };
@@ -128,6 +132,10 @@ export function planItemAction(
         const stowed = action.type === 'stow' && addToBag(content, rest, held);
         return stowed ? { inventory: stowed } : { inventory: rest, dropped: held };
     }
+    const locker = getLockerInReach(content, world, actor);
+    const both = locker && changeLocker(content, { inventory, locker }, action);
+    if (both) return both;
+    if (action.type === 'move') return undefined;
     const changed = changeInventory(content, body, inventory, action);
     return changed && { inventory: changed };
 }
@@ -235,6 +243,7 @@ export function createLoot(
             const plan = planItemAction(content, world, actor, action);
             if (!plan) return;
             actor.inventory = plan.inventory;
+            if (plan.locker) setLocker(world, actor, plan.locker);
             const picked = world.drops.find(({ id }) => id === plan.pickedUp);
             if (picked) {
                 world.drops = world.drops.filter((drop) => drop !== picked);

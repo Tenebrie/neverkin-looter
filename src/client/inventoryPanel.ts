@@ -1,29 +1,20 @@
 import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
-import type { BagItem, BagSpot, Inventory, ItemAction } from '../sim/inventory.ts';
-import { BAG, findInTheWay, getCoveredCells, getSlotsFor } from '../sim/inventory.ts';
-import type { BodyDef, Cell, SlotDef, Turns } from '../sim/items.ts';
+import type { BagItem, Inventory, ItemAction } from '../sim/inventory.ts';
+import { getSlotsFor } from '../sim/inventory.ts';
+import type { BodyDef, SlotDef, Turns } from '../sim/items.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { TURN } from './bindings.ts';
 import { markAsAbout, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
+import { createItemGrid, isInside } from './itemGrid.ts';
+import type { ItemGrid } from './itemGrid.ts';
+import { createItemIcon, createWornPicture } from './itemIcon.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
-import { createItemTooltip, describeFit } from './itemTooltip.ts';
+import { createItemTooltip } from './itemTooltip.ts';
 
-const SVG = 'http://www.w3.org/2000/svg';
-/** The size of a cell in icons, see `ItemDef.icon`. */
-const ICON_CELL = 24;
-/** The gap around an item's shape, in icon units, so that neighbours stay apart. */
-const INSET = 1.5;
-/** How wide the outline of an item's shape is, in icon units. */
-const EDGE_WIDTH = 1;
-/**
- * Between a picture and the inside of its outline, in pixels on screen, so that its edges never
- * touch it. Pictures are trimmed tight.
- */
-const PICTURE_GAP = 2;
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
@@ -32,155 +23,13 @@ export interface InventoryPanel {
     readonly isOpen: boolean;
     toggle(): void;
     open(): void;
-    /** Cheap to call every frame. */
-    show(player: Actor): void;
+    /** Opens it with the player's locker beside the bag, which stays until it is out of reach. */
+    openLocker(): void;
+    /** `locker` is what is in theirs, if it is in reach. Cheap to call every frame. */
+    show(player: Actor, locker: readonly BagItem[] | undefined): void;
 }
 
 const turn = (turns: Turns, by: number) => ((turns + by) % 4) as Turns;
-
-/**
- * Where something held by its middle goes in the bag: on the cells nearest to where it is drawn,
- * which are those under its middle. `at` is the pointer, in cells from the bag's corner, and `size`
- * the item's as turned. A little past an edge, it stays in the bag.
- */
-export function getSpotUnder(
-    at: Vec2,
-    size: { width: number; height: number },
-    turns: Turns,
-): BagSpot {
-    const fit = (middle: number, wide: number, room: number) =>
-        Math.max(0, Math.min(room - wide, Math.floor(middle - wide / 2 + 0.5)));
-    return {
-        x: fit(at.x, size.width, BAG.width),
-        y: fit(at.y, size.height, BAG.height),
-        turns,
-    };
-}
-
-/** A box on screen, as `getBoundingClientRect` gives it. */
-type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
-
-/** How far past the bag's edges something held still goes into it, in cells. */
-const BAG_REACH = 2;
-
-const isInside = (at: Vec2, box: Box) =>
-    at.x >= box.left && at.y >= box.top && at.x < box.right && at.y < box.bottom;
-
-/**
- * Whether what is held under the pointer goes into the bag: over the bag, or a little past its edge
- * as long as it is on the panel and not over a slot. Anywhere else a click puts it elsewhere, so the
- * bag shows no place for it. `cell` is the size of a cell in pixels.
- */
-export function isBagUnder(
-    pointer: Vec2,
-    bag: Box,
-    panel: Box,
-    cell: number,
-    isOverSlot: boolean,
-): boolean {
-    if (isInside(pointer, bag)) return true;
-    const reach = BAG_REACH * cell;
-    const near = {
-        left: bag.left - reach,
-        top: bag.top - reach,
-        right: bag.right + reach,
-        bottom: bag.bottom + reach,
-    };
-    return !isOverSlot && isInside(pointer, panel) && isInside(pointer, near);
-}
-
-/** How many pictures have been drawn, so that the ids of each one's backing and clip are its own. */
-let pictures = 0;
-
-/**
- * An item on its cells, turned: its picture if it has one, on a lighter backing so that dark items
- * stand out from the bag, or else its icon. `cellPixels` is how large a cell is on screen.
- */
-export function createItemIcon(
-    content: Content,
-    kind: string,
-    turns: Turns,
-    cellPixels: number,
-): SVGSVGElement {
-    const def = getItemDef(content, kind);
-    const picture = getItemPictureUrl(kind, def);
-    const cells = getCells(def.shape);
-    const { width, height } = getSize(cells);
-    const [w, h] = [width * ICON_CELL, height * ICON_CELL];
-    const svg = document.createElementNS(SVG, 'svg');
-    const [boxW, boxH] = turns % 2 === 0 ? [w, h] : [h, w];
-    svg.setAttribute('viewBox', `0 0 ${boxW} ${boxH}`);
-    const group = document.createElementNS(SVG, 'g');
-    const transforms = ['', `translate(${h} 0) rotate(90)`, `translate(${w} ${h}) rotate(180)`];
-    group.setAttribute('transform', transforms[turns] ?? `translate(0 ${w}) rotate(270)`);
-    // One shape: the cells touch inside it, and only its outer edges are drawn, a little inside.
-    const has = (x: number, y: number) => cells.some(([cx, cy]) => cx === x && cy === y);
-    let fill = '';
-    let edges = '';
-    for (const [x, y] of cells) {
-        const left = x * ICON_CELL + (has(x - 1, y) ? 0 : INSET);
-        const right = (x + 1) * ICON_CELL - (has(x + 1, y) ? 0 : INSET);
-        const top = y * ICON_CELL + (has(x, y - 1) ? 0 : INSET);
-        const bottom = (y + 1) * ICON_CELL - (has(x, y + 1) ? 0 : INSET);
-        fill += `M${left} ${top}H${right}V${bottom}H${left}Z`;
-        if (!has(x - 1, y)) edges += `M${left} ${top}V${bottom}`;
-        if (!has(x + 1, y)) edges += `M${right} ${top}V${bottom}`;
-        if (!has(x, y - 1)) edges += `M${left} ${top}H${right}`;
-        if (!has(x, y + 1)) edges += `M${left} ${bottom}H${right}`;
-    }
-    const cellsPath = createSvgElement('path', { class: 'cells', d: fill }, group);
-    createSvgElement('path', { class: 'edges', d: edges, 'stroke-width': `${EDGE_WIDTH}` }, group);
-    svg.append(group);
-    if (!picture) {
-        // Overlapping parts of the path cut holes, for details.
-        createSvgElement('path', { class: 'art', 'fill-rule': 'evenodd', d: def.icon }, group);
-        return svg;
-    }
-    svg.setAttribute('class', 'pictured');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', def.image?.alt ?? def.name);
-    // Lightest in the middle, behind the item, and fading towards the edges of its cells. The
-    // picture stays on its cells, so that it leaves a free corner of its shape to a neighbour.
-    const id = `item-picture-${pictures++}`;
-    const defs = createSvgElement('defs', {}, svg);
-    const backing = createSvgElement('radialGradient', { id: `${id}-backing` }, defs);
-    createSvgElement('stop', { class: 'near', offset: '0' }, backing);
-    createSvgElement('stop', { class: 'far', offset: '1' }, backing);
-    createSvgElement(
-        'path',
-        { d: fill },
-        createSvgElement('clipPath', { id: `${id}-cells` }, defs),
-    );
-    cellsPath.style.setProperty('fill', `url(#${id}-backing)`);
-    // As deep as the outline reaches in, and a few pixels more, the same on every side.
-    const pad = INSET + EDGE_WIDTH / 2 + (PICTURE_GAP * ICON_CELL) / cellPixels;
-    const box = { x: `${pad}`, y: `${pad}`, width: `${w - 2 * pad}`, height: `${h - 2 * pad}` };
-    const clip = { 'clip-path': `url(#${id}-cells)` };
-    createSvgElement('image', { class: 'picture', href: picture, ...box, ...clip }, group);
-    return svg;
-}
-
-/**
- * An item as worn: its picture, or else its icon, as large as its slot allows. The slot is its
- * frame, so it goes without the backing and edges of its cells.
- */
-function createWornPicture(content: Content, kind: string): HTMLElement | SVGSVGElement {
-    const def = getItemDef(content, kind);
-    const picture = getItemPictureUrl(kind, def);
-    if (picture) {
-        const image = document.createElement('img');
-        image.className = 'picture';
-        image.src = picture;
-        image.alt = def.image?.alt ?? def.name;
-        image.draggable = false;
-        return image;
-    }
-    const { width, height } = getSize(getCells(def.shape));
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${width * ICON_CELL} ${height * ICON_CELL}`);
-    createSvgElement('path', { class: 'art', 'fill-rule': 'evenodd', d: def.icon }, svg);
-    return svg;
-}
 
 /**
  * The picture whose outline shows in a slot while it is empty, from the item its body names for it,
@@ -189,18 +38,6 @@ function createWornPicture(content: Content, kind: string): HTMLElement | SVGSVG
 export function getSilhouetteUrl(content: Content, slot: SlotDef): string | undefined {
     const kind = slot.silhouette;
     return kind === undefined ? undefined : getItemPictureUrl(kind, getItemDef(content, kind));
-}
-
-/** An SVG element with these attributes, added to the end of its parent. */
-function createSvgElement<K extends keyof SVGElementTagNameMap>(
-    tag: K,
-    attributes: Readonly<Record<string, string>>,
-    parent: Element,
-): SVGElementTagNameMap[K] {
-    const element = document.createElementNS(SVG, tag);
-    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-    parent.append(element);
-    return element;
 }
 
 /**
@@ -241,9 +78,14 @@ export function createInventoryPanel(
         ...Object.values(content.actors).flatMap(({ body }) => (body ? [body.size.height] : [])),
     );
     host.ownerDocument.documentElement.style.setProperty('--doll-height', `${dollHeight}`);
-    const bag = create('div', 'bag', panel);
-    bag.style.setProperty('--width', `${BAG.width}`);
-    bag.style.setProperty('--height', `${BAG.height}`);
+    const bag = createItemGrid(panel, content, 'bag');
+    // Beside the bag. The space between them belongs to the panel, so that nothing drops there.
+    const beside = create('div', 'beside', panel);
+    beside.hidden = true;
+    const lockerPanel = create('div', 'card', beside);
+    create('div', 'title', lockerPanel).textContent = 'My locker';
+    const locker = createItemGrid(lockerPanel, content, 'locker');
+    create('div', 'hint', lockerPanel).textContent = 'Right click moves an item across';
     const heldIcon = create('div', '', host);
     heldIcon.id = 'held-item';
     heldIcon.hidden = true;
@@ -258,28 +100,19 @@ export function createInventoryPanel(
     let grip: { id: number; turns: Turns } | undefined;
     /** How items about to be picked up are turned, by their ids. */
     const nextTurns = new Map<number, Turns>();
-    /** Bag items by the cells they cover, as `y * BAG.width + x`. */
-    let occupants = new Map<number, BagItem>();
+    let isLockerOpen = false;
+    let shownLocker: readonly BagItem[] | undefined;
     const slotElements = new Map<string, HTMLElement>();
     let shownBody: BodyDef | undefined;
     let shownInventory: Inventory | undefined;
     let shownHeld: string | undefined;
     let stowAsked: number | undefined;
 
-    const cellSize = () => bag.getBoundingClientRect().width / BAG.width;
-
-    const getBagCell = (): Cell | undefined => {
-        const rect = bag.getBoundingClientRect();
-        const size = cellSize();
-        const x = Math.floor((pointer.x - rect.left) / size);
-        const y = Math.floor((pointer.y - rect.top) / size);
-        // Held a little past its edge, something still goes in the bag, but not when it is over a
-        // slot, which takes what is held, nor off the panel, where it is dropped.
-        const isUnder = grip
-            ? isBagUnder(pointer, rect, panel.getBoundingClientRect(), size, !!getSlotUnder())
-            : isInside(pointer, rect);
-        return isUnder ? [x, y] : undefined;
-    };
+    /** The grid that a click would be for. */
+    const getGridUnder = (): ItemGrid | undefined =>
+        (isLockerOpen ? [bag, locker] : [bag]).find((grid) =>
+            grid.isUnder(pointer, grip !== undefined, getSlotUnder() !== undefined),
+        );
 
     const getSlotUnder = (): SlotDef | undefined =>
         body?.slots.find(({ name }) => {
@@ -292,39 +125,6 @@ export function createInventoryPanel(
         const held = inventory?.held;
         if (!held || !grip) return undefined;
         return getSize(getCells(getItemDef(content, held.kind).shape, grip.turns));
-    };
-
-    /** Where the held item would go in the bag, by its middle, which is under the pointer. */
-    const getSpot = (): BagSpot | undefined => {
-        const size = getHeldSize();
-        if (!size || !grip) return undefined;
-        const rect = bag.getBoundingClientRect();
-        const at = {
-            x: (pointer.x - rect.left) / cellSize(),
-            y: (pointer.y - rect.top) / cellSize(),
-        };
-        return getSpotUnder(at, size, grip.turns);
-    };
-
-    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
-    const drawBag = () => {
-        for (const element of [...bag.querySelectorAll('.item')]) element.remove();
-        occupants = new Map();
-        for (const placed of inventory?.bag ?? []) {
-            const def = getItemDef(content, placed.item.kind);
-            const element = create('div', 'item', bag);
-            element.dataset.rarity = getRarity(placed.item);
-            markAsAbout(element, 'item', placed.item.kind);
-            if (body && !describeFit(def, body, bodies).fits) element.dataset.unfit = '';
-            const turned = getSize(getCells(def.shape, placed.turns));
-            element.style.setProperty('--x', `${placed.x}`);
-            element.style.setProperty('--y', `${placed.y}`);
-            element.style.setProperty('--w', `${turned.width}`);
-            element.style.setProperty('--h', `${turned.height}`);
-            element.append(createItemIcon(content, placed.item.kind, placed.turns, cellSize()));
-            for (const [x, y] of getCoveredCells(content, placed.item, placed))
-                occupants.set(y * BAG.width + x, placed);
-        }
     };
 
     const drawDoll = () => {
@@ -389,34 +189,18 @@ export function createInventoryPanel(
 
     /** Shows where the held item would go, and what is under the pointer. */
     const drawHover = () => {
-        for (const element of [...bag.querySelectorAll('.preview')]) element.remove();
+        for (const grid of [bag, locker]) grid.clearPreview();
         for (const element of slotElements.values()) delete element.dataset.drop;
         const held = inventory?.held;
-        const cell = isOpen ? getBagCell() : undefined;
+        const grid = isOpen ? getGridUnder() : undefined;
         const slot = isOpen ? getSlotUnder() : undefined;
         const size = getHeldSize();
         if (held && size) {
-            heldIcon.style.left = `${pointer.x - (size.width / 2) * cellSize()}px`;
-            heldIcon.style.top = `${pointer.y - (size.height / 2) * cellSize()}px`;
+            heldIcon.style.left = `${pointer.x - (size.width / 2) * bag.getCellSize()}px`;
+            heldIcon.style.top = `${pointer.y - (size.height / 2) * bag.getCellSize()}px`;
             heldIcon.style.setProperty('--w', `${size.width}`);
             heldIcon.style.setProperty('--h', `${size.height}`);
-            const spot = cell && getSpot();
-            if (spot && inventory) {
-                const inTheWay = findInTheWay(content, inventory.bag, held, spot);
-                const state =
-                    !inTheWay || inTheWay.length > 1
-                        ? 'blocked'
-                        : inTheWay.length === 1
-                          ? 'swap'
-                          : 'free';
-                for (const [x, y] of getCoveredCells(content, held, spot)) {
-                    if (x < 0 || y < 0 || x >= BAG.width || y >= BAG.height) continue;
-                    const preview = create('div', 'preview', bag);
-                    preview.dataset.state = state;
-                    preview.style.setProperty('--x', `${x}`);
-                    preview.style.setProperty('--y', `${y}`);
-                }
-            }
+            if (grip) grid?.preview(pointer, held, grip.turns);
             if (slot && body && inventory) {
                 const fits = getSlotsFor(content, body, inventory, held, slot.name);
                 const element = slotElements.get(slot.name);
@@ -424,10 +208,7 @@ export function createInventoryPanel(
             }
         }
         // What the pointer is on, when the hand is free.
-        const hovered = held
-            ? undefined
-            : ((cell && occupants.get(cell[1] * BAG.width + cell[0])?.item) ??
-              (slot && inventory?.worn[slot.name]));
+        const hovered = held || !isOpen ? undefined : getItemUnder();
         // Taking something in hand lets go of what it explained.
         if (held) tooltip.unpin();
         tooltip.update(
@@ -442,7 +223,7 @@ export function createInventoryPanel(
                     getWearer: () => player,
                 },
             pointer,
-            !cell && !slot,
+            !grid && !slot,
         );
     };
 
@@ -458,14 +239,10 @@ export function createInventoryPanel(
         shownHeld = undefined;
     };
 
-    /** What the pointer is on, in the bag or worn. */
+    /** What the pointer is on, in the bag, in the locker or worn. */
     const getItemUnder = () => {
-        const cell = getBagCell();
         const slot = getSlotUnder();
-        return (
-            (cell && occupants.get(cell[1] * BAG.width + cell[0])?.item) ??
-            (slot && inventory?.worn[slot.name])
-        );
+        return getGridUnder()?.getItemAt(pointer)?.item ?? (slot && inventory?.worn[slot.name]);
     };
 
     /**
@@ -486,26 +263,26 @@ export function createInventoryPanel(
             rotate();
             return;
         }
-        const cell = getBagCell();
+        const grid = getGridUnder();
         const slot = getSlotUnder();
-        if (cell) {
-            const spot = getSpot();
-            if (held && spot) {
-                const inTheWay = findInTheWay(content, inventory.bag, held, spot);
+        if (grid) {
+            if (held && grip) {
+                const { spot, inTheWay } = grid.getSpotFor(pointer, held, grip.turns);
                 if (!inTheWay || inTheWay.length > 1) return;
                 const [swapped] = inTheWay;
                 if (swapped) nextTurns.set(swapped.item.id, swapped.turns);
-                act({ type: 'put', spot });
+                act({ type: 'put', into: grid.storage, spot });
                 return;
             }
-            const occupant = occupants.get(cell[1] * BAG.width + cell[0]);
+            const occupant = grid.getItemAt(pointer);
             if (!occupant) return;
+            const { id } = occupant.item;
             if (isQuick) {
-                act({ type: 'equip', item: occupant.item.id });
+                act({ type: isLockerOpen ? 'move' : 'equip', item: id });
                 return;
             }
-            nextTurns.set(occupant.item.id, occupant.turns);
-            act({ type: 'take', item: occupant.item.id });
+            nextTurns.set(id, occupant.turns);
+            act({ type: 'take', item: id });
             return;
         }
         if (!slot) return;
@@ -550,15 +327,22 @@ export function createInventoryPanel(
     // The gap around pictures is in pixels, and cells change size with the window.
     window.addEventListener('resize', () => {
         shownInventory = undefined;
+        shownLocker = undefined;
         shownHeld = undefined;
     });
 
     const setOpen = (open: boolean) => {
         isOpen = open;
         panel.hidden = !open;
-        if (!open) {
-            tooltip.hide();
-        }
+        if (open) return;
+        tooltip.hide();
+        setLockerOpen(false);
+    };
+    const setLockerOpen = (open: boolean) => {
+        isLockerOpen = open;
+        beside.hidden = !open;
+        shownLocker = undefined;
+        if (!open) locker.draw([], body);
     };
     // Escape closes the inventory before it opens the menu, and Q and E turn what is held rather
     // than using skills.
@@ -582,7 +366,11 @@ export function createInventoryPanel(
         },
         toggle: () => setOpen(!isOpen),
         open: () => setOpen(true),
-        show(shown) {
+        openLocker() {
+            setOpen(true);
+            setLockerOpen(true);
+        },
+        show(shown, inLocker) {
             player = shown;
             body = getActorDef(content, player).body;
             inventory = player.inventory;
@@ -605,7 +393,7 @@ export function createInventoryPanel(
                 if (held) heldIcon.dataset.rarity = getRarity(held);
                 heldIcon.replaceChildren(
                     ...(heldKey !== undefined && held && grip
-                        ? [createItemIcon(content, held.kind, grip.turns, cellSize())]
+                        ? [createItemIcon(content, held.kind, grip.turns, bag.getCellSize())]
                         : []),
                 );
             }
@@ -614,10 +402,18 @@ export function createInventoryPanel(
                 shownBody = body;
                 drawDoll();
                 shownInventory = undefined;
+                shownLocker = undefined;
+            }
+            // Whoever walks away from it still has their bag open.
+            if (isLockerOpen && !inLocker) setLockerOpen(false);
+            if (isLockerOpen && inLocker && inLocker !== shownLocker) {
+                shownLocker = inLocker;
+                locker.draw(inLocker, body);
+                tooltip.markStale();
             }
             if (inventory !== shownInventory) {
                 shownInventory = inventory;
-                drawBag();
+                bag.draw(inventory?.bag ?? [], body);
                 drawWorn();
                 // It may be about something that moved.
                 tooltip.markStale();

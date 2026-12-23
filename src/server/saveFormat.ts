@@ -176,6 +176,9 @@ function sortOut<Read>(
     return { read: known, unread };
 }
 
+/** What is in a player's locker, and what of it makes no sense. */
+export const readLocker = (values: readonly Json[]) => sortOut(values, readItem);
+
 /** The class of a character, or undefined if it can't be understood as one. */
 export const readClass = (value: Json | undefined): string | undefined =>
     isRecord(value) && isName(value.class) && Array.isArray(value.items) ? value.class : undefined;

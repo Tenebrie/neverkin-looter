@@ -13,6 +13,7 @@ import { getOpenRiftLevel } from '../sim/rift.ts';
 import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import { findRoomFor, getWornItems } from '../sim/inventory.ts';
+import { getLockerInReach } from '../sim/lockers.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import { getItemDef } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
@@ -238,6 +239,7 @@ let asking: number | undefined;
 /** What entities can open for the player alone, by its name. */
 const screens: Record<ScreenName, (player: Actor) => void> = {
     cards: ({ name }) => cardTable.open(name ?? ''),
+    locker: () => inventory.openLocker(),
 };
 const vesselBar = createVesselBar(document.body, content);
 const levelBanner = createLevelBanner(document.body, content);
@@ -247,9 +249,12 @@ const targetFrame = createTargetFrame(document.body, content);
 const friendBars = createFriendBars(document.body);
 /** What to do with items, one per tick, in order. */
 const itemActions: ItemAction[] = [];
-const inventory = createInventoryPanel(document.body, content, (action) =>
-    itemActions.push(action),
-);
+const inventory = createInventoryPanel(document.body, content, (action) => {
+    const { player, world } = session;
+    if (action.type === 'move' && player && !planItemAction(content, world, player, action))
+        hud.say('No room for it there');
+    itemActions.push(action);
+});
 type Goal = { type: 'drop'; id: number; toHand: boolean } | { type: 'person'; id: number };
 /** Walks to what was clicked. */
 const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
@@ -280,7 +285,7 @@ const pickUp = (id: number, toHand = false) => {
         // know yet, only the server puts there.
         const { bag = [] } = player.inventory ?? {};
         const isHeld = drop.unidentified
-            ? !findRoomFor(content, bag, drop.unidentified.shape)
+            ? !findRoomFor(content, 'bag', bag, drop.unidentified.shape)
             : plan.inventory.held?.id === drop.item.id;
         if (isHeld) inventory.open();
         else if (getWornItems(plan.inventory).some((item) => item.id === drop.item.id))
@@ -838,7 +843,7 @@ function frame(time: number) {
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
         ]);
-        inventory.show(player);
+        inventory.show(player, getLockerInReach(content, session.world, player));
         characterSheet.show(player, inventory.isOpen);
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.

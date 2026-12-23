@@ -1984,10 +1984,33 @@
                 text-align: center;
             }
             #inventory .doll,
-            #inventory .bag {
+            #inventory .grid {
                 position: relative;
                 width: calc(var(--width) * var(--cell));
                 height: calc(var(--height) * var(--cell));
+            }
+            /* The locker, level with the bag. What is between them belongs to the panel. */
+            #inventory .beside {
+                position: absolute;
+                right: 100%;
+                bottom: -1px;
+                padding-right: 12px;
+            }
+            #inventory .beside[hidden] {
+                display: none;
+            }
+            #inventory .card {
+                padding: calc(var(--cell) * 0.35) calc(var(--cell) * 0.45);
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: calc(var(--cell) * 0.35);
+                background: rgb(12 10 26 / 92%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+            }
+            #inventory .hint {
+                margin-top: calc(var(--cell) * 0.25);
+                color: #8f97bd;
+                font-size: min(calc(var(--cell) * 0.32), 14px);
+                text-align: center;
             }
             /* Narrower than the bag, in the middle above it. */
             #inventory .doll {
@@ -2068,7 +2091,7 @@
                 border-color: #ff7d7d;
                 background: rgb(200 60 60 / 26%);
             }
-            #inventory .bag {
+            #inventory .grid {
                 border-radius: 4px;
                 outline: 1px solid rgb(160 170 220 / 30%);
                 background-color: rgb(30 28 50 / 75%);

@@ -29,4 +29,6 @@ The user (2026-12-22): the hub needs a shop zone, a crafting/workshop zone and a
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22: all nine people stand at their places on branch people, for looks only, and wait for the user's playtest with TASK-53. What they do comes later, one system at a time, storage first. The user decided that storage is shared between characters.
+
+2026-12-23: the clerk's lockers are TASK-89. Shops come next, and wait for the user's decision about money or barter.
 <!-- SECTION:NOTES:END -->

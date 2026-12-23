@@ -1,17 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import type { Content } from '../sim/content.ts';
+import type { BagItem } from '../sim/inventory.ts';
 import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from '../sim/savedGame.ts';
 import {
     getExtra,
     isKnownCharacter,
     recordCharacter,
+    recordPlaced,
     recordWorld,
     WORLD_PARTS,
 } from '../sim/savedGame.ts';
 import type { World } from '../sim/world.ts';
 import type { Json, JsonRecord } from './migrations/allMigrations.ts';
 import type { SaveData } from './saveFormat.ts';
-import { isRecord, readCharacter, readClass, readWorld } from './saveFormat.ts';
+import { isRecord, readCharacter, readClass, readLocker, readWorld } from './saveFormat.ts';
 
 interface Person {
     /**
@@ -21,9 +23,17 @@ interface Person {
     characters: Json[];
     /** Items of theirs that aren't in the game, but stay in the file, by the character's id. */
     unknown: Map<string, Json[]>;
+    /** What is in their locker, as it is in the file. */
+    locker: Json[];
+    /** The part of it that isn't in the game, but stays in the file. */
+    waiting: Json[];
     /** What else the file says about the player. */
     extra?: JsonRecord;
 }
+
+const createPerson = (characters: Json[] = []): Person => ({
+    ...{ characters, unknown: new Map(), locker: [], waiting: [] },
+});
 
 export type GameRecord = ReturnType<typeof createGameRecord>;
 
@@ -72,10 +82,16 @@ export function createGameRecord(
         if (!isUsable) unreadPlayers.push(player);
         else {
             const characters = [...(player.characters as Json[])];
-            const extra = toJson(getExtra(player, { key: true, characters: true }));
+            const parts = { key: true, characters: true, locker: true } as const;
+            const extra = toJson(getExtra(player, parts));
+            const { locker = [] } = player;
+            if (!Array.isArray(locker)) leftOver.push({ key: player.key as string, locker });
             identify(characters, createId);
-            const person = { characters, unknown: new Map<string, Json[]>(), extra };
-            people.set(player.key as string, person);
+            people.set(player.key as string, {
+                ...createPerson(characters),
+                ...(Array.isArray(locker) && { locker }),
+                extra,
+            });
         }
     }
     const first = data && readWorld(data.world);
@@ -132,10 +148,7 @@ export function createGameRecord(
 
         /** Adds a character to the player's, or brings the one with this id up to date. */
         recordPlayer(key: string, id: string, player: Parameters<typeof recordCharacter>[1]): void {
-            const person = people.get(key) ?? {
-                characters: [],
-                unknown: new Map<string, Json[]>(),
-            };
+            const person = people.get(key) ?? createPerson();
             people.set(key, person);
             const { characters, unknown } = person;
             const { items, ...rest } = recordCharacter(content, player);
@@ -167,6 +180,23 @@ export function createGameRecord(
                 if (unknown) person.unknown.set(id, unknown);
             };
         },
+        /** What is saved of someone's locker. Empty for someone new. */
+        findLocker(key: string): SavedItem[] {
+            const person = people.get(key);
+            if (!person) return [];
+            const { read, unread } = readLocker(person.locker);
+            person.waiting = unread;
+            return read;
+        },
+        /** Call with what `addLocker` returns for the locker that was found. */
+        keepWaiting(key: string, waiting: readonly SavedItem[]): void {
+            people.get(key)?.waiting.push(...waiting.map(toJson));
+        },
+        recordLocker(key: string, placed: readonly BagItem[]): void {
+            const person = people.get(key) ?? createPerson();
+            people.set(key, person);
+            person.locker = [...recordPlaced(content, placed).map(toJson), ...person.waiting];
+        },
         recordWorld(from: World): void {
             world = recordWorld(content, from);
         },
@@ -180,9 +210,10 @@ export function createGameRecord(
                     drops: [...[...drops, ...unknownDrops].map(toJson), ...unreadDrops],
                 },
                 players: [
-                    ...[...people].map(([key, { characters, extra }]) => ({
+                    ...[...people].map(([key, { characters, locker, extra }]) => ({
                         key,
                         characters,
+                        ...(locker.length > 0 && { locker }),
                         ...extra,
                     })),
                     ...unreadPlayers,

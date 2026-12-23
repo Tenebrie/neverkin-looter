@@ -6,11 +6,13 @@ import {
     addToBag,
     BAG,
     changeInventory,
+    changeLocker,
     EMPTY_INVENTORY,
     findInTheWay,
     findRoom,
     fitToBody,
     getWornItems,
+    STORAGES,
     wearIfFree,
 } from './inventory.ts';
 import type { BodyDef, Item } from './items.ts';
@@ -100,17 +102,17 @@ describe('the bag', () => {
         const second = make('boot');
         const bag = [{ item: first, ...at(0, 0) }];
         // Turned twice, the second fills the hole in the first: ##, then .# below it.
-        expect(findInTheWay(content, bag, second, at(0, 0, 2))).toEqual(bag);
-        expect(findInTheWay(content, bag, second, at(1, 0, 2))).toEqual([]);
+        expect(findInTheWay(content, 'bag', bag, second, at(0, 0, 2))).toEqual(bag);
+        expect(findInTheWay(content, 'bag', bag, second, at(1, 0, 2))).toEqual([]);
     });
 
     it('keeps everything inside', () => {
         const pike = make('pike');
-        expect(findInTheWay(content, [], pike, at(0, 3))).toBeUndefined();
-        expect(findInTheWay(content, [], pike, at(0, 2))).toEqual([]);
-        expect(findInTheWay(content, [], pike, at(-1, 0))).toBeUndefined();
-        expect(findInTheWay(content, [], pike, at(BAG.width - 4, 0, 1))).toEqual([]);
-        expect(findInTheWay(content, [], pike, at(BAG.width - 3, 0, 1))).toBeUndefined();
+        expect(findInTheWay(content, 'bag', [], pike, at(0, 3))).toBeUndefined();
+        expect(findInTheWay(content, 'bag', [], pike, at(0, 2))).toEqual([]);
+        expect(findInTheWay(content, 'bag', [], pike, at(-1, 0))).toBeUndefined();
+        expect(findInTheWay(content, 'bag', [], pike, at(BAG.width - 4, 0, 1))).toEqual([]);
+        expect(findInTheWay(content, 'bag', [], pike, at(BAG.width - 3, 0, 1))).toBeUndefined();
     });
 
     it('swaps with exactly one item in the way, but not with two', () => {
@@ -122,11 +124,21 @@ describe('the bag', () => {
                 { item: other, ...at(0, 1) },
             ],
         };
-        expect(change(holding(dagger, inventory), { type: 'put', spot: at(1, 0) })).toBeUndefined();
-        const swapped = change(holding(dagger, inventory), { type: 'put', spot: at(1, 1) });
+        expect(
+            change(holding(dagger, inventory), { type: 'put', into: 'bag', spot: at(1, 0) }),
+        ).toBeUndefined();
+        const swapped = change(holding(dagger, inventory), {
+            type: 'put',
+            into: 'bag',
+            spot: at(1, 1),
+        });
         expect(swapped?.held).toBe(other);
         expect(swapped?.bag.map(({ item }) => item)).toEqual([cap, dagger]);
-        const put = change(holding(dagger, inventory), { type: 'put', spot: at(5, 0) });
+        const put = change(holding(dagger, inventory), {
+            type: 'put',
+            into: 'bag',
+            spot: at(5, 0),
+        });
         expect(put?.held).toBeUndefined();
         expect(put?.bag).toHaveLength(3);
     });
@@ -151,11 +163,11 @@ describe('the bag', () => {
     it('finds room row by row, and turns things if that is the only way', () => {
         const slab = { item: make('slab'), ...at(0, 0) };
         const pike = make('pike');
-        expect(findRoom(content, [], pike)).toEqual(at(0, 0));
+        expect(findRoom(content, 'bag', [], pike)).toEqual(at(0, 0));
         // Rows 2 to 5 are left: four rows, enough to stand upright.
-        expect(findRoom(content, [slab], pike)).toEqual(at(0, 2));
+        expect(findRoom(content, 'bag', [slab], pike)).toEqual(at(0, 2));
         const other = { item: make('slab'), ...at(0, 2) };
-        expect(findRoom(content, [slab, other], pike)).toEqual(at(0, 4, 1));
+        expect(findRoom(content, 'bag', [slab, other], pike)).toEqual(at(0, 4, 1));
         const full = [slab, other, { item: make('slab'), ...at(0, 4) }];
         expect(addToBag(content, { ...EMPTY_INVENTORY, bag: full }, pike)).toBeUndefined();
     });
@@ -333,5 +345,62 @@ describe('something from the ground', () => {
         expect(pickUp(pike, {})).toEqual({ main: pike, off: pike });
         expect(pickUp(make('dagger'), { main: dagger })).toBeUndefined();
         expect(pickUp(pike, { off: dagger })).toBeUndefined();
+    });
+});
+
+describe('a locker', () => {
+    const [cap, boot] = [make('cap'), make('boot')];
+    const inBag: Inventory = { bag: [{ item: cap, ...at(0, 0) }], worn: {} };
+
+    it('takes what is held, and hands over the one thing in its way', () => {
+        const put = { type: 'put', into: 'locker', spot: at(3, 9) } as const;
+        const first = changeLocker(content, { inventory: holding(cap), locker: [] }, put);
+        expect(first).toEqual({
+            inventory: EMPTY_INVENTORY,
+            locker: [{ item: cap, ...at(3, 9) }],
+        });
+        const { locker = [] } = first ?? {};
+        expect(changeLocker(content, { inventory: holding(boot), locker }, put)).toEqual({
+            inventory: holding(cap),
+            locker: [{ item: boot, ...at(3, 9) }],
+        });
+        // It is larger than the bag, but not endless.
+        const below = { ...put, spot: at(0, STORAGES.locker.height) };
+        expect(
+            changeLocker(content, { inventory: holding(cap), locker: [] }, below),
+        ).toBeUndefined();
+        // What is meant for the bag is not for the locker.
+        const toBag = { ...put, into: 'bag' } as const;
+        expect(
+            changeLocker(content, { inventory: holding(cap), locker: [] }, toBag),
+        ).toBeUndefined();
+        expect(change(holding(cap), put)).toBeUndefined();
+    });
+
+    it('sends things across and back, unless there is no room', () => {
+        const move = { type: 'move', item: cap.id } as const;
+        const stored = changeLocker(content, { inventory: inBag, locker: [] }, move);
+        expect(stored).toEqual({
+            inventory: EMPTY_INVENTORY,
+            locker: [{ item: cap, ...at(0, 0) }],
+        });
+        expect(stored && changeLocker(content, stored, move)).toEqual({
+            inventory: inBag,
+            locker: [],
+        });
+        const rows = (count: number) =>
+            Array.from({ length: count }, (_, y) => ({ item: make('row'), ...at(0, y) }));
+        const full = rows(STORAGES.locker.height);
+        expect(changeLocker(content, { inventory: inBag, locker: full }, move)).toBeUndefined();
+        const fullBag = { bag: rows(BAG.height), worn: {} };
+        const locker = [{ item: cap, ...at(0, 0) }];
+        expect(changeLocker(content, { inventory: fullBag, locker }, move)).toBeUndefined();
+        // It can still be taken in hand, if that is free.
+        const take = { type: 'take', item: cap.id } as const;
+        expect(changeLocker(content, { inventory: fullBag, locker }, take)).toEqual({
+            inventory: { ...fullBag, held: cap },
+            locker: [],
+        });
+        expect(changeLocker(content, { inventory: holding(boot), locker }, take)).toBeUndefined();
     });
 });

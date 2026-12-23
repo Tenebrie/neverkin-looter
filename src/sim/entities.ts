@@ -83,7 +83,7 @@ export interface EntityChoice {
 }
 
 /** A screen that something in the world can open. The client knows what is on it. */
-export type ScreenName = 'cards';
+export type ScreenName = 'cards' | 'locker';
 
 /** What someone has for the player who talks to them: a screen to open, or only an answer. */
 export type Offer = { readonly label: string } & (
@@ -204,6 +204,22 @@ export function findEntityInReach(
     for (const actor of actors) if (actor.id !== id && actor.health > 0) consider(actor);
     return best;
 }
+
+/** Whether someone in reach offers this. */
+export const isOffered = (
+    content: Content,
+    world: Pick<World, 'plainEntities' | 'actors'>,
+    player: Pick<Actor, 'id' | 'position'>,
+    screen: ScreenName,
+): boolean =>
+    findEntityInReach(
+        content,
+        world,
+        player,
+        (def) =>
+            getTalk(def)?.offers.some((offer) => 'opens' in offer && offer.opens === screen) ===
+            true,
+    ) !== undefined;
 
 /**
  * What the interaction key uses here: the closest thing that does something, or without one, the closest

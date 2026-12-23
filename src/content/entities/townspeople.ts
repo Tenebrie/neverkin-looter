@@ -29,6 +29,7 @@ export const townspeople = {
         'clerk',
         'The clerk',
         'If you lost it, it’s in a locker. If it’s not, it’s in the canal.',
+        [{ label: 'Open my locker', opens: 'locker' }],
     ),
     /** Works at the bench in the yard. */
     mechanic: defineTownsperson(

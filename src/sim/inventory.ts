@@ -5,7 +5,11 @@ import { fitsSlot, getCells, getItemDef } from './items.ts';
 /** The size of every bag, in cells. */
 export const BAG = { width: 12, height: 6 };
 
-/** Where an item lies in a bag: the top left of its box, after it is turned. */
+/** Where items lie in cells, and how many cells there are. A locker is in the town, see `lockers.ts`. */
+export const STORAGES = { bag: BAG, locker: { width: 12, height: 12 } } as const;
+export type Storage = keyof typeof STORAGES;
+
+/** Where an item lies in a bag or a locker: the top left of its box, after it is turned. */
 export interface BagSpot {
     x: number;
     y: number;
@@ -32,10 +36,12 @@ export type ItemAction =
      * bag is full, into the hand after all.
      */
     | { type: 'pickUp'; drop: number; toHand?: boolean }
-    /** Picks up something from the bag or the body, by its id. */
+    /** Picks up something from the bag, the body or the locker, by its id. */
     | { type: 'take'; item: number }
-    /** Puts what is held in the bag. If one item is in the way, that is held instead. */
-    | { type: 'put'; spot: BagSpot }
+    /** Puts what is held there. If one item is in the way, that is held instead. */
+    | { type: 'put'; into: Storage; spot: BagSpot }
+    /** Moves something from the bag to the locker or back, to wherever there is room. */
+    | { type: 'move'; item: number }
     /** Wears what is held. Whatever was in the way is held instead. */
     | { type: 'wear'; slot: string }
     /** Wears something from the bag, where it fits. What it replaces goes in the bag. */
@@ -63,32 +69,33 @@ export function getCoveredCells(content: Content, item: Item, spot: BagSpot): Ce
 /** What would be in the way of something of this shape, as `findInTheWay` says. */
 function findInTheWayOf(
     content: Content,
-    bag: readonly BagItem[],
+    storage: Storage,
+    placed: readonly BagItem[],
     shape: readonly string[],
     spot: BagSpot,
 ): BagItem[] | undefined {
     const cells = coverCells(shape, spot);
-    const isOut = ([x, y]: Cell) => x < 0 || y < 0 || x >= BAG.width || y >= BAG.height;
+    const { width, height } = STORAGES[storage];
+    const isOut = ([x, y]: Cell) => x < 0 || y < 0 || x >= width || y >= height;
     if (cells.some(isOut)) return undefined;
-    const covered = new Set(cells.map(([x, y]) => y * BAG.width + x));
-    return bag.filter((other) =>
-        getCoveredCells(content, other.item, other).some(([x, y]) =>
-            covered.has(y * BAG.width + x),
-        ),
+    const covered = new Set(cells.map(([x, y]) => y * width + x));
+    return placed.filter((other) =>
+        getCoveredCells(content, other.item, other).some(([x, y]) => covered.has(y * width + x)),
     );
 }
 
 /**
- * What would be in the way of putting something in a bag at this spot, or undefined if it doesn't
- * fit in the bag at all.
+ * What would be in the way of putting something at this spot of a bag or locker, in which `placed` lies,
+ * or undefined if it doesn't fit in there at all.
  */
 export function findInTheWay(
     content: Content,
-    bag: readonly BagItem[],
+    storage: Storage,
+    placed: readonly BagItem[],
     item: Item,
     spot: BagSpot,
 ): BagItem[] | undefined {
-    return findInTheWayOf(content, bag, getShape(content, item), spot);
+    return findInTheWayOf(content, storage, placed, getShape(content, item), spot);
 }
 
 /**
@@ -97,14 +104,17 @@ export function findInTheWay(
  */
 export function findRoomFor(
     content: Content,
-    bag: readonly BagItem[],
+    storage: Storage,
+    placed: readonly BagItem[],
     shape: readonly string[],
 ): BagSpot | undefined {
+    const { width, height } = STORAGES[storage];
     for (const turns of [0, 1, 2, 3] as const) {
-        for (let y = 0; y < BAG.height; y++) {
-            for (let x = 0; x < BAG.width; x++) {
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
                 const spot = { x, y, turns };
-                if (findInTheWayOf(content, bag, shape, spot)?.length === 0) return spot;
+                if (findInTheWayOf(content, storage, placed, shape, spot)?.length === 0)
+                    return spot;
             }
         }
     }
@@ -112,8 +122,12 @@ export function findRoomFor(
 }
 
 /** The first spot that is free, row by row, preferring the way it is drawn. */
-export const findRoom = (content: Content, bag: readonly BagItem[], item: Item) =>
-    findRoomFor(content, bag, getShape(content, item));
+export const findRoom = (
+    content: Content,
+    storage: Storage,
+    placed: readonly BagItem[],
+    item: Item,
+) => findRoomFor(content, storage, placed, getShape(content, item));
 
 /** Puts something in the first free spot of the bag, if there is one. */
 export function addToBag(
@@ -121,7 +135,7 @@ export function addToBag(
     inventory: Inventory,
     item: Item,
 ): Inventory | undefined {
-    const spot = findRoom(content, inventory.bag, item);
+    const spot = findRoom(content, 'bag', inventory.bag, item);
     return spot && { ...inventory, bag: [...inventory.bag, { item, ...spot }] };
 }
 
@@ -227,13 +241,14 @@ export function wearIfFree(
 
 /**
  * The inventory after an action that stays within it, or undefined if the action isn't possible.
- * Picking up and dropping also involve the ground, see `createLoot`.
+ * Picking up and dropping also involve the ground, see `createLoot`, and others the locker, see
+ * `changeLocker`.
  */
 export function changeInventory(
     content: Content,
     body: BodyDef,
     inventory: Inventory,
-    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' }>,
+    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' | 'move' }>,
 ): Inventory | undefined {
     const { held } = inventory;
     if (action.type === 'take') {
@@ -245,8 +260,8 @@ export function changeInventory(
         return undefined;
     }
     if (action.type === 'put') {
-        if (!held) return undefined;
-        const inTheWay = findInTheWay(content, inventory.bag, held, action.spot);
+        if (!held || action.into !== 'bag') return undefined;
+        const inTheWay = findInTheWay(content, 'bag', inventory.bag, held, action.spot);
         if (!inTheWay || inTheWay.length > 1) return undefined;
         const [swapped] = inTheWay;
         const bag = inventory.bag.filter((other) => other !== swapped);
@@ -280,7 +295,7 @@ export function changeInventory(
         // The first one goes where the new one was, if it fits there.
         const [first, ...others] = result.replaced;
         if (first) {
-            const inTheWay = findInTheWay(content, changed.bag, first, inBag);
+            const inTheWay = findInTheWay(content, 'bag', changed.bag, first, inBag);
             changed =
                 inTheWay?.length === 0
                     ? { ...changed, bag: [...changed.bag, { ...inBag, item: first }] }
@@ -300,6 +315,58 @@ export function changeInventory(
     if (!held) return undefined;
     const rest = withoutHeld(inventory);
     return addToBag(content, rest, held);
+}
+
+/** What someone carries, and what is in their locker. */
+export interface Belongings {
+    inventory: Inventory;
+    locker: readonly BagItem[];
+}
+
+/**
+ * Both after an action between them, or undefined if the action isn't possible or doesn't involve the
+ * locker. Whatever leaves one is in the other, so that nothing is ever lost or there twice.
+ */
+export function changeLocker(
+    content: Content,
+    { inventory, locker }: Belongings,
+    action: ItemAction,
+): Belongings | undefined {
+    const { held } = inventory;
+    if (action.type === 'put') {
+        if (!held || action.into !== 'locker') return undefined;
+        const inTheWay = findInTheWay(content, 'locker', locker, held, action.spot);
+        if (!inTheWay || inTheWay.length > 1) return undefined;
+        const [swapped] = inTheWay;
+        return {
+            inventory: { ...withoutHeld(inventory), ...(swapped && { held: swapped.item }) },
+            locker: [
+                ...locker.filter((other) => other !== swapped),
+                { item: held, ...action.spot },
+            ],
+        };
+    }
+    if (action.type !== 'take' && action.type !== 'move') return undefined;
+    const isIt = ({ item }: BagItem) => item.id === action.item;
+    const stored = locker.find(isIt);
+    if (stored) {
+        const changed =
+            action.type === 'move'
+                ? addToBag(content, inventory, stored.item)
+                : held
+                  ? undefined
+                  : { ...inventory, held: stored.item };
+        return changed && { inventory: changed, locker: locker.filter((one) => one !== stored) };
+    }
+    const carried = inventory.bag.find(isIt);
+    if (!carried || action.type !== 'move') return undefined;
+    const spot = findRoom(content, 'locker', locker, carried.item);
+    return (
+        spot && {
+            inventory: removeFromBag(inventory, action.item),
+            locker: [...locker, { item: carried.item, ...spot }],
+        }
+    );
 }
 
 /** Fits what someone carries to a new body. Returns what no longer fits anywhere. */

@@ -9,7 +9,7 @@ import { getActorDef, getUsualBody } from './content.ts';
 import { getExperienceAt } from './levels.ts';
 import type { Entity } from './entities.ts';
 import { spawnEntity } from './entities.ts';
-import type { Inventory, ItemAction } from './inventory.ts';
+import type { BagItem, Inventory, ItemAction } from './inventory.ts';
 import { dress, EMPTY_INVENTORY } from './inventory.ts';
 import type { ItemDrop } from './loot.ts';
 import { getFacing } from './rectangles.ts';
@@ -62,6 +62,11 @@ export interface World {
      * `getOpenRiftLevel`, which also knows where it begins.
      */
     openRiftLevel?: number;
+    /**
+     * What is in each locker, see `Actor.locker`. Replaced, never changed. Clients only hear about their
+     * own. None yet, if missing.
+     */
+    lockers?: Readonly<Record<number, readonly BagItem[]>>;
 }
 
 /** An entity that moves, fights or has health: players, monsters and the target dummy. */
@@ -150,6 +155,8 @@ export interface Actor extends Entity {
     gender?: Gender;
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;
+    /** Which of `World.lockers` is theirs. Someone's characters share one. */
+    locker?: number;
     /** See `ActorDef.memory`. Clients don't hear about it. */
     memory?: object;
 }

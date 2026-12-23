@@ -278,16 +278,18 @@ function toItemAction(value: unknown): ItemAction | undefined {
         if (!isCount(value.drop)) return undefined;
         return { type, drop: value.drop, ...(value.toHand === true && { toHand: true }) };
     }
-    if (type === 'take' || type === 'equip')
+    if (type === 'take' || type === 'equip' || type === 'move')
         return isCount(value.item) ? { type, item: value.item } : undefined;
     if (type === 'wear' || type === 'unequip')
         return isName(value.slot) ? { type, slot: value.slot } : undefined;
     if (type === 'drop' || type === 'stow') return { type };
     if (type !== 'put' || !isRecord(value.spot)) return undefined;
+    const { into } = value;
+    if (into !== 'bag' && into !== 'locker') return undefined;
     const { x, y, turns } = value.spot;
     if (!Number.isInteger(x) || !Number.isInteger(y)) return undefined;
     if (turns !== 0 && turns !== 1 && turns !== 2 && turns !== 3) return undefined;
-    return { type, spot: { x: x as number, y: y as number, turns } };
+    return { type, into, spot: { x: x as number, y: y as number, turns } };
 }
 
 function isVerdicts(value: unknown): value is Verdict[] {

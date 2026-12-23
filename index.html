@@ -2021,21 +2021,26 @@
             /* What the player has to spend, as tall as the hint beside it, so that both grids are level. */
             #inventory .purse {
                 display: flex;
-                align-items: center;
-                gap: 0.35em;
+                align-items: baseline;
                 height: calc(var(--cell) * 0.5);
+                line-height: calc(var(--cell) * 0.5);
                 margin-top: calc(var(--cell) * 0.25);
                 color: #ffd9a0;
                 font-size: min(calc(var(--cell) * 0.44), 19px);
                 font-weight: 600;
                 font-variant-numeric: tabular-nums;
             }
-            #inventory .purse svg {
-                width: 0.85em;
-                height: 0.85em;
+            /* As tall as the digits next to it, and on their line. */
+            .scrap-icon {
+                display: inline-block;
+                width: 0.74em;
+                height: 0.74em;
+                margin-right: 0.22em;
+                vertical-align: -0.01em;
                 fill: currentcolor;
             }
             #inventory .purse .unit {
+                margin-left: 0.35em;
                 color: #8f97bd;
                 font-size: 0.8em;
                 font-weight: 500;

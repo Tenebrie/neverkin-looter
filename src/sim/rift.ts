@@ -5,6 +5,7 @@ import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
+import { endRefunds } from './accounts.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
@@ -170,6 +171,7 @@ export function createRifts(
         actor.position = { ...to };
         actor.velocity = { x: 0, y: 0 };
         getUsedTo(actor);
+        if (isInRift(actor)) endRefunds(world, actor);
         emit({ type: 'travel', actor: actor.id, from, to: { ...to } });
     };
 

@@ -95,11 +95,8 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     // What is too expensive says so, and stays.
     await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)), { button: 'right' });
     await expect(message).toHaveText('Not enough scrap for it');
-    await expect(tooltip.locator('.price')).toHaveText('Costs 25 scrap, and you have 18');
-    // So does what is worth nothing.
-    await page.mouse.click(...(await findCell(page, 'bag', 6, 0)), { button: 'right' });
-    await expect(message).toContainText('worth nothing');
-    await expect(tooltip.locator('.price')).toHaveText('Worth nothing to a shop');
+    await expect(tooltip.locator('.price')).toHaveText('25 scrap');
+    await expect(tooltip.locator('.price')).toHaveAttribute('data-deal', 'false');
     await expect(tags).toHaveCount(2);
 
     // Sold with a right click, for what the tooltip says, which is there at once.
@@ -141,6 +138,12 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await page.mouse.up({ button: 'right' });
     await expect(scrap).toHaveText('13');
     await expect.poll(() => listBag(game)).toEqual(['paringKnife', 'pointedHat', 'softBoots']);
+    expect(getAccount(game).scrap).toBe(13);
+    // What one starts with can be got rid of, for nothing.
+    await page.mouse.move(...(await findCell(page, 'bag', 6, 0)));
+    await expect(tooltip.locator('.price')).toHaveText('Sells for 0 scrap');
+    await page.mouse.click(...(await findCell(page, 'bag', 6, 0)), { button: 'right' });
+    await expect.poll(() => listBag(game)).toEqual(['paringKnife', 'softBoots']);
     expect(getAccount(game).scrap).toBe(13);
     expect(await shop.boundingBox()).toEqual(size);
     expect(game.world.drops).toEqual([]);
@@ -194,7 +197,7 @@ test('things are carried off the shelf, and paid for once they are put down', as
     await lift(0);
     const [x, y] = await findCell(page, 'bag', 7, 3);
     await page.mouse.move(x, y);
-    await expect(shop.locator('.hint')).toHaveText('Costs 25 scrap');
+    await expect(shop.locator('.hint')).toHaveText('25 scrap');
     await expect(page.locator('#inventory .bag .preview[data-state=free]').first()).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('carrying.png') });
     await page.mouse.click(x, y);
@@ -218,7 +221,7 @@ test('things are carried off the shelf, and paid for once they are put down', as
     // Too expensive, it stays in hand and says so.
     await lift(6);
     await page.mouse.move(x, y);
-    await expect(shop.locator('.hint')).toHaveText('Costs 500 scrap, and you have 35');
+    await expect(shop.locator('.hint')).toHaveText('500 scrap');
     await page.screenshot({ path: testInfo.outputPath('tooExpensive.png') });
     await page.mouse.click(...(await findCell(page, 'bag', 9, 4)));
     await expect(page.locator('#message')).toHaveText('Not enough scrap for it');

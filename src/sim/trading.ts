@@ -51,8 +51,8 @@ export type Shelves = Readonly<Record<string, readonly ShelfItem[]>>;
 const toScrap = (worth: number) => Math.max(1, Math.round(worth));
 
 /**
- * What any shop pays for an item, which grows with its level like its power. Nothing for one without a
- * level: only what players start with has none, as whatever drops or is on a shelf was rolled at one.
+ * What any shop pays for an item, which grows with its level like its power. It takes one without a level
+ * for nothing: only what players start with has none, as whatever drops or is on a shelf was rolled at one.
  */
 export function getSellingPrice({ trade }: Pick<Content, 'trade'>, item: Item): number {
     if (!trade || item.level === undefined) return 0;
@@ -92,13 +92,7 @@ export type TradeAction = Extract<ItemAction, { type: 'sell' | 'buy' }>;
  * can't go where the player wants it by hand.
  */
 export type TradeProblem =
-    | 'outOfReach'
-    | 'gone'
-    | 'worthless'
-    | 'tooExpensive'
-    | 'noRoomInBag'
-    | 'noPlace'
-    | 'noRoomOnShelf';
+    'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag' | 'noPlace' | 'noRoomOnShelf';
 
 /** What someone carries, and what else they have. */
 export interface Fortune {
@@ -167,7 +161,6 @@ export function trade(
     const sold = isHeld ? held : rest.bag.find(({ item }) => item.id === action.item)?.item;
     if (!sold) return 'gone';
     const { price } = getOffer(content, account, sold);
-    if (price === 0) return 'worthless';
     const room = makeRoom(content, shelf, sold);
     if (!room) return 'noRoomOnShelf';
     const paid = Object.fromEntries(

@@ -223,7 +223,7 @@ describe('a trade', () => {
         expect(buy({ ...put(0, 0), into: 'locker' })).toBe('noPlace');
     });
 
-    it('is undone for as much as it was, at any shop, until the shops change', () => {
+    it('is undone for as much as it was, at any shop', () => {
         const [cap, hood] = [make('cap', 1), make('hood', 1)];
         const start = { inventory: EMPTY_INVENTORY, account: own(30, offer(cap, 30)) };
         const go = (from: Fortune, action: TradeAction): Fortune => {
@@ -244,20 +244,16 @@ describe('a trade', () => {
         // Someone else who gets it only gets what it is worth.
         const friend = { inventory: bought.inventory, account: own(0) };
         expect(go(friend, sell).account.scrap).toBe(10);
-
-        const world = createWorld(1);
-        world.accounts = { 1: bought.account };
-        restockShops(content, world);
-        const { paid } = world.accounts[1] ?? own(0);
-        expect(getOffer(content, { paid }, cap)).toEqual({ price: 10, isRefund: false });
     });
 
-    it('is not made for starting gear, nor for what is worn or not there', () => {
+    it('takes starting gear for nothing, but not what is worn or not there', () => {
         const [plain, worn] = [make('cap'), make('hood', 1)];
         const inventory = { ...carry(plain), worn: { head: worn } };
         const sell = (item: number) =>
             trade(content, body, { inventory, account: own(0) }, { type: 'sell', item, shop });
-        expect(sell(plain.id)).toBe('worthless');
+        expect(sell(plain.id)).toMatchObject({
+            account: own(0, offer(plain, 0, 'player')),
+        });
         expect(sell(worn.id)).toBe('gone');
         expect(sell(-1)).toBe('gone');
     });
@@ -319,6 +315,26 @@ it('needs someone alive next to whoever has that shop', () => {
     expect(planItemAction(content, world, hero, sell)).toBeUndefined();
     hero.health = 1;
     expect(planTrade(content, world, hero, { ...sell, shop: 'nobody' })).toBe('outOfReach');
+});
+
+it('can be undone until one leaves town, also once the shops have changed', async () => {
+    const { world, simulation, hero } = visit();
+    const cap = make('cap', 1);
+    hero.inventory = carry(cap);
+    world.accounts = {
+        ...world.accounts,
+        [hero.account ?? -1]: { ...getAccount(world, hero), paid: { [cap.id]: 30 } },
+    };
+    const getPrice = () => getOffer(content, getAccount(world, hero), cap).price;
+    restockShops(content, world);
+    expect(getPrice()).toBe(30);
+    const { interventions } = simulation;
+    interventions.send(hero, { x: 3, y: 3 });
+    expect(getPrice()).toBe(30);
+    interventions.openRift(hero, 1);
+    expect(getPrice()).toBe(10);
+    await simulation.step(new Map());
+    expect(getPrice()).toBe(10);
 });
 
 describe('the stock', () => {

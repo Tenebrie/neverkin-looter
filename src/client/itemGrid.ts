@@ -1,5 +1,6 @@
 import { getRarity } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
+import { listAllBodies } from '../sim/content.ts';
 import type { BagItem, BagSpot, Storage } from '../sim/inventory.ts';
 import { findInTheWay, getCoveredCells, STORAGES } from '../sim/inventory.ts';
 import type { BodyDef, Item, Turns } from '../sim/items.ts';
@@ -72,7 +73,7 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
     const element = create(`grid ${storage}`, panel);
     element.style.setProperty('--width', `${width}`);
     element.style.setProperty('--height', `${height}`);
-    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
+    const bodies = listAllBodies(content);
     let placed: readonly BagItem[] = [];
     /** The items by the cells they cover, as `y * width + x`. */
     const occupants = new Map<number, BagItem>();

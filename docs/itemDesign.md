@@ -115,14 +115,15 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **Worth** goes by rarity and item level, along the curve of `progression.md`: 4 for a common item of level
   1, 12 for a magic one, 40 for a rare and 120 for a legendary. A shop asks for 4 times that, and the curio
   dealer for 8 times.
-- **Starting gear is worth nothing.** It is what has no item level, since everything else rolled at one.
+- **Starting gear sells for nothing,** to be rid of it. It is what has no item level, since everything else rolled at one.
 - **Every player has their own shelves,** which change after each rift: weapons at the parts dealer, clothes
   at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys. Items are of
   the level of the highest open rift, and never uniques.
 - **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
   back when it is let go of anywhere else. A right click buys it straight into the bag.
 - **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
-- **What was bought can be given back** for what it cost, to any shop, also until the next boss dies.
+- **What was bought can be given back** for what it cost, to any shop, until any of the player's characters
+  leaves town.
 
 ## Crafting
 

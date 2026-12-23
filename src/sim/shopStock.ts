@@ -39,13 +39,13 @@ export const rollShelves = (content: Content, world: World): Shelves =>
         ]),
     );
 
-/** Gives every player new shelves. What they sold is gone from them too, and what they bought is theirs to keep. */
+/** Gives every player new shelves. What they sold is gone from them too. */
 export function restockShops(content: Content, world: World): void {
     if (!world.accounts) return;
     world.accounts = Object.fromEntries(
         Object.entries(world.accounts).map(([id, account]) => [
             id,
-            { ...account, shelves: rollShelves(content, world), paid: {} },
+            { ...account, shelves: rollShelves(content, world) },
         ]),
     );
 }

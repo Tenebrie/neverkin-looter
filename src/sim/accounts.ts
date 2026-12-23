@@ -18,8 +18,8 @@ export interface Account {
     /** What each shop has for them, which nobody else sees. */
     readonly shelves: Shelves;
     /**
-     * What they paid for what they bought since the shops last changed, by the item's id. For as long, any
-     * shop takes it back for that.
+     * What they paid for what they bought since one of their characters last left town, by the item's id.
+     * For as long, any shop takes it back for that.
      */
     readonly paid: Readonly<Record<number, number>>;
 }
@@ -33,6 +33,13 @@ export function getAccountInReach(
 ): Account | undefined {
     if (actor.account === undefined || actor.health <= 0) return undefined;
     return isOffered(content, world, actor, screen) ? world.accounts?.[actor.account] : undefined;
+}
+
+/** Makes what someone bought theirs to keep, once they leave town with it. */
+export function endRefunds(world: Pick<World, 'accounts'>, actor: Pick<Actor, 'account'>): void {
+    const account = world.accounts?.[actor.account ?? -1];
+    if (!account || Object.keys(account.paid).length === 0) return;
+    setAccount(world, actor, { ...account, paid: {} });
 }
 
 /** Replaces what someone has. */

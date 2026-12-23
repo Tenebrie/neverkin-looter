@@ -1,6 +1,6 @@
 import type { Account } from '../sim/accounts.ts';
 import type { Content } from '../sim/content.ts';
-import { getActorDef } from '../sim/content.ts';
+import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { Screen } from '../sim/entities.ts';
 import type { ByHand, Inventory, ItemAction } from '../sim/inventory.ts';
 import { getSlotsFor } from '../sim/inventory.ts';
@@ -11,22 +11,20 @@ import type { ShelfItem } from '../sim/trading.ts';
 import { getOffer } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { TURN } from './bindings.ts';
-import { createIcon, markAsAbout, markAsPanel } from './elements.ts';
+import { markAsAbout, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { createItemGrid, isInside } from './itemGrid.ts';
 import type { ItemGrid } from './itemGrid.ts';
 import { createItemIcon, createWornPicture } from './itemIcon.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
+import { createPriceText, createScrapIcon } from './scrapIcon.ts';
 import type { PriceText } from './tradeText.ts';
-import { describeOffer, describePrice, describeTag } from './tradeText.ts';
+import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeText.ts';
 
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
-
-/** A hexagonal nut. */
-const SCRAP_ICON = 'M7 3h10l5 9-5 9H7l-5-9zM12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z';
 
 const SHOP_HINT = 'Carry things across, or right click';
 
@@ -95,14 +93,11 @@ export function createInventoryPanel(
     title.textContent = 'Inventory';
     const doll = create('div', 'doll', panel);
     // As tall for every body, so that the panel and its cells keep their size between characters.
-    const dollHeight = Math.max(
-        0,
-        ...Object.values(content.actors).flatMap(({ body }) => (body ? [body.size.height] : [])),
-    );
+    const dollHeight = Math.max(0, ...listAllBodies(content).map(({ size }) => size.height));
     host.ownerDocument.documentElement.style.setProperty('--doll-height', `${dollHeight}`);
     const bag = createItemGrid(panel, content, 'bag');
     const purse = create('div', 'purse', panel);
-    purse.append(createIcon(SCRAP_ICON));
+    purse.append(createScrapIcon());
     const scrapCount = create('span', 'amount', purse);
     create('span', 'unit', purse).textContent = 'scrap';
     // Beside the bag. The space between them belongs to the panel, so that nothing drops there.
@@ -116,6 +111,9 @@ export function createInventoryPanel(
     const shopName = create('div', 'locker-title', shopPanel);
     const shelf = createItemGrid(shopPanel, content, 'shelf');
     const shopHint = create('div', 'hint', shopPanel);
+    shopHint.textContent = SHOP_HINT;
+    /** Which price it says, if any. */
+    let shownHint = '';
     const heldIcon = create('div', '', host);
     heldIcon.id = 'held-item';
     heldIcon.hidden = true;
@@ -259,7 +257,7 @@ export function createInventoryPanel(
         for (const grid of [bag, locker]) grid.clearPreview();
         delete shopPanel.dataset.drop;
         delete shopPanel.dataset.hint;
-        let hint = SHOP_HINT;
+        let hint: PriceText | undefined;
         for (const element of slotElements.values()) delete element.dataset.drop;
         const held = getInHand();
         const offered = held && !inventory?.held ? getOffered() : undefined;
@@ -274,14 +272,13 @@ export function createInventoryPanel(
             heldIcon.style.setProperty('--w', `${size.width}`);
             heldIcon.style.setProperty('--h', `${size.height}`);
             if (price) {
-                hint = price.text;
+                hint = price;
                 if (!price.isDeal) shopPanel.dataset.hint = 'blocked';
             }
             if (grid === shelf && !offered && account) {
                 // It is sold there, wherever on the shelf it is dropped.
-                const { text, isDeal } = describeOffer(getOffer(content, account, held));
-                shopPanel.dataset.drop = isDeal ? 'free' : 'blocked';
-                hint = text;
+                shopPanel.dataset.drop = 'free';
+                hint = describeOffer(getOffer(content, account, held));
             } else if (grip && grid !== shelf) grid?.preview(pointer, held, grip.turns, isAllowed);
             if (slot && body && inventory) {
                 const fits = isAllowed && getSlotsFor(content, body, inventory, held, slot.name);
@@ -289,7 +286,11 @@ export function createInventoryPanel(
                 if (element) element.dataset.drop = fits ? 'free' : 'blocked';
             }
         }
-        if (shopHint.textContent !== hint) shopHint.textContent = hint;
+        const hintKey = hint ? getPriceKey(hint) : '';
+        if (hintKey !== shownHint) {
+            shownHint = hintKey;
+            shopHint.replaceChildren(...(hint ? createPriceText(hint) : [SHOP_HINT]));
+        }
         // What the pointer is on, when the hand is free.
         const hovered = held || !isOpen ? undefined : getItemUnder();
         // Taking something in hand lets go of what it explained.

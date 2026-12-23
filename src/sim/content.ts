@@ -421,6 +421,12 @@ function composeActorDef(
     return def;
 }
 
+/** Every body there is: those that classes can have, and those that belong to one kind of actor. */
+export const listAllBodies = ({ actors, bodies = {} }: Content): BodyDef[] => [
+    ...Object.values(bodies),
+    ...Object.values(actors).flatMap(({ body }) => body ?? []),
+];
+
 /** The body that those of a class have unless told otherwise. Undefined for any other kind. */
 export const getUsualBody = (content: Content, kind: string): string | undefined =>
     content.classes?.[kind]?.bodies[0];

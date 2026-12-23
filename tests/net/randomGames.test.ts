@@ -57,8 +57,11 @@ const trade = {
     },
 } satisfies Content['trade'];
 /** What a shop pays, worked out here once more. */
-const getWorth = ({ level = 1, affixes = [] }: Item) =>
-    Math.round(([3, 7, 7][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10));
+const getWorth = ({ level, affixes = [] }: Item) =>
+    // What someone starts with.
+    level === undefined
+        ? 0
+        : Math.round(([3, 7, 7][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10));
 
 const getStockPrice = ({ level = 1, affixes = [] }: Item) =>
     Math.round(([3, 7, 7][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10) * 2);
@@ -441,7 +444,8 @@ function createRandomGame(seed: number) {
                 one.act({ type: 'sell', item: carried.id, shop });
             else if (wanted) {
                 const { item, from, price } = wanted;
-                if (item.name === undefined) {
+                // Starting gear has no name, and costs nothing either way.
+                if (item.name === undefined && item.level !== undefined) {
                     // The stock gets a name, by which it can be followed.
                     const named = { ...item, name: `item ${++count}` };
                     expect({ from, price }).toEqual({ from: 'shop', price: getStockPrice(item) });

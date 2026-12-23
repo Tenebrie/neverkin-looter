@@ -54,13 +54,19 @@
         "page": "https://splice.com/sounds/sample/d120b354eaa77f3b3644005242931f9eb3f4d8e69cbda4de86485f7aba62a125/esm-sword-kill-2-sound-fx-military-gore-blood-wav",
         "id": "7cb38831-d501-4689-b703-662e10f225e0"
     },
-    "hoof-horse1": {
+    "horseCobble": {
+        "file": "FF_AS_horse_hooves_cobblestone.wav",
+        "maker": "Field & Foley",
+        "page": "https://splice.com/sounds/sample/3b89b1915e8286bb45d13a65293260013bbb28a3a11b2e30447882cdca435ce0/ff-as-horse-hooves-cobblestone-wav",
+        "id": "8b8c3a42-3064-48be-98c8-2996a44a2cae"
+    },
+    "horseHoof1": {
         "file": "ESM_FG_FX_one_shot_foley_footsteps_hooves_horse_1.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/2c56eec672ff8ead69db3c038cd0bc715e8c210e330b07af39a495f984d2b848/esm-fg-fx-one-shot-foley-footsteps-hooves-horse-1-wav",
         "id": "ae780972-3f5b-447c-8f43-3da03beb2fc0"
     },
-    "hoof-horse4": {
+    "horseHoof4": {
         "file": "ESM_FG_FX_one_shot_foley_footsteps_hooves_horse_4.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/54a203410ae46851dacee31a1b4a67ec6831e7e16b9152fd8e6c3e61f6d49473/esm-fg-fx-one-shot-foley-footsteps-hooves-horse-4-wav",
@@ -89,6 +95,18 @@
         "maker": "Black Octopus",
         "page": "https://splice.com/sounds/sample/dc9571a788963176345ebfb7604146d3b759d581f03e1869f6b3a2019416bee2/bos-iem-fx-foley-one-shot-metal-quarter-wav",
         "id": "69dbc290-120f-4dbb-8fe9-2be90dd9d67e"
+    },
+    "metalBoot1": {
+        "file": "ESM_FG2_FX_footsteps_one_shot_metal_human_boots_dense_heel_toe_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/76643a70e066ff0eff75db695547fea0c42fb70b751f5d3553729c84e76f4b47/esm-fg2-fx-footsteps-one-shot-metal-human-boots-dense-heel-toe-01-wav",
+        "id": "e3623ad9-1c0b-4b26-a28c-a230eb36565d"
+    },
+    "metalBoot5": {
+        "file": "ESM_FG2_FX_footsteps_one_shot_metal_human_boots_dense_heel_toe_05.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/a30e5ae2964dbdef5ae6c504629826b08bddbb4f380a6b528b8fc1371a2fb758/esm-fg2-fx-footsteps-one-shot-metal-human-boots-dense-heel-toe-05-wav",
+        "id": "e7111f9f-952f-45b5-a4f1-99517f266d5f"
     },
     "portal-vanishEcho3": {
         "file": "ESM_AG_Cinematic_FX_movement_one_shot_teleport_warp_vanish_echo_fade_03.wav",
@@ -144,13 +162,37 @@
         "page": "https://splice.com/sounds/sample/a138e986e0b2cc61af4217f3dccc6e708f9143c365e60f7bc93d1a1a56121b71/esm-gw-gun-one-shot-pistol-revolver-1-fire-small-arm-bullet-close-blast-3-wav",
         "id": "5874584d-02d2-4abc-8232-1eda4c269b3f"
     },
-    "step-woodDeck8": {
+    "stepMetal-grate": {
+        "file": "FF_HN_foley_footsteps_metal_grate_step_single.wav",
+        "maker": "Field & Foley",
+        "page": "https://splice.com/sounds/sample/6d1923d946cce65a5836dfaec9a9a883839fe50ae0c058ccda00e137b0a3ed17/ff-hn-foley-footsteps-metal-grate-step-single-wav",
+        "id": "4143d372-b746-4f00-9fde-2d2cb21a21a6"
+    },
+    "stepMetal-plate9": {
+        "file": "ESM_FG2_FX_footsteps_one_shot_metal_human_boots_dense_heel_toe_09.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/74596a33fa2ce80c804b9a1fbbe2484bec872711ff3d46e42374fd8a475d5a4c/esm-fg2-fx-footsteps-one-shot-metal-human-boots-dense-heel-toe-09-wav",
+        "id": "85e6d405-2a2c-4857-99cd-c37d8333f63e"
+    },
+    "stepStone-cobble16": {
+        "file": "ESM_GF_fx_cobblestone_one_shots_footstep_boots_dry_interior_16.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/558592f4780cada727ee56ea4df61c6e6c5ef2967d8499ed5198c3bfd1d3d859/esm-gf-fx-cobblestone-one-shots-footstep-boots-dry-interior-16-wav",
+        "id": "a40cf7f9-2839-4b1a-9e15-c52f0b1b269e"
+    },
+    "stepStone-cobble5": {
+        "file": "ESM_GF_fx_cobblestone_one_shots_footstep_boots_dry_interior_5.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/a4831e1d61cc9a9f80c78ae8766fd9221c376abb35b7b985d6cff5935f41296b/esm-gf-fx-cobblestone-one-shots-footstep-boots-dry-interior-5-wav",
+        "id": "636b9782-b425-4bc7-852d-b7ee91f341f3"
+    },
+    "stepWood-deck8": {
         "file": "ESM_PG_fx_footstep_wood_thud_deck_surface_walk_08.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/bd5f111f4ddd5f5e011bdaa3b2e608b535adacf251960adbeea9906283ef50ed/esm-pg-fx-footstep-wood-thud-deck-surface-walk-08-wav",
         "id": "e1353c24-a0f5-43af-bbb3-226d7ab3cb06"
     },
-    "step-woodHouse6": {
+    "stepWood-house6": {
         "file": "ESM_FG_FX_one_shot_foley_footsteps_wood_6_house_walk_run_ground_surface.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/a742b0661c08491996bf658bd522807a62d6269f7c47dba54fe6403563517e12/esm-fg-fx-one-shot-foley-footsteps-wood-6-house-walk-run-ground-surface-wav",
@@ -197,6 +239,24 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/cf7b9dcf2946729d96e5f81856d9ed83559e8f2ca94658157eddf8586a28165f/esm-gt-cinematic-fx-tonal-drum-tense-single-hit-foley-wav",
         "id": "db6f1384-5125-439c-ae5d-60a02252c7c0"
+    },
+    "woodThunk1": {
+        "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/95c04dca82017b3dea4f075e7e07e383af0a36ed8137a961f945b2084da74b02/esm-pg-fx-footstep-wood-plank-pirate-leg-wood-thunk-01-wav",
+        "id": "67bb1979-5431-4fb3-88c2-9d52c814dfc2"
+    },
+    "woodThunk3": {
+        "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_03.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/b0ddfdbc2d75137de2bbb31a3ebc60c35ced42ef544f9a64a0d64776c9674987/esm-pg-fx-footstep-wood-plank-pirate-leg-wood-thunk-03-wav",
+        "id": "ffe3e5b9-0a0b-41f0-8af9-c0d644084600"
+    },
+    "woodThunk5": {
+        "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_05.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/7ea4e796889599333946ead314c60635b2f413546fb15122b039582767710477/esm-pg-fx-footstep-wood-plank-pirate-leg-wood-thunk-05-wav",
+        "id": "71806a13-60a5-4881-96c8-296e3f46a2e8"
     },
     "zap-electrical32041": {
         "file": "PE-Electrical_BW.32041.wav",

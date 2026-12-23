@@ -4,6 +4,7 @@ import type { Content, SkillDef } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { BodyDef, ItemDef } from '../../sim/items.ts';
 import type { RatModel } from '../../sim/models.ts';
+import type { TilesetDef } from '../../sim/tileset.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
@@ -27,7 +28,15 @@ const createWeapon = (kind: string): ItemDef => ({
 const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
 const ratModel = { name: 'rat', color: 0, height: 1, length: 1 } as RatModel;
 const content: Content = {
-    room: { width: 90, height: 90 },
+    room: {
+        ...{ width: 90, height: 90 },
+        decks: [
+            { position: { x: 0, y: 0 }, width: 200, depth: 10, surface: 'metal' },
+            // Partly under the other.
+            { position: { x: 0, y: 10 }, width: 200, depth: 20, surface: 'wood' },
+        ],
+    },
+    tilesets: { cave: { ground: { surface: 'stone' } } as TilesetDef },
     actors: {
         hero: { ...stats, team: 'players', body: createBody('feet') },
         deer: { ...stats, team: 'players', body: createBody('hooves') },
@@ -72,7 +81,7 @@ beforeEach(() => {
 /** What is heard in one frame. */
 function hear(frame: Partial<HeardFrame>): string[] {
     heard.length = 0;
-    const nothing = { events: [], drops: [], items: [], time: 0 };
+    const nothing = { events: [], drops: [], items: [], rift: null, time: 0 };
     triggers.update({ ...nothing, actors: world.actors, self: self.id, ...frame });
     return [...heard];
 }
@@ -175,11 +184,17 @@ describe('warnings', () => {
 
 describe('footfalls', () => {
     /** Walks for some seconds at 60 frames per second. */
-    const walk = (actor: Actor, speed: number, seconds: number, start = 0) => {
+    const walk = (
+        actor: Actor,
+        speed: number,
+        seconds: number,
+        start = 0,
+        rift: HeardFrame['rift'] = null,
+    ) => {
         const all: string[] = [];
         for (let frame = 0; frame <= seconds * 60; frame++) {
-            actor.position = { x: actor.position.x + speed / 60, y: 0 };
-            all.push(...hear({ time: start + (frame / 60) * TICK_RATE }));
+            actor.position = { x: actor.position.x + speed / 60, y: actor.position.y };
+            all.push(...hear({ rift, time: start + (frame / 60) * TICK_RATE }));
         }
         return all;
     };
@@ -187,11 +202,23 @@ describe('footfalls', () => {
     it('go by the distance, and by what feet they are', () => {
         const slow = walk(self, 3.5, 3);
         const fast = walk(self, 7, 3, 1000);
-        expect(new Set([...slow, ...fast])).toEqual(new Set(['step own']));
+        expect(new Set([...slow, ...fast])).toEqual(new Set(['stepMetal own']));
         expect(fast).toHaveLength(10);
         expect(slow).toHaveLength(5);
         const deer = spawn('deer', { x: 0, y: 0 });
-        expect(new Set(walk(deer, 7, 1, 2000))).toEqual(new Set(['hoof friend']));
+        expect(new Set(walk(deer, 7, 1, 2000))).toEqual(new Set(['hoofMetal friend']));
+    });
+
+    it('go by what is under them: a deck, the first of two, or the ground of a rift', () => {
+        const deer = spawn('deer', { x: 0, y: 4 });
+        expect(new Set(walk(deer, 7, 1))).toEqual(new Set(['hoofMetal friend']));
+        deer.position = { x: 0, y: 12 };
+        expect(new Set(walk(deer, 7, 1, 1000))).toEqual(new Set(['hoofWood friend']));
+        const rows = Array<string>(100).fill('.'.repeat(100));
+        const origin = { x: -50, y: -50 };
+        const dungeon = { origin, cell: 1, rows, entrance: { x: 0, y: 0 } };
+        const rift = { dungeon, props: [], openedAt: 0 };
+        expect(new Set(walk(deer, 7, 1, 2000, rift))).toEqual(new Set(['hoofStone friend']));
     });
 
     it('are not heard of those who stand, dodge or jump far away, nor of monsters', () => {

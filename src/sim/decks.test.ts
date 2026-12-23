@@ -18,6 +18,7 @@ const deck = (x: number, y: number, width: number, depth: number, turn = 0): Dec
     width,
     depth,
     turn,
+    surface: 'wood',
 });
 
 /**

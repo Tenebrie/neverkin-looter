@@ -28,13 +28,16 @@ export interface CueDef<Name extends string = string> {
     layers?: readonly { cue: Name; loudness: number }[];
     /** Strikes at once: whatever leads up to it in the file is cut away. */
     isSudden?: boolean;
-    /** Goes on all the time, so only the last one of it is offered for a vote. */
+    /** Goes on all the time, so only the last one of all such cues is offered for a vote. */
     isConstant?: boolean;
     /** Makes everything else quieter for a moment, if it is our own or a danger. */
     ducks?: { by: number; seconds: number };
 }
 
 const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>>>) => cues;
+
+const HOOF = { loudness: -12, pitch: 1.5, variation: 2, voices: 3, isConstant: true };
+const STEP = { loudness: -14, pitch: 2, variation: 2, voices: 3, isConstant: true };
 
 export const CUES = defineCues({
     swing: {
@@ -71,14 +74,13 @@ export const CUES = defineCues({
         candidates: ['squeak2790', 'squeak2791'],
         ...{ loudness: -2, pitch: 3, variation: 2, voices: 3 },
     },
-    hoof: {
-        candidates: ['horse1', 'horse4'],
-        ...{ loudness: -12, pitch: 1.5, variation: 2, voices: 3, isConstant: true },
-    },
-    step: {
-        candidates: ['woodDeck8', 'woodHouse6'],
-        ...{ loudness: -14, pitch: 2, variation: 2, voices: 3, isConstant: true },
-    },
+    // Steps, by feet and by what is under them, see `getFootfallCue`.
+    hoofWood: { candidates: ['thunk1', 'thunk3', 'thunk5'], ...HOOF },
+    hoofMetal: { candidates: ['plate1', 'plate5', 'grate'], ...HOOF },
+    hoofStone: { candidates: ['cobble1', 'cobble2', 'cobble3'], ...HOOF },
+    stepWood: { candidates: ['deck8', 'house6'], ...STEP },
+    stepMetal: { candidates: ['plate9', 'grate'], ...STEP },
+    stepStone: { candidates: ['cobble5', 'cobble16'], ...STEP },
     dodge: {
         candidates: ['clothJump5', 'clothQuick8'],
         ...{ loudness: -6, pitch: 1.5, variation: 1, voices: 2 },

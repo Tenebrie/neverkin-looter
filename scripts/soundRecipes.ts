@@ -1,0 +1,75 @@
+import type { Sound } from './soundFile.ts';
+import { GAME_RATE, makeGameReady } from './soundFile.ts';
+
+/** A piece of a raw file, as loud as every sound of the game before `loudness`. */
+export interface SoundPart {
+    /** The name of the raw file, without its ending. */
+    raw: string;
+    /** Which part of the file, in seconds. All of it if missing. */
+    cut?: { from: number; seconds: number };
+    /** When it begins, in seconds. */
+    at?: number;
+    /** In dB. */
+    loudness?: number;
+}
+
+/** A hoof has two halves, which land one after the other. */
+const SECOND_BEAT = { at: 0.08, loudness: -6 };
+
+/**
+ * Sounds that are put together from raw files. Any other is a raw file of the same name. Raw files that
+ * are only used here have names without a dash.
+ */
+export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
+    'hoofWood-thunk1': [{ raw: 'woodThunk1' }, { raw: 'woodThunk3', ...SECOND_BEAT }],
+    'hoofWood-thunk3': [{ raw: 'woodThunk3' }, { raw: 'woodThunk5', ...SECOND_BEAT }],
+    'hoofWood-thunk5': [{ raw: 'woodThunk5' }, { raw: 'woodThunk1', ...SECOND_BEAT }],
+    // Nobody seems to have recorded hooves on metal: a hoof, and a plate that rings under it.
+    'hoofMetal-plate1': [{ raw: 'horseHoof1' }, { raw: 'metalBoot1' }],
+    'hoofMetal-plate5': [{ raw: 'horseHoof4' }, { raw: 'metalBoot5' }],
+    'hoofMetal-grate': [{ raw: 'horseHoof4' }, { raw: 'stepMetal-grate', loudness: -4 }],
+    // The clearest steps of a horse that walks by.
+    'hoofStone-cobble1': [
+        { raw: 'horseCobble', cut: { from: 2.67, seconds: 0.25 } },
+        { raw: 'horseCobble', cut: { from: 9.9, seconds: 0.25 }, ...SECOND_BEAT },
+    ],
+    'hoofStone-cobble2': [
+        { raw: 'horseCobble', cut: { from: 7.57, seconds: 0.25 } },
+        { raw: 'horseCobble', cut: { from: 8.7, seconds: 0.2 }, ...SECOND_BEAT },
+    ],
+    'hoofStone-cobble3': [
+        { raw: 'horseCobble', cut: { from: 8.7, seconds: 0.2 } },
+        { raw: 'horseCobble', cut: { from: 6.43, seconds: 0.25 }, ...SECOND_BEAT },
+    ],
+};
+
+const cutOut = (
+    { rate, channels }: Sound,
+    { from, seconds }: { from: number; seconds: number },
+) => ({
+    rate,
+    channels: channels.map((samples) =>
+        samples.slice(Math.round(from * rate), Math.round((from + seconds) * rate)),
+    ),
+});
+
+/** Lays the parts over each other. Each begins when it is first heard, whatever silence its file has. */
+export function mixParts(parts: readonly SoundPart[], read: (raw: string) => Sound): Sound {
+    const layers = parts.map(({ raw, cut, at = 0, loudness = 0 }) => {
+        const whole = read(raw);
+        const { channels } = makeGameReady(cut ? cutOut(whole, cut) : whole);
+        return { channels, start: Math.round(at * GAME_RATE), gain: 10 ** (loudness / 20) };
+    });
+    const length = Math.max(
+        ...layers.map(({ channels, start }) => start + (channels[0]?.length ?? 0)),
+    );
+    const mixed = [0, 1].map((side) => {
+        const samples = new Float32Array(length);
+        for (const { channels, start, gain } of layers)
+            channels[side]?.forEach((value, index) => {
+                samples[start + index] = (samples[start + index] ?? 0) + value * gain;
+            });
+        return samples;
+    });
+    return { rate: GAME_RATE, channels: mixed };
+}

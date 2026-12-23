@@ -2,15 +2,17 @@ import type { Content } from '../../sim/content.ts';
 import { findActorDefOfKind, getActorDef, getSkillDef } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { ItemDrop } from '../../sim/loot.ts';
+import type { Rift } from '../../sim/rift.ts';
 import { getTurn, getWindupProgress } from '../../sim/skills.ts';
 import { getWeaponsFor } from '../../sim/stats.ts';
+import { createSurfaceFinder } from '../../sim/surfaces.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import type { DropView } from '../render/renderer.ts';
 import { DROP_SECONDS } from '../render/renderer.ts';
 import { getSkillVfx } from '../view/skillVfx.ts';
 import type { CueName, Importance } from './cues.ts';
-import { createFootfalls } from './footfalls.ts';
+import { createFootfalls, getFootfallCue } from './footfalls.ts';
 
 /** What weapons sound like when they shoot, by their kind. Any other one swishes. */
 const SHOT_CUES: Readonly<Partial<Record<string, CueName>>> = { handgun: 'shot', staff: 'zap' };
@@ -47,6 +49,8 @@ export interface HeardFrame {
     actors: readonly Actor[];
     drops: readonly DropView[];
     items: readonly ItemDrop[];
+    /** The one that is open, whose ground sounds different from the town's. */
+    rift: Rift | null;
     /** Of the view, in ticks. */
     time: number;
     /** Our own player. */
@@ -62,6 +66,7 @@ export type OnCue = (cue: CueName, importance: Importance, position: Vec2) => vo
  */
 export function createSoundTriggers(content: Content, onCue: OnCue) {
     const footfalls = createFootfalls(content);
+    const findSurface = createSurfaceFinder(content);
     /** As last shown. Events about someone may come after they are gone. */
     let before: readonly Actor[] = [];
     /** Drops that are still in the air. */
@@ -185,7 +190,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
 
     return {
         /** Call once for every frame that is shown. */
-        update({ events, actors, drops, items, time, self }: HeardFrame): void {
+        update({ events, actors, drops, items, rift, time, self }: HeardFrame): void {
             const player = actors.find(({ id }) => id === self);
             const find = (id: number) =>
                 actors.find((actor) => actor.id === id) ?? before.find((actor) => actor.id === id);
@@ -193,8 +198,12 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
             for (const actor of actors) {
                 if (getActorDef(content, actor).team === 'monsters') hearWindup(actor, player);
                 else
-                    footfalls.update(actor, time, (cue, { id, kind, position }) =>
-                        onCue(cue, getImportance(id, kind, self), position),
+                    footfalls.update(actor, time, (feet, { id, kind, position }) =>
+                        onCue(
+                            getFootfallCue(feet, findSurface(rift, position)),
+                            getImportance(id, kind, self),
+                            position,
+                        ),
                     );
             }
             if (windups.size > actors.length)

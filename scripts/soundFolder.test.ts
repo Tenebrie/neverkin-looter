@@ -79,6 +79,19 @@ it('leaves out clipped and broken files every time, says why, and makes the othe
     }
 });
 
+it('mixes what has a recipe, once all of its parts are there, and again when that changes', () => {
+    addRaw('deepHit');
+    const hit = (loudness: number) => ({
+        'hit-mixed': [{ raw: 'deepHit' }, { raw: 'hit-one', loudness }],
+    });
+    expect(prepareSounds(raw, ready, hit(0)).made).toEqual([]);
+    addRaw('hit-one', { pitch: 880 });
+    expect(prepareSounds(raw, ready, hit(0)).made).toEqual(['hit-mixed', 'hit-one']);
+    expect(prepareSounds(raw, ready, hit(0)).made).toEqual([]);
+    expect(prepareSounds(raw, ready, hit(-6)).made).toEqual(['hit-mixed']);
+    expect(listSounds(ready)).toEqual(['hit-mixed', 'hit-one']);
+});
+
 it('leaves nothing behind without raw files', () => {
     expect(prepareSounds(join(root, 'nowhere'), ready).made).toEqual([]);
     expect(existsSync(ready)).toBe(false);

@@ -1,12 +1,15 @@
 import type { Outline, Rectangle } from './rectangles.ts';
 import { toLocal, toOutline, toWorld } from './rectangles.ts';
+import type { Surface } from './surfaces.ts';
 import type { Vec2 } from './world.ts';
 
 /**
  * A deck in the sea, or a gangplank between two. One can walk from one to another where they overlap
  * by clearly more than twice `EDGE`.
  */
-export type Deck = Rectangle;
+export interface Deck extends Rectangle {
+    surface: Surface;
+}
 
 /**
  * How far from the edge of a deck the middle of a body stays, whatever its size: its feet are on the

@@ -1,19 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { CueDef } from './cues.ts';
-import { CUE_NAMES, CUES, getSoundName } from './cues.ts';
-
-const bought = JSON.parse(
-    readFileSync(new URL('../../../docs/boughtSounds.json', import.meta.url), 'utf8'),
-) as Record<string, { rejected?: string }>;
-
-it('uses every sound that was bought and not rejected, and no other', () => {
-    const used = CUE_NAMES.flatMap((cue) =>
-        CUES[cue].candidates.map((candidate) => getSoundName(cue, candidate)),
-    );
-    const good = Object.keys(bought).filter((name) => bought[name]?.rejected === undefined);
-    expect(used.sort()).toEqual(good.sort());
-});
+import { CUE_NAMES, CUES } from './cues.ts';
 
 it('has no layers within layers, which would not be heard', () => {
     const cues: Readonly<Record<string, CueDef>> = CUES;

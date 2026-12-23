@@ -1052,10 +1052,24 @@
                 padding: 0;
                 list-style: none;
             }
-            #characters li button {
-                width: 100%;
+            #characters li {
+                display: flex;
+                align-items: stretch;
+                gap: 8px;
+                min-height: 62px;
                 margin-bottom: 8px;
+            }
+            #characters li :is(.play, .question) {
+                flex: 1;
+                min-width: 0;
                 text-align: left;
+            }
+            #characters .question {
+                align-self: center;
+                overflow-wrap: anywhere;
+            }
+            #characters li :is(.delete, .confirm, .keep) {
+                flex: 0 0 84px;
             }
             #characters .name {
                 overflow-wrap: anywhere;

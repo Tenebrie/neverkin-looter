@@ -64,6 +64,8 @@ export interface Session {
     play(id: string): void;
     /** Asks for a new character, and to play it. */
     create(character: NewCharacter): void;
+    /** Asks to delete one of our characters, for good. Without success, `choice` says why. */
+    deleteCharacter(id: string): void;
     /** Asks to be another class. Only granted where the server gives everyone a character at once. */
     chooseClass(kind: string): void;
     /**
@@ -401,6 +403,7 @@ export function createSession(
         },
 
         play: (id) => send({ type: 'play', id }),
+        deleteCharacter: (id) => send({ type: 'delete', id }),
         create: (wanted) => send({ type: 'create', character: wanted }),
         chooseClass: (kind) => send({ type: 'class', kind }),
 

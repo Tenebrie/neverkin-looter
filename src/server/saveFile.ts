@@ -284,8 +284,8 @@ export function createSaveFile(
             }
         },
 
-        /** Keeps a copy before something replaces the game, and returns its name. */
-        keepBefore(what: 'load' | 'reset', data: SaveData): string {
+        /** Keeps a copy before something is lost from the game, and returns its name. */
+        keepBefore(what: 'load' | 'reset' | 'delete', data: SaveData): string {
             checkLoadable();
             try {
                 return addCopy(folders.named, `before-${what}-`, writeSave(data, migrations));

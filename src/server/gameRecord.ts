@@ -151,6 +151,14 @@ export function createGameRecord(
                 items: [...items.map(toJson), ...(unknown.get(id) ?? [])],
             };
         },
+        /** Forgets a character that the game knows. Entries that it can't use stay, whatever their id. */
+        deleteCharacter(key: string, id: string): void {
+            const person = people.get(key);
+            const index = person ? findIndex(person.characters, id) : -1;
+            if (!person || index === -1) return;
+            person.characters.splice(index, 1);
+            person.unknown.delete(id);
+        },
         recordWorld(from: World): void {
             world = recordWorld(content, from);
         },

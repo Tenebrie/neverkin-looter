@@ -41,7 +41,7 @@ export interface ListedCharacter extends Partial<Omit<NewCharacter, 'class'>> {
     isPlayed?: true;
 }
 
-/** Why someone can't play what they asked for, see `characters` in `ServerMessage`. */
+/** Why someone can't have what they asked for, see `characters` in `ServerMessage`. */
 export type Refusal =
     /** Another window plays that character. */
     | 'played'
@@ -50,13 +50,17 @@ export type Refusal =
     /** They have `MAX_CHARACTERS` already. */
     | 'tooMany'
     /** There are `MAX_PLAYERS` in the game. */
-    | 'full';
+    | 'full'
+    /** No copy of the save could be kept, without which nothing is deleted. */
+    | 'noCopy';
 
 export type ClientMessage =
     /** Asks to play one of the `characters`, by its id. Only for those who play none yet. */
     | { type: 'play'; id: string }
     /** Asks for a new character, and to play it. */
     | { type: 'create'; character: NewCharacter }
+    /** Asks to delete one of the `characters`, which nobody plays. Only for those who play none. */
+    | { type: 'delete'; id: string }
     /** One tick of input. `seq` counts up by one each time. */
     | { type: 'input'; seq: number; input: ActorInput }
     /** Whether the player is in a fullscreen menu. The game pauses while everyone is. */
@@ -154,6 +158,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'menu', open: message.open };
     }
     if (message.type === 'play' && isName(message.id)) return { type: 'play', id: message.id };
+    if (message.type === 'delete' && isName(message.id)) return { type: 'delete', id: message.id };
     if (message.type === 'create') {
         const character = toNewCharacter(message.character);
         return character && { type: 'create', character };

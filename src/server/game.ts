@@ -347,7 +347,10 @@ export function createGame(
     const absent = new Map<string, Absence>();
 
     /** Names a character among those of everyone. Where nobody chooses, each owner plays only one. */
-    const nameSeat = ({ owner, character }: Seat): string | undefined => {
+    const nameSeat = ({
+        owner,
+        character,
+    }: Pick<Seat, 'owner' | 'character'>): string | undefined => {
         if (owner === undefined) return undefined;
         return JSON.stringify(playerKind === undefined ? [owner, character] : [owner]);
     };
@@ -755,6 +758,47 @@ export function createGame(
         return visitor;
     };
 
+    const isPlayed = (owner: string, character: string) =>
+        [...players].some((one) => one.owner === owner && one.character === character);
+    const isListed = (owner: string, character: string) =>
+        record?.listCharacters(owner).some(({ id }) => id === character) === true;
+
+    /** Keeps a copy of everything before a character is deleted. Returns whether that worked. */
+    const copyBeforeDeleting = (): boolean => {
+        // Without a file, nothing lasts anyway.
+        if (!file || !record) return true;
+        try {
+            // From a file that is left alone, nothing can be deleted either: it would only seem so.
+            if (file.isBlocked) return false;
+            keepRecord();
+            file.keepBefore('delete', record.toData());
+            return true;
+        } catch (error) {
+            console.warn(
+                'No character was deleted:',
+                error instanceof Error ? error.message : error,
+            );
+            return false;
+        }
+    };
+
+    /** Deletes one of a visitor's characters for good, or tells them why not. */
+    const deleteCharacter = (visitor: Visitor, character: string): void => {
+        // They may have started to play meanwhile.
+        if (!visitors.has(visitor) || !record) return;
+        const { browser: owner } = visitor;
+        const refuse = (why: Refusal) => tellCharacters(owner, visitor, why);
+        if (!isListed(owner, character)) return refuse('unknown');
+        if (isPlayed(owner, character)) return refuse('played');
+        if (!copyBeforeDeleting()) return refuse('noCopy');
+        record.deleteCharacter(owner, character);
+        const seat = nameSeat({ owner, character });
+        if (seat !== undefined) absent.delete(seat);
+        saveGame();
+        tellCharacters(owner);
+        for (const player of players) offerSaves(player);
+    };
+
     /** Lets a visitor play what they ask for, or tells them why not. */
     const choose = (
         visitor: Visitor,
@@ -765,19 +809,16 @@ export function createGame(
         const { connection, browser, page } = visitor;
         const fresh = message.type === 'create' ? message.character : undefined;
         const character = message.type === 'play' ? message.id : randomUUID();
-        const isPlayed = [...players].some(
-            (one) => one.owner === browser && one.character === character,
-        );
         const isKnown = fresh
             ? Object.hasOwn(content.classes ?? {}, fresh.class) &&
               canHaveBody(content, fresh.class, fresh.body)
-            : record.listCharacters(browser).some(({ id }) => id === character);
+            : isListed(browser, character);
         const refuse = (why: Refusal) => {
             tellCharacters(browser, visitor, why);
             return undefined;
         };
         if (!isKnown) return refuse('unknown');
-        if (isPlayed) return refuse('played');
+        if (isPlayed(browser, character)) return refuse('played');
         if (fresh && record.countCharacters(browser) >= MAX_CHARACTERS) return refuse('tooMany');
         if (players.size >= MAX_PLAYERS) return refuse('full');
         const seat = { owner: browser, character, browser, page };
@@ -890,6 +931,8 @@ export function createGame(
                     const chooser = visitor;
                     if (message?.type === 'play' || message?.type === 'create')
                         betweenTicks(() => (player = choose(chooser, message) ?? player));
+                    if (message?.type === 'delete')
+                        betweenTicks(() => deleteCharacter(chooser, message.id));
                     return;
                 }
                 if (!player || !players.has(player)) return;
@@ -900,7 +943,11 @@ export function createGame(
                 } else if (message.type === 'menu') {
                     player.inMenu = message.open;
                     changed = true;
-                } else if (message.type === 'play' || message.type === 'create') {
+                } else if (
+                    message.type === 'play' ||
+                    message.type === 'create' ||
+                    message.type === 'delete'
+                ) {
                     // They play one already.
                 } else if (message.type === 'class') {
                     if (playerKind === undefined) return;

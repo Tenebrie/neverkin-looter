@@ -1,7 +1,16 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '../../src/net/connection.ts';
 import type { ServerMessage } from '../../src/net/protocol.ts';
 import { MAX_CHARACTERS, MAX_PLAYERS } from '../../src/net/protocol.ts';
@@ -83,6 +92,7 @@ function connect(game: Game, key?: string, page?: string) {
         close,
         create: (character: unknown = wren) => send({ type: 'create', character }),
         play: (id: unknown) => send({ type: 'play', id }),
+        delete: (id: unknown) => send({ type: 'delete', id }),
         run: (line: string) => send({ type: 'command', id: 1, line, aim: { x: 0, y: 0 } }),
         welcome: () => getLast('welcome'),
         /** What there is to choose from, as last told. */
@@ -353,6 +363,193 @@ describe('the file', () => {
         expect([first.isClosed(), second.isClosed()]).toEqual([false, true]);
         expect(game.world.actors).toMatchObject([{ id: first.welcome()?.playerId }]);
         expect(connect(game, 'you').choice()?.list).toEqual([]);
+    });
+});
+
+describe('deleting a character', () => {
+    /** The copies that were kept before. */
+    const listCopies = () => {
+        const named = joinPath(folder, 'play/named');
+        if (!existsSync(named)) return [];
+        return readdirSync(named)
+            .filter((name) => name.startsWith('before-delete-'))
+            .map((name) => readFileSync(joinPath(named, name), 'utf8'));
+    };
+    const getNames = (of: { choice: ReturnType<typeof connect>['choice'] }) =>
+        of.choice()?.list.map(({ name }) => name);
+    /** Two characters that nobody plays. */
+    const createTwo = (game: Game) =>
+        ['Wren', 'Ash'].map((name) => {
+            const { id, close } = begin(game, 'me', undefined, { ...wren, name });
+            close();
+            return id;
+        });
+
+    it('takes only that one, for all windows, in the file and after a restart, and keeps a copy', () => {
+        const game = start();
+        const [id = '', kept] = createTwo(game);
+        const [me, other] = [connect(game, 'me'), connect(game, 'me')];
+        me.delete(id);
+        for (const one of [me, other]) {
+            expect(getNames(one)).toEqual(['Ash']);
+            expect(one.choice()?.refused).toBeUndefined();
+        }
+        expect(readFile().players[0]?.characters).toMatchObject([{ id: kept }]);
+        expect(listCopies()).toEqual([expect.stringContaining(id)]);
+
+        for (const its of [game, start()]) {
+            const back = connect(its, 'me');
+            expect(getNames(back)).toEqual(['Ash']);
+            back.play(id);
+            expect(back.choice()?.refused).toBe('unknown');
+            expect(back.welcome()).toBeUndefined();
+        }
+        // Nor does it come back when everyone is recorded again.
+        game.save();
+        expect(readFileSync(path, 'utf8')).not.toContain(id);
+    });
+
+    it('does nothing the second time, also when both ask at once', async () => {
+        const game = start();
+        const [id = ''] = createTwo(game);
+        const both = [connect(game, 'me'), connect(game, 'me')];
+        const tick = game.tick();
+        for (const one of both) one.delete(id);
+        await tick;
+        expect(both.map(getNames)).toEqual([['Ash'], ['Ash']]);
+        expect(both.map((one) => one.choice()?.refused)).toEqual([undefined, 'unknown']);
+        expect(listCopies()).toHaveLength(1);
+    });
+
+    it('is refused while another window plays it, and works once it has left', () => {
+        const game = start();
+        const player = begin(game);
+        const me = connect(game, 'me');
+        me.delete(player.id);
+        expect(me.choice()).toMatchObject({ refused: 'played', list: [{ id: player.id }] });
+        expect(player.isClosed()).toBe(false);
+        expect(listCopies()).toEqual([]);
+        // Whoever plays has no list to delete from.
+        player.delete(player.id);
+        expect(player.actor()).toBeDefined();
+
+        player.close();
+        me.delete(player.id);
+        expect(me.choice()?.list).toEqual([]);
+    });
+
+    it('of someone else, or by an id that is none, does nothing', () => {
+        const game = start();
+        const { id, close } = begin(game, 'you');
+        close();
+        const me = connect(game, 'me');
+        me.delete(id);
+        expect(me.choice()?.refused).toBe('unknown');
+        for (const odd of [undefined, 5, '', ['x'], 'x'.repeat(1000)]) me.delete(odd);
+        expect(me.isClosed()).toBe(false);
+        expect(getNames(connect(game, 'you'))).toEqual(['Wren']);
+        expect(listCopies()).toEqual([]);
+    });
+
+    it('while one of them is asked for by another window: whoever is first gets their way', async () => {
+        const game = start();
+        const [id = ''] = createTwo(game);
+        const [plays, deletes] = [connect(game, 'me'), connect(game, 'me')];
+        const tick = game.tick();
+        plays.play(id);
+        deletes.delete(id);
+        await tick;
+        expect(plays.welcome()?.character).toBe(id);
+        expect(deletes.choice()?.refused).toBe('played');
+    });
+
+    it('makes room for a new one', () => {
+        const one = { class: 'mage', experience: 0, items: [] };
+        writeCharacters(
+            ...Array.from({ length: MAX_CHARACTERS }, (_, n) => ({ ...one, id: `c${n}` })),
+        );
+        const game = start();
+        const me = connect(game, 'me');
+        expect(me.choice()?.canCreate).toBe(false);
+        me.delete('c3');
+        expect(me.choice()?.canCreate).toBe(true);
+        me.create();
+        expect(me.welcome()).toBeDefined();
+    });
+
+    it('leaves entries that the game can’t use, also one with the same id', () => {
+        const odd = [
+            { id: 'a', class: 5, song: 1 },
+            { id: 'b', class: 'bard', experience: 9, items: [] },
+            17,
+        ];
+        const mage = { id: 'a', class: 'mage', experience: 0, items: [{ kind: 'lute' }] };
+        writeCharacters(...odd.map((one) => one as object), mage);
+        const game = start();
+        const played = connect(game, 'me');
+        played.play('a');
+        expect(played.welcome()).toBeDefined();
+        played.close();
+        const me = connect(game, 'me');
+        me.delete('b');
+        expect(me.choice()?.refused).toBe('unknown');
+        me.delete('a');
+        expect(me.choice()?.list).toEqual([]);
+        me.delete('a');
+        expect(readFile().players[0]?.characters).toEqual(odd);
+    });
+
+    it('leaves the world as it is, with what lies in town', () => {
+        const items = { lute: { name: 'Lute', icon: '', shape: ['#'], wornOn: 'hand' } };
+        const file = createSaveFile(path, { log() {} });
+        const its = { ...content, items };
+        const game = createGame(
+            its,
+            undefined,
+            () => 5,
+            strictHost,
+            undefined,
+            undefined,
+            {},
+            file,
+        );
+        const { id, close } = begin(game);
+        const drop = { id: game.world.nextId++, kind: 'lute' };
+        const position = { x: 3, y: 2 };
+        game.world.drops = [
+            { id: drop.id, item: drop, position, from: position, droppedAt: 0, freeAt: 0 },
+        ];
+        close();
+        const me = connect(game, 'me');
+        me.delete(id);
+        // The last who could come back is gone, so the world starts anew for whoever enters.
+        me.create();
+        expect(game.world.drops).toMatchObject([{ item: { kind: 'lute' }, position }]);
+    });
+
+    it.each([
+        ['no copy can be kept', () => chmodSync(joinPath(folder, 'play/named'), 0o500)],
+        [
+            'the file is left alone',
+            (game: Game) => {
+                writeFileSync(path, '{}');
+                game.save();
+            },
+        ],
+    ])('is refused when %s', (_, breakIt) => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mkdirSync(joinPath(folder, 'play/named'), { recursive: true });
+        const game = start();
+        const [id = ''] = createTwo(game);
+        const me = connect(game, 'me');
+        breakIt(game);
+        begin(game, 'you').close();
+        const before = readFileSync(path, 'utf8');
+        me.delete(id);
+        expect(me.choice()?.refused).toBe('noCopy');
+        expect(getNames(me)).toEqual(['Wren', 'Ash']);
+        expect(readFileSync(path, 'utf8')).toBe(before);
+        vi.restoreAllMocks();
     });
 });
 

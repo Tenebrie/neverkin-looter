@@ -15,7 +15,7 @@ const test = base.extend({
 
 const screen = (page: Page) => page.locator('#characters');
 const isPlaying = (page: Page) => page.locator('body[data-ready="true"]');
-const listed = (page: Page) => screen(page).locator('li button');
+const listed = (page: Page) => screen(page).locator('li .play');
 
 async function create(page: Page, name: string, kind: string, body: string, gender: string) {
     await page.getByLabel('Name').fill(name);
@@ -107,4 +107,79 @@ test('there is no way to the characters from a rift', async ({ context, game, se
     await page.keyboard.press('Escape');
     await expect(page.getByText('Paused')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Leave to characters' })).toBeHidden();
+});
+
+test('delete a character, but only when that is what was meant', async ({
+    context,
+    serverUrl,
+}, testInfo) => {
+    const open = async () => {
+        const page = await context.newPage();
+        await page.addInitScript((server) => (window.gameConfig = { server }), serverUrl);
+        await page.goto('/?renderer=flat');
+        return page;
+    };
+    const page = await open();
+    await create(page, 'Ash', 'dancer', 'human', 'male');
+    await leave(page);
+    await create(page, 'Wren', 'hexdealer', 'human', 'female');
+    await leave(page);
+    const entry = (of: Page, name: string) => screen(of).locator('li').filter({ hasText: name });
+    const question = page.getByRole('alertdialog', { name: 'Delete Ash, level 1?' });
+    const remove = entry(page, 'Ash').getByRole('button', { name: 'Delete' });
+    const keep = page.getByRole('button', { name: 'Keep' });
+
+    // Every way of keeping, of which a double click is one.
+    await remove.click();
+    await expect(question).toBeVisible();
+    await expect(keep).toBeFocused();
+    await page.screenshot({ path: testInfo.outputPath('question.png') });
+    await page.keyboard.press('Enter');
+    await expect(question).toBeHidden();
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await page.getByText('Your characters').click();
+    await page.keyboard.press('Escape');
+    await expect(question).toBeHidden();
+    await remove.dblclick();
+    await expect(question).toBeHidden();
+    await expect(listed(page)).toHaveCount(2);
+
+    // The question goes with the character that it is about, and doesn't come back by itself.
+    await remove.click();
+    const other = await open();
+    await listed(other).filter({ hasText: 'Ash' }).click();
+    await expect(isPlaying(other)).toBeAttached();
+    await expect(question).toBeHidden();
+    await expect(remove).toBeDisabled();
+    await leave(other);
+    await expect(remove).toBeEnabled();
+    await expect(question).toBeHidden();
+
+    // It stays, along with the focus, when something else in the list changes.
+    await remove.click();
+    await expect(keep).toBeFocused();
+    await listed(other).filter({ hasText: 'Wren' }).click();
+    await expect(isPlaying(other)).toBeAttached();
+    await expect(listed(page).filter({ hasText: 'Wren' })).toBeDisabled();
+    await expect(question).toBeVisible();
+    await expect(keep).toBeFocused();
+    await leave(other);
+
+    // Wren takes the place of Ash, and a second click there doesn't play her.
+    const spot = await question.getByRole('button', { name: 'Delete' }).boundingBox();
+    if (!spot) throw new Error('Nothing to click');
+    const [x, y] = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+    await page.mouse.click(x, y);
+    await page.waitForFunction(() => document.querySelectorAll('#characters li').length === 1);
+    await page.mouse.click(x, y);
+    for (const one of [page, other]) {
+        await expect(entry(one, 'Ash')).toHaveCount(0);
+        await expect(entry(one, 'Wren')).toHaveCount(1);
+    }
+    await expect(isPlaying(page)).not.toBeAttached();
+    await page.reload();
+    await expect(listed(page)).toBeEnabled();
+    await listed(page).click();
+    await expect(isPlaying(page)).toBeAttached();
 });

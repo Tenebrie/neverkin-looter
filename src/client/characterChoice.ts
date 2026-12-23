@@ -81,10 +81,15 @@ export function describeCharacter(
     return { name: name ?? className, note: parts.join(', ') };
 }
 
+/** What to ask before a character is deleted. */
+export const askToDelete = (content: Content, character: ListedCharacter): string =>
+    `Delete ${describeCharacter(content, character).name}, level ${character.level}?`;
+
 /** Why the server said no, for whoever asked. */
 export const REFUSALS: Readonly<Record<Refusal, string>> = {
     played: 'Another window plays this character.',
-    unknown: 'This character can’t be played.',
+    unknown: 'There is no such character.',
     tooMany: `You have ${MAX_CHARACTERS} characters already.`,
     full: `There are ${MAX_PLAYERS} players in the game already.`,
+    noCopy: 'Nothing was deleted, because no copy of the saved game could be kept.',
 };

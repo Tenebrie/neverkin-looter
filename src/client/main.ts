@@ -20,7 +20,7 @@ import { isPanelLike } from './elements.ts';
 import { createVesselBar } from './bar/vesselBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { createChoiceBox } from './choiceBox.ts';
-import { findLastCharacter, rememberCharacter } from './characterChoice.ts';
+import { findLastCharacter, getLastCharacter, rememberCharacter } from './characterChoice.ts';
 import { createCharacterScreen } from './characterScreen.ts';
 import { getChosenClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
@@ -172,6 +172,10 @@ const menu = createMenu(document.body, {
 });
 const characterScreen = createCharacterScreen(document.body, content, {
     onPlay: (id) => session.play(id),
+    onDelete(id) {
+        if (getLastCharacter() === id) rememberCharacter(undefined);
+        session.deleteCharacter(id);
+    },
     onCreate: (character) => session.create(character),
 });
 // Before the panels, so that Escape closes explanations before it closes those.

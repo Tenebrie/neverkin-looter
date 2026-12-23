@@ -357,6 +357,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   actor. Each character has an id among those of its key, and one window at a time plays it. A tab
   remembers its character and asks for it again, so a reload goes straight back in. Leaving for the list
   is a new connection, which needs no message of its own.
+- **A deleted character is only in the copy** that the server keeps of the save right before, as for
+  `reset` and `load`. Without that copy, nothing is deleted. Entries that this version can't use are
+  never deleted, as nobody sees them in the list.
 - **A server with a `playerKind` lets everyone in at once,** without a choice. That is for tests,
   scripts and reported worlds. There, each window of a browser is a player of its own, numbered by the
   server.

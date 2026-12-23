@@ -1,6 +1,6 @@
 # How sounds get chosen
 
-A plan to discuss, from 2026-12-23. Nothing is built, nothing is connected, and no credit is spent. The
+A plan to discuss, from 2026-12-23. Nothing is built yet, and the first 34 sounds are bought. The
 question isn't how to play sounds, but how the lead developer, who can't hear, chooses them without the
 user picking every file.
 
@@ -123,3 +123,13 @@ whether the method works, before there is any system to regret.
   and exploring it comes first in MVP-3, because it is the largest unknown.
 - 2026-12-23: It sounds heavier than it looks, and closer to real than to toys. The user counts on effects
   and mixing for the rest.
+- 2026-12-23: The raw files stay out of git, in `sounds/raw`, and `boughtSounds.json` lists them, so that
+  they can be fetched again for free through Splice's server by `id`. Its download links die after two
+  minutes. The long code in `page` is the file's SHA-256.
+
+## Found out
+
+- Splice has enough real sound effects, most of them recorded for games and in sets of variants. Searching
+  with few plain words and tags works better than long descriptions.
+- Bought files aren't ready to play. Many start 30 to 70 ms late, and their loudness differs by 20 dB, so
+  each needs trimming and levelling.

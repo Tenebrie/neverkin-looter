@@ -52,7 +52,9 @@ export type Refusal =
     /** There are `MAX_PLAYERS` in the game. */
     | 'full'
     /** No copy of the save could be kept, without which nothing is deleted. */
-    | 'noCopy';
+    | 'noCopy'
+    /** The save can't be written, so that whoever is deleted would come back. */
+    | 'notSaved';
 
 export type ClientMessage =
     /** Asks to play one of the `characters`, by its id. Only for those who play none yet. */

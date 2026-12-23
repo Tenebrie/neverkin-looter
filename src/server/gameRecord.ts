@@ -151,13 +151,21 @@ export function createGameRecord(
                 items: [...items.map(toJson), ...(unknown.get(id) ?? [])],
             };
         },
-        /** Forgets a character that the game knows. Entries that it can't use stay, whatever their id. */
-        deleteCharacter(key: string, id: string): void {
+        /**
+         * Forgets a character that the game knows. Entries that it can't use stay, whatever their id.
+         * Returns what brings it back as it was, where it was.
+         */
+        deleteCharacter(key: string, id: string): () => void {
             const person = people.get(key);
             const index = person ? findIndex(person.characters, id) : -1;
-            if (!person || index === -1) return;
-            person.characters.splice(index, 1);
+            if (!person || index === -1) return () => {};
+            const deleted = person.characters.splice(index, 1);
+            const unknown = person.unknown.get(id);
             person.unknown.delete(id);
+            return () => {
+                person.characters.splice(index, 0, ...deleted);
+                if (unknown) person.unknown.set(id, unknown);
+            };
         },
         recordWorld(from: World): void {
             world = recordWorld(content, from);

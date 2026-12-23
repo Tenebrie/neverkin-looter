@@ -451,6 +451,8 @@ export function createGame(
             );
         }
         changed = true;
+        // Those who play are in what is saved from now on, and so in the lists.
+        keepRecord();
         for (const browser of new Set([...visitors].map((one) => one.browser)))
             tellCharacters(browser);
     };
@@ -791,10 +793,15 @@ export function createGame(
         if (!isListed(owner, character)) return refuse('unknown');
         if (isPlayed(owner, character)) return refuse('played');
         if (!copyBeforeDeleting()) return refuse('noCopy');
-        record.deleteCharacter(owner, character);
+        const bringBack = record.deleteCharacter(owner, character);
+        saveGame();
+        // Still in the file, it would be back after a restart.
+        if (file?.problem !== undefined) {
+            bringBack();
+            return refuse('notSaved');
+        }
         const seat = nameSeat({ owner, character });
         if (seat !== undefined) absent.delete(seat);
-        saveGame();
         tellCharacters(owner);
         for (const player of players) offerSaves(player);
     };

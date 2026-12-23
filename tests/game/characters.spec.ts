@@ -125,7 +125,7 @@ test('delete a character, but only when that is what was meant', async ({
     await create(page, 'Wren', 'hexdealer', 'human', 'female');
     await leave(page);
     const entry = (of: Page, name: string) => screen(of).locator('li').filter({ hasText: name });
-    const question = page.getByRole('alertdialog', { name: 'Delete Ash, level 1?' });
+    const question = page.getByRole('alertdialog', { name: 'Delete Ash? Level 1, ' });
     const remove = entry(page, 'Ash').getByRole('button', { name: 'Delete' });
     const keep = page.getByRole('button', { name: 'Keep' });
 

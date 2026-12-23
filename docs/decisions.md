@@ -121,9 +121,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A skill is one definition in one file:** rules, numbers, texts, icon, theme, vfx, and any helper only
   it needs.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
-  differ, and `getSkillValues` is the one
-  place where stats change them. A value that it `scales` reads as
-  what it comes to now, then its share of a power with that power's icon, such as `12 (110% ⚔)`.
+  differ, and `getSkillValues` is the one place where stats change them. A value that it `scales` reads
+  as what it comes to now, then its share of a power with that power's icon, such as `12 (110% ⚔)`.
 - **Keywords explain themselves where they are defined.** Named buffs by their `description`, damage
   types by theirs and what they leave, and what no one file owns, such as stats and critical hits,
   in the `glossary` of content. Tooltips find them by name, so texts need no markup, except
@@ -195,8 +194,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   and which model each class has in it, by gender. A class lists the bodies that it can have.
   `getActorDefOfKind` is for where there is no actor yet, and takes the usual body.
 - **A skill moves its user with `carries`:** a dash, whose speed is a pure function of the time since it
-  took effect, or a return to where they got a buff. Clients replay it with their unconfirmed inputs, which they couldn't do with the code in
-  `execute`.
+  took effect, or a return to where they got a buff. Clients replay it with their unconfirmed inputs,
+  which they couldn't do with the code in `execute`.
 - **Content refers to other content by name, and the types in `names.ts` say what each is a name of.** So a
   skill can't be given where a buff belongs, and `contentNames.test.ts` finds every name written in
   content by its type, also in code, such as `stacksOf('chilled')`, where a wrong one would only ever
@@ -473,8 +472,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   the pointer, and a click walks there. An opponent under the pointer goes first. The key uses a thing in
   reach before it talks to anyone, so nobody who works beside the conduit is in its way.
 - **Clicks find their own way through town.** `Ground.route` only knows the decks. `townWays.ts` knows what
-  stands on them, for the client alone. The terminal's `debug
-collision` shows it.
+  stands on them, for the client alone. The terminal's `debug collision` shows it.
 - **The bartender's card game is another game, beside this one.** It is the user's own `imbalance-game`, in
   a folder next to the main checkout, on its branch `revival`, with a server of its own that `dev` and
   `play` start. Its cards and pictures belong to others, so nothing of it is ever part of this

@@ -57,9 +57,10 @@ and the cook stands beside the awning to be seen.
 ## Who works here, and where
 
 The user's (2026-12-22): the town needs a place to shop, a place to craft, and a way to get at one's
-storage. One can talk to all of them. What they do is still to come: TASK-52.
+storage. One can talk to all of them. The clerk opens one's locker, and the bartender plays
+cards. What the others do is still to come: TASK-52.
 
-| What         | Where                                  | Who will stand there                             |
+| What         | Where                                  | Who stands there                                 |
 | ------------ | -------------------------------------- | ------------------------------------------------ |
 | **Storage**  | the left-luggage office, on the square | a clerk behind the counter                       |
 | **Shops**    | the market, and the curio stall        | a keeper behind each stall, and the curio dealer |

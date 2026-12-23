@@ -1,7 +1,7 @@
 ---
 id: TASK-88
 title: Talking to people in town
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-23T20:30:00Z'
 labels: []
@@ -13,6 +13,8 @@ ordinal: 52080
 workflow_history:
   - at: '2026-12-23T20:30:00Z'
     status: Acceptance
+  - at: '2026-12-23T21:45:00Z'
+    status: Done
 ---
 
 ## Description

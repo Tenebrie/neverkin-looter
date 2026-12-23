@@ -1,7 +1,7 @@
 ---
 id: TASK-89
 title: A locker at the left-luggage office
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T22:30:00Z'
 labels: []
@@ -14,6 +14,8 @@ ordinal: 52090
 workflow_history:
   - at: '2026-12-23T22:30:00Z'
     status: In Progress
+  - at: '2026-12-23T21:45:00Z'
+    status: Done
 ---
 
 ## Description

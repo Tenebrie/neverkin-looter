@@ -259,6 +259,8 @@ const diagnostics = {
 let hasAsked = false;
 /** Whether we asked for the last character again, and wait for the answer. */
 let isGoingBack = false;
+/** Whether we had a player in the last frame. */
+let wasPlaying = false;
 /** The character that the server let us in with, once we have remembered it. */
 let playedCharacter: string | undefined;
 /** Leaves the game, and connects again at once. */
@@ -296,6 +298,18 @@ function connect() {
     });
 }
 connect();
+
+/** Goes straight back in with the last character, after a reload or a lost connection. */
+function goBack() {
+    const { choice } = session;
+    if (!choice || hasAsked) return;
+    hasAsked = true;
+    const last = findLastCharacter(choice);
+    if (last !== undefined) session.play(last);
+    isGoingBack = last !== undefined;
+}
+// A hidden tab draws no frames, and its friends would miss it until someone looks at it.
+setInterval(goBack, 1000);
 
 const lockOn = createLockOn();
 /** The opponent our aim is locked on to, as last shown. */
@@ -482,16 +496,14 @@ function frame(time: number) {
     const { paused, player } = session;
     countFps(time);
     if (session.window !== undefined) rememberWindow(session.window);
+    goBack();
     const { choice } = session;
-    // Straight back in after a reload or a lost connection.
-    if (choice && !hasAsked) {
-        hasAsked = true;
-        const last = findLastCharacter(choice);
-        if (last !== undefined) session.play(last);
-        isGoingBack = last !== undefined;
-    }
     // Then it has to be chosen after all.
     if (choice?.refused) isGoingBack = false;
+    // What was pressed while choosing a character, or without a connection, isn't meant for the game.
+    if (!player || !wasPlaying) input.forget();
+    if (player && !wasPlaying) characterScreen.clear();
+    wasPlaying = player !== undefined;
     if (player && session.character !== playedCharacter) {
         playedCharacter = session.character;
         rememberCharacter(playedCharacter);

@@ -59,11 +59,13 @@ Lint enforces these boundaries.
 - `src/content`: definitions of entities, skills and so on, which may contain code. Runs inside the
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
 - `src/content/skills`: one file per skill, with its rules, numbers, texts, icon, theme and vfx.
-- `src/content/actors`: one file per player, monster or other character, also with its model.
+- `src/content/classes`: one file per class that players can choose, with its skills and bodies.
+- `src/content/actors`: one file per monster or other character, also with its model.
 - `src/content/entities`: one file for everything else that can appear, disappear or be used, such as
   the riftstone and portals.
 - `src/content/items`: one file per kind of item, with its rules, numbers, icon and worn model.
-- `src/content/bodies`: one file per body, which decides what its owner can wear.
+- `src/content/bodies`: one file per body, which decides what its owner can wear, and how each class
+  and gender looks with it.
 - `src/content/allProps.ts`: static scenery.
 - `src/content/tilesets`: one file per place that rifts can be, with its walls, ground and props.
 - `src/content/allBuffs.ts`: lists every buff. Each is defined in the file of the skill that gives it, or in

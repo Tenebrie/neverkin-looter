@@ -139,7 +139,10 @@ export function createGameRecord(
             people.set(key, person);
             const { characters, unknown } = person;
             const { items, ...rest } = recordCharacter(content, player);
-            const index = characters.findIndex((one) => isRecord(one) && one.id === id);
+            // One that can't be understood stays as it is, whatever its id.
+            const index = characters.findIndex(
+                (one) => isRecord(one) && one.id === id && readClass(one) !== undefined,
+            );
             characters[index === -1 ? characters.length : index] = {
                 id,
                 // With parts that this version doesn't know.

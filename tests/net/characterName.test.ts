@@ -18,6 +18,8 @@ it.each([
     ['nothing', ''],
     ['only space', ' \t\u3000 '],
     ['nothing to see', '\u200b\u200d'],
+    ['a Hangul filler', '\u3164'],
+    ['a blank Braille pattern', '\u2800'],
     ['too much', 'a'.repeat(MAX_CHARACTER_NAME + 1)],
     ['far too much', ' '.repeat(100_000) + 'a'],
     ['a line break', 'a\nb'],

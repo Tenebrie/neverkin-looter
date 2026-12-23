@@ -20,6 +20,8 @@ export interface CharacterScreen {
      * What was typed stays, whatever changes in the list.
      */
     show(choice: CharacterChoice | undefined, saveProblem: string | undefined): void;
+    /** Forgets what was typed, once it is used. */
+    clear(): void;
 }
 
 /** The screen on which players choose one of their characters, or create one. */
@@ -144,13 +146,13 @@ export function createCharacterScreen(
             const wasHidden = shown === undefined;
             shown = choice;
             screen.hidden = choice === undefined;
-            if (!choice) {
-                name.value = '';
-                missing.textContent = '';
-                return;
-            }
+            if (!choice) return;
             showList(choice);
             if (wasHidden && choice.list.length === 0) name.focus();
+        },
+        clear() {
+            name.value = '';
+            missing.textContent = '';
         },
     };
 }

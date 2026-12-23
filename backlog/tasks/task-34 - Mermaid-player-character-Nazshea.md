@@ -4,11 +4,12 @@ title: Mermaid player character - Nazshea
 status: Ideas
 assignee: []
 created_date: '2026-12-21T23:35:53Z'
-updated_date: '2026-12-22T00:07:29Z'
+updated_date: '2026-12-23T12:09:03Z'
 field_updated_at:
-  content: '2026-12-22T00:07:29.419Z'
+  content: '2026-12-23T12:09:03.793Z'
 labels: []
-dependencies: []
+dependencies:
+  - TASK-64
 priority: medium
 ordinal: 4040
 workflow_history:

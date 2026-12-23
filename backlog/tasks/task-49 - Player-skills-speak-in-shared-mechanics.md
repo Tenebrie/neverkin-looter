@@ -1,12 +1,12 @@
 ---
 id: TASK-49
 title: Player skills speak in shared mechanics
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-22T15:00:52Z'
-updated_date: '2026-12-23T12:06:55Z'
+updated_date: '2026-12-23T12:09:00Z'
 field_updated_at:
-  status: '2026-12-22T18:44:51.001Z'
+  status: '2026-12-23T12:09:00.868Z'
   content: '2026-12-23T12:06:55.154Z'
 labels:
   - enhancement
@@ -20,6 +20,9 @@ workflow_history:
   - at: '2026-12-22T18:44:51Z'
     from: To Do
     status: Acceptance
+  - at: '2026-12-23T12:09:00Z'
+    from: Acceptance
+    status: Done
 ---
 
 ## Description

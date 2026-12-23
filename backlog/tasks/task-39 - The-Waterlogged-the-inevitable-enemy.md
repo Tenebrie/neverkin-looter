@@ -4,10 +4,14 @@ title: 'The Waterlogged: the inevitable enemy'
 status: Ideas
 assignee: []
 created_date: '2026-12-22T01:50:44Z'
+updated_date: '2026-12-23T12:09:04Z'
+field_updated_at:
+  content: '2026-12-23T12:09:04.283Z'
 labels:
   - content
   - enemies
-dependencies: []
+dependencies:
+  - TASK-41
 ordinal: 9040
 workflow_history:
   - at: '2026-12-22T01:50:45Z'

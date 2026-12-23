@@ -4,12 +4,13 @@ title: 'Weapon tags: weapons say what they are, and affixes and skills go by it'
 status: Ideas
 assignee: []
 created_date: '2026-12-23T01:13:38Z'
-updated_date: '2026-12-23T12:06:56Z'
+updated_date: '2026-12-23T12:09:02Z'
 field_updated_at:
-  content: '2026-12-23T12:06:56.142Z'
+  content: '2026-12-23T12:09:02.368Z'
 labels: []
 milestone: m-1
-dependencies: []
+dependencies:
+  - TASK-68
 priority: medium
 type: feature
 ordinal: 32040

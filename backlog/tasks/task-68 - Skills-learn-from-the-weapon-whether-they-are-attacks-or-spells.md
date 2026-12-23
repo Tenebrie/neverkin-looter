@@ -4,13 +4,14 @@ title: Skills learn from the weapon whether they are attacks or spells
 status: To Do
 assignee: []
 created_date: '2026-12-23T04:32:06Z'
-updated_date: '2026-12-23T12:06:58Z'
+updated_date: '2026-12-23T12:09:01Z'
 field_updated_at:
-  content: '2026-12-23T12:06:58.667Z'
+  content: '2026-12-23T12:09:01.884Z'
 labels:
   - tech
 milestone: m-1
-dependencies: []
+dependencies:
+  - TASK-67
 priority: high
 type: chore
 ordinal: 38040

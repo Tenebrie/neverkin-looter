@@ -4,13 +4,14 @@ title: Tell class, body and loadout apart in the engine, without changing the ga
 status: To Do
 assignee: []
 created_date: '2026-12-23T04:32:06Z'
-updated_date: '2026-12-23T12:06:58Z'
+updated_date: '2026-12-23T12:09:01Z'
 field_updated_at:
-  content: '2026-12-23T12:06:58.190Z'
+  content: '2026-12-23T12:09:01.400Z'
 labels:
   - tech
 milestone: m-1
-dependencies: []
+dependencies:
+  - TASK-66
 priority: high
 type: chore
 ordinal: 37040

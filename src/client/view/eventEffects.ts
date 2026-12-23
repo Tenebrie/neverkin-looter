@@ -95,7 +95,7 @@ export function describeEventEffects(
 
 function describeSkill(
     content: Content,
-    { actor, kind, skill, position, facing }: EventOf<'skill'>,
+    { actor, kind, skill, position, facing, reach = 1 }: EventOf<'skill'>,
     actors: ActorsById,
 ): NewEffect[] {
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
@@ -105,7 +105,7 @@ function describeSkill(
     const vfx = { ...usual, ...usual.withBuff?.[changedBy] };
 
     const { theme } = vfx;
-    const shared = { theme, position, facing, radius: area.range, arc: area.arc };
+    const shared = { theme, position, facing, radius: area.range * reach, arc: area.arc };
     const effects: NewEffect[] = [];
     if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery) };

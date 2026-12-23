@@ -248,6 +248,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             actor.pace?.moved ?? 0,
             actor.sinceDodge ?? -1,
             actor.experience ?? -1,
+            actor.swings ?? -1,
         ];
     };
 
@@ -547,6 +548,7 @@ export function createSnapshotDecoder() {
             ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19) } }),
             ...(at(20) >= 0 && { sinceDodge: at(20) }),
             ...(at(21) >= 0 && { experience: at(21) }),
+            ...(at(22) >= 0 && { swings: at(22) }),
             ...(ablation && { ablation }),
             action:
                 skill > 0

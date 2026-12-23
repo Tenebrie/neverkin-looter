@@ -36,7 +36,16 @@ export type Pose =
     /** An arm held out to a partner. */
     | 'invite'
     /** Along the ground on one foot, the other one far behind. */
-    | 'glide';
+    | 'glide'
+    // Those of weapons, which show in the way each weapon does them. For melee:
+    | 'thrust'
+    | 'slash'
+    | 'overhead'
+    | 'powerStrike'
+    // And for ranged:
+    | 'quickShot'
+    | 'wideShot'
+    | 'powerShot';
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 

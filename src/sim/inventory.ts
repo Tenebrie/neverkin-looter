@@ -218,7 +218,7 @@ export function wearIfFree(
     inventory: Inventory,
     item: Item,
 ): Inventory | undefined {
-    const isWeapon = ({ kind }: Item) => getItemDef(content, kind).damage !== undefined;
+    const isWeapon = ({ kind }: Item) => getItemDef(content, kind).weapon !== undefined;
     if (isWeapon(item) && getWornItems(inventory).some(isWeapon)) return undefined;
     const slot = chooseSlot(content, body, inventory, item);
     const result = slot && wearIn(content, body, inventory, item, slot);

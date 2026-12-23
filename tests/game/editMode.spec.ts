@@ -2,12 +2,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
-import { getActorDefOfKind } from '../../src/sim/content.ts';
 import { getSkillIn } from '../../src/sim/skills.ts';
 import { expect, runCommand, test } from './fixtures.ts';
 
 /** The class's basic attack, whatever its text says: the page always has the game's own content. */
-const skill = getSkillIn(getActorDefOfKind(content, 'player'), 0) ?? '';
+const skill = getSkillIn(content, { kind: 'player' }, 0) ?? '';
 test.use({ spawns: false });
 
 /** Clicks on a word of a text, wherever it is in it. */

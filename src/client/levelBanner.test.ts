@@ -27,7 +27,9 @@ const content: Content = {
 
 it('names the skills that a new level opened, with their keys', () => {
     const opened = (from: number, level: number) =>
-        getOpenedSkills(content, 'hero', from, level).map(({ key, name }) => `${key} ${name}`);
+        getOpenedSkills(content, { kind: 'hero' }, from, level).map(
+            ({ key, name }) => `${key} ${name}`,
+        );
     expect(opened(1, 2)).toEqual(['Q Kick']);
     expect(opened(1, 3)).toEqual(['Q Kick', 'E Charge']);
     expect(opened(3, 4)).toEqual([]);

@@ -98,6 +98,11 @@ export interface Actor extends Entity {
     leftover: number;
     /** Changes with every skill use, and decides which of its hits are critical. */
     luck: number;
+    /**
+     * How many skills it has used that go by its weapons, which decides which of two takes its turn, see
+     * `getTurn`. Kept for those with a body.
+     */
+    swings?: number;
     /** Does nothing until something wakes it. */
     asleep?: boolean;
     /** Brought by a skill rather than placed, so it drops nothing. Only the server knows. */

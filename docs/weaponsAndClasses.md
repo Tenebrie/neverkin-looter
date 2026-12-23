@@ -1,7 +1,8 @@
 # Weapons and classes
 
 The main work of MVP-3. The first part is the user's design of 2026-12-23, with ideas from their
-partner. The second is the lead developer's proposal, which is not decided. Nothing is built.
+partner. The second is the lead developer's proposal, which is not decided. Of the first slice, the
+rules are built: tags, variations and turns, with the Sentinel's builder.
 
 ## The user's design
 

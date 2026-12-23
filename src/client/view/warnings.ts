@@ -1,9 +1,9 @@
 import type { Actor } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
-import { getActorDefOfKind, getSkillDef } from '../../sim/content.ts';
+import { getActorDefOfKind } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
-import { getWindupProgress } from '../../sim/skills.ts';
+import { getArea, getWindupProgress } from '../../sim/skills.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { AreaView, EffectView } from '../render/renderer.ts';
 import { getProgress } from '../timing.ts';
@@ -79,7 +79,7 @@ export function createWarnings(content: Content, createEffectId: () => number) {
             if (!action || progress === undefined) return [];
             const { skill } = action;
             if (!getSkillVfx(content, skill, kind).windup) return [];
-            const { range: radius, arc } = getSkillDef(content, skill).area;
+            const { range: radius, arc } = getArea(content, actor, skill);
             const area = { position, facing, radius, arc };
             return describeArea({ kind, skill }, area, progress, actor);
         });

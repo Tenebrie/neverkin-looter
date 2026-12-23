@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Content } from './content.ts';
+import type { WeaponDef } from './weapons.ts';
 import type { BagSpot, Inventory } from './inventory.ts';
 import {
     addToBag,
@@ -302,12 +303,16 @@ describe('another body', () => {
 });
 
 describe('something from the ground', () => {
+    const weapon: WeaponDef = {
+        ...{ kind: 'club', fights: 'melee', power: 'attack' },
+        damage: { min: 1, max: 2 },
+    };
     const armed: Content = {
         ...content,
         items: Object.fromEntries(
             Object.entries(content.items ?? {}).map(([kind, def]) => [
                 kind,
-                def.wornOn === 'hand' ? { ...def, damage: { min: 1, max: 2 } } : def,
+                def.wornOn === 'hand' ? { ...def, weapon } : def,
             ]),
         ),
     };

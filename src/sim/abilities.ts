@@ -14,12 +14,15 @@ import {
     getAfterDodgeStats,
     getAgainstStats,
     getIncrease,
+    getLane,
     getNextHitStats,
+    getReach,
     getSkillMix,
     getSkillValues,
     getStats,
 } from './stats.ts';
 import type { Action } from './skills.ts';
+import { getTurn, isDodge, setCooldown } from './skills.ts';
 import type { TieEnd, TieInUse } from './ties.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 
@@ -35,6 +38,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly values: Values;
     /** The ground position aimed at, see `SkillDef.followsAim`. Can be any distance away. */
     readonly aim: Readonly<Vec2>;
+    /** How far the skill's area reaches, with its user's weapon. */
+    readonly range: number;
     /**
      * Opponents the skill's area may be touching. Players decide for themselves whether it did, so
      * only the result of `damage` is certain.
@@ -145,6 +150,8 @@ interface Ability {
     cancelled: boolean;
     /** The user's, as of this use. */
     luck: number;
+    /** Whose turn it was of the user's weapons, see `getTurn`. */
+    turn: number;
     /** How often it has attacked each target so far. */
     attacks: Map<number, number>;
     /** How many random numbers it has used. */
@@ -254,7 +261,7 @@ export function createAbilities(
             return hashToFloat(ability.luck, target, count);
         };
 
-        const { lane } = getSkillDef(content, skill);
+        const lane = getLane(content, user, skill, ability.turn);
         const stats = getStats(content, user);
         const types = getSkillMix(content, user, skill);
         const increase = getIncrease(stats, lane, types);
@@ -336,9 +343,10 @@ export function createAbilities(
                 user,
                 skill,
                 hashToFloat(ability.luck, -2),
-                ability.luck,
+                ability.turn,
             ),
             aim,
+            range: skillArea.range,
             targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
             friends(point, radius) {
                 if (!mayAct()) return [];
@@ -489,7 +497,7 @@ export function createAbilities(
                 if (!isInUse()) return;
                 user.action = null;
                 const { cooldown } = getSkillDef(content, skill);
-                if (cooldown) user.cooldowns[skill] = toTicks(cooldown);
+                if (cooldown) setCooldown(content, user, skill, toTicks(cooldown));
             },
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
         };
@@ -507,16 +515,22 @@ export function createAbilities(
         { skill, aim }: Pick<Action, 'skill' | 'aim'>,
         {
             luck,
+            turn,
             buffs,
             ticksLate,
             used,
             share = 1,
-        }: Pick<Actor, 'luck' | 'buffs'> & { ticksLate: number; used: boolean; share?: number },
+        }: Pick<Actor, 'luck' | 'buffs'> &
+            Pick<Ability, 'turn' | 'used'> & { ticksLate: number; share?: number },
     ) => {
         const def = getSkillDef(content, skill);
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
-        emit({ type: 'skill', actor: id, kind, skill, position: { ...position }, facing });
+        const reach = getReach(content, user, skill, turn);
+        emit({
+            ...{ type: 'skill', actor: id, kind, skill, position: { ...position }, facing },
+            ...(reach !== 1 && { reach }),
+        });
 
         const ability: Ability = {
             id: nextId++,
@@ -526,15 +540,16 @@ export function createAbilities(
             outlivesUser,
             cancelled: false,
             luck,
+            turn,
             attacks: new Map(),
             rolls: 0,
             used,
             share,
         };
-        const isDodge = skill === getActorDef(content, user).dodge;
-        if (used && !isDodge && user.sinceDodge !== undefined)
+        if (used && !isDodge(content, user, skill) && user.sinceDodge !== undefined)
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
-        const placed = { ...area, position: { ...position }, facing };
+        const range = area.range * reach;
+        const placed = { ...area, range, position: { ...position }, facing };
         const ctx = createContext(ability, placed, { ...aim }, buffs);
         running.add(ability);
         active = ability;
@@ -552,7 +567,8 @@ export function createAbilities(
          */
         start(user: Actor, action: Readonly<Action>, ticksLate: number): void {
             const { luck, buffs } = user;
-            begin(user, action, { luck, buffs, ticksLate, used: true });
+            const turn = getTurn(user, action);
+            begin(user, action, { luck, turn, buffs, ticksLate, used: true });
         },
 
         /**
@@ -590,7 +606,8 @@ export function createAbilities(
                 const { user, skill, buffs, share, at } = next;
                 // Their own luck is for the skills that clients predict.
                 const aim = { ...(at ?? user.position) };
-                const cast = { luck: world.tick, buffs, ticksLate: 0, used: false, share };
+                const { tick } = world;
+                const cast = { luck: tick, turn: tick, buffs, ticksLate: 0, used: false, share };
                 begin(user, { skill, aim }, cast);
                 await finishTurn();
             }

@@ -6,20 +6,22 @@ import { LUNGE_DAMAGE, SPEAR_ICON } from './spearLunge.ts';
 
 const JABS = 2;
 
-/** How many jabs she has made in a row. Hidden, as her spear already shows it. */
+/** How many jabs she has made in a row. Hidden, as her weapon already shows it. */
 export const rhythm: BuffDef = { seconds: 1, maxStacks: JABS };
 
 /** Quick and narrow. Every third one is a lunge. */
 export const spearThrust = definePlayerSkill({
-    name: 'Spear Thrust',
+    name: 'Thrust',
     description: ({ damage, lunge }) =>
-        `Jab with your spear for ${damage} damage. After ${JABS} jabs in a row, lunge for ${lunge} and shove enemies back.\nEach hit on a Pinned or Immobilized enemy gives ${TAPPED} sap.`,
+        `Jab for ${damage} damage. After ${JABS} jabs in a row, lunge for ${lunge} and shove enemies back.\nEach hit on a Pinned or Immobilized enemy gives ${TAPPED} sap.`,
     icon: SPEAR_ICON,
     theme: LEAF_THEME,
     vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
 
-    lane: 'attack',
-    scales: { damage: 'attack', lunge: 'attack' },
+    needs: 'melee',
+    variations: ['thornShot'],
+    lane: 'weapon',
+    scales: { damage: 'weapon', lunge: 'weapon' },
     windup: 0.05,
     recovery: 0.24,
     moveFactor: 0.8,

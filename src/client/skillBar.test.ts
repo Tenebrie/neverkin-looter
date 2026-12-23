@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
-import type { SkillDef } from '../sim/content.ts';
+import type { Content, SkillDef } from '../sim/content.ts';
 import { content as gameContent } from '../content/gameContent.ts';
-import { formatShare, getSkillStats, getSkillText } from './skillBar.ts';
+import { getVariations } from '../sim/skills.ts';
+import { describeNeeds, formatShare, getSkillStats, getSkillText } from './skillBar.ts';
 
 const skill: SkillDef = {
     windup: 0.1,
@@ -62,10 +63,28 @@ it('tooltips show values worked out from one that grows as plain numbers', () =>
     ]);
 });
 
+it('tooltips say which weapon a skill needs, or any of its variations', () => {
+    const content: Content = {
+        room: { width: 1, height: 1 },
+        actors: {},
+        skills: {
+            shoot: { ...skill, needs: 'ranged' },
+            chop: { ...skill, needs: 'axe', variations: ['deal', 'cut'] },
+            deal: { ...skill, needs: 'tarotDeck' },
+            cut: { ...skill, needs: 'axe' },
+        },
+        weaponKinds: { axe: 'axe', tarotDeck: 'tarot deck' },
+    };
+    expect(describeNeeds(content, 'shoot')).toBe('Needs a ranged weapon');
+    expect(describeNeeds(content, 'chop')).toBe('Needs an axe or a tarot deck');
+});
+
 const classSkills = [
     ...new Set(
         Object.values(gameContent.classes).flatMap(({ skills: own, secondary, dodge }) => {
-            return [...own, secondary, dodge].filter((name) => name !== undefined);
+            return [...own, secondary, dodge]
+                .filter((name) => name !== undefined)
+                .flatMap((name) => getVariations(gameContent, name) as (typeof name)[]);
         }),
     ),
 ];

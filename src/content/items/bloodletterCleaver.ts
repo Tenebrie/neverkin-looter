@@ -25,8 +25,11 @@ export const bloodletterCleaver = defineItem({
         seed: 30,
         size: 512,
     },
-    damage: { min: 9, max: 12 },
-    speed: 0.9,
+    weapon: {
+        ...{ kind: 'axe', fights: 'melee', power: 'attack' },
+        damage: { min: 9, max: 12 },
+        speed: 0.9,
+    },
     weakType: 'physical',
     stats: { precision: 0.1 },
     effect: 'Critical hits on a bleeding enemy tear the wounds open: everything they would still bleed comes out at once, twice over.',

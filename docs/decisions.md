@@ -173,6 +173,16 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   marked `unforeseen`, and wait for the server.
 - **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
   stacks, see `SkillDef.followUp`. Both are ordinary skills.
+- **A skill names the weapon it needs, and never an item.** `SkillDef.needs` is a tag: `melee`, `ranged`
+  or a `WeaponDef.kind`. Without a weapon that has it, the skill stays in its slot, and `hasNeeds` refuses
+  it for server, prediction and skill bar alike. Bare hands count as melee.
+- **A skill for several weapons has variations,** which are ordinary skills listed on the first one, see
+  `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. A slot's
+  variations share the level at which it opens and its cooldown, so changing weapons is no way around it.
+- **With `lane: 'weapon'` the weapon decides what a skill grows with.** Whatever reads the lane of a
+  skill or of its values goes through `getLane` and `getScales` in `stats.ts`. Only the weapons that fit
+  the skill count, for damage, speed, reach and lane. Two that fit take turns by `Actor.swings`,
+  which counts the skills that go by weapons, is predicted, and isn't saved.
 - **A channel is kept up by asking for the same skill again every tick,** so holding a key needs no
   message of its own. What it costs goes through `SelfContext`, like any other resource.
 - **A cooldown counts until all charges are back.** One number is then enough for skills with charges.
@@ -243,7 +253,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   affixes are pure functions of facts about the wearer, asked every time, and what they come to is
   cached only by which of them hold. A bug in the maths can't stick. Increases add up, and
   `moreDamage` multiplies, after them. Attacks grow with the weapon and attack damage, spells with
-  spell power, and a skill's `scales` says which of its values do. Clients work out the same
+  spell power, or the weapon decides, and a skill's `scales` says which of its values do. Clients work out the same
   numbers for their own prediction.
 - **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the

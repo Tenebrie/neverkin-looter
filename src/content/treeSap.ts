@@ -27,7 +27,7 @@ export const gainSapWhenHurt = (ctx: ActorContext, { amount }: TakenHit): void =
 export const gainSapForFriend = (ctx: ActorContext, { amount }: TakenHit): void =>
     ctx.give('sap', Math.ceil(amount * PER_DAMAGE.friend));
 
-/** How much sap she gets for each enemy she hits with her spear while something holds them. */
+/** How much sap she gets for each enemy she hits with her weapon while something holds them. */
 export const TAPPED = 3;
 
 export function tapSap(

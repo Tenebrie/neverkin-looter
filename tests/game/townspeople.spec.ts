@@ -89,12 +89,21 @@ test('walking away or saying goodbye ends it, and the menu never opens over it',
     await expect(box).toBeHidden();
 });
 
-test('the ways through town can be shown', async ({ page }) => {
+test('the terminal shows what the game goes by', async ({ page }) => {
     await page.goto('/?renderer=flat');
-    const overlay = page.locator('#ways');
-    await expect(overlay).toBeHidden();
-    await runCommand(page, 'ways');
-    await expect(overlay).toBeVisible();
-    await runCommand(page, 'ways');
-    await expect(overlay).toBeHidden();
+    for (const [name, id] of [
+        ['collision', '#collision'],
+        ['hitbox', '#hitboxes'],
+    ] as const) {
+        const overlay = page.locator(id);
+        await expect(overlay).toBeHidden();
+        await runCommand(page, `debug ${name}`);
+        await expect(overlay).toBeVisible();
+        expect(await runCommand(page, 'debug')).toContain(`${name} (on)`);
+        await runCommand(page, `debug ${name}`);
+        await expect(overlay).toBeHidden();
+    }
+    // The key is the same switch.
+    await page.keyboard.press('F9');
+    expect(await runCommand(page, 'debug')).toContain('hitbox (on)');
 });

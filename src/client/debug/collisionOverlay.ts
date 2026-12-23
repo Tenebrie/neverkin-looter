@@ -15,16 +15,21 @@ const COLORS: Record<SpotState, string> = {
 const WAY = '#ffffff';
 
 /**
- * A debug view of how clicks find their way through town: green where there is room to walk, orange where
+ * A debug view of what is in the way in town, and how clicks get around it: green where there is room to walk, orange where
  * one only just fits and no way leads, and red where something stands. The white line is the way to what
- * was clicked, or without that, to the pointer. Turned on and off with `ways` in the terminal.
+ * was clicked, or without that, to the pointer. Turned on and off with `debug collision`.
  */
-export function createWayOverlay(host: HTMLElement) {
-    const overlay = createOverlayCanvas(host, 'ways');
+export function createCollisionOverlay(host: HTMLElement) {
+    const overlay = createOverlayCanvas(host, 'collision');
     let isOn = false;
     return {
-        /** Returns whether it is on now. */
-        toggle: () => (isOn = !isOn),
+        shows: 'where one can walk in town, and the way to the pointer or to what was clicked',
+        get isOn() {
+            return isOn;
+        },
+        toggle() {
+            isOn = !isOn;
+        },
         /** Cheap to call every frame, and free while it is off. */
         show(
             { ground, radius, from }: { ground: Ground; radius: number; from: Vec2 },

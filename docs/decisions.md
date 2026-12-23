@@ -465,7 +465,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   the pointer, and a click walks there. An opponent under the pointer goes first. The key uses a thing in
   reach before it talks to anyone, so nobody who works beside the conduit is in its way.
 - **Clicks find their own way through town.** `Ground.route` only knows the decks. `townWays.ts` knows what
-  stands on them, for the client alone. The terminal's `ways` shows it.
+  stands on them, for the client alone. The terminal's `debug
+collision` shows it.
 - **The bartender's card game is another game, beside this one.** It is the user's own `imbalance-game`, in
   a folder next to the main checkout, on its branch `revival`, with a server of its own that `dev` and
   `play` start. Its cards and pictures belong to others, so nothing of it is ever part of this

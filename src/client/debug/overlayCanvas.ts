@@ -1,3 +1,11 @@
+/** A debug view that the terminal's `debug` turns on and off by its name. */
+export interface DebugView {
+    /** What it shows, in a few words. */
+    readonly shows: string;
+    readonly isOn: boolean;
+    toggle(): void;
+}
+
 /** What to draw with. Everything is `scale` times larger than in pixels of the page. */
 export interface OverlayPen {
     context: CanvasRenderingContext2D;

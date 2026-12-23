@@ -13,14 +13,17 @@ const PICKED = '#ffd257';
 /**
  * A debug view of where the pointer is on each monster, as `findPointedAt` sees it: their
  * `PickArea` outlined, and the one the pointer is on filled. Turned on with `?hitboxes` in the
- * address, and on and off with `HITBOXES`. On a canvas of its own, so that it shows the same with
+ * address, and on and off with `HITBOXES` or `debug hitbox`. On a canvas of its own, so that it shows the same with
  * every renderer.
  */
 export function createHitboxOverlay(host: HTMLElement, content: Content, isOn: boolean) {
     const overlay = createOverlayCanvas(host, 'hitboxes');
+    const toggle = () => {
+        isOn = !isOn;
+    };
     window.addEventListener('keydown', (event) => {
         if (event.code !== HITBOXES.code || event.repeat || isTyping(event)) return;
-        isOn = !isOn;
+        toggle();
         event.preventDefault();
     });
 
@@ -49,6 +52,8 @@ export function createHitboxOverlay(host: HTMLElement, content: Content, isOn: b
     };
 
     return {
+        shows: 'the areas where a click picks each enemy, as F9 does',
+        toggle,
         get isOn() {
             return isOn;
         },

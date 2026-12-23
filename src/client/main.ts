@@ -33,7 +33,7 @@ import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
 import { createHitboxOverlay } from './debug/hitboxOverlay.ts';
-import { createWayOverlay } from './debug/wayOverlay.ts';
+import { createCollisionOverlay } from './debug/collisionOverlay.ts';
 import { createHud, findBoss } from './hud.ts';
 import { identify, rememberWindow } from './identity.ts';
 import { createInput } from './input.ts';
@@ -149,7 +149,7 @@ const terminal = createTerminal(document.body, content, {
     getAccess: () => session?.terminal,
     getEditMode: () => editMode,
     getSound: () => sound,
-    toggleWays: () => wayOverlay.toggle(),
+    getDebugViews: () => ({ collision: collisionOverlay, hitbox: hitboxes }),
     send(line, onAnswer) {
         const { x, y } = renderer.screenToGround(input.pointer());
         session.command(line, { x: x - focus.x, y: y - focus.y }, onAnswer);
@@ -224,7 +224,7 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
 const labels = createLabels(document.body);
 const countFps = createFpsCounter(document.body);
 const hitboxes = createHitboxOverlay(document.body, content, params.has('hitboxes'));
-const wayOverlay = createWayOverlay(document.body);
+const collisionOverlay = createCollisionOverlay(document.body);
 const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
 let chosen: number | undefined;
@@ -712,7 +712,7 @@ function frame(time: number) {
         pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
         const person = findPerson();
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
-        wayOverlay.show(
+        collisionOverlay.show(
             { ground: session.ground, radius: getRadius(content, player), from: focus },
             walkToGoal.destination,
             renderer.screenToGround(worldPointer),

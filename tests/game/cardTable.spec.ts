@@ -204,8 +204,10 @@ test('a key held on the way to the table and let go there does not move us after
     await serveCards(page);
     await page.goto('/?renderer=flat');
     await walkToBar(page, game);
+    await page.keyboard.press(INTERACT.code);
+    await expect(page.locator('#choice')).toBeVisible();
     await page.keyboard.down('KeyS');
-    await askForCards(page);
+    await page.keyboard.press(INTERACT.code);
     await expect(table(page)).toBeVisible();
     await page.frameLocator('#card-table iframe').locator('#typed').click();
     await page.keyboard.up('KeyS');
@@ -213,7 +215,9 @@ test('a key held on the way to the table and let go there does not move us after
     await expect(table(page)).toBeHidden();
     const before = await readPosition(page);
     await page.waitForTimeout(500);
-    expect(await readPosition(page)).toEqual(before);
+    const after = await readPosition(page);
+    // Paused in the middle of a step, the rest of it still comes, but no walking: that would be metres.
+    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(0.2);
 });
 
 test('alone the world waits at the table, and with a friend it goes on', async ({

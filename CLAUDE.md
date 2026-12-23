@@ -18,7 +18,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
 - F7 in game: the user votes on the last sounds heard, kept in `logs/soundVotes.jsonl`.
-- F9 in game: the areas where a click picks each enemy.
+- `debug` in the game's terminal: draws what the game goes by over the picture, such as `debug collision`
+  for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
 - `logs/stats.jsonl`: what the server and every client measured during `dev` and `play`.
 - `sounds/` in the main checkout: bought sounds and the user's music. Never commit them, as the sounds'
   licence forbids passing them on. See `docs/soundPlan.md`.

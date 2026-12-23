@@ -93,11 +93,12 @@ export function dashActor(
 /** Moves one actor by one tick of being dragged. It stops where the drag ends, without sliding on. */
 export function dragActor(
     actor: Actor,
-    { velocity, ticksLeft }: NonNullable<Actor['drag']>,
+    drag: NonNullable<Actor['drag']>,
     def: ActorDef,
     ground: Ground,
 ): void {
-    if (ticksLeft > 1) actor.drag = { velocity, ticksLeft: ticksLeft - 1 };
+    const { velocity, ticksLeft } = drag;
+    if (ticksLeft > 1) actor.drag = { ...drag, ticksLeft: ticksLeft - 1 };
     else delete actor.drag;
     actor.velocity = { ...velocity };
     advance(actor, def, ground);

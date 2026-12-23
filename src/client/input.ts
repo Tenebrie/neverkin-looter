@@ -47,6 +47,8 @@ export interface Input {
     skill(isReady: (slot: SkillSlot) => boolean): SkillSlot | undefined;
     /** Call when a slot's skill has started, so that one press never starts it twice. */
     used(slot: SkillSlot): void;
+    /** The skill slots whose keys went down since the last call, whether they can be used or not. */
+    presses(): SkillSlot[];
     /** Whether the key for using objects was just pressed. Call once per tick. */
     interact(): boolean;
     /** Whether the key for the inventory was just pressed. Call once per frame. */
@@ -65,6 +67,7 @@ export function createInput(): Input {
     const pressed = new Set<string>();
     /** Skills by when their keys were last pressed, the latest first. */
     let recent: { binding: SkillBinding; ticksLeft: number }[] = [];
+    let newPresses: SkillSlot[] = [];
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     /**
      * Pointing at a panel, keys only move, so Shift-clicks and such use no skills. Asked anew each time,
@@ -79,6 +82,7 @@ export function createInput(): Input {
         pressed.add(code);
         const binding = SKILL_KEYS.find((other) => codesOf(other).includes(code));
         if (!binding || isOverUi()) return;
+        newPresses.push(binding.slot);
         recent = [
             { binding, ticksLeft: MEMORY_TICKS },
             ...recent.filter((other) => other.binding !== binding),
@@ -144,6 +148,11 @@ export function createInput(): Input {
         used(slot) {
             for (const press of recent) if (press.binding.slot === slot) press.ticksLeft = 0;
         },
+        presses() {
+            const presses = newPresses;
+            newPresses = [];
+            return presses;
+        },
         interact: () => pressed.delete(INTERACT.code),
         // Both are forgotten, so pressing both at once toggles only once.
         inventory: () => INVENTORY.filter(({ code }) => pressed.delete(code)).length > 0,
@@ -151,6 +160,7 @@ export function createInput(): Input {
         report: () => pressed.delete(REPORT.code),
         forget() {
             recent = [];
+            newPresses = [];
             pressed.clear();
         },
     };

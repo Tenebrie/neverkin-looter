@@ -22,7 +22,7 @@ export interface Buff {
     source: number;
     /** Health it will still give back, spread evenly over the time left. Only the server knows. */
     healing?: number;
-    /** Where its owner got it, if that matters. Only the server knows. */
+    /** Where its owner got it, if that matters. Only its owner's client hears about it. */
     from?: Vec2;
 }
 
@@ -126,6 +126,8 @@ export interface BuffDef {
     think?: Think;
     /** Ends once its owner is this far from where they got it. */
     tether?: number;
+    /** Knows where its owner got it, so that a skill can bring them back, see `SkillDef.returnsTo`. */
+    remembersPlace?: boolean;
     /** Its time has run out. Clients replay this. */
     onEnd?(self: SelfContext): void;
     /** Whoever has it was hit, even if that killed them. */
@@ -188,7 +190,8 @@ export function giveBuff(
     source: number,
     { stacks = 1, healing = 0 }: { stacks?: number | undefined; healing?: number } = {},
 ): void {
-    const { seconds, maxStacks = 1, tether, stats, stuns, shared = {} } = getBuffDef(content, buff);
+    const def = getBuffDef(content, buff);
+    const { seconds, maxStacks = 1, tether, remembersPlace, stats, stuns, shared = {} } = def;
     // Also what they were about to do.
     if (stuns && !isSpared(content, actor, buff) && actor.action && !actor.action.executed)
         actor.action = null;
@@ -208,7 +211,7 @@ export function giveBuff(
             ticksLeft: seconds === undefined ? Infinity : seconds * TICK_RATE,
             source,
             ...(healingLeft > 0 && { healing: healingLeft }),
-            ...(tether !== undefined && { from: { ...actor.position } }),
+            ...((tether !== undefined || remembersPlace) && { from: { ...actor.position } }),
         },
     };
     if (!isNew) return;

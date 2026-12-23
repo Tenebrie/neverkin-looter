@@ -1,6 +1,6 @@
 import { cervitaurBody } from '../bodies/cervitaurBody.ts';
 import { defineActor } from '../defineActor.ts';
-import { gainSapForFriend, gainSapWhenHurt, raiseSap } from '../treeSap.ts';
+import { gainSapForFriend, gainSapWhenHurt, raiseSap, SAP_LIMIT } from '../treeSap.ts';
 
 /** A dryad from the deep forests of Poland, with the body of a deer and the patience of a tree. */
 export const briar = defineActor({
@@ -12,6 +12,7 @@ export const briar = defineActor({
         height: 3.1,
         light: { color: 0xd8ffa0, intensity: 12, range: 9 },
     },
+    vessel: { style: 'sap', buffs: ['sap'], full: SAP_LIMIT },
     team: 'players',
     body: cervitaurBody,
     wears: ['ashSpear'],

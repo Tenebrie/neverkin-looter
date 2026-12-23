@@ -1,0 +1,39 @@
+import type { SkillContext } from '../../sim/api.ts';
+import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { limitThrow } from '../limitThrow.ts';
+import { ROSE_THEME, WALTZ } from '../ribbons.ts';
+
+/** How close to an ally one has to aim. */
+const ASKED_WITHIN = 2;
+export const CUT_DAMAGE = 0.6;
+
+const endWaltz = (ctx: SkillContext) => {
+    for (const tie of ctx.ties()) if (tie.kind === 'waltz') ctx.untie(tie);
+};
+
+/** The partner that everyone forgot, or a better one. */
+export const pasDeDeux = definePlayerSkill({
+    name: 'Pas de Deux',
+    description: ({ damage, seconds }) =>
+        `Ask an ally to dance, or an empty suit that waltzes round where you aim. A ribbon joins you for ${seconds} s and cuts everyone it sweeps across, for ${damage} damage at a time.\nPartners who stay close are In Step.`,
+    icon: 'M7 1.5 A2.4 2.4 0 1 0 7.01 1.5 Z M17 1.5 A2.4 2.4 0 1 0 17.01 1.5 Z M4.5 7.5 L9.5 7.5 L12 9.5 L14.5 7.5 L19.5 7.5 L20 14 L18.5 14 L18.5 22.5 L15.5 22.5 L15.5 12.5 L12 12 L10 11 L12.5 22.5 L1.5 22.5 Z',
+    theme: ROSE_THEME,
+    vfx: { pose: 'invite', explosion: 'moonburst' },
+
+    lane: 'attack',
+    scales: { damage: 'attack' },
+    windup: 0.12,
+    recovery: 0.25,
+    cooldown: 9,
+    moveFactor: 0.8,
+    area: { range: 1, arc: toRadians(90) },
+    values: { damage: CUT_DAMAGE, seconds: WALTZ.seconds, maxThrow: 9 },
+    execute(ctx) {
+        const { user, aim } = ctx;
+        endWaltz(ctx);
+        const ally = ctx.friends(aim, ASKED_WITHIN).find(({ id }) => id !== user.id);
+        const partner = ally ?? limitThrow(ctx, ctx.values.maxThrow);
+        ctx.tie('waltz', user, partner);
+        ctx.show(ally?.position ?? limitThrow(ctx, ctx.values.maxThrow), 1.4);
+    },
+});

@@ -22,6 +22,7 @@ import { quiltedVest } from './items/quiltedVest.ts';
 import { ropeBelt } from './items/ropeBelt.ts';
 import { saddlebags } from './items/saddlebags.ts';
 import { softBoots } from './items/softBoots.ts';
+import { silverNeedle } from './items/silverNeedle.ts';
 import { tarotDeck } from './items/tarotDeck.ts';
 import { weldingGloves } from './items/weldingGloves.ts';
 import { workGloves } from './items/workGloves.ts';
@@ -43,6 +44,7 @@ export const items = {
     hatchet,
     flarePistol,
     tarotDeck,
+    silverNeedle,
     ashSpear,
     // Curios, which do more than their stats.
     shatterglassGauntlets,

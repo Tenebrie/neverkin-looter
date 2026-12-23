@@ -22,7 +22,21 @@ export type Pose =
     /** Up on its hind legs, and down with its teeth. */
     | 'rear'
     /** Its back turned and its spines raised, and then shaken loose. */
-    | 'bristle';
+    | 'bristle'
+    /** One arm drawn across, and thrown out ahead, with something long in its hand. */
+    | 'lash'
+    /** The same with both arms and half a turn. */
+    | 'wideLash'
+    /** A needle, thrown with two fingers. */
+    | 'stitch'
+    /** Two rounds on the toes, arms up. */
+    | 'pirouette'
+    /** A deep curtsy, arms wide, and slowly up again. */
+    | 'curtsy'
+    /** An arm held out to a partner. */
+    | 'invite'
+    /** Along the ground on one foot, the other one far behind. */
+    | 'glide';
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 
@@ -44,7 +58,12 @@ export interface SkillVfx {
         | 'kick'
         | 'quills'
         | 'quillShot'
-        | 'leap';
+        | 'leap'
+        | 'lash'
+        | 'wideLash'
+        | 'needle'
+        | 'pirouette'
+        | 'glissade';
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
@@ -62,7 +81,10 @@ export interface SkillVfx {
         | 'bloom'
         | 'lightning'
         | 'shatter'
-        | 'slam';
+        | 'slam'
+        | 'curtain'
+        | 'unravel'
+        | 'snip';
     /** Changes for parts of a skill with other vfx, by the name its code gives them. */
     variants?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Changes to its cast while the user has a buff, by the name of the buff. */
@@ -71,6 +93,18 @@ export interface SkillVfx {
     flight?: 'orb' | 'card';
     /** Shown while a warning follows someone. */
     link?: 'leech';
+}
+
+/** What a class keeps what it spends in, beside its skills. */
+export type VesselStyle = 'hand' | 'sap' | 'silk';
+
+/** The vessel of what a class spends. */
+export interface VesselDef {
+    style: VesselStyle;
+    /** The buffs that are in it. For a hand of cards, one for each kind the style draws, in its order. */
+    buffs: readonly string[];
+    /** How many stacks of them fill it. */
+    full: number;
 }
 
 /** What a buff causes on screen, on whoever has it. */
@@ -106,12 +140,23 @@ export interface BuffVfx {
     meter?: boolean;
     /** The stacks at which the mark and glow are at their strongest. Without it, one is enough. */
     full?: number;
+    /** The health that every stack lays claim to, which our own orb of health shows. */
+    claims?: number;
     /** Whoever has it stops moving altogether, even to breathe. */
     stills?: boolean;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
+    /** Its stacks are parts of a dress that whoever has it still wears, all of them at `maxStacks`. */
+    dresses?: boolean;
     /** Whoever has it hops to a beat, the same for everyone. */
     hops?: boolean;
+}
+
+/** What a tie looks like, from one end to the other. */
+export interface TieVfx {
+    style: 'ribbon';
+    /** Someone who isn't there dances at its end on the ground. */
+    partner?: boolean;
 }
 
 /** An effect that something sets off once. */

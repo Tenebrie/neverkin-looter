@@ -11,6 +11,7 @@ import { levelTable } from './levelTable.ts';
 import { props } from './allProps.ts';
 import { unitRanks } from './monsterPacks.ts';
 import { rareNames } from './rareNames.ts';
+import { ribbonTies } from './ribbons.ts';
 import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
 import { tilesets } from './allTilesets.ts';
@@ -19,7 +20,7 @@ import { town } from './town.ts';
 export const content = {
     room: town,
     actors,
-    classes: ['hexdealer', 'briar'] satisfies (keyof typeof actors)[],
+    classes: ['hexdealer', 'briar', 'moire'] satisfies (keyof typeof actors)[],
     skills,
     buffs,
     entities,
@@ -32,6 +33,7 @@ export const content = {
     rift,
     tilesets,
     unitRanks,
+    ties: ribbonTies,
     loot: dropTable,
     levels: levelTable,
 } satisfies Content;

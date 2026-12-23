@@ -44,7 +44,7 @@ export interface Session {
     /** The latest known state, with our own player predicted ahead of it. */
     readonly world: Pick<
         World,
-        'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift' | 'openRiftLevel'
+        'tick' | 'actors' | 'plainEntities' | 'drops' | 'ties' | 'rift' | 'openRiftLevel'
     >;
     readonly playerId: number | undefined;
     /** Undefined until we have joined. */
@@ -125,6 +125,7 @@ export function createSession(
         actors: [],
         plainEntities: [],
         drops: [],
+        ties: [],
         rift: null,
     };
     const groundFor = createGroundSource(content);
@@ -207,6 +208,7 @@ export function createSession(
             event.type === 'incoming' ||
             event.type === 'death' ||
             event.type === 'use' ||
+            event.type === 'untie' ||
             event.type === 'travel' ||
             event.type === 'shatter' ||
             event.type === 'discovery' ||
@@ -225,6 +227,7 @@ export function createSession(
         world.actors = snapshot.actors;
         world.plainEntities = snapshot.plainEntities;
         world.drops = snapshot.drops;
+        world.ties = snapshot.ties ?? [];
         paused = snapshot.paused;
         silence = 0;
 

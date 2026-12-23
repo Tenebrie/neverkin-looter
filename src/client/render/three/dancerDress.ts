@@ -1,0 +1,292 @@
+import * as THREE from 'three/webgpu';
+import {
+    abs,
+    dot,
+    mix,
+    normalView,
+    positionViewDirection,
+    sin,
+    uv,
+    vec3,
+    vertexColor,
+} from 'three/tsl';
+import { tint } from './instances.ts';
+import { addSharedShine } from './sharedShine.ts';
+
+export const PETALS = 6;
+const COLUMNS = 7;
+const ROWS = 9;
+const SPOTS = COLUMNS * ROWS;
+/** The petals in the order in which they leave, on alternating sides, so that it stays balanced. */
+const LEAVING = [3, 0, 4, 1, 5, 2];
+/** How long a petal takes to roll up or down, in seconds. */
+const ROLL_SECONDS = 0.2;
+/** From the hips up to where it is sewn on, and from there to its longest tip. */
+const TOP = 0.13;
+const LENGTH = 0.86;
+/** Moved further than this in one frame, in metres, she was put somewhere else. */
+const TELEPORT = 1.6;
+const MAX_STEP = 1 / 90;
+/** How far a leg keeps silk away. */
+const LEG_ROOM = 0.13;
+
+/** Between two of her colours, by where a petal is. */
+const PEARL = new THREE.Color(0xf4f4ff);
+const ROSE = new THREE.Color(0xffc4e6);
+const SKY = new THREE.Color(0xb4d2ff);
+
+/** One node for every dancer, so that the shader is worked out once. */
+const facing = abs(dot(normalView, positionViewDirection));
+const edge = facing.oneMinus().max(0);
+/** Two sheets of fine lines, a little askew. Where they cross, broad bands appear and wander. */
+const lines = (askew: number) =>
+    sin(
+        uv()
+            .y.mul(74)
+            .add(uv().x.mul(askew))
+            .add(edge.mul(askew * 0.6)),
+    );
+const moire = lines(9).mul(lines(-13)).mul(0.5).add(0.5);
+const silkColor = mix(
+    vertexColor().xyz.mul(0.9),
+    mix(tint(0xffa9d6), tint(0x86a6ff), moire),
+    edge.mul(0.55).add(moire.mul(0.12)),
+);
+const silkOpacity = edge
+    .max(0.001)
+    .pow(1.4)
+    .mul(0.5)
+    .add(moire.mul(0.1))
+    .add(uv().y.oneMinus().mul(0.18))
+    .add(0.36)
+    .clamp(0, 0.95);
+const createGlow = () =>
+    mix(tint(0xc4ccff), tint(0xff9fd4), moire)
+        .mul(edge.max(0.001).pow(2).mul(0.7).add(moire.mul(0.2)).add(uv().y.mul(0.06)))
+        .add(vec3(0.02, 0.022, 0.04));
+
+/** Makes a plain material into silk that one can see through. */
+export function weaveSilk(material: THREE.MeshStandardNodeMaterial): void {
+    material.colorNode = silkColor;
+    material.opacityNode = silkOpacity;
+    material.transparent = true;
+    material.depthWrite = false;
+    material.side = THREE.DoubleSide;
+    material.roughness = 0.35;
+    addSharedShine(material, 'silk', createGlow);
+}
+
+/** Where a spot of a petal hangs at rest, as seen from the hips. `u` is from -1 to 1 across it. */
+function hang(
+    out: THREE.Vector3,
+    petal: number,
+    u: number,
+    v: number,
+    { flare, rolled, clock }: { flare: number; rolled: number; clock: number },
+): THREE.Vector3 {
+    const middle = ((petal + 0.5) / PETALS) * Math.PI * 2;
+    // Wide over the hips, and coming to a soft tip.
+    const half = 0.74 * (1 - 0.5 * v ** 3.2);
+    const around = middle + u * half;
+    const down = v * (1 - 0.17 * u * u) * rolled;
+    const over = Math.min(1, down / 0.22);
+    const fold = Math.sin(around * 11 + petal * 1.7) * 0.026 * down;
+    const air = Math.sin(clock * 1.25 + petal * 1.05 + down * 2) * 0.03 * down;
+    const wide =
+        over * 0.055 +
+        (0.46 + 0.4 * flare) * down ** (1.25 - 0.45 * flare) +
+        fold +
+        air +
+        (petal % 2) * 0.012;
+    return out.set(
+        Math.cos(around) * (0.125 + wide),
+        TOP - LENGTH * down * (1 - 0.4 * flare),
+        Math.sin(around) * (0.155 + wide),
+    );
+}
+
+function createIndex(): number[] {
+    const index: number[] = [];
+    for (let row = 0; row + 1 < ROWS; row++)
+        for (let column = 0; column + 1 < COLUMNS; column++) {
+            const a = row * COLUMNS + column;
+            index.push(a, a + COLUMNS, a + COLUMNS + 1, a, a + COLUMNS + 1, a + 1);
+        }
+    return index;
+}
+
+const [one, two, wanted, moved] = Array.from({ length: 4 }, () => new THREE.Vector3()) as [
+    THREE.Vector3,
+    THREE.Vector3,
+    THREE.Vector3,
+    THREE.Vector3,
+];
+
+/** One petal of silk, whose spots each keep their own way through the world, and are pulled home. */
+function createPetal(petal: number, material: THREE.Material) {
+    const geometry = new THREE.BufferGeometry();
+    const position = new THREE.BufferAttribute(new Float32Array(SPOTS * 3), 3);
+    const normal = new THREE.BufferAttribute(new Float32Array(SPOTS * 3), 3);
+    const colors = new THREE.BufferAttribute(new Float32Array(SPOTS * 3), 3);
+    const uvs = new Float32Array(SPOTS * 2);
+    const spots = Array.from({ length: SPOTS }, (_, index) => {
+        const [column, row] = [index % COLUMNS, Math.floor(index / COLUMNS)];
+        const [u, v] = [(column / (COLUMNS - 1)) * 2 - 1, row / (ROWS - 1)];
+        uvs.set([(u + 1) / 2 + petal, v], index * 2);
+        const at = hang(new THREE.Vector3(), petal, u, v, { flare: 0, rolled: 1, clock: 0 });
+        position.setXYZ(index, at.x, at.y, at.z);
+        return {
+            ...{ u, v, at },
+            home: at.clone(),
+            velocity: new THREE.Vector3(),
+        };
+    });
+    geometry.setAttribute('position', position);
+    geometry.setAttribute('normal', normal);
+    geometry.setAttribute('color', colors);
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geometry.setIndex(createIndex());
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
+    geometry.computeBoundingBox();
+    const mesh = new THREE.Mesh(geometry, material);
+    // Over whatever is behind it, and still under the light of effects.
+    mesh.renderOrder = 1;
+
+    const paint = new THREE.Color();
+    /** Pearl, with a hint of rose or blue that no neighbour shares, and dyed if she wears a colour. */
+    const dye = (color: THREE.Color | undefined) => {
+        for (const [index, { v }] of spots.entries()) {
+            paint.copy(PEARL).lerp(petal % 2 ? ROSE : SKY, 0.3 + 0.6 * v);
+            if (color) paint.lerp(color, 0.75);
+            colors.setXYZ(index, paint.r, paint.g, paint.b);
+        }
+        colors.needsUpdate = true;
+    };
+    dye(undefined);
+
+    const write = (toLocal: THREE.Matrix4) => {
+        for (const [index, { at }] of spots.entries()) {
+            one.copy(at).applyMatrix4(toLocal);
+            position.setXYZ(index, one.x, one.y, one.z);
+        }
+        const read = (row: number, column: number, into: THREE.Vector3) =>
+            into.fromBufferAttribute(
+                position,
+                Math.min(ROWS - 1, Math.max(0, row)) * COLUMNS +
+                    Math.min(COLUMNS - 1, Math.max(0, column)),
+            );
+        for (let index = 0; index < SPOTS; index++) {
+            const [column, row] = [index % COLUMNS, Math.floor(index / COLUMNS)];
+            read(row + 1, column, one).sub(read(row - 1, column, moved));
+            read(row, column + 1, two).sub(read(row, column - 1, moved));
+            one.cross(two).normalize();
+            normal.setXYZ(index, one.x, one.y, one.z);
+        }
+        position.needsUpdate = true;
+        normal.needsUpdate = true;
+    };
+
+    let rolled = 1;
+    let isPlaced = false;
+    return {
+        mesh,
+        dye,
+        update(
+            clock: number,
+            step: number,
+            isWorn: boolean,
+            flare: number,
+            { toWorld, toLocal, ground, legs }: Around,
+        ) {
+            const way = (isWorn ? 1 : -1) * (step / ROLL_SECONDS);
+            rolled = Math.min(1, Math.max(0, rolled + way));
+            mesh.visible = rolled > 0;
+            if (!mesh.visible) {
+                isPlaced = false;
+                return;
+            }
+            const shape = { flare, rolled: rolled * rolled * (3 - 2 * rolled), clock };
+            const steps = Math.min(6, Math.max(1, Math.ceil(step / MAX_STEP)));
+            const part = Math.min(step, steps * MAX_STEP) / steps;
+            for (const spot of spots) {
+                const { u, v, at, home, velocity } = spot;
+                hang(wanted, petal, u, v, shape).applyMatrix4(toWorld);
+                moved.subVectors(wanted, home);
+                home.copy(wanted);
+                if (!isPlaced || moved.length() > TELEPORT || v === 0 || step <= 0) {
+                    at.copy(wanted);
+                    velocity.set(0, 0, 0);
+                    continue;
+                }
+                // Softer towards the hem. It keeps up with most of her speed, and trails the rest.
+                const pull = 480 - 390 * Math.sqrt(v);
+                const drag = 1.05 * Math.sqrt(pull);
+                moved.multiplyScalar(0.66 / step).clampLength(0, 14);
+                for (let done = 0; done < steps; done++) {
+                    velocity.x += (pull * (home.x - at.x) - drag * (velocity.x - moved.x)) * part;
+                    velocity.y += (pull * (home.y - at.y) - drag * (velocity.y - moved.y)) * part;
+                    velocity.z += (pull * (home.z - at.z) - drag * (velocity.z - moved.z)) * part;
+                    velocity.clampLength(0, 18);
+                    at.addScaledVector(velocity, part);
+                }
+                one.subVectors(at, home).clampLength(0, 0.1 + 0.55 * v);
+                at.addVectors(home, one);
+                // A sudden turn swings it around her, rather than straight through her.
+                const [cx, cz] = [toWorld.elements[12] ?? 0, toWorld.elements[14] ?? 0];
+                const least = 0.85 * Math.hypot(home.x - cx, home.z - cz);
+                const reach = Math.hypot(at.x - cx, at.z - cz);
+                if (reach < least && reach > 0.001) {
+                    at.x = cx + ((at.x - cx) * least) / reach;
+                    at.z = cz + ((at.z - cz) * least) / reach;
+                }
+                for (const leg of legs) {
+                    if (Math.abs(leg.y - at.y) > 0.16) continue;
+                    const [x, z] = [at.x - leg.x, at.z - leg.z];
+                    const near = Math.hypot(x, z);
+                    if (near >= LEG_ROOM || near < 0.001) continue;
+                    at.x += (x / near) * (LEG_ROOM - near);
+                    at.z += (z / near) * (LEG_ROOM - near);
+                }
+                at.y = Math.max(ground + 0.03 + 0.01 * petal, at.y);
+            }
+            isPlaced = true;
+            write(toLocal);
+        },
+    };
+}
+
+/** Where the petals are: how to get from the hips to the world and back, and what is in their way. */
+interface Around {
+    toWorld: THREE.Matrix4;
+    toLocal: THREE.Matrix4;
+    ground: number;
+    legs: readonly THREE.Vector3[];
+}
+
+/** Six petals of silk around the hips, which can leave and return. */
+export function createDress(hips: THREE.Object3D, material: THREE.Material) {
+    const petals = Array.from({ length: PETALS }, (_, index) => createPetal(index, material));
+    for (const { mesh } of petals) hips.add(mesh);
+    const toLocal = new THREE.Matrix4();
+    return {
+        /** Takes a colour, or its own if there is none. */
+        dye: (color: THREE.Color | undefined) => petals.forEach((petal) => petal.dye(color)),
+        /** `worn` is the share of petals she wears, and `flare` how far they fly out, from 0 to 1. */
+        update(
+            clock: number,
+            step: number,
+            worn: number,
+            flare: number,
+            ground: number,
+            legs: readonly THREE.Vector3[],
+        ) {
+            hips.updateWorldMatrix(true, false);
+            toLocal.copy(hips.matrixWorld).invert();
+            const around = { toWorld: hips.matrixWorld, toLocal, ground, legs };
+            const gone = PETALS - Math.round(worn * PETALS);
+            petals.forEach((petal, index) =>
+                petal.update(clock, step, LEAVING.indexOf(index) >= gone, flare, around),
+            );
+        },
+    };
+}

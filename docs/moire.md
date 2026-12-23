@@ -2,8 +2,8 @@
 
 A class and a boss, from the user's wish for a moonlit dancer who fights with ribbons (2026-12-22).
 The user's: the theme, the ribbons as attacks, and that she is fought as a boss to unlock her. The
-rest is the lead developer's design, which the user left open. Nothing is built, and no number has
-been tried.
+rest is the lead developer's design, which the user left open. The class was built on 2026-12-23, and
+waits for the user's playtest. The boss isn't built.
 
 Moiré is silk with a pattern like water, and the shimmer where two thin layers cross.
 
@@ -48,22 +48,25 @@ moved, the other is dragged along._
 
 ## Damage
 
-Her ribbons take the alignment of her weapon, and are weakly **lightning**: gala silk is woven with
-thin threads of light, and they still carry a current. It sets her apart from Nazshea's cold and
-Astraia's fire, and suits someone who ties enemies to each other.
+Her ribbons take the alignment of her weapon. She was meant to be weakly lightning, but skills take the
+colours of their type, so every ribbon would be yellow, and pearl is who she is. So the Silver Needle she
+starts with is plain. With another weapon, her ribbons do change colour.
 
 ## Kit
 
-| Key   | Skill            | What it does                                                                                                                                                                                                           |
-| ----- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LMB   | **Ribbon Lash**  | A long, narrow lash. Its tip hits twice as hard, so she wants to dance at exactly the right distance. Every third lash leaves a ribbon tied to an enemy it hit.                                                        |
-| RMB   | **Stitch**       | Throws a ribbon through a line of enemies. The first two are Stitched.                                                                                                                                                 |
-| Q     | **Pirouette**    | A spin that winds in every ribbon. Each cuts what it passes on its way home, and enemies tied to it are Pulled to her. The dress is whole again, just as everyone arrives.                                             |
-| E     | **Pas de Deux**  | A ribbon between her and an ally for 6 s. Both take less damage while they are close, and the ribbon cuts enemies it sweeps across. Used on the ground, it calls a partner: an empty suit that dances round that spot. |
-| R     | **Curtain Call** | Lets go of the whole dress. Enemies around her are Immobilized, and when it unravels, each ribbon she wore deals damage. Then she has no dress at all until the ribbons come home.                                     |
-| Space | **Glissade**     | The dodge. It leaves the end of a ribbon where she stood; pressing again within 1.5 s pulls her back to it.                                                                                                            |
+Numbers are in the skills' files. Any ribbon that is out counts, whatever it holds.
 
-The empty suit means that Pas de Deux works alone, too. It is the partner she was missing.
+| Key   | Skill            | What it does                                                                                                                                                       |
+| ----- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| LMB   | **Ribbon Lash**  | Long and narrow, and the tip hits twice as hard. In three-four time: every third one is wide, and ties a ribbon to whoever is furthest away.                       |
+| RMB   | **Stitch**       | A needle. The first enemy it hits and the next one near it are Stitched. Alone, an enemy is tied to her instead. If it hits nobody, the ribbon lies on the ground. |
+| Q     | **Pirouette**    | Winds in every ribbon. Each cuts everyone on its way home, and pulls whoever it held.                                                                              |
+| E     | **Pas de Deux**  | A ribbon to an ally, or to an empty suit that waltzes round a spot. It cuts whoever it sweeps across, and partners who stay close take less damage.                |
+| R     | **Curtain Call** | Drops the dress. Enemies around her are Immobilized, and each ribbon she wore then unravels for damage. The ribbons lie around her like a star.                    |
+| Space | **Glissade**     | The dodge. It leaves a ribbon where she stood, and pressing it again within 1.5 s pulls her back.                                                                  |
+
+**The combo she is built around:** Curtain Call, and then Pirouette. Six ribbons are out, she is a third
+faster and has no armor, and all six cut their way home at once.
 
 ## How it plays
 
@@ -71,10 +74,33 @@ The empty suit means that Pas de Deux works alone, too. It is the partner she wa
 2. Stitch the big one to a small one.
 3. She is fast now, and in danger: Glissade in and out.
 4. Pirouette: the pack arrives, and so does her armor.
-5. Curtain Call with a full dress, then run.
+5. Curtain Call with a full dress, then Pirouette for the encore.
 
 **Co-op:** she gathers and ties, and others make it silly. Whoever hits the small one also hurts the big
-one. Pas de Deux with Briar in a stampede drags a cutting ribbon through the room.
+one. Briar's kick sends both flying. Pas de Deux with Briar in a stampede drags a cutting ribbon through
+the room.
+
+## How it is built
+
+Ribbons are **ties**, a general mechanic in `src/sim/ties.ts`: something between two ends, each an actor
+or a spot on the ground. A kind of tie can share hits, drag along, give both ends a buff or use a skill
+again and again. Hers are in `src/content/ribbons.ts`. Monsters, items and bosses can have ties too.
+
+## Ideas for later
+
+Sparks, none of them decided:
+
+- **Items.** _Loose Thread:_ ribbons never come home by themselves. _Seventh Ribbon:_ one more, and it is
+  red. _Shotgun Wedding:_ Stitched enemies who touch each other explode. _Tangled:_ a third enemy hit by
+  Stitch joins the other two. _Left Shoe:_ after going back with Glissade, the next lash is a third one.
+- **The suit has a mind of his own.** He bows when she levels up. He dances with Briar if she stands
+  closest. He leaves his hat behind when a rare monster dies.
+- **Monsters with ties:** a pair of Unhugged who hold hands with a ribbon and share all damage, until
+  somebody cuts it.
+- **Music:** her lashes are the one, two and three of a waltz, and every ribbon that is out adds an
+  instrument. With a bare dress the whole orchestra plays. See `soundPlan.md`.
+- **Clothesline:** a tie between two players that trips whoever runs through it.
+- **Conga,** but Stitched.
 
 ## The boss: The Last Dance
 
@@ -109,8 +135,7 @@ away from the eye, and blended halfway between additive and transparent.
 
 ## Open questions
 
-1. **Try first:** whether the short dress feels like a thrill or like a punishment. A lash, a Stitch and
-   a Pirouette on the training ground would show it.
+1. **Try first:** whether the short dress feels like a thrill or like a punishment.
 2. **Unlocking:** which classes are open from the start. Proposal: those that exist today, and later ones
    are met in rifts. An unlocked class belongs in the save.
 3. **Being stitched to another player** can annoy as much as it amuses. Only a playtest with two can tell.

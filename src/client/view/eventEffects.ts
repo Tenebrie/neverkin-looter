@@ -4,6 +4,7 @@ import type { Content } from '../../sim/content.ts';
 import { getItemDef } from '../../sim/items.ts';
 import { getSkillDef } from '../../sim/content.ts';
 import { getEntityDef } from '../../sim/entities.ts';
+import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
 import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
@@ -23,6 +24,8 @@ export interface NewEffect extends Pick<EffectView, 'theme' | 'position' | 'radi
     arc?: number;
     /** An actor to move along with, and for how many ticks. */
     follow?: { actor: number; ticks: number };
+    /** Where it comes from, if it flies. */
+    origin?: EffectView['position'];
 }
 
 /** What every kind of event looks like. */
@@ -71,6 +74,16 @@ export function describeEventEffects(
                 position,
                 radius: 0.9,
             }));
+        case 'untie': {
+            const { theme } = getTieDef(content, event.kind);
+            const home = actors.get(event.actor)?.position;
+            const follow = { actor: event.actor, ticks: 60 };
+            return event.ends.flatMap((origin) =>
+                home
+                    ? [{ style: 'homecoming', theme, position: home, origin, radius: 1, follow }]
+                    : [],
+            );
+        }
         // Those two are warnings, see `warnings.ts`.
         case 'telegraph':
         case 'cancel':

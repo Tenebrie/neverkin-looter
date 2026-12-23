@@ -67,7 +67,8 @@ function act(
     const isWindingUp = actor.action !== null && !actor.action.executed;
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
     // buys a moment.
-    const isBound = current?.dash !== undefined || def.turnSpeed !== undefined;
+    const isDashing = current?.dash !== undefined || current?.returnsTo !== undefined;
+    const isBound = isDashing || def.turnSpeed !== undefined;
     // Except for what they do all around them on the way, or else they would walk backwards.
     const isOnTheWay =
         def.turnSpeed !== undefined && current?.hitsAllAround === true && current.moveFactor > 0;
@@ -83,7 +84,18 @@ function act(
         return;
     }
     const skill = actor.action && getSkillDef(content, actor.action.skill);
-    if (actor.action?.executed && skill?.dash) {
+    if (actor.action?.executed && skill?.returnsTo !== undefined) {
+        const { aim, elapsed } = actor.action;
+        const [dx, dy] = [aim.x - actor.position.x, aim.y - actor.position.y];
+        const pace = getSkillSpeed(content, actor, actor.action.skill);
+        const end = (skill.windup + skill.recovery) * TICK_RATE;
+        /** The turns that are left, with this one. */
+        const left = Math.max(1, Math.floor((end - elapsed) / pace + 1));
+        const speed = (Math.hypot(dx, dy) * TICK_RATE) / left;
+        dashActor(actor, undefined, { speed }, def, ground);
+        // There, and not a step further.
+        if (left === 1) actor.velocity = { x: 0, y: 0 };
+    } else if (actor.action?.executed && skill?.dash) {
         // The speed in the middle of this tick is closest to its average.
         const pace = getSkillSpeed(content, actor, actor.action.skill);
         const seconds = (actor.action.elapsed - pace / 2) / TICK_RATE - skill.windup;

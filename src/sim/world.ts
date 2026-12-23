@@ -16,6 +16,7 @@ import type { Rng } from './rng.ts';
 import { createRng, getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
 import type { DamageType } from './stats.ts';
+import type { Tie } from './ties.ts';
 
 /** A point on the ground. +x is screen right, +y is towards the camera. */
 export interface Vec2 {
@@ -38,6 +39,8 @@ export interface World {
     plainEntities: readonly Entity[];
     /** Items on the ground. Replaced, never changed, like `plainEntities`. */
     drops: readonly ItemDrop[];
+    /** What ties actors to each other or to the ground. Replaced, never changed. None, if missing. */
+    ties?: readonly Tie[];
     /** The open dungeon, if any. */
     rift: Rift | null;
     /** Where players who left the rift return to, by actor id. */
@@ -84,7 +87,12 @@ export interface Actor extends Entity {
      */
     ablation?: Readonly<Partial<Record<DamageType, { lost: number; since: number }>>>;
     /** Being moved by someone else, in units per second, for this many more ticks. */
-    drag?: { velocity: Vec2; ticksLeft: number };
+    drag?: {
+        velocity: Vec2;
+        ticksLeft: number;
+        /** Only dragged along with someone else, see `TieDef.dragsAlong`. */
+        along?: true;
+    };
     /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
     leftover: number;
     /** Changes with every skill use, and decides which of its hits are critical. */

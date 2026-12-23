@@ -15,6 +15,15 @@ import { quillShot } from './skills/quillShot.ts';
 import { quillVolley } from './skills/quillVolley.ts';
 import { recall } from './skills/recall.ts';
 import { relief } from './skills/relief.ts';
+import { ribbonLash } from './skills/ribbonLash.ts';
+import { thirdBeat } from './skills/thirdBeat.ts';
+import { stitch } from './skills/stitch.ts';
+import { pirouette } from './skills/pirouette.ts';
+import { pasDeDeux } from './skills/pasDeDeux.ts';
+import { waltzCut } from './skills/waltzCut.ts';
+import { curtainCall } from './skills/curtainCall.ts';
+import { glissade } from './skills/glissade.ts';
+import { glideBack } from './skills/glideBack.ts';
 import { sapflow } from './skills/sapflow.ts';
 import { shieldFriends } from './skills/shieldFriends.ts';
 import { slam } from './skills/slam.ts';
@@ -51,6 +60,15 @@ export const skills = {
     stampede,
     dodgeRoll,
     leap,
+    ribbonLash,
+    thirdBeat,
+    stitch,
+    pirouette,
+    pasDeDeux,
+    waltzCut,
+    curtainCall,
+    glissade,
+    glideBack,
     recall,
     claw,
     bite,

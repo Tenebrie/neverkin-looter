@@ -47,7 +47,8 @@ it('explain themselves as keywords, with how long they last', () => {
     for (const def of Object.values<BuffDef>(conditions)) {
         const { description } = getKeyword(keywords, def.name ?? '') ?? {};
         expect(description).toBe(def.description);
-        expect(description).toContain(`Lasts ${def.seconds} s.`);
+        // Those without a time of their own last as long as what causes them.
+        if (def.seconds !== undefined) expect(description).toContain(`Lasts ${def.seconds} s.`);
     }
 });
 

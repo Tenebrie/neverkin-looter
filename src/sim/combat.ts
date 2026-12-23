@@ -63,7 +63,7 @@ export interface Attack {
      */
     buildUp?: number;
     /** What it came from, if not a skill. What items deal sets off no other item. */
-    cause?: 'strike' | 'item';
+    cause?: 'strike' | 'item' | 'tie';
     /** See `SimEvent`. */
     unforeseen?: true;
     /**
@@ -116,6 +116,8 @@ export interface CombatHost {
     onDeath?: (actor: Actor, had: Actor['buffs'], killer: number) => void;
     /** Someone's stamina ran out. */
     onBreak?: (actor: number) => void;
+    /** Someone was swept off their feet, and moves by this much over these seconds. */
+    onPushed?: (actor: Actor, by: Vec2, seconds: number) => void;
     onDisagreement?: (disagreement: Disagreement) => void;
 }
 
@@ -155,6 +157,7 @@ export function createCombat(
         onHurt,
         onDeath,
         onBreak,
+        onPushed,
         onDisagreement,
     }: CombatHost,
 ) {
@@ -349,6 +352,7 @@ export function createCombat(
             target.drag = { velocity: { x: by.x * pace, y: by.y * pace }, ticksLeft: ticks };
             if (!heavy) {
                 if (interrupts && target.action && !target.action.executed) target.action = null;
+                onPushed?.(target, by, seconds);
                 return true;
             }
             const stamina = getStamina(content, target);

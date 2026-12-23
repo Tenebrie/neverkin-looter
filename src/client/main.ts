@@ -17,13 +17,12 @@ import { getItemDef } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
-import { createBuffBar } from './buffBar.ts';
+import { createVesselBar } from './bar/vesselBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { createChoiceBox } from './choiceBox.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
-import { createExperienceBar } from './experienceBar.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
@@ -44,9 +43,7 @@ import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createReportBox } from './reportBox.ts';
 import { captureScreen, describeInterface } from './reportCapture.ts';
-import { createResistanceGauges } from './resistanceGauges.ts';
 import { createTargetFrame, findPointedAt } from './targetFrame.ts';
-import { createSkillBar } from './skillBar.ts';
 import { createFixedStep } from './timing.ts';
 import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
 import { describeEntities } from './view/entityViews.ts';
@@ -187,11 +184,8 @@ const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
 let chosen: number | undefined;
 const choiceBox = createChoiceBox(document.body, (value) => (chosen = value));
-const skillBar = createSkillBar(document.body, content);
-const experienceBar = createExperienceBar(document.body, content);
+const vesselBar = createVesselBar(document.body, content);
 const levelBanner = createLevelBanner(document.body, content);
-const buffBar = createBuffBar(document.body, content);
-const resistanceGauges = createResistanceGauges(document.body, content);
 const characterSheet = createCharacterSheet(document.body, content);
 // After the HUD, so that it can make room below the boss.
 const targetFrame = createTargetFrame(document.body, content);
@@ -390,7 +384,10 @@ const advance = createFixedStep(() => {
     const { action } = player;
     if (skill === undefined || action === before) return;
     const used = getSkillIn(getActorDef(content, player.kind), skill);
-    if (used !== undefined && isInUse(content, player, used)) input.used(skill);
+    if (used !== undefined && isInUse(content, player, used)) {
+        input.used(skill);
+        vesselBar.use(skill);
+    }
 });
 
 const isInSight = (position: Vec2): boolean => {
@@ -541,9 +538,9 @@ function frame(time: number) {
                 levelBanner.announce(player.kind, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
-        const { rift, plainEntities, drops, tick } = session.world;
+        const { rift, plainEntities, drops, ties, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
-        const view = viewBuilder.view(shown.actors, focus, shown.time);
+        const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
         const entities = describeEntities(content, plainEntities);
         const dropViews = describeDrops(drops, tick, view.time);
         // Before drawing, so that the mark is under whoever was just locked on to.
@@ -627,11 +624,10 @@ function frame(time: number) {
         );
         inventory.show(player);
         characterSheet.show(player, inventory.isOpen);
-        skillBar.show(player);
-        experienceBar.show(player);
+        for (const slot of input.presses()) vesselBar.press(slot);
+        // What is done in the terminal shows in it at once, while the world waits.
+        vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
         choiceBox.show(menu.isOpen || reportBox.isOpen ? [] : findChoices(player));
-        buffBar.show(player);
-        resistanceGauges.show(player);
         const boss = findBoss(content, player, shown.actors);
         const target = lockedOn ?? pointedAt;
         targetFrame.show(

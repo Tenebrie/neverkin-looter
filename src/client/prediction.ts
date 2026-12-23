@@ -16,7 +16,7 @@ export function createSkillPrediction(content: Content, show: (event: SimEvent) 
     const copies = new Map<number, Actor>();
 
     const showAllButDeaths = (event: SimEvent) => {
-        if (event.type !== 'death') show(event);
+        if (event.type !== 'death' && !('unforeseen' in event)) show(event);
     };
     const ignore = () => {};
     const combat = createCombat(content, world, { emit: showAllButDeaths });
@@ -25,7 +25,15 @@ export function createSkillPrediction(content: Content, show: (event: SimEvent) 
         world,
         combat,
         showAllButDeaths,
-        { goHome: ignore, summon: ignore },
+        {
+            goHome: ignore,
+            summon: ignore,
+            ties: {
+                of: () => [],
+                tie: ignore,
+                untie: ignore,
+            },
+        },
         (error) => console.error('A skill failed:', error),
     );
 

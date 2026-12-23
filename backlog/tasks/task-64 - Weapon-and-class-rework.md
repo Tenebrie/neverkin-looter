@@ -4,17 +4,14 @@ title: Weapon and class rework
 status: To Do
 assignee: []
 created_date: '2026-12-23T01:53:58Z'
-updated_date: '2026-12-23T12:09:02Z'
+updated_date: '2026-12-23T12:10:03Z'
 field_updated_at:
-  content: '2026-12-23T12:09:02.830Z'
+  content: '2026-12-23T12:10:03.158Z'
 labels: []
 milestone: m-1
 dependencies:
-  - TASK-66
-  - TASK-67
-  - TASK-68
-  - TASK-69
   - TASK-62
+  - TASK-69
   - TASK-44
 priority: high
 type: feature

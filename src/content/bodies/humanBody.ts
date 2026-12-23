@@ -13,8 +13,8 @@ export const humanBody = defineBody({
     height: 2,
     // By class and gender. Where one is missing, the female one is shown.
     models: {
-        hexdealer: { female: 'witch', male: 'witchMan' },
-        dancer: { female: 'dancer' },
+        hexdealer: { female: 'witch', male: 'witchMan', nonbinary: 'witchEnby' },
+        dancer: { female: 'dancer', male: 'dancerMan', nonbinary: 'dancerEnby' },
     },
     size: { width: 7.5, height: 9.75 },
     slots: [

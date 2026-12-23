@@ -7,7 +7,7 @@ import type { ClientMessage, ServerMessage } from '../../src/net/protocol.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createSaveFile } from '../../src/server/saveFile.ts';
 import type { Content } from '../../src/sim/content.ts';
-import type { Inventory, ItemAction } from '../../src/sim/inventory.ts';
+import type { ByHand, Inventory, ItemAction } from '../../src/sim/inventory.ts';
 import { addToBag, EMPTY_INVENTORY } from '../../src/sim/inventory.ts';
 import type { Item } from '../../src/sim/items.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
@@ -442,7 +442,12 @@ function createRandomGame(seed: number) {
                     const now = { ...own, shelves: { ...own.shelves, [shop]: shelf } };
                     game.world.accounts = { ...game.world.accounts, [account]: now };
                 }
-                one.act({ type: 'buy', item: item.id, shop });
+                const byHand: ByHand[] = [
+                    { type: 'put', into: 'bag', spot: { x: roll(12), y: roll(6), turns: 0 } },
+                    { type: 'wear', slot: 'head' },
+                ];
+                const to = pick(['bag' as const, ...byHand]) ?? 'bag';
+                one.act({ type: 'buy', item: item.id, shop, to });
             }
             ticking = game.tick();
             if (isOneIn(5)) one.leave();

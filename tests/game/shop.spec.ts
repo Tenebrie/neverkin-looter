@@ -82,7 +82,7 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     change(game, { scrap: 18, shelves: { ...getAccount(game).shelves, partsDealer } });
     const dealer = await openShop(page, game, 'partsDealer');
     const shop = page.locator('#inventory .shop');
-    const scrap = shop.locator('.scrap .amount');
+    const scrap = page.locator('#inventory .purse .amount');
     const tags = shop.locator('.item .price');
     const message = page.locator('#message');
     const tooltip = page.locator('#item-tooltip');
@@ -112,10 +112,6 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await expect.poll(() => getAccount(game).scrap).toBe(28);
     expect(listBag(game)).toEqual(['hatchet', 'pointedHat']);
 
-    // A click alone buys nothing.
-    await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)));
-    await page.waitForTimeout(300);
-    expect(getAccount(game).scrap).toBe(28);
     await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)), { button: 'right' });
     await expect(scrap).toHaveText('3');
     await expect.poll(() => listBag(game)).toEqual(['hatchet', 'paringKnife', 'pointedHat']);
@@ -153,6 +149,174 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     getPlayer(game).position = { x: dealer.position.x, y: dealer.position.y + 14 };
     await expect(shop).toBeHidden();
     await expect(page.locator('#inventory .bag')).toBeVisible();
+});
+
+test('things are carried off the shelf, and paid for once they are put down', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/');
+    fillBag(game, [{ kind: 'softBoots', level: 1 }]);
+    getPlayer(game).inventory = { bag: getPlayer(game).inventory?.bag ?? [], worn: {} };
+    const make = (kind: string, x: number, price: number) => ({
+        ...{ item: { id: game.world.nextId++, kind, level: 1 }, x, y: 0, price },
+        ...{ turns: 0 as const, from: 'shop' as const },
+    });
+    const gardener = [
+        make('workGloves', 0, 25),
+        make('softBoots', 3, 30),
+        make('softBoots', 6, 500),
+    ];
+    change(game, { scrap: 60, shelves: { ...getAccount(game).shelves, gardener } });
+    await openShop(page, game, 'gardener');
+    const shop = page.locator('#inventory .shop');
+    const scrap = page.locator('#inventory .purse .amount');
+    const held = page.locator('#held-item');
+    const lift = async (x: number) => {
+        await expect(shop.locator('.item').first()).toBeVisible();
+        await page.mouse.click(...(await findCell(page, 'shelf', x, 0)));
+        await expect(held).toBeVisible();
+        await expect(shop.locator('[data-lifted]')).toHaveCount(1);
+    };
+
+    // Let go of beside the panels or back on the shelf, it stays the shop's.
+    await lift(0);
+    await page.mouse.click(5, 5);
+    await expect(held).toBeHidden();
+    await lift(0);
+    await page.mouse.click(...(await findCell(page, 'shelf', 5, 6)));
+    await expect(held).toBeHidden();
+    await expect(shop.locator('[data-lifted]')).toHaveCount(0);
+    expect(game.world.drops).toEqual([]);
+    expect(getAccount(game).scrap).toBe(60);
+
+    // Into the bag, right where it is put.
+    await lift(0);
+    const [x, y] = await findCell(page, 'bag', 7, 3);
+    await page.mouse.move(x, y);
+    await expect(shop.locator('.hint')).toHaveText('Costs 25 scrap');
+    await expect(page.locator('#inventory .bag .preview[data-state=free]').first()).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('carrying.png') });
+    await page.mouse.click(x, y);
+    await expect(scrap).toHaveText('35');
+    await expect(held).toBeHidden();
+    await expect.poll(() => listBag(game)).toEqual(['softBoots', 'workGloves']);
+    expect(getPlayer(game).inventory?.bag.at(-1)?.y).toBeGreaterThan(1);
+
+    // Too expensive, it stays in hand and says so.
+    await lift(6);
+    await page.mouse.move(x, y);
+    await expect(shop.locator('.hint')).toHaveText('Costs 500 scrap, and you have 35');
+    await page.screenshot({ path: testInfo.outputPath('tooExpensive.png') });
+    await page.mouse.click(...(await findCell(page, 'bag', 9, 4)));
+    await expect(page.locator('#message')).toHaveText('Not enough scrap for it');
+    await expect(held).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#inventory')).toBeHidden();
+    expect(getAccount(game).scrap).toBe(35);
+    expect(game.world.drops).toEqual([]);
+
+    // Straight on.
+    await openShop(page, game, 'gardener');
+    await lift(3);
+    const { slots = [] } = content.actors.player?.body ?? {};
+    const feet = slots.find(({ takes }) => takes === 'feet')?.name ?? '';
+    await page.locator(`#inventory .slot[data-slot="${feet}"]`).click();
+    await expect(scrap).toHaveText('5');
+    await expect.poll(() => getPlayer(game).inventory?.worn[feet]?.kind).toBe('softBoots');
+    expect(getAccount(game).scrap).toBe(5);
+    expect(getAccount(game).shelves.gardener).toHaveLength(1);
+});
+
+test('nothing is bought or thrown away by a click that was meant for something else', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    fillBag(game, [{ kind: 'softBoots', level: 1 }]);
+    const stock = (kind: string) => [
+        {
+            ...{ item: { id: game.world.nextId++, kind, level: 1 }, x: 0, y: 0, turns: 0 as const },
+            ...{ price: 10, from: 'shop' as const },
+        },
+    ];
+    const restock = (kind: string) =>
+        change(game, {
+            scrap: 100,
+            shelves: { ...getAccount(game).shelves, partsDealer: stock(kind) },
+        });
+    restock('paringKnife');
+    await openShop(page, game, 'partsDealer');
+    await page.mouse.move(...(await findCell(page, 'shelf', 0, 0)));
+    // The shelf changes under the pointer, as when a friend kills a boss, and a click comes right after.
+    await page.evaluate(() => {
+        const shelf = document.querySelector('#inventory .shelf');
+        const press = () =>
+            document
+                .querySelector('#inventory .shelf .item')
+                ?.dispatchEvent(new PointerEvent('pointerdown', { button: 2, bubbles: true }));
+        const observer = new MutationObserver(() => {
+            if (!shelf?.querySelector('[data-item="hatchet"]')) return;
+            observer.disconnect();
+            // Once it is all drawn.
+            setTimeout(press, 50);
+        });
+        if (shelf) observer.observe(shelf, { childList: true, subtree: true });
+    });
+    restock('hatchet');
+    await expect(page.locator('#inventory .shelf [data-item="hatchet"]')).toBeVisible();
+    await page.waitForTimeout(600);
+    expect(getAccount(game).scrap).toBe(100);
+    await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)), { button: 'right' });
+    await expect.poll(() => getAccount(game).scrap).toBe(90);
+
+    // Walking away closes the shop under what was about to be sold.
+    await page.mouse.click(...(await findCell(page, 'bag', 0, 0)));
+    await expect(page.locator('#held-item')).toBeVisible();
+    await page.mouse.move(...(await findCell(page, 'shelf', 5, 5)));
+    await page.evaluate(() => {
+        const shop = document.querySelector<HTMLElement>('#inventory .shop');
+        const observer = new MutationObserver(() => {
+            if (!shop?.hidden) return;
+            observer.disconnect();
+            document
+                .querySelector('#item-catcher')
+                ?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
+        });
+        if (shop) observer.observe(shop, { attributes: true });
+    });
+    const { x, y } = getPlayer(game).position;
+    getPlayer(game).position = { x, y: y + 12 };
+    await expect(page.locator('#inventory .shop')).toBeHidden();
+    await page.waitForTimeout(600);
+    expect(game.world.drops).toEqual([]);
+    await expect(page.locator('#held-item')).toBeVisible();
+});
+
+test('large prices fit on narrow things', async ({ page, game }, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const partsDealer = [999, 1791, 9999, 12_345].map((price, index) => ({
+        ...{ item: { id: game.world.nextId++, kind: 'paringKnife', level: 1 }, x: index, y: 0 },
+        ...{ price, turns: 0 as const, from: 'shop' as const },
+    }));
+    change(game, { scrap: 1234567, shelves: { ...getAccount(game).shelves, partsDealer } });
+    await openShop(page, game, 'partsDealer');
+    for (const [width, height] of [
+        [1024, 640],
+        [1280, 720],
+        [1920, 1080],
+    ] as const) {
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(100);
+        const over = await page.locator('#inventory .shelf .price').evaluateAll((tags) =>
+            tags.map((tag) => {
+                const item = tag.parentElement?.getBoundingClientRect();
+                return item ? item.left - tag.getBoundingClientRect().left : 0;
+            }),
+        );
+        for (const by of over) expect(by, `at ${width}`).toBeLessThanOrEqual(1);
+        await page.screenshot({ path: testInfo.outputPath(`large${width}.png`) });
+    }
 });
 
 for (const keeper of ['partsDealer', 'gardener', 'curioDealer', 'bartender'])

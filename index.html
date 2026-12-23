@@ -1476,7 +1476,7 @@
 
             /*
              * Items. A cell of the bag, also used for the body and for what is held. The inventory is
-             * the tallest body's slots and the bag's 6 rows tall, and 2.5 cells more around them, and
+             * the tallest body's slots and the bag's 6 rows tall, and 3.25 cells more around them, and
              * takes most of the window's height, but leaves the left half of the window to the game.
              * The inventory panel sets `--doll-height` from the bodies when it starts.
              */
@@ -1484,7 +1484,7 @@
                 --cell: max(
                     22px,
                     min(
-                        calc((88vh - 40px) / (var(--doll-height, 9) + 8.5)),
+                        calc((88vh - 40px) / (var(--doll-height, 9) + 9.25)),
                         calc((50vw - 48px) / 12.7)
                     )
                 );
@@ -2008,6 +2008,8 @@
                 box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
             }
             #inventory .hint {
+                height: calc(var(--cell) * 0.5);
+                line-height: calc(var(--cell) * 0.5);
                 margin-top: calc(var(--cell) * 0.25);
                 color: #8f97bd;
                 font-size: min(calc(var(--cell) * 0.32), 14px);
@@ -2016,32 +2018,32 @@
             #inventory .card[hidden] {
                 display: none;
             }
-            /* As tall as the locker's title, so that both cards have the same size. */
-            #inventory .shop-header {
+            /* What the player has to spend, as tall as the hint beside it, so that both grids are level. */
+            #inventory .purse {
                 display: flex;
-                justify-content: space-between;
-                align-items: baseline;
-                margin-bottom: calc(var(--cell) * 0.25);
-                font: 600 min(calc(var(--cell) * 0.5), 22px) system-ui;
-                letter-spacing: 0.08em;
-                white-space: nowrap;
-            }
-            #inventory .scrap {
+                justify-content: flex-end;
+                align-items: center;
+                gap: 0.35em;
+                height: calc(var(--cell) * 0.5);
+                margin-top: calc(var(--cell) * 0.25);
                 color: #ffd9a0;
+                font-size: min(calc(var(--cell) * 0.44), 19px);
+                font-weight: 600;
                 font-variant-numeric: tabular-nums;
-                letter-spacing: 0.02em;
             }
-            #inventory .scrap svg {
-                width: 0.8em;
-                height: 0.8em;
-                margin-right: 0.35em;
+            #inventory .purse svg {
+                width: 0.85em;
+                height: 0.85em;
                 fill: currentcolor;
             }
-            #inventory .scrap .unit {
-                margin-left: 0.35em;
+            #inventory .purse .unit {
                 color: #8f97bd;
-                font-size: 0.7em;
+                font-size: 0.8em;
                 font-weight: 500;
+            }
+            /* In hand, and still the shop's. */
+            #inventory .item[data-lifted] {
+                opacity: 0.3;
             }
             #inventory .shop .hint {
                 overflow: hidden;
@@ -2057,7 +2059,7 @@
             #inventory .shop[data-drop='blocked'] .grid {
                 outline-color: #ff7d7d;
             }
-            #inventory .shop[data-drop='blocked'] .hint {
+            #inventory .shop:is([data-drop='blocked'], [data-hint='blocked']) .hint {
                 color: #ff9a9a;
             }
             /* A price tag. The mark of what can't be worn makes room for it. */
@@ -2069,10 +2071,17 @@
                 border-radius: 4px;
                 background: rgb(8 6 18 / 88%);
                 color: #ffd9a0;
-                font: 700 clamp(11px, calc(var(--cell) * 0.36), 15px) / 1.3 system-ui;
+                font: 700 clamp(9px, calc(var(--cell) * 0.34), 15px) / 1.3 system-ui;
                 font-variant-numeric: tabular-nums;
                 letter-spacing: -0.02em;
                 white-space: nowrap;
+            }
+            /* Four figures, on something as narrow as a cell. */
+            #inventory .item .price[data-long] {
+                right: 1px;
+                padding: 0 1px;
+                font-size: clamp(8px, calc(var(--cell) * 0.29), 13px);
+                letter-spacing: -0.05em;
             }
             /* What the player sold themselves, for as much as they got. */
             #inventory .item .price[data-from='player'] {

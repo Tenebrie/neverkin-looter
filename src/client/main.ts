@@ -864,7 +864,8 @@ function frame(time: number) {
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
         ]);
-        inventory.show(player, (screen) =>
+        const scrap = session.world.accounts?.[player.account ?? -1]?.scrap ?? 0;
+        inventory.show(player, scrap, (screen) =>
             getAccountInReach(content, session.world, player, screen),
         );
         characterSheet.show(player, inventory.isOpen && !inventory.isBesideOpen);

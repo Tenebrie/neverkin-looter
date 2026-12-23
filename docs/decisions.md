@@ -381,8 +381,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   someone who offers that screen, on the server too. A client only hears about its own. In the save, the
   locker and the scrap are optional parts of the player, so older versions keep them without knowing them.
 - **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen: the bag, the
-  locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold, so that no action can
-  swap what is held for something that costs scrap.
+  locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold. What is carried off a
+  shelf stays the shop's until it is put down: only the player's own client knows of it, and `buy` pays and
+  puts it in its place in one step. So nothing unpaid is ever carried away or lost.
 - **What shops have is rolled on the server and never saved.** `shopStock.ts` rolls it when a player's account
   is made, and again for everyone when a boss dies, but not when a rift opens, which would be a way to
   reroll. Prices are on the shelf with the item, so what was sold costs what was paid for it. A full shelf

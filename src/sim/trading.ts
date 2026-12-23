@@ -3,9 +3,10 @@ import { getAccountInReach } from './accounts.ts';
 import type { Rarity } from './affixes.ts';
 import { getRarity } from './affixes.ts';
 import type { Content } from './content.ts';
+import { getActorDef } from './content.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
-import { addToBag, findRoom } from './inventory.ts';
-import type { Item, ItemDef } from './items.ts';
+import { addToBag, changeInventory, findRoom } from './inventory.ts';
+import type { BodyDef, Item, ItemDef } from './items.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { Actor, World } from './world.ts';
 
@@ -69,9 +70,18 @@ export function getBuyingPrice(
 
 export type TradeAction = Extract<ItemAction, { type: 'sell' | 'buy' }>;
 
-/** Why nothing is bought or sold. `gone` is an item that isn't there, or no longer. */
+/**
+ * Why nothing is bought or sold. `gone` is an item that isn't there, or no longer, and `noPlace` one that
+ * can't go where the player wants it by hand.
+ */
 export type TradeProblem =
-    'outOfReach' | 'gone' | 'worthless' | 'tooExpensive' | 'noRoomInBag' | 'noRoomOnShelf';
+    | 'outOfReach'
+    | 'gone'
+    | 'worthless'
+    | 'tooExpensive'
+    | 'noRoomInBag'
+    | 'noPlace'
+    | 'noRoomOnShelf';
 
 /** What someone carries, and what else they have. */
 export interface Fortune {
@@ -92,11 +102,28 @@ function makeRoom(content: Content, shelf: readonly ShelfItem[], item: Item) {
 }
 
 /**
+ * What someone carries once something they bought is where it goes. By hand it does what the same item in
+ * their hand would, so whatever was in the way is held then.
+ */
+function receive(
+    content: Content,
+    body: BodyDef,
+    inventory: Inventory,
+    item: Item,
+    to: Extract<TradeAction, { type: 'buy' }>['to'],
+): Inventory | TradeProblem {
+    if (to === 'bag') return addToBag(content, inventory, item) ?? 'noRoomInBag';
+    if (inventory.held) return 'noPlace';
+    return changeInventory(content, body, { ...inventory, held: item }, to) ?? 'noPlace';
+}
+
+/**
  * Both after something was bought or sold, or why it can't be. The item and the scrap change hands in one
  * step, so that neither is ever lost or there twice.
  */
 export function trade(
     content: Content,
+    body: BodyDef,
     { inventory, account }: Fortune,
     action: TradeAction,
 ): Fortune | TradeProblem {
@@ -107,11 +134,11 @@ export function trade(
         const wanted = shelf.find(({ item }) => item.id === action.item);
         if (!wanted) return 'gone';
         if (wanted.price > scrap) return 'tooExpensive';
-        const filled = addToBag(content, inventory, wanted.item);
-        if (!filled) return 'noRoomInBag';
+        const received = receive(content, body, inventory, wanted.item, action.to);
+        if (typeof received === 'string') return received;
         const left = shelf.filter((one) => one !== wanted);
         return {
-            inventory: filled,
+            inventory: received,
             account: { ...account, scrap: scrap - wanted.price, shelves: putOnShelf(left) },
         };
     }
@@ -146,6 +173,7 @@ export function planTrade(
     const { inventory } = actor;
     const screen = { opens: 'shop', shop: action.shop } as const;
     const account = getAccountInReach(content, world, actor, screen);
-    if (!inventory || !account) return 'outOfReach';
-    return trade(content, { inventory, account }, action);
+    const { body } = getActorDef(content, actor);
+    if (!inventory || !account || !body) return 'outOfReach';
+    return trade(content, body, { inventory, account }, action);
 }

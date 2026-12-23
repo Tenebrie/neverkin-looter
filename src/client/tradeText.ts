@@ -18,6 +18,13 @@ export function describePrice({ price, from }: ShelfItem, scrap: number): PriceT
         : { text, isDeal: true };
 }
 
+/** From this price on, a tag only has room for the thousands. */
+const ROUNDED_FROM = 10_000;
+
+/** A price for its tag, which is as narrow as a cell. */
+export const describeTag = (price: number): string =>
+    price < ROUNDED_FROM ? `${price}` : `${Math.floor(price / 1000)}k`;
+
 /** What someone would get for something of theirs. */
 export function describeWorth(content: Content, item: Item): PriceText {
     const price = getSellingPrice(content, item);
@@ -32,6 +39,7 @@ const PROBLEMS: Readonly<Record<TradeProblem, string | undefined>> = {
     noRoomInBag: 'No room for it in the bag',
     noRoomOnShelf: 'No room for it on the shelf',
     // It shows already.
+    noPlace: undefined,
     gone: undefined,
     outOfReach: undefined,
 };

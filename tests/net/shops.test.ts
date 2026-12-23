@@ -81,8 +81,8 @@ it('pays into one purse for all characters of a player, even in the same tick', 
     expect(listIds(wren)).toEqual(expect.arrayContaining([cap, other]));
 
     // Both want the same one, and there is only enough for one more. One gets it, and pays once.
-    wren.ask({ type: 'buy', item: cap, shop });
-    await second.act({ type: 'buy', item: cap, shop });
+    wren.ask({ type: 'buy', item: cap, shop, to: 'bag' });
+    await second.act({ type: 'buy', item: cap, shop, to: 'bag' });
     expect([...wren.getBag(), ...second.getBag()]).toEqual(['cap']);
     expect(wren.getAccount().scrap).toBe(10);
     expect(listIds(wren)).toHaveLength(3);
@@ -97,7 +97,7 @@ it('pays into one purse for all characters of a player, even in the same tick', 
         ...game.world.accounts,
         [friend.getActor().account ?? -1]: { ...friend.getAccount(), scrap: 1000 },
     };
-    await friend.act({ type: 'buy', item: other, shop });
+    await friend.act({ type: 'buy', item: other, shop, to: 'bag' });
     expect(friend.getBag()).toEqual([]);
     expect(friend.getAccount().scrap).toBe(1000);
 });

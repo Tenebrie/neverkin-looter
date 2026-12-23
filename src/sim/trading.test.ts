@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { Account } from './accounts.ts';
 import type { Content } from './content.ts';
-import type { Inventory } from './inventory.ts';
+import type { ByHand, Inventory } from './inventory.ts';
 import { BAG, dress, EMPTY_INVENTORY, STORAGES } from './inventory.ts';
-import type { Item } from './items.ts';
+import type { BodyDef, Item } from './items.ts';
 import { planItemAction } from './loot.ts';
 import { rollShelves } from './shopStock.ts';
 import { createSimulation } from './simulation.ts';
@@ -34,6 +34,7 @@ const tradeTable = {
         ragman: { name: 'Rags', stock: null },
     },
 } satisfies Content['trade'];
+const body: BodyDef = { slots: [{ ...head, size }], size };
 const content: Content = {
     room: {
         ...{ width: 40, height: 40 },
@@ -45,7 +46,7 @@ const content: Content = {
     actors: {
         hero: {
             ...{ ...stats, team: 'players', respawnTime: 1, wears: ['cap'] },
-            body: { slots: [{ ...head, size }], size },
+            body,
         },
         boss: { ...stats, team: 'monsters' },
     },
@@ -122,8 +123,6 @@ describe('prices', () => {
     });
 
     it('are nothing for what someone starts with', () => {
-        const { body } = content.actors.hero ?? {};
-        if (!body) throw new Error('No body');
         const { worn } = dress(content, body, EMPTY_INVENTORY, ['cap'], () => nextId++);
         const [cap] = Object.values(worn);
         expect(cap && getSellingPrice(content, cap)).toBe(0);
@@ -134,13 +133,13 @@ describe('a trade', () => {
     it('sells from the bag, and buys it back for as much', () => {
         const [cap, hood] = [make('cap', 1, 1), make('hood', 1)];
         const before = { inventory: carry(cap, hood), account: own(5) };
-        const sold = trade(content, before, { type: 'sell', item: cap.id, shop });
+        const sold = trade(content, body, before, { type: 'sell', item: cap.id, shop });
         expect(sold).toEqual({
             inventory: { worn: {}, bag: [{ item: hood, ...at(0, 1) }] },
             account: own(25, offer(cap, 20, 'player')),
         });
         if (typeof sold === 'string') throw new Error(sold);
-        const back = trade(content, sold, { type: 'buy', item: cap.id, shop });
+        const back = trade(content, body, sold, { type: 'buy', item: cap.id, shop, to: 'bag' });
         expect(back).toMatchObject({ account: own(5) });
         if (typeof back === 'string') throw new Error(back);
         expect(back.inventory.bag.map(({ item }) => item).sort((a, b) => a.id - b.id)).toEqual([
@@ -148,8 +147,8 @@ describe('a trade', () => {
             hood,
         ]);
         // It isn't on the shelf of anyone else.
-        const elsewhere = { type: 'buy', item: cap.id, shop: 'ragman' } as const;
-        expect(trade(content, sold, elsewhere)).toBe('gone');
+        const elsewhere = { type: 'buy', item: cap.id, shop: 'ragman', to: 'bag' } as const;
+        expect(trade(content, body, sold, elsewhere)).toBe('gone');
     });
 
     it('sells what is held, and leaves the bag as it is', () => {
@@ -157,6 +156,7 @@ describe('a trade', () => {
         const inventory = { ...carry(hood), held: cap };
         const sold = trade(
             content,
+            body,
             { inventory, account: own(0) },
             {
                 ...{ type: 'sell', item: cap.id, shop },
@@ -170,29 +170,63 @@ describe('a trade', () => {
 
     it('buys for the price on the tag, to the last scrap', () => {
         const cap = make('cap', 1);
-        const buy = { type: 'buy', item: cap.id, shop } as const;
+        const buy = { type: 'buy', item: cap.id, shop, to: 'bag' } as const;
         const account = own(30, offer(cap, 30));
-        expect(trade(content, { inventory: EMPTY_INVENTORY, account }, buy)).toEqual({
+        expect(trade(content, body, { inventory: EMPTY_INVENTORY, account }, buy)).toEqual({
             inventory: carry(cap),
             account: own(0),
         });
         const poorer = { inventory: EMPTY_INVENTORY, account: { ...account, scrap: 29 } };
-        expect(trade(content, poorer, buy)).toBe('tooExpensive');
+        expect(trade(content, body, poorer, buy)).toBe('tooExpensive');
     });
 
     it('buys nothing with a full bag, even if the hand is free', () => {
         const cap = make('cap', 1);
         const inventory = carry(...Array.from({ length: BAG.height }, () => make('row', 1)));
         const account = own(100, offer(cap, 30));
-        const buy = { type: 'buy', item: cap.id, shop } as const;
-        expect(trade(content, { inventory, account }, buy)).toBe('noRoomInBag');
+        const buy = { type: 'buy', item: cap.id, shop, to: 'bag' } as const;
+        expect(trade(content, body, { inventory, account }, buy)).toBe('noRoomInBag');
+    });
+
+    it('buys by hand to where it is put or worn, and what was in the way is in hand then', () => {
+        const [cap, hood, worn] = [make('cap', 1), make('hood', 1), make('crown', 1)];
+        const inventory = { ...carry(hood), worn: { head: worn } };
+        const account = own(30, offer(cap, 30));
+        const buy = (to: ByHand, has: Inventory = inventory, scrap = 30) =>
+            trade(
+                content,
+                body,
+                { inventory: has, account: { ...account, scrap } },
+                { type: 'buy', item: cap.id, shop, to },
+            );
+        const put = (x: number, y: number) =>
+            ({ type: 'put', into: 'bag', spot: at(x, y) }) as const;
+        const wear = { type: 'wear', slot: 'head' } as const;
+        expect(buy(put(5, 3))).toEqual({
+            inventory: { ...inventory, bag: [...inventory.bag, { item: cap, ...at(5, 3) }] },
+            account: own(0),
+        });
+        expect(buy(put(0, 0))).toEqual({
+            inventory: { ...inventory, bag: [{ item: cap, ...at(0, 0) }], held: hood },
+            account: own(0),
+        });
+        expect(buy(wear)).toEqual({
+            inventory: { ...inventory, worn: { head: cap }, held: worn },
+            account: own(0),
+        });
+        // Without enough scrap, with a full hand, or where it can't go, nothing changes hands.
+        expect(buy(wear, inventory, 29)).toBe('tooExpensive');
+        expect(buy(wear, { ...inventory, held: make('cap', 1) })).toBe('noPlace');
+        expect(buy(put(BAG.width - 1, 0))).toBe('noPlace');
+        expect(buy({ type: 'wear', slot: 'constructor' })).toBe('noPlace');
+        expect(buy({ ...put(0, 0), into: 'locker' })).toBe('noPlace');
     });
 
     it('is not made for starting gear, nor for what is worn or not there', () => {
         const [plain, worn] = [make('cap'), make('hood', 1)];
         const inventory = { ...carry(plain), worn: { head: worn } };
         const sell = (item: number) =>
-            trade(content, { inventory, account: own(0) }, { type: 'sell', item, shop });
+            trade(content, body, { inventory, account: own(0) }, { type: 'sell', item, shop });
         expect(sell(plain.id)).toBe('worthless');
         expect(sell(worn.id)).toBe('gone');
         expect(sell(-1)).toBe('gone');
@@ -205,7 +239,12 @@ describe('a trade', () => {
         }));
         const row = make('row', 1);
         const sell = { type: 'sell', item: row.id, shop } as const;
-        const sold = trade(content, { inventory: carry(row), account: own(0, ...rows) }, sell);
+        const sold = trade(
+            content,
+            body,
+            { inventory: carry(row), account: own(0, ...rows) },
+            sell,
+        );
         if (typeof sold === 'string') throw new Error(sold);
         const [first, second, , ...others] = rows;
         expect(sold.account.shelves[shop]).toEqual([
@@ -214,7 +253,7 @@ describe('a trade', () => {
         ]);
         const stock = rows.map((one) => ({ ...one, from: 'shop' as const }));
         const full = { inventory: carry(row), account: own(0, ...stock) };
-        expect(trade(content, full, sell)).toBe('noRoomOnShelf');
+        expect(trade(content, body, full, sell)).toBe('noRoomOnShelf');
     });
 });
 

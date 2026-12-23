@@ -36,8 +36,16 @@ export interface Inventory {
     held?: Item;
 }
 
+/** What puts something held in its place. */
+export type ByHand =
+    /** Puts what is held there. If one item is in the way, that is held instead. */
+    | { type: 'put'; into: Exclude<Storage, 'shelf'>; spot: BagSpot }
+    /** Wears what is held. Whatever was in the way is held instead. */
+    | { type: 'wear'; slot: string };
+
 /** What a player does with their items. Done in the order given, one at a time. */
 export type ItemAction =
+    | ByHand
     /**
      * Picks up something from the ground: into the hand if asked to, or else into the bag. If the
      * bag is full, into the hand after all.
@@ -45,12 +53,8 @@ export type ItemAction =
     | { type: 'pickUp'; drop: number; toHand?: boolean }
     /** Picks up something from the bag, the body or the locker, by its id. */
     | { type: 'take'; item: number }
-    /** Puts what is held there. If one item is in the way, that is held instead. */
-    | { type: 'put'; into: Exclude<Storage, 'shelf'>; spot: BagSpot }
     /** Moves something from the bag to the locker or back, to wherever there is room. */
     | { type: 'move'; item: number }
-    /** Wears what is held. Whatever was in the way is held instead. */
-    | { type: 'wear'; slot: string }
     /** Wears something from the bag, where it fits. What it replaces goes in the bag. */
     | { type: 'equip'; item: number }
     /** Puts something that is worn in the bag. */
@@ -61,8 +65,11 @@ export type ItemAction =
     | { type: 'stow' }
     /** Sells something from the bag or the hand to a shop, a key of `TradeTable.shops`. */
     | { type: 'sell'; item: number; shop: string }
-    /** Buys something from the shelf of a shop, or back. It goes in the bag. */
-    | { type: 'buy'; item: number; shop: string };
+    /**
+     * Buys something from the shelf of a shop, or back. It goes where there is room in the bag, or where
+     * the player puts it or wears it by hand.
+     */
+    | { type: 'buy'; item: number; shop: string; to: 'bag' | ByHand };
 
 export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
 

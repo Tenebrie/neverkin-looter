@@ -76,6 +76,8 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
     let placed: readonly BagItem[] = [];
     /** The items by the cells they cover, as `y * width + x`. */
     const occupants = new Map<number, BagItem>();
+    /** What shows each item, by its id. */
+    const elements = new Map<number, HTMLElement>();
 
     /** Where the pointer is, in cells from the corner. */
     const toCells = (pointer: Vec2): Vec2 => {
@@ -103,6 +105,7 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
         },
         getItemAt(pointer: Vec2): BagItem | undefined {
             const { x, y } = toCells(pointer);
+            if (x < 0 || x >= width) return undefined;
             return occupants.get(Math.floor(y) * width + Math.floor(x));
         },
         /** Where something held by its middle would go, and what is in its way there. */
@@ -120,9 +123,11 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
             placed = now;
             for (const old of [...element.querySelectorAll('.item')]) old.remove();
             occupants.clear();
+            elements.clear();
             for (const one of now) {
                 const def = getItemDef(content, one.item.kind);
                 const item = create('item', element);
+                elements.set(one.item.id, item);
                 item.dataset.rarity = getRarity(one.item);
                 markAsAbout(item, 'item', one.item.kind);
                 if (body && !describeFit(def, body, bodies).fits) item.dataset.unfit = '';
@@ -140,11 +145,15 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
         clearPreview(): void {
             for (const old of [...element.querySelectorAll('.preview')]) old.remove();
         },
-        /** Marks the cells that something held would take. */
-        preview(pointer: Vec2, held: Item, turns: Turns): void {
+        /** Fades an item that is in hand, but still belongs here. */
+        markLifted(id: number | undefined): void {
+            for (const [one, item] of elements) item.toggleAttribute('data-lifted', one === id);
+        },
+        /** Marks the cells that something held would take. `isAllowed` is whether it may go there at all. */
+        preview(pointer: Vec2, held: Item, turns: Turns, isAllowed: boolean): void {
             const { spot, inTheWay } = this.getSpotFor(pointer, held, turns);
             const states = ['free', 'swap'] as const;
-            const state = (inTheWay && states[inTheWay.length]) ?? 'blocked';
+            const state = (isAllowed && inTheWay && states[inTheWay.length]) || 'blocked';
             for (const [x, y] of getCoveredCells(content, held, spot)) {
                 if (x < 0 || y < 0 || x >= width || y >= height) continue;
                 const cell = create('preview', element);

@@ -287,10 +287,15 @@ function toItemAction(value: unknown): ItemAction | undefined {
     if (type === 'wear' || type === 'unequip')
         return isName(value.slot) ? { type, slot: value.slot } : undefined;
     if (type === 'drop' || type === 'stow') return { type };
-    if (type === 'sell' || type === 'buy')
-        return isCount(value.item) && isName(value.shop)
-            ? { type, item: value.item, shop: value.shop }
-            : undefined;
+    if (type === 'sell' || type === 'buy') {
+        const { item, shop } = value;
+        if (!isCount(item) || !isName(shop)) return undefined;
+        if (type === 'sell') return { type, item, shop };
+        if (value.to === 'bag') return { type, item, shop, to: 'bag' };
+        const isByHand = isRecord(value.to) && ['put', 'wear'].includes(value.to.type as string);
+        const to = isByHand ? toItemAction(value.to) : undefined;
+        return to?.type === 'put' || to?.type === 'wear' ? { type, item, shop, to } : undefined;
+    }
     if (type !== 'put' || !isRecord(value.spot)) return undefined;
     const { into } = value;
     if (into !== 'bag' && into !== 'locker') return undefined;

@@ -54,8 +54,14 @@ describe('trades', () => {
             JSON.stringify({ type: 'input', seq: 1, input: { move: still, aim: still, item } }),
         );
 
-    it.each(['sell', 'buy'])('can %s one item at a shop, for the price it has', (type) => {
-        const action = { type, item: 7, shop: 'market' };
+    const spot = { x: 1, y: 2, turns: 3 };
+    it.each([
+        { type: 'sell' },
+        { type: 'buy', to: 'bag' },
+        { type: 'buy', to: { type: 'put', into: 'bag', spot } },
+        { type: 'buy', to: { type: 'wear', slot: 'head' } },
+    ])('can be %j for one item at a shop, for the price it has', (how) => {
+        const action = { ...how, item: 7, shop: 'market' };
         expect(parse({ ...action, price: 0 })).toMatchObject({ input: { item: action } });
         const parsed = parse({ ...action, price: 0 });
         expect(parsed?.type === 'input' && parsed.input.item).toEqual(action);
@@ -63,8 +69,11 @@ describe('trades', () => {
 
     it.each([
         { type: 'sell', item: -1, shop: 'market' },
-        { type: 'buy', item: 7 },
-        { type: 'buy', item: 7, shop: 'constructor' },
+        { type: 'buy', item: 7, to: 'bag' },
+        { type: 'buy', item: 7, shop: 'market' },
+        { type: 'buy', item: 7, shop: 'constructor', to: 'bag' },
+        { type: 'buy', item: 7, shop: 'market', to: { type: 'drop' } },
+        { type: 'buy', item: 7, shop: 'market', to: { type: 'wear' } },
         { type: 'put', into: 'shelf', spot: { x: 0, y: 0, turns: 0 } },
     ])('refuses %j', (action) => {
         expect(parse(action)).toBeUndefined();

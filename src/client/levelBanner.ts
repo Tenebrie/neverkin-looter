@@ -1,22 +1,21 @@
 import type { Content, SkillDef } from '../sim/content.ts';
-import { getActorDefOfKind, getSkillDef } from '../sim/content.ts';
-import { getOpeningLevel } from '../sim/levels.ts';
-import { getSkillIn } from '../sim/skills.ts';
+import { getSkillDef } from '../sim/content.ts';
+import { getSkillIn, getSlotLevel } from '../sim/skills.ts';
+import type { Wielder } from '../sim/stats.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
 
-/** The skills that open for a class on the way from one level to another, with their keys. */
+/** The skills that open for someone on the way from one level to another, with their keys. */
 export function getOpenedSkills(
     content: Content,
-    kind: string,
+    actor: Wielder,
     from: number,
     level: number,
 ): { key: string; name: string; def: SkillDef }[] {
-    const actor = getActorDefOfKind(content, kind);
     return SLOTS.flatMap(({ slot, label }) => {
-        const skill = getSkillIn(actor, slot);
+        const skill = getSkillIn(content, actor, slot);
         if (skill === undefined) return [];
-        const opensAt = getOpeningLevel(actor, skill);
+        const opensAt = getSlotLevel(content, actor, slot);
         if (opensAt <= from || opensAt > level) return [];
         const def = getSkillDef(content, skill);
         return [{ key: label, name: def.name ?? skill, def }];
@@ -27,13 +26,13 @@ export function getOpenedSkills(
 export function createLevelBanner(host: HTMLElement, content: Content) {
     let banner: HTMLElement | undefined;
     return {
-        announce(kind: string, from: number, level: number): void {
+        announce(player: Wielder, from: number, level: number): void {
             banner?.remove();
             const shown = create('hud', host);
             banner = shown;
             shown.id = 'level-up';
             create('level', shown, `Level ${level}`);
-            for (const { key, name, def } of getOpenedSkills(content, kind, from, level)) {
+            for (const { key, name, def } of getOpenedSkills(content, player, from, level)) {
                 const opened = create('opened', shown);
                 const { main, hot } = def.theme ?? { main: 0xffffff, hot: 0xffffff };
                 opened.style.setProperty('--main', css(main));

@@ -11,7 +11,7 @@ import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
-import type { DamageMix, DamageType, Lane, StatLine } from './stats.ts';
+import type { DamageMix, DamageType, SkillLane, StatLine } from './stats.ts';
 import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
@@ -45,6 +45,8 @@ export interface Content {
     affixes?: Readonly<Record<string, AffixDef>>;
     /** The words that rares are named with. */
     rareNames?: RareNames;
+    /** What each kind of weapon is called in the middle of a sentence, by `WeaponDef.kind`. */
+    weaponKinds?: Readonly<Record<string, string>>;
     /** What each type of damage is called and looks like. */
     damageTypes?: Readonly<Record<DamageType, DamageTypeDef>>;
     /** Words that tooltips explain and that no other definition owns, such as stats. */
@@ -271,14 +273,28 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     vfx?: SkillVfx;
 
     // The rules.
-    /** Attacks grow with the weapon and are as fast as it is. Spells grow with spell power. */
-    lane?: Lane;
+    /**
+     * Attacks grow with the weapon and are as fast as it is. Spells grow with spell power. `weapon`
+     * leaves it to the weapon that the user holds, see `getLane`, and is always as fast as that is.
+     */
+    lane?: SkillLane;
+    /**
+     * The tag of the weapon it takes: `melee`, `ranged` or a `WeaponDef.kind`. Bare hands count as
+     * melee. It only uses the weapons that have the tag, and can't be used without any.
+     */
+    needs?: string;
+    /**
+     * Skills that take its place in the slot when the user's weapon has what they need and not what
+     * this one does, see `getSkillIn`. They share its cooldown and the level at which it opens, so
+     * classes list only this one.
+     */
+    variations?: readonly string[];
     /**
      * Values that are shares of a lane rather than numbers of their own: with `{ damage: 'attack' }`,
      * a damage of 1.2 deals 120% of attack damage. The code and the description see what they come
      * to.
      */
-    scales?: Readonly<Partial<Record<keyof Values & string, Lane>>>;
+    scales?: Readonly<Partial<Record<keyof Values & string, SkillLane>>>;
     /** A type of its own, rather than what the user's items make of it. */
     damageType?: DamageType;
     /**

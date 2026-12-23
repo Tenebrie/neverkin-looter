@@ -28,7 +28,7 @@ for (const backend of ['WebGPU if available', 'WebGL 2']) {
         player.health = 1e6;
         await page.mouse.move(800, 330);
         for (const { code, slot } of SLOTS) {
-            const skill = getSkillIn(content.actors.player, slot);
+            const skill = getSkillIn(content, player, slot);
             if (skill === undefined) continue;
             for (const x of [1.5, 2, 2.5]) spawnActor(game.world, content, 'grunt', { x, y: 0 });
             const isMouse = code === 'Mouse0';

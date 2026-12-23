@@ -14,7 +14,10 @@ export const ashSpear = defineItem({
         seed: 30,
         size: 512,
     },
-    damage: { min: 9, max: 12 },
-    speed: 0.95,
+    weapon: {
+        ...{ kind: 'spear', fights: 'melee', power: 'attack' },
+        damage: { min: 9, max: 12 },
+        speed: 0.95,
+    },
     weakType: 'physical',
 });

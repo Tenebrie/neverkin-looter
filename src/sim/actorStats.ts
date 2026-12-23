@@ -68,12 +68,16 @@ export function getMoveFactor(content: Content, actor: Actor): number {
     return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
 }
 
-/** How fast it uses a skill: attacks also go by the speed of its weapons. */
+/**
+ * How fast it uses a skill: attacks, and whatever leaves its lane to the weapon, also go by the speed
+ * of the weapons that it uses.
+ */
 export function getSkillSpeed(content: Content, actor: Actor, skill?: string): number {
     const buffs = multiply(content, actor, (def) => def.skillSpeed);
     const haste = 1 + getStats(content, actor).haste;
-    const isAttack = skill !== undefined && content.skills[skill]?.lane === 'attack';
-    return buffs * Math.max(0.1, haste) * (isAttack ? getWeaponSpeed(content, actor) : 1);
+    const lane = content.skills[skill ?? '']?.lane;
+    const isSwung = lane === 'attack' || lane === 'weapon';
+    return buffs * Math.max(0.1, haste) * (isSwung ? getWeaponSpeed(content, actor, skill) : 1);
 }
 
 /** How fast its cooldowns recover, compared with usual. */

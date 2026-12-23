@@ -7,6 +7,8 @@ import type { Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
+import type { WeaponDef } from './weapons.ts';
+import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 
 // The numbers that classes, items and buffs add up, and what they come to.
@@ -29,6 +31,9 @@ export type DamageMix = Readonly<Partial<Record<DamageType, number>>>;
 
 /** What a skill grows with: the weapon, or spell power. */
 export type Lane = 'attack' | 'spell';
+
+/** The same as a skill can say it: `weapon` leaves it to the weapon its user holds, see `getLane`. */
+export type SkillLane = Lane | 'weapon';
 
 /** Armor works against these. */
 export const WEAPON_TYPES: readonly DamageType[] = ['physical', 'kinetic'];
@@ -147,6 +152,9 @@ type Wearer = ActorIdentity &
     Pick<Actor, 'buffs'> &
     Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>;
 
+/** What decides which weapons someone holds. */
+export type Wielder = ActorIdentity & Partial<Pick<Actor, 'inventory'>>;
+
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
     actor.inventory ? getWornItems(actor.inventory) : [];
@@ -166,11 +174,17 @@ export function getGrownDef(content: Content, { kind, level = 1 }: Omit<Item, 'i
     const known = byLevel.get(level);
     if (known) return known;
     const factor = getPowerFactor(level);
-    const { stats, damage } = def;
+    const { stats, weapon } = def;
     const grown: ItemDef = {
         ...def,
-        ...(damage && {
-            damage: { min: Math.round(damage.min * factor), max: Math.round(damage.max * factor) },
+        ...(weapon && {
+            weapon: {
+                ...weapon,
+                damage: {
+                    min: Math.round(weapon.damage.min * factor),
+                    max: Math.round(weapon.damage.max * factor),
+                },
+            },
         }),
         ...(stats && {
             stats: Object.fromEntries(
@@ -425,45 +439,128 @@ export function getNextHitStats(
     return sum as Stats | undefined;
 }
 
-/** The weapons it wears, as they are at their level, and so takes turns with. */
-export function getWeapons(content: Content, actor: Wearer): ItemDef[] {
+/** An item that is a weapon. */
+export type WeaponItemDef = ItemDef & { weapon: WeaponDef };
+
+/** The weapons it holds, as they are at their level, in the order of its body's slots: the main hand first. */
+export function getWeapons(content: Content, actor: Wielder): WeaponItemDef[] {
+    const slots = getActorDef(content, actor).body?.slots ?? [];
+    const placeOf = (item: Item) =>
+        slots.findIndex(({ name }) => actor.inventory?.worn[name]?.id === item.id);
     return getWorn(actor)
-        .map((item) => getGrownDef(content, item))
-        .filter((def) => def.damage !== undefined);
+        .map((item) => ({ def: getGrownDef(content, item), place: placeOf(item) }))
+        .filter((one): one is { def: WeaponItemDef; place: number } => !!one.def.weapon)
+        .sort((a, b) => a.place - b.place)
+        .map(({ def }) => def);
 }
+
+/**
+ * The weapons that one of its skills uses, see `pickWeapons`. Undefined if none it holds fits, so that
+ * it can't use the skill.
+ */
+export const getWeaponsFor = (
+    content: Content,
+    actor: Wielder,
+    skill: string | undefined,
+): readonly WeaponItemDef[] | undefined =>
+    pickWeapons(getWeapons(content, actor), content.skills[skill ?? '']?.needs);
+
+/** Whose turn it is of the weapons that a skill uses. Undefined for bare hands. */
+const getWeaponInTurn = (content: Content, actor: Wielder, skill: string, turn: number) => {
+    const weapons = getWeaponsFor(content, actor, skill) ?? [];
+    return weapons[turn % Math.max(1, weapons.length)]?.weapon;
+};
 
 /** How much faster two weapons swing than one. */
 export const TWO_WEAPONS_SPEED = 1.3;
 
-/** How fast its weapons attack, compared with bare hands. */
-export function getWeaponSpeed(content: Content, actor: Wearer): number {
-    const weapons = getWeapons(content, actor);
+/** How fast its weapons attack, compared with bare hands: all of them, or those that a skill uses. */
+export function getWeaponSpeed(content: Content, actor: Wielder, skill?: string): number {
+    const weapons = getWeaponsFor(content, actor, skill) ?? [];
     if (weapons.length === 0) return 1;
-    const mean = weapons.reduce((sum, { speed = 1 }) => sum + speed, 0) / weapons.length;
+    const mean = weapons.reduce((sum, { weapon }) => sum + (weapon.speed ?? 1), 0) / weapons.length;
     return weapons.length > 1 ? mean * TWO_WEAPONS_SPEED : mean;
 }
 
 /**
  * What an attack deals before anything multiplies it: what the weapon rolls, from 0 to 1, and the
- * flat attack damage on top. With two weapons, `turn` decides whose turn it is.
+ * flat attack damage on top. With two weapons, `turn` decides whose turn it is, see `Actor.swings`.
+ * With a `skill`, only the weapons that it uses count.
  */
-export function getAttackDamage(content: Content, actor: Wearer, roll = 0.5, turn = 0): number {
-    const weapons = getWeapons(content, actor);
-    const { min, max } = weapons[turn % Math.max(1, weapons.length)]?.damage ?? { min: 0, max: 0 };
+export function getAttackDamage(
+    content: Content,
+    actor: Wearer,
+    roll = 0.5,
+    turn = 0,
+    skill = '',
+): number {
+    const { min, max } = getWeaponInTurn(content, actor, skill, turn)?.damage ?? { min: 0, max: 0 };
     return min + (max - min) * roll + getStats(content, actor).attackDamage;
 }
 
-/** What one lane of a skill deals for each 1 of its share. */
+/** What one lane of a skill deals for each 1 of its share. The rest is as in `getAttackDamage`. */
 export function getLanePower(
     content: Content,
     actor: Wearer,
     lane: Lane,
     roll = 0.5,
     turn = 0,
+    skill = '',
 ): number {
     return lane === 'attack'
-        ? getAttackDamage(content, actor, roll, turn)
+        ? getAttackDamage(content, actor, roll, turn, skill)
         : getStats(content, actor).spellPower;
+}
+
+/**
+ * The lane that a skill's `weapon` stands for: that of the weapon whose turn it is, or attacks for
+ * bare hands. Whatever reads the lane of a skill or of its values goes through this.
+ */
+function resolveLane(
+    content: Content,
+    actor: Wielder,
+    skill: string,
+    lane: SkillLane,
+    turn: number,
+): Lane {
+    if (lane !== 'weapon') return lane;
+    return getWeaponInTurn(content, actor, skill, turn)?.power ?? 'attack';
+}
+
+/** What a skill grows with in its user's hands. `turn` is as in `getAttackDamage`. */
+export function getLane(
+    content: Content,
+    actor: Wielder,
+    skill: string,
+    turn = 0,
+): Lane | undefined {
+    const lane = content.skills[skill]?.lane;
+    return lane && resolveLane(content, actor, skill, lane, turn);
+}
+
+/** The same for each of the values that the skill `scales`. */
+export function getScales(
+    content: Content,
+    actor: Wielder,
+    skill: string,
+    turn = 0,
+): Readonly<Record<string, Lane>> {
+    const scales = Object.entries(content.skills[skill]?.scales ?? {}) as [string, SkillLane][];
+    return Object.fromEntries(
+        scales.map(([name, lane]) => [name, resolveLane(content, actor, skill, lane, turn)]),
+    );
+}
+
+/** Whether a skill goes by its user's weapons at all, and so takes turns with them. */
+export function usesWeapons(content: Content, skill: string): boolean {
+    const { lane, scales = {} } = content.skills[skill] ?? {};
+    return [lane, ...Object.values(scales)].some((one) => one === 'attack' || one === 'weapon');
+}
+
+/** How much further its weapon makes a skill reach, see `WeaponDef.reach`. */
+export function getReach(content: Content, actor: Wielder, skill: string, turn = 0): number {
+    if (content.skills[skill]?.lane !== 'weapon') return 1;
+    return getWeaponInTurn(content, actor, skill, turn)?.reach ?? 1;
 }
 
 const sumOf = (mix: DamageMix) => Object.values(mix).reduce((sum, share) => sum + share, 0);
@@ -558,8 +655,9 @@ export function getSkillValues(
     const { values = {}, scales } = content.skills[skill] ?? {};
     if (!scales) return values;
     const resolved: Record<string, number> = { ...values };
-    for (const [name, lane] of Object.entries(scales) as [string, Lane][])
-        resolved[name] = (values[name] ?? 0) * getLanePower(content, actor, lane, roll, turn);
+    for (const [name, lane] of Object.entries(getScales(content, actor, skill, turn)))
+        resolved[name] =
+            (values[name] ?? 0) * getLanePower(content, actor, lane, roll, turn, skill);
     return resolved;
 }
 

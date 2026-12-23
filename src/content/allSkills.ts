@@ -30,6 +30,7 @@ import { slam } from './skills/slam.ts';
 import { smash } from './skills/smash.ts';
 import { spearLunge } from './skills/spearLunge.ts';
 import { spearThrust } from './skills/spearThrust.ts';
+import { thornShot } from './skills/thornShot.ts';
 import { spit } from './skills/spit.ts';
 import { splitApart } from './skills/splitApart.ts';
 import { stampede } from './skills/stampede.ts';
@@ -54,6 +55,7 @@ export const skills = {
     theDevil,
     spearThrust,
     spearLunge,
+    thornShot,
     sapflow,
     pinningSpear,
     hindKick,

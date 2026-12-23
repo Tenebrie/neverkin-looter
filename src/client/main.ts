@@ -9,7 +9,7 @@ import { isInside } from '../sim/dungeon.ts';
 import type { EntityChoice } from '../sim/entities.ts';
 import { findEntityInReach } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
-import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
+import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import { findRoomFor, getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
@@ -379,10 +379,9 @@ const advance = createFixedStep(() => {
     }
     const skill = input.skill((slot) => {
         // It counts down before it is checked, so a tick or less is fine.
-        const own = getSkillIn(getActorDef(content, player), slot);
-        const isHeld = own !== undefined && isInUse(content, player, own);
+        const own = isInUse(content, player, slot) ? player.action?.skill : undefined;
         // Asking for it again is what keeps it going.
-        if (isHeld && getSkillDef(content, own).channel) return true;
+        if (own !== undefined && getSkillDef(content, own).channel) return true;
         const name = getNextSkill(content, player, slot);
         if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
         return hasNeeds(content, player, name);
@@ -432,8 +431,7 @@ const advance = createFixedStep(() => {
     });
     const { action } = player;
     if (skill === undefined || action === before) return;
-    const used = getSkillIn(getActorDef(content, player), skill);
-    if (used !== undefined && isInUse(content, player, used)) {
+    if (isInUse(content, player, skill)) {
         input.used(skill);
         vesselBar.use(skill);
     }
@@ -598,7 +596,7 @@ function frame(time: number) {
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
             else if (event.type === 'levelUp' && event.actor === player.id)
-                levelBanner.announce(player.kind, event.from, event.level);
+                levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
         const { rift, plainEntities, drops, ties, tick } = session.world;

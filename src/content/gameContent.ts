@@ -18,6 +18,7 @@ import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
 import { tilesets } from './allTilesets.ts';
 import { town } from './town.ts';
+import { weaponKinds } from './weaponKinds.ts';
 
 export const content = {
     room: town,
@@ -31,6 +32,7 @@ export const content = {
     items,
     affixes,
     rareNames,
+    weaponKinds,
     damageTypes,
     glossary,
     rift,

@@ -79,11 +79,12 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         const offence = section('Offence');
         const weapons = getWeapons(content, player);
         const flat = stats.attackDamage;
-        const rolls = (weapons.length > 0 ? weapons : [{ damage: { min: 0, max: 0 } }]).map(
-            ({ damage = { min: 0, max: 0 } }) =>
-                damage.min === damage.max
-                    ? whole(damage.min + flat)
-                    : `${whole(damage.min + flat)}–${whole(damage.max + flat)}`,
+        const rolls = (
+            weapons.length > 0 ? weapons.map(({ weapon }) => weapon.damage) : [{ min: 0, max: 0 }]
+        ).map((damage) =>
+            damage.min === damage.max
+                ? whole(damage.min + flat)
+                : `${whole(damage.min + flat)}–${whole(damage.max + flat)}`,
         );
         line(offence, 'Attack Damage', rolls.join(' / '));
         line(offence, 'Attack Speed', `${Math.round(getWeaponSpeed(content, player) * 100)}%`);

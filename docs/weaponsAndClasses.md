@@ -1,8 +1,8 @@
 # Weapons and classes
 
 The main work of MVP-3. The first part is the user's design of 2026-12-23, with ideas from their
-partner. The second is the lead developer's proposal, which is only decided where it says so. Of all
-this, only the separation of class and body is built, and each class still has one body.
+partner. The second is the lead developer's proposal, which is only decided where it says so. Class and
+body are separate, and of the first slice the rules, the hands and the moves are built.
 
 ## The user's design
 

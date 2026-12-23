@@ -475,10 +475,9 @@
               vec3 light = vec3(.012, .010, .040) + mix(vec3(.10, .13, .46), vec3(.42, .14, .40), ramp(.35, .65, bend)) * (mist * mist * .55 + thread * .22);
               light += vec3(.60, .56, 1.) * motes(p, .10, .07, .14) * .35;
               light += vec3(.62, .55, 1.) * exp(-r * r * 9.) * (.16 + uGain * .5);
-              float before = 0.;
+              float before = 0., beside = 0.; // the threads of the veil around this one, and how much of it is there
               for (int i = 0; i < 6; i++) {
                 float k = float(i), here = uItems[i].x, gone = 1. - here;
-                if (here < .004) continue;
                 // One that leaves drifts outwards, and thins as it goes.
                 float size = (.93 - k * .142) * (1. + .30 * gone * gone);
                 vec2 q = p - .022 * vec2(sin(uTime * .37 + k * 2.1), cos(uTime * .31 + k * 1.7)) * (1. - k * .1);
@@ -495,10 +494,9 @@
                 vec2 w = q * turn(k * .52 + uSpin * .12); w += .05 * vec2(loft, -loft);
                 float warp = noise(vec3(w * 1.7 + k * 5., uTime * .09)) * 1.0 + .35 * noise(vec3(w * 4.1 + k, uTime * .11));
                 float one = w.y * 46. + loft * 2.2, two = one + w.x * 5. + warp * 17. - uTime * .35 + k;
-                float wave = .5 + .5 * cos(two - one), cross_ = i > 0 ? .5 + .5 * cos((two - before) * .40) : .5;
+                float wave = .5 + .5 * cos(two - one), cross_ = .5 + .5 * cos((two - before) * .40);
                 float fine = sin(one * 3.) * sin(two * 3.) * ramp(1.9, .7, 138. * pixel);
-                before = mix(before, two, is);
-                float water = pow(wave, 3.) * .80 + pow(cross_, 4.) * (.55 + .16 * k) + fine * .20;
+                    float water = pow(wave, 3.) * .80 + mix(.27, pow(cross_, 4.), beside) * (.55 + .16 * k) + fine * .20;
                 // Blue where it turns away and rose where it turns towards one, over her own pale violet.
                 float turned = .5 + .5 * sin(loft * 1.7 + k * 1.15 + warp * 2.2 + uTime * .16);
                 vec3 silk = mix(mix(vec3(.26, .50, 1.), vec3(.60, .55, 1.), ramp(0., .5, turned)), vec3(1., .42, .74), ramp(.52, 1., turned) * .85);
@@ -511,7 +509,9 @@
                 c += mix(silk, vec3(.95, .92, 1.), .55) * edge * (.10 + .34 * pow(max(0., .30 + fold), 1.5)) * mix(1., .75, k / 5.);
                 c += silk * exp(-max(at - 1., 0.) * 16.) * (1. - is) * .07;
                 c *= 1. + uGain * .5 + gone * 1.2;
+                // Its threads run on while it is out, and only show less, or the pattern of the next one would jump.
                 float stays = here * here * (3. - 2. * here);
+                before = two; beside = stays * is;
                 light = light * (1. - dense * .75 * stays) + c * stays;
               }
               return light;

@@ -133,3 +133,6 @@ whether the method works, before there is any system to regret.
   with few plain words and tags works better than long descriptions.
 - Bought files aren't ready to play. Many start 30 to 70 ms late, and their loudness differs by 20 dB, so
   each needs trimming and levelling.
+- A clipped sound, whose peaks are cut off flat, seems compressed to the user, "like it's from an old
+  arcade game". That is far from real, so clipped files are left out. It can be measured: several samples
+  in a row at the maximum.

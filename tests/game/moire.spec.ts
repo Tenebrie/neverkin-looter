@@ -56,8 +56,12 @@ for (const renderer of ['three', 'flat']) {
         await page.keyboard.press('Space');
         await expect.poll(getWay, { intervals: [20] }).toBeGreaterThan(4);
         await untilFree(page);
+        // It cools down, but the way back is there for now.
+        const dodge = page.locator('.slot[data-position="dodge"]');
+        await expect(dodge).toHaveAttribute('data-state', 'ready', { timeout: 700 });
         await page.keyboard.press('Space');
         await expect.poll(getWay, { intervals: [20] }).toBeLessThan(0.6);
+        await expect(dodge).toHaveAttribute('data-state', 'cooling', { timeout: 700 });
         expect(errors).toEqual([]);
     });
 }

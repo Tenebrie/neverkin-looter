@@ -31,6 +31,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. It loads the
   whole game and drains the battery, so run it when needed, not every turn.
 - `npm run format`: fixes the formatting.
+- `npm run playtest -- start|do|stop <name>`: plays the game in steps, which waits in between. The
+  `playtester` agent uses it to try the game as a player who doesn't know the code.
 - `npm run town:paths`: how far it is to walk between everything useful in town. Run it after moving or
   adding something there.
 

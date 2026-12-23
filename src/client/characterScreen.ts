@@ -1,5 +1,6 @@
 import type { ListedCharacter, NewCharacter } from '../net/protocol.ts';
 import type { Content } from '../sim/content.ts';
+import { GENDERS } from '../sim/world.ts';
 import type { Option } from './characterChoice.ts';
 import {
     askToDelete,
@@ -7,12 +8,16 @@ import {
     findNameProblem,
     listBodies,
     listClasses,
+    listClassSkills,
     listGenders,
     REFUSALS,
     toNewCharacter,
 } from './characterChoice.ts';
 import { createControlsList } from './controlsList.ts';
-import { create } from './elements.ts';
+import { create, createIcon, css } from './elements.ts';
+import type { Figure } from './characterStage.ts';
+import type { SurfacePainter } from './paint/surfacePainter.ts';
+import { createSurfacePainter } from './paint/surfacePainter.ts';
 import type { CharacterChoice } from './session.ts';
 
 export interface CharacterScreen {
@@ -21,12 +26,22 @@ export interface CharacterScreen {
      * What was typed stays, whatever changes in the list.
      */
     show(choice: CharacterChoice | undefined, saveProblem: string | undefined): void;
+    /** Paints what is due. Call every frame. */
+    paint(time: number): void;
+    /** Whoever the player looks at, while the screen shows. */
+    readonly figure: Figure | undefined;
+    /** How far the player has turned them, in radians. */
+    readonly turn: number;
     /** Forgets what was typed, once it is used. */
     clear(): void;
 }
 
 /** Within this long, a second click was meant for what the first one was on. */
 const DOUBLE_CLICK_MS = 500;
+/** How far a drag by one pixel turns whoever is shown, in radians. */
+const TURN_PER_PIXEL = 0.01;
+/** Of whatever isn't about a class. */
+const PLAIN = '#8f88b4';
 
 /** The screen on which players choose one of their characters, or create one. */
 export function createCharacterScreen(
@@ -48,68 +63,115 @@ export function createCharacterScreen(
     screen.hidden = true;
     // It has the keys and the wheel to itself.
     screen.dataset.ui = '';
-    const createHeading = (text: string, parent: HTMLElement) => {
-        const heading = document.createElement('h2');
+    const addText = (tag: 'h1' | 'h2' | 'legend', text: string, parent: HTMLElement) => {
+        const heading = document.createElement(tag);
         heading.textContent = text;
+        heading.dataset.calm = '';
         parent.append(heading);
+        return heading;
     };
-    const problem = create('problem', screen);
+    const addCalm = (className: string, parent: HTMLElement) => {
+        const element = create(className, parent);
+        element.dataset.calm = '';
+        return element;
+    };
+    const addPanel = (parent: HTMLElement, side: 'left' | 'right' | '') => {
+        const panel = create(`panel ${side}`.trim(), parent);
+        panel.dataset.paint = side;
+        return panel;
+    };
+    const classes = listClasses(content);
+    const colorOf = (kind: string) => {
+        const color = classes.find(({ value }) => value === kind)?.color;
+        return color === undefined ? PLAIN : css(color);
+    };
+    const problems = create('problems', screen);
+    const problem = create('problem', problems);
     problem.setAttribute('role', 'alert');
 
     const existing = create('existing', screen);
-    createHeading('Your characters', existing);
+    const people = addPanel(existing, 'left');
+    addText('h1', 'Welcome back', people);
     const list = document.createElement('ul');
-    existing.append(list);
+    people.append(list);
+    const another = document.createElement('button');
+    another.type = 'button';
+    another.className = 'another';
+    another.textContent = 'New character';
+    another.dataset.spot = 'swipe';
+    another.style.setProperty('--hue', PLAIN);
+    people.append(another);
+    const full = addCalm('about', people);
 
     const creator = document.createElement('form');
     creator.className = 'creator';
     // The browser's own bubbles would say it in another way.
     creator.noValidate = true;
-    screen.append(creator);
-    createHeading('New character', creator);
-    const addField = <Control extends HTMLElement>(text: string, control: Control): Control => {
-        const label = document.createElement('label');
-        const caption = document.createElement('span');
-        caption.textContent = text;
-        label.append(caption, control);
-        creator.append(label);
-        return control;
-    };
-    const name = addField('Name', document.createElement('input'));
+    // What is wrong is over both parts.
+    screen.append(creator, problems);
+    const who = addPanel(creator, 'left');
+    addText('h1', 'Who are you?', who);
+    const kind = createChoice(who, 'Class', 'class', (value) => colorOf(value));
+    const aboutClass = addCalm('about', who);
+    const skills = addCalm('skills', who);
+    const looks = addPanel(creator, 'right');
+    const body = createChoice(looks, 'Body', 'body', () => colorOf(kind.value));
+    const aboutBody = addCalm('about', looks);
+    const gender = createChoice(looks, 'Gender', 'gender', () => colorOf(kind.value));
+    const aboutGender = addCalm('about', looks);
+    // Players who have been here know them, and the menu has them too.
+    const firstTime = create('first-time', looks);
+    addText('h2', 'Controls', firstTime);
+    createControlsList(firstTime).dataset.calm = '';
+
+    const plate = addPanel(creator, '');
+    plate.classList.add('plate');
+    const name = document.createElement('input');
     name.type = 'text';
     name.autocomplete = 'off';
     name.spellcheck = false;
-    const setOptions = (select: HTMLSelectElement, options: readonly Option[]) => {
-        const before = select.value;
-        select.replaceChildren(...options.map((option) => new Option(option.name, option.value)));
-        if (options.some(({ value }) => value === before)) select.value = before;
-    };
-    const kind = addField('Class', document.createElement('select'));
-    setOptions(kind, listClasses(content));
-    const aboutClass = create('about', creator);
-    const body = addField('Body', document.createElement('select'));
-    const aboutBody = create('about', creator);
-    const gender = addField('Gender', document.createElement('select'));
-    setOptions(gender, listGenders());
-    const missing = create('missing', creator);
+    name.placeholder = 'Name';
+    name.setAttribute('aria-label', 'Name');
+    name.dataset.calm = '';
+    plate.append(name);
+    create('line', plate).dataset.spot = 'rule';
+    const missing = create('missing', plate);
     missing.setAttribute('role', 'alert');
     const submit = document.createElement('button');
     submit.type = 'submit';
-    submit.textContent = 'Create and play';
-    creator.append(submit);
-    createControlsList(screen);
+    submit.textContent = 'Step into town';
+    Object.assign(submit.dataset, { spot: 'swipe', strength: '0.6' });
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'back';
+    back.textContent = 'Back';
+    Object.assign(back.dataset, { spot: 'swipe' });
+    back.style.setProperty('--hue', PLAIN);
+    const buttons = create('buttons', plate);
+    buttons.append(back, submit);
 
     const describe = (options: readonly Option[], chosen: string) =>
         options.find(({ value }) => value === chosen)?.description ?? '';
     const update = () => {
         const bodies = listBodies(content, kind.value);
-        setOptions(body, bodies);
-        aboutClass.textContent = describe(listClasses(content), kind.value);
+        body.setOptions(bodies);
+        for (const choice of [body, gender]) choice.recolor();
+        creator.style.setProperty('--hue', colorOf(kind.value));
+        aboutClass.textContent = describe(classes, kind.value);
         aboutBody.textContent = describe(bodies, body.value);
+        aboutGender.textContent =
+            listGenders().find(({ value }) => value === gender.value)?.name ?? '';
+        skills.replaceChildren();
+        for (const { name: called, icon } of listClassSkills(content, kind.value)) {
+            const skill = create('skill', skills);
+            if (icon !== undefined) skill.append(createIcon(icon));
+            skill.append(called);
+        }
     };
+    kind.setOptions(classes);
+    gender.setOptions(listGenders());
     update();
-    kind.addEventListener('change', update);
-    body.addEventListener('change', update);
+    creator.addEventListener('change', update);
     name.addEventListener('input', () => (missing.textContent = ''));
     creator.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -123,6 +185,44 @@ export function createCharacterScreen(
         const character = toNewCharacter(content, typed);
         if (character) onCreate(character);
         else name.focus();
+    });
+
+    /** Whether the player creates one, rather than choosing from those they have. */
+    let isCreating = false;
+    /** The one in the list that is shown. */
+    let lookedAt: string | undefined;
+    let turn = 0;
+    const lookAt = (id: string | undefined) => {
+        if (id !== lookedAt) turn = 0;
+        lookedAt = id;
+        for (const entry of list.querySelectorAll('li'))
+            entry.toggleAttribute('data-held', entry.dataset.character === id);
+        const seen = shown?.list.find((one) => one.id === id);
+        existing.style.setProperty('--hue', seen ? colorOf(seen.class) : PLAIN);
+    };
+    const showPart = () => {
+        existing.hidden = isCreating;
+        creator.hidden = !isCreating;
+    };
+    const startCreating = (isStarting: boolean) => {
+        isCreating = isStarting || (shown?.list.length ?? 0) === 0;
+        turn = 0;
+        showPart();
+        if (isCreating) name.focus();
+        else another.focus();
+    };
+    another.addEventListener('click', () => startCreating(true));
+    back.addEventListener('click', () => startCreating(false));
+
+    // Dragging anywhere but on a panel turns whoever is shown.
+    screen.addEventListener('pointerdown', (event) => {
+        const { target, button, pointerId } = event;
+        const isOnPanel = target instanceof Element && target.closest('.panel') !== null;
+        if (button === 0 && !isOnPanel) screen.setPointerCapture(pointerId);
+    });
+    screen.addEventListener('pointermove', ({ pointerId, movementX }) => {
+        // To the right is against the angle, which grows from there towards the camera.
+        if (screen.hasPointerCapture(pointerId)) turn -= movementX * TURN_PER_PIXEL;
     });
 
     let shown: CharacterChoice | undefined;
@@ -149,6 +249,10 @@ export function createCharacterScreen(
         const { name: called, note } = describeCharacter(content, character);
         const entry = document.createElement('li');
         entry.dataset.character = id;
+        entry.dataset.spot = 'swipe';
+        entry.style.setProperty('--hue', colorOf(character.class));
+        for (const type of ['pointerenter', 'focusin'])
+            entry.addEventListener(type, () => lookAt(id));
         if (id === asked) {
             const question = askToDelete(content, character);
             entry.setAttribute('role', 'alertdialog');
@@ -166,8 +270,10 @@ export function createCharacterScreen(
         const play = addButton(entry, 'play', '', () => {
             if (performance.now() - deletedAt > DOUBLE_CLICK_MS) onPlay(id);
         });
-        create('name', play, called);
-        create('note', play, note);
+        const icon = classes.find(({ value }) => value === character.class)?.icon;
+        if (icon !== undefined) play.append(createIcon(icon));
+        addCalm('name', play).textContent = called;
+        addCalm('note', play).textContent = note;
         const remove = addButton(entry, 'delete', 'Delete', () => ask(id));
         play.disabled = remove.disabled = isPlayed;
         return entry;
@@ -194,22 +300,55 @@ export function createCharacterScreen(
     };
     // Wherever the focus is by then.
     window.addEventListener('keydown', (event) => {
-        if (event.code === 'Escape' && asked !== undefined) ask(undefined);
+        if (event.code !== 'Escape' || shown === undefined) return;
+        if (asked !== undefined) ask(undefined);
+        else if (isCreating) startCreating(false);
     });
 
     const showList = ({ list: characters, canCreate, refused }: CharacterChoice) => {
         problem.textContent = refused ? REFUSALS[refused] : '';
-        existing.hidden = characters.length === 0;
-        submit.disabled = !canCreate;
-        if (!canCreate) missing.textContent = REFUSALS.tooMany;
-        else if (missing.textContent === REFUSALS.tooMany) missing.textContent = '';
+        if (characters.length === 0) isCreating = true;
+        back.hidden = characters.length === 0;
+        firstTime.hidden = characters.length > 0;
+        submit.disabled = another.disabled = !canCreate;
+        full.textContent = canCreate ? '' : REFUSALS.tooMany;
+        showPart();
         // It isn't asked again if the character comes back to the list.
         if (!characters.some(({ id, isPlayed }) => id === asked && !isPlayed)) asked = undefined;
         drawEntries(characters);
+        const isThere = characters.some(({ id }) => id === lookedAt);
+        const first = characters.find(({ isPlayed }) => !isPlayed) ?? characters[0];
+        lookAt(isThere ? lookedAt : first?.id);
     };
 
-    const notSaved = create('problem', screen);
+    const notSaved = create('problem', problems);
+    /** Made when it is first needed, as many never see this screen. */
+    let painter: SurfacePainter | undefined;
     return {
+        get figure() {
+            if (!shown) return undefined;
+            if (isCreating) {
+                const chosen = { class: kind.value, body: body.value };
+                const chosenGender = GENDERS.find((one) => one === gender.value);
+                return { ...chosen, ...(chosenGender && { gender: chosenGender }) };
+            }
+            const seen = shown.list.find(({ id }) => id === lookedAt);
+            if (!seen) return undefined;
+            const { class: ofClass, body: ofBody, gender: ofGender, worn } = seen;
+            return {
+                ...{ class: ofClass, worn },
+                ...(ofBody !== undefined && { body: ofBody }),
+                ...(ofGender && { gender: ofGender }),
+            };
+        },
+        get turn() {
+            return turn;
+        },
+        paint(time) {
+            if (!shown) return;
+            painter ??= createSurfacePainter(screen);
+            painter.paint(time);
+        },
         show(choice, saveProblem) {
             const text = saveProblem ?? '';
             if (notSaved.textContent !== text) notSaved.textContent = text;
@@ -217,6 +356,7 @@ export function createCharacterScreen(
             const wasHidden = shown === undefined;
             shown = choice;
             screen.hidden = choice === undefined;
+            document.body.toggleAttribute('data-choosing', choice !== undefined);
             if (!choice) {
                 asked = undefined;
                 return;
@@ -227,6 +367,63 @@ export function createCharacterScreen(
         clear() {
             name.value = '';
             missing.textContent = '';
+            isCreating = false;
+            turn = 0;
+        },
+    };
+}
+
+/** Choices of which one is always made, if there are any. All of them can be seen at once. */
+function createChoice(
+    parent: HTMLElement,
+    title: string,
+    name: string,
+    /** Of an option. */
+    colorOf: (value: string) => string,
+) {
+    const group = document.createElement('fieldset');
+    group.className = `choice ${name}`;
+    const legend = document.createElement('legend');
+    legend.textContent = title;
+    legend.dataset.calm = '';
+    const row = document.createElement('div');
+    row.className = 'options';
+    group.append(legend, row);
+    parent.append(group);
+    const getButtons = () => [...group.querySelectorAll('input')];
+    const getValue = () => getButtons().find(({ checked }) => checked)?.value ?? '';
+    const recolor = () => {
+        for (const button of getButtons())
+            button.parentElement?.style.setProperty('--hue', colorOf(button.value));
+    };
+    return {
+        get value() {
+            return getValue();
+        },
+        /** Colours the options again, after what `colorOf` goes by has changed. */
+        recolor,
+        /** Keeps what was chosen if that is still there, and chooses the first one otherwise. */
+        setOptions(options: readonly Option[]): void {
+            const values = options.map(({ value }) => value);
+            const before = getButtons().map(({ value }) => value);
+            if (values.join() === before.join()) return;
+            const last = getValue();
+            const chosen = values.includes(last) ? last : values[0];
+            row.replaceChildren(
+                ...options.map(({ value, name: called, icon }) => {
+                    const option = document.createElement('label');
+                    option.dataset.spot = 'swipe';
+                    option.title = called;
+                    const button = document.createElement('input');
+                    Object.assign(button, { type: 'radio', name, value });
+                    button.checked = value === chosen;
+                    option.append(button);
+                    if (icon !== undefined) option.append(createIcon(icon));
+                    create('called', option, called);
+                    return option;
+                }),
+            );
+            recolor();
         },
     };
 }

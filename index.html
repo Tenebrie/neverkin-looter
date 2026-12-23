@@ -1005,7 +1005,7 @@
             #menu button:hover {
                 background: rgb(64 58 110 / 90%);
             }
-            :is(#menu, #characters) .controls:not([hidden]) {
+            #menu .controls:not([hidden]) {
                 display: flex;
                 flex-wrap: wrap;
                 justify-content: center;
@@ -1013,12 +1013,12 @@
                 max-width: 1080px;
                 color: #cdd3ee;
             }
-            :is(#menu, #characters) .tip {
+            #menu .tip {
                 width: 100%;
                 color: #b9c0e0;
                 text-align: center;
             }
-            :is(#menu, #characters) kbd {
+            #menu kbd {
                 margin-right: 5px;
                 padding: 2px 7px;
                 border: 1px solid rgb(160 170 220 / 45%);
@@ -1027,84 +1027,336 @@
                 font: 600 13px system-ui;
             }
 
-            /* Where players choose a character or create one. */
+            /*
+             * The painted interface. Grenze is for names and headings, and Source Sans for all that is
+             * read. What lies under the text is painted by `surfacePainter.ts`.
+             */
+            @font-face {
+                font-family: Grenze;
+                font-weight: 100 900;
+                src: url('/fonts/grenze.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: Grenze;
+                font-style: italic;
+                font-weight: 500;
+                src: url('/fonts/grenzeItalic.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Source Sans 3';
+                font-weight: 200 900;
+                src: url('/fonts/sourceSans3.woff2') format('woff2');
+            }
+            @font-face {
+                font-family: 'Source Sans 3';
+                font-style: italic;
+                font-weight: 500;
+                src: url('/fonts/sourceSans3Italic.woff2') format('woff2');
+            }
+            :root {
+                --names: Grenze, 'Source Sans 3', serif;
+                --words: 'Source Sans 3', system-ui, sans-serif;
+            }
+
+            /* Where players choose a character or create one. The renderer shows whoever it is. */
             #characters {
                 z-index: var(--layer-menu);
             }
             #characters:not([hidden]) {
+                /* Of the window's height, so that everything fits, whatever its size. */
+                --unit: clamp(9px, min(2.05vh, 1.2vw), 24px);
                 position: fixed;
                 inset: 0;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 20px;
-                padding: 40px 20px;
-                overflow-y: auto;
-                background: #0c0a1a;
-                color: #dfe6ff;
-                font: 500 15px/1.45 system-ui;
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                font-variant-numeric: lining-nums;
+                text-shadow: 0 1px 2px #04020c;
+                cursor: grab;
             }
-            #characters :is(.existing, .creator) {
-                width: min(420px, 100%);
+            #characters:active {
+                cursor: grabbing;
             }
-            #characters ul {
+            body[data-choosing] > :not(canvas, #characters, #menu, [data-tool]) {
+                visibility: hidden;
+            }
+            #characters .paint {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+            }
+            #characters :is(h1, h2, ul, fieldset) {
                 margin: 0;
                 padding: 0;
+                border: 0;
                 list-style: none;
             }
-            #characters li {
-                display: flex;
-                align-items: stretch;
-                gap: 8px;
-                min-height: 62px;
-                margin-bottom: 8px;
+            #characters h1 {
+                font: 700 2.3em/1.1 var(--names);
             }
-            #characters li :is(.play, .question) {
-                flex: 1;
-                min-width: 0;
-                text-align: left;
+            #characters :is(h2, legend) {
+                margin: 0 0 0.45em;
+                padding: 0;
+                color: #b9b0c8;
+                font: italic 500 1.2em/1.2 var(--names);
             }
-            #characters .question {
-                align-self: center;
-                overflow-wrap: anywhere;
-            }
-            #characters li :is(.delete, .confirm, .keep) {
-                flex: 0 0 84px;
-            }
-            #characters .name {
-                overflow-wrap: anywhere;
-                font-weight: 700;
-            }
-            #characters label {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                margin-top: 12px;
-            }
-            #characters :is(input, select) {
+            #characters .panel {
+                position: absolute;
+                top: 50%;
                 box-sizing: border-box;
-                width: 280px;
+                width: 25em;
+                padding: 2em 2.1em;
+                transform: translateY(-50%);
+                cursor: var(--cursor);
+                animation: characters-appear 0.7s;
             }
-            #characters :is(input, select, button) {
-                padding: 8px 12px;
-                border: 1px solid rgb(160 170 220 / 40%);
-                border-radius: 8px;
-                background: #28244a;
+            #characters .panel.left {
+                left: 2.4em;
+            }
+            #characters .panel.right {
+                right: 2.4em;
+            }
+            #characters .panel.plate {
+                top: auto;
+                bottom: 1.6em;
+                left: 50%;
+                width: 26em;
+                padding: 1.2em 1.6em;
+                transform: translateX(-50%);
+            }
+            #characters[data-unpainted] .panel {
+                background: #17112aee;
+            }
+            #characters[data-unpainted] [data-spot='swipe'] {
+                background: #ffffff18;
+            }
+            @keyframes characters-appear {
+                from {
+                    opacity: 0;
+                }
+            }
+            #characters button {
+                border: 0;
+                background: none;
                 color: inherit;
                 font: inherit;
+                text-shadow: inherit;
             }
-            #characters button:enabled {
+            #characters :is(button:enabled, label) {
                 cursor: var(--cursor-hand);
             }
             #characters button:disabled {
                 opacity: 0.5;
             }
+            #characters :is(button, label:has(:focus-visible)):focus-visible,
+            #characters label:has(:focus-visible) {
+                outline: 2px solid #fff9;
+                outline-offset: 2px;
+            }
             #characters :is(.about, .note) {
-                color: #b9c0e0;
+                color: #c4bccf;
+            }
+
+            /* Those there are. */
+            #characters ul {
+                display: grid;
+                gap: 0.7em;
+                max-height: 62vh;
+                margin: 1.2em 0 0.7em;
+                overflow-y: auto;
+                scrollbar-width: thin;
+            }
+            #characters li {
+                display: flex;
+                align-items: center;
+                min-height: 4em;
+            }
+            #characters li .play {
+                display: grid;
+                flex: 1;
+                grid-template-columns: 2em 1fr;
+                column-gap: 0.9em;
+                align-items: center;
+                min-width: 0;
+                padding: 0.5em 0 0.5em 1em;
+                text-align: left;
+            }
+            #characters li svg {
+                grid-row: 1 / 3;
+                width: 2em;
+                fill: color-mix(in srgb, var(--hue), #fff 45%);
+            }
+            #characters li .name {
+                overflow-wrap: anywhere;
+                font: 700 1.4em/1.1 var(--names);
+            }
+            #characters .question {
+                flex: 1;
+                min-width: 0;
+                padding-left: 1em;
+                overflow-wrap: anywhere;
+            }
+            #characters li :is(.delete, .confirm, .keep) {
+                align-self: stretch;
+                padding: 0 0.8em;
+                color: #c4bccf;
+            }
+            #characters li :is(.delete, .keep) {
+                width: 4.6em;
+            }
+            #characters li button:enabled:hover {
+                color: #fff;
+            }
+            #characters li .confirm {
+                color: #ff9d8f;
+            }
+            #characters :is(.another, .buttons button) {
+                height: 3em;
+                font-weight: 700;
+            }
+            #characters .another {
+                width: 100%;
+            }
+
+            /* A new one. */
+            #characters .options {
+                display: flex;
+                gap: 0.7em;
+            }
+            #characters label {
+                display: flex;
+                flex: 1;
+                justify-content: center;
+                align-items: center;
+                min-height: 3em;
+                color: #cfc6d6;
+                font-weight: 600;
+            }
+            #characters label:has(:checked) {
+                color: #fff;
+            }
+            #characters label input {
+                position: absolute;
+                opacity: 0;
+                pointer-events: none;
+            }
+            #characters label svg {
+                width: 1.9em;
+                fill: #cfc6d6;
+                filter: drop-shadow(0 1px 2px #04020c);
+            }
+            #characters label:has(:checked) svg {
+                fill: color-mix(in srgb, var(--hue), #fff 55%);
+            }
+            #characters .class {
+                margin: 1.1em 0 1em;
+            }
+            #characters .class legend {
+                display: none;
+            }
+            #characters .class label {
+                flex-direction: column;
+                gap: 0.35em;
+                min-height: 6.4em;
+            }
+            #characters .class svg {
+                width: 2.9em;
+            }
+            /* Its name is below, and for screen readers. */
+            #characters .gender .called {
+                position: absolute;
+                clip-path: inset(50%);
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+            }
+            #characters .skills {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.5em 0.9em;
+                margin-top: 1em;
+            }
+            #characters .skill {
+                display: flex;
+                align-items: center;
+                gap: 0.5em;
+            }
+            #characters .skill svg {
+                flex: none;
+                width: 1.5em;
+                fill: color-mix(in srgb, var(--hue), #fff 45%);
+            }
+            #characters .right .about {
+                margin-top: 0.5em;
+            }
+            #characters .right .about:empty {
+                display: none;
+            }
+            #characters .right .gender {
+                margin-top: 1.2em;
+            }
+            #characters .first-time {
+                margin-top: 1.4em;
+            }
+            #characters .controls {
+                display: grid;
+                gap: 0.25em;
+                color: #c4bccf;
+                font-size: 0.93em;
+            }
+            #characters .controls .tip {
+                display: none;
+            }
+            #characters kbd {
+                margin-right: 0.4em;
+                color: #fff;
+                font: 700 1em var(--words);
+            }
+            #characters input[type='text'] {
+                box-sizing: border-box;
+                width: 100%;
+                border: 0;
+                outline: 0;
+                background: none;
+                color: #fff;
+                font: 700 2em/1.3 var(--names);
+                text-align: center;
+                text-shadow: inherit;
+                user-select: text;
+                -webkit-user-select: text;
+            }
+            #characters input::placeholder {
+                color: #9a90b0;
+            }
+            #characters .line {
+                height: 0.25em;
+            }
+            #characters .buttons {
+                display: flex;
+                gap: 0.8em;
+            }
+            #characters .buttons button {
+                flex: 1;
+            }
+            #characters .buttons [type='submit'] {
+                flex: 2.4;
+                font-size: 1.12em;
+                height: 2.68em;
             }
             #characters :is(.problem, .missing) {
-                min-height: 1.5em;
+                min-height: 1.35em;
                 color: #ffb3a8;
+                text-align: center;
+            }
+            #characters .problems {
+                position: absolute;
+                top: 1em;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+            #characters [hidden] {
+                display: none !important;
             }
 
             /*

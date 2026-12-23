@@ -30,13 +30,31 @@ export interface Option<Value extends string = string> {
     value: Value;
     name: string;
     description: string;
+    /** An SVG path, in a square from 0 to 24. */
+    icon?: string;
+    color?: number;
 }
 
 /** The classes to choose from. */
 export const listClasses = (content: Content): Option[] =>
-    Object.entries(content.classes ?? {}).map(([value, { name = value, description = '' }]) => ({
-        ...{ value, name, description },
-    }));
+    Object.entries(content.classes ?? {}).map(
+        ([value, { name = value, description = '', look, skills = [] }]) => {
+            // Its first skill stands for it.
+            const icon = content.skills[skills[0] ?? '']?.icon;
+            return {
+                ...{ value, name, description },
+                ...(icon !== undefined && { icon }),
+                ...(look && { color: look.color }),
+            };
+        },
+    );
+
+/** What a class can do, in the order in which it learns it. */
+export const listClassSkills = (content: Content, kind: string): Option[] =>
+    (content.classes?.[kind]?.skills ?? []).map((value) => {
+        const { name = value, icon } = content.skills[value] ?? {};
+        return { value, name, description: '', ...(icon !== undefined && { icon }) };
+    });
 
 /** The bodies that a class can have, its usual one first. */
 export const listBodies = (content: Content, kind: string): Option[] =>
@@ -50,8 +68,17 @@ const GENDER_NAMES: Readonly<Record<Gender, string>> = {
     male: 'Male',
     nonbinary: 'Non-binary',
 };
+/** Venus, Mars, and the circle with a crossed stem. The hole and the ring are one path each. */
+const GENDER_ICONS: Readonly<Record<Gender, string>> = {
+    female: 'M12 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM12 3.9a4.1 4.1 0 1 1 0 8.2a4.1 4.1 0 1 1 0-8.2zM10.8 14.4h2.4v2.7h3v2.4h-3v3h-2.4v-3h-3v-2.4h3z',
+    male: 'M9.5 8a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM9.5 10.4a4.1 4.1 0 1 1 0 8.2a4.1 4.1 0 1 1 0-8.2zM14.5 2.5h7v7h-2.4v-2.9l-4.7 4.7l-1.7-1.7l4.7-4.7h-2.9z',
+    nonbinary:
+        'M12 10a6.25 6.25 0 1 0 0 12.500a6.25 6.25 0 1 0 0-12.500zM12 12.400a3.850 3.850 0 1 1 0 7.700a3.850 3.850 0 1 1 0-7.700zM10.800 10.150v-2.250l-2.900 1.700l-1.200-2.100l2.900-1.700l-2.900-1.700l1.200-2.100l2.900 1.700v-3.200h2.400v3.200l2.900-1.700l1.200 2.100l-2.900 1.700l2.900 1.700l-1.200 2.100l-2.900-1.700v2.250z',
+};
 export const listGenders = (): Option<Gender>[] =>
-    GENDERS.map((value) => ({ value, name: GENDER_NAMES[value], description: '' }));
+    GENDERS.map((value) => ({
+        ...{ value, name: GENDER_NAMES[value], description: '', icon: GENDER_ICONS[value] },
+    }));
 
 /** What is wrong with a name, if anything is. */
 export const findNameProblem = (typed: string): string | undefined =>

@@ -37,6 +37,8 @@ export interface ListedCharacter extends Partial<Omit<NewCharacter, 'class'>> {
     id: string;
     class: string;
     level: number;
+    /** What it wears, to show it. An item for both hands is in both slots. */
+    worn: readonly { kind: string; slots: readonly string[] }[];
     /** Another window plays it right now. */
     isPlayed?: true;
 }

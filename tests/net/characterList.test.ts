@@ -157,8 +157,8 @@ describe('someone who connects', () => {
         for (const its of [game, start()]) {
             const me = connect(its, 'me');
             expect(me.choice()?.list).toEqual([
-                { id: first.id, ...wren, level: 2 },
-                { id: second.id, ...wren, name: 'Ash', class: 'knight', level: 1 },
+                { id: first.id, ...wren, worn: [], level: 2 },
+                { id: second.id, ...wren, worn: [], name: 'Ash', class: 'knight', level: 1 },
             ]);
             me.play(first.id);
             expect(me.welcome()).toMatchObject({ character: first.id, isBack: true });
@@ -246,7 +246,7 @@ describe('a page that connects again', () => {
         const back = connect(game, 'me', 'page');
         expect(first.told.at(-1)).toEqual({ type: 'replaced' });
         expect(first.isClosed()).toBe(true);
-        expect(back.choice()?.list).toEqual([{ id: first.id, ...wren, level: 2 }]);
+        expect(back.choice()?.list).toEqual([{ id: first.id, ...wren, worn: [], level: 2 }]);
         back.play(first.id);
         expect(back.welcome()).toMatchObject({ playerId: actor?.id, isBack: true });
         expect(back.actor()).toMatchObject({ experience: 120, position: { x: 7, y: 3 } });

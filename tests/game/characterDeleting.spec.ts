@@ -8,6 +8,7 @@ import { createSaveFile } from '../../src/server/saveFile.ts';
 import { serve } from '../../src/server/webSocketServer.ts';
 import { strictHost } from '../support/host.ts';
 import { expect, test } from '@playwright/test';
+import { startCharacter } from './fixtures.ts';
 
 const calm = { ...content, room: { ...content.room, actors: [] } };
 const isPlaying = (page: Page) => page.locator('body[data-ready="true"]');
@@ -31,9 +32,9 @@ const open = async (page: Page, port: number, query = '') => {
     );
     await page.goto(`/?renderer=flat${query}`);
 };
-const createAndLeave = async (page: Page, name: string) => {
-    await page.getByLabel('Name').fill(name);
-    await page.getByRole('button', { name: 'Create and play' }).click();
+const createAndLeave = async (page: Page, name: string, ...choices: string[]) => {
+    await startCharacter(page, name, ...choices);
+    await page.getByRole('button', { name: 'Step into town' }).click();
     await expect(isPlaying(page)).toBeAttached();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Leave to characters' }).click();
@@ -94,10 +95,8 @@ test('a lost connection or a reload takes the question away and deletes nothing'
 test('the question tells two of the same name and level apart', async ({ page }) => {
     const server = await serve(start(), '127.0.0.1', 0);
     await open(page, server.port);
-    await page.getByLabel('Class').selectOption('hexdealer');
-    await createAndLeave(page, 'Ash');
-    await page.getByLabel('Class').selectOption('dancer');
-    await createAndLeave(page, 'Ash');
+    await createAndLeave(page, 'Ash', 'hexdealer');
+    await createAndLeave(page, 'Ash', 'dancer');
     const texts: string[] = [];
     for (const index of [0, 1]) {
         await entries(page).nth(index).getByRole('button', { name: 'Delete' }).click();

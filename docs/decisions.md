@@ -428,6 +428,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The bar is one WebGL 2 canvas under the page,** in `src/client/bar`, whichever renderer draws the
   world. The page keeps what can be read or pointed at. Its parts take turns, so each is drawn 60 times
   a second at any refresh rate. Without WebGL 2 the page shows plain icons.
+- **The interface is painted under ordinary HTML,** in `src/client/paint`. An element says with an
+  attribute that it is a surface, or a stroke painted into one, and `--hue` says its colour. One canvas
+  paints all of them, so text, focus and screen readers work as on any page. Without WebGL 2 the
+  surfaces are plain. The character screen is the first in it, and the rest follows.
+- **Whoever is being chosen is drawn by the game's own renderer,** from a world of the client's own that
+  holds the town and them, see `characterStage.ts`.
 - **What a class spends is its `vessel`:** a style and the buffs in it. Each style has one file with its
   shader, mist and movement, listed in `allLooks.ts`. A skill says how close it is to being
   affordable with `getReadiness`, and when it is a good moment for it with `shines`.

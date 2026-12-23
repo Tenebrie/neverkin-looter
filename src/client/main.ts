@@ -22,6 +22,7 @@ import { createCharacterSheet } from './characterSheet.ts';
 import { createChoiceBox } from './choiceBox.ts';
 import { findLastCharacter, getLastCharacter, rememberCharacter } from './characterChoice.ts';
 import { createCharacterScreen } from './characterScreen.ts';
+import { createCharacterStage } from './characterStage.ts';
 import { getChosenClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
@@ -170,6 +171,7 @@ const menu = createMenu(document.body, {
     // Not only the connection, as the server may run another build by now.
     onPlayHere: () => window.location.reload(),
 });
+const characterStage = createCharacterStage(content);
 const characterScreen = createCharacterScreen(document.body, content, {
     onPlay: (id) => session.play(id),
     onDelete(id) {
@@ -557,6 +559,10 @@ function frame(time: number) {
         saveProblem: session.saveProblem,
     });
     characterScreen.show(isGoingBack ? undefined : choice, session.saveProblem);
+    characterScreen.paint(time);
+    const { figure } = characterScreen;
+    if (!player && figure)
+        renderer.render(characterStage.view(figure, characterScreen.turn, time / 1000));
     if (player && session.saveProblem !== shownSaveProblem) {
         shownSaveProblem = session.saveProblem;
         hud.say(shownSaveProblem ?? 'The game is saved again', SAVE_PROBLEM_SECONDS);

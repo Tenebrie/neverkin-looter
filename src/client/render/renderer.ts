@@ -73,6 +73,8 @@ export interface View {
     time: number;
     /** The ground position the camera is centred on. */
     focus: Vec2;
+    /** Looks at whoever is there from nearby, at eye level, as while choosing a character. */
+    isPortrait?: boolean;
     /** The map of the rift. Both parts stay the same objects until there is another one. */
     rift: Pick<Rift, 'dungeon' | 'props' | 'tileset'> | null;
     /** Whether the focus is in the rift rather than in the town. */

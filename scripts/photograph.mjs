@@ -10,7 +10,8 @@
 //
 // A scene file exports a default async function that gets the tools below. It may also export
 // `prepare(content)`, which returns changed content before the game starts, such as a class that
-// always lands critical hits.
+// always lands critical hits. With `export const isChoosing = true`, it starts where players choose a
+// character, with nobody in the game, so `hero()` is undefined at first.
 //
 // For a view other than the game's, such as from the side at eye level, set
 // `window.gameConfig.camera` in the page, see `src/client/main.ts`, and unset it to go back.
@@ -62,7 +63,16 @@ const kind = values.class;
 const start = Number(values.level ?? getHighestLevel(gameContent.levels));
 const leveled = { ...gameContent, levels: { ...gameContent.levels, start } };
 const content = scene.prepare ? scene.prepare(leveled) : leveled;
-const game = createGame(content, kind, () => 5, undefined, undefined, undefined, {});
+const isChoosing = scene.isChoosing === true;
+const game = createGame(
+    content,
+    isChoosing ? undefined : kind,
+    () => 5,
+    undefined,
+    undefined,
+    undefined,
+    {},
+);
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -103,7 +113,8 @@ try {
         [`ws://127.0.0.1:${server.port}`, kind],
     );
     await page.goto(`http://localhost:${PORT}/${values.query ? `?${values.query}` : ''}`);
-    await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+    const started = isChoosing ? '#characters:not([hidden])' : 'body[data-ready="true"]';
+    await page.locator(started).waitFor({ state: 'attached' });
 
     const { world } = game;
     const wait = (ms) => page.waitForTimeout(ms);
@@ -114,7 +125,7 @@ try {
         return check();
     };
     const hero = () => world.actors.find((actor) => actor.kind === kind);
-    if (!(await until(hero))) throw new Error('The player never appeared');
+    if (!isChoosing && !(await until(hero))) throw new Error('The player never appeared');
 
     const tools = {
         page,

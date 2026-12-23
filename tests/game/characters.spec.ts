@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { createGame } from '../../src/server/game.ts';
 import { strictHost } from '../support/host.ts';
-import { expect, test as base } from './fixtures.ts';
+import { expect, test as base, startCharacter } from './fixtures.ts';
 
 const calm = { ...content, room: { ...content.room, actors: [] } };
 
@@ -18,11 +18,8 @@ const isPlaying = (page: Page) => page.locator('body[data-ready="true"]');
 const listed = (page: Page) => screen(page).locator('li .play');
 
 async function create(page: Page, name: string, kind: string, body: string, gender: string) {
-    await page.getByLabel('Name').fill(name);
-    await page.getByLabel('Class').selectOption(kind);
-    await page.getByLabel('Body').selectOption(body);
-    await page.getByLabel('Gender').selectOption(gender);
-    await page.getByRole('button', { name: 'Create and play' }).click();
+    await startCharacter(page, name, kind, body, gender);
+    await page.getByRole('button', { name: 'Step into town' }).click();
     await expect(isPlaying(page)).toBeAttached();
     await expect(screen(page)).toBeHidden();
 }
@@ -48,7 +45,7 @@ test('create a character, go back in after a reload, and leave for another', asy
         game.world.actors.map(({ name, kind, body, gender }) => [name, kind, body, gender]);
     const page = await open();
     await expect(screen(page)).toBeVisible();
-    await expect(page.getByText('Your characters')).toBeHidden();
+    await expect(page.getByText('Welcome back')).toBeHidden();
     await expect(screen(page).getByText('Town portal')).toBeVisible();
     expect(game.world.actors).toEqual([]);
     // Keys are for typing here, and nothing of the game opens.
@@ -56,7 +53,7 @@ test('create a character, go back in after a reload, and leave for another', asy
     await page.getByLabel('Name').pressSequentially(' i ');
     await expect(page.locator('#menu')).toBeHidden();
     await page.getByLabel('Name').fill('  ');
-    await page.getByRole('button', { name: 'Create and play' }).click();
+    await page.getByRole('button', { name: 'Step into town' }).click();
     await expect(page.getByText('A name has 1 to 24')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('creator.png') });
 
@@ -138,7 +135,7 @@ test('delete a character, but only when that is what was meant', async ({
     await expect(question).toBeHidden();
     await expect(remove).toBeFocused();
     await remove.click();
-    await page.getByText('Your characters').click();
+    await page.getByText('Welcome back').click();
     await page.keyboard.press('Escape');
     await expect(question).toBeHidden();
     await remove.dblclick();

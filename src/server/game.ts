@@ -630,8 +630,9 @@ export function createGame(
         );
         const list = record
             .listCharacters(browser)
-            .map(({ id, name, class: kind, body, gender, experience }): ListedCharacter => ({
+            .map(({ id, name, class: kind, body, gender, experience, items }): ListedCharacter => ({
                 ...{ id, class: kind, level: getLevel(content, { experience }) },
+                worn: items.flatMap(({ kind, worn: slots }) => (slots ? [{ kind, slots }] : [])),
                 ...(name !== undefined && { name }),
                 ...(body !== undefined && { body }),
                 ...(gender && { gender }),

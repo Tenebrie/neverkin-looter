@@ -219,3 +219,14 @@ export async function killInRift(page: Page, game: Game) {
 /** Everything that someone carries, worn or in the bag. */
 export const listCarried = ({ inventory }: Actor): Item[] =>
     inventory ? [...getWornItems(inventory), ...inventory.bag.map(({ item }) => item)] : [];
+
+/** Goes to where a character is created, and chooses these by their names in the content. */
+export async function startCharacter(page: Page, name: string, ...choices: string[]) {
+    // Without any characters, it is where players start.
+    await expect(page.locator('#characters')).toBeVisible();
+    const another = page.getByRole('button', { name: 'New character' });
+    if (await another.isVisible()) await another.click();
+    await page.getByLabel('Name').fill(name);
+    for (const value of choices)
+        await page.locator(`#characters label:has([value="${value}"])`).click();
+}

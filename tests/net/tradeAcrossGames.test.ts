@@ -171,7 +171,12 @@ it('never gives a weapon for a bet on clothes worn in the same place', () => {
             knife: { ...piece, name: 'Knife', wornOn: 'hand', weapon },
         },
     };
-    const bets = { rarities: { common: 1, magic: 0, rare: 0, legendary: 0 }, unique: 0, markup: 5 };
+    const bets = {
+        rarities: { common: 1, magic: 0, rare: 0, legendary: 0 },
+        unique: 0,
+        markup: 5,
+        names: {},
+    };
     const rng = createRng(1);
     const won = Array.from(
         { length: 50 },

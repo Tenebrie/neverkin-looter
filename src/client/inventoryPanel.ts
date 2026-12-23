@@ -2,6 +2,7 @@ import type { Account } from '../sim/accounts.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { Screen } from '../sim/entities.ts';
+import { nameBet } from '../sim/gambling.ts';
 import type { ByHand, Inventory, ItemAction } from '../sim/inventory.ts';
 import { getSlotsFor } from '../sim/inventory.ts';
 import type { BodyDef, Item, SlotDef, Turns } from '../sim/items.ts';
@@ -172,6 +173,14 @@ export function createInventoryPanel(
     const isBet = ({ id }: Item): boolean =>
         getShelf().some(({ item, from }) => item.id === id && from === 'bet');
 
+    /** What the gambler calls something on the shelf. */
+    const getBetName = (item: Item): string | undefined => {
+        const def = besideNow?.opens === 'shop' && content.trade?.shops[besideNow.shop];
+        return def && 'bets' in def && isBet(item)
+            ? nameBet(content, def.bets, item.kind)
+            : undefined;
+    };
+
     /** What is in hand: something of theirs, or something they have yet to pay for. */
     const getInHand = (): Item | undefined => inventory?.held ?? getOffered()?.item;
 
@@ -317,7 +326,7 @@ export function createInventoryPanel(
                     ...(player && { wearer: player }),
                     getWearer: () => player,
                     price: getPrice(hovered),
-                    isBet: isBet(hovered),
+                    bet: getBetName(hovered),
                 },
             pointer,
             !grid && !slot,

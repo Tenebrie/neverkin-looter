@@ -58,6 +58,9 @@ it('takes bets on every weapon and on every place for clothes, which can all tur
     const slots = new Set(defs.flatMap(([, { wornOn }]) => [wornOn].flat()));
     const taken = kinds.flatMap((kind) => [getItemDef(content, kind).wornOn].flat());
     expect(new Set(taken)).toEqual(slots);
+    const clothes = kinds.filter((kind) => !getItemDef(content, kind).weapon);
+    const worn = clothes.flatMap((kind) => [getItemDef(content, kind).wornOn].flat());
+    expect(Object.keys(bets.names).sort()).toEqual(worn.sort());
     const world = createWorld(1);
     for (const kind of kinds)
         for (const unique of [0, 1])

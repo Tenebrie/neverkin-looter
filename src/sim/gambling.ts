@@ -16,9 +16,22 @@ export interface BetTable {
     unique: number;
     /** How many times what a common item is worth a bet costs. */
     markup: number;
+    /** What bets on clothes are called, by where those are worn, such as `Boots`. Weapons have names. */
+    names: Readonly<Record<string, string>>;
 }
 
 const listSlots = ({ wornOn }: ItemDef): readonly string[] => [wornOn].flat();
+
+/** What one bets on, such as `Boots` or `Hatchet`. */
+export function nameBet(
+    content: Content,
+    { names }: Pick<BetTable, 'names'>,
+    kind: string,
+): string {
+    const def = getItemDef(content, kind);
+    const [slot = ''] = listSlots(def);
+    return def.weapon ? def.name : (names[slot] ?? def.name);
+}
 
 /** What a bet on a kind can turn out to be, with how often each drops as its weight. */
 function listOutcomes(content: Content, kind: string, uniques: boolean): [string, number][] {

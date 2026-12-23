@@ -16,7 +16,12 @@ const weapon = {
 } as const;
 const size = { width: 2, height: 2 };
 const head = { name: 'head', label: 'Head', takes: 'head', at: { x: 0, y: 0 }, size };
-const bets = { rarities: { common: 1, magic: 0, rare: 0, legendary: 0 }, unique: 0, markup: 5 };
+const bets = {
+    rarities: { common: 1, magic: 0, rare: 0, legendary: 0 },
+    unique: 0,
+    markup: 5,
+    names: {},
+};
 /** Fixed content, so that the live game can change without these tests. */
 const content: Content = {
     room: { width: 40, height: 40, entities: [{ kind: 'hatter', position: { x: 0, y: -3 } }] },

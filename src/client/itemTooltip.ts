@@ -217,13 +217,13 @@ function describeItem(
 }
 
 /** The tooltip of something to bet on: a kind of weapon, or a place where clothes go. */
-function describeBet(content: Content, body: BodyDef, item: Item): HTMLElement {
+function describeBet(content: Content, body: BodyDef, item: Item, bet: string): HTMLElement {
     const def = getItemDef(content, item.kind);
     const fit = describeFit(def, body, listAllBodies(content));
     const tooltip = document.createElement('div');
     const lines = [
-        ['name', def.weapon ? def.name : fit.text],
-        [fit.fits ? 'fit' : 'fit unfit', def.weapon ? fit.text : 'Any that goes there'],
+        ['name', `Random ${bet}`],
+        [fit.fits ? 'fit' : 'fit unfit', fit.text],
         ['hint', 'At least magic. No refunds.'],
     ] as const;
     for (const [className, text] of lines) {
@@ -358,8 +358,8 @@ export interface ItemUnder {
     wearer?: Actor;
     /** The same as they are now, for a tooltip that stays pinned while they move. */
     getWearer?: () => Actor | undefined;
-    /** Whether it only stands for what one can bet on. */
-    isBet?: boolean;
+    /** What one can bet on, such as `Boots`, if it only stands for that. */
+    bet?: string | undefined;
     /** What it costs or sells for, while a shop is open. */
     price?: PriceText | undefined;
     /** Whether the tooltip goes above the pointer rather than below it. */
@@ -569,15 +569,15 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 element.hidden = !under;
                 if (under) {
                     element.dataset.rarity = getRarity(under.item);
-                    const { body, item, wearer, unidentified, price, isBet } = under;
+                    const { body, item, wearer, unidentified, price, bet } = under;
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
                     if (unidentified) delete element.dataset.item;
                     else markAsAbout(element, 'item', item.kind);
                     element.replaceChildren(
                         unidentified
                             ? describeUnidentified(unidentified.shape)
-                            : isBet
-                              ? describeBet(content, body, item)
+                            : bet !== undefined
+                              ? describeBet(content, body, item, bet)
                               : describeItem(content, body, item, wearer),
                     );
                     if (price) {
@@ -585,7 +585,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                         about.dataset.deal = `${price.isDeal}`;
                         about.append(...createPriceText(price));
                     }
-                    if (canCompare) create('hint', element, `${COMPARE.label} to compare`);
+                    if (canCompare) create('hint', element, `Hold ${COMPARE.label} to compare`);
                 }
             }
             if (isPinAsked && key !== undefined) {

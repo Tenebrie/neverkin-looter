@@ -84,6 +84,7 @@ const content: Content = {
                     rarities: { common: 1, magic: 1, rare: 0, legendary: 0 },
                     unique: 0.1,
                     markup: 4,
+                    names: {},
                 },
             },
             hats: {

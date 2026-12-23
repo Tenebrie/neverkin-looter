@@ -42,6 +42,10 @@ export const tradeTable = {
                 rarities: { common: 0, magic: 75, rare: 21, legendary: 4 },
                 unique: 1 / 300,
                 markup: 40,
+                names: {
+                    ...{ head: 'Hat', torso: 'Top', waist: 'Belt', hands: 'Gloves', legs: 'Skirt' },
+                    ...{ back: 'Saddlebags', feet: 'Boots', hooves: 'Hoof Covers' },
+                },
             },
         },
         /** Takes anything off one's hands, and has only that. */

@@ -93,7 +93,7 @@ const createDuck = (): THREE.BufferGeometry =>
  */
 export const technician: Townsperson = {
     look: {
-        build: { size: 0.9, shoulders: 0.96, hips: 1.16, belly: 1.12 },
+        build: { size: 0.9, shoulders: 0.96, waist: 1, hips: 1.16, belly: 1.12 },
         skin: color(0xa86c4c),
         // Shows at the shoulders of the jacket.
         under: { upperArm: () => PINK },

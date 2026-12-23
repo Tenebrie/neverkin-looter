@@ -131,7 +131,7 @@ export function getGarment(name: GarmentName, main: number, trim?: number): Garm
         main: color(main),
         trim: trim === undefined ? darken(color(main), 0.65) : color(trim),
     };
-    const garment = sewn.get(key) ?? GARMENTS[name](dyes);
+    const garment = sewn.get(key) ?? { ...GARMENTS[name](dyes), isUsual: true };
     sewn.set(key, garment);
     return garment;
 }

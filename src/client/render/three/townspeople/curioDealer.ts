@@ -23,7 +23,7 @@ const GOLD = color(0xd0a040);
  */
 export const curioDealer: Townsperson = {
     look: {
-        build: { size: 1.06, shoulders: 0.9, hips: 0.9, belly: 0.95 },
+        build: { size: 1.06, shoulders: 0.9, waist: 1, hips: 0.9, belly: 0.95 },
         skin: SKIN,
         // Where a shoulder or an elbow shows through the coat.
         under: {

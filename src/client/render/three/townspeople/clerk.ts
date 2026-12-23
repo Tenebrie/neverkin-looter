@@ -14,7 +14,7 @@ const PAPER = color(0xc9c0a8);
  */
 export const clerk: Townsperson = {
     look: {
-        build: { size: 0.96, shoulders: 0.94, hips: 1.04, belly: 1.08 },
+        build: { size: 0.96, shoulders: 0.94, waist: 1, hips: 1.04, belly: 1.08 },
         skin: color(0x9a6a4c),
         under: {},
         hair: {

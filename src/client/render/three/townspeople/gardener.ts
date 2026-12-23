@@ -129,7 +129,7 @@ const createWateringCan = () => {
 /** Grows whatever sprouts, wherever it does, and wouldn't dream of weeding the hat. */
 export const gardener: Townsperson = {
     look: {
-        build: { size: 1, shoulders: 0.86, hips: 0.92, belly: 0.95 },
+        build: { size: 1, shoulders: 0.86, waist: 1, hips: 0.92, belly: 0.95 },
         skin: color(0x8a5a40),
         under: {
             upperArm: sleeve,

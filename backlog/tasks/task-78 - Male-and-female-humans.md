@@ -1,9 +1,12 @@
 ---
 id: TASK-78
 title: Male and female humans
-status: Ideas
+status: In Progress
 assignee: []
 created_date: '2026-12-23T12:34:03Z'
+updated_date: '2026-12-23T12:38:38Z'
+field_updated_at:
+  status: '2026-12-23T12:38:38.381Z'
 labels: []
 dependencies: []
 priority: low
@@ -12,6 +15,9 @@ ordinal: 47040
 workflow_history:
   - at: '2026-12-23T12:34:03Z'
     status: Ideas
+  - at: '2026-12-23T12:38:38Z'
+    from: Ideas
+    status: In Progress
 ---
 
 ## Description

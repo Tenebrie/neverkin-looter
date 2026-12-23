@@ -65,7 +65,7 @@ it('has room for all of it with the best dressed shopkeepers, who can love somet
     );
     for (const [name] of shops) {
         expect(clothes[name], name).toHaveLength(6);
-        expect(getStyle(content, world, { clothes, shelves: {} }, name), name).toBe(1);
+        expect(getStyle(content, world, clothes, name), name).toBe(1);
     }
     for (let time = 0; time < 100; time++) {
         const shelves = rollShelves(content, world, clothes);

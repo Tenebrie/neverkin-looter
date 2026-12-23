@@ -564,3 +564,51 @@ test('a second bet by hand sells nothing that the first one swapped into the han
         .map(({ item }) => item.id);
     expect(sold).not.toContain(boots.id);
 });
+
+test('F is done with a shop before it picks up anything, and a click with Cmd or Ctrl trades', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    fillBag(game, [{ kind: 'softBoots', level: 1 }]);
+    const item = { id: 990, kind: 'pointedHat', level: 1 };
+    const cheap = { item, x: 0, y: 0, price: 5, turns: 0 as const, from: 'shop' as const };
+    change(game, { shelves: { ...getAccount(game).shelves, gardener: [cheap] } });
+    const inventory = page.locator('#inventory');
+    const shop = inventory.locator('.shop');
+    await openShop(page, game, 'gardener');
+
+    await page.keyboard.down('Meta');
+    await page.mouse.click(...(await findCell(page, 'bag', 0, 0)));
+    await page.keyboard.up('Meta');
+    await expect.poll(() => listBag(game)).toEqual([]);
+    await clickWithControl(page, await findCell(page, 'shelf', 0, 0));
+    await expect.poll(() => listBag(game)).toEqual(['pointedHat']);
+
+    // Messages show over the panel.
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report input')).toBeFocused();
+    await page.keyboard.type('over the panel');
+    await page.keyboard.press('Enter');
+    const message = page.locator('#message');
+    await expect(message).toContainText('Report saved');
+    await page.screenshot({ path: testInfo.outputPath('message.png') });
+    const layerOf = (id: string) =>
+        page.locator(id).evaluate((element) => Number(getComputedStyle(element).zIndex));
+    expect(await layerOf('#message')).toBeGreaterThan(await layerOf('#inventory'));
+
+    // Something at their feet stays there while F closes the shop, along with the bag that came with it.
+    const drop = { id: 991, item: { id: 991, kind: 'ropeBelt', level: 1 } };
+    const position = { ...getPlayer(game).position };
+    game.world.drops = [{ ...drop, position, from: position, droppedAt: 0 }];
+    await expect(page.locator('#prompt')).toBeHidden();
+    await page.waitForTimeout(400);
+    await page.keyboard.press(INTERACT.code);
+    await expect(shop).toBeHidden();
+    await expect(inventory).toBeHidden();
+    await page.waitForTimeout(300);
+    expect(listBag(game)).toEqual(['pointedHat']);
+    await expect(page.locator('#prompt')).toContainText('Pick up');
+    await page.keyboard.press(INTERACT.code);
+    await expect.poll(() => getPlayer(game).inventory?.worn['waist']?.kind).toBe('ropeBelt');
+});

@@ -1,8 +1,9 @@
 import type { Account } from './accounts.ts';
 import type { Rarity } from './affixes.ts';
-import { getRarity, RARITIES } from './affixes.ts';
+import { getRarity, isUnique, RARITIES } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { Item } from './items.ts';
+import { getItemLevel } from './monsterDrops.ts';
 import { getOpenRiftLevel } from './rift.ts';
 import type { World } from './world.ts';
 
@@ -43,19 +44,26 @@ export function isLoved({ items = {}, trade }: Goods, shop: string, { kind }: It
     return def !== undefined && trade?.shops[shop]?.loves?.(def, kind) === true;
 }
 
-/** The level that something counts as for a shopkeeper. */
-const getAppeal = (content: Goods, shop: string, item: Item): number =>
-    (item.level ?? 1) +
-    (isLoved(content, shop, item) ? (content.trade?.fashion?.favouriteBonus ?? 0) : 0);
+/** The level that something counts as for a shopkeeper. 0 for starting gear, which has none and costs nothing. */
+function getAppeal(content: Goods, shop: string, item: Item): number {
+    if (item.level === undefined) return 0;
+    const bonus = content.trade?.fashion?.favouriteBonus ?? 0;
+    return item.level + (isLoved(content, shop, item) ? bonus : 0);
+}
 
 const RARITY_ORDER = Object.keys(RARITIES) as Rarity[];
+/** How rare something is, compared to others. Nothing is rarer than a unique. */
+function getRank({ items }: Goods, item: Item): number {
+    const def = items?.[item.kind];
+    return def && isUnique(def) ? RARITY_ORDER.length : RARITY_ORDER.indexOf(getRarity(item));
+}
 
 /** The best of these for each place. Of two that are as good, the first. */
 export function pickClothes(content: Goods, shop: string, from: readonly Item[]): Garment[] {
     const best = new Map<Place, Item>();
     const compare = (one: Item, other: Item) =>
         getAppeal(content, shop, one) - getAppeal(content, shop, other) ||
-        RARITY_ORDER.indexOf(getRarity(one)) - RARITY_ORDER.indexOf(getRarity(other));
+        getRank(content, one) - getRank(content, other);
     for (const item of from) {
         const place = findPlace(content, item);
         if (!place) continue;
@@ -104,36 +112,34 @@ export const keepClothes = (
         }),
     );
 
-/** The level of what a shopkeeper wears, on average over every place. */
-const getOwnLevel = (
-    content: Goods,
-    account: Pick<Account, 'clothes' | 'shelves'>,
-    shop: string,
-): number =>
-    getGarments(content, account, shop).reduce(
+/** The level of what a shopkeeper kept, on average over every place. */
+const getOwnLevel = (content: Goods, clothes: KeptClothes, shop: string): number =>
+    pickClothes(content, shop, clothes[shop] ?? []).reduce(
         (sum, { item }) => sum + getAppeal(content, shop, item),
         0,
     ) / PLACES.length;
 
 /**
  * How well dressed a shopkeeper is, from 0 to 1, which makes for a better shop. 1 is everything they love,
- * at the level of the highest open rift, so clothes go out of fashion as a player gets further.
+ * at the level of what the highest open rift drops, so clothes go out of fashion as a player gets further.
+ * Only what they kept for good counts, or one could dress them for a moment and buy everything back.
  */
 export function getStyle(
     content: Content,
     world: Pick<World, 'openRiftLevel'>,
-    account: Pick<Account, 'clothes' | 'shelves'>,
+    clothes: KeptClothes,
     shop: string,
 ): number {
     const { fashion } = content.trade ?? {};
     if (!fashion) return 0;
     const { favouriteBonus, floor } = fashion;
     const level = Math.max(
-        getOwnLevel(content, account, shop),
-        getOwnLevel(content, account, floor.shop) - floor.penalty,
+        getOwnLevel(content, clothes, shop),
+        getOwnLevel(content, clothes, floor.shop) - floor.penalty,
         0,
     );
-    return Math.min(1, level / (getOpenRiftLevel(content, world) + favouriteBonus));
+    const newest = getItemLevel({ level: getOpenRiftLevel(content, world) });
+    return Math.min(1, level / (newest + favouriteBonus));
 }
 
 /** A number between two, by how well dressed someone is. */

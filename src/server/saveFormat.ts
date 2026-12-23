@@ -184,8 +184,9 @@ export const readLocker = (values: readonly Json[]) => sortOut(values, readItem)
 export const readClothes = (values: readonly Json[]) =>
     sortOut(values, (value): SavedGarment | undefined => {
         if (!isRecord(value) || !isName(value.shop)) return undefined;
-        const item = readItem(value.item);
-        return item && { shop: value.shop, item };
+        const { shop, ...rest } = value;
+        const item = readItem(rest);
+        return item && { shop, ...item };
     });
 
 /** Whether this can be how much scrap a player has. */

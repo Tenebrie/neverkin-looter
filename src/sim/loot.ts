@@ -262,7 +262,7 @@ export function createLoot(
         const def = content.trade?.shops[shop];
         if (!body || !inventory || !def || !('bets' in def)) return;
         const account = world.accounts?.[actor.account ?? -1];
-        const style = account ? getStyle(content, world, account, shop) : 0;
+        const style = account ? getStyle(content, world, account.clothes, shop) : 0;
         const odds = getOdds(def.bets, style);
         const item = { id: world.nextId++, ...rollBet(content, world.rng, odds, on) };
         const wanted = receive(content, body, inventory, item, to);

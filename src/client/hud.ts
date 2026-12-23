@@ -54,6 +54,8 @@ export interface Hud {
         >;
         /** The ghost of their health bar, see `createBarGhosts`. */
         healthGhostOf: (id: number) => number | undefined;
+        /** Whether the key for using things is for closing a shop or the locker now. */
+        isBesideOpen: boolean;
     }): void;
     /** Shows a short message for a moment, such as why something can't be done. */
     say(text: string, seconds?: number): void;
@@ -130,13 +132,14 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     };
 
     return {
-        show({ player, boss, world, healthGhostOf }) {
+        show({ player, boss, world, healthGhostOf, isBesideOpen }) {
             const { rift, tick } = world;
             const isAlive = player.health > 0;
             const drop = isAlive ? findDropInReach(world.drops, player, tick) : undefined;
             const usable = isAlive && !drop && findUsable(content, world, player);
             const pickUp = drop && `Pick up ${getDropName(content, drop)}`;
-            showPrompt(pickUp ?? (usable ? getPrompt(usable.def, rift) : undefined));
+            const prompt = pickUp ?? (usable ? getPrompt(usable.def, rift) : undefined);
+            showPrompt(isBesideOpen ? undefined : prompt);
             const now = performance.now();
             if (message && now > message.until) message = undefined;
             showMessage(message?.text);

@@ -122,8 +122,9 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
   back when it is let go of anywhere else.
 - **Clicks:** a right click gets things to the player: it buys from a shelf, takes out of the locker, and
-  puts on what is in the bag. A click with Ctrl gives them away: to the shop or the locker that is open, or
-  else onto the ground. What is worn has to be taken off first to be sold.
+  puts on what is in the bag. A click with Ctrl, or with Cmd on a Mac, sends things across: from the bag to
+  the shop or the locker that is open, or else onto the ground, and from there into the bag. What is worn has
+  to be taken off first to be sold. The key for using things closes a shop or the locker.
 - **The gambler takes bets** on a kind of weapon, or on a place where clothes go. One pays 40 times what a
   common item is worth, as much as a rare costs in a shop, and gets one that is magic (75%), rare (21%) or
   legendary (4%), or in one of 300 a unique. There are no refunds. It is a sink for scrap.
@@ -135,7 +136,8 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   higher, for them only. Once it can't be bought back, it is theirs for good. What was only given back stays
   on the shelf. Each player sees them in what they sold themselves, as with the shelves.
 - **A well-dressed shopkeeper runs a better shop,** with more on the shelf and better rarities, from the next
-  time the shelves change, and the gambler has better odds at once. It is measured against the highest open
+  time a boss dies, and the gambler has better odds. Only what they have for good counts, or one could
+  dress them up for a bet and buy everything back. It is measured against the highest open
   rift, so clothes go out of fashion. Nobody ever has less than without clothes.
 - **The bartender is the safety net:** every shop counts as dressed at least like the bartender, less 5
   levels. Whoever doesn't care for dressing people up sells everything there, and the shops are okay.

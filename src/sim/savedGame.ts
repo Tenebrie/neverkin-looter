@@ -16,7 +16,7 @@ import type { AffixState, BodyDef, Item, PlainValue, RolledAffix } from './items
 import type { Gender, World } from './world.ts';
 import type { Account } from './accounts.ts';
 import type { KeptClothes } from './merchantClothes.ts';
-import { keepClothes } from './merchantClothes.ts';
+import { keepClothes, pickClothes } from './merchantClothes.ts';
 
 // What is worth saving of a game, as facts in types of their own, which are what the file holds.
 // They stay as they are when the types of the running game change: only the conversions here do.
@@ -42,9 +42,8 @@ export interface SavedItem {
 }
 
 /** Something that a shopkeeper wears for a player. */
-export interface SavedGarment {
+export interface SavedGarment extends SavedItem {
     shop: string;
-    item: SavedItem;
 }
 
 /** What a player has in the town. Shelves aren't saved: shops have something else after a restart. */
@@ -171,7 +170,7 @@ export const recordClothes = (
     account: Pick<Account, 'clothes' | 'shelves'>,
 ): SavedGarment[] =>
     Object.entries(keepClothes(content, account)).flatMap(([shop, items]) =>
-        items.map((item) => ({ shop, item: recordItem(content, item) })),
+        items.map((item) => ({ shop, ...recordItem(content, item) })),
     );
 
 /** What is saved of a player, who may be here or have left. */
@@ -328,18 +327,33 @@ export function restoreLocker(
     return { placed, waiting };
 }
 
-/** What shopkeepers wear. `waiting` is what the game has no such shop or item for, which stays in the file. */
+/**
+ * What shopkeepers wear. `waiting` is what they can't: the game has no such shop or item, or no place on
+ * the body for it. It stays in the file.
+ */
 export function restoreClothes(
     content: Content,
     saved: readonly SavedGarment[],
     createId: () => number,
 ): { clothes: KeptClothes; waiting: SavedGarment[] } {
-    const isKnown = ({ shop, item }: SavedGarment) =>
-        Object.hasOwn(content.trade?.shops ?? {}, shop) && isKnownItem(content, item);
-    const clothes: Record<string, Item[]> = {};
-    for (const { shop, item } of saved.filter(isKnown))
-        (clothes[shop] ??= []).push(restoreItem(content, item, createId()));
-    return { clothes, waiting: saved.filter((one) => !isKnown(one)) };
+    const made = saved.flatMap((garment) => {
+        const { shop, ...item } = garment;
+        const isKnown =
+            Object.hasOwn(content.trade?.shops ?? {}, shop) && isKnownItem(content, item);
+        return isKnown ? [{ garment, shop, item: restoreItem(content, item, createId()) }] : [];
+    });
+    const clothes = Object.fromEntries(
+        [...new Set(made.map(({ shop }) => shop))].map((shop) => {
+            const items = made.filter((one) => one.shop === shop).map(({ item }) => item);
+            return [shop, pickClothes(content, shop, items).map(({ item }) => item)];
+        }),
+    );
+    const worn = new Set(
+        made
+            .filter(({ shop, item }) => clothes[shop]?.includes(item))
+            .map(({ garment }) => garment),
+    );
+    return { clothes, waiting: saved.filter((garment) => !worn.has(garment)) };
 }
 
 /**

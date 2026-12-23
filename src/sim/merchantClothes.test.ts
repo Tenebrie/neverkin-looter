@@ -20,6 +20,7 @@ const content = {
     items: {
         ...Object.fromEntries(PLACES.map((place) => [`plain-${place}`, define(place)])),
         ...Object.fromEntries(PLACES.map((place) => [`fancy-${place}`, define(place)])),
+        unique: { ...define('head'), react: {} },
         saddle: define('back'),
         big: { ...define('back'), shape: Array.from({ length: 12 }, () => '#'.repeat(11)) },
     },
@@ -92,6 +93,8 @@ it('wears the highest level for each place, where what they love counts for more
     expect(wouldWear(content, sell(common), 'tailor', second)).toBe(false);
     expect(wouldWear(content, sell(common), 'tailor', rare)).toBe(true);
     expect(wouldWear(content, sell(), 'tailor', make('saddle', 99))).toBe(false);
+    const unique = make('unique', 3, 1);
+    expect(listWorn(sell(rare, make('plain-head', 3, 4), unique))).toEqual([rare, unique]);
 });
 
 it('never wears its own stock, nor what was only bought and given back', () => {
@@ -174,12 +177,16 @@ it('keeps on what has to make way on a full shelf', () => {
 it('has a style that goes by levels, by what they love and by the bar, and that goes out of fashion', () => {
     const world = (openRiftLevel: number) => ({ openRiftLevel });
     const style = (clothes: Account['clothes'], shop = 'tailor', level = 10) =>
-        getStyle(content, world(level), createAccount({ clothes }), shop);
+        getStyle(content, world(level), clothes, shop);
     expect(style({})).toBe(0);
     expect(style({ tailor: dressIn('fancy', 10) })).toBe(1);
     expect(style({ tailor: dressIn('plain', 10) })).toBeCloseTo(10 / 15);
     expect(style({ tailor: dressIn('plain', 10).slice(0, 3) })).toBeCloseTo(5 / 15);
-    expect(style({ tailor: dressIn('fancy', 10) }, 'tailor', 25)).toBeCloseTo(15 / 30);
+    expect(style({ tailor: dressIn('fancy', 4) })).toBeCloseTo(9 / 15);
+    // Items end at level 10, and nobody can do better than that.
+    expect(style({ tailor: dressIn('fancy', 10) }, 'tailor', 25)).toBe(1);
+    // Starting gear has no level.
+    expect(style({ tailor: PLACES.map((place) => make(`fancy-${place}`)) })).toBe(0);
     expect(style({ tailor: dressIn('fancy', 50) })).toBe(1);
     // The bar is a floor for everyone, and never adds to what they wear.
     const bar = dressIn('plain', 10);
@@ -198,4 +205,13 @@ it('has more and better things on the shelf with a well-dressed shopkeeper', () 
     expect(shelve({})).toHaveLength(2);
     expect(shelve({ tailor: dressIn('fancy', 1) })).toHaveLength(6);
     expect(shelve({ bar: dressIn('plain', 8) })).toHaveLength(4);
+});
+
+it('has no better style for what could still be bought back, however good', () => {
+    const lent = dressIn('fancy', 10).map((item, x) => put(item, 'player', x));
+    const account = createAccount({ shelves: { tailor: lent } });
+    expect(listWorn(account)).toHaveLength(6);
+    expect(getStyle(content, { openRiftLevel: 10 }, account.clothes, 'tailor')).toBe(0);
+    const kept = keepClothes(content, account);
+    expect(getStyle(content, { openRiftLevel: 10 }, kept, 'tailor')).toBe(1);
 });

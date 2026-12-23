@@ -28,6 +28,10 @@ const content: Content = {
     },
     items: {
         cap: { ...piece, name: 'Cap', wornModel: { name: 'crown', color: 1 } },
+        cape: {
+            ...{ ...piece, name: 'Cape', wornOn: 'shoulders', drop: 0 },
+            wornModel: { name: 'crown', color: 1 },
+        },
     },
     skills: {},
     entities: {
@@ -169,21 +173,33 @@ it('leaves shopkeepers in what they wear over a restart, and keeps what this ver
         players: { clothes?: unknown[] }[];
     }
     const read = () => JSON.parse(readFileSync(path, 'utf8')) as Saved;
-    const worn = { shop, item: { kind: 'cap', level: 3 } };
+    const worn = { shop, kind: 'cap', level: 3 };
     expect(read().players[0]?.clothes).toEqual([worn]);
 
-    const odd = [{ shop: 'gone', item: { kind: 'cap' } }, { shop, item: { kind: 'gone' } }, 7];
+    const odd = [
+        { shop: 'gone', kind: 'cap' },
+        { shop, kind: 'gone' },
+        // Nobody has a place for it, and the other is better.
+        { shop, kind: 'cape', level: 9 },
+        { shop, kind: 'cap', level: 2 },
+        7,
+    ];
+    const known = { ...worn, looksLike: 'cape' };
     const save = read();
-    save.players = save.players.map((player) => ({ ...player, clothes: [worn, ...odd] }));
+    save.players = save.players.map((player) => ({ ...player, clothes: [known, ...odd] }));
     writeFileSync(path, JSON.stringify(save));
     game = start();
     const again = play(game, 'me');
     await again.act({ type: 'stow' });
     expect(again.getAccount().clothes).toMatchObject({ [shop]: [{ kind: 'cap', level: 3 }] });
     expect(again.getAccount().shelves[shop]?.filter(({ from }) => from === 'player')).toEqual([]);
-    expect(again.getSeen()).toEqual([again.getAccount()]);
+    // The player hears what is worn, but not what only another version knows about it.
+    expect(again.getSeen()[0]?.clothes).toEqual({
+        [shop]: [expect.not.objectContaining({ extra: expect.anything() as unknown })],
+    });
+    expect(again.getSeen()[0]?.clothes).toMatchObject({ [shop]: [{ kind: 'cap', level: 3 }] });
     game.save();
     const saved = read().players[0]?.clothes;
-    expect(saved).toHaveLength(4);
-    expect(saved).toEqual(expect.arrayContaining([worn, ...odd]));
+    expect(saved).toHaveLength(1 + odd.length);
+    expect(saved).toEqual(expect.arrayContaining([known, ...odd]));
 });

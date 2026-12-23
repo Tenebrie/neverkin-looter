@@ -1491,6 +1491,8 @@
             }
             #message {
                 bottom: max(28%, 190px);
+                /* Over the inventory, which it is often about. */
+                z-index: var(--layer-explanations);
                 /* Long ones, such as why nothing is saved, take several lines. */
                 width: max-content;
                 max-width: min(720px, 90vw);
@@ -2154,7 +2156,7 @@
                 letter-spacing: -0.05em;
             }
             /* What the player sold themselves, for as much as they got. */
-            #inventory .item .price[data-from='player'] {
+            #inventory .item .price:is([data-from='player'], [data-from='returned']) {
                 color: #a5f0c4;
             }
             #inventory .item[data-dear] svg {

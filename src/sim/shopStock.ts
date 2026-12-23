@@ -70,12 +70,7 @@ export const rollShelves = (content: Content, world: World, clothes: Account['cl
     Object.fromEntries(
         Object.entries(content.trade?.shops ?? {}).map(([name, shop]) => [
             name,
-            fillShelf(
-                content,
-                world,
-                shop,
-                getStyle(content, world, { clothes, shelves: {} }, name),
-            ),
+            fillShelf(content, world, shop, getStyle(content, world, clothes, name)),
         ]),
     );
 

@@ -65,6 +65,14 @@ export const PEEK_ITEM_NAMES = {
 } as const;
 /** Shows what is worn beside an item, while it is held. */
 export const COMPARE = { codes: ['ShiftLeft', 'ShiftRight'], label: 'Shift' } as const;
+/**
+ * With a click, sends an item across: to the shop or the locker that is open, or to the ground. Command does
+ * so too, as macOS makes a right click of one with Control.
+ */
+export const SEND = {
+    isHeld: ({ ctrlKey, metaKey }: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>) => ctrlKey || metaKey,
+    label: isMac ? 'Cmd' : 'Ctrl',
+} as const;
 /** Shows the last sounds heard, to vote on them. */
 export const SOUND_VOTES: Binding = { code: 'F7', label: 'F7' };
 /** Reports a problem, with a picture of the game. */

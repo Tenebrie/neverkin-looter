@@ -548,6 +548,11 @@ const advance = createFixedStep(() => {
     const before = player.action;
     // Picking up is up to the client, so it can be seen at once.
     let interact = input.interact();
+    // Whoever is at a shop or the locker is done there, before anything else.
+    if (interact && inventory.isBesideOpen) {
+        inventory.leaveBeside();
+        interact = false;
+    }
     const drop = interact && findDropInReach(session.world.drops, player, session.world.tick);
     if (drop) {
         pickUp(drop.id);
@@ -901,6 +906,7 @@ function frame(time: number) {
             boss,
             world: session.world,
             healthGhostOf: (id) => viewBuilder.healthGhostOf(id),
+            isBesideOpen: inventory.isBesideOpen,
         });
         meter.record('drawMs', performance.now() - drawStart);
         document.body.dataset.ready = 'true';

@@ -422,7 +422,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.
 - **Garments are cut for humans, and fitted to other bodies.** `dryadClothes.ts` moves each one to
-  where that part of Briar is, and lays its cloth over the deer. Hooves and backs have garments of their own.
+  where that part of a cervitaur is, and lays its cloth over the deer. Hooves and backs have garments of their own.
 - **Loose cloth is faked.** Each corner of a skirt or coat tail springs back to where it hangs, and
   legs push it out. Corners know only the one above them, which is enough from the game's camera.
 - **The bar is one WebGL 2 canvas under the page,** in `src/client/bar`, whichever renderer draws the
@@ -431,7 +431,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The interface is painted under ordinary HTML,** in `src/client/paint`. An element says with an
   attribute that it is a surface, or a stroke painted into one, and `--hue` says its colour. One canvas
   paints all of them, so text, focus and screen readers work as on any page. Without WebGL 2 the
-  surfaces are plain. The character screen is the first in it, and the rest follows.
+  surfaces are plain. New screens are built in it, and older ones move to it.
 - **Whoever is being chosen is drawn by the game's own renderer,** from a world of the client's own that
   holds the town and them, see `characterStage.ts`.
 - **What a class spends is its `vessel`:** a style and the buffs in it. Each style has one file with its

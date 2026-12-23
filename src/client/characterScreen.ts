@@ -93,6 +93,7 @@ export function createCharacterScreen(
     const people = addPanel(existing, 'left');
     addText('h1', 'Welcome back', people);
     const list = document.createElement('ul');
+    list.dataset.scrolls = '';
     people.append(list);
     const another = document.createElement('button');
     another.type = 'button';
@@ -209,8 +210,18 @@ export function createCharacterScreen(
         turn = 0;
         showPart();
         if (isCreating) name.focus();
-        else another.focus();
+        else focusButton(another);
     };
+    /** Focuses this, or something else in the list if it can't be used, so that keys always work. */
+    const focusButton = (wanted: HTMLButtonElement | undefined) => {
+        const buttons = [...existing.querySelectorAll('button')];
+        const usable = wanted?.disabled === false ? wanted : buttons.find((one) => !one.disabled);
+        usable?.focus();
+    };
+    // Held down, a key repeats, and would also press what comes up after what it was meant for.
+    screen.addEventListener('keydown', (event) => {
+        if (event.repeat && event.key === 'Enter') event.preventDefault();
+    });
     another.addEventListener('click', () => startCreating(true));
     back.addEventListener('click', () => startCreating(false));
 
@@ -300,7 +311,8 @@ export function createCharacterScreen(
     };
     // Wherever the focus is by then.
     window.addEventListener('keydown', (event) => {
-        if (event.code !== 'Escape' || shown === undefined) return;
+        // Composing a name, as in Japanese, has a use of its own for it.
+        if (event.code !== 'Escape' || event.isComposing || shown === undefined) return;
         if (asked !== undefined) ask(undefined);
         else if (isCreating) startCreating(false);
     });
@@ -310,12 +322,28 @@ export function createCharacterScreen(
         if (characters.length === 0) isCreating = true;
         back.hidden = characters.length === 0;
         firstTime.hidden = characters.length > 0;
+        const before = document.activeElement;
         submit.disabled = another.disabled = !canCreate;
         full.textContent = canCreate ? '' : REFUSALS.tooMany;
+        if (!canCreate) missing.textContent = REFUSALS.tooMany;
+        else if (missing.textContent === REFUSALS.tooMany) missing.textContent = '';
         showPart();
         // It isn't asked again if the character comes back to the list.
         if (!characters.some(({ id, isPlayed }) => id === asked && !isPlayed)) asked = undefined;
+        const focused = list.contains(document.activeElement)
+            ? document.activeElement?.closest('li')
+            : undefined;
+        const at = focused ? [...list.children].indexOf(focused) : -1;
         drawEntries(characters);
+        // Whoever had the focus is gone, so it goes to whoever took their place.
+        if (at >= 0 && !list.contains(document.activeElement)) {
+            const next = characters[Math.min(at, characters.length - 1)];
+            if (isCreating) name.focus();
+            else focusButton(next && findButton(next.id, 'delete'));
+        }
+        // What is switched off loses the focus.
+        if (!canCreate && before === another) focusButton(undefined);
+        if (!canCreate && before === submit) name.focus();
         const isThere = characters.some(({ id }) => id === lookedAt);
         const first = characters.find(({ isPlayed }) => !isPlayed) ?? characters[0];
         lookAt(isThere ? lookedAt : first?.id);
@@ -362,7 +390,7 @@ export function createCharacterScreen(
                 return;
             }
             showList(choice);
-            if (wasHidden && choice.list.length === 0) name.focus();
+            if (wasHidden && isCreating) name.focus();
         },
         clear() {
             name.value = '';

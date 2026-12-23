@@ -57,6 +57,9 @@ function dressUp(
     { class: ofClass, body, gender, worn }: Figure,
     id: number,
 ): void {
+    // The server may be of another build than this page.
+    const isKnown = content.classes?.[ofClass] && (body === undefined || content.bodies?.[body]);
+    if (!isKnown) return;
     const actor = spawnActor(world, content, ofClass, PLACE, {
         ...{ id, ...(body !== undefined && { body }), ...(gender && { gender }) },
     });

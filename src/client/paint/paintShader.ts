@@ -16,6 +16,7 @@ uniform vec2 uAt, uHalf, uHand; // its middle from the bottom left, half its siz
 uniform float uScale, uSeed, uAge, uReach;
 uniform vec3 uHue;
 uniform vec4 uCalm[${MOST_CALM}], uSpot[${MOST_SPOTS}], uSpotHue[${MOST_SPOTS}];
+uniform vec2 uSpotClip[${MOST_SPOTS}]; // how low and how high each can be seen
 uniform int uCalmCount, uSpotCount;
 const vec3 LAMP = vec3(-.459, .719, .519);
 const vec3 EYE = vec3(0., 0., -1.);
@@ -134,7 +135,7 @@ void main() {
   vec3 low = mix(vec3(.10, .10, .14), uHue, .62) * .13 * (.4 + 1.6 * lampOn * lampOn + handOn * 2.4);
   for (int i = 0; i < uSpotCount; i++) {
     vec2 h = uSpot[i].zw, q = p - uSpot[i].xy;
-    if (max(abs(q.x) - h.x, abs(q.y) - h.y) > 24.) continue;
+    if (max(abs(q.x) - h.x, abs(q.y) - h.y) > 24. || p.y < uSpotClip[i].x || p.y > uSpotClip[i].y) continue;
     float held = fract(uSpotHue[i].w);
     top = uSpotHue[i].w < 2. ? addSwipe(top, q, h, uSpotHue[i].rgb, held, handOn) : addRule(top, p, q, h, uSpotHue[i].rgb);
   }

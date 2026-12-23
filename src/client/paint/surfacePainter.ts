@@ -6,6 +6,7 @@ import { MOST_CALM, MOST_SPOTS, PAINT_SHADER, SPOTS } from './paintShader.ts';
 //   data-paint="left|right|"  a painted surface, which runs off that edge of the window, if any
 //   data-spot="swipe|rule"    painted into the surface it is in. Brighter while pointed at or chosen
 //   data-calm                 a text that no stars get in the way of
+//   data-scrolls              what is in it is only painted where it can be seen
 // `--hue` is the colour of either, as `#rrggbb`.
 
 /** Its slow movements hardly need more, in frames per second. */
@@ -19,6 +20,10 @@ const MARGIN = 190;
 const PAST_EDGE = 190;
 /** Painted long ago, for those who prefer less motion. */
 const DRY = 9;
+/** After this many milliseconds unseen, everything is painted anew. */
+const UNSEEN = 500;
+/** Further than any window reaches. */
+const FAR = 99_999;
 /** What counts as chosen, or about to be. */
 const HELD = '[data-held], :hover, :has(:checked), :has(:focus-visible), :focus-visible';
 
@@ -78,7 +83,17 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
             const { left, top, width, height } = element.getBoundingClientRect();
             return [left + width / 2 - x, y - top - height / 2, width / 2, height / 2];
         };
-        const isShown = (element: Element) => element.getClientRects().length > 0;
+        /** How low and how high an element can be seen, from the middle of the surface. */
+        const clip = (element: Element): [low: number, high: number] => {
+            const scroller = element.closest('[data-scrolls]')?.getBoundingClientRect();
+            return scroller ? [y - scroller.bottom, y - scroller.top] : [-FAR, FAR];
+        };
+        const isShown = (element: Element) => {
+            if (element.getClientRects().length === 0) return false;
+            const [, middle = 0, , half = 0] = place(element);
+            const [low, high] = clip(element);
+            return middle + half > low && middle - half < high;
+        };
         const find = (selector: string, most: number) =>
             [...surface.querySelectorAll<HTMLElement>(selector)].filter(isShown).slice(0, most);
         const spots = find('[data-spot]', MOST_SPOTS);
@@ -112,6 +127,7 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
             uSpotCount: spots.length,
             uSpot: spots.flatMap(place),
             uSpotHue: hues,
+            uSpotClip: spots.flatMap(clip),
             uCalmCount: calm.length,
             uCalm: calm.flatMap(place),
         });
@@ -121,6 +137,7 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
         paint(time) {
             if (gl.isContextLost() || time - last < 1000 / RATE - 1) return;
             const seconds = Math.min((time - last) / 1000, 0.1);
+            if (time - last > UNSEEN) since.clear();
             last = time;
             const density = Math.min(MOST_DENSE, window.devicePixelRatio);
             const width = Math.round(window.innerWidth * density);

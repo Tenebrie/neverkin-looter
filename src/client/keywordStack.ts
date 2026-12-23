@@ -63,11 +63,36 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
     /** What the first explanation was opened from, kept open while the stack is. */
     let origin: HTMLElement | undefined;
 
+    /**
+     * A tooltip that they came from stays until a press elsewhere, or until the pointer has been on it
+     * again and leaves. The click that closed them was elsewhere, and would have closed it as well.
+     */
+    const letGo = (tooltip: HTMLElement) => {
+        const away = new AbortController();
+        const { signal } = away;
+        const release = () => {
+            away.abort();
+            if (origin !== tooltip) delete tooltip.dataset.held;
+        };
+        if (!tooltip.checkVisibility()) {
+            release();
+            return;
+        }
+        tooltip.addEventListener('pointerleave', release, { signal });
+        window.addEventListener(
+            'pointerdown',
+            ({ target }) => {
+                if (!(target instanceof Node && tooltip.contains(target))) release();
+            },
+            { signal, capture: true },
+        );
+    };
+
     /** Closes the explanations from this depth on, and lets go of their origin once all are gone. */
     const closeFrom = (depth: number) => {
         for (const element of [...levels.splice(depth), ...screens.splice(depth)]) element.remove();
         if (levels.length > 0) return;
-        if (origin) delete origin.dataset.held;
+        if (origin) letGo(origin);
         origin = undefined;
     };
     const close = () => closeFrom(0);

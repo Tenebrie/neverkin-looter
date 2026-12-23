@@ -2,7 +2,7 @@ import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { LEAF_THEME, TAPPED, tapSap } from '../treeSap.ts';
 
-/** Seconds that a thorn flies to the end of its range, as the `spear` effect draws it. */
+/** Seconds that a thorn flies to the end of its range, as the `thorn` effect draws it. */
 const FLIGHT = 0.35;
 /** Between two looks at what the thorn touches, short enough that it can't skip anyone. */
 const STEP = 1 / 60;
@@ -15,7 +15,7 @@ export const thornShot = definePlayerSkill({
     // A thorn on its way, and the leaves it left behind.
     icon: 'M22.5 1.5 L15.5 14 Q13 14.5 11.5 12.5 Q9.5 11 10 8.5 Z M9.5 11 Q9 4.5 2 5 Q3 11.5 9.5 11 Z M13 14.5 Q19.5 15 19 22 Q12.5 21 13 14.5 Z M10 13 L11.2 14.2 L3.4 22 L2 20.6 Z',
     theme: LEAF_THEME,
-    vfx: { cast: 'spear', pose: 'quickShot' },
+    vfx: { cast: 'thorn', castLands: true, pose: 'quickShot' },
 
     needs: 'ranged',
     lane: 'weapon',

@@ -10,6 +10,7 @@ import {
     getResistanceLeft,
     reduceByArmor,
 } from '../sim/defences.ts';
+import { getSkillIn } from '../sim/skills.ts';
 import type { StatName } from '../sim/stats.ts';
 import {
     DAMAGE_TYPES,
@@ -87,7 +88,9 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 : `${whole(damage.min + flat)}–${whole(damage.max + flat)}`,
         );
         line(offence, 'Attack Damage', rolls.join(' / '));
-        line(offence, 'Attack Speed', `${Math.round(getWeaponSpeed(content, player) * 100)}%`);
+        // That of their first skill, as two weapons that don't both fit it aren't faster than one.
+        const speed = getWeaponSpeed(content, player, getSkillIn(content, player, 0));
+        line(offence, 'Attack Speed', `${Math.round(speed * 100)}%`);
         line(offence, 'Spell Power', whole(stats.spellPower));
         line(offence, 'Precision', formatStat('precision', stats.precision).replace('+', ''));
         line(offence, 'Ferocity', formatStat('ferocity', stats.ferocity));

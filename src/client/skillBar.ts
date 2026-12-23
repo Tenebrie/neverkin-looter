@@ -17,7 +17,15 @@ import {
 } from '../sim/skills.ts';
 import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
 import type { Lane, SkillLane, StatName } from '../sim/stats.ts';
-import { getIncrease, getScales, getSkillMix, getSkillValues, getStats } from '../sim/stats.ts';
+import {
+    getIncrease,
+    getScales,
+    getSkillMix,
+    getSkillValues,
+    getStats,
+    getWeaponsFor,
+    usesWeapons,
+} from '../sim/stats.ts';
 import type { Theme } from '../sim/theme.ts';
 import type { Actor } from '../sim/world.ts';
 import type { ButtonState } from './bar/buttonMotion.ts';
@@ -95,8 +103,9 @@ function getShownValues(
     player: Actor,
     skill: string,
     lanes: Readonly<Record<string, Lane>>,
+    turn: number,
 ) {
-    const values = getSkillValues(content, player, skill);
+    const values = getSkillValues(content, player, skill, undefined, turn);
     const stats = getStats(content, player);
     const mix = getSkillMix(content, player, skill);
     return Object.fromEntries(
@@ -158,6 +167,24 @@ export const formatShare = (share: number): string => `${Math.round(share * 100)
 
 const LANE_STATS: Record<Lane, StatName> = { attack: 'attackDamage', spell: 'spellPower' };
 
+/** What a skill comes to when it is the turn of one of its user's weapons. */
+interface SkillTurn {
+    values: SkillValues;
+    /** The lanes of its values, see `getScales`. */
+    scales: Readonly<Record<string, Lane>>;
+}
+
+/** A skill with each of the weapons that it uses, in their order. */
+export function getSkillTurns(content: Content, player: Actor, skill: string): SkillTurn[] {
+    const count = usesWeapons(content, skill)
+        ? (getWeaponsFor(content, player, skill)?.length ?? 1)
+        : 1;
+    return Array.from({ length: Math.max(1, count) }, (_, turn) => {
+        const scales = getScales(content, player, skill, turn);
+        return { scales, values: getShownValues(content, player, skill, scales, turn) };
+    });
+}
+
 /** A value that grows, then its share and the icon of its lane, such as `12 (110% ⚔)`. */
 function appendScaled(parent: HTMLElement, content: Content, { value, share, lane }: ScaledValue) {
     const number = document.createElement('b');
@@ -180,9 +207,7 @@ function fillTooltip(
     content: Content,
     name: string,
     def: SkillDef,
-    values: SkillValues,
-    /** The lanes of its values, see `getScales`. */
-    scales: Readonly<Record<string, Lane>>,
+    turns: readonly SkillTurn[],
     pace: SkillPace,
     /** Why it can't be used for now, such as the level at which it opens. */
     obstacles: readonly string[],
@@ -192,9 +217,20 @@ function fillTooltip(
     create('name', tooltip, name);
     for (const obstacle of obstacles) create('obstacle', tooltip, obstacle);
     let description = create('description', tooltip);
-    for (const part of getSkillText({ ...def, scales }, values)) {
+    const [text = [], ...others] = turns.map(({ values, scales }) =>
+        getSkillText({ ...def, scales }, values),
+    );
+    for (const [place, part] of text.entries()) {
         if (typeof part !== 'string') {
             appendScaled(description, content, part);
+            // What another weapon makes of it when its turn comes.
+            for (const other of others) {
+                const its = other[place];
+                if (typeof its !== 'object') continue;
+                if (its.value === part.value && its.lane === part.lane) continue;
+                description.append(' or ');
+                appendScaled(description, content, its);
+            }
             continue;
         }
         // Each new line starts a paragraph.
@@ -332,8 +368,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                         speed: getSkillSpeed(content, player, skill),
                         cooldownRate: getCooldownRate(content, player),
                     };
-                    const scales = getScales(content, player, skill);
-                    const values = getShownValues(content, player, skill, scales);
+                    const turns = getSkillTurns(content, player, skill);
                     const obstacles = [
                         ...(locked.includes(position)
                             ? [`Opens at level ${getSlotLevel(content, player, position)}`]
@@ -343,7 +378,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                             : [describeNeeds(content, skill)]),
                     ];
                     const name = def.name ?? skill;
-                    fillTooltip(tooltip, content, name, def, values, scales, pace, obstacles);
+                    fillTooltip(tooltip, content, name, def, turns, pace, obstacles);
                 }
             }
             return slots.map(

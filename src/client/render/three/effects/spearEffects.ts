@@ -88,3 +88,54 @@ export const createSpearThrow =
             }
         };
     };
+
+/** A thorn shot from a weapon: a flash where it leaves, and a thin streak that sheds a few leaves. */
+export const createThorn =
+    (stage: Stage): Effect =>
+    (effect) => {
+        const { position, facing, radius, theme, height = 1.8 } = effect;
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
+        const [x, z] = [Math.cos(facing), Math.sin(facing)];
+        // Where a weapon ends that is held out ahead.
+        const [ahead, high] = [height * 0.5, height * 0.7];
+        const muzzle = { x: position.x + x * ahead, y: position.y + z * ahead };
+        stage.flash({ theme, position: muzzle }, 14, 0.1, 5);
+        stage.burst(
+            'sparks',
+            9,
+            { position: muzzle, facing },
+            {
+                speed: [3, 10],
+                up: [-0.6, 1.6],
+                color: () => rgb(theme.hot, between(1.2, 2.6)),
+                life: [0.08, 0.2],
+                size: [0.02, 0.045],
+                spread: 0.8,
+                height: high,
+                drag: 6,
+                stretch: 0.05,
+            },
+        );
+        const leaves = createStream(45);
+        return ({ progress }, seconds) => {
+            const out = Math.max(ahead, radius * progress);
+            const level = high + (Math.min(high, 1.2) - high) * progress;
+            const at = [position.x + x * out, level, position.y + z * out] as const;
+            stage.spears.add([...at, 0.9], [facing, 0, 0.09, 1.7], hot, main);
+            stage.glows.add([...at, 0.45], rgb(theme.main, 0.9));
+            if (progress < 0.18) {
+                const left = 1 - progress / 0.18;
+                stage.glows.add([muzzle.x, high, muzzle.y, 0.9 * left], rgb(theme.hot, left));
+            }
+            for (let i = leaves(seconds); i > 0; i--)
+                stage.particles.emit('shards', {
+                    position: [at[0], level, at[2]],
+                    velocity: [between(-0.8, 0.8), between(-0.3, 0.9), between(-0.8, 0.8)],
+                    life: between(0.25, 0.5),
+                    size: between(0.03, 0.06),
+                    color: rgb(theme.main, between(0.5, 1.1)),
+                    drag: 2,
+                    gravity: 4,
+                });
+        };
+    };

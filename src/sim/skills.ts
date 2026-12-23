@@ -299,6 +299,11 @@ export function updateAction(
     actor.leftover = 0;
     const { action } = actor;
     if (!action) return;
+    // Its weapon was put away before it took effect.
+    if (!action.executed && !hasWeapon(content, actor, action.skill)) {
+        actor.action = null;
+        return;
+    }
 
     const def = getSkillDef(content, action.skill);
     const windup = def.windup * TICK_RATE;

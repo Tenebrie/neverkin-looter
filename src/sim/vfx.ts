@@ -71,6 +71,7 @@ export interface SkillVfx {
         | 'thrust'
         | 'lunge'
         | 'spear'
+        | 'thorn'
         | 'kick'
         | 'quills'
         | 'quillShot'
@@ -80,6 +81,8 @@ export interface SkillVfx {
         | 'needle'
         | 'pirouette'
         | 'glissade';
+    /** Its cast flies to the end of the skill's range, and ends early in the first one it hits. */
+    castLands?: boolean;
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */

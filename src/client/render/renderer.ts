@@ -130,6 +130,8 @@ export const EFFECT_SECONDS = {
     lunge: 0.34,
     /** Flies for the first 0.35 s. */
     spear: 0.44,
+    /** From the muzzle or the tip of a weapon to the end of its range. */
+    thorn: 0.35,
     kick: 0.4,
     /** A fan of slow spines. As long as `quillVolley`'s fly to the end of their range. */
     quills: 1.3,

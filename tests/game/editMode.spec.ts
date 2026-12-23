@@ -65,7 +65,10 @@ test('a skill tooltip is reworded, stays so after a reload, and goes with a note
     const field = page.locator('#edit-mode .rewording');
     const openTooltip = async () => {
         await slot.hover();
+        const isPinned = (await tooltip.getAttribute('data-pinned')) !== null;
+        if (!isPinned) await slot.click({ button: 'middle' });
         await expect(tooltip).toHaveAttribute('data-pinned', '');
+        await expect(tooltip).toHaveCSS('opacity', '1');
     };
     const before = (await description.textContent()) ?? '';
     const word = /(\p{L}+)\P{L}*$/u.exec(before)?.[1] ?? '';

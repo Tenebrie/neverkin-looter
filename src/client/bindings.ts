@@ -60,6 +60,8 @@ export const ITEM_NAMES: Binding = { code: 'KeyZ', label: 'Z' };
 export const PEEK_ITEM_NAMES = {
     codes: ['AltLeft', 'AltRight'],
     label: isMac ? 'Option' : 'Alt',
+    /** Where there is little room. */
+    symbol: isMac ? '⌥' : 'Alt',
 } as const;
 /** Shows what is worn beside an item, while it is held. */
 export const COMPARE = { codes: ['ShiftLeft', 'ShiftRight'], label: 'Shift' } as const;

@@ -15,7 +15,7 @@ const isBusy = (page: Page) =>
         return world?.actors.find(({ id }) => id === playerId)?.action !== null;
     });
 
-test('the item tooltip follows the pointer and lets it through, until the pointer rests and it pins', async ({
+test('the item tooltip follows the pointer and lets it through, until it is pinned', async ({
     page,
     game,
 }, testInfo) => {
@@ -61,8 +61,12 @@ test('the item tooltip follows the pointer and lets it through, until the pointe
     await page.mouse.click(secondX, secondY);
     await expect.poll(() => own()?.inventory?.held).toBeUndefined();
 
-    // Rested on, it pins where it is, brightens, and takes the pointer, so its keywords can be clicked.
+    // Resting on something never pins it. The middle button does: it stays where it is, brightens, and
+    // takes the pointer, so its keywords can be clicked.
     await page.mouse.move(firstX, firstY, { steps: 3 });
+    await page.waitForTimeout(900);
+    await expect(tooltip).not.toHaveAttribute('data-pinned');
+    await page.mouse.click(firstX, firstY, { button: 'middle' });
     await expect(tooltip).toHaveAttribute('data-pinned');
     await expect(tooltip).toHaveCSS('pointer-events', 'auto');
     await page.screenshot({ path: testInfo.outputPath('pinned.png') });
@@ -104,8 +108,13 @@ test('base stats explain themselves under the pointer, and edit mode finds their
     const tooltip = page.locator('#item-tooltip');
     const explanation = page.locator('#keyword-stack .explanation');
     // Its picture lets the pointer through to the cells under it.
-    const hoverItem = () => page.locator('#inventory .item').hover({ force: true });
-    await hoverItem();
+    const itemElement = page.locator('#inventory .item');
+    const pinItem = async () => {
+        await itemElement.hover({ force: true });
+        await expect(tooltip).toBeVisible();
+        await itemElement.click({ button: 'middle', force: true });
+    };
+    await pinItem();
     await expect(tooltip).toHaveAttribute('data-pinned');
     await expect(tooltip.locator('.stat.main .label')).toHaveText('Armor');
 
@@ -127,7 +136,7 @@ test('base stats explain themselves under the pointer, and edit mode finds their
     await expect(explanation.locator('.detail')).toHaveText('Weak Alignment 100%');
 
     await runCommand(page, 'edit');
-    await hoverItem();
+    await pinItem();
     await expect(tooltip).toHaveAttribute('data-pinned');
     // By where it is, as edit mode takes the click before the label would.
     const label = resistance.locator('.label');
@@ -187,6 +196,7 @@ test('an item on the ground shows its tooltip in the corner, and a click on its 
     if (!shown || !view) throw new Error('No tooltip');
     expect(shown.x + shown.width).toBeCloseTo(view.width - 24, 0);
     // Pinned, it takes the pointer.
+    await label.click({ button: 'middle' });
     await expect(tooltip).toHaveAttribute('data-pinned');
     await expect(tooltip).toHaveCSS('pointer-events', 'auto');
     await page.screenshot({ path: testInfo.outputPath('ground.png') });
@@ -216,11 +226,12 @@ test('buff tiles explain themselves without keeping clicks from the game', async
     const tile = page.locator('.buff[data-buff="shielded"]');
     const tooltip = tile.locator('.tooltip');
     await tile.hover();
-    // A click on the tile attacks, and starts the wait for pinning again.
+    // A click on the tile attacks.
     await page.mouse.down();
     await expect.poll(() => isBusy(page)).toBe(true);
     await page.mouse.up();
     await expect(tooltip).toHaveCSS('opacity', '1');
+    await tile.click({ button: 'middle' });
     await expect(tooltip).toHaveAttribute('data-pinned');
     await expect(tooltip).toHaveCSS('pointer-events', 'auto');
     await page.screenshot({ path: testInfo.outputPath('buff.png') });
@@ -405,44 +416,38 @@ async function getMiddle(element: Locator): Promise<[number, number]> {
     return [box.x + box.width / 2, box.y + box.height / 2];
 }
 
-test.describe('without a trackpad', () => {
-    test.use({
-        userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0',
-    });
+test('the middle button pins a tooltip and lets it go, and takes nothing in hand', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const own = await putKnives(page, game);
+    const tooltip = page.locator('#item-tooltip');
+    const item = await page.locator('#inventory .item').boundingBox();
+    if (!item) throw new Error('No item');
+    await page.mouse.move(item.x + 10, item.y + 10);
+    await expect(tooltip).toBeVisible();
+    await page.waitForTimeout(900);
+    await expect(tooltip).not.toHaveAttribute('data-pinned');
+    await page.mouse.click(item.x + 10, item.y + 10, { button: 'middle' });
+    await expect(tooltip).toHaveAttribute('data-pinned');
+    await page.mouse.click(item.x + 10, item.y + 10, { button: 'middle' });
+    await expect(tooltip).not.toHaveAttribute('data-pinned');
+    expect(own()?.inventory?.held).toBeUndefined();
+    await page.keyboard.press('KeyI');
 
-    test('the middle button pins a tooltip and lets it go, and takes nothing in hand', async ({
-        page,
-        game,
-    }) => {
-        await page.goto('/?renderer=flat');
-        const own = await putKnives(page, game);
-        const tooltip = page.locator('#item-tooltip');
-        const item = await page.locator('#inventory .item').boundingBox();
-        if (!item) throw new Error('No item');
-        await page.mouse.move(item.x + 10, item.y + 10);
-        await expect(tooltip).toBeVisible();
-        await page.waitForTimeout(900);
-        await expect(tooltip).not.toHaveAttribute('data-pinned');
-        await page.mouse.click(item.x + 10, item.y + 10, { button: 'middle' });
-        await expect(tooltip).toHaveAttribute('data-pinned');
-        await page.mouse.click(item.x + 10, item.y + 10, { button: 'middle' });
-        await expect(tooltip).not.toHaveAttribute('data-pinned');
-        expect(own()?.inventory?.held).toBeUndefined();
-        await page.keyboard.press('KeyI');
+    const slot = page.locator('.slot[data-skill]').first();
+    await slot.hover();
+    await page.waitForTimeout(900);
+    await expect(slot.locator('.tooltip')).not.toHaveAttribute('data-pinned');
+    await slot.click({ button: 'middle' });
+    await expect(slot.locator('.tooltip')).toHaveAttribute('data-pinned');
 
-        const slot = page.locator('.slot[data-skill]').first();
-        await slot.hover();
-        await page.waitForTimeout(900);
-        await expect(slot.locator('.tooltip')).not.toHaveAttribute('data-pinned');
-        await slot.click({ button: 'middle' });
-        await expect(slot.locator('.tooltip')).toHaveAttribute('data-pinned');
-
-        // Browsers tell of a second button only through mouse events.
-        await page.mouse.down({ button: 'right' });
-        await page.mouse.click(...(await getMiddle(slot)), { button: 'middle' });
-        await expect(slot.locator('.tooltip')).not.toHaveAttribute('data-pinned');
-        await page.mouse.up({ button: 'right' });
-    });
+    // Browsers tell of a second button only through mouse events.
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.click(...(await getMiddle(slot)), { button: 'middle' });
+    await expect(slot.locator('.tooltip')).not.toHaveAttribute('data-pinned');
+    await page.mouse.up({ button: 'right' });
 });
 
 test('buffs that come and go leave nothing behind that listens to keys', async ({ page, game }) => {

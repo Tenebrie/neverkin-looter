@@ -827,8 +827,8 @@
                 transition-delay: 0.2s;
             }
             /*
-             * Once the pointer rests on what it is about, it pins, see tooltipPin.ts. Only then does it
-             * take the pointer, so that its keywords can be clicked, and its border brightens to say so.
+             * Once it is pinned, see tooltipPin.ts, it takes the
+             * pointer, so that its keywords can be clicked, and its border brightens to say so.
              */
             .slot .tooltip[data-pinned],
             .buff .tooltip[data-pinned],
@@ -2238,54 +2238,21 @@
                 letter-spacing: 0.08em;
                 text-transform: uppercase;
             }
-            /*
-             * How a tooltip pins, in its corner, see tooltipPin.ts: a ring that fills while the pointer
-             * rests, or a mouse with its middle button lit.
-             */
-            @property --pin {
-                syntax: '<number>';
-                inherits: false;
-                initial-value: 0;
-            }
+            /* The key that pins a tooltip, in its corner, see tooltipPin.ts. */
             [data-pins-by]::before {
-                content: '';
+                content: attr(data-pins-by);
                 position: absolute;
-                top: 8px;
+                top: 6px;
                 right: 8px;
-                width: 13px;
-                height: 13px;
+                color: #9aa2cc;
+                font: 600 11px / 1.4 system-ui;
                 pointer-events: none;
             }
             [data-pins-by] .name {
-                margin-right: 14px;
-            }
-            [data-pins-by='rest']::before {
-                border-radius: 50%;
-                background: conic-gradient(
-                    #ffe3a0 calc(var(--pin) * 360deg),
-                    rgb(160 170 220 / 25%) 0
-                );
-                mask: radial-gradient(circle closest-side, transparent 62%, #000 68%);
-            }
-            [data-pins-by='rest'][data-pinning]::before {
-                animation: pin-fill var(--pin-time) linear forwards;
-            }
-            [data-pins-by='button']::before {
-                width: 12px;
-                height: 17px;
-                background: #9aa2cc;
-                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 17'%3E%3Crect x='.75' y='.75' width='10.5' height='15.5' rx='5.25' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Crect x='4.5' y='3' width='3' height='5' rx='1.5'/%3E%3C/svg%3E")
-                    center / contain no-repeat;
+                margin-right: 22px;
             }
             [data-pins-by][data-pinned]::before {
-                --pin: 1;
-                background: #ffe3a0;
-                animation: none;
-            }
-            @keyframes pin-fill {
-                to {
-                    --pin: 1;
-                }
+                color: #ffe3a0;
             }
             /* With a picture, it takes the left third of the header, and the text the rest. */
             .item-tooltip:has(.pictured) {

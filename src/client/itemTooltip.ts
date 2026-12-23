@@ -13,13 +13,7 @@ import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import type { BaseStatText } from './statText.ts';
 import { describeAffix, listBaseStats } from './statText.ts';
-import {
-    createRestPin,
-    markAsPinnable,
-    onPinButton,
-    restartPinMark,
-    onPinKey,
-} from './tooltipPin.ts';
+import { markAsPinnable, onPinButton, onPinKey } from './tooltipPin.ts';
 import { COMPARE } from './bindings.ts';
 import { watchKeys } from './heldKeys.ts';
 
@@ -367,8 +361,8 @@ export interface ItemTooltip {
 
 /**
  * The tooltip of an item, wherever it is. It follows the pointer and lets it through, until the
- * pointer rests on the item or the middle button is pressed. Then it pins, and takes the pointer, so
- * that its keywords can be clicked. See `tooltipPin.ts`. Beside it is what the wearer has on instead.
+ * middle button or the key for that pins it. Then it takes the pointer, so that its keywords can be
+ * clicked. See `tooltipPin.ts`. Beside it is what the wearer has on instead.
  */
 export function createItemTooltip(host: HTMLElement, content: Content, id: string): ItemTooltip {
     const element = document.createElement('div');
@@ -387,7 +381,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         return other;
     });
     host.append(element);
-    const pin = createRestPin();
+    /** Whether it is to be pinned for what the pointer is on. */
+    let isPinAsked = false;
     /** What it is pinned for, as a key like `shownFor`. */
     let pinnedFor: string | undefined;
     let shownFor: string | undefined;
@@ -444,7 +439,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
 
     const unpin = () => {
         isLocked = false;
-        pin.unpin();
+        isPinAsked = false;
         pinnedFor = undefined;
         delete element.dataset.pinned;
     };
@@ -455,7 +450,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         () => {
             if (element.hidden || lastKey === undefined) return false;
             if (pinnedFor !== undefined) unpin();
-            else pin.pin();
+            else isPinAsked = true;
             return true;
         },
         { capture: true },
@@ -464,7 +459,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     onPinKey(
         () => {
             if (element.hidden || lastKey === undefined || pinnedFor !== undefined) return;
-            pin.pin();
+            isPinAsked = true;
             isLocked = true;
         },
         () => {
@@ -536,7 +531,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 unpin();
             }
             lastKey = key;
-            if (isOther && key !== undefined) restartPinMark(element);
+            if (isOther) isPinAsked = false;
             const canCompare = !!under && !compareKey.isHeld && findOthers(under).length > 0;
             const live = !under
                 ? ''
@@ -561,7 +556,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                         create('hint', element, `${COMPARE.label}: compare with what you wear`);
                 }
             }
-            if (pin.update(key, performance.now())) {
+            if (isPinAsked && key !== undefined) {
                 pinnedFor = key;
                 closest = Infinity;
                 element.dataset.pinned = '';

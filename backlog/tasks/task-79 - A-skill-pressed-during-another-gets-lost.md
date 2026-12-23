@@ -1,9 +1,12 @@
 ---
 id: TASK-79
 title: A skill pressed during another gets lost
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T12:42:59Z'
+updated_date: '2026-12-23T12:46:39Z'
+field_updated_at:
+  status: '2026-12-23T12:46:39.764Z'
 labels: []
 dependencies: []
 priority: high
@@ -12,6 +15,9 @@ ordinal: 48040
 workflow_history:
   - at: '2026-12-23T12:42:59Z'
     status: To Do
+  - at: '2026-12-23T12:46:39Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

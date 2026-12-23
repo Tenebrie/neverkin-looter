@@ -328,15 +328,18 @@ const advance = createFixedStep(() => {
         session.tick({ move: { x: 0, y: 0 }, aim, ...(item && { item }) });
         return;
     }
-    const skill = input.skill((slot) => {
-        // It counts down before it is checked, so a tick or less is fine.
-        const own = getSkillIn(getActorDef(content, player.kind), slot);
-        const isHeld = own !== undefined && isInUse(content, player, own);
-        // Asking for it again is what keeps it going.
-        if (isHeld && getSkillDef(content, own).channel) return true;
-        const name = getNextSkill(content, player, slot);
-        if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
-        return hasNeeds(content, player, name);
+    const skill = input.skill({
+        isBusy: player.action !== null,
+        isReady: (slot) => {
+            // It counts down before it is checked, so a tick or less is fine.
+            const own = getSkillIn(getActorDef(content, player.kind), slot);
+            const isHeld = own !== undefined && isInUse(content, player, own);
+            // Asking for it again is what keeps it going.
+            if (isHeld && getSkillDef(content, own).channel) return true;
+            const name = getNextSkill(content, player, slot);
+            if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
+            return hasNeeds(content, player, name);
+        },
     });
     // Moving or attacking stops walking to an item.
     const wanted = input.move();

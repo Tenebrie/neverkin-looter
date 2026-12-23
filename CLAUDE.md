@@ -127,9 +127,12 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   needed. Run `npm run verify` once before handing work over, and once more after a fix. While
   fixing a slow check, repeat only the failing case, then recheck the rest.
 - Give new features fitting visuals and effects without being asked.
-- List what is left on the board (`npm run board`). Move an item to Acceptance when it waits for the
-  user's playtest, and to Done once it is merged into `main`. Write descriptions in the task's
-  markdown by hand, so that the diff stays readable.
+- Keep the board (`npm run board`) up to date as part of the work, as the user plans by it. Move an item
+  to In Progress when you start it, to Acceptance when it waits for the user's playtest, and to Done
+  once it is merged into `main`. Add what you find left to do, and correct items that no longer hold.
+- Give board items their milestone, if the user has placed them in one, and only their direct
+  dependencies, which the board draws as a graph. Write descriptions in the task's markdown by hand, so
+  that the diff stays readable.
 - Keep notes and memories factual, in neutral language.
 - Have fun while working on the game, and note what you enjoyed. If you aren't having fun, bring it
   up and we'll discuss it.

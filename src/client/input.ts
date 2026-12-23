@@ -1,5 +1,6 @@
 import type { SkillSlot, Vec2 } from '../sim/world.ts';
 import type { SkillBinding } from './bindings.ts';
+import { isPanelLike } from './elements.ts';
 import { INTERACT, INVENTORY, ITEM_NAMES, RECALL, REPORT, SLOTS } from './bindings.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
@@ -65,7 +66,7 @@ export function createInput(): Input {
     /** Skills by when their keys were last pressed, the latest first. */
     let recent: { binding: SkillBinding; ticksLeft: number }[] = [];
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    /** Pointing at a panel or label, keys only move, so Shift-clicks and such use no skills. */
+    /** Pointing at a panel, keys only move, so Shift-clicks and such use no skills. */
     let isOverUi = false;
     const isUi = (target: EventTarget | null) =>
         target instanceof Element && target.closest('[data-ui]') !== null;
@@ -99,7 +100,8 @@ export function createInput(): Input {
     // the last that comes up, so that a second one would be missed, or stay held forever.
     window.addEventListener('mousedown', (event) => {
         // Panels and labels on top of the game handle their own clicks.
-        if (!isUi(event.target)) press(`Mouse${event.button}`);
+        const isTaken = event.button === 0 ? isUi(event.target) : isPanelLike(event.target);
+        if (!isTaken) press(`Mouse${event.button}`);
     });
     window.addEventListener('mouseup', (event) => held.delete(`Mouse${event.button}`));
     // One let go where nothing heard of it, such as outside the window.
@@ -109,7 +111,7 @@ export function createInput(): Input {
     });
     window.addEventListener('pointermove', (event) => {
         pointer = { x: event.clientX, y: event.clientY };
-        isOverUi = isUi(event.target);
+        isOverUi = isPanelLike(event.target);
     });
 
     return {

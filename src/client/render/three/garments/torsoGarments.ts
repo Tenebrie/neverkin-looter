@@ -470,6 +470,7 @@ export function createGown({ main, trim }: Dyes): Garment {
     ] as const;
     return {
         slot: 'torso',
+        bares: ['chest', 'upperArm', 'lowerArm'],
         cover: {
             chest: (_corner, _normal, middle) => (middle.y < 0.44 ? paint.copy(main) : undefined),
         },

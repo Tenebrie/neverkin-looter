@@ -10,6 +10,17 @@ export function create(className: string, parent: HTMLElement, text = ''): HTMLE
     return element;
 }
 
+/**
+ * The `data-ui` of what takes only clicks with the left button. Everything else, such as skills and the
+ * wheel, goes on to the game.
+ */
+export const ONLY_CLICKS = 'clicks';
+
+/** Whether this is part of the interface, and takes keys, other buttons and the wheel for itself. */
+export const isPanelLike = (target: EventTarget | null): boolean =>
+    target instanceof Element &&
+    target.closest(`[data-ui]:not([data-ui='${ONLY_CLICKS}'])`) !== null;
+
 /** What `markAsPanel` marks. */
 export const PANEL_SELECTOR = '[data-panel]';
 

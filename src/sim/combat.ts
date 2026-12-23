@@ -229,8 +229,7 @@ export function createCombat(
             if (!quiet && through > 0 && target.health > 0) {
                 const reached = Object.fromEntries(
                     Object.entries(parts).map(([type, part]) => {
-                        const whole = taken * (types[type as DamageType] ?? 0);
-                        const share = whole > 0 ? (part * through) / whole : 0;
+                        const share = taken > 0 ? (part * through) / taken : 0;
                         return [type, { amount: part * through, share }];
                     }),
                 );

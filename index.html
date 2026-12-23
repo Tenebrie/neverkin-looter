@@ -53,6 +53,9 @@
                 height: 100%;
                 overflow: hidden;
                 background: #000;
+                /* Dragging things around would select it. What can be copied or typed in says so. */
+                -webkit-user-select: none;
+                user-select: none;
             }
             canvas {
                 display: block;
@@ -1211,6 +1214,8 @@
             #terminal .output {
                 height: 30vh;
                 overflow-y: auto;
+                -webkit-user-select: text;
+                user-select: text;
                 padding: 8px 12px 4px;
                 overscroll-behavior: contain;
                 scrollbar-color: rgb(160 170 220 / 35%) transparent;

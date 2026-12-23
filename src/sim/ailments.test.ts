@@ -13,7 +13,7 @@ const hero: ActorDef = {
     ...body,
     team: 'players',
     moveSpeed: 6,
-    skills: ['zap', 'roll', 'spark'],
+    skills: ['zap', 'roll', 'spark', 'punch'],
     stats: { attackDamage: 3, spellPower: 4, spellIncreased: 0.5 },
 };
 const monster: ActorDef = { ...body, team: 'monsters', moveSpeed: 3, skills: [] };
@@ -28,6 +28,8 @@ const content: Content = {
     room: { width: 40, height: 40 },
     actors: {
         hero,
+        // A third of what it deals is cold.
+        mixed: { ...hero, types: { physical: 2, cold: 1 } },
         dummy: monster,
         shielded: { ...monster, stats: { barrier: 4 } },
         walled: { ...monster, stats: { barrier: 50 } },
@@ -41,6 +43,15 @@ const content: Content = {
             damageType: 'cold',
             execute(ctx) {
                 for (const target of ctx.targets()) ctx.damage(target, 10);
+            },
+        },
+        punch: {
+            windup: 0,
+            recovery: 1 / TICK_RATE,
+            moveFactor: 1,
+            area: { range: 3, arc: Math.PI * 2 },
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 9);
             },
         },
         spark: {
@@ -153,6 +164,15 @@ describe('damage types', () => {
         expect(told[0]!.share).toBeCloseTo(0.6);
         expect(told[0]!.attack).toBeCloseTo(3);
         expect(told[0]!.spell).toBeCloseTo(6);
+    });
+
+    it('learn it as a share of the whole hit, of which their own type may be a part', async () => {
+        const { world, simulation, add } = setup();
+        const mixed = spawnActor(world, content, 'mixed', still);
+        add('dummy', 1, 0);
+        await simulation.step(new Map([[mixed.id, { ...zap, skill: 3 }]]));
+        expect(told).toHaveLength(1);
+        expect(told[0]!.share).toBeCloseTo(1 / 3);
     });
 
     it('can strike the target and its friends, without setting off more strikes', async () => {

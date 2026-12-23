@@ -464,60 +464,57 @@
             }
 
 
-            // One wound ribbon: pleats along it, and water that runs across this ribbon alone.
-            vec3 strand(float along, float across, float seed, vec3 n, float pixel) {
-              float warp = noise(vec3(along * 7., across * .7 + seed * 9., uTime * .10 + seed)) + .40 * noise(vec3(along * 21., across * 1.5 + seed * 5., 4.)) + .14 * noise(vec3(along * 70., across * 2.5, seed));
-              float band = .5 + .5 * cos(warp * 25. + across * 1.6 + uTime * .35), water = band * band * band;
-              float fine = sin(across * 85.) * ramp(2.2, .8, 230. * pixel);
-              float shot = ramp(-.75, .75, n.x * .9 - n.y * .7 + sin(seed * 2.4 + along * 1.7) * .60);
-              vec3 dye = mix(vec3(.22, .40, 1.), vec3(1., .30, .62), shot); dye = mix(dye, vec3(.80, .76, 1.), .26);
-              vec3 lamp = normalize(vec3(-.42, .62, .66));
-              float lit = .5 + .5 * dot(n, lamp), gloss = pow(max(0., dot(n, normalize(lamp + vec3(0., 0., 1.)))), 11.);
-              vec3 c = dye * (.05 + .52 * lit * lit * lit) * (.78 + .50 * water);
-              c += mix(dye, vec3(1.), .55) * gloss * (.34 + .60 * water);
-              c += dye * water * .10;
-              return c * (1. + .08 * fine);
-            }
-
-            // A ball of silk, wound from six ribbons. The outermost leaves first, so the ball is as large as what is left.
-            vec3 ball(vec2 p, float pixel) {
+            // Six veils of her ribbon silk, one inside the other. The widest goes first, and the last is a small thing in the middle.
+            // As her ribbons are, each lies between glowing and see-through: its light is added in full, and it hides half of what is behind.
+            vec3 veils(vec2 p, float pixel) {
               float r = length(p), worn = 0.; for (int i = 0; i < 6; i++) worn += uItems[i].x / 6.;
-              const float TURNS = 5.;
-              vec3 light = vec3(0.); float through = 1.;
+              // What is always there: a faint aurora, deep in the glass.
+              vec2 far = p * (1. - .25 * sqrt(max(0., 1. - r * r))) * turn(uTime * .03);
+              float bend = fbm(vec3(far * 1.3, uTime * .06)), mist = fbm(vec3(far * 1.9 + bend * 1.8, uTime * .05 + 4.));
+              float thread = pow(1. - abs(2. * mist - 1.), 6.);
+              vec3 light = vec3(.012, .010, .040) + mix(vec3(.10, .13, .46), vec3(.42, .14, .40), ramp(.35, .65, bend)) * (mist * mist * .55 + thread * .22);
+              light += vec3(.60, .56, 1.) * motes(p, .10, .07, .14) * .35;
+              light += vec3(.62, .55, 1.) * exp(-r * r * 9.) * (.16 + uGain * .5);
+              float before = 0.;
               for (int i = 0; i < 6; i++) {
-                float k = float(i), big = .975 - k * .098, here = uItems[i].x;
-                if (r > big) continue;
-                vec3 q = vec3(p, sqrt(big * big - r * r)) / big, n = q;
-                // Wound together, so they turn together. Each lies across the one before.
-                q.xz *= turn(uSpin); q.yz *= turn(.5 + .12 * sin(uTime * .21));
-                q.xy *= turn(k * 1.92 + .4); q.yz *= turn(k * .83);
-                float lat = asin(clamp(q.y, -1., 1.)), lon = atan(q.z, q.x) / (2. * PI) + .5;
-                float u = (lat / PI + .5) * TURNS + lon, turn_ = floor(u), across = (fract(u) - .5) * 2.;
-                float wound = turn_ + .5 - lon, left = here * (TURNS + 1.2) - .6 - wound; // how far to its loose end
-                float width = .80 * mix(1., ramp(-.02, .34, left), step(here, .995));
-                float soft = pixel * TURNS * 1.1, is = ramp(width + soft, width - soft, abs(across)) * step(0., left);
-                float pole = ramp(1.40, 1.12, abs(lat)); is *= pole;
-                float asleep = ramp(.84, .70, abs(across)) * pole * (1. - step(0., left));
-                // It bulges a little across, and creases along.
-                vec3 lean = vec3(0., across / max(width, .1) * .30 + .46 * sin(across * 5.2 + 1.3 * sin(wound * 2.3 + k) + k * 2.) + .16 * sin(across * 12. + wound * 4.), 0.);
-                lean.yz *= turn(-k * .83); lean.xy *= turn(-(k * 1.92 + .4));
-                vec3 facing = normalize(n + lean);
-                vec3 c = strand(wound, across, k, facing, pixel);
-                float hem = abs(across) / max(width, .05); c += vec3(.80, .74, 1.) * exp(-pow((hem - .95) * 26., 2.)) * .20;
-                c += vec3(.62, .42, 1.) * exp(-r * r * 3.2) * (.07 + uGain * .3);
-                c += vec3(.86, .80, 1.) * exp(-max(left, 0.) * 9.) * step(here, .985) * step(.015, here) * .8;
-                float a = is * mix(.96, .62, ramp(.72, 1., hem)) * ramp(big, big - pixel * 2.5, r);
-                light += through * a * c; through *= 1. - a;
-                // Sheer where it was.
-                light += through * vec3(.30, .28, .62) * asleep * .055 * pow(1. - n.z, 2.5) * ramp(big, big * .93, r);
-                // Its shade on what lies below.
-                float beside = max(abs(across) - width, 0.);
-                through *= 1. - .42 * exp(-beside * 6.) * (1. - is) * step(0., left) * pole;
+                float k = float(i), here = uItems[i].x, gone = 1. - here;
+                if (here < .004) continue;
+                // One that leaves drifts outwards, and thins as it goes.
+                float size = (.93 - k * .142) * (1. + .30 * gone * gone);
+                vec2 q = p - .022 * vec2(sin(uTime * .37 + k * 2.1), cos(uTime * .31 + k * 1.7)) * (1. - k * .1);
+                float l = length(q), a = atan(q.y, q.x) + uSpin * (mod(k, 2.) < .5 ? 1. : -.8) * .55;
+                // It hangs in soft folds that sweep round, as a skirt does from above.
+                float sweep = a + l * 1.5 * (mod(k, 2.) < .5 ? 1. : -1.), out_ = l / size;
+                // No two folds are alike: they wander, and so does the hem.
+                vec2 round_ = vec2(cos(sweep), sin(sweep));
+                float fold = (noise(vec3(round_ * 1.7 + k * 7., uTime * .13)) - .5) * 2.2 + (noise(vec3(round_ * 4.2 + k * 3., uTime * .17 + 9.)) - .5) * 1.0;
+                float hem = size * (1. + .10 * fold);
+                float at = l / hem, gap = (hem - l), is = ramp(-.004, .030, gap);
+                float loft = fold * ramp(.10, .95, out_);
+                // Two gratings that hardly differ, as on her ribbons, and those of the veil around it. Where they cross, slow waves run.
+                vec2 w = q * turn(k * .52 + uSpin * .12); w += .05 * vec2(loft, -loft);
+                float warp = noise(vec3(w * 1.7 + k * 5., uTime * .09)) * 1.0 + .35 * noise(vec3(w * 4.1 + k, uTime * .11));
+                float one = w.y * 46. + loft * 2.2, two = one + w.x * 5. + warp * 17. - uTime * .35 + k;
+                float wave = .5 + .5 * cos(two - one), cross_ = i > 0 ? .5 + .5 * cos((two - before) * .40) : .5;
+                float fine = sin(one * 3.) * sin(two * 3.) * ramp(1.9, .7, 138. * pixel);
+                before = mix(before, two, is);
+                float water = pow(wave, 3.) * .80 + pow(cross_, 4.) * (.55 + .16 * k) + fine * .20;
+                // Blue where it turns away and rose where it turns towards one, over her own pale violet.
+                float turned = .5 + .5 * sin(loft * 1.7 + k * 1.15 + warp * 2.2 + uTime * .16);
+                vec3 silk = mix(mix(vec3(.26, .50, 1.), vec3(.60, .55, 1.), ramp(0., .5, turned)), vec3(1., .42, .74), ramp(.52, 1., turned) * .85);
+                // Sheer in the middle, and denser where it curves away.
+                float curve = pow(clamp(at, 0., 1.), 3.);
+                float dense = (.10 + .26 * curve + .14 * max(loft, 0.)) * is;
+                float edge = exp(-pow((gap - .016) / .011, 2.)) + .30 * exp(-max(gap, 0.) * 17.) * is;
+                float crease = exp(-pow((loft - .28) * 7., 2.)) + .6 * exp(-pow((loft + .30) * 8., 2.));
+                vec3 c = silk * (water * (.13 + .20 * curve) + .022 + .20 * pow(max(loft, 0.), 2.) * curve + crease * .10 * curve) * is;
+                c += mix(silk, vec3(.95, .92, 1.), .55) * edge * (.10 + .34 * pow(max(0., .30 + fold), 1.5)) * mix(1., .75, k / 5.);
+                c += silk * exp(-max(at - 1., 0.) * 16.) * (1. - is) * .07;
+                c *= 1. + uGain * .5 + gone * 1.2;
+                float stays = here * here * (3. - 2. * here);
+                light = light * (1. - dense * .75 * stays) + c * stays;
               }
-              // A pearl of light inside, seen between them, and bare when all are out.
-              float mist = fbm(vec3(p * 2.2, uTime * .09));
-              vec3 inner = vec3(.78, .72, 1.) * (exp(-r * r * 11.) * (.62 + uGain * .8) + exp(-r * r * 2.6) * .13) + vec3(.09, .07, .25) * mist * mist * .62;
-              return light * (1. + uGain * .3) + through * inner;
+              return light;
             }
 
             // Clear and smooth, and hardly there: it only makes the stuff look round.
@@ -530,6 +527,11 @@
               c += tint * pow(r, 12.) * .10;
               float shine = max(0., dot(n, normalize(vec3(-.46, .66, .60))));
               c += vec3(1., .96, .92) * pow(shine, 7.) * .045;
+              // The sky, bent into a crescent as only a ball bends it, and a fainter one from below.
+              float way = dot(normalize(p + 1e-4), normalize(vec2(-.52, .85))), wander = .012 * sin(atan(p.y, p.x) * 3. + 1.);
+              float sky = ramp(.62, .98, way) * ramp(.80, .90, r + wander) * ramp(.955, .925, r);
+              float sea = ramp(.70, 1., -way) * ramp(.86, .93, r) * ramp(.965, .94, r);
+              c += (vec3(.86, .90, 1.) * .55 + tint * .45) * sky * .17 + mix(tint, vec3(1.), .25) * sea * .10;
               return c;
             }
 
@@ -555,7 +557,7 @@
               if (uKind == 3) for (int i = 0; i < 6; i++) power += uItems[i].x / 6.;
               vec3 tint = uKind == 0 ? vec3(1., .16, .16) : uKind == 1 ? vec3(.50, .24, 1.) : uKind == 2 ? vec3(1., .50, .07) : vec3(.66, .46, 1.);
               // Inside is what it holds. On the ring around it is the same, mirrored, so that the metal carries its light.
-              const float WIDE = .085;
+              const float WIDE = .074;
               vec2 toward = p / max(r, .001), q = r < .995 ? p : toward * (.985 - max(0., r - 1.) * 2.6); float qr = length(q);
               vec3 lit = vec3(0.); float all = 0.;
               if (r < 1. + WIDE + .02) {
@@ -566,7 +568,7 @@
                   vec3 at = onGlass(q); inside += vec3(1., .60, .40) * motes(q, .32, .09, .16) * ramp(.02, -.12, at.y - surfaceAt(at.xz, uLevel)) * .45;
                 } else if (uKind == 1) inside = cards(q, jitter).rgb;
                 else if (uKind == 2) inside = fill(q, Stuff(vec3(.20, .050, .004), vec3(.96, .42, .03), vec3(1., .84, .38), 1.35, .38, 1.9, 1.2, .25 * uLevel), jitter);
-                else inside = ball(q, pixel);
+                else inside = veils(q, pixel);
                 inside *= 1. + uGain * .22 + uHit * .45;
                 inside = frost(q, inside);
                 vec3 done = glass(q, inside, tint);
@@ -574,14 +576,18 @@
                 done *= 1. - .45 * ramp(.93, .995, r);
                 // The thick edge of the glass bends a bright thread of it round the rim.
                 done += inside * exp(-pow((r - .976) * 80., 2.)) * .42;
-                float s = (r - 1.) / WIDE;
-                // Two slopes of dark metal with a fine crest: the inner one looks at the light, the outer one at the world.
-                float inner = (.35 + .65 * ramp(.0, .10, s)) * ramp(.62, .50, s), crest = exp(-pow((s - .56) * 13., 2.)), outer = ramp(.50, .64, s);
-                float key = max(0., dot(toward, normalize(vec2(-.50, .86)))), low = max(0., -dot(toward, normalize(vec2(-.50, .86))));
+                float s = (r - 1.) / WIDE, x = clamp(s * 2. - 1., -1., 1.);
+                // A round ring of dark metal, which the ball sits in. Its inner side sees what it holds, and its outer side the world.
+                vec3 round_ = normalize(vec3(toward * x, sqrt(max(0., 1. - x * x)) + .12)), lamp = normalize(vec3(-.46, .72, .52));
+                float key = max(0., dot(round_, lamp)), spark = pow(max(0., dot(reflect(vec3(0., 0., -1.), round_), lamp)), 14.);
+                float bounce = max(0., dot(round_, normalize(vec3(.45, -.80, .30))));
+                float inner = ramp(.35, -.85, x), crest = 1. - x * x;
                 vec3 alloy = uKind == 0 ? vec3(.62, .44, .42) : uKind == 1 ? vec3(.50, .44, .66) : uKind == 2 ? vec3(.66, .52, .34) : vec3(.62, .62, .74);
-                float brushed = .86 + .28 * noise(vec3(toward * 3., r * 210.));
-                vec3 metal = alloy * brushed * (.030 + inner * (.03 + .10 * low * low) + outer * (.03 + .22 * key * key) + crest * (.12 + .75 * key * key * key + .16 * low));
-                metal += mix(vec3(dot(inside, vec3(.33))), inside, 1.1) * alloy * (inner * .85 * (1. - s * .8) + crest * .55 + outer * .07);
+                float brushed = .90 + .20 * noise(vec3(toward * 3., r * 210.));
+                vec3 metal = alloy * brushed * (.030 + .30 * key * key + .09 * bounce) + mix(alloy, vec3(1.), .35) * spark * .42;
+                metal += mix(vec3(dot(inside, vec3(.33))), inside, 1.1) * alloy * (inner * 1.25 + crest * .30);
+                // The ball shades it where they touch, most on the side away from the lamp.
+                metal *= 1. - ramp(.30, .0, s) * (.35 + .25 * dot(toward, normalize(vec2(.54, -.84))));
                 metal += tint * (uHit * .25 + alarm * .5) * (inner + crest) * .5;
                 done = mix(done, metal, ramp(1. - pixel * .7, 1. + pixel * .7, r));
                 lit = 1. - exp(-done * 1.8); lit = max(vec3(0.), mix(vec3(dot(lit, vec3(.3, .55, .15))), lit, 1.2));
@@ -589,7 +595,9 @@
               }
               vec4 c = vec4(lit, 1.) * all;
               float halo = exp(-max(0., r - 1.09) * 15.) * (.02 + .10 * power + uHit * .18 + uGain * .08 + alarm * .5) * ramp(EXTENT, 1.12, r);
-              float shade = .60 * exp(-max(0., r - 1.09) * 16.) * ramp(EXTENT, 1.14, r);
+              // It stands out from the ground, so its shadow falls to the lower right.
+              float below = length(p - vec2(.030, -.050));
+              float shade = .72 * exp(-max(0., below - 1.07) * 13.) * ramp(EXTENT, 1.13, r);
               color = vec4(c.rgb + (1. - c.a) * tint * halo, c.a + (1. - c.a) * max(shade, halo * .5));
             }
         </script>
@@ -763,7 +771,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     }
                 }
                 if (v.name === 'moire') {
-                    // It unwinds from the outside, and is wound again from the inside.
+                    // The widest leaves first, and they come home from the inside out.
                     let moving = false;
                     for (const [index, item] of v.items.entries()) {
                         const inner = v.items[index + 1];
@@ -1012,7 +1020,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 briar: ['Sap', 'Nothing but sap, lit from inside.'],
                 moire: [
                     'Silk',
-                    'A ball wound from her six ribbons. Each one that goes out unwinds, and the ball is as large as what is left.',
+                    'Six veils of her ribbons, one inside the other. The widest goes first, and the last is a small thing in the middle.',
                 ],
             };
             const close = document.getElementById('close');

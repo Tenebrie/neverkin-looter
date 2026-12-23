@@ -1,6 +1,6 @@
 import type { Actor } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
-import { findAlong, SILK_THEME } from '../ribbons.ts';
+import { findAlong, RIBBONS, SILK_THEME } from '../ribbons.ts';
 
 /** Someone cut by many ribbons at once takes this much less from each one after the first. */
 const NEXT_CUT = 0.75;
@@ -25,6 +25,8 @@ export const pirouette = definePlayerSkill({
     area: { range: 2.8, arc: toRadians(360) },
     hitsAllAround: true,
     values: { damage: 1.6, cut: 1.5, seconds: 0.28 },
+    // Most of them are out.
+    shines: (self) => self.stacksOf('dressed') <= RIBBONS - 4,
     execute(ctx) {
         const { damage, cut, seconds } = ctx.values;
         const { user } = ctx;

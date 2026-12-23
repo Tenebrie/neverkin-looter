@@ -95,6 +95,18 @@ export interface SkillVfx {
     link?: 'leech';
 }
 
+/** What a class keeps what it spends in, beside its skills. */
+export type VesselStyle = 'hand' | 'sap' | 'silk';
+
+/** The vessel of what a class spends. */
+export interface VesselDef {
+    style: VesselStyle;
+    /** The buffs that are in it. For a hand of cards, one for each kind the style draws, in its order. */
+    buffs: readonly string[];
+    /** How many stacks of them fill it. */
+    full: number;
+}
+
 /** What a buff causes on screen, on whoever has it. */
 export interface BuffVfx {
     /** Shown on actors for as long as they have it. */
@@ -128,6 +140,8 @@ export interface BuffVfx {
     meter?: boolean;
     /** The stacks at which the mark and glow are at their strongest. Without it, one is enough. */
     full?: number;
+    /** The health that every stack lays claim to, which our own orb of health shows. */
+    claims?: number;
     /** Whoever has it stops moving altogether, even to breathe. */
     stills?: boolean;
     /** Whoever has it flies up, and lands when it ends. */

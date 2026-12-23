@@ -40,6 +40,7 @@ export function tapSap(
 /** The parts of a skill's definition that make it cost sap. */
 export const costsSap = (sap: number) => ({
     canUse: (self: Pick<SelfContext, 'stacksOf'>) => self.stacksOf('sap') >= sap,
+    getReadiness: (self: Pick<SelfContext, 'stacksOf'>) => Math.min(1, self.stacksOf('sap') / sap),
     changeSelf: (self: SelfContext) => self.take('sap', sap),
 });
 

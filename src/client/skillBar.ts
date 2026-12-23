@@ -1,12 +1,24 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { ActorDef, Content, SkillDef, SkillValues } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
-import { getCharges, getSkillIn, hasNeeds, isInUse, isUnlocked } from '../sim/skills.ts';
+import {
+    getCharges,
+    getReadiness,
+    getSkillIn,
+    hasNeeds,
+    isInUse,
+    isUnlocked,
+    isWorthUsing,
+} from '../sim/skills.ts';
 import { getOpeningLevel } from '../sim/levels.ts';
 import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
 import type { Lane, StatName } from '../sim/stats.ts';
 import { getIncrease, getSkillMix, getSkillValues, getStats } from '../sim/stats.ts';
+import type { Theme } from '../sim/theme.ts';
 import type { Actor } from '../sim/world.ts';
+import type { ButtonState } from './bar/buttonMotion.ts';
+import { BUTTONS } from './bar/barLayout.ts';
+import { rgbOf } from './bar/motion.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css, markAsAbout, markAsValue } from './elements.ts';
 import { appendKeywordText, createShareElement, getKeyword, getKeywords } from './keywords.ts';
@@ -20,8 +32,8 @@ const LOCK =
     'M7 10 L7 7.5 A5 5 0 0 1 17 7.5 L17 10 L18.5 10 L18.5 20 L5.5 20 L5.5 10 Z M9.2 10 L14.8 10 L14.8 7.5 A2.8 2.8 0 0 0 9.2 7.5 Z';
 
 export interface SkillBar {
-    /** Cheap to call every frame. */
-    show(player: Actor): void;
+    /** Cheap to call every frame. Returns what each of the `BUTTONS` should look like. */
+    show(player: Actor): readonly ButtonState[];
 }
 
 /** Without floating point noise, so that 0.1 + 0.2 is 0.3. */
@@ -167,7 +179,47 @@ function fillTooltip(
     for (const [label, value] of getSkillStats(def, pace)) row(label, value);
 }
 
-/** Our skills, with their keys, cooldowns and tooltips. */
+/** A place without a skill, or with one that is still locked, sleeps without a line where it wakes. */
+const FAST_ASLEEP = 1.2;
+const STEEL: Theme = { hot: 0xc3c9e6, main: 0x5a6076, deep: 0x20222c };
+
+/** The colours of a skill right now, such as those of the card that comes next. */
+function getThemeNow({ theme = STEEL, vfx }: SkillDef, { buffs }: Actor): Theme {
+    const name = Object.keys(vfx?.withBuff ?? {}).find((buff) => buff in buffs);
+    return (name !== undefined && vfx?.withBuff?.[name]?.theme) || theme;
+}
+
+/** Seconds as they are counted down, in tenths at the end. */
+export const formatCountdown = (seconds: number): string =>
+    seconds <= 0 ? '' : seconds < 1 ? seconds.toFixed(1) : `${Math.ceil(seconds)}`;
+
+/** The left or right button of a mouse. */
+const MOUSE_LABELS: Readonly<Record<string, string>> = {
+    LMB: 'M4 1.2 A3.4 3.4 0 0 0 1.1 5.6 H4 Z',
+    RMB: 'M5 1.2 A3.4 3.4 0 0 1 7.9 5.6 H5 Z',
+};
+
+/** Says which key it is, or for a button of the mouse shows it. */
+function appendKey(slot: HTMLElement, label: string): void {
+    const key = create('key', slot);
+    markAsValue(key);
+    const text = document.createElement('span');
+    text.textContent = label;
+    key.append(text);
+    const side = MOUSE_LABELS[label];
+    if (side === undefined) return;
+    key.dataset.mouse = '';
+    const mouse = createIcon(
+        `${side} M4.5 0 A4.5 4.5 0 0 0 0 4.5 V8.5 A4.5 4.5 0 0 0 9 8.5 V4.5 A4.5 4.5 0 0 0 4.5 0 Z M4.5 1 A3.5 3.5 0 0 1 8 4.5 V8.5 A3.5 3.5 0 0 1 1 8.5 V4.5 A3.5 3.5 0 0 1 4.5 1 Z`,
+    );
+    mouse.setAttribute('viewBox', '0 0 9 13');
+    key.append(mouse);
+}
+
+/**
+ * Our skills, with their keys, cooldowns and tooltips. How the buttons look is up to whoever draws them,
+ * see `vesselBar.ts`.
+ */
 export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
     const bar = create('', host);
     bar.id = 'skill-bar';
@@ -175,9 +227,15 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
     bar.addEventListener('pointerdown', (event) => event.stopPropagation());
     bar.addEventListener('mousedown', (event) => event.stopPropagation());
     const createSlots = (player: ActorDef) =>
-        SLOTS.map(({ label, slot: position }) => {
+        BUTTONS.map(({ slot: position, x, y, size }) => {
             const slot = create('slot', bar);
             slot.dataset.position = `${position}`;
+            Object.assign(slot.style, {
+                left: `${x - size / 2}px`,
+                top: `${y - size / 2}px`,
+                width: `${size}px`,
+                height: `${size}px`,
+            });
             const skill = getSkillIn(player, position);
             const def = skill === undefined ? undefined : getSkillDef(content, skill);
             if (skill !== undefined && def) {
@@ -195,13 +253,13 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
             }
             if (skill !== undefined && getOpeningLevel(player, skill) > 1)
                 create('lock', slot).append(createIcon(LOCK));
-            const shade = create('shade', slot);
             const seconds = create('seconds', slot);
-            markAsValue(create('key', slot, label));
+            if (skill !== undefined)
+                appendKey(slot, SLOTS.find((binding) => binding.slot === position)?.label ?? '');
             const hasCharges = (def?.charges ?? 1) > 1;
             const count = hasCharges ? create('charges', slot) : undefined;
             const total = (def?.cooldown ?? 0) * TICK_RATE;
-            return { slot, skill, total, shade, seconds, count };
+            return { slot, skill, def, total, seconds, count };
         });
 
     let tooltips: { tooltip: HTMLElement; name: string; skill: string; def: SkillDef }[] = [];
@@ -243,8 +301,11 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                     fillTooltip(tooltip, content, name, def, values, pace, opensAt);
                 }
             }
-            for (const { slot, skill, total, shade, seconds, count } of slots) {
-                if (skill === undefined) continue;
+            return slots.map(({ slot, skill, def, total, seconds, count }): ButtonState => {
+                const [hue, light] = [rgbOf(STEEL.main), rgbOf(STEEL.hot)];
+                const still = { isCooling: false, shines: false, isDown: false };
+                if (skill === undefined || !def)
+                    return { icon: undefined, hue, light, asleep: FAST_ASLEEP, ...still };
                 const charges = getCharges(content, player, skill);
                 // Until the next charge is back.
                 const all = cooldowns[skill] ?? 0;
@@ -259,18 +320,21 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                       : usable;
                 // Changing to ready plays an animation, see index.html.
                 if (slot.dataset.state !== state) slot.dataset.state = state;
-                const isActive = `${health > 0 && isInUse(content, player, skill)}`;
-                if (slot.dataset.active !== isActive) slot.dataset.active = isActive;
-                const remaining = left / TICK_RATE;
-                const text =
-                    left <= 0
-                        ? ''
-                        : remaining < 1
-                          ? remaining.toFixed(1)
-                          : `${Math.ceil(remaining)}`;
+                const text = formatCountdown(left / TICK_RATE);
                 if (seconds.textContent !== text) seconds.textContent = text;
-                if (left > 0) shade.style.setProperty('--left', (left / total).toFixed(3));
-            }
+                if (state === 'locked')
+                    return { icon: LOCK, hue, light, asleep: FAST_ASLEEP, ...still };
+                const theme = getThemeNow(def, player);
+                return {
+                    icon: def.icon,
+                    hue: rgbOf(theme.main),
+                    light: rgbOf(theme.hot),
+                    asleep: Math.max(left / (total || 1), 1 - getReadiness(content, player, skill)),
+                    isCooling: left > 0,
+                    shines: left <= 0 && isWorthUsing(content, player, skill),
+                    isDown: health > 0 && !!def.channel && isInUse(content, player, skill),
+                };
+            });
         },
     };
 }

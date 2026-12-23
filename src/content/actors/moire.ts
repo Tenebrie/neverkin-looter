@@ -12,6 +12,7 @@ export const moire = defineActor({
         height: 2,
         light: { color: 0xcdd6ff, intensity: 13, range: 9 },
     },
+    vessel: { style: 'silk', buffs: ['dressed'], full: RIBBONS },
     team: 'players',
     body: humanBody,
     wears: ['silverNeedle'],

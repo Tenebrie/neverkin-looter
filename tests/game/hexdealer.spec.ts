@@ -41,25 +41,13 @@ for (const renderer of ['three', 'flat']) {
         await page.mouse.up();
         game.world.actors = game.world.actors.filter((actor) => actor !== target);
 
-        // Tooltips cover the cards.
         const slot = page.locator('.slot[data-skill="theDevil"]');
         await slot.hover();
         await expect(slot.locator('.tooltip')).toHaveCSS('opacity', '1');
         await page.screenshot({ path: testInfo.outputPath('tooltip.png') });
-        const isCovered = await page.evaluate(() => {
-            const card = [...document.querySelectorAll('.buff.card')].at(-1);
-            const tooltip = document.querySelector<HTMLElement>(
-                '.slot[data-skill="theDevil"] .tooltip',
-            );
-            if (!card || !tooltip) return undefined;
-            for (const element of [card as HTMLElement, tooltip])
-                element.style.pointerEvents = 'auto';
-            const { x, y, width, height } = card.getBoundingClientRect();
-            const top = document.elementFromPoint(x + width / 2, y + height / 2);
-            for (const element of [card as HTMLElement, tooltip]) element.style.pointerEvents = '';
-            return top !== null && tooltip.contains(top);
-        });
-        expect(isCovered).toBe(true);
+        // The cards are drawn in their orb, and say what they are.
+        await cards.last().hover();
+        await expect(cards.last().locator('.tooltip')).toHaveCSS('opacity', '1');
         await page.mouse.move(850, 350);
 
         // Sturdy ones, to see everything happen to them.

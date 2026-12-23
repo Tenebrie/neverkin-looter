@@ -298,7 +298,7 @@ export const poisoned: BuffDef = {
         `The closer the poison gets to the health left, the weaker its victim: up to ${share(1 - WEAKNESS.dealt ** 100)} less damage dealt and ${share(WEAKNESS.taken ** 100 - 1)} more taken. ` +
         'Monsters with as much poison as health die.',
     theme: NATURE,
-    vfx: { mark: 'wisps' },
+    vfx: { mark: 'wisps', claims: 1 / POISON },
     maxStacks: 1e7,
     wear: POISON_WEAR / POISON,
     update(ctx) {

@@ -16,7 +16,7 @@ import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
-import type { ActorVfx, SkillVfx } from './vfx.ts';
+import type { ActorVfx, SkillVfx, VesselDef } from './vfx.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
 /**
@@ -118,6 +118,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     description?: string;
     model?: ActorModel;
     vfx?: ActorVfx;
+    /** Shows what its skills cost. */
+    vessel?: VesselDef;
 
     team: Team;
     /** What it can wear. Those without one carry nothing. */
@@ -298,6 +300,10 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     interruptible?: boolean;
     /** Whether the user has what it takes, apart from the cooldown. Clients replay it. */
     canUse?(self: Pick<SelfContext, 'stacksOf'>): boolean;
+    /** How close the user is to having what it takes, from 0 to 1, which its button shows. */
+    getReadiness?(self: Pick<SelfContext, 'stacksOf'>): number;
+    /** Whether now is a good moment for it, which lights up its button. */
+    shines?(self: Pick<SelfContext, 'stacksOf'>): boolean;
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
     /** Used instead of this one, from the same slot, while the user has this many stacks of a buff. */

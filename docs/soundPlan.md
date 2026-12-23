@@ -120,3 +120,8 @@ whether the method works, before there is any system to regret.
    the user's own login.
 2. Judge while playing (1), on a page (2), or both?
 3. How should it sound as a whole: soft and toy-like as the shapes are, or heavier than it looks?
+
+## Decided
+
+- 2026-12-23: Splice may be used, and credits spent freely, as there are thousands. The user connects it,
+  and exploring it comes first in MVP-3, because it is the largest unknown.

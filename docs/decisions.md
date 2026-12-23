@@ -121,7 +121,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A skill is one definition in one file:** rules, numbers, texts, icon, theme, vfx, and any helper only
   it needs.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
-  differ, and stat modifiers will have one place to change them. A value that it `scales` reads as
+  differ, and `getSkillValues` is the one
+  place where stats change them. A value that it `scales` reads as
   what it comes to now, then its share of a power with that power's icon, such as `12 (110% ⚔)`.
 - **Keywords explain themselves where they are defined.** Named buffs by their `description`, damage
   types by theirs and what they leave, and what no one file owns, such as stats and critical hits,
@@ -193,8 +194,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   someone can do, and a body in `src/content/bodies` what they can wear, their size, speed and health,
   and which model each class has in it, by gender. A class lists the bodies that it can have.
   `getActorDefOfKind` is for where there is no actor yet, and takes the usual body.
-- **A skill moves its user with `carries`,** whose speed is a pure function of the time since it took
-  effect. Clients replay it with their unconfirmed inputs, which they couldn't do with the code in
+- **A skill moves its user with `carries`:** a dash, whose speed is a pure function of the time since it
+  took effect, or a return to where they got a buff. Clients replay it with their unconfirmed inputs, which they couldn't do with the code in
   `execute`.
 - **Content refers to other content by name, and the types in `names.ts` say what each is a name of.** So a
   skill can't be given where a buff belongs, and `contentNames.test.ts` finds every name written in

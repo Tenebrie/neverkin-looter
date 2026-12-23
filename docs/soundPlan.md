@@ -115,7 +115,7 @@ whether the method works, before there is any system to regret.
 
 ## The trial, as built
 
-- `npm run dev` and `npm run play` make the raw files ready first (`scripts/soundFolder.ts`): trimmed,
+- Every build makes the raw files ready first (`scripts/soundFolder.ts`): trimmed,
   at 48 kHz, equally loud by their loudest 50 ms, and without clipped ones. After adding or removing raw
   files, start `dev` again.
 - `src/client/sound/cues.ts` says what there is to hear and how loud, `soundTriggers.ts` what sets it off,

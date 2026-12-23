@@ -52,15 +52,22 @@ for (const renderer of ['three', 'flat'])
         await expect(box).toBeVisible();
         // Nobody was attacked on the way.
         expect(player.action?.skill).toBe(skill);
-        await expect(box.locator('.name')).toHaveText('The bartender');
+        const says = page.locator('.overhead .says');
+        await expect(says).toHaveText('What’ll it be?');
         await page.waitForTimeout(600);
         await page.screenshot({ path: testInfo.outputPath('talking.png') });
 
         // An answer is said right there, and then the usual thing is to leave.
+        // It leaves the menu as it is.
+        const size = await box.locator('.panel').boundingBox();
         await box.getByText('Buy & Sell').click();
-        await expect(box.locator('.words')).toContainText('late');
+        await expect(says).toContainText('late');
+        expect(await box.locator('.panel').boundingBox()).toEqual(size);
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: testInfo.outputPath('answered.png') });
         await page.keyboard.press(INTERACT.code);
         await expect(box).toBeHidden();
+        await expect(says).toHaveCount(0);
     });
 
 test('walking away or saying goodbye ends it, and the menu never opens over it', async ({

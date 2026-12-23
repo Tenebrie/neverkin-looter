@@ -106,6 +106,7 @@
             }
             .overhead {
                 position: fixed;
+                text-align: center;
                 z-index: var(--layer-labels);
                 left: 0;
                 top: 0;
@@ -118,6 +119,18 @@
                 pointer-events: none;
                 user-select: none;
                 white-space: nowrap;
+            }
+            .overhead .says {
+                width: max-content;
+                max-width: 19em;
+                margin: 4px auto 0;
+                padding: 8px 14px;
+                border-radius: 10px;
+                background: rgb(16 11 10 / 84%);
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                text-wrap: balance;
+                white-space: normal;
             }
             #prompt {
                 /* Above the buffs, also in a small window, and over the labels of items. */
@@ -669,27 +682,22 @@
             /* Beside our character, who stays in sight. */
             #choice .panel {
                 position: absolute;
-                left: calc(50% + 11em);
                 top: 46%;
                 box-sizing: border-box;
-                width: 23em;
-                padding: 1.4em 1.6em 1.2em;
+                width: 20em;
+                padding: 1.2em 1.4em;
                 transform: translateY(-50%);
                 pointer-events: auto;
+            }
+            #choice .panel[data-side='right'] {
+                left: calc(50% + 11em);
+            }
+            #choice .panel[data-side='left'] {
+                right: calc(50% + 11em);
             }
             /* It has been answered. */
             body:has(#choice:not([hidden])) #prompt {
                 display: none;
-            }
-            #choice .speaker {
-                margin-bottom: 1em;
-            }
-            #choice .name {
-                font: 700 1.6em/1.1 var(--names);
-            }
-            #choice .words {
-                margin-top: 0.35em;
-                color: #d8cfc4;
             }
             #choice .entries {
                 display: grid;

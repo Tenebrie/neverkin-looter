@@ -1,9 +1,12 @@
 import type { Vec2 } from '../sim/world.ts';
+import { create } from './elements.ts';
 
 interface Label {
     /** Whose it is. */
     id: number;
     text: string;
+    /** What they are saying, below their name. */
+    says?: string | undefined;
     /** The window position of its bottom centre. */
     at: Vec2;
 }
@@ -14,7 +17,7 @@ export function createLabels(host: HTMLElement): { show(labels: readonly Label[]
     return {
         show(labels) {
             const unused = new Set(elements.keys());
-            for (const { id, text, at } of labels) {
+            for (const { id, text, says, at } of labels) {
                 unused.delete(id);
                 let element = elements.get(id);
                 if (!element) {
@@ -23,7 +26,12 @@ export function createLabels(host: HTMLElement): { show(labels: readonly Label[]
                     host.append(element);
                     elements.set(id, element);
                 }
-                if (element.textContent !== text) element.textContent = text;
+                const state = JSON.stringify([text, says]);
+                if (element.dataset.state !== state) {
+                    element.dataset.state = state;
+                    element.textContent = text;
+                    if (says !== undefined) create('says', element, says);
+                }
                 const transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;
                 if (element.style.transform !== transform) element.style.transform = transform;
             }

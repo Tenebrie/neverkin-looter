@@ -2,7 +2,7 @@ import type { AnyEntityDef, Offer, ScreenName } from '../sim/entities.ts';
 import { getTalk } from '../sim/entities.ts';
 import type { Rift } from '../sim/rift.ts';
 
-/** What picking an entry does. An answer is said in the menu itself, which stays open for it. */
+/** What picking an entry does. The menu stays open for an answer. */
 export type MenuAct =
     | { type: 'use'; choice: number }
     | { type: 'open'; screen: ScreenName }

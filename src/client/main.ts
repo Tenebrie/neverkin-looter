@@ -41,6 +41,7 @@ import { createInventoryPanel } from './inventoryPanel.ts';
 import { createKeywordStack } from './keywordStack.ts';
 import { createFpsCounter } from './fpsCounter.ts';
 import { createLabels } from './labels.ts';
+import type { ScreenRect } from './render/renderer.ts';
 import { createAimEase, createLockOn, createLockOnMark, LOCK_ON_CODES } from './lockOn.ts';
 import { createMenu } from './menu.ts';
 import { collectPageErrors } from './pageErrors.ts';
@@ -409,10 +410,23 @@ function getMenu(player: Actor, id: number): EntityMenu | undefined {
 function openMenu(id: number): boolean {
     const asks = session.player && getMenu(session.player, id);
     asking = asks && id;
-    choiceBox.open(asks);
+    const entity = session.world.plainEntities.find((other) => other.id === id);
+    const isRight = entity && renderer.toScreen(entity.position, 0).x > window.innerWidth / 2;
+    // Across from whoever asks, so that both can be seen.
+    choiceBox.open(asks, isRight ? 'left' : 'right');
     // One stays to talk, wherever one was going.
     if (asks) walkToGoal.cancel();
     return asks !== undefined;
+}
+
+/** Where the words of someone go: above them, or if they can't be seen, where they still can be read. */
+function placeAbove(bounds: ScreenRect | undefined): Vec2 {
+    const { innerWidth: width, innerHeight: height } = window;
+    if (!bounds || bounds.left > bounds.right) return { x: width / 2, y: height * 0.7 };
+    return {
+        x: Math.max(180, Math.min(width - 180, (bounds.left + bounds.right) / 2)),
+        y: Math.max(110, Math.min(height - 20, bounds.top - 6)),
+    };
 }
 
 /** The person under the pointer, if clicks are for the world. An opponent there goes first. */
@@ -794,21 +808,15 @@ function frame(time: number) {
             },
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
-        const named = person && getTalk(getEntityDef(content, person.kind));
-        const personBounds = person && renderer.getScreenBounds(person.id);
+        const talking = choiceBox.says === undefined ? undefined : asking;
+        const people = plainEntities.filter(({ id }) => id === person?.id || id === talking);
         labels.show([
-            ...(named && personBounds
-                ? [
-                      {
-                          id: person.id,
-                          text: named.name,
-                          at: {
-                              x: (personBounds.left + personBounds.right) / 2,
-                              y: personBounds.top - 6,
-                          },
-                      },
-                  ]
-                : []),
+            ...people.map(({ id, kind }) => ({
+                id,
+                text: getTalk(getEntityDef(content, kind))?.name ?? '',
+                says: id === talking ? choiceBox.says : undefined,
+                at: placeAbove(renderer.getScreenBounds(id)),
+            })),
             ...shown.actors.flatMap((actor) => {
                 const { id, position, label } = actor;
                 // Those with a title have it at the top of the screen.

@@ -28,24 +28,24 @@ export function createChoiceBox(
     Object.assign(panel.dataset, { paint: '', quick: '', ui: '', calm: '' });
     markAsPanel(panel);
     const painter = createSurfacePainter(box);
-    const speaker = create('speaker', panel);
-    const name = create('name', speaker);
-    const words = create('words', speaker);
     const list = create('entries', panel);
     let menu: EntityMenu | undefined;
     let marked = 0;
+    /** What was said last, in the world rather than here, so that the entries stay where they are. */
+    let says: string | undefined;
     let shown = '';
 
     const close = () => {
         box.hidden = true;
         menu = undefined;
+        says = undefined;
         shown = '';
     };
     const pick = (index: number) => {
         const act = menu?.entries[index]?.act;
         if (!act) return;
         if (act.type === 'answer') {
-            words.textContent = act.text;
+            says = act.text;
             // That was all, so the next press leaves.
             mark((menu?.entries.length ?? 1) - 1);
             return;
@@ -62,10 +62,8 @@ export function createChoiceBox(
             element.dataset.strength = at === marked ? '0.8' : '0.25';
         });
     };
-    const draw = ({ speaker: who, entries, usual }: EntityMenu) => {
-        speaker.hidden = who === undefined;
-        name.textContent = who?.name ?? '';
-        words.textContent = who?.says ?? '';
+    const draw = ({ speaker, entries, usual }: EntityMenu) => {
+        says = speaker?.says;
         list.replaceChildren();
         entries.forEach(({ label, note }, index) => {
             const button = document.createElement('button');
@@ -114,10 +112,15 @@ export function createChoiceBox(
         get isOpen() {
             return !box.hidden;
         },
-        /** Shows this from its beginning, or closes without anything. */
-        open(now: EntityMenu | undefined): void {
+        /** What whoever asks is saying now. */
+        get says() {
+            return says;
+        },
+        /** Shows this from its beginning on that side of our character, or closes without anything. */
+        open(now: EntityMenu | undefined, side: 'left' | 'right'): void {
             close();
             if (!now) return;
+            panel.dataset.side = side;
             fill(now);
             box.hidden = false;
         },

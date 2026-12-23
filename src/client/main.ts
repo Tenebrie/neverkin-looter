@@ -54,6 +54,7 @@ import { describeEntities } from './view/entityViews.ts';
 import { createTerminal } from './terminal/terminal.ts';
 import type { Terminal } from './terminal/terminal.ts';
 import { describeTuned } from './terminal/tuneCommand.ts';
+import { shownPose } from './shownPose.ts';
 import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createEditMode } from './editMode/editMode.ts';
@@ -630,9 +631,15 @@ function frame(time: number) {
         const mark = lockOnMark.update(player, lockedOn, view.time);
         renderer.render({
             ...view,
-            actors: view.actors.map((actor) =>
-                actor.id === (lockedOn ?? pointedAt)?.id ? { ...actor, isPointedAt: true } : actor,
-            ),
+            actors: view.actors
+                .map((actor) =>
+                    actor.id === (lockedOn ?? pointedAt)?.id
+                        ? { ...actor, isPointedAt: true }
+                        : actor,
+                )
+                .map((actor) =>
+                    actor.id === player.id ? shownPose.apply(actor, view.time) : actor,
+                ),
             entities,
             drops: dropViews.drops.map((drop) =>
                 drop.id === dropLabels.pointedAt ? { ...drop, isPointedAt: true } : drop,

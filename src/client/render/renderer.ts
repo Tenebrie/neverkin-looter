@@ -10,6 +10,7 @@ import type {
     GarmentName,
     TownspersonModel,
     TownspersonName,
+    WeaponName,
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
@@ -28,6 +29,7 @@ export type {
     GarmentName,
     TownspersonModel,
     TownspersonName,
+    WeaponName,
     WornModel,
 };
 

@@ -10,6 +10,9 @@ import type { DryadLook } from './dryadLooks.ts';
 import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
 import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
+import type { HeldWeapons } from './weaponHands.ts';
+import { createWeaponHands } from './weaponHands.ts';
+import { getHold } from './weaponMoves.ts';
 
 type Place = readonly [number, number, number];
 type Pose = NonNullable<ActorView['pose']>;
@@ -48,6 +51,13 @@ function getReach({ name, progress }: Pose): number {
     const back = Math.max(0, (progress - 0.35) / 0.65);
     return 1 - back * back * (3 - 2 * back);
 }
+
+/** Whether a pose is one of those that weapons bring, rather than her own ways with a spear. */
+const isWeaponMove = (pose: Pose | undefined): boolean =>
+    pose !== undefined &&
+    pose.name !== 'jab' &&
+    pose.name !== 'lunge' &&
+    getHold('pole', pose.name, pose.progress) !== undefined;
 
 /** How far she rears up for a throw. It is the highest right before. */
 function getRear(pose: Pose | undefined): number {
@@ -263,18 +273,61 @@ const createDryadOf =
         };
         /** Puts both hands where the spear is. `front` is how far ahead of her the first one is. */
         const moveArms = (front: number) => {
-            for (const { shoulder, bend, grip, limbs } of arms) {
+            for (const arm of arms) {
                 // The front hand guides the shaft as it slides through, and the other one pushes.
-                const at = grip ?? front - spear.position.x;
+                const at = arm.grip ?? front - spear.position.x;
                 hand.set(at, 0, 0).applyEuler(spear.rotation).add(spear.position);
-                const half = shoulder.distanceTo(hand) / 2;
-                const out = Math.sqrt(Math.max(0.001, LIMB ** 2 - half ** 2));
-                elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(bend, out);
-                stretch(limbs[0], shoulder, elbow);
-                stretch(limbs[1], elbow, hand);
+                moveArm(arm);
             }
         };
+        /** Bends an arm so that it ends in `hand`, or as far that way as it reaches. */
+        const moveArm = ({ shoulder, bend, limbs }: (typeof arms)[number]) => {
+            along.subVectors(hand, shoulder).clampLength(0.1, LIMB * 1.98);
+            hand.addVectors(shoulder, along);
+            const half = shoulder.distanceTo(hand) / 2;
+            const out = Math.sqrt(Math.max(0.001, LIMB ** 2 - half ** 2));
+            elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(bend, out);
+            stretch(limbs[0], shoulder, elbow);
+            stretch(limbs[1], elbow, hand);
+        };
         holdSpear(0, false, 1);
+
+        // Any other weapon, which she holds as people do.
+        const weapons = createWeaponHands(aboveWaist, { shoulder: 0.58, arm: LIMB * 2 });
+        /** Whether it is a spear, or anything held like one, which she has a way of her own with. */
+        let hasSpear = false;
+        const ends = [new THREE.Vector3(), new THREE.Vector3()] as const;
+        const hold = (held: HeldWeapons) => {
+            weapons.hold(held);
+            hasSpear = held.main?.grip === 'pole';
+        };
+        /** Puts her hands where her weapons are, or else to her sides. Returns how far she leans. */
+        const holdWeapons = (
+            pose: ActorView['pose'],
+            clock: number,
+            step: number,
+            pace: number,
+        ) => {
+            const stance = weapons.update(pose, step);
+            upper.rotation.y = stance.turn;
+            head.rotation.y = -stance.turn;
+            arms.forEach((arm, index) => {
+                const isRight = index === 0;
+                const side = isRight ? 1 : -1;
+                const swing = Math.sin(stride * Math.PI * 2) * pace * side * 0.14;
+                hand.set(
+                    0.1 + 0.08 * pace + swing,
+                    0.02 + 0.16 * pace + Math.sin(clock * 1.1 + side) * 0.006,
+                    side * 0.36 * look.build.shoulders,
+                );
+                const wanted = isRight ? stance.right : stance.left;
+                if (wanted) hand.lerp(wanted, isRight ? 1 : stance.both || 1);
+                moveArm(arm);
+                ends[index]?.copy(hand);
+            });
+            weapons.place(...ends);
+            return stance.lean;
+        };
 
         // What she wears. It is cut for people, and `dryadClothes.ts` fits it to her.
         const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
@@ -355,7 +408,8 @@ const createDryadOf =
         return {
             body,
             materials: [painted],
-            anchors: { head: hatPlace, back },
+            anchors: { head: hatPlace, back, ...weapons.places },
+            hold,
             wear,
             sway(clock, step, flash, pose) {
                 const { x, z } = body.position;
@@ -469,9 +523,15 @@ const createDryadOf =
                     lastProgress = 1;
                     reach *= Math.exp(-step * 18);
                 }
-                if (pose?.name === 'toss') tossSpear(pose.progress, rear);
-                else holdSpear(reach, isLunge, side);
-                const spearLean = (isLunge ? LUNGE : JAB).lean * Math.max(0, reach);
+                const isTossing = pose?.name === 'toss';
+                const isOwnWay = isTossing || (hasSpear && !isWeaponMove(pose));
+                spear.visible = isOwnWay;
+                weapons.places.mainHand.visible = !isOwnWay;
+                weapons.places.offHand.visible = !isTossing;
+                let spearLean = (isLunge ? LUNGE : JAB).lean * Math.max(0, reach);
+                if (isTossing) tossSpear(pose.progress, rear);
+                else if (isOwnWay) holdSpear(reach, isLunge, side);
+                else spearLean = holdWeapons(pose, clock, step, pace);
                 upper.rotation.z = lean + flash * 0.2 - spearLean - rear * 0.4;
                 chest.rotation.z = chestLean + breath * 0.012;
                 // Her shoulders turn a little with each stride, against her hips.

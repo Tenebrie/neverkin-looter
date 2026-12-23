@@ -400,14 +400,15 @@ function pose(now: Gesture, stance: Stance): void {
     // To a waltz that only she hears: one long beat and two short ones.
     const beat = clock * 2.1;
     const rest = 1 - pace;
-    mixInto(
-        left,
-        0.13,
-        0.13 + 0.035 * Math.sin(beat),
-        -0.36 - 0.03 * Math.cos(beat),
-        0.55 + 0.35 * rest,
-    );
-    mixInto(right, 0.05, -0.03 + 0.012 * Math.sin(beat + 1), 0.31, 0.7);
+    if (!now.weapons.left)
+        mixInto(
+            left,
+            0.13,
+            0.13 + 0.035 * Math.sin(beat),
+            -0.36 - 0.03 * Math.cos(beat),
+            0.55 + 0.35 * rest,
+        );
+    if (!now.weapons.right) mixInto(right, 0.05, -0.03 + 0.012 * Math.sin(beat + 1), 0.31, 0.7);
     now.turn += Math.sin(beat / 2) * 0.09 * rest;
     now.look += Math.sin(beat / 2 + 0.6) * 0.12 * rest;
     now.bow += 0.05 + Math.sin(beat) * 0.02;
@@ -511,7 +512,9 @@ const createDancerOf =
             const ahead = pointed.update(isStriking ? 1.45 : 0.35, 0, now.step);
             needle.position.copy(now.right);
             needle.rotation.set(0, 0, ahead);
-            needle.visible = !(name === 'stitch' && progress > 0.05 && progress < 0.85);
+            // A weapon in that hand is what they strike with.
+            needle.visible =
+                !now.weapons.right && !(name === 'stitch' && progress > 0.05 && progress < 0.85);
         };
         const person = createPerson(getLook(), painted, { gesture });
         const { body, chest, anchors } = person;
@@ -555,6 +558,7 @@ const createDancerOf =
             body,
             materials: [painted, silk],
             anchors,
+            hold: person.hold,
             sway(clock, step, flash, given, _health, worn = 1) {
                 sway(clock, step, flash, given);
                 body.updateWorldMatrix(true, true);

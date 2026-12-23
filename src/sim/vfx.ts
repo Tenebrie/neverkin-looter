@@ -3,6 +3,21 @@
 
 import type { Theme } from './theme.ts';
 
+/**
+ * What weapons do, each kind in a way of its own, see `weaponMoves.ts`: every melee weapon the first
+ * four, and every ranged one the rest.
+ */
+export const WEAPON_MOVES = [
+    'thrust',
+    'slash',
+    'overhead',
+    'powerStrike',
+    'quickShot',
+    'wideShot',
+    'powerShot',
+] as const;
+export type WeaponMove = (typeof WEAPON_MOVES)[number];
+
 export type Pose =
     | 'roll'
     | 'swipe'
@@ -36,7 +51,8 @@ export type Pose =
     /** An arm held out to a partner. */
     | 'invite'
     /** Along the ground on one foot, the other one far behind. */
-    | 'glide';
+    | 'glide'
+    | WeaponMove;
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 

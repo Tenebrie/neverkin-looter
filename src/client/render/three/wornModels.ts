@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { shadeBody } from './shadows.ts';
-import type { GarmentName, WornModel, WornView } from '../renderer.ts';
+import type { GarmentName, WeaponName, WornModel, WornView } from '../renderer.ts';
 import { getGarments } from './garments/allGarments.ts';
 import {
     color,
@@ -11,6 +11,8 @@ import {
     paintPlain,
 } from './garments/garmentShapes.ts';
 import type { Garment } from './personShapes.ts';
+import type { HeldWeapons } from './weaponHands.ts';
+import { weaponModels } from './weaponShapes.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createLoft,
@@ -23,7 +25,7 @@ import {
 } from './loftShapes.ts';
 
 /** Places on a body where worn things go. Each actor model has those that make sense for it. */
-export type Anchor = 'head' | 'back';
+export type Anchor = 'head' | 'back' | 'mainHand' | 'offHand';
 
 export interface BuiltWorn {
     object: THREE.Object3D;
@@ -267,7 +269,7 @@ const crown: BuildWorn = ({ color: hex, trim = 0xc4b49a }, createMaterial) => {
  * see `garments/allGarments.ts`.
  */
 const wornModels: Record<
-    Exclude<WornModel['name'], GarmentName>,
+    Exclude<WornModel['name'], GarmentName | WeaponName>,
     { anchor: Anchor; build: BuildWorn }
 > = {
     headband: { anchor: 'head', build: headband },
@@ -282,6 +284,8 @@ export interface Dressed {
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
     /** Puts on garments, and one's own clothes where those leave a place free. */
     wear?: (garments: readonly Garment[]) => void;
+    /** Takes weapons in hand, which are drawn at the anchors of the hands. */
+    hold?: (weapons: HeldWeapons) => void;
     materials: readonly THREE.MeshStandardNodeMaterial[];
     worn: BuiltWorn[];
     lit: readonly THREE.MeshStandardNodeMaterial[];
@@ -289,6 +293,8 @@ export interface Dressed {
 
 const isHung = (name: WornModel['name']): name is keyof typeof wornModels =>
     Object.hasOwn(wornModels, name);
+
+const isWeapon = (name: WornModel['name']): name is WeaponName => Object.hasOwn(weaponModels, name);
 
 /** Puts on what is worn, after taking off what was. */
 export function dressActor(
@@ -302,8 +308,20 @@ export function dressActor(
             if (child instanceof THREE.Mesh) (child.geometry as THREE.BufferGeometry).dispose();
         });
     }
+    const held: HeldWeapons = {};
     model.worn = worn.flatMap((wornModel) => {
-        const { name } = wornModel;
+        const { name, slot } = wornModel;
+        if (isWeapon(name)) {
+            const weapon = weaponModels[name];
+            const isOff = slot === 'offHand';
+            const hand = model.anchors?.[isOff ? 'offHand' : 'mainHand'];
+            if (!hand) return [];
+            held[isOff ? 'off' : 'main'] = weapon;
+            const { body, shine } = weapon.create(wornModel);
+            const built = buildPainted(createMaterial, [body], shine ? [shine] : []);
+            hand.add(built.object);
+            return [built];
+        }
         if (!isHung(name)) return [];
         const { anchor, build } = wornModels[name];
         const place = model.anchors?.[anchor];
@@ -312,6 +330,7 @@ export function dressActor(
         place.add(built.object);
         return [built];
     });
+    model.hold?.(held);
     model.wear?.(getGarments(worn));
     shadeBody(model.body);
     model.lit = [...model.materials, ...model.worn.flatMap(({ materials }) => materials)];

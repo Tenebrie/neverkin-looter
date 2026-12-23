@@ -83,7 +83,7 @@ export function createInventoryPanel(
     const beside = create('div', 'beside', panel);
     beside.hidden = true;
     const lockerPanel = create('div', 'card', beside);
-    create('div', 'title', lockerPanel).textContent = 'My locker';
+    create('div', 'locker-title', lockerPanel).textContent = 'My locker';
     const locker = createItemGrid(lockerPanel, content, 'locker');
     create('div', 'hint', lockerPanel).textContent = 'Right click moves an item across';
     const heldIcon = create('div', '', host);

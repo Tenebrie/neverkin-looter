@@ -73,6 +73,8 @@ test('the clerk opens the locker beside the bag, and things go both ways', async
     await expect(page.locator('#held-item')).toBeVisible();
     expect(game.world.drops).toEqual([]);
     await page.mouse.click(...(await findCell(page, 'bag', 8, 1)));
+    // While something is held, a right click turns it.
+    await expect(page.locator('#held-item')).toBeHidden();
 
     // Back again.
     await page.mouse.click(...(await findCell(page, 'locker', 0, 0)), { button: 'right' });

@@ -8,7 +8,8 @@
 // which builds it, starts the server again, and the pages load again by themselves.
 //
 // With --host, others on the network play over https, which their browsers need for WebGPU, see
-// `playGate.ts`. The game's server itself only listens on this computer.
+// `playGate.ts`. The certificate is signed by this computer, so their browsers warn once. The game's
+// server itself only listens on this computer.
 //
 // The game is saved in `saves/play.json` of the main checkout, or in the file given with --save, and
 // goes on from there, also with another commit. A report that is loaded neither reads nor changes it.

@@ -4,66 +4,49 @@ A co-op ARPG looter for 1-4 players, and an experiment in agentic development. N
 
 ## Commands
 
-- `npm run dev`: run the game server and client. Add `?lag=100` to the address to
-  simulate 100 ms of lag. `npm run dev -- --host` lets others on the network join.
-  `-- --rift-level 3` has rifts open up to level 3 from the start, and `-- --level 3` starts new
-  players at level 3.
-- `npm run play -- [commit]`: plays the last commit of this branch, or the one named, at
-  http://localhost:3100, beside `npm run dev`. Nothing restarts or reloads when code changes, so it
-  suits playing while someone works. Takes `--host`, `--load`, `--rift-level` and `--level` as `dev`
-  does. With `--host`, others join over https, which WebGPU needs, at the one port 3100. The
-  certificate is signed by this computer, so their browser warns once. It is in `certificate/` of the
-  main checkout: never commit or print its key.
-- The key left of 1 in game: a terminal, in `dev` and `play` only. The world waits while it
-  is open. `help` lists its commands, such as `spawn swarmRat rare`, `rift 2`, `tune light.lamps 1.2`
-  and, in `play`, `branch <name>` and `reload`, which gets the latest commit of what is being played.
-  Game tests and photo scenes run the same lines, with `runCommand(page, line)` and `run(line)`.
-- F9 in game, or `?hitboxes` in the address: the areas where a click picks each enemy.
-- `edit` in the game's terminal: edit mode, in which the user rewords texts and pins notes to elements.
-  Every F8 report lists the edits as `client.edits` in `report.json`, with the old text, the new one and
-  where it was. Apply them at the source, after which `edit --clear` empties the list.
-- F8 in game: the user reports a problem. It becomes a folder in `logs/reports/` with a screenshot,
-  the note, client info, the last seconds of events and `world.json`. `npm run dev -- --load <folder>`
-  starts from that world, and whoever joins first takes over the reporter's character.
-- `logs/stats.jsonl`: written while `dev` or `play` runs. What the server and every client measured,
-  such as ping, frame times, corrections and input gaps.
-- `saves/` in the main checkout: `play.json` and `dev.json`, where `npm run play` and `npm run dev` save
-  by themselves, in whatever worktree they run. In the game's terminal, `save <name>` and
-  `load <name>` keep and bring back copies, and `reset` starts over. These are the user's
-  characters, so never use or change them: to try something, take a file of your own with
-  `--save <file>`. `--load` saves nothing.
-- `npm run check`: every fast check (types, lint, formatting, unit tests, build).
-- `npm run verify`: `check` plus the game tests in `tests/game`, about a minute. Both warn when a
-  step or test file gets much slower than usual.
-- `npm run check:times`: how long each step of `check` and `verify` usually takes, now and before.
-- `npm run perf`: frame times in crowded fights and in a rift, against the target below. Add `-- --webgpu` for
-  WebGPU, `-- --only sapflow` for a single scene, `-- --only town` for the quiet town, or `-- --class hexdealer` for another class. It refuses to run while someone is playing, because both would
-  slow down. It loads the whole game and drains the battery, so run it when needed, not every turn.
-- `npm run format`: fix formatting
-- `npm run photograph -- <scene.mjs>`: pictures of the game as a scene file describes, in
-  `logs/photos`. The `photographer` agent writes scenes and runs it.
-- `npm run icons -- [skill or buff names, or SVG paths]`: icons on skill-bar and buff tiles, in
-  `logs/icons.png`. Without names, every skill and buff.
-- `npm run images -- [item kinds] [--style …] [--seeds 4] [--first-seed 1] [--size 768]`: item
-  images from a local model, in the styles of `scripts/imageStyles.ts`, with cut-outs and a `sheet.png`
-  in `logs/images`. Black images are drawn again with new seeds. `-- --keep logs/images/<run>
-<kind>-<seed>` copies a chosen cut-out into the game, and prints the `style`, `seed` and `size` to
-  add to the item's `image`. `-- --refinish [kinds]` redoes the trimming of the kept pictures,
-  without a model.
-- `npm run models:sheet -- <glb files or folders> [--out logs/models/sheet.png]`: 3D models as
-  delivered and shaded like the game's props, lit like the town, from the game's camera angle.
-  `--inspect` gives each model a sheet of its own in `logs/models/inspect`, from all sides and below,
-  shaded and as a wireframe, to catch what generated models get wrong off-angle. Both print a mesh
-  report with a verdict (loose pieces, holes, faces inside out, slivers, the bottom's height) and
-  write it as JSON next to the sheet.
-- `npm run models:fix -- <glb files or folders> [--triangles 1500] [--out logs/models/fixed]`: generated
-  models repaired in Blender to fit the props: loose bits gone, one colour per face, simplified, standing
-  on y = 0. Inspects them as `models:sheet -- --inspect` does, and prints each verdict before and after.
-- `npm run models:slackwater` and `npm run models:harbour`: build a kit in Blender, one GLB per piece in
-  `public/models/slackwater` or `harbour`, see `scripts/buildKit.py`. `-- <names>` builds only those.
-- `npm run town:paths`: how far it is to walk between everything useful in town, and what stands in the
-  way. Run it after moving or adding something there.
-- `npm run board`: the Backlog.md board of open work, at http://127.0.0.1:6420.
+What each is for. Its options are in the comment at the top of its script, which `package.json` names.
+
+### Playing
+
+- `npm run dev`: the game server and client, which restart as code changes. Add `?lag=100` to the
+  address to simulate 100 ms of lag.
+- `npm run play -- [commit]`: a commit of the game that stays as it is, for playing while someone works.
+- The key left of 1 in game: a terminal, whose `help` lists its commands. Game tests and photo scenes run
+  the same lines, with `runCommand(page, line)` and `run(line)`.
+- F8 in game: the user reports a problem, which becomes a folder in `logs/reports/`.
+  `npm run dev -- --load <folder>` starts from its world.
+- `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
+  `client.edits` in `report.json`. Apply them at the source.
+- F9 in game: the areas where a click picks each enemy.
+- `logs/stats.jsonl`: what the server and every client measured during `dev` and `play`.
+- `saves/` and `certificate/` in the main checkout: the user's characters, and the key for playing over
+  https. Never use or change the characters: to try something, take a file of your own with
+  `--save <file>`. Never commit or print the key.
+
+### Checking
+
+- `npm run check`: every fast check. Work with this one.
+- `npm run verify`: `check` plus the game tests in `tests/game`.
+- `npm run check:times`: how long checks take, and which tests failed by chance.
+- `npm run perf`: frame times in crowded fights and in a rift, against the target below. It loads the
+  whole game and drains the battery, so run it when needed, not every turn.
+- `npm run format`: fixes the formatting.
+- `npm run town:paths`: how far it is to walk between everything useful in town. Run it after moving or
+  adding something there.
+
+### Pictures and models
+
+- `npm run photograph -- <scene.mjs>`: pictures of the game. The `photographer` agent writes scenes.
+- `npm run icons`: icons as they look on skill and buff tiles.
+- `npm run images -- [item kinds]`: item images from a local model. The `illustrator` agent runs it.
+- `npm run models:sheet -- <glb files>`: how 3D models look in the game, and what is wrong with their
+  meshes. Use `--inspect` on generated ones.
+- `npm run models:fix -- <glb files>`: repairs generated models to fit the props.
+- `npm run models:slackwater` and `npm run models:harbour`: build a kit of props in Blender.
+
+### Organising
+
+- `npm run board`: the board of open work, at http://127.0.0.1:6420.
 - `npm run housekeep`: which instructions and memories changed since the housekeeper last ran.
 
 ## Structure

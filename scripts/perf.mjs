@@ -1,7 +1,9 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
 // Options: --only sapflow (or standing, swarm, rift, or any other skill)
 //          --only town for the game as it starts: the middle of town, without any monsters
-//          --anyway to measure while someone is playing
+//          --class hexdealer for another class than Briar
+//          --anyway to measure while someone is playing, which it refuses otherwise, as both would
+//          slow down
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
 //          --query wet, added to the game's address
 import { spawn } from 'node:child_process';

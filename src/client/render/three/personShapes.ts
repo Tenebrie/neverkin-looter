@@ -1,5 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { ClothSpec } from './cloth.ts';
+import type { PersonBuild } from './personBuild.ts';
+import { getTorso } from './personBuild.ts';
+import { fitGarment } from './fitGarment.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createKnob,
@@ -26,15 +29,6 @@ export const JOINTS = {
     /** Of an upper or a lower arm. */
     arm: 0.29,
 };
-
-/** How someone is built, each 1 for the usual. */
-export interface PersonBuild {
-    size: number;
-    shoulders: number;
-    hips: number;
-    /** How far the belly reaches forward. */
-    belly: number;
-}
 
 /** The rigid parts of a person, each in the space of the group that moves it. */
 export type PersonPart =
@@ -66,6 +60,8 @@ type ByPart<Value> = Partial<Record<PersonPart, Value>>;
 /** Something worn that takes the shape of the body, as far as it covers it. */
 export interface Garment {
     slot: GarmentSlot;
+    /** Sewn for the usual build, and fitted to whoever wears it. Others are made for their wearer. */
+    isUsual?: boolean;
     /** The name of the slot on its wearer's body, such as `hindHooves`. */
     place?: string;
     /** What lies closely on the body, painted on it. */
@@ -102,43 +98,15 @@ export const paintPlain =
     (_corner, normal) =>
         paint.copy(color).multiplyScalar(1 - dark * ramp(normal.y, 0, -0.9));
 
-function createBody({
-    shoulders,
-    hips,
-    belly,
-}: PersonBuild): Record<
-    'hips' | 'chest' | 'upperArm' | 'lowerArm' | 'thigh' | 'shin',
-    THREE.BufferGeometry
-> {
+function createBody(
+    build: PersonBuild,
+): Record<'hips' | 'chest' | 'upperArm' | 'lowerArm' | 'thigh' | 'shin', THREE.BufferGeometry> {
     const half = JOINTS.arm / 2;
-    const front = (reach: number) => reach + (belly - 1) * 0.12;
+    const { hips } = build;
+    const torso = getTorso(build);
     return {
-        hips: createUpright(
-            [
-                [-0.1, 0, 0.1, 0.11, 0.13 * hips],
-                [-0.02, -0.005, front(0.125), 0.14, 0.175 * hips],
-                [0.08, 0, front(0.12), 0.125, 0.165 * hips],
-                [0.17, 0, front(0.105), 0.1, 0.135 * hips],
-                [0.24, 0, front(0.105), 0.1, 0.13 * hips],
-            ],
-            10,
-            { start: 0.02, end: 0 },
-        ),
-        chest: createUpright(
-            [
-                [0.17, 0, front(0.105), 0.1, 0.13],
-                [0.27, 0, front(0.115), 0.105, 0.14 * shoulders],
-                [0.36, 0.01, 0.14, 0.115, 0.165 * shoulders],
-                [0.43, 0.005, 0.135, 0.12, 0.18 * shoulders],
-                [0.5, 0, 0.105, 0.11, 0.2 * shoulders],
-                [0.535, 0, 0.09, 0.095, 0.17 * shoulders],
-                [0.565, 0, 0.06, 0.07, 0.09],
-                [0.59, 0, 0.05, 0.055, 0.055],
-                [0.7, 0.005, 0.047, 0.05, 0.05],
-            ],
-            10,
-            { start: 0, end: 0 },
-        ),
+        hips: createUpright(torso.hips, 10, { start: 0.02, end: 0 }),
+        chest: createUpright(torso.chest, 10, { start: 0, end: 0 }),
         upperArm: mergeShapes([
             createKnob([0, -half, 0], 0.056),
             createUpright(
@@ -309,9 +277,11 @@ export interface DressedShapes {
 /** Dresses someone in garments, and in their own clothes wherever those leave a slot free. */
 export function dressPerson(look: PersonLook, garments: readonly Garment[]): DressedShapes {
     const { build, skin, hair, under, clothes } = look;
-    const layers = LAYERS.flatMap(
-        (slot) => [...garments, ...clothes].find((garment) => garment.slot === slot) ?? [],
-    );
+    const layers = LAYERS.flatMap((slot) => {
+        const garment = [...garments, ...clothes].find((one) => one.slot === slot);
+        if (!garment) return [];
+        return [garment.isUsual ? fitGarment(garment, build) : garment];
+    });
     const body: ByPart<THREE.BufferGeometry> = createBody(build);
     const parts: DressedShapes['parts'] = {};
     const shine: DressedShapes['shine'] = {};

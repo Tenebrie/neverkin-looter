@@ -32,7 +32,7 @@ const thread = new THREE.Vector3();
 /** Dresses the whole town, and herself first, so that they can see what is possible. */
 export const tailor: Townsperson = {
     look: {
-        build: { size: 0.93, shoulders: 1, hips: 1.16, belly: 1.2 },
+        build: { size: 0.93, shoulders: 1, waist: 1, hips: 1.16, belly: 1.2 },
         skin: color(0x966049),
         // The shoulders, above the sleeves.
         under: { upperArm: (_corner, _normal, { y }) => (y < -0.08 ? POPPY : undefined) },

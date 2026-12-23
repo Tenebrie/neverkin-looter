@@ -110,7 +110,7 @@ const createSling = () => {
 /** A dwarf who has taken apart one of everything, and knows by the sound which part is still good. */
 export const partsDealer: Townsperson = {
     look: {
-        build: { size: 0.88, shoulders: 1.22, hips: 1.08, belly: 1.15 },
+        build: { size: 0.88, shoulders: 1.22, waist: 1, hips: 1.08, belly: 1.15 },
         skin: color(0xc89078),
         under: {
             upperArm: sleeve,

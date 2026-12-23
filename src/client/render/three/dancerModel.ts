@@ -140,7 +140,7 @@ function createLook(): PersonLook {
         ),
     );
     return {
-        build: { size: 1.09, shoulders: 0.92, hips: 0.95, belly: 0.94 },
+        build: { size: 1.09, shoulders: 0.92, waist: 1, hips: 0.95, belly: 0.94 },
         skin: color(0xd9dcf4),
         under: {
             hips: () => paint.copy(LEGGINGS),

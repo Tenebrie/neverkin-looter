@@ -11,7 +11,7 @@ import { createRimeling } from './monsters/rimelingModel.ts';
 import { createSpitter } from './monsters/spitterModel.ts';
 import { createUnhugged } from './monsters/unhuggedModel.ts';
 import { createRat } from './ratModel.ts';
-import { createWitch } from './witchModel.ts';
+import { createWitch, createWitchMan } from './witchModel.ts';
 import type { Garment } from './personShapes.ts';
 import type { Anchor } from './wornModels.ts';
 
@@ -149,6 +149,7 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     capsule: createCapsule,
     dummy: createDummy,
     witch: createWitch,
+    witchMan: createWitchMan,
     dancer: createDancer,
     dryad: createDryad,
     spitter: createSpitter,

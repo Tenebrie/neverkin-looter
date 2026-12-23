@@ -66,7 +66,7 @@ export const bartender: Townsperson = {
     // The ferry's floor, and a crate on it: the counter is high.
     raised: 0.55,
     look: {
-        build: { size: 1.07, shoulders: 0.9, hips: 0.88, belly: 0.95 },
+        build: { size: 1.07, shoulders: 0.9, waist: 1, hips: 0.88, belly: 0.95 },
         skin: SKIN,
         under: {},
         hair: {

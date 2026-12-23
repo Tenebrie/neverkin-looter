@@ -128,7 +128,7 @@ const createEar = (side: number) =>
 /** An orc who cooked for a crew of forty, and never learned to make less soup than that. */
 export const cook: Townsperson = {
     look: {
-        build: { size: 1.1, shoulders: 1.2, hips: 1.12, belly: 1.3 },
+        build: { size: 1.1, shoulders: 1.2, waist: 1, hips: 1.12, belly: 1.3 },
         skin: SKIN,
         under: {},
         hair: {

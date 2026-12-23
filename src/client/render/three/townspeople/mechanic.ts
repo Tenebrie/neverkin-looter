@@ -10,7 +10,7 @@ const STEEL = color(0x85888e);
 /** Repairs whatever still has most of its parts, and talks to it meanwhile. */
 export const mechanic: Townsperson = {
     look: {
-        build: { size: 1.02, shoulders: 1.18, hips: 1.12, belly: 1.35 },
+        build: { size: 1.02, shoulders: 1.18, waist: 1, hips: 1.12, belly: 1.35 },
         skin: color(0xb98a68),
         under: {
             chest: () => color(0x3c5358),

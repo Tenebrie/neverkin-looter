@@ -1,7 +1,7 @@
 ---
 id: TASK-85
 title: Skills without a lane
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T18:06:50Z'
 updated_date: '2026-12-23T18:06:50Z'
@@ -28,5 +28,5 @@ A skill that scales with both would go wrong: its tooltip increases each value b
 Remove `lane`, and those two stats with it. Weapon speed and reach then follow from `scales`. Balance stays the same.
 
 Also give icons a type whose name says that they are path data drawn on a 24 by 24 grid, instead of a string and the same comment in several places.
-Done on the branch `code-health`, which builds on `sounds` and merges after it. Movement is one field there too, and so are a cooldown and its charges, and a test checks every name that content uses. `npm run fights -- sounds` finds no difference in play.
+Movement is one field too, and so are a cooldown and its charges, and a test checks every name that content uses. Random fights play out as before.
 <!-- SECTION:DESCRIPTION:END -->

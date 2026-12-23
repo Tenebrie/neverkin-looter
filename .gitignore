@@ -15,6 +15,6 @@ playwright-report/
 .venv/
 __pycache__/
 
-# Bought sounds, whose licence forbids passing on the raw files, and what is made from them
+# Bought sounds, whose licence forbids passing on the raw files, and the user's music, and what is made from them
 /sounds/
 /public/sounds/

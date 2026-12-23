@@ -17,8 +17,11 @@ What each is for. Its options are in the comment at the top of its script, which
   `npm run dev -- --load <folder>` starts from its world.
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
+- F7 in game: the user votes on the last sounds heard, kept in `logs/soundVotes.jsonl`.
 - F9 in game: the areas where a click picks each enemy.
 - `logs/stats.jsonl`: what the server and every client measured during `dev` and `play`.
+- `sounds/` in the main checkout: bought sounds and the user's music. Never commit them, as the sounds'
+  licence forbids passing them on. See `docs/soundPlan.md`.
 - `saves/` and `certificate/` in the main checkout: the user's characters, and the key for playing over
   https. Never use or change the characters: to try something, take a file of your own with
   `--save <file>`. Never commit or print the key.

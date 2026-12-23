@@ -432,6 +432,32 @@
                 gap: 0.25rem;
                 align-items: center;
             }
+            #look {
+                position: fixed;
+                left: 50%;
+                top: 3.6rem;
+                transform: translateX(-50%);
+                display: flex;
+                gap: 1.25rem;
+                padding: 0.4rem 1rem;
+                border-radius: 0.5rem;
+                background: #05060dcc;
+                font: 500 12px system-ui;
+                color: #aab0cf;
+                z-index: 9;
+            }
+            #look label {
+                display: grid;
+                gap: 2px;
+            }
+            #look input {
+                width: 84px;
+                height: 14px;
+                accent-color: #cfd3ea;
+            }
+            [data-bare] :is(#choose, #look) {
+                display: none;
+            }
         </style>
     </head>
     <body data-class="hexdealer" data-screen="create" data-panel="brush">
@@ -605,8 +631,9 @@
             ><span id="panels"
                 ><button data-panel="brush">1 Brush</button><button data-panel="ink">2 Ink</button
                 ><button data-panel="slab">3 Slab</button></span
-            >
+            ><span>H hides this</span>
         </div>
+        <div id="look"></div>
         <script>
             const PICTURES = {
                 hexdealer:
@@ -648,7 +675,7 @@
 void main(){ gl_Position = vec4(vec2((gl_VertexID<<1)&2, gl_VertexID&2)*2.-1.,0.,1.); }`;
             const FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 uAt, uHalf, uPixel; uniform float uScale, uCut, uRim, uKind, uHeld, uLit, uFill, uTime, uSeed, uAge; uniform vec3 uHue;
+uniform vec2 uAt, uHalf, uPixel, uHand; uniform float uGlow, uMetal, uGlitter, uFade, uShift, uScaleUp; uniform float uScale, uCut, uRim, uKind, uHeld, uLit, uFill, uTime, uSeed, uAge; uniform vec3 uHue;
 out vec4 color;
 float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -664,41 +691,60 @@ void main(){
   vec2 out_=normalize(vec2(form(p+e.xy,b)-form(p-e.xy,b),form(p+e.yx,b)-form(p-e.yx,b))+1e-5);
   vec3 alloy=mix(vec3(.50,.47,.55),uHue,.10), c=vec3(0.); float a=0., pix=1./uScale;
   float grain=.90+.2*noise(vec3(p*vec2(.05,.9)+uSeed*9.,1.));
-  if(uKind>7.5){ // ink on wet paper: a dark pool, whose edge is crisp in places and lost in others
+  // The pointer is a lamp too, a hand's breadth above the page.
+  vec3 toHand=vec3(uHand-p,150.); float handFar=length(toHand.xy); vec3 HAND=normalize(toHand); float hand=uGlow/(1.+pow(handFar/230.,2.));
+  if(uKind>7.5){ // ink like liquid metal: black where it lies flat, and full of its surroundings where it bends
     float t=uTime*.03, grow=1.-pow(1.-clamp(uAge/1.2,0.,1.),3.);
-    // Paper has a grain, along which it runs.
-    vec2 g=p*vec2(.0042,.0085); vec2 w=vec2(fbm(vec3(g+uSeed,t)),fbm(vec3(g+uSeed+31.,t)))-.5;
-    vec2 q=p+w*vec2(150.,84.); q+=(vec2(fbm(vec3(q*vec2(.018,.034),t+3.)),fbm(vec3(q*vec2(.018,.034)+17.,t)))-.5)*vec2(40.,20.);
+    vec2 g=p*vec2(.0042,.0085), w=vec2(fbm(vec3(g+uSeed,t)),fbm(vec3(g+uSeed+31.,t)))-.5, q=p+w*vec2(150.,84.);
+    q+=(vec2(fbm(vec3(q*vec2(.018,.034),t+3.)),fbm(vec3(q*vec2(.018,.034)+17.,t)))-.5)*vec2(34.,17.);
     vec2 bb=b+vec2(34.,24.), k=abs(q)-bb+vec2(90.); float ink=length(max(k,0.))+min(max(k.x,k.y),0.)-90.; ink+=(1.-grow)*min(b.x,b.y)*1.4;
-    float lost=ramp(.58,.78,noise(vec3(p*.0075+uSeed*3.,t+7.))); // where the edge was wetted again
-    float hair=(fbm(vec3(q*vec2(.05,.11),5.))-.5)*mix(5.,46.,lost), soft=mix(1.3,40.,lost);
-    float core=ramp(soft*.5,-soft,ink+hair*.6), pool=exp(-abs(ink+hair*.6+3.)/3.5)*(1.-lost), ring=exp(-abs(ink+hair*.6-2.5)/2.2)*(1.-lost);
-    float wash=ink+hair-26.-62.*pow(noise(vec3(p*.009+uSeed*9.,t+1.)),1.6)*grow, pale=ramp(mix(1.2,30.,1.-lost),-mix(2.,34.,1.-lost),wash)*(1.-core);
-    float tide=exp(-abs(wash+2.5)/2.)*lost, grain=fbm(vec3(p*.16,2.)), cloud=fbm(vec3(q*vec2(.005,.010),t*2.+9.));
-    float drops=0.; for(int i=0;i<10;i++){ float f=float(i)+uSeed*13.; float side=hash(vec3(f,1.,2.))<.5?-1.:1.; vec2 at=vec2(side*(b.x+30.+70.*hash(vec3(f,7.,1.))),(hash(vec3(f,5.,3.))*2.-1.)*b.y); float size=.8+5.5*pow(hash(vec3(f,3.,9.)),4.); vec2 r=(p-at)*vec2(.72,1.); drops=max(drops,ramp(.8,-.8,length(r)-size)*step(.4+.06*float(i),grow)); }
-    vec3 black=vec3(.011,.010,.018), tint=mix(vec3(.34,.35,.42),uHue,.55);
-    float thin=ramp(-150.,-6.,ink); c=(black+tint*(.030+.14*thin)*ramp(.38,.80,cloud))*core*(1.-.75*pool)+tint*pale*(.07+.13*grain)+tint*(tide*(1.-core)*.09+ring*(1.-core)*.10);
-    a=max(core*(.92+.07*pool),(pale*(.42+.36*grain)+tide*.2)*grow); a=max(a,drops*.86); c+=black*drops*(1.-core);
-    c=1.-exp(-c*1.9); color=vec4(c,a); return; }
-  if(uKind>6.5){ // oil: a few broad strokes of thick dark paint, over thinner paint of the class's colour
-    float n=max(2.,floor(b.y*2./165.+.5)), pitch=2.*b.y/n, cover=0., under=0., tone=0.; vec2 slope=vec2(0.), slopeUnder=vec2(0.);
+    float lost=ramp(.60,.80,noise(vec3(p*.0075+uSeed*3.,t+7.)))*uFade*1.3; lost=min(lost,1.);
+    float hair=(fbm(vec3(q*vec2(.05,.11),5.))-.5)*mix(3.,46.,lost), soft=mix(1.1,44.,lost), edge=ink+hair*.6, core=ramp(soft*.5,-soft,edge);
+    float wash=ink+hair-22.-50.*pow(noise(vec3(p*.009+uSeed*9.,t+1.)),1.6)*grow, pale=ramp(mix(1.2,30.,1.-lost),-mix(2.,34.,1.-lost),wash)*(1.-core), grain=fbm(vec3(p*.16,2.));
+    // Its surface: slow folds, calm in the middle, and a rounded lip where it ends.
+    vec2 u=(p+w*vec2(230.,170.)); const float E=3.; float s=.0062*uScaleUp;
+    float h0=fbm(vec3(u*s,t*1.5+9.)), hx=fbm(vec3((u+vec2(E,0.))*s,t*1.5+9.)), hy=fbm(vec3((u+vec2(0.,E))*s,t*1.5+9.));
+    float calm=mix(.13,1.,ramp(-min(b.x*.55,115.),-14.,ink)); vec2 slope=vec2(hx-h0,hy-h0)/E*105.*calm*(.4+uMetal);
+    float lip=ramp(-17.,-1.,edge)*(1.-lost); vec3 n=normalize(vec3(-slope+out_*lip*2.1*(.35+uMetal)+w*lip*1.5,1.));
+    vec3 r=reflect(vec3(0.,0.,-1.),n); float bend=1.-n.z;
+    // What there is to reflect: a night sky, a long pale window, a warm lamp far off, and the class's light from below.
+    vec3 world=mix(vec3(.010,.010,.026),vec3(.075,.085,.15),ramp(-.2,1.,r.y))*ramp(0.,.35,length(r.xy));
+    world+=vec3(.80,.86,1.)*exp(-pow((r.y*.8-r.x*.5-.52)*6.5,2.))*.85+vec3(1.,.62,.30)*pow(max(0.,dot(r,normalize(vec3(.75,.12,.62)))),22.)*.75+uHue*exp(-pow((r.y+.55)*3.4,2.))*.75;
+    vec3 film=.5+.5*cos(6.2832*(h0*2.6+bend*1.7+vec3(0.,.33,.62))); world*=mix(vec3(1.),film*1.7,uShift*.75); world+=film*uHue*bend*uShift*.5;
+    float spark=pow(max(0.,dot(r,LAMP)),50.)*1.3, near=pow(max(0.,dot(r,HAND)),mix(60.,26.,calm))*2.2*hand*mix(.22,1.,calm), sheen=pow(max(0.,dot(r,HAND)),4.)*.07*hand;
+    vec3 metal=vec3(.007,.006,.012)+world*(.10+.62*uMetal)*(.35+1.1*bend)+(vec3(1.,.97,.93)*(spark*.5+near)+mix(vec3(1.),uHue,.6)*sheen)*(.15+uMetal);
+    float drops=0.; vec3 dropN=n; for(int i=0;i<10;i++){ float f=float(i)+uSeed*13., side=hash(vec3(f,1.,2.))<.5?-1.:1.; vec2 at=vec2(side*(b.x+30.+80.*hash(vec3(f,7.,1.))),(hash(vec3(f,5.,3.))*2.-1.)*b.y); float size=.9+6.5*pow(hash(vec3(f,3.,9.)),3.); vec2 e3=(p-at)/size; float on=ramp(1.08,.9,length(e3))*step(.4+.06*float(i),grow); if(on>drops){drops=on; vec3 m=normalize(vec3(e3,.6)); vec3 mr=reflect(vec3(0.,0.,-1.),m); metal=mix(metal,vec3(.01)+uHue*.10*ramp(.0,-1.,mr.y)+vec3(.9)*pow(max(0.,dot(mr,LAMP)),12.)*uMetal+vec3(1.)*pow(max(0.,dot(mr,HAND)),16.)*hand*2.,step(core,.5)*on);} }
+    vec3 tint=mix(vec3(.34,.35,.42),uHue,.55); c=metal*max(core,drops)+tint*pale*(.06+.11*grain)*(1.+hand);
+    a=max(max(core*.975,pale*(.36+.34*grain)*grow),drops*.95); c=1.-exp(-c*1.9); color=vec4(c,a); return; }
+  if(uKind>6.5){ // paint with flakes in it, on canvas: strokes that wear out through the weave rather than stop
+    float n=max(2.,floor(b.y*2./165.+.5)), pitch=2.*b.y/n, cover=0., under=0., tone=0., streak=0.; vec2 slope=vec2(0.), slopeUnder=vec2(0.);
+    float weave=.5+.25*sin(p.x*1.55+noise(vec3(p*.05,1.))*5.)*sin(p.y*1.55+noise(vec3(p*.05,4.))*5.)+.5*(noise(vec3(p*.33,7.))-.5), blot=noise(vec3(p*.021+uSeed,3.));
     for(int layer=0;layer<2;layer++) for(int i=0;i<6;i++){ if(float(i)>n-.5) break; float f=float(i), L=float(layer), s=uSeed*7.+f*3.7+L*19., way=mod(f+L,2.)<.5?1.:-1.;
-      float reach=b.x+44.+46.*hash(vec3(s,1.,1.))+(1.-L)*34.; float x=p.x*way, along=x/reach, lean=(hash(vec3(s,8.,2.))-.5)*.10, arc=(hash(vec3(s,2.,1.))-.5)*44.;
-      float cy=b.y-pitch*(f+.5)+arc*(along*along-.35)+(hash(vec3(s,4.,4.))-.5)*14.+(1.-L)*(hash(vec3(s,6.,1.))-.5)*30.; float v=(p.y-cy-x*way*lean)/(pitch*.70);
-      if(abs(v)>1.15) continue;
-      float broad=noise(vec3(v*3.2+s*5.,x*.0022,s)), clump=noise(vec3(v*6.+s*3.,x*.0028,s+5.)), hair=noise(vec3(v*24.+s*11.,x*.004,s));
-      float lift=broad*.5+clump*.35+hair*.15, start=-reach+60.*(broad-.5)+16.*(hair-.5), stop=reach+430.*(lift-.60)-90.*v*v;
-      float sweep=mix(-reach*1.1,reach*1.6,clamp((uAge+L*-.16)*2.2-f*.30,0.,1.)); stop=min(stop,sweep+60.*(clump-.5));
-      float dry=ramp(.52,1.15,(x+reach)/(stop+reach)), body=ramp(-2.,2.,x-start)*ramp(2.,-5.,x-stop);
-      float gap=ramp(dry*.62-.10,dry*.62+.05,clump*.55+hair*.45), side=ramp(1.03,.96,abs(v)+.13*(noise(vec3(x*.012,s,2.))-.5)+.05*(hair-.5)), on=body*gap*side; if(on<=0.) continue;
-      float e2=.02, c2=noise(vec3((v+e2)*6.+s*3.,x*.0028,s+5.)), h2=noise(vec3((v+e2)*24.+s*11.,x*.005,s));
-      float dv=((c2-clump)*1.1+(h2-hair)*.34)/e2*.085, lip=ramp(.80,1.,abs(v))*sign(v); float lively=mix(.16,1.,max(ramp(.45,1.,along),ramp(-.80,-1.,along))); vec2 sl=vec2(way*ramp(-16.,0.,x-stop)*.5,-dv*lively+lip*.8);
-      if(layer==0){ slopeUnder=mix(slopeUnder,sl,on); under=max(under,on); } else { slope=mix(slope,sl,on); tone=mix(tone,.6*broad+.4*hash(vec3(s,9.,9.)),on); cover=max(cover,on); } }
-    vec3 nTop=normalize(vec3(slope,1.)), nLow=normalize(vec3(slopeUnder,1.)); float kt=max(0.,dot(nTop,LAMP)), kl=max(0.,dot(nLow,LAMP));
-    float wt=pow(max(0.,dot(reflect(vec3(0,0,-1.),nTop),LAMP)),9.), wl=pow(max(0.,dot(reflect(vec3(0,0,-1.),nLow),LAMP)),9.);
-    vec3 top=mix(vec3(.016,.014,.026),uHue*.045,.25+.5*tone)*(.45+1.3*kt*kt)+vec3(.55,.53,.66)*wt*.035;
-    vec3 low=mix(vec3(.10,.10,.14),uHue,.62)*.13*(.35+1.7*kl*kl)+mix(vec3(.6),uHue,.4)*wl*.06;
-    float around=form(p-vec2(5.,-9.),b-vec2(20.)), sh=exp(-max(0.,around)/20.)*ramp(95.,30.,around)*.26*min(1.,uAge*2.); c=mix(low*under,top,cover); a=max(max(cover*.97,under*.90),sh); c=1.-exp(-c*1.9); color=vec4(c,a); return; }
+      float reach=b.x+78.+60.*hash(vec3(s,1.,1.))+(1.-L)*44., x=p.x*way, along=x/reach, lean=(hash(vec3(s,8.,2.))-.5)*.10, arc=(hash(vec3(s,2.,1.))-.5)*44.;
+      float cy=b.y-pitch*(f+.5)+arc*(along*along-.35)+(hash(vec3(s,4.,4.))-.5)*14.+(1.-L)*(hash(vec3(s,6.,1.))-.5)*30., v=(p.y-cy-x*way*lean)/(pitch*.74); if(abs(v)>1.3) continue;
+      float broad=noise(vec3(v*3.2+s*5.,x*.0022,s)), clump=noise(vec3(v*6.+s*3.,x*.0028,s+5.)), fine=noise(vec3(v*24.+s*11.,x*.004,s));
+      // How much paint is left on the brush here: it takes hold slowly, and wears out slowly.
+      float long_=mix(30.,250.,uFade), sweep=mix(-reach*1.2,reach*1.7,clamp((uAge-L*.16)*1.9-f*.26,0.,1.)), last=min(reach+70.*(broad-.5)+110.*(clump-.5),sweep);
+      float load=min(ramp(-reach-30.,-reach+long_*.55,x+50.*(clump-.5)),1.-ramp(last-long_,last+20.,x)), sides=1.-ramp(mix(.96,.62,uFade*.6),1.16,abs(v)+.16*(noise(vec3(x*.010,s,2.))-.5)); load*=sides;
+      // It stays in the grain of the canvas last, and on the bristles that held the most.
+      float tooth=weave*.42+fine*.26+clump*.20+blot*.12, on=ramp(tooth-.16,tooth+.20,load*1.22-.10)*ramp(0.,.30,load); if(on<=.002) continue;
+      const float e2=.02; float c2=noise(vec3((v+e2)*6.+s*3.,x*.0028,s+5.)), h2=noise(vec3((v+e2)*24.+s*11.,x*.004,s)), dv=((c2-clump)*1.1+(h2-fine)*.42)/e2*.085, lively=mix(.20,1.,1.-ramp(.35,1.,load));
+      vec2 sl=vec2((weave-.5)*.9*(1.-load),-dv*lively+(weave-.5)*.35);
+      if(layer==0){ slopeUnder=mix(slopeUnder,sl,on); under=max(under,on); } else { slope=mix(slope,sl,on); tone=mix(tone,.6*broad+.4*hash(vec3(s,9.,9.)),on); streak=mix(streak,ramp(.62,.92,fine*.45+clump*.6),on); cover=max(cover,on); } }
+    vec3 N=normalize(vec3(mix(slopeUnder,slope,cover),1.)), r=reflect(vec3(0.,0.,-1.),N); float lampOn=max(0.,dot(N,LAMP)), handOn=max(0.,dot(N,HAND))*hand;
+    // Badly mixed: some of it dried matt, some stayed glossy, and streaks of the class's pigment never got stirred in.
+    float gloss=ramp(.35,.75,blot), wet=(pow(max(0.,dot(r,LAMP)),9.)*.05+pow(max(0.,dot(r,HAND)),14.)*hand*.35)*mix(.25,1.7,gloss)*(.4+uMetal*1.2);
+    vec3 top=mix(vec3(.013,.012,.024),uHue*.05,.2+.45*tone)+uHue*streak*.050*uShift*1.6; top*=.45+1.2*lampOn*lampOn+handOn*2.2;
+    vec3 low=mix(vec3(.10,.10,.14),uHue,.62)*.13*(.4+1.6*lampOn*lampOn+handOn*2.4);
+    // Flakes, each lying at an angle of its own, so that they light up one by one. They gather in drifts, as stars do.
+    vec3 stars=vec3(0.); float drift=ramp(.42,.80,fbm(vec3(p*vec2(.0055,.011)+uSeed*5.,2.))+.10*(noise(vec3(p*.03,5.))-.5)), sway=sin(uTime*.23)*.05; 
+    for(int l=0;l<3;l++){ float size=l==0?2.6:l==1?5.5:17., f=float(l)*7.+uSeed; vec2 cell=floor(p/size); float pick=hash(vec3(cell+200.,f)); float often=(l==2?.03+.13*drift*drift:.07+.55*drift*drift)*uGlitter; if(pick>often) continue;
+      vec2 at=(cell+.25+.5*vec2(hash(vec3(cell+50.,f+1.)),hash(vec3(cell+90.,f+2.))))*size; float a1=hash(vec3(cell+10.,f+3.))*6.2832, tilt=.55*sqrt(hash(vec3(cell+70.,f+4.))); vec3 fn=normalize(vec3(cos(a1)*tilt+sway,sin(a1)*tilt,1.)+vec3(N.xy*.35,0.));
+      float body=ramp(l==2?1.25:l==1?.95:.8,.15,length(p-at)), lit=pow(max(0.,dot(reflect(vec3(0.,0.,-1.),fn),LAMP)),12.)*1.9+pow(max(0.,dot(reflect(vec3(0.,0.,-1.),fn),HAND)),14.)*hand*4.5+.10;
+      float kind=hash(vec3(cell+30.,f+5.)); vec3 own=kind<.55?mix(vec3(1.),uHue,.30):kind<.88?mix(vec3(.9),uHue,.85):vec3(1.,.80,.52); stars+=own*body*lit*(l==2?2.6:l==1?1.3:.75);
+      if(l==2){ vec2 ray=abs(p-at); stars+=own*lit*.55*exp(-min(ray.x,ray.y)*2.4)*exp(-max(ray.x,ray.y)*.38); } }
+    stars+=mix(vec3(.5,.5,.8),uHue,.6)*drift*drift*.045*(.5+uGlitter); float all=max(cover,under*.90); c=mix(low*under,top,cover)+vec3(.55,.53,.66)*wet*all+stars*all;
+    float around=form(p-vec2(5.,-9.),b-vec2(30.)), sh=exp(-max(0.,around)/26.)*ramp(110.,20.,around)*.22*min(1.,uAge*2.); a=max(max(cover*.965,under*.86),sh); c=1.-exp(-c*1.9); color=vec4(c,a); return; }
   if(uKind<1.5){ // slab: a thick dark plate, an edge that catches the lamp, light of the class from below
     float all=ramp(pix*.6,-pix*.6,d), edge=ramp(-uRim,0.,d); vec3 n=normalize(vec3(out_*edge*1.1,1.));
     float key=max(0.,dot(n,LAMP)); float cloud=fbm(vec3(p*.012+uSeed,2.));
@@ -784,13 +830,20 @@ void main(){
                             'Seed',
                             'Hue',
                             'Age',
+                            'Hand',
+                            'Glow',
+                            'Metal',
+                            'Glitter',
+                            'Fade',
+                            'Shift',
+                            'ScaleUp',
                         ].map((n) => [n, at('u' + n)]),
                     );
                 gl.enable(gl.BLEND);
                 gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 gl.enable(gl.SCISSOR_TEST);
                 const eased = new WeakMap();
-                return (time, style) => {
+                return (time, style, look, hand) => {
                     const scale = Math.min(devicePixelRatio, 2),
                         [w, h] = [Math.round(innerWidth * scale), Math.round(innerHeight * scale)];
                     if (canvas.width !== w || canvas.height !== h) {
@@ -854,6 +907,13 @@ void main(){
                             Math.ceil((box.height + pad * 2) * scale),
                         );
                         gl.uniform2f(u.At, cx, cy);
+                        gl.uniform2f(u.Hand, hand.x - cx, cy - hand.y);
+                        gl.uniform1f(u.Glow, look.light);
+                        gl.uniform1f(u.Metal, look.metal);
+                        gl.uniform1f(u.Glitter, look.glitter);
+                        gl.uniform1f(u.Fade, look.fade);
+                        gl.uniform1f(u.Shift, look.colour);
+                        gl.uniform1f(u.ScaleUp, 1 / look.folds);
                         gl.uniform2f(u.Half, box.width / 2, box.height / 2);
                         gl.uniform1f(u.Kind, KINDS[made]);
                         const small = made === 'button' || made === 'orb';
@@ -1034,7 +1094,8 @@ void main(){
                 show();
             });
             addEventListener('keydown', (e) => {
-                if (e.target.matches('input')) return;
+                if (e.target.matches('input:not([type=range])')) return;
+                if (e.key === 'h') document.body.toggleAttribute('data-bare');
                 const p = ['brush', 'ink', 'slab'][e.key - 1];
                 if (p) {
                     data.panel = p;
@@ -1042,10 +1103,49 @@ void main(){
                 }
             });
             for (const [k, v] of new URLSearchParams(location.search)) data[k] = v;
+            // What the materials are made of, to push around.
+            const LOOK = {
+                    metal: ['Metal', 0.6, 0, 1.5],
+                    glitter: ['Glitter', 0.5, 0, 1],
+                    fade: ['Fade', 0.6, 0, 1],
+                    colour: ['Odd colours', 0.4, 0, 1],
+                    folds: ['Size of folds', 1, 0.4, 2.5],
+                    light: ['Light at the cursor', 0.7, 0, 2],
+                },
+                look = {};
+            for (const [key, [name, value, min, max]] of Object.entries(LOOK)) {
+                look[key] = Number(data[key] ?? value);
+                const label = document.createElement('label');
+                label.append(name);
+                const slider = Object.assign(document.createElement('input'), {
+                    type: 'range',
+                    min,
+                    max,
+                    step: 0.01,
+                });
+                slider.value = look[key];
+                slider.oninput = () => {
+                    look[key] = Number(slider.value);
+                };
+                label.append(slider);
+                $('#look').append(label);
+            }
+            const hand = {
+                    x: Number(data.x ?? innerWidth * 0.3),
+                    y: Number(data.y ?? innerHeight * 0.35),
+                },
+                eased = { ...hand };
+            addEventListener('pointermove', (e) => {
+                hand.x = e.clientX;
+                hand.y = e.clientY;
+            });
             show();
             const paint = createPainter($('#surfaces'));
+            window.paintNow = (t) => paint(t, data.panel, look, eased);
             requestAnimationFrame(function draw(t) {
-                paint(t / 1000, data.panel);
+                eased.x += (hand.x - eased.x) * 0.15;
+                eased.y += (hand.y - eased.y) * 0.15;
+                paint(t / 1000, data.panel, look, eased);
                 requestAnimationFrame(draw);
             });
         </script>

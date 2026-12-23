@@ -17,9 +17,10 @@
 // A second one can run beside the first, with a worktree and ports of its own: [--folder <path>]
 // [--client-port <number>] [--server-port <number>], and a --save of its own.
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { answerFile } from './buildFiles.ts';
 import { createPlayBuilds, readPage } from './playBuilds.ts';
 import { getAddresses, getCertificate } from './playCertificate.ts';
 import { ARRIVING_SCRIPT, createGate } from './playGate.ts';
@@ -182,17 +183,6 @@ const answer = async (from, request) => {
     }
 };
 
-const types = {
-    '.html': 'text/html',
-    '.js': 'text/javascript',
-    '.css': 'text/css',
-    '.json': 'application/json',
-    '.png': 'image/png',
-    '.webp': 'image/webp',
-    '.svg': 'image/svg+xml',
-    '.glb': 'model/gltf-binary',
-    '.wasm': 'application/wasm',
-};
 const answerPage = (request, response) => {
     const { dist } = playing;
     const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname));
@@ -203,8 +193,7 @@ const answerPage = (request, response) => {
         response.writeHead(200, headers).end(page);
         return;
     }
-    const type = types[extname(file)] ?? 'application/octet-stream';
-    response.writeHead(200, { 'content-type': type }).end(readFileSync(file));
+    answerFile(request, response, file);
 };
 const client = createGate({
     onRequest: answerPage,

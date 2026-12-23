@@ -6,7 +6,7 @@ import { getRarity } from '../sim/affixes.ts';
 import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import type { EntityChoice } from '../sim/entities.ts';
+import type { EntityChoice, ScreenName } from '../sim/entities.ts';
 import { findEntityInReach } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
@@ -19,6 +19,7 @@ import { PEEK_ITEM_NAMES } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
 import { createVesselBar } from './bar/vesselBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
+import { createCardTable } from './cardTable.ts';
 import { createChoiceBox } from './choiceBox.ts';
 import { findLastCharacter, getLastCharacter, rememberCharacter } from './characterChoice.ts';
 import { createCharacterScreen } from './characterScreen.ts';
@@ -129,7 +130,9 @@ const getAimOf = (
 function updateMenu() {
     // A terminal that was open before a reload opens before there is anyone to tell. `connect` does.
     if (!isConnected) return;
-    session.setMenu(menu.isOpen || reportBox.isOpen || terminal.isOpen || editMode.isOn);
+    session.setMenu(
+        menu.isOpen || cardTable.isOpen || reportBox.isOpen || terminal.isOpen || editMode.isOn,
+    );
 }
 
 const sound = createGameSound(content, {
@@ -156,6 +159,14 @@ const terminal = createTerminal(document.body, content, {
     },
     onPoint: input.movePointer,
 });
+const cardTable = createCardTable(document.body, {
+    say: (text) => hud.say(text),
+    onToggle() {
+        updateMenu();
+        sound.setAside(cardTable.isOpen);
+        input.forget();
+    },
+});
 // After the terminal, whose keys come first, and before everything that can be clicked.
 const editMode = createEditMode(document.body, {
     isAside: () => reportBox.isOpen,
@@ -177,6 +188,8 @@ createVoteList(document.body, sound);
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
 const menu = createMenu(document.body, {
+    // There, the player stands still already, and the cards go on by themselves.
+    isNeededInHiddenTab: () => !cardTable.isOpen,
     onToggle(open) {
         updateMenu();
         if (open) return;
@@ -210,6 +223,10 @@ const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
 let chosen: number | undefined;
 const choiceBox = createChoiceBox(document.body, (value) => (chosen = value));
+/** What entities can open for the player alone, by its name. */
+const screens: Record<ScreenName, (player: Actor) => void> = {
+    cards: ({ name }) => cardTable.open(name ?? ''),
+};
 const vesselBar = createVesselBar(document.body, content);
 const levelBanner = createLevelBanner(document.body, content);
 const characterSheet = createCharacterSheet(document.body, content);
@@ -315,6 +332,7 @@ function connect() {
     leaveSession = () => {
         hasLeft = true;
         connection.close();
+        cardTable.close();
         if (inventory.isOpen) inventory.toggle();
         itemActions.length = 0;
         walkToDrop.cancel();
@@ -351,12 +369,17 @@ let worldPointer: Vec2 = input.pointer();
 const lockOnMark = createLockOnMark(content);
 const aimEase = createAimEase();
 
+/** What the interaction key would use now. */
+const findUsed = (player: Actor) =>
+    player.health <= 0
+        ? undefined
+        : findEntityInReach(content, session.world, player, (def) => def.interact !== undefined);
+
 /** What using the closest entity would ask the player to choose from. Nothing if it wouldn't ask. */
 function findChoices(player: Actor): readonly EntityChoice[] {
-    if (player.health <= 0) return [];
     const { world } = session;
-    const used = findEntityInReach(content, world, player, (def) => def.interact !== undefined);
-    const choices = used?.def.choices?.(world.rift, getOpenRiftLevel(content, world)) ?? [];
+    const choices =
+        findUsed(player)?.def.choices?.(world.rift, getOpenRiftLevel(content, world)) ?? [];
     return choices.length > 1 ? choices : [];
 }
 
@@ -375,7 +398,7 @@ window.addEventListener(
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
-    if (menu.isOpen || reportBox.isOpen) {
+    if (menu.isOpen || reportBox.isOpen || cardTable.isOpen) {
         itemActions.length = 0;
         walkToDrop.cancel();
         // Stand still, and keep facing the same way by aiming at our own feet.
@@ -429,6 +452,11 @@ const advance = createFixedStep(() => {
     }
     if (interact && findChoices(player).length > 0) {
         choiceBox.open();
+        interact = false;
+    }
+    const used = interact ? findUsed(player)?.def.interact : undefined;
+    if (used && 'opens' in used) {
+        screens[used.opens](player);
         interact = false;
     }
     const choice = chosen;

@@ -304,11 +304,11 @@ export function createRifts(
                 actor,
                 ({ interact }) => interact !== undefined,
             );
-            if (!found) return;
-            const { entity, def } = found;
+            if (typeof found?.def.interact !== 'function') return;
+            const { entity } = found;
             const { kind, position } = entity;
             emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
-            def.interact?.(contextFor(actor, entity, choice));
+            found.def.interact(contextFor(actor, entity, choice));
         },
 
         /** Call after a player has moved. */

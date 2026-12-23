@@ -6,8 +6,12 @@
 // The game is saved in `saves/dev.json` of the main checkout, or in the file given with --save, and
 // goes on from there. A report that is loaded neither reads nor changes it.
 //
+// The card game of the bartender runs beside it, if it is there, see `cardGame.ts`.
+//
 // Bought sounds are made ready by the build, see `soundFolder.ts`. New ones need a restart.
 import { spawn } from 'node:child_process';
+import { createCardGate, serveCardGate } from './cardGate.ts';
+import { startCardGame } from './cardGame.ts';
 import { getSaveFile } from './saveFolder.ts';
 
 const args = process.argv.slice(2);
@@ -18,18 +22,31 @@ const clientArgs = args.filter(
 );
 const keepsOwn = args.includes('--save') || args.includes('--load');
 const saveArgs = keepsOwn ? [] : ['--save', getSaveFile('dev')];
+const serverArgs = [...saveArgs, ...args];
+const save = serverArgs.includes('--save')
+    ? serverArgs[serverArgs.indexOf('--save') + 1]
+    : undefined;
+const cards = await startCardGame(save);
+const cardGate = await serveCardGate(createCardGate(() => cards?.port));
 const children = [
     spawn(
         process.execPath,
         [
             ...['--watch', '--watch-preserve-output', 'src/server/main.ts', '--terminal'],
-            ...[...saveArgs, ...args],
+            ...serverArgs,
         ],
         { stdio: 'inherit' },
     ),
-    spawn('node_modules/.bin/rsbuild', ['dev', ...clientArgs], { stdio: 'inherit' }),
+    spawn('node_modules/.bin/rsbuild', ['dev', ...clientArgs], {
+        stdio: 'inherit',
+        env: { ...process.env, CARD_GATE_PORT: String(cardGate.port) },
+    }),
 ];
 
-const stop = () => children.forEach((child) => child.kill());
+const stop = () => {
+    children.forEach((child) => child.kill());
+    cards?.stop();
+    cardGate.close();
+};
 for (const child of children) child.on('exit', stop);
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, stop);

@@ -82,6 +82,9 @@ export interface EntityChoice {
     note?: string;
 }
 
+/** A screen that something in the world can open. The client knows what is on it. */
+export type ScreenName = 'cards';
+
 /** What any entity can have, whether it is an actor or not. */
 export interface AnyEntityDef {
     model?: Model;
@@ -95,8 +98,11 @@ export interface AnyEntityDef {
      * `World`. With more than one, the interface asks first.
      */
     choices?: (rift: Rift | null, openRiftLevel: number) => readonly EntityChoice[];
-    /** A player pressed the interaction key next to it. */
-    interact?: (ctx: EntityContext) => void;
+    /**
+     * What pressing the interaction key next to it does: something in the world, or it opens a screen for
+     * that player alone, which the world never hears of.
+     */
+    interact?: ((ctx: EntityContext) => void) | { readonly opens: ScreenName };
     /** A player walked into its reach. */
     touch?: (ctx: EntityContext) => void;
 }

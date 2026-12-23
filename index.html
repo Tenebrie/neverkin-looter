@@ -611,6 +611,46 @@
                 transition: width 0.3s;
             }
             /* One of several ways to use something, right above its prompt, see `choiceBox.ts`. */
+            /* The table at the bar, with another whole game on it. */
+            #card-table:not([hidden]) {
+                position: fixed;
+                inset: 0;
+                z-index: var(--layer-menu);
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box;
+                padding: 0 2.5vw 2.5vh;
+                background: rgb(8 5 14 / 78%);
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+            }
+            #card-table .bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                height: 3.6em;
+            }
+            #card-table .remark {
+                font: 700 1.4em/1 var(--names);
+            }
+            #card-table button {
+                border: 0;
+                background: none;
+                color: inherit;
+                font: inherit;
+                font-weight: 700;
+                cursor: var(--cursor-hand);
+            }
+            #card-table iframe {
+                flex: 1;
+                border: 0;
+                border-radius: 6px;
+                background: #121212;
+                box-shadow:
+                    0 0 0 2px #6b4a2a,
+                    0 0 0 9px #2a1a12,
+                    0 18px 60px #000c;
+            }
             #choice {
                 position: fixed;
                 left: 50%;

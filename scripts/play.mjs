@@ -14,6 +14,8 @@
 // The game is saved in `saves/play.json` of the main checkout, or in the file given with --save, and
 // goes on from there, also with another commit. A report that is loaded neither reads nor changes it.
 //
+// The card game of the bartender runs beside it, if it is there, see `cardGame.ts`.
+//
 // A second one can run beside the first, with a worktree and ports of its own: [--folder <path>]
 // [--client-port <number>] [--server-port <number>], and a --save of its own.
 import { spawn } from 'node:child_process';
@@ -21,6 +23,8 @@ import { existsSync, rmSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { answerFile } from './buildFiles.ts';
+import { createCardGate } from './cardGate.ts';
+import { startCardGame } from './cardGame.ts';
 import { createPlayBuilds, readPage } from './playBuilds.ts';
 import { getAddresses, getCertificate } from './playCertificate.ts';
 import { ARRIVING_SCRIPT, createGate } from './playGate.ts';
@@ -195,7 +199,9 @@ const answerPage = (request, response) => {
     }
     answerFile(request, response, file);
 };
+const cards = await startCardGame(save);
 const client = createGate({
+    cards: createCardGate(() => cards?.port),
     onRequest: answerPage,
     getServerPort: () => (playing.knowsPort ? serverPort : OLD_SERVER_PORT),
     // Next to the saves, in the main checkout, so that it lasts as long as they do.
@@ -206,6 +212,7 @@ const client = createGate({
 
 function stop() {
     server?.kill();
+    cards?.stop();
     client.close();
 }
 

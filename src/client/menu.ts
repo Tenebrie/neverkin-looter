@@ -32,10 +32,13 @@ export interface Menu {
 export function createMenu(
     host: HTMLElement,
     {
+        isNeededInHiddenTab,
         onToggle,
         onLeave,
         onPlayHere,
     }: {
+        /** Whether to open when the player looks at another tab. */
+        isNeededInHiddenTab: () => boolean;
         onToggle: (open: boolean) => void;
         /** Goes back to the list of characters. */
         onLeave: () => void;
@@ -109,7 +112,7 @@ export function createMenu(
     });
     // Browsers stop running the game in hidden tabs, so the player can't act there anyway.
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden && !isOpen && !isChoosing) toggle();
+        if (document.hidden && !isOpen && !isChoosing && isNeededInHiddenTab()) toggle();
     });
 
     const setText = (element: HTMLElement, text: string) => {

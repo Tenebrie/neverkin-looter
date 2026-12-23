@@ -224,7 +224,16 @@ const wornOnOf = (def: Pick<ItemDef, 'wornOn'>): readonly string[] => [def.wornO
 export const getTier = (def: Pick<AffixDef, 'tiers'>, level: number): AffixTier | undefined =>
     def.tiers.filter((tier) => tier.level <= level).at(-1);
 
-/** To hundredths: enough that levels differ, and short to save. */
+/** Whether an affix can be on a kind of item at all, whatever its level. */
+export const canRollOn = (affix: Pick<AffixDef, 'rollsOn'>, def: ItemDef): boolean =>
+    affix.rollsOn.some((slot) => wornOnOf(def).includes(slot));
+
+/** Every affix that a kind of item can have at some level, with its id. */
+export const listAffixesFor = (
+    { affixes = {} }: Pick<Content, 'affixes'>,
+    def: ItemDef,
+): [id: string, affix: AffixDef][] =>
+    Object.entries(affixes).filter(([, affix]) => canRollOn(affix, def));
 
 /**
  * Rolls a new item of a kind: its affixes and their values, and a name for rares and better. The
@@ -246,10 +255,8 @@ export function rollItem(
     const random = (count: number) => Math.min(count - 1, Math.floor(getNextFloat(rng) * count));
     const pick = <T>(list: readonly T[]): T | undefined =>
         list.length === 0 ? undefined : list[random(list.length)];
-    const candidates = Object.entries(content.affixes ?? {}).filter(
-        ([, affix]) =>
-            affix.rollsOn.some((slot) => wornOn.includes(slot)) &&
-            getTier(affix, level) !== undefined,
+    const candidates = listAffixesFor(content, def).filter(
+        ([, affix]) => getTier(affix, level) !== undefined,
     );
     const familiesOf = (kind: AffixKind, only: (affix: AffixDef) => boolean = () => true) => [
         ...new Set(

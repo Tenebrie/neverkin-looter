@@ -17,5 +17,5 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Design as a live page: docs/vessels.html, waiting for the user's opinion (2026-12-23). Health is a net float, and each class has a vessel of its own: a dead screen with her cards, sap in a wreath, a pearl in ribbons. Not in the game yet. The slots already follow the seven roles of docs/weaponsAndClasses.md.
+Design as a live page: docs/vessels.html, waiting for the user's opinion (2026-12-23). Second version, after the user's feedback: the material fills the whole glass and leads, one thin dark ring for all, hardly any sloshing, cards that always face the player, and Moiré's own silk in six lengths. Not in the game yet. The slots already follow the seven roles of docs/weaponsAndClasses.md.
 <!-- SECTION:DESCRIPTION:END -->

@@ -47,9 +47,9 @@
             }
             .vessel {
                 position: relative;
-                width: 204px;
-                height: 204px;
-                margin: 0 -20px -24px;
+                width: 196px;
+                height: 196px;
+                margin: 0 -12px -12px;
                 z-index: 2;
             }
             .vessel canvas {
@@ -82,27 +82,14 @@
             .plate::before {
                 content: '';
                 position: absolute;
-                inset: 0;
-                background: linear-gradient(#2a2744, #14122a 45%, #0c0a1a);
-                clip-path: polygon(0 26%, 18px 0, calc(100% - 18px) 0, 100% 26%, 100% 100%, 0 100%);
-                opacity: 0.94;
-            }
-            .plate::after {
-                content: '';
-                position: absolute;
-                left: 18px;
-                right: 18px;
-                top: 0;
-                height: 1px;
+                inset: 0 -20px;
                 background: linear-gradient(
                     90deg,
                     transparent,
-                    #ffd9a0 22%,
-                    #ffe9c8 50%,
-                    #ffd9a0 78%,
+                    rgb(7 6 14 / 82%) 12%,
+                    rgb(7 6 14 / 82%) 88%,
                     transparent
                 );
-                opacity: 0.55;
             }
             .slots {
                 position: relative;
@@ -112,24 +99,12 @@
             }
             .slot {
                 position: relative;
-                width: 53px;
-                height: 53px;
-                --cut: 11px;
-                --shape: polygon(
-                    var(--cut) 0,
-                    calc(100% - var(--cut)) 0,
-                    100% var(--cut),
-                    100% calc(100% - var(--cut)),
-                    calc(100% - var(--cut)) 100%,
-                    var(--cut) 100%,
-                    0 calc(100% - var(--cut)),
-                    0 var(--cut)
-                );
+                width: 52px;
+                height: 52px;
             }
             .slot.large {
-                width: 64px;
-                height: 64px;
-                --cut: 13px;
+                width: 60px;
+                height: 60px;
             }
             .slot.apart {
                 margin-left: 13px;
@@ -137,43 +112,34 @@
             .slot .rim {
                 position: absolute;
                 inset: 0;
-                clip-path: var(--shape);
+                border-radius: 7px;
                 background: linear-gradient(
-                    150deg,
-                    color-mix(in srgb, var(--own) 78%, #fff),
-                    color-mix(in srgb, var(--own) 45%, #0c0a1a) 42%,
-                    #17142c 75%,
-                    color-mix(in srgb, var(--own) 40%, #0c0a1a)
+                    color-mix(in srgb, var(--own) 55%, #2a2836),
+                    color-mix(in srgb, var(--own) 18%, #14121d) 60%
                 );
                 transition: filter 0.2s;
             }
             .slot .face {
                 position: absolute;
-                inset: 2px;
-                clip-path: var(--shape);
+                inset: 1px;
+                border-radius: 6px;
                 background: radial-gradient(
-                    circle at 50% 22%,
-                    color-mix(in srgb, var(--own) 40%, #0c0a1a),
-                    #0b0918 82%
+                    circle at 50% 110%,
+                    color-mix(in srgb, var(--own) 52%, #0a0912),
+                    #0a0912 88%
                 );
-            }
-            /* Two flat faces, as on the glass. */
-            .slot .face::after {
-                content: '';
-                position: absolute;
-                inset: 0;
-                background: linear-gradient(158deg, rgb(255 255 255 / 13%) 38%, transparent 38.6%);
             }
             .slot svg {
                 position: absolute;
                 inset: 22%;
                 fill: var(--light);
-                filter: drop-shadow(0 0 5px var(--own)) drop-shadow(0 1px 1px rgb(0 0 0 / 70%));
+                filter: drop-shadow(0 0 4px color-mix(in srgb, var(--own) 60%, transparent))
+                    drop-shadow(0 1px 1px rgb(0 0 0 / 70%));
             }
             .slot .shade {
                 position: absolute;
-                inset: 2px;
-                clip-path: var(--shape);
+                inset: 1px;
+                border-radius: 6px;
                 background: conic-gradient(
                     transparent calc((1 - var(--left, 0)) * 360deg),
                     rgb(4 3 12 / 78%) 0
@@ -187,17 +153,19 @@
                 min-width: 17px;
                 padding: 0 4px;
                 border-radius: 4px;
-                background: #0b0918;
-                box-shadow: 0 0 0 1px rgb(200 190 255 / 24%);
-                color: #d5d6ee;
+                background: #0a0912;
+                color: #a5a5b8;
                 font: 700 10px/14px system-ui;
                 text-align: center;
             }
             .slot.ready .rim {
-                filter: brightness(1.45);
+                background: linear-gradient(
+                    color-mix(in srgb, var(--own) 80%, #fff),
+                    color-mix(in srgb, var(--own) 40%, #14121d)
+                );
             }
             .slot.ready {
-                filter: drop-shadow(0 0 7px color-mix(in srgb, var(--own) 70%, transparent));
+                filter: drop-shadow(0 0 5px color-mix(in srgb, var(--own) 45%, transparent));
             }
             .slot.short svg {
                 opacity: 0.32;
@@ -217,43 +185,24 @@
             }
             .experience {
                 position: absolute;
-                left: 36px;
-                right: 36px;
+                left: 30px;
+                right: 30px;
                 bottom: 0;
-                height: 4px;
-                background: #07060f;
-                box-shadow: 0 0 0 1px rgb(255 224 150 / 16%);
+                height: 2px;
+                background: rgb(255 255 255 / 9%);
             }
             .experience i {
                 display: block;
                 width: 62%;
                 height: 100%;
-                background: linear-gradient(90deg, #7d5a1c, #ffdf8c);
-                box-shadow: 0 0 7px #ffb94699;
+                background: #c9a867;
             }
             .experience b {
                 position: absolute;
-                left: 50%;
-                top: 50%;
-                width: 25px;
-                height: 25px;
-                margin: -12.5px;
-                display: grid;
-                place-items: center;
-                background: linear-gradient(135deg, #ffe6a6, #a8782c 50%, #5d3c12);
-                transform: rotate(45deg);
-            }
-            .experience b::before {
-                content: '';
-                position: absolute;
-                inset: 2px;
-                background: #120e22;
-            }
-            .experience b span {
-                position: relative;
-                transform: rotate(-45deg);
-                color: #ffe6b0;
-                font: 800 13px system-ui;
+                right: -16px;
+                top: -8px;
+                color: #c9a867;
+                font: 700 12px/18px system-ui;
             }
 
             /* Up close. */
@@ -347,7 +296,7 @@
             uniform int uKind; // 0 health, 1 cards, 2 sap, 3 ribbons
             uniform vec4 uItems[6]; // how much of it is there, which kind it is, how far along it burns, where it goes
             out vec4 color;
-            const float EXTENT = 1.5, PI = 3.14159265, LOOK = 0.24;
+            const float EXTENT = 1.24, PI = 3.14159265, LOOK = 0.24;
 
             float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
             float noise(vec3 p) {
@@ -363,82 +312,45 @@
             const vec3 UP = vec3(0., cos(LOOK), -sin(LOOK)), TO = vec3(0., sin(LOOK), cos(LOOK));
             vec3 onGlass(vec2 p) { return vec3(p.x, 0., 0.) + UP * p.y + TO * sqrt(max(0., 1. - dot(p, p))); }
 
-            float surfaceAt(vec2 xz, float level) {
-              float slow = uKind == 2 ? .35 : 1.;
-              return mix(-.98, .98, level) + uTilt * xz.x
-                + (.012 + uWave * .075) * (sin(xz.x * 5. + uTime * 3.1 * slow) + sin(xz.y * 6.3 - uTime * 2.6 * slow + xz.x * 2.)) * (1. - level * level * .6);
-            }
-
             struct Stuff { vec3 deep, main, hot; float scale, flow, thick, vein, beat; };
 
-            // Walks through the glass from front to back.
-            vec4 fill(vec2 p, Stuff s, float jitter) {
+            // The glass is always full of it. What one has is awake, and the rest is the same stuff asleep.
+            vec3 fill(vec2 p, Stuff s, float jitter) {
               vec3 at = onGlass(p), ray = refract(-TO, at, .82);
-              float far = -2. * dot(at, ray);
-              const int STEPS = 30;
-              float dt = far / float(STEPS), through = 1.;
-              vec3 light = vec3(0.), top = vec3(0.);
-              bool under = at.y < surfaceAt(at.xz, uLevel);
-              // Where the way through meets the surface, worked out rather than stepped to, or its edge is grainy.
-              float meets = 1e3;
-              if (!under) {
-                float above = 0.;
-                for (int i = 1; i <= 14; i++) {
-                  float below = far * float(i) / 14.; vec3 q = at + ray * below;
-                  if (q.y < surfaceAt(q.xz, uLevel)) {
-                    for (int n = 0; n < 6; n++) { float mid = (above + below) * .5; q = at + ray * mid; if (q.y < surfaceAt(q.xz, uLevel)) below = mid; else above = mid; }
-                    meets = below; break;
-                  }
-                  above = below;
-                }
-                if (meets < far) {
-                  vec3 q = at + ray * meets;
-                  float ring = ramp(.70, .99, length(q.xz) / sqrt(max(.02, 1. - q.y * q.y))), glint = pow(noise(vec3(q.xz * 7., uTime * .8)), 3.);
-                  top = mix(s.main, s.hot, .15 + ring * .75) * (.11 + ring * .80 + glint * .9);
-                }
-              }
+              const int STEPS = 34;
+              float dt = -2. * dot(at, ray) / float(STEPS), through = 1.;
+              float bend0 = .035 * p.x * p.x + uTilt * p.x + (.005 + uWave * .012) * sin(p.x * 4. + uTime * 1.1);
+              float line = mix(-1.0, 1.0, uLevel) + .3 * ramp(.94, 1., uLevel) - .3 * ramp(.04, 0., uLevel) + bend0;
+              float was = mix(-1.0, 1.0, uGhost) + bend0;
+              vec3 lick = vec3(p * vec2(2.3, 1.5), 0.) + vec3(0., -uTime * .20 * s.flow, uTime * .10 * s.flow);
+              float tongue = fbm(lick + 1.4 * noise(lick * 1.3 + 4.)), thread = pow(1. - abs(2. * tongue - 1.), 7.);
+              vec3 light = vec3(0.);
               for (int i = 0; i < STEPS; i++) {
-                float gone = dt * (float(i) + jitter);
-                vec3 q = (at + ray * gone) * .97;
-                if (!under && gone > meets) { light += through * top; through *= .36; under = true; }
-                float depth = surfaceAt(q.xz, uLevel) - q.y;
-                if (under && (depth > 0. || meets < far)) {
-                  depth = max(depth, 0.);
-                  vec3 w = q * s.scale;
-                  w.xz *= turn(q.y * 1.3 + uTime * .13 * s.flow);
-                  w.y -= uTime * .22 * s.flow;
-                  float bend = noise(w * .8 + 11.);
-                  float f = fbm(w + vec3(bend, bend * 1.7, -bend) * 1.5);
-                  float vein = pow(1. - abs(2. * f - 1.), 9.);
-                  float core = exp(-dot(q, q) * 2.6);
-                  vec3 deep = s.deep, main = s.main, hot = s.hot;
-                  if (uPoison > .001) {
-                    float sick = ramp(.09, -.09, q.y - mix(-1., 1., uPoison) - (bend - .5) * .45);
-                    deep = mix(deep, vec3(.03, .09, .01), sick); main = mix(main, vec3(.36, .72, .08), sick); hot = mix(hot, vec3(.9, 1., .45), sick);
-                  }
-                  float body = ramp(.32, .72, f);
-                  vec3 glow = mix(deep * .55, main, body * body * .5 + core * .22) * (.16 + core * (1.15 + s.beat * 1.2) + exp(-depth * 3.2) * .22);
-                  glow += hot * vein * vein * s.vein * (.30 + core * 3.2 + s.beat * .9);
-                  glow += main * vein * s.vein * (.35 + core);
-                  glow += mix(main, hot, .3) * exp(-depth * 11.) * .7;
-                  float a = 1. - exp(-s.thick * dt);
-                  light += through * a * glow; through *= 1. - a;
-                } else {
-                  // What was there a moment ago hangs in the glass as mist.
-                  float was = surfaceAt(q.xz, uGhost) - q.y;
-                  if (was > 0. && uGhost > uLevel + .004) {
-                    float mist = noise(q * 5. + vec3(0., -uTime * 1.6, 0.));
-                    light += through * dt * mix(s.main, s.hot, .55) * mist * 1.5; through *= 1. - dt * .45;
-                  }
-                  light += through * dt * s.main * .02;
+                vec3 q = (at + ray * dt * (float(i) + jitter)) * .97, w = q * s.scale;
+                w.xz *= turn(q.y * 1.3 + uTime * .13 * s.flow);
+                w.y -= uTime * .22 * s.flow;
+                float bend = noise(w * .8 + 11.);
+                float f = fbm(w + vec3(bend, bend * 1.7, -bend) * 1.5);
+                float vein = pow(1. - abs(2. * f - 1.), 9.), core = exp(-dot(q, q) * 2.6);
+                vec3 deep = s.deep, main = s.main, hot = s.hot;
+                if (uPoison > .001) {
+                  float sick = ramp(.12, -.12, p.y - mix(-1., 1., uPoison) - (bend - .5) * .5);
+                  deep = mix(deep, vec3(.03, .09, .01), sick); main = mix(main, vec3(.30, .62, .06), sick); hot = mix(hot, vec3(.85, 1., .40), sick);
                 }
+                float body = ramp(.32, .72, f);
+                vec3 glow = mix(deep * .55, main, body * body * .5 + core * .22) * (.13 + core * (1.25 + s.beat * 1.1));
+                glow += hot * vein * vein * s.vein * (.24 + core * 3.4 + s.beat * .9);
+                glow += main * vein * s.vein * (.35 + core);
+                // Its own threads decide where it ends, so that the edge belongs to it.
+                float off = p.y - line, own = (tongue - .5) * (uKind == 2 ? .20 : .42) + (f - .5) * .16;
+                float awake = ramp(.07, -.05, off + own), late = ramp(.07, -.05, p.y - was + own) * (1. - awake);
+                vec3 asleep = mix(vec3(dot(glow, vec3(.33))), glow, 1.15) * .13;
+                glow = mix(asleep, glow, awake) + glow * late * .30;
+                glow += mix(main, hot, .45) * exp(-(off + own) * (off + own) * 420.) * (.10 + thread * .9 + vein * .8) * ramp(1.02, .9, abs(line));
+                float a = 1. - exp(-s.thick * dt);
+                light += through * a * glow; through *= 1. - a;
               }
-              if (!under && meets < far) { light += through * top; through *= .36; }
-              light += through * s.deep * .35;
-              // The line where it touches the front of the glass.
-              float line = at.y - surfaceAt(at.xz, uLevel);
-              if (uLevel > .012 && uLevel < .99) light += s.hot * (exp(-abs(line) * 75.) * .85 + exp(-abs(line) * 14.) * .16);
-              return vec4(light, 1.);
+              return light + through * s.deep * .25;
             }
 
             // Motes that drift up through it, on three depths.
@@ -472,7 +384,7 @@
             vec3 cardColor(float kind) { return kind < .5 ? vec3(.36, .55, 1.) : kind < 1.5 ? vec3(1., .5, .08) : vec3(.36, .85, .12); }
 
             vec4 cards(vec2 p, float jitter) {
-              vec3 at = onGlass(p), light = vec3(0.);
+              vec3 light = vec3(0.);
               float r = length(p), total = 0.;
               vec3 mood = vec3(0.);
               for (int i = 0; i < 5; i++) { total += uItems[i].x; mood += uItems[i].x * cardColor(uItems[i].y); }
@@ -482,43 +394,33 @@
               vec3 smoke = vec3(cos(swirl) * r * 2., sin(swirl) * r * 2., uTime * .12);
               float f = fbm(smoke + fbm(smoke * 1.4) * 1.3), wisp = pow(1. - abs(2. * f - 1.), 6.);
               vec3 violet = vec3(.34, .12, .72);
-              light = vec3(.018, .01, .045) + violet * f * f * .42 + mix(violet, mood, .55) * wisp * (.16 + total * .075) * ramp(1.1, .2, r);
+              light = vec3(.018, .01, .045) + violet * f * f * .62 + mix(violet, mood, .55) * wisp * (.34 + total * .11) * ramp(1.1, .2, r);
               light += mix(vec3(.62, .36, 1.), mood, .4) * exp(-r * r * 9.) * (.1 + total * .09 + uGain * .8);
-              // Those at the back first.
-              float before = -10.;
-              for (int n = 0; n < 5; n++) {
-                float next = 10.; int which = -1;
-                for (int i = 0; i < 5; i++) {
-                  float z = sin(uItems[i].w); // its depth
-                  if (z > before && z < next) { next = z; which = i; }
-                }
-                if (which < 0) break;
-                before = next;
+              // As a hand is held: side by side, each facing whoever looks, and never edge on.
+              for (int which = 0; which < 5; which++) {
                 vec4 item = uItems[which];
                 if (item.x < .01 && item.z <= 0.) continue;
                 float a = item.w, k = float(which);
-                vec3 middle = vec3(cos(a) * .60, .05 * sin(uTime * 1.1 + k * 1.9) + .02 + item.z * .5, sin(a) * .5);
-                // Turned half towards whoever looks, or the ones at the sides would only be lines.
-                float face = a - PI * .5; face = atan(sin(face), cos(face)); face *= .52;
-                vec3 side = vec3(cos(face), 0., sin(face)), out_ = vec3(-sin(face), 0., cos(face)), high = normalize(vec3(0., 1., 0.) + side * .08 * sin(uTime * .7 + k));
-                float t = dot(at - middle, out_) / dot(TO, out_);
-                vec3 hit = at - TO * t - middle;
-                vec2 uv = vec2(dot(hit, side), dot(hit, high)) / (.86 + .14 * item.x);
-                uv /= 1.24; float edge = box(uv, vec2(.2, .3) - .03) - .03;
-                float grain = noise(vec3(uv * 16., k * 5.)) * .8 + noise(vec3(uv * 40., 2.)) * .2;
+                vec2 middle = vec2(a * .335, .035 - a * a * .035 + .014 * sin(uTime * .9 + k * 1.9) + item.z * .16);
+                vec2 hit = (p - middle) * turn(a * .085 + .02 * sin(uTime * .6 + k * 2.3));
+                // A slight turn to and fro, which shows as light rather than as width.
+                float sway = sin(uTime * .7 + k * 1.7); hit.x /= .97 + .03 * cos(uTime * .7 + k * 1.7);
+                vec2 uv = hit / (.86 + .14 * item.x);
+                uv /= .86; float edge = box(uv, vec2(.2, .3) - .03) - .03;
+                float grain = noise(vec3(uv * 13., k * 5.)) * .55 + noise(vec3(uv * 31., k + 2.)) * .30 + noise(vec3(uv * 70., 4.)) * .15;
                 float gone = item.z > 0. ? item.z * 1.25 : (1. - item.x) * 1.2;
                 float stays = ramp(gone - .03, gone + .03, grain + .02);
                 vec3 own = cardColor(item.y), hot = mix(own, vec3(1.), .72);
-                float dim = .62 + .38 * ramp(-1., .6, before);
+                float dim = 1.;
                 float body = ramp(.012, -.008, edge) * stays;
                 float g = glyph(uv, item.y), lines = .82 + .18 * sin(uv.y * 150. - uTime * 9.);
                 float flicker = 1. - .16 * step(.93, hash(vec3(floor(uTime * 14.), k, 3.)));
                 vec3 ink = own * (.13 + .2 * ramp(.35, -.3, length(uv))) * lines;
-                ink += hot * ramp(.012, -.006, g) * lines * 1.15 * flicker + own * exp(-max(g, 0.) * 17.) * .75;
-                ink += mix(own, hot, .5) * (exp(-abs(edge + .012) * 130.) * 1.3 + exp(-abs(edge + .045) * 190.) * .3);
-                ink += hot * ramp(.12, 0., abs(grain - gone)) * step(.01, gone) * 2.2;
+                ink += mix(own, hot, .8) * ramp(.014, -.008, g) * lines * 1.05 * flicker * (.92 + .08 * sway) + own * exp(-max(g, 0.) * 17.) * .75;
+                ink += mix(own, hot, .5) * exp(-abs(edge + .012) * 120.) * .62;
+                ink += (mix(own, hot, .5) * exp(-abs(grain - gone) * 22.) * 1.5 + own * exp(-abs(grain - gone) * 7.) * .5) * step(.01, gone);
                 light = mix(light, ink * dim, body * .93);
-                light += own * exp(-max(edge, 0.) * 13.) * (1. - body) * .3 * dim * stays;
+                light += own * exp(-max(edge, 0.) * 13.) * (1. - body) * .2 * dim * stays;
               }
               // The screen it is behind.
               float scan = sin((p.y + p.x * p.x * .12) * 105.);
@@ -529,295 +431,116 @@
               return vec4(light, 1.);
             }
 
-            vec3 silkAt(float along, float across, float seed) {
-              float one = sin(across * 23. + along * 30.), two = sin(across * 20. + along * 34. + seed * 3. + uTime * .8);
-              float moire = one * two * .5 + .5, fold = sin(along * 9. + seed * 5. - uTime * .9) * .5 + .5;
-              vec3 silk = mix(vec3(.30, .52, 1.), vec3(1., .42, .72), ramp(.15, .85, fold));
-              silk = mix(silk, vec3(.78, .80, 1.), .35);
-              float hem = ramp(.62, .95, abs(across));
-              return silk * (.36 + moire * .42 + fold * .25) + vec3(1., .96, 1.) * hem * .5;
+
+            // Cloth in folds. Gives its height, and where on the cloth one is.
+            vec3 drape(vec2 p) {
+              vec2 w = p * turn(-.62);
+              w.x += .20 * sin(w.y * 1.7 + uTime * .19) + .10 * sin(w.y * 3.1 - uTime * .14 + 1.);
+              float h = .55 * sin(w.x * 5.6 + .9 * sin(w.y * 1.3 - uTime * .17))
+                + .26 * sin(w.x * 11.3 - w.y * 1.5 + uTime * .21 + 1.4 * sin(w.y * .9))
+                + .09 * sin(w.x * 23. + w.y * 2.6 - uTime * .26);
+              return vec3(w, h);
             }
 
-            vec4 ribbons(vec2 p, float jitter) {
-              vec3 at = onGlass(p); float r = length(p), worn = 0.;
-              for (int i = 0; i < 6; i++) worn += uItems[i].x;
-              worn /= 6.;
-              // A pearl, lit from inside, more so the more she wears.
-              float film = noise(vec3(p * 1.6, uTime * .09)) + r * .7;
-              vec3 sheen = .5 + .5 * cos(6.283 * (film * 1.25 + vec3(0., .13, .36)));
-              vec3 light = mix(vec3(.012, .01, .045), vec3(.07, .06, .19), ramp(1., .1, r)) + sheen * (.02 + .05 * worn) * ramp(1.1, .3, r);
-              light += vec3(.86, .82, 1.) * exp(-r * r * 6.5) * (.16 + worn * .75 + uGain * .7);
-              for (int side = 0; side < 2; side++) for (int j = 0; j < 6; j++) {
-                int i = side == 0 ? j : 5 - j;
-                float k = float(i), there = uItems[i].x, big = .95 - k * .052;
-                if (there < .01) continue;
-                float b2 = big * big - dot(p, p);
-                if (b2 < 0.) continue;
-                vec3 q = (vec3(p.x, 0., 0.) + UP * p.y + TO * sqrt(b2) * (side == 0 ? -1. : 1.)) / big;
-                q.xy *= turn(k * 1.047 + .5 + sin(uTime * .17 + k) * .16);
-                q.yz *= turn(.45 + k * .5 + sin(uTime * .13 + k * 2.) * .14);
-                float along = atan(q.z, q.x) + uTime * (.34 + .035 * k) * (mod(k, 2.) < .5 ? 1. : -1.);
-                along = fract(along / (2. * PI)) * 2. * PI;
-                float middle = .12 * sin(along * 2. + uTime * .9 + k), reach = there * 5.6;
-                float width = .235 * ramp(0., .5, along) * ramp(reach, reach - .7, along) * (.72 + .28 * cos(along * 3. + k + uTime * .5));
-                float across = (asin(clamp(q.y, -1., 1.)) - middle) / max(width, .001);
-                float is = ramp(1., .93, abs(across)) * step(along, reach);
-                vec3 silk = silkAt(along, across, k);
-                float lit = side == 0 ? .34 : .62 + .5 * max(0., dot(normalize(vec3(-.4, .7, .6)), vec3(p, sqrt(max(0., 1. - r * r)))));
-                light = mix(light, silk * lit, is * (side == 0 ? .75 : .86));
-                // Shade on what is below it.
-                light *= 1. - .22 * ramp(1.5, 1., abs(across)) * (1. - is) * step(along, reach);
-              }
-              return vec4(light, 1.);
+            vec3 silk(vec2 p, float pixel) {
+              float r = length(p), z = sqrt(max(0., 1. - r * r));
+              vec2 q = p * (1. - .20 * z); const float e = .006;
+              vec3 d = drape(q); float hx = drape(q + vec2(e, 0.)).z, hy = drape(q + vec2(0., e)).z;
+              vec3 n = normalize(vec3((d.z - hx) / e * .20 + p.x * .35, (d.z - hy) / e * .20 + p.y * .35, 1.));
+              // Two sheets of fine lines, a little askew. Broad bands wander where they cross.
+              float warp = noise(vec3(d.x * 1.1, d.y * 2.6, uTime * .06)) + .34 * noise(vec3(d.x * 2.6 + 5., d.y * 7., uTime * .08)) + .10 * noise(vec3(d.x * 7., d.y * 22., 2.));
+              float one = d.y * 170. + d.z * 1.8, two = d.y * 170. - d.x * 4. + d.z * 3.2 + warp * 34. - uTime * .30;
+              float band = .5 + .5 * cos(one - two), fine = ramp(2.4, .8, 170. * pixel);
+              float thread = sin(one) * sin(two) * fine;
+              float water = band * band;
+              // Rose where it turns one way and blue where it turns the other, as shot silk does.
+              float shot = ramp(-.55, .55, n.x * .8 - n.y * .6 + (band - .5) * .16);
+              vec3 dye = mix(vec3(.16, .30, 1.), vec3(1., .22, .55), shot);
+              dye = mix(dye, vec3(.74, .70, 1.), .36);
+              vec3 lamp = normalize(vec3(-.42, .62, .66));
+              float lit = max(0., dot(n, lamp)), deep = ramp(-.80, .50, d.z);
+              float gloss = pow(max(0., dot(n, normalize(lamp + vec3(0., 0., 1.)))), 22.), edge = pow(1. - n.z, 1.5);
+              vec3 c = dye * (.05 + .62 * lit * lit) * (.12 + 1.05 * deep) * (.74 + .62 * water);
+              c += mix(dye, vec3(.95, .92, 1.), .62) * gloss * (.55 + .95 * water);
+              c += mix(dye, vec3(.80, .78, 1.), .5) * water * (.015 + .16 * lit * lit) * deep;
+              c += mix(vec3(.45, .62, 1.), vec3(1., .62, .84), band) * edge * (.10 + .30 * water);
+              c *= 1. + .22 * thread;
+              c += mix(dye, vec3(.8, .8, 1.), .4) * exp(-r * r * 2.6) * .15;
+              // Six lengths of it. One that is out has gone thread by thread, and left the dark.
+              float across = clamp((d.x + .90) / 1.80 * 6., 0., 5.999); int which = int(across);
+              float here = uItems[which].x, grain = noise(vec3(d.x * 52., d.y * 2.6, float(which) * 7.)) * .7 + noise(vec3(d.xy * 6., 3.)) * .3;
+              float gone = (1. - here) * 1.16 - .08, stays = ramp(gone - .12, gone + .08, grain);
+              float seam = min(fract(across), 1. - fract(across));
+              c *= .72 + .28 * ramp(0., .16, seam);
+              vec3 asleep = vec3(dot(c, vec3(.33))) * vec3(.20, .19, .36) + vec3(.008, .007, .024);
+              vec3 done = mix(asleep, c * (1. + uGain * .55), stays);
+              done += mix(dye, vec3(1.), .25) * exp(-abs(grain - gone) * 26.) * ramp(.01, .15, here) * ramp(.99, .85, here) * .75;
+              return done;
             }
 
-            // How high a frame stands at a point, for its light. Its colour comes with it.
-            float cord(float r, float middle, float wide) { float s = (r - middle) / wide; return sqrt(max(0., 1. - s * s)); }
-
-            float ropeHeight(vec2 p) {
-              float r = length(p), a = atan(p.y, p.x), s = (r - 1.105) / .098;
-              if (abs(s) > 1.) return 0.;
-              float strand = abs(fract(a * 27. / (2. * PI) + s * .34 + .17 * s * abs(s)) - .5) * 2.;
-              return sqrt(1. - s * s) * (.55 + .45 * sqrt(max(0., 1. - strand * strand)));
-            }
-            vec3 bump(float here, float x, float y, float strength) { return normalize(vec3((here - x) * strength, (here - y) * strength, 1.)); }
-            vec3 lampLight(vec3 n, vec3 base) {
-              // A warm lamp above, and the cold sea below.
-              float key = max(0., dot(n, normalize(vec3(-.45, .75, .5)))), sea = max(0., dot(n, normalize(vec3(.35, -.8, .25))));
-              float shine = pow(max(0., dot(reflect(vec3(0., 0., -1.), n), normalize(vec3(-.45, .75, .5)))), 18.);
-              return base * (vec3(.20, .20, .30) + vec3(1.25, 1.02, .74) * key + vec3(.07, .24, .34) * sea) + vec3(1., .85, .6) * shine * .3;
-            }
-
-            vec4 healthFrame(vec2 p) {
-              float r = length(p), a = atan(p.y, p.x); const float e = .008;
-              vec4 c = vec4(0.);
-              float h = ropeHeight(p);
-              if (h > 0.) {
-                vec3 n = bump(h, ropeHeight(p + vec2(e, 0.)), ropeHeight(p + vec2(0., e)), 9.);
-                vec3 hemp = mix(vec3(.20, .12, .065), vec3(.60, .43, .25), h) * (.86 + .28 * noise(vec3(p * 26., 1.)));
-                c = vec4(lampLight(n, hemp) * ramp(0., .55, h), ramp(0., .2, h));
-              }
-              // Brass clasps, where the net is tied on.
-              for (int i = 0; i < 3; i++) {
-                float at = i == 0 ? -PI * .5 : i == 1 ? PI * .17 : PI * .83;
-                vec2 q = p * turn(at - PI * .5); q.y -= 1.105;
-                float cut = max(abs(q.x) * .86 + abs(q.y) * .5, max(abs(q.x), abs(q.y) * .82)) - .118;
-                if (cut < .01) {
-                  float edge = ramp(-.034, -.016, cut);
-                  vec2 toward = normalize(q + 1e-4);
-                  vec3 n = normalize(vec3((toward * edge * .9) * transpose(turn(at - PI * .5)), 1.));
-                  vec3 brass = mix(vec3(.50, .33, .13), vec3(.72, .50, .22), edge);
-                  float rivet = ramp(.034, .024, length(q));
-                  brass = mix(brass, vec3(.95, .74, .40), rivet);
-                  c = mix(c, vec4(lampLight(n, brass) + brass * .12, 1.), ramp(.008, -.004, cut));
-                }
-              }
-              return c;
-            }
-
-            // A bezel of dark metal with corners, with a lamp for each card.
-            vec4 cardFrame(vec2 p) {
-              float r = length(p), a = atan(p.x, p.y); vec4 c = vec4(0.);
-              const float SIDES = 10.;
-              float part = 2. * PI / SIDES, side = floor(a / part + .5), off = a - side * part;
-              float d = r * cos(off) - 1.135; // 0 at the outer edge
-              if (r > .985 && d < .01) {
-                float bevel = ramp(-.034, -.022, d), inner = ramp(1.035, 1.015, r);
-                float faceAngle = side * part;
-                vec2 toward = vec2(sin(faceAngle), cos(faceAngle));
-                vec3 n = normalize(vec3(toward * (bevel * 1.2 - inner * 1.1), 1.));
-                vec3 metal = mix(vec3(.12, .095, .19), vec3(.17, .13, .26), fract(sin(side * 12.7) * 43.)) * 1.25;
-                metal = mix(metal, vec3(.33, .25, .47), bevel);
-                vec3 shade = lampLight(n, metal);
-                float seam = ramp(.012, .004, abs(abs(off) - part * .5) * r); shade *= 1. - seam * .65;
-                c = vec4(shade, ramp(.008, -.004, d));
-              }
-              // Two horns, like the ears of an old television, or a crescent.
-              vec2 q = vec2(abs(p.x), p.y);
-              float horn = max(circle(q - vec2(.0, 1.02), .40), -circle(q - vec2(0., 1.20), .385)); horn = max(horn, .985 - r);
-              if (horn < .01) {
-                vec3 n = normalize(vec3(sign(p.x) * .5, .5 * ramp(-.05, 0., horn) + .2, 1.));
-                c = mix(c, vec4(lampLight(n, vec3(.33, .24, .48)) + vec3(.1, .05, .2) * ramp(-.03, 0., horn), 1.), ramp(.008, -.004, horn));
-              }
-              // The lamps, in the colours of the hand.
-              for (int i = 0; i < 5; i++) {
-                float at = PI + (float(i) - 2.) * part; vec2 lamp = vec2(sin(at), cos(at)) * 1.075;
-                float l = length(p - lamp), on = uItems[i].x * step(uItems[i].z, .001);
-                vec3 own = cardColor(uItems[i].y);
-                c.rgb = mix(c.rgb, mix(vec3(.02, .015, .04), mix(own, vec3(1.), .55) * 1.25, on), ramp(.04, .03, l) * c.a);
-                c.rgb = mix(c.rgb, vec3(.5, .4, .65) * .5, ramp(.012, .004, abs(l - .042)) * .8 * c.a);
-                c.rgb += own * on * exp(-l * 17.) * .9; c.a = max(c.a, on * exp(-l * 17.) * .4);
-              }
-              return c;
-            }
-
-            float strandAt(float a, float k) { return 1.10 + .066 * sin(a * (3. + mod(k, 2.)) + k * 2.1) + .016 * sin(a * 11. + k * 5.); }
-            vec4 sapFrame(vec2 p) {
-              float r = length(p), a = atan(p.x, p.y); vec4 c = vec4(0.);
-              // Leaves behind the branches first, then those in front, as many as there is sap for.
-              for (int layer = 0; layer < 2; layer++) {
-                if (layer == 1) for (int i = 0; i < 4; i++) {
-                  float k = float(i), wide = .052 - k * .006, s = (r - strandAt(a, k)) / wide;
-                  if (abs(s) > 1.) continue;
-                  float h = sqrt(1. - s * s), over = sin(a * 4. + k * 2.6);
-                  float bark = noise(vec3(p / r * 13., s * 1.6 + k * 9.));
-                  vec2 toward = p / r;
-                  vec3 n = normalize(vec3(toward * s * 1.25 + (bark - .5) * .5, h + .25));
-                  // Flat faces along it, as carved.
-                  n = normalize(floor(n * 3.2 + .5) / 3.2 + n * .55);
-                  vec3 wood = mix(vec3(.16, .095, .06), vec3(.42, .28, .17), bark) * (.8 + .2 * over);
-                  vec3 lit = lampLight(n, wood) * (.42 + .58 * h);
-                  float run = .5 + .5 * sin(a * 3. - uTime * 1.3 + k * 2.), vein = ramp(.17, .02, abs(s - .25 * sin(a * 13. + k * 4.))) * ramp(.35, .75, noise(vec3(p * 5., k * 3.)));
-                  lit += vec3(1., .46, .06) * vein * (.05 + uLevel * (.35 + run * 1.1));
-                  c = mix(c, vec4(lit, 1.), ramp(1., .86, abs(s)));
-                }
-                for (int i = 0; i < 13; i++) {
-                  float k = float(i * 2 + layer), at = PI + (k - 12.5) * .236 + .06 * sin(k * 4.);
-                  float order = 1. - abs(k - 12.5) / 13.5, grown = ramp(order * -1. + 1., order * -1. + 1.16, uLevel * 1.13);
-                  if (grown < .02) continue;
-                  vec2 q = p - vec2(sin(at), cos(at)) * 1.10;
-                  float lean = (mod(k, 2.) < .5 ? .75 : -.6) + .10 * sin(uTime * 1.1 + k * 1.7) + uTilt * .5;
-                  q = q * turn(-(at + lean)); q /= (.27 + .05 * sin(k * 7.)) * grown;
-                  float width = .34 * sin(clamp(q.y, 0., 1.) * PI) * (1.12 - q.y * .55);
-                  float inside = (width - abs(q.x)) * step(0., q.y) * step(q.y, 1.);
-                  if (inside <= 0.) continue;
-                  float half_ = sign(q.x), rib = ramp(.05, .015, abs(q.x));
-                  vec3 n = normalize(vec3(vec2(half_ * .75, .15) * transpose(turn(-(at + lean))), 1.));
-                  vec3 green = mix(vec3(.09, .27, .10), vec3(.36, .60, .16), q.y * .7 + fract(k * .37) * .3);
-                  green = mix(green, vec3(.80, .60, .14), ramp(.86, 1., uLevel) * .42 * fract(k * .61));
-                  vec3 lit = lampLight(n, green) + green * .16 + vec3(.55, .7, .2) * rib * .22;
-                  c = mix(c, vec4(lit, 1.), ramp(0., .07, inside));
-                }
-              }
-              return c;
-            }
-
-            vec4 ribbonFrame(vec2 p) {
-              float r = length(p), a = atan(p.x, p.y); vec4 c = vec4(0.);
-              // A thin ring of silver, with pearls on it.
-              float s = (r - 1.05) / .032;
-              if (abs(s) < 1.) { vec3 n = normalize(vec3(p / r * s, sqrt(1. - s * s) + .1)); c = vec4(lampLight(n, vec3(.50, .50, .68)) + .05, ramp(1., .8, abs(s))); }
-              float part = 2. * PI / 18., side = floor(a / part + .5); vec2 seat = vec2(sin(side * part), cos(side * part)) * 1.05;
-              float large = mod(side + 18., 3.) < .5 ? .062 : .036; vec2 q = (p - seat) / large; float l = length(q);
-              if (l < 1.) {
-                vec3 n = vec3(q, sqrt(1. - l * l));
-                vec3 sheen = .5 + .5 * cos(6.283 * (n.y * .4 + n.x * .25 + side * .13 + vec3(0., .12, .3)));
-                vec3 pearl = mix(vec3(.62, .60, .76), sheen, .28);
-                c = mix(c, vec4(lampLight(n, pearl) * .92 + pow(max(0., dot(n, normalize(vec3(-.4, .55, .75)))), 26.) * .9, 1.), ramp(1., .88, l));
-              }
-              // The ribbons that are out dance around it.
-              for (int i = 0; i < 6; i++) {
-                float k = float(i), away = 1. - uItems[i].x; if (away < .02) continue;
-                float t = uTime * 1.15, from = k * 1.047 + t;
-                float along = mod(a - from + 8. * PI, 2. * PI) / (1.5 * away + .001);
-                if (along > 1.) continue;
-                float middle = 1.235 + .075 * sin(along * 6. - uTime * 3.2 + k * 1.9) , width = .062 * ramp(0., .16, along) * ramp(1., .72, along) * (.55 + .45 * abs(cos(along * 5. + uTime * 1.7 + k)));
-                float across = (r - middle) / max(width, .001), is = ramp(1., .75, abs(across));
-                vec3 silk = silkAt(along * 5., across, k) * 1.35;
-                c = mix(c, vec4(silk, 1.), is * .93);
-                float glow = exp(-abs(r - middle) * 26.) * ramp(0., .2, along) * ramp(1., .7, along) * .28;
-                c.rgb += vec3(.7, .6, 1.) * glow; c.a = max(c.a, glow * .6);
-              }
-              return c;
-            }
-
-            // The glass over it: cut in flat faces, so that light catches on edges as it does in the game.
+            // Clear and smooth, and hardly there: it only makes the stuff look round.
             vec3 glass(vec2 p, vec3 under, vec3 tint) {
-              float r = length(p), a = atan(p.x, p.y), z = sqrt(max(0., 1. - r * r));
-              const float SIDES = 12.; float part = 2. * PI / SIDES;
-              float row = r > .84 ? 2. : r > .60 ? 1. : 0.;
-              float shift = row == 1. ? .5 : 0., side = floor(a / part + shift + .5) - shift, off = a - side * part;
-              float flat_ = row == 0. ? .0 : row == 1. ? .74 : .93;
-              vec2 toward = vec2(sin(side * part), cos(side * part));
-              vec3 facet = normalize(vec3(toward * flat_, sqrt(1. - flat_ * flat_)));
-              float key = pow(max(0., dot(facet, normalize(vec3(-.52, .70, .50)))), 7.), kick = pow(max(0., dot(facet, normalize(vec3(.62, -.62, .42)))), 6.);
-              vec3 c = under * mix(1., .34, pow(r, 4.));
-              c += vec3(1., .93, .84) * key * (row == 2. ? .20 : .075);
-              c += mix(tint, vec3(.35, 1., .85), .35) * kick * .20;
-              // The edges between the faces.
-              float seams = row > 0. ? ramp(.010, .002, abs(abs(off) - part * .5) * r) : 0.;
-              float rings = max(ramp(.008, .002, abs(r - .84)), ramp(.008, .002, abs(r - .60)) * .55);
-              c += (vec3(.9, .92, 1.) * .10 + tint * .10) * max(seams * (row == 2. ? 1. : .55), rings) * (.45 + key * 3.);
-              // One soft window of light, high on the left.
-              vec2 w = (p - vec2(-.37, .50)) * turn(.62); float pane = box(w, vec2(.17, .055)) - .035;
-              pane = max(pane, -abs(w.x - .03) + .010);
-              c += vec3(1., .97, .92) * ramp(.02, -.02, pane) * .34 * ramp(-.32, .2, w.x + w.y * 2. + .2);
-              c += tint * pow(r, 9.) * .30 * (.55 + .45 * -p.y);
+              float r = length(p), z = sqrt(max(0., 1. - r * r)); vec3 n = vec3(p, z);
+              vec3 c = under * mix(1., .30, pow(r, 4.5));
               // Light that came in at the top left gathers at the far side.
               float gather = max(0., dot(normalize(p + 1e-4), normalize(vec2(.50, -.78))));
-              c += under * 1.6 * pow(gather, 5.) * ramp(.50, .86, r) * ramp(1., .90, r) + tint * .22 * pow(gather, 9.) * ramp(.62, .90, r) * ramp(.99, .92, r);
-              return c * ramp(1.0, .975, r);
+              c += under * 1.5 * pow(gather, 4.) * ramp(.50, .88, r) * ramp(1., .90, r);
+              c += tint * pow(r, 12.) * .10;
+              float shine = max(0., dot(n, normalize(vec3(-.46, .66, .60))));
+              c += vec3(1., .96, .92) * pow(shine, 7.) * .045;
+              return c;
             }
 
-            // Barrier: ice that grows in from the rim.
-            vec3 shell(vec2 p, vec3 c) {
+            // Barrier: frost from the rim inwards. It leaves the middle alone.
+            vec3 frost(vec2 p, vec3 c) {
               if (uShell < .003) return c;
-              float r = length(p), best = 9., second = 9.; vec2 q = p * 4.4, cell = floor(q), nearest = vec2(0.);
-              for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-                vec2 g = cell + vec2(x, y), o = vec2(hash(vec3(g, 1.)), hash(vec3(g, 2.))); float d = length(g + o - q);
-                if (d < best) { second = best; best = d; nearest = g; } else if (d < second) second = d;
-              }
-              float own = hash(vec3(nearest, 7.)), reach = length((nearest + .5) / 4.4) + (own - .5) * .16;
-              float is = ramp(1.06 - uShell * .62, 1.12 - uShell * .62, reach + .06);
-              float edge = ramp(.10, .02, second - best), gleam = pow(.5 + .5 * sin(own * 30. + uTime * .9 + p.x * 3.), 6.);
-              vec3 ice = mix(vec3(.16, .34, .62), vec3(.55, .82, 1.), own * .55 + edge * .45);
-              return mix(c, ice * (.55 + gleam * .4) + c * .28 + vec3(.8, .95, 1.) * edge * .42, is * .80);
+              float r = length(p), a = atan(p.y, p.x); vec2 out_ = p / max(r, .001);
+              float cloud = fbm(vec3(p * 3.2, uTime * .05)), needle = pow(1. - abs(2. * fbm(vec3(out_ * 9., r * 2.6)) - 1.), 6.);
+              float is = ramp(1.0 - uShell * .52, 1.06, r + (cloud - .5) * .22 + needle * .05);
+              float gleam = .75 + .25 * sin(a * 2. + uTime * .7);
+              vec3 ice = mix(vec3(.09, .24, .50), vec3(.62, .88, 1.), cloud * .55 + needle * .65) * gleam;
+              return mix(c, ice * .95 + c * .22, is * (.70 + .25 * needle));
             }
 
             void main() {
               vec2 p = (gl_FragCoord.xy / uSize * 2. - 1.) * EXTENT;
-              float r = length(p), jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uTime * 7.);
-              float pixel = 2. * EXTENT / uSize.x;
-              float alarm = uKind == 0 ? fract(uTime * mix(1.05, 2.3, uLow)) : 0.; alarm = uLow * (uKind == 0 ? exp(-alarm * 3.2) : 0.);
-              vec4 c = vec4(0.);
-              vec3 tint = uKind == 0 ? vec3(1., .26, .24) : uKind == 1 ? vec3(.55, .30, 1.) : uKind == 2 ? vec3(1., .56, .10) : vec3(.72, .70, 1.);
-              if (r < 1.03) {
-                vec2 q = p / max(1., r / .995); vec4 inside;
+              float r = length(p), pixel = 2. * EXTENT / uSize.x;
+              float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+              float alarm = 0., power = 0.;
+              if (uKind == 0) alarm = uLow * exp(-fract(uTime * mix(1.05, 2.0, uLow)) * 3.2);
+              if (uKind == 0 || uKind == 2) power = uLevel;
+              if (uKind == 1) for (int i = 0; i < 5; i++) power += uItems[i].x * .2;
+              if (uKind == 3) for (int i = 0; i < 6; i++) power += uItems[i].x / 6.;
+              vec3 tint = uKind == 0 ? vec3(1., .16, .16) : uKind == 1 ? vec3(.50, .24, 1.) : uKind == 2 ? vec3(1., .50, .07) : vec3(.66, .46, 1.);
+              vec3 lit = vec3(0.);
+              if (r < 1.01) {
+                vec2 q = p / max(1., r / .995); vec3 inside;
                 if (uKind == 0) {
-                  float pace = mix(1.05, 2.3, uLow), beat = fract(uTime * pace); beat = exp(-beat * 5.) + .55 * exp(-abs(beat - .24) * 16.);
-                  Stuff blood = Stuff(vec3(.15, .004, .04), vec3(.95, .045, .12), vec3(1., .52, .26), 1.9, 1., 2.3, 1.05, beat * (.35 + uLow * 1.1));
-                  inside = fill(q, blood, jitter);
-                  float below = ramp(.03, -.06, onGlass(q).y - surfaceAt(onGlass(q).xz, uLevel));
-                  inside.rgb += vec3(1., .74, .50) * motes(q, .55, .13, .30) * below * .75;
-                } else if (uKind == 1) inside = cards(q, jitter);
-                else if (uKind == 2) {
-                  Stuff sap = Stuff(vec3(.20, .050, .004), vec3(.96, .42, .03), vec3(1., .84, .38), 1.35, .38, 1.75, 1.05, .25 * uLevel);
-                  inside = fill(q, sap, jitter);
-                  vec3 at = onGlass(q); float below = ramp(.02, -.05, at.y - surfaceAt(at.xz, uLevel));
-                  // Bubbles, slow as anything in sap.
-                  for (int i = 0; i < 8; i++) {
-                    float k = float(i), rise = fract(uTime * (.030 + .008 * sin(k * 5.)) + k * .381), size = .035 + .05 * fract(k * .618);
-                    vec2 b = vec2(sin(k * 2.4) * .58 + .03 * sin(uTime * .8 + k), mix(-.95, .95, rise)); float l = length(q - b) / size;
-                    if (l < 1.) inside.rgb = mix(inside.rgb, inside.rgb * .80 + vec3(1., .80, .40) * (pow(l, 5.) * .55 + ramp(.32, .1, length((q - b) / size - vec2(-.35, .4))) * .9), ramp(1., .85, l) * below);
-                  }
-                  // Somebody was here first: a fern, kept in it.
-                  vec2 f = (q - vec2(.05, -.42)) * turn(.30 + .03 * sin(uTime * .3)); f.x += f.y * f.y * .22; float d = max(abs(f.x) - .008, abs(f.y - .30) - .36);
-                  for (int i = 0; i < 7; i++) {
-                    float k = float(i), y = -.02 + k * .092, len = .24 * (1. - k * .115); vec2 g = vec2(abs(f.x), f.y - y) * turn(.55);
-                    d = min(d, max(abs(g.y) - .026 * sin(clamp(g.x / len, 0., 1.) * PI), max(-g.x, g.x - len)));
-                  }
-                  inside.rgb = mix(inside.rgb, inside.rgb * vec3(.24, .26, .20) + vec3(.02, .035, 0.), ramp(.010, -.006, d) * below * .78);
-                  // It pours in from above.
-                  if (uGain > .01) { float wide = .055 * uGain * (1. + .3 * sin(q.y * 9. + uTime * 7.)); inside.rgb = mix(inside.rgb, vec3(1., .66, .16) * (.8 + .6 * ramp(wide, 0., abs(q.x + .3 * wide))), ramp(wide, wide * .6, abs(q.x)) * (1. - below)); }
-                } else inside = ribbons(q, jitter);
-                vec3 done = shell(q, inside.rgb);
-                done = glass(q, done, tint);
-                done += mix(tint, vec3(1.), .55) * uHit * (.12 + .8 * pow(r, 4.));
-                done += vec3(1., .07, .10) * alarm * (.10 + 1.5 * pow(r, 3.5));
-                c = vec4(done, ramp(1.03, 1.03 - pixel * 1.5, r));
+                  float beat = fract(uTime * mix(1.05, 2.0, uLow)); beat = exp(-beat * 5.) + .55 * exp(-abs(beat - .24) * 16.);
+                  inside = fill(q, Stuff(vec3(.15, .004, .04), vec3(.95, .045, .12), vec3(1., .52, .26), 1.9, 1., 2.3, 1.15, beat * (.22 + uLow * .9)), jitter);
+                  inside += vec3(1., .60, .40) * motes(q, .32, .09, .16) * ramp(.02, -.12, q.y - mix(-1., 1., uLevel)) * .45;
+                } else if (uKind == 1) inside = cards(q, jitter).rgb;
+                else if (uKind == 2) inside = fill(q, Stuff(vec3(.20, .050, .004), vec3(.96, .42, .03), vec3(1., .84, .38), 1.35, .38, 1.9, 1.2, .25 * uLevel), jitter);
+                else inside = silk(q, pixel);
+                inside *= 1. + uGain * .22 + uHit * .45;
+                vec3 done = glass(q, frost(q, inside), tint);
+                done += tint * uHit * .55 * pow(r, 5.) + vec3(1., .06, .08) * alarm * .8 * pow(r, 5.);
+                done *= 1. - .55 * ramp(.93, 1.0, r);
+                lit = 1. - exp(-done * 1.8); lit = max(vec3(0.), mix(vec3(dot(lit, vec3(.3, .55, .15))), lit, 1.2));
               }
-              vec4 frame = uKind == 0 ? healthFrame(p) : uKind == 1 ? cardFrame(p) : uKind == 2 ? sapFrame(p) : ribbonFrame(p);
-              // Its shadow on the glass, and its glow around everything.
-              c.rgb *= 1. - .45 * ramp(.90, 1.02, r);
-              float power = uKind == 0 || uKind == 2 ? uLevel : 0.; if (uKind == 1) for (int i = 0; i < 5; i++) power += uItems[i].x * .2; if (uKind == 3) for (int i = 0; i < 6; i++) power += uItems[i].x / 6.;
-              float halo = exp(-max(0., r - 1.02) * 6.5) * (.07 + .15 * power + uHit * .3 + uGain * .2 + alarm * 1.1) * ramp(EXTENT, 1.12, r);
-              vec3 lit = 1. - exp(-c.rgb * 1.75); lit = max(vec3(0.), mix(vec3(dot(lit, vec3(.3, .55, .15))), lit, 1.22)); c = vec4(lit * c.a, c.a);
-              vec3 edge = pow(1. - exp(-frame.rgb * 1.6), vec3(.90));
-              c = vec4(mix(c.rgb, edge, frame.a), max(c.a, frame.a));
-              // Dark behind the frame, so that it reads on any ground.
-              float shade = .55 * exp(-max(0., r - 1.12) * 13.) * ramp(EXTENT, 1.2, r);
-              c = vec4(c.rgb + (1. - c.a) * tint * halo, c.a + (1. - c.a) * max(shade, halo * .5));
-              color = c;
+              vec4 c = vec4(lit, 1.) * ramp(1.01, 1.01 - pixel * 1.5, r);
+              // One thin ring of dark metal, the same for all. It is lit by what it holds.
+              float s = (r - 1.032) / .036;
+              if (abs(s) < 1.2) {
+                vec2 toward = p / r; vec3 n = normalize(vec3(toward * s, sqrt(max(0., 1. - s * s)) + .15));
+                float key = pow(max(0., dot(n, normalize(vec3(-.40, .72, .56)))), 7.), low = pow(max(0., dot(n, normalize(vec3(.45, -.75, .45)))), 6.);
+                vec3 metal = vec3(.022, .021, .034) + vec3(.58, .55, .60) * key * .55 + vec3(.20, .24, .36) * low * .35;
+                metal += tint * ramp(.1, -1., s) * (.05 + .28 * power + uHit * .3 + alarm * .5);
+                c = mix(c, vec4(metal, 1.), ramp(1. + pixel * 14., 1. - pixel * 14., abs(s)));
+              }
+              float halo = exp(-max(0., r - 1.06) * 13.) * (.03 + .12 * power + uHit * .18 + uGain * .08 + alarm * .5) * ramp(EXTENT, 1.10, r);
+              float shade = .60 * exp(-max(0., r - 1.06) * 15.) * ramp(EXTENT, 1.12, r);
+              color = vec4(c.rgb + (1. - c.a) * tint * halo, c.a + (1. - c.a) * max(shade, halo * .5));
             }
         </script>
         <script>
@@ -916,7 +639,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 moire: createVessel('moire'),
             };
             const near = (from, to, rate, dt) => to + (from - to) * Math.exp(-rate * dt);
-            let turning = 0;
 
             function move(v, dt) {
                 const thick = v.name === 'briar';
@@ -926,7 +648,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 if (v.ghost < v.level) v.ghost = v.level;
                 else if (v.hold < 0) v.ghost = near(v.ghost, v.level, 2.6, dt);
                 // Slosh: a pendulum, slower and sooner still in sap.
-                v.sway += (-v.tilt * (thick ? 16 : 52) - v.sway * (thick ? 3.4 : 1.9)) * dt;
+                v.sway += (-v.tilt * (thick ? 16 : 52) - v.sway * (thick ? 5 : 6)) * dt;
                 v.tilt += v.sway * dt;
                 v.wave = near(v.wave, 0.1, thick ? 2 : 1.3, dt);
                 v.hit = near(v.hit, 0, 6.5, dt);
@@ -934,7 +656,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 v.shell = near(v.shell, v.shellTarget, 7, dt);
                 v.poison = near(v.poison, v.poisonTarget, 2.5, dt);
                 if (v.name === 'hexdealer') {
-                    turning += dt * 0.42;
                     const held = v.items.slice(0, 5).filter((item) => item.wanted);
                     for (const item of v.items.slice(0, 5)) {
                         item.there = near(item.there, item.wanted, item.wanted ? 6 : 30, dt);
@@ -946,17 +667,9 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                             }
                         }
                         const place = held.indexOf(item);
-                        if (place < 0) {
-                            item.angle += dt * 0.42;
-                            continue;
-                        }
-                        const goal =
-                            turning +
-                            place * ((Math.PI * 2) / Math.max(3, held.length)) +
-                            0.0007 * place;
-                        item.angle +=
-                            Math.atan2(Math.sin(goal - item.angle), Math.cos(goal - item.angle)) *
-                            (1 - Math.exp(-5 * dt));
+                        if (place < 0) continue;
+                        const goal = place - (held.length - 1) / 2;
+                        item.angle = item.there < 0.02 ? goal : near(item.angle, goal, 7, dt);
                     }
                 }
                 if (v.name === 'moire')
@@ -992,7 +705,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                         item.gone > 0 ? 1 : item.there,
                         item.kind,
                         item.gone,
-                        Math.atan2(Math.sin(item.angle), Math.cos(item.angle)),
+                        item.angle,
                     ]),
                 );
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1005,8 +718,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             const { health, hexdealer, briar, moire } = vessels;
             const clamp = (x) => Math.max(0, Math.min(1, x));
             const shake = (v, by) => {
-                v.sway += by * (Math.random() < 0.5 ? -1 : 1);
-                v.wave = Math.min(1.1, v.wave + Math.abs(by) * 0.35);
+                v.sway += by * 0.11 * (Math.random() < 0.5 ? -1 : 1);
+                v.wave = Math.min(0.6, v.wave + Math.abs(by) * 0.1);
             };
             function hurt(by = 0.18) {
                 if (health.shellTarget > 0.02) {
@@ -1179,19 +892,16 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             const NOTES = {
                 health: [
                     'Health',
-                    'A net float. The tide in it beats like a heart, faster when low. Poison rises from below, and ice is barrier.',
+                    'Always full of the same stuff. What is left is awake, and the rest sleeps. Poison rises, and frost is barrier.',
                 ],
                 hexdealer: [
                     'The hand',
-                    'A dead screen with the cards she really holds. Spent, they burn away.',
+                    'The cards she really holds, always facing you. Spent, they burn away.',
                 ],
-                briar: [
-                    'Sap',
-                    'Thick and slow, with a fern in it. The wreath grows a leaf for every bit.',
-                ],
+                briar: ['Sap', 'Nothing but sap, lit from inside.'],
                 moire: [
-                    'Ribbons',
-                    'A pearl in her six ribbons. Those that are out dance around it.',
+                    'Silk',
+                    'Her own cloth, in six lengths. Each one that is out goes thread by thread, and comes back so.',
                 ],
             };
             const close = document.getElementById('close');

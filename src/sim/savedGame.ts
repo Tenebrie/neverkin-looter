@@ -32,6 +32,8 @@ export interface SavedItem {
 }
 
 export interface SavedCharacter {
+    /** Tells it from the player's others, whatever it is called. */
+    id: string;
     /** What the player called it. One without is called by its class. */
     name?: string;
     class: string;
@@ -134,7 +136,7 @@ function recordItem(content: Content, item: Item): SavedItem {
 type Recorded = Kept<'restart'>;
 
 /** What is worth saving about a player. */
-export function recordCharacter(content: Content, player: Recorded): SavedCharacter {
+export function recordCharacter(content: Content, player: Recorded): Omit<SavedCharacter, 'id'> {
     const parts: PartsOf<Recorded> = {
         kind: player.kind,
         name: player.name,

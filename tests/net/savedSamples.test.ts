@@ -59,7 +59,11 @@ describe.each(samples)('%s', (name) => {
             .filter((player) => player.key === key)
             .flatMap(({ characters }) => characters);
         if (!saved || !raw) throw new Error('No character');
-        const actor = spawnActor(simulation.world, content, saved.class, { x: 0, y: 0 }, saved);
+        const actor = spawnActor(...[simulation.world, content, saved.class, { x: 0, y: 0 }], {
+            name: saved.name,
+            body: saved.body,
+            gender: saved.gender,
+        });
         const unknown = simulation.restore(actor, saved);
         expect(
             unknown.map(({ kind }) => kind).filter((kind) => !REMOVED.includes(kind)),
@@ -102,7 +106,7 @@ const item: Complete<SavedItem> = {
 const drop: Complete<SavedDrop> = { item, x: 1.5, y: 2, unidentified: true };
 const world: Complete<SavedWorld> = { openRiftLevel: 2, discovered: ['crown'], drops: [drop] };
 const character: Complete<SavedCharacter> = {
-    ...{ name: 'Wren', class: 'hero', body: 'human', gender: 'nonbinary' },
+    ...{ id: 'first', name: 'Wren', class: 'hero', body: 'human', gender: 'nonbinary' },
     ...{ experience: 1.5, items: [item] },
 };
 
@@ -174,7 +178,7 @@ describe('the format', () => {
             affixes: [{ id: 'counting', value: 1.5 }],
             state: { version: 1, affixes: { counting: { ...counting?.state } } },
         });
-        record.recordPlayer('me', {
+        record.recordPlayer('me', 'first', {
             ...{ kind: 'hero', experience: 1.5 },
             ...{ name: 'Wren', body: 'human', gender: 'nonbinary' },
             inventory: { worn: { head: cap(1) }, bag: [{ item: cap(2), x: 0, y: 0, turns: 0 }] },

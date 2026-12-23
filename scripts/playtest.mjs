@@ -1,6 +1,6 @@
 // Lets an agent play the game in steps: it says what to do, the game goes on for just that long,
 // stands still again, and gives pictures of what a player would see.
-//   npm run playtest -- start <name> [--class briar] [--level 1] [--seed 5] [--port 5360]
+//   npm run playtest -- start <name> [--class sentinel] [--level 1] [--seed 5] [--port 5360]
 //   npm run playtest -- do <name> "<actions>" [--expect "..."] [--guess 1.5] [--saw "..."] [--took 2]
 //   npm run playtest -- stop <name>        also prints how the guesses compared
 //
@@ -17,8 +17,8 @@
 // `do` answers with --saw, and with --took once it is known. All of it goes into `diary.jsonl`, next to
 // the pictures in `logs/playtests/<name>/`. `problems.txt` there holds errors, which a player can't see.
 //
-// It starts as someone new to the game: no character, no chosen class, and no debug terminal. --class
-// and --level skip ahead. A game that hasn't been played for half an hour stops by itself.
+// It starts as someone new to the game: at the list of characters, which is empty, and without the debug
+// terminal. --class skips that, and --level goes on from a higher level. A game that hasn't been played for half an hour stops by itself.
 import { spawn } from 'node:child_process';
 import {
     appendFileSync,
@@ -132,7 +132,7 @@ async function host() {
     /** What the server goes by, once the game no longer runs by itself. */
     let stoppedAt;
     const readClock = () => stoppedAt ?? performance.now();
-    const game = createGame(content, values.class ?? 'player', () => Number(values.seed));
+    const game = createGame(content, values.class, () => Number(values.seed));
     const server = await serve(game, '127.0.0.1', 0, undefined, undefined, readClock);
     const client = spawn('npx', ['rsbuild', 'dev', '--port', values.port, '--strict-port'], {
         cwd: ROOT,
@@ -168,7 +168,9 @@ async function host() {
         [`ws://127.0.0.1:${server.port}`, values.class],
     );
     await page.goto(`http://localhost:${values.port}/`);
-    await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
+    await page.locator(values.class ? 'body[data-ready="true"]' : '#characters').waitFor({
+        state: values.class ? 'attached' : 'visible',
+    });
     // What still loads, such as models and pictures. A player sees it come in as well.
     await sleep(3000);
     // Pictures don't show the pointer, and a player always knows where it is.

@@ -1,15 +1,14 @@
 import { content } from '../../src/content/gameContent.ts';
 import { getExperienceAt } from '../../src/sim/levels.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, runCommand, test } from './fixtures.ts';
 import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 
 test.use({ spawns: false });
 
 test('a new level opens a skill, and says so', async ({ page, game }, testInfo) => {
     await page.goto('/?renderer=flat');
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Briar' }).click();
+    await runCommand(page, 'class sentinel');
     const kick = page.locator('.slot[data-skill="hindKick"]');
     await expect(kick).toHaveAttribute('data-state', 'locked');
     await expect(page.locator('#experience')).toHaveAttribute('data-level', '1');
@@ -19,7 +18,7 @@ test('a new level opens a skill, and says so', async ({ page, game }, testInfo) 
     await page.mouse.move(800, 350);
 
     // Into a rift, where one more kill is enough.
-    const briar = game.world.actors.find(({ kind }) => kind === 'briar');
+    const briar = game.world.actors.find(({ kind }) => kind === 'sentinel');
     if (!briar) throw new Error('No Briar');
     briar.position = getSpotBesideRiftstone();
     await expect(page.getByText('Open a rift')).toBeVisible();

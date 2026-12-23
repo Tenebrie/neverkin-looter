@@ -993,37 +993,7 @@
                 min-height: 1.5em;
                 color: #b9c0e0;
             }
-            #menu .classes:not([hidden]) {
-                display: flex;
-                gap: 20px;
-            }
-            #menu .class {
-                display: flex;
-                flex-direction: column;
-                width: 290px;
-                padding: 18px 20px;
-                border: 1px solid color-mix(in srgb, var(--main) 45%, transparent);
-                border-radius: 14px;
-                background: linear-gradient(
-                    165deg,
-                    color-mix(in srgb, var(--main) 24%, #0c0a1a),
-                    #0c0a1a 70%
-                );
-                color: inherit;
-                font: inherit;
-                text-align: left;
-                cursor: var(--cursor-hand);
-            }
-            #menu .class:hover:enabled,
-            #menu .class[data-current='true'] {
-                border-color: var(--main);
-                box-shadow: 0 0 22px color-mix(in srgb, var(--main) 40%, transparent);
-            }
-            #menu .class:disabled {
-                opacity: 0.5;
-                cursor: var(--cursor);
-            }
-            #menu .play-here {
+            #menu button {
                 padding: 10px 22px;
                 border: 1px solid rgb(160 170 220 / 40%);
                 border-radius: 10px;
@@ -1032,24 +1002,10 @@
                 font: inherit;
                 cursor: var(--cursor-hand);
             }
-            #menu .play-here:hover {
+            #menu button:hover {
                 background: rgb(64 58 110 / 90%);
             }
-            #menu .class .name {
-                font-size: 21px;
-                font-weight: 700;
-            }
-            #menu .class .description {
-                min-height: 3em;
-                margin: 4px 0 12px;
-                color: #cdd3ee;
-            }
-            #menu .class .icons {
-                display: flex;
-                margin-top: auto;
-                gap: 8px;
-            }
-            #menu .controls:not([hidden]) {
+            :is(#menu, #characters) .controls:not([hidden]) {
                 display: flex;
                 flex-wrap: wrap;
                 justify-content: center;
@@ -1057,12 +1013,12 @@
                 max-width: 1080px;
                 color: #cdd3ee;
             }
-            #menu .tip {
+            :is(#menu, #characters) .tip {
                 width: 100%;
                 color: #b9c0e0;
                 text-align: center;
             }
-            #menu kbd {
+            :is(#menu, #characters) kbd {
                 margin-right: 5px;
                 padding: 2px 7px;
                 border: 1px solid rgb(160 170 220 / 45%);
@@ -1070,9 +1026,71 @@
                 background: rgb(0 0 0 / 45%);
                 font: 600 13px system-ui;
             }
-            #menu .class svg {
-                width: 24px;
-                fill: color-mix(in srgb, var(--main) 60%, #fff);
+
+            /* Where players choose a character or create one. */
+            #characters {
+                z-index: var(--layer-menu);
+            }
+            #characters:not([hidden]) {
+                position: fixed;
+                inset: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 20px;
+                padding: 40px 20px;
+                overflow-y: auto;
+                background: #0c0a1a;
+                color: #dfe6ff;
+                font: 500 15px/1.45 system-ui;
+            }
+            #characters :is(.existing, .creator) {
+                width: min(420px, 100%);
+            }
+            #characters ul {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            #characters li button {
+                width: 100%;
+                margin-bottom: 8px;
+                text-align: left;
+            }
+            #characters .name {
+                overflow-wrap: anywhere;
+                font-weight: 700;
+            }
+            #characters label {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-top: 12px;
+            }
+            #characters :is(input, select) {
+                box-sizing: border-box;
+                width: 280px;
+            }
+            #characters :is(input, select, button) {
+                padding: 8px 12px;
+                border: 1px solid rgb(160 170 220 / 40%);
+                border-radius: 8px;
+                background: #28244a;
+                color: inherit;
+                font: inherit;
+            }
+            #characters button:enabled {
+                cursor: var(--cursor-hand);
+            }
+            #characters button:disabled {
+                opacity: 0.5;
+            }
+            #characters :is(.about, .note) {
+                color: #b9c0e0;
+            }
+            #characters :is(.problem, .missing) {
+                min-height: 1.5em;
+                color: #ffb3a8;
             }
 
             /*

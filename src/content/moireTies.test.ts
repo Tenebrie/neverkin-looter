@@ -18,7 +18,7 @@ function setUp(
 ) {
     const world = createWorld(1);
     const simulation = createSimulation(rules, world, strictHost);
-    const moire = spawnActor(world, content, 'moire', STILL);
+    const moire = spawnActor(world, content, 'dancer', STILL);
     moire.experience = getExperienceAt(content.levels, 3);
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, kind, { x, y });
@@ -72,7 +72,7 @@ describe('a pair stitched more than once', () => {
             [4, 0],
             [4, 3],
         ]);
-        const twin = spawnActor(world, content, 'moire', { x: 0, y: -1 });
+        const twin = spawnActor(world, content, 'dancer', { x: 0, y: -1 });
         const aim = { x: 4, y: 0 };
         await run(1 / 60, { skill: 'secondary' }, [
             [twin.id, { move: STILL, aim, skill: 'secondary' }],

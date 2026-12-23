@@ -151,7 +151,7 @@ const emptyWorld: SavedWorld = { openRiftLevel: 1, discovered: [], drops: [] };
 const done = migrations.map(({ name }) => name);
 const createSave = (items: readonly (SavedItem | JsonRecord)[], world: object = emptyWorld) => ({
     ...{ migrations: done, world },
-    players: [{ key: 'me', characters: [{ class: 'hero', experience: 120, items }] }],
+    players: [{ key: 'me', characters: [{ id: 'first', class: 'hero', experience: 120, items }] }],
     leftOver: [],
 });
 /** Without their ids, which are new in every world. */

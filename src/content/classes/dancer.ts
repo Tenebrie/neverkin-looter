@@ -2,8 +2,8 @@ import { defineClass } from '../defineClass.ts';
 import { RIBBONS } from '../ribbons.ts';
 
 /** What the Bloom remembers of a ballroom's last night: the dress perfectly, and not her face. */
-export const moire = defineClass({
-    name: 'Moiré',
+export const dancer = defineClass({
+    name: 'Dancer',
     description: 'Unwind your dress to tie the fight together, and then pull.',
     look: {
         color: 0xc4ccff,

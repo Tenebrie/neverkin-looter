@@ -2,7 +2,7 @@ import type { Connection } from '../net/connection.ts';
 import type { Meter } from '../net/meter.ts';
 import { touches } from '../sim/area.ts';
 import type { Verdict } from '../sim/combat.ts';
-import type { ClientMessage, ServerMessage } from '../net/protocol.ts';
+import type { ClientMessage, NewCharacter, ServerMessage } from '../net/protocol.ts';
 import type { Snapshot } from '../net/snapshot.ts';
 import { createSnapshotDecoder } from '../net/snapshot.ts';
 import { TICK_RATE } from '../sim/config.ts';
@@ -56,7 +56,15 @@ export interface Session {
     /** Where one can walk right now, as our prediction sees it. */
     readonly ground: Ground;
     setMenu(open: boolean): void;
-    /** Asks to play as another class. The server refuses outside the town. */
+    /** What there is to choose from, while we play no character yet and the server asks for one. */
+    readonly choice: CharacterChoice | undefined;
+    /** The id of the character that we play, if we chose one. */
+    readonly character: string | undefined;
+    /** Asks to play one of our characters. Without success, `choice` says why. */
+    play(id: string): void;
+    /** Asks for a new character, and to play it. */
+    create(character: NewCharacter): void;
+    /** Asks to be another class. Only granted where the server gives everyone a character at once. */
     chooseClass(kind: string): void;
     /**
      * Tells the server about a problem. Resolves with the name it kept the report under, or null if
@@ -88,6 +96,9 @@ export interface Session {
     /** What to show now. `amount` is how far we are into the next tick. */
     frame(elapsedSeconds: number, amount: number): Frame;
 }
+
+/** What the server says there is to choose from. Another object each time it says so. */
+export type CharacterChoice = Omit<Extract<ServerMessage, { type: 'characters' }>, 'type'>;
 
 /** A part of what a command says, see `ServerMessage`. */
 export type CommandAnswer = Pick<
@@ -165,6 +176,8 @@ export function createSession(
     let isReplaced = false;
     let window: number | undefined;
     let isBack = false;
+    let choice: CharacterChoice | undefined;
+    let character: string | undefined;
     let saveProblem: string | undefined;
     /** Commands that aren't done, by the ids they were sent with. */
     const commands = new Map<number, (answer: CommandAnswer) => void>();
@@ -317,7 +330,12 @@ export function createSession(
             window = message.number;
             return;
         }
-        ({ playerId, isBack = false } = message);
+        if (message.type === 'characters') {
+            choice = message;
+            return;
+        }
+        ({ playerId, character, isBack = false } = message);
+        choice = undefined;
         if (inMenu) send({ type: 'menu', open: true });
     });
     connection.onClose(() => {
@@ -352,6 +370,12 @@ export function createSession(
         get window() {
             return window;
         },
+        get choice() {
+            return choice;
+        },
+        get character() {
+            return character;
+        },
         get isBack() {
             return isBack;
         },
@@ -376,6 +400,8 @@ export function createSession(
             if (playerId !== undefined) send({ type: 'menu', open });
         },
 
+        play: (id) => send({ type: 'play', id }),
+        create: (wanted) => send({ type: 'create', character: wanted }),
         chooseClass: (kind) => send({ type: 'class', kind }),
 
         report(report) {

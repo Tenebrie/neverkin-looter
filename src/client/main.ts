@@ -3,8 +3,8 @@ import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { getRarity } from '../sim/affixes.ts';
-import { getRadius, getSize, getTitle } from '../sim/actorStats.ts';
-import { getActorDef, getSkillDef, listPlayerKinds } from '../sim/content.ts';
+import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
+import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import type { EntityChoice } from '../sim/entities.ts';
 import { findEntityInReach } from '../sim/entities.ts';
@@ -20,7 +20,9 @@ import { isPanelLike } from './elements.ts';
 import { createVesselBar } from './bar/vesselBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { createChoiceBox } from './choiceBox.ts';
-import { getChosenClass, rememberClass } from './chosenClass.ts';
+import { findLastCharacter, rememberCharacter } from './characterChoice.ts';
+import { createCharacterScreen } from './characterScreen.ts';
+import { getChosenClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
@@ -155,22 +157,22 @@ const editMode = createEditMode(document.body, {
         itemActions.length = 0;
     },
 });
-/** The class we have last asked for. */
-let wantedClass = getChosenClass();
 // Before everything it covers, so that Escape closes it first.
-const menu = createMenu(document.body, content, {
-    isOpen: wantedClass === undefined,
+const menu = createMenu(document.body, {
     onToggle(open) {
         updateMenu();
         if (!open) input.forget();
     },
-    onChoose(kind) {
-        wantedClass = kind;
-        rememberClass(kind);
-        session.chooseClass(kind);
+    onLeave() {
+        rememberCharacter(undefined);
+        leaveSession();
     },
     // Not only the connection, as the server may run another build by now.
     onPlayHere: () => window.location.reload(),
+});
+const characterScreen = createCharacterScreen(document.body, content, {
+    onPlay: (id) => session.play(id),
+    onCreate: (character) => session.create(character),
 });
 // Before the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
@@ -253,13 +255,17 @@ const diagnostics = {
     }),
 };
 
-/** Whether this connection knows which class we chose earlier. */
-let askedForClass = false;
+/** Whether this connection knows which character or class we want, as far as we have said. */
+let hasAsked = false;
+/** Whether we asked for the last character again, and wait for the answer. */
+let isGoingBack = false;
+/** The character that the server let us in with, once we have remembered it. */
+let playedCharacter: string | undefined;
+/** Leaves the game, and connects again at once. */
+let leaveSession = () => {};
 let viewBuilder = createViewBuilder(content);
 /** Why nothing is saved, as last shown. */
 let shownSaveProblem: string | undefined;
-/** The class our player had in the last frame. */
-let shownClass: string | undefined;
 function connect() {
     const connection = addLag(openWebSocket(identify(server)), lag);
     session = createSession(connection, content, diagnostics);
@@ -267,10 +273,22 @@ function connect() {
     updateMenu();
     viewBuilder = createViewBuilder(content);
     if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run });
-    askedForClass = false;
-    shownClass = undefined;
+    hasAsked = false;
+    isGoingBack = false;
+    playedCharacter = undefined;
     const opened = session;
+    let hasLeft = false;
+    leaveSession = () => {
+        hasLeft = true;
+        connection.close();
+        if (inventory.isOpen) inventory.toggle();
+        itemActions.length = 0;
+        walkToDrop.cancel();
+        delete document.body.dataset.ready;
+        connect();
+    };
     connection.onClose(() => {
+        if (hasLeft) return;
         // The server comes back as another build, which needs its own page.
         if (opened.isRestarting) window.location.reload();
         // Coming back by itself would throw the other tab out, which would do the same. The menu asks.
@@ -464,23 +482,26 @@ function frame(time: number) {
     const { paused, player } = session;
     countFps(time);
     if (session.window !== undefined) rememberWindow(session.window);
-    if (player && !askedForClass) {
-        askedForClass = true;
-        // One that was played before keeps its class, whatever was last chosen in this browser.
-        if (session.isBack && listPlayerKinds(content).includes(player.kind)) {
-            wantedClass = player.kind;
-            rememberClass(wantedClass);
-        }
-        if (wantedClass !== undefined && wantedClass !== player.kind)
-            session.chooseClass(wantedClass);
+    const { choice } = session;
+    // Straight back in after a reload or a lost connection.
+    if (choice && !hasAsked) {
+        hasAsked = true;
+        const last = findLastCharacter(choice);
+        if (last !== undefined) session.play(last);
+        isGoingBack = last !== undefined;
     }
-    // Changed by something other than the menu, such as a command, it stays after a reload as well.
-    if (player && player.kind !== shownClass) {
-        if (shownClass !== undefined && player.kind !== wantedClass) {
-            wantedClass = player.kind;
-            rememberClass(wantedClass);
-        }
-        shownClass = player.kind;
+    // Then it has to be chosen after all.
+    if (choice?.refused) isGoingBack = false;
+    if (player && session.character !== playedCharacter) {
+        playedCharacter = session.character;
+        rememberCharacter(playedCharacter);
+    }
+    // One that was played before keeps its class.
+    if (player && !hasAsked) {
+        hasAsked = true;
+        const wanted = getChosenClass();
+        const isGiven = session.character === undefined && !session.isBack;
+        if (isGiven && wanted !== undefined && wanted !== player.kind) session.chooseClass(wanted);
     }
     if (session.terminal) editMode.allow();
     const gap = Math.max(0, time - lastTime) / 1000;
@@ -488,7 +509,7 @@ function frame(time: number) {
     const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
-    if (input.inventory() && !menu.isOpen) inventory.toggle();
+    if (input.inventory() && player && !menu.isOpen) inventory.toggle();
     // The same key names the affixes in tooltips.
     document.body.toggleAttribute('data-naming', input.isHeld(PEEK_ITEM_NAMES.codes));
     if (input.itemNames() && !menu.isOpen) {
@@ -515,10 +536,11 @@ function frame(time: number) {
         connected: player !== undefined && !session.isWaiting && !session.isReplaced,
         isReplaced: session.isReplaced,
         paused: paused || (menu.isOpen && isAlone),
-        kind: player?.kind,
-        isInRift: isFarAway,
+        isChoosing: choice !== undefined && !isGoingBack,
+        canLeave: session.character !== undefined && !isFarAway,
         saveProblem: session.saveProblem,
     });
+    characterScreen.show(isGoingBack ? undefined : choice, session.saveProblem);
     if (player && session.saveProblem !== shownSaveProblem) {
         shownSaveProblem = session.saveProblem;
         hud.say(shownSaveProblem ?? 'The game is saved again', SAVE_PROBLEM_SECONDS);
@@ -571,10 +593,10 @@ function frame(time: number) {
             isInRift,
             ...(mark && { lockOn: mark }),
         });
-        /** Whose a drop is, by their class, as the friends' bars call them. */
+        /** Whose a drop is, as the friends' bars call them. */
         const getOwnerName = (id: number | undefined) => {
             const owner = shown.actors.find((actor) => actor.id === id);
-            return owner ? (getActorDef(content, owner).name ?? owner.kind) : 'Another player';
+            return owner ? getName(content, owner) : 'Another player';
         };
         /** Where its bag is in the window. A little wider than it looks, as it is small. */
         const getBagSpot = (position: Vec2) => {

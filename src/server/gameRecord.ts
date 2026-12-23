@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Content } from '../sim/content.ts';
 import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from '../sim/savedGame.ts';
 import {
@@ -14,19 +15,38 @@ import { isRecord, readCharacter, readClass, readWorld } from './saveFormat.ts';
 
 interface Person {
     /**
-     * As they are in the file. The first whose class and body the game has is played. Any others wait
-     * for a version of the game that has theirs.
+     * As they are in the file. Those whose class or body the game doesn't have wait for a version of
+     * it that does.
      */
     characters: Json[];
-    /** Which one is played. Undefined for a new one, until it is recorded. */
-    playing: number | undefined;
-    /** Items of that one that aren't in the game, but stay in the file. */
-    unknown: Json[];
+    /** Items of theirs that aren't in the game, but stay in the file, by the character's id. */
+    unknown: Map<string, Json[]>;
     /** What else the file says about the player. */
     extra?: JsonRecord;
 }
 
 export type GameRecord = ReturnType<typeof createGameRecord>;
+
+/** A character, if the game has its class and its body. */
+function readKnown(content: Content, value: Json): SavedCharacter | undefined {
+    if (!isRecord(value) || readClass(value) === undefined) return undefined;
+    const { character } = readCharacter(value);
+    return isKnownCharacter(content, character) ? character : undefined;
+}
+
+/**
+ * Gives an id of its own to every character that can be understood but has none, or that of another,
+ * as in a file that someone changed by hand.
+ */
+function identify(characters: Json[], createId: () => string): void {
+    const taken = new Set<unknown>();
+    for (const [index, one] of characters.entries()) {
+        if (!isRecord(one) || readClass(one) === undefined) continue;
+        const { id } = readCharacter(one).character;
+        if (id === '' || taken.has(id)) characters[index] = { ...one, id: createId() };
+        taken.add(id);
+    }
+}
 
 /** Types of ours as plain data, which they are. */
 const toJson = (value: object): JsonRecord => value as JsonRecord;
@@ -35,7 +55,11 @@ const toJson = (value: object): JsonRecord => value as JsonRecord;
  * What is saved of a game, in memory: everyone who ever played it, by key, and the world. It starts
  * from a save if there is one, and keeps whatever the game can't use as it was.
  */
-export function createGameRecord(content: Content, data?: SaveData) {
+export function createGameRecord(
+    content: Content,
+    data?: SaveData,
+    createId: () => string = randomUUID,
+) {
     const people = new Map<string, Person>();
     const unreadPlayers: Json[] = [];
     const leftOver: Json[] = [...(data?.leftOver ?? [])];
@@ -49,7 +73,8 @@ export function createGameRecord(content: Content, data?: SaveData) {
         else {
             const characters = [...(player.characters as Json[])];
             const extra = toJson(getExtra(player, { key: true, characters: true }));
-            const person = { characters, playing: undefined, unknown: [], extra };
+            identify(characters, createId);
+            const person = { characters, unknown: new Map<string, Json[]>(), extra };
             people.set(player.key as string, person);
         }
     }
@@ -60,6 +85,13 @@ export function createGameRecord(content: Content, data?: SaveData) {
     const worldExtra = data && toJson(getExtra(data.world, WORLD_PARTS));
     /** Those on the ground that aren't in the game. */
     let unknownDrops: SavedDrop[] = [];
+
+    /** The place of a character in the player's list, if the game knows it. The first, without an id. */
+    const findIndex = (characters: readonly Json[], id?: string): number =>
+        characters.findIndex((one) => {
+            const known = readKnown(content, one);
+            return known !== undefined && (id === undefined || known.id === id);
+        });
 
     return {
         /** What was last known about the world. Undefined if there is nothing to go on from. */
@@ -72,40 +104,48 @@ export function createGameRecord(content: Content, data?: SaveData) {
                 world = { ...world, drops: world.drops.filter((drop) => !unknown.includes(drop)) };
         },
 
-        /** The character that this player goes on with, if there is one that the game knows. */
-        findCharacter(key: string): SavedCharacter | undefined {
+        /** The characters of a player that the game knows, in the order in which they were created. */
+        listCharacters: (key: string): SavedCharacter[] =>
+            (people.get(key)?.characters ?? []).flatMap((one) => readKnown(content, one) ?? []),
+        /** How many a player has in all, also those that the game doesn't know. */
+        countCharacters: (key: string): number => people.get(key)?.characters.length ?? 0,
+        /**
+         * A character to go on with, if the game knows it: the one with this id, or else the player's
+         * first.
+         */
+        findCharacter(key: string, id?: string): SavedCharacter | undefined {
             const person = people.get(key);
-            if (!person) return undefined;
-            const { characters } = person;
-            const playing = characters.findIndex(
-                (character) =>
-                    readClass(character) !== undefined &&
-                    isRecord(character) &&
-                    isKnownCharacter(content, readCharacter(character).character),
-            );
-            const found = characters[playing];
-            if (!isRecord(found)) return undefined;
+            const found = person?.characters[findIndex(person.characters, id)];
+            if (!person || !isRecord(found)) return undefined;
             const { character, unread, leftOver: odd } = readCharacter(found);
             leftOver.push(...odd);
-            Object.assign(person, { playing, unknown: unread });
+            person.unknown.set(character.id, unread);
             return character;
         },
         /** Call with what `restore` returns for the character that was found. */
-        keepItems(key: string, unknown: readonly SavedItem[]): void {
-            people.get(key)?.unknown.push(...unknown.map(toJson));
+        keepItems(key: string, id: string, unknown: readonly SavedItem[]): void {
+            people
+                .get(key)
+                ?.unknown.get(id)
+                ?.push(...unknown.map(toJson));
         },
 
-        recordPlayer(key: string, player: Parameters<typeof recordCharacter>[1]): void {
-            const person = people.get(key) ?? { characters: [], playing: undefined, unknown: [] };
+        /** Adds a character to the player's, or brings the one with this id up to date. */
+        recordPlayer(key: string, id: string, player: Parameters<typeof recordCharacter>[1]): void {
+            const person = people.get(key) ?? {
+                characters: [],
+                unknown: new Map<string, Json[]>(),
+            };
             people.set(key, person);
+            const { characters, unknown } = person;
             const { items, ...rest } = recordCharacter(content, player);
-            person.playing ??= person.characters.length;
-            const before = person.characters[person.playing];
-            person.characters[person.playing] = {
+            const index = characters.findIndex((one) => isRecord(one) && one.id === id);
+            characters[index === -1 ? characters.length : index] = {
+                id,
                 // With parts that this version doesn't know.
-                ...(isRecord(before) && before),
+                ...(characters[index] as JsonRecord | undefined),
                 ...rest,
-                items: [...items.map(toJson), ...person.unknown],
+                items: [...items.map(toJson), ...(unknown.get(id) ?? [])],
             };
         },
         recordWorld(from: World): void {

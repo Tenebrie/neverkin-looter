@@ -228,11 +228,11 @@ test.describe('as on the screen where the interface was once left out', () => {
         page,
         game,
     }) => {
-        await page.addInitScript(() => localStorage.setItem('entailorment-class', 'briar'));
+        await page.addInitScript(() => localStorage.setItem('entailorment-class', 'sentinel'));
         // The 3D view, with WebGPU where the browser has it.
         await page.goto('/');
         expect(await page.evaluate(() => 'gpu' in navigator)).toBe(true);
-        const briar = () => game.world.actors.find(({ kind }) => kind === 'briar');
+        const briar = () => game.world.actors.find(({ kind }) => kind === 'sentinel');
         await expect.poll(() => briar()?.inventory).toBeDefined();
         const worn = Object.fromEntries(
             Object.entries({

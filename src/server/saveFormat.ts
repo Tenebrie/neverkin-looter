@@ -189,7 +189,7 @@ export function readCharacter(value: JsonRecord): {
     unread: Json[];
     leftOver: Json[];
 } {
-    const { name, class: kind, body, gender, experience, items } = value;
+    const { id, name, class: kind, body, gender, experience, items } = value;
     const { read, unread } = sortOut(Array.isArray(items) ? items : [], readItem);
     const isRight =
         typeof experience === 'number' && Number.isFinite(experience) && experience >= 0;
@@ -203,6 +203,7 @@ export function readCharacter(value: JsonRecord): {
     };
     return {
         character: {
+            id: isName(id) ? id : '',
             ...(isNamed && { name }),
             class: isName(kind) ? kind : '',
             ...(isName(body) && { body }),

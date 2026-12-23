@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Json } from './migrations/allMigrations.ts';
 import { to2NameBodyAndGender } from './migrations/to2NameBodyAndGender.ts';
+import { to3CharacterList } from './migrations/to3CharacterList.ts';
 
 const migrate = (...characters: Json[]) => {
     const save = { world: { weather: 'rain' }, players: [{ key: 'me', characters, friends: [1] }] };
@@ -8,12 +9,12 @@ const migrate = (...characters: Json[]) => {
 };
 const one = (kind: string) => ({ class: kind, experience: 3.5, items: [{ kind: 'cap' }], pet: 1 });
 
-it('calls older characters by their class, and gives them the body it had', () => {
+it('calls older characters by their class as it is named now, and gives them the body it had', () => {
     const classes = ['hexdealer', 'briar', 'moire', 'player'];
     expect(migrate(...classes.map(one)).players[0]?.characters).toEqual([
         { ...one('hexdealer'), name: 'Hexdealer', body: 'human', gender: 'female' },
-        { ...one('briar'), name: 'Briar', body: 'cervitaur', gender: 'female' },
-        { ...one('moire'), name: 'Moiré', body: 'human', gender: 'female' },
+        { ...one('sentinel'), name: 'Sentinel', body: 'cervitaur', gender: 'female' },
+        { ...one('dancer'), name: 'Dancer', body: 'human', gender: 'female' },
         { ...one('player'), name: 'Prototype' },
     ]);
 });
@@ -27,4 +28,71 @@ it('leaves everything that it does not know as it was, and in its place', () => 
         const save = { world: {}, ...(strange !== undefined && { players: strange }) };
         expect(to2NameBodyAndGender.migrate(structuredClone(save))).toEqual(save);
     }
+});
+
+describe('the list of a browser’s characters', () => {
+    const list = (...players: Json[]) => {
+        const save = { world: { weather: 'rain' }, players, leftOver: ['before'] };
+        return to3CharacterList.migrate(structuredClone(save));
+    };
+
+    it('has those of all its windows, in their order, each with an id', () => {
+        const migrated = list(
+            { key: 'a-b.3', characters: [one('mage')] },
+            { key: 'you', characters: [one('mage')] },
+            { key: 'a-b', characters: [one('hexdealer'), one('dancer')], friends: [1] },
+            { key: 'a-b.2', characters: [one('sentinel')] },
+        );
+        expect(migrated).toEqual({
+            world: { weather: 'rain' },
+            players: [
+                {
+                    ...{ key: 'a-b', friends: [1] },
+                    characters: [
+                        { id: 'old1', ...one('hexdealer') },
+                        { id: 'old2', ...one('dancer') },
+                        { id: 'old3', ...one('sentinel') },
+                        { id: 'old4', ...one('mage') },
+                    ],
+                },
+                { key: 'you', characters: [{ id: 'old1', ...one('mage') }] },
+            ],
+            leftOver: ['before'],
+        });
+    });
+
+    it('takes in a second window whose first has no characters', () => {
+        const { players } = list({ key: 'me.2', characters: [one('mage')] });
+        expect(players).toEqual([{ key: 'me', characters: [{ id: 'old1', ...one('mage') }] }]);
+    });
+
+    it('loses nothing that it does not know', () => {
+        const odd: Json[] = [17, null, { id: 'old1', class: 'mage' }, {}, { id: 5 }];
+        const strange: Json[] = [
+            'none',
+            { key: 5, characters: [] },
+            { key: 'me', characters: 'none' },
+        ];
+        const twice = { key: 'you', characters: [one('mage')] };
+        const { players, leftOver } = list(
+            ...strange,
+            { key: 'you', characters: odd },
+            twice,
+            { key: 'you.2', characters: [], friends: [2] },
+            // Other numbers were never given out.
+            { key: 'you.5', characters: [] },
+        );
+        expect(players).toEqual([
+            ...strange,
+            {
+                key: 'you',
+                characters: [17, null, { id: 'old1', class: 'mage' }, { id: 'old2' }, { id: 5 }],
+            },
+            twice,
+            { key: 'you.5', characters: [] },
+        ]);
+        expect(leftOver).toEqual(['before', { key: 'you.2', friends: [2] }]);
+        for (const none of [{}, { players: 'none' }])
+            expect(to3CharacterList.migrate(structuredClone(none))).toEqual(none);
+    });
 });

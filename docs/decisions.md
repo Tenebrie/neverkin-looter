@@ -351,13 +351,20 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.
 - **Characters and the world's progress are saved, and a fight is not.** While the server runs, the
   world waits when nobody is connected, and whoever comes back goes on where they were. After a
-  restart they stand in the town, with their class, experience and items. The browser has a key, and
-  each of its windows that is open at the same time is a player of its own, numbered by the server.
+  restart they stand in the town, with their class, experience and items.
+- **Players choose a character before they are in the world.** The browser has a key, and the server
+  sends whoever connects the characters of that key. Only once they play or create one do they have an
+  actor. Each character has an id among those of its key, and one window at a time plays it. A tab
+  remembers its character and asks for it again, so a reload goes straight back in. Leaving for the list
+  is a new connection, which needs no message of its own.
+- **A server with a `playerKind` lets everyone in at once,** without a choice. That is for tests,
+  scripts and reported worlds. There, each window of a browser is a player of its own, numbered by the
+  server.
 - **A lost connection doesn't take a character away.** Each page has an id, which a refresh keeps and
   a duplicated tab doesn't, and a new connection of the same page takes the place of the last one. The
   server asks every connection for a sign of life and drops it within ten seconds without one. Browsers
-  answer by themselves, so a page in the background stays. A window only remembers its number once
-  those with an earlier choice have given a sign, because one of them may be such a lost connection.
+  answer by themselves, so a page in the background stays. Where windows have
+  numbers, one only remembers its own once those with an earlier choice have given a sign, because one of them may be such a lost connection.
   Two tabs can still share an id, when one is duplicated while it shows another site. So the one that
   is replaced hears why, and only takes the character back when the player asks for it.
 - **Saves are also tested with random games,** `tests/net/randomGames.test.ts` and

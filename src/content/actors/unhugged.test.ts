@@ -17,7 +17,7 @@ async function meet(seconds: number, place: (time: number) => { x: number; y: nu
         strictHost,
     );
     const boss = spawnActor(world, content, 'unhugged', { x: 0, y: 0 });
-    const hero = spawnActor(world, content, 'briar', place(0));
+    const hero = spawnActor(world, content, 'sentinel', place(0));
     const seen: { backwards: boolean; walking: boolean; skill: string | undefined }[] = [];
     for (let tick = 0; tick < seconds * 60; tick++) {
         hero.position = place(tick / 60);

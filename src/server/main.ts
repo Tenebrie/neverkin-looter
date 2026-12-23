@@ -81,7 +81,9 @@ const takesCommands = process.argv.includes('--terminal');
 const canSwitch = takesCommands && process.argv.includes('--can-switch');
 const builds = canSwitch && createBuildSwitch(toChannel(), () => game.announceRestart());
 const terminal = takesCommands ? { ...(builds && { builds }) } : undefined;
-const game: Game = createGame(played, 'player', Date.now, {}, monitor, saved, terminal, save);
+// Whoever plays a reported world takes over someone in it, rather than choosing a character.
+const playerKind = saved ? 'player' : undefined;
+const game: Game = createGame(played, playerKind, Date.now, {}, monitor, saved, terminal, save);
 
 /** Saves first. Whoever starts this one again waits until it has ended. */
 function stop() {

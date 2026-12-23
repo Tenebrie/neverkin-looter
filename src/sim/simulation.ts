@@ -73,7 +73,7 @@ export interface Simulation {
      * Gives a new actor in the town what was saved about a character of its kind. Returns the items
      * that the game doesn't have.
      */
-    restore(actor: Actor, saved: SavedCharacter): SavedItem[];
+    restore(actor: Actor, saved: Pick<SavedCharacter, 'experience' | 'items'>): SavedItem[];
     /** Gives a new world what was saved about one. Returns the items that the game doesn't have. */
     restoreWorld(saved: SavedWorld): SavedDrop[];
     /** What can be done to the world from outside its rules, between two ticks. */

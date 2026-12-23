@@ -27,10 +27,10 @@ function getPage(): string {
 }
 
 /**
- * Adds who we are to the server's address, so that we go on with the same character. The key belongs
- * to the browser, and lasts when all its windows are closed. Each window that is open at the same
- * time is a player of its own, and the server numbers them. The page's id lets a new connection take
- * the place of one that was lost before the server noticed.
+ * Adds who we are to the server's address, so that we find our characters again. The key belongs to the
+ * browser, and lasts when all its windows are closed. Where nobody chooses a character, as in tests,
+ * the server numbers its windows. The page's id lets a new connection take the place of one that was
+ * lost before the server noticed.
  */
 export function identify(server: string): string {
     let key = localStorage.getItem(STORED_AS);

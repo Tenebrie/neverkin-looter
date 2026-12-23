@@ -15,7 +15,7 @@ export const cervitaurBody = defineBody({
     height: 3.1,
     // By class and gender. Where one is missing, the female one is shown.
     models: {
-        briar: { female: 'dryad' },
+        sentinel: { female: 'dryad' },
     },
     size: { width: 8.5, height: 9 },
     slots: [

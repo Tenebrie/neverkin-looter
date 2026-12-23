@@ -12,7 +12,7 @@ import { TAPPED } from './treeSap.ts';
 
 // How skills work together: what one leaves on an enemy, another makes use of.
 
-function arena(kind: 'briar' | 'hexdealer', spots: readonly (readonly [number, number])[]) {
+function arena(kind: 'sentinel' | 'hexdealer', spots: readonly (readonly [number, number])[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, kind, { x: 0, y: 0 });
@@ -113,7 +113,7 @@ it('The Devil has everyone share their conditions, but neither marks nor stuns',
 });
 
 it('Withered takes more from whoever a stronger spell power gave it to', async () => {
-    const lose = async (kind: 'briar' | 'hexdealer') => {
+    const lose = async (kind: 'sentinel' | 'hexdealer') => {
         const { enemies, run, give } = arena(kind, [[9, 0]]);
         const [enemy] = enemies;
         if (!enemy) throw new Error('Nobody there');
@@ -122,13 +122,13 @@ it('Withered takes more from whoever a stronger spell power gave it to', async (
         await run(2);
         return 1e5 - enemy.health;
     };
-    const weak = await lose('briar');
+    const weak = await lose('sentinel');
     expect(weak).toBeGreaterThan(0);
     expect(await lose('hexdealer')).toBeGreaterThan(weak);
 });
 
 it('Stampede tosses whoever she carried into the air, for a spear to catch', async () => {
-    const { hero, enemies, run, slotOf, give } = arena('briar', [[4, 0]]);
+    const { hero, enemies, run, slotOf, give } = arena('sentinel', [[4, 0]]);
     const [enemy] = enemies;
     if (!enemy) throw new Error('Nobody there');
     give(hero, 'sap', 100);
@@ -143,7 +143,7 @@ it('Stampede tosses whoever she carried into the air, for a spear to catch', asy
 
 it('jabs draw sap from enemies that something holds', async () => {
     const gain = async (buff?: string) => {
-        const { hero, enemies, run, give } = arena('briar', [[2.5, 0]]);
+        const { hero, enemies, run, give } = arena('sentinel', [[2.5, 0]]);
         const [enemy] = enemies;
         if (enemy && buff !== undefined) give(enemy, buff);
         await run(1 / 60, 0);
@@ -157,7 +157,7 @@ it('jabs draw sap from enemies that something holds', async () => {
 
 it('whatever stuns someone stops the attack that they had begun', async () => {
     for (const stun of ['stunned', 'airborne', 'dazed', 'frozen']) {
-        const { hero, enemies, run, give } = arena('briar', [[1.2, 0]]);
+        const { hero, enemies, run, give } = arena('sentinel', [[1.2, 0]]);
         const [enemy] = enemies;
         for (let i = 0; i < 120 && !enemy?.action; i++) await run(1 / 60);
         if (!enemy?.action) throw new Error('It never attacked');
@@ -169,7 +169,7 @@ it('whatever stuns someone stops the attack that they had begun', async () => {
 });
 
 it('someone heavy goes through Briar’s whole combo, but is never helpless', async () => {
-    const { hero, world, run, slotOf } = arena('briar', []);
+    const { hero, world, run, slotOf } = arena('sentinel', []);
     hero.health = 1e5;
     const boss = spawnActor(world, content, 'unhugged', { x: 3, y: 0 });
     boss.health = 1e5;

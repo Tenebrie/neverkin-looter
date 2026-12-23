@@ -1,6 +1,6 @@
 import { content } from '../../src/content/gameContent.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, readPosition, test, untilFree } from './fixtures.ts';
+import { expect, readPosition, runCommand, test, untilFree } from './fixtures.ts';
 
 // With every skill open.
 test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
@@ -13,10 +13,9 @@ for (const renderer of ['three', 'flat']) {
             if (message.type() === 'error') errors.push(message.text());
         });
         await page.goto(`/?renderer=${renderer}`);
-        await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: 'Moiré' }).click();
+        await runCommand(page, 'class dancer');
         await expect(page.locator('.slot[data-skill="pirouette"]')).toBeVisible();
-        const moire = game.world.actors.find(({ kind }) => kind === 'moire');
+        const moire = game.world.actors.find(({ kind }) => kind === 'dancer');
         if (!moire) throw new Error('No Moiré');
         moire.position = { x: -5, y: 0 };
         await expect.poll(async () => (await readPosition(page)).x).toBeLessThan(-4.9);

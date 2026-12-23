@@ -15,7 +15,7 @@ const STILL = { x: 0, y: 0 };
 function ballroom(spots: readonly (readonly [number, number])[], kind = 'targetDummy') {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const moire = spawnActor(world, content, 'moire', STILL);
+    const moire = spawnActor(world, content, 'dancer', STILL);
     moire.experience = getExperienceAt(content.levels, 3);
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, kind, { x, y });
@@ -99,7 +99,7 @@ describe('her dress', () => {
     it('goes when she becomes someone else', async () => {
         const { world, simulation, moire, run, use } = ballroom([]);
         await use('secondary');
-        simulation.changeKind(moire.id, 'briar', { anywhere: true });
+        simulation.changeKind(moire.id, 'sentinel', { anywhere: true });
         await run(0.1);
         expect(world.ties).toEqual([]);
         expect(moire.buffs['dressed']).toBeUndefined();
@@ -138,7 +138,7 @@ describe('a stitch', () => {
     it('drags one along when the other is thrown', async () => {
         const { simulation, enemies, use, run, world } = rats([4, 0], [4, 3]);
         await use('secondary');
-        const briar = spawnActor(world, content, 'briar', { x: 2.6, y: 0 });
+        const briar = spawnActor(world, content, 'sentinel', { x: 2.6, y: 0 });
         const before = enemies.map(({ position }) => ({ ...position }));
         const kick = { move: STILL, aim: { x: 9, y: 0 }, skill: 2 };
         briar.experience = getExperienceAt(content.levels, 3);

@@ -2,7 +2,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, readPosition, test, untilFree } from './fixtures.ts';
+import { expect, readPosition, runCommand, test, untilFree } from './fixtures.ts';
 
 // With every skill open.
 test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
@@ -20,11 +20,10 @@ for (const renderer of ['three', 'flat']) {
         const photograph = (name: string) =>
             page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
         await page.goto(`/?renderer=${renderer}`);
-        await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: 'Briar' }).click();
+        await runCommand(page, 'class sentinel');
         await expect(page.locator('.slot[data-skill="sapflow"]')).toBeVisible();
         await expect(page.locator('.buff.gauge')).toBeVisible();
-        const briar = game.world.actors.find(({ kind }) => kind === 'briar');
+        const briar = game.world.actors.find(({ kind }) => kind === 'sentinel');
         if (!briar) throw new Error('No Briar');
         /** Someone sturdy, at a distance from where she is now. */
         const add = (kind: string, x: number, y = 0) => {

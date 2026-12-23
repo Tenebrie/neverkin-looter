@@ -1,7 +1,9 @@
 import type { Verdict } from '../sim/combat.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import type { Rift, RiftStatus } from '../sim/rift.ts';
-import type { ActorInput, SkillSlot, Vec2 } from '../sim/world.ts';
+import type { ActorInput, Gender, SkillSlot, Vec2 } from '../sim/world.ts';
+import { GENDERS } from '../sim/world.ts';
+import { toCharacterName } from './characterName.ts';
 import type { Message } from './connection.ts';
 
 export const DEFAULT_PORT = 7777;
@@ -12,6 +14,8 @@ export const WINDOW_PARAM = 'window';
 /** Which page it is. A new connection of the same page takes the place of the last one. */
 export const PAGE_PARAM = 'page';
 export const MAX_PLAYERS = 4;
+/** How many characters one player can have. */
+export const MAX_CHARACTERS = 12;
 
 /** Ticks between two snapshots. */
 export const SNAPSHOT_TICKS = 2;
@@ -19,12 +23,48 @@ export const SNAPSHOT_TICKS = 2;
 /** How the picture in a report starts. */
 export const JPEG_DATA_URL = 'data:image/jpeg;base64,';
 
+/** What someone chooses for a new character. */
+export interface NewCharacter {
+    name: string;
+    /** A key into `Content.classes`, and one of its `bodies`. */
+    class: string;
+    body: string;
+    gender: Gender;
+}
+
+/** One of a player's characters, as they see it in their list. */
+export interface ListedCharacter extends Partial<Omit<NewCharacter, 'class'>> {
+    id: string;
+    class: string;
+    level: number;
+    /** Another window plays it right now. */
+    isPlayed?: true;
+}
+
+/** Why someone can't play what they asked for, see `characters` in `ServerMessage`. */
+export type Refusal =
+    /** Another window plays that character. */
+    | 'played'
+    /** There is no such character, or no such class or body. */
+    | 'unknown'
+    /** They have `MAX_CHARACTERS` already. */
+    | 'tooMany'
+    /** There are `MAX_PLAYERS` in the game. */
+    | 'full';
+
 export type ClientMessage =
+    /** Asks to play one of the `characters`, by its id. Only for those who play none yet. */
+    | { type: 'play'; id: string }
+    /** Asks for a new character, and to play it. */
+    | { type: 'create'; character: NewCharacter }
     /** One tick of input. `seq` counts up by one each time. */
     | { type: 'input'; seq: number; input: ActorInput }
     /** Whether the player is in a fullscreen menu. The game pauses while everyone is. */
     | { type: 'menu'; open: boolean }
-    /** Asks to play as another class, one of `Content.classes`. */
+    /**
+     * Asks to be another kind of player. Only where the server gives everyone a character at once, as
+     * for tests. Elsewhere, a class is for good.
+     */
     | { type: 'class'; kind: string }
     /** Answered with a `pong` right away. `at` is in the client's own time. */
     | { type: 'ping'; at: number }
@@ -51,9 +91,21 @@ export type ClientMessage =
 /** Sent as JSON. Snapshots are binary instead, see `snapshot.ts`. */
 export type ServerMessage =
     /**
-     * `isBack` is set for a character that was played before, and so has a class already.
+     * What there is to choose from, for someone who plays no character yet. Sent as they connect, and
+     * whenever it changes. With `refused`, it answers what they asked for.
      */
-    | { type: 'welcome'; playerId: number; isBack?: true }
+    | {
+          type: 'characters';
+          list: readonly ListedCharacter[];
+          canCreate: boolean;
+          refused?: Refusal;
+      }
+    /**
+     * They play a character from now on. `character` is its id in their list, to ask for it again
+     * after a reload. Missing if the server gave them one at once, as for tests. `isBack` is set for one
+     * that was played before, and so has a class already.
+     */
+    | { type: 'welcome'; playerId: number; character?: string; isBack?: true }
     /**
      * The number of the window, to come back with for the same character. Only comes once it is sure
      * that those with an earlier choice are still there, rather than lost without a word.
@@ -100,6 +152,11 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
 
     if (message.type === 'menu' && typeof message.open === 'boolean') {
         return { type: 'menu', open: message.open };
+    }
+    if (message.type === 'play' && isName(message.id)) return { type: 'play', id: message.id };
+    if (message.type === 'create') {
+        const character = toNewCharacter(message.character);
+        return character && { type: 'create', character };
     }
     if (message.type === 'class' && isName(message.kind)) {
         return { type: 'class', kind: message.kind };
@@ -168,6 +225,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 function isName(value: unknown): value is string {
     return typeof value === 'string' && value.length <= MAX_NAME && !(value in Object.prototype);
+}
+
+/** A copy with nothing but what belongs to it. Whether the class can have that body is up to the game. */
+function toNewCharacter(value: unknown): NewCharacter | undefined {
+    if (!isRecord(value) || typeof value.name !== 'string') return undefined;
+    const name = toCharacterName(value.name);
+    const gender = GENDERS.find((one) => one === value.gender);
+    const { class: kind, body } = value;
+    if (name === undefined || !gender || !isName(kind) || !isName(body)) return undefined;
+    return { name, class: kind, body, gender };
 }
 
 /** Counters are sent back as 32 bits. */

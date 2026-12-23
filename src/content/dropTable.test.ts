@@ -37,16 +37,19 @@ it('gives elites, titled monsters and the boss ranks of their own', () => {
     expect(rank('unhugged', ['crowded'])).toBe(dropTable.ranks.boss);
 });
 
-it.each(['briar', 'hexdealer'] as const)('gives a %s only what they can wear for sure', (kind) => {
-    const canWear = (def: ItemDef) => canEverWear(content, { kind }, def);
-    const { boss, sideChest } = dropTable.ranks;
-    const rng = createRng(4);
-    for (const rank of [boss, sideChest]) {
-        for (let index = 0; index < 200; index++) {
-            const dropped = rollLoot(content, dropTable, rank, 1, rng, undefined, canWear);
-            expect(dropped).toHaveLength(rank === boss ? 2 : 3);
-            for (const item of dropped)
-                expect(canWear(items[item.kind as keyof typeof items]), item.kind).toBe(true);
+it.each(['sentinel', 'hexdealer'] as const)(
+    'gives a %s only what they can wear for sure',
+    (kind) => {
+        const canWear = (def: ItemDef) => canEverWear(content, { kind }, def);
+        const { boss, sideChest } = dropTable.ranks;
+        const rng = createRng(4);
+        for (const rank of [boss, sideChest]) {
+            for (let index = 0; index < 200; index++) {
+                const dropped = rollLoot(content, dropTable, rank, 1, rng, undefined, canWear);
+                expect(dropped).toHaveLength(rank === boss ? 2 : 3);
+                for (const item of dropped)
+                    expect(canWear(items[item.kind as keyof typeof items]), item.kind).toBe(true);
+            }
         }
-    }
-});
+    },
+);

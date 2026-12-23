@@ -4,7 +4,7 @@ import { getActorDefOfKind } from '../../src/sim/content.ts';
 import { fitsSlot, getItemDef } from '../../src/sim/items.ts';
 import { BAG } from '../../src/sim/inventory.ts';
 import type { Actor } from '../../src/sim/world.ts';
-import { expect, layOut, listCarried, test } from './fixtures.ts';
+import { expect, layOut, listCarried, runCommand, test } from './fixtures.ts';
 
 test.use({ spawns: false, lag: 150 });
 
@@ -34,8 +34,7 @@ for (const renderer of ['three', 'flat']) {
             if (message.type() === 'error') errors.push(message.text());
         });
         await page.goto(`/?renderer=${renderer}`);
-        await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: 'Hexdealer' }).click();
+        await runCommand(page, 'class hexdealer');
         const witch = () => game.world.actors.find(({ kind }) => kind === 'hexdealer');
         await expect.poll(() => witch()?.inventory?.worn.head?.kind).toBe('pointedHat');
         // With something in every slot already, what she picks up goes in the bag.

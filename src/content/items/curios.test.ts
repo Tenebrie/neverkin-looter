@@ -8,7 +8,7 @@ import { createSimulation } from '../../sim/simulation.ts';
 import type { SkillSlot } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { cervitaurBody } from '../bodies/cervitaurBody.ts';
-import { briar } from '../classes/briar.ts';
+import { sentinel } from '../classes/sentinel.ts';
 import { content as gameContent } from '../gameContent.ts';
 
 // Each curio, set off once in a small fight. Briar wears it, and thrusts or leaps to the east.
@@ -30,7 +30,7 @@ async function fight(
 ) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const player = spawnActor(world, content, 'briar', { x: 0, y: 0 });
+    const player = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
     const def = getItemDef(content, curio);
     const slotName = cervitaurBody.slots.find((slot) => fitsSlot(def, slot))!.name;
     for (const [buff, stacks] of Object.entries(has))
@@ -54,7 +54,7 @@ async function fight(
     return { player, enemies, events };
 }
 
-const thrust = briar.skills.indexOf('spearThrust');
+const thrust = sentinel.skills.indexOf('spearThrust');
 const stacksOf = (actor: Actor, buff: string) => actor.buffs[buff]?.stacks ?? 0;
 const deathsIn = (events: SimEvent[]) => events.filter(({ type }) => type === 'death');
 /** Off to the side, out of reach of the thrust but near whoever it hits. */
@@ -137,7 +137,7 @@ describe('Bloodletter Cleaver', () => {
         ...gameContent,
         classes: {
             ...gameContent.classes,
-            briar: { ...briar, stats: { ...briar.stats, precision: 1 } },
+            sentinel: { ...sentinel, stats: { ...sentinel.stats, precision: 1 } },
         },
     };
 

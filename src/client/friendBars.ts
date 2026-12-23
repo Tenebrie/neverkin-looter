@@ -1,4 +1,4 @@
-import { getMaxHealth } from '../sim/actorStats.ts';
+import { getMaxHealth, getName } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
@@ -37,14 +37,14 @@ export function describeFriends(
         .filter((actor) => actor.id !== player.id && getActorDef(content, actor).team === 'players')
         .sort((a, b) => a.id - b.id)
         .map((friend) => {
-            const { id, kind, position } = friend;
-            const { name = kind, model } = getActorDef(content, friend);
+            const { id, position } = friend;
+            const { model } = getActorDef(content, friend);
             const health = Math.max(0, friend.health) / getMaxHealth(content, friend);
             const isTogether = isInRift(friend) === isInRift(player);
             const place = isInRift(friend) ? 'In the rift' : 'In the town';
             return {
                 id,
-                name,
+                name: getName(content, friend),
                 ...(content.levels && { level: getLevel(content, friend) }),
                 color: model?.color ?? 0xffffff,
                 health,

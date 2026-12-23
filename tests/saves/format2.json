@@ -35,9 +35,9 @@
             "characters": [
                 {
                     "name": "Wren",
+                    "class": "sentinel",
                     "body": "cervitaur",
                     "gender": "female",
-                    "class": "briar",
                     "experience": 320,
                     "items": [
                         {
@@ -163,9 +163,9 @@
             "characters": [
                 {
                     "name": "Ash Ketterling",
+                    "class": "hexdealer",
                     "body": "human",
                     "gender": "nonbinary",
-                    "class": "hexdealer",
                     "experience": 1120,
                     "items": [
                         {

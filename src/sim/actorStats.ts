@@ -92,6 +92,10 @@ export function isStunned(content: Content, actor: Actor): boolean {
     return false;
 }
 
+/** What to call someone: by their own name if they have one, as characters do. */
+export const getName = (content: Content, actor: Actor): string =>
+    actor.name ?? getActorDef(content, actor).name ?? actor.kind;
+
 /** The name of someone important enough to show it to everyone nearby. */
 export function getTitle(content: Content, actor: Actor): string | undefined {
     const { buffs, label } = actor;

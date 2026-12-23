@@ -48,19 +48,19 @@ test('windows go on with their own characters after they close and the server re
     };
 
     const [first, second] = [await open(), await open()];
-    await runCommand(first, 'class briar');
+    await runCommand(first, 'class sentinel');
     await runCommand(first, 'level 2');
     await runCommand(second, 'class hexdealer');
     await runCommand(second, 'level 3');
     await runCommand(second, 'save here');
-    await expect.poll(() => own(first)).toBe('briar 2');
+    await expect.poll(() => own(first)).toBe('sentinel 2');
 
     // Both come back at once by themselves, each as who they were.
     running.game.save();
     await running.server.close();
     running = await start(port);
     await expect.poll(() => running.game.world.actors.length, { timeout: 30_000 }).toBe(2);
-    await expect.poll(() => own(first)).toBe('briar 2');
+    await expect.poll(() => own(first)).toBe('sentinel 2');
     await expect.poll(() => own(second)).toBe('hexdealer 3');
 
     // What `load` can go back to is offered.
@@ -76,7 +76,7 @@ test('windows go on with their own characters after they close and the server re
     running = await start(port);
     // The class last chosen in this browser is the second one's.
     const later = await open();
-    await expect.poll(() => own(later)).toBe('briar 2');
+    await expect.poll(() => own(later)).toBe('sentinel 2');
     const another = await open();
     await expect.poll(() => own(another)).toBe('hexdealer 3');
     await context.close();

@@ -1,6 +1,6 @@
 import { content } from '../../src/content/gameContent.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, test, untilFree } from './fixtures.ts';
+import { expect, runCommand, test, untilFree } from './fixtures.ts';
 
 // With every skill open.
 test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
@@ -16,9 +16,7 @@ for (const renderer of ['three', 'flat']) {
             if (message.type() === 'error') errors.push(message.text());
         });
         await page.goto(`/?renderer=${renderer}`);
-        await page.keyboard.press('Escape');
-        await page.screenshot({ path: testInfo.outputPath('classes.png') });
-        await page.getByRole('button', { name: 'Hexdealer' }).click();
+        await runCommand(page, 'class hexdealer');
         await expect(page.getByText('Paused')).toBeHidden();
         await expect(page.locator('.slot[data-skill="theSpread"]')).toBeVisible();
 
@@ -85,22 +83,3 @@ for (const renderer of ['three', 'flat']) {
         expect(errors).toEqual([]);
     });
 }
-
-test('asks for a class the first time, and remembers it', async ({ page, game }, testInfo) => {
-    const kinds = () => game.world.actors.map(({ kind }) => kind);
-    await page.addInitScript(() => {
-        if (!sessionStorage.getItem('asked')) localStorage.clear();
-        sessionStorage.setItem('asked', 'true');
-    });
-    await page.goto('/?renderer=flat');
-    await expect(page.getByText('Choose your class')).toBeVisible();
-    await expect(page.locator('#menu .class')).toHaveCount(Object.keys(content.classes).length);
-    await expect(page.getByText('Town portal')).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath('welcome.png') });
-    await page.getByRole('button', { name: 'Hexdealer' }).click();
-    await expect.poll(kinds).toContain('hexdealer');
-    await page.reload();
-    await expect(page.locator('.slot[data-skill="theSpread"]')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Hexdealer' })).toBeHidden();
-    expect(kinds()).toContain('hexdealer');
-});

@@ -1,7 +1,7 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
 // Options: --only sapflow (or standing, swarm, rift, or any other skill)
 //          --only town for the game as it starts: the middle of town, without any monsters
-//          --class hexdealer for another class than Briar
+//          --class hexdealer for another class than Sentinel
 //          --anyway to measure while someone is playing, which it refuses otherwise, as both would
 //          slow down
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
@@ -39,7 +39,7 @@ const { values } = parseArgs({
         webgpu: { type: 'boolean', default: false },
         only: { type: 'string' },
         // One that people play. `player` is only for tests.
-        class: { type: 'string', default: 'briar' },
+        class: { type: 'string', default: 'sentinel' },
         anyway: { type: 'boolean', default: false },
         query: { type: 'string', default: '' },
     },
@@ -94,7 +94,7 @@ const keepAlive = setInterval(() => {
         actor.cooldowns = {};
         // The largest hand, for whoever has one.
         if (actor.kind === 'hexdealer') giveBuff(content, actor, 'tower', actor.id, { stacks: 5 });
-        if (actor.kind === 'briar') giveBuff(content, actor, 'sap', actor.id, { stacks: 100 });
+        if (actor.kind === 'sentinel') giveBuff(content, actor, 'sap', actor.id, { stacks: 100 });
     }
 }, 10);
 

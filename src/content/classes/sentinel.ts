@@ -2,8 +2,8 @@ import { defineClass } from '../defineClass.ts';
 import { gainSapForFriend, gainSapWhenHurt, raiseSap, SAP_LIMIT } from '../treeSap.ts';
 
 /** A dryad from the deep forests of Poland, with the patience of a tree. */
-export const briar = defineClass({
-    name: 'Briar',
+export const sentinel = defineClass({
+    name: 'Sentinel',
     description: 'Hold the front, throw enemies around, and heal what they do to you.',
     look: {
         color: 0x6fca4f,

@@ -1,7 +1,19 @@
+import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import type { Connection, Message } from '../net/connection.ts';
-import type { ServerMessage } from '../net/protocol.ts';
-import { MAX_PLAYERS, parseClientMessage, SNAPSHOT_TICKS } from '../net/protocol.ts';
+import type {
+    ClientMessage,
+    ListedCharacter,
+    NewCharacter,
+    Refusal,
+    ServerMessage,
+} from '../net/protocol.ts';
+import {
+    MAX_CHARACTERS,
+    MAX_PLAYERS,
+    parseClientMessage,
+    SNAPSHOT_TICKS,
+} from '../net/protocol.ts';
 import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
@@ -9,7 +21,9 @@ import { createAttempt } from '../sim/attempt.ts';
 import { getActorDef, listPlayerKinds } from '../sim/content.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Absence } from '../sim/absence.ts';
+import { getLevel } from '../sim/levels.ts';
 import type { SavedCharacter } from '../sim/savedGame.ts';
+import { canHaveBody } from '../sim/savedGame.ts';
 import type { Rift } from '../sim/rift.ts';
 import { getOpenRiftLevel, getRiftStatus } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
@@ -21,6 +35,7 @@ import type { BuildSwitch, SavedGames } from '../terminal/worldContext.ts';
 import { createErrorLog } from './errorLog.ts';
 import { createGameRecord } from './gameRecord.ts';
 import type { SaveFile } from './saveFile.ts';
+import type { SaveData } from './saveFormat.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
 import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 
@@ -55,10 +70,13 @@ const SAVE_TICKS = 2 * TICK_RATE;
 export interface Game {
     readonly world: World;
     /**
-     * Whoever comes back with the same `key` goes on where they left. Windows of the same browser have
-     * the same key, and each is a player of its own: the first gets the first character, and so on.
-     * One that has had a character before asks for it by the number of its `window`. A new connection
-     * of the same `page` takes the place of the last one, which may be lost without anyone knowing.
+     * Whoever comes back with the same `key` finds their characters, chooses one, and goes on where it
+     * was. Windows of the same browser have the same key, and each plays another character. A new
+     * connection of the same `page` takes the place of the last one, which may be lost without anyone
+     * knowing.
+     *
+     * In a game with a `playerKind`, nobody chooses: the first window gets the first character, and so
+     * on. One that has had a character before asks for it by the number of its `window`.
      */
     join(connection: Connection, key?: string, from?: { window?: number; page?: string }): void;
     /**
@@ -130,6 +148,9 @@ const VIEW_DISTANCE = 32;
 /** How many players who left are remembered. */
 const MAX_ABSENT = 32;
 
+/** How many may be choosing a character at once. */
+const MAX_VISITORS = 16;
+
 /** Attacks not judged after this many ticks are counted as unanswered. */
 const UNANSWERED_TICKS = 30;
 
@@ -139,13 +160,27 @@ const REPORTED_SECONDS = 5;
 /** How many of the last commands are remembered for reports. */
 const MAX_COMMANDS = 1000;
 
-interface Player {
-    id: number;
-    /** Of the character, so with the number of the window. */
-    key: string | undefined;
+/** Someone who is choosing a character. */
+interface Visitor {
+    connection: Connection;
+    /** The key of their browser, and the id of their page. */
+    browser: string;
+    page: string | undefined;
+}
+
+/** Which character someone plays, and who they are. */
+interface Seat {
+    /** Whose characters it is one of, as a key into what is saved. Nobody's, if missing. */
+    owner: string | undefined;
+    /** Its id among them. */
+    character: string;
     /** The key of its browser, and the id of its page. */
     browser: string | undefined;
     page: string | undefined;
+}
+
+interface Player extends Seat {
+    id: number;
     /** The number of its window. */
     window: number;
     /**
@@ -216,10 +251,14 @@ function takeInputs(player: Player, stillDue: number): ActorInput[] {
  *
  * With a `file`, the game goes on from what it holds, and saves there. Without, it lasts as long as
  * the server.
+ *
+ * Players choose a character from their own, or create one. With a `playerKind`, they are in the game at
+ * once instead, and are of that kind at first. That is for tests and scripts, and needed for a `saved`
+ * world, which has its own players.
  */
 export function createGame(
     content: Content,
-    playerKind: string,
+    playerKind: string | undefined,
     newSeed: () => number = Date.now,
     givenHost: Partial<Host> = {},
     monitor: Monitor = silent,
@@ -229,10 +268,14 @@ export function createGame(
 ): Game {
     const host: Host = { ...createDefaultHost(), ...givenHost };
     const players = new Set<Player>();
+    /** Those who are connected and play nobody yet. */
+    const visitors = new Set<Visitor>();
     /** The players of the saved world, for those who join to take over. */
     let unclaimed: Absence[] = [];
-    /** What is saved, if anything is. */
-    let record = file && createGameRecord(content, file.found);
+    const newRecord = (data?: SaveData) =>
+        file || playerKind === undefined ? createGameRecord(content, data) : undefined;
+    /** What is saved, and all the characters. Missing if neither is needed. */
+    let record = newRecord(file?.found);
     /** Ids in a world that takes the place of another go on from `firstId`. */
     const newSimulation = (firstId = 1): Simulation => {
         const world = saved ? structuredClone(saved) : createWorld(newSeed());
@@ -300,45 +343,53 @@ export function createGame(
         }
     };
 
-    /** Players who left, by key. */
+    /** Characters whose players left, see `nameSeat`. */
     const absent = new Map<string, Absence>();
 
-    /** The saved character of someone, if the game has their class. */
-    const findCharacter = (key: string | undefined): SavedCharacter | undefined =>
-        key === undefined ? undefined : record?.findCharacter(key);
-    const restore = (actor: Actor, key: string | undefined, character: SavedCharacter) => {
+    /** Names a character among those of everyone. Where nobody chooses, each owner plays only one. */
+    const nameSeat = ({ owner, character }: Seat): string | undefined => {
+        if (owner === undefined) return undefined;
+        return JSON.stringify(playerKind === undefined ? [owner, character] : [owner]);
+    };
+
+    /** The saved character of someone, if the game has their class and body. */
+    const findCharacter = ({ owner, character }: Seat): SavedCharacter | undefined =>
+        owner === undefined ? undefined : record?.findCharacter(owner, character);
+    const restore = (actor: Actor, owner: string | undefined, character: SavedCharacter) => {
         const unknown = simulation.restore(actor, character);
-        if (key !== undefined) record?.keepItems(key, unknown);
+        if (owner !== undefined) record?.keepItems(owner, character.id, unknown);
     };
 
     /** Brings what is to be saved up to date, in memory. */
     const keepRecord = () => {
         if (!record) return;
         const { world } = simulation;
-        for (const { id, key } of players) {
+        for (const { id, owner, character } of players) {
             const actor = world.actors.find((other) => other.id === id);
-            if (actor && key !== undefined) record.recordPlayer(key, actor);
+            if (actor && owner !== undefined) record.recordPlayer(owner, character, actor);
         }
         record.recordWorld(world);
     };
-    const tellProblem = (player: Player) =>
-        sendJson(player, { type: 'saveProblem', text: toldProblem ?? null });
+    const tellProblem = ({ connection }: Player | Visitor) => {
+        const message: ServerMessage = { type: 'saveProblem', text: toldProblem ?? null };
+        connection.send(JSON.stringify(message));
+    };
     /** Why nothing is saved, as the players know it. */
     let toldProblem = file?.problem;
     let ticksUntilSave = SAVE_TICKS;
     const saveGame = () => {
-        if (!file || !record) return;
+        if (!record) return;
         ticksUntilSave = SAVE_TICKS;
         try {
             keepRecord();
-            file.write(record.toData());
+            file?.write(record.toData());
         } catch (error) {
             // The game goes on, and what was last saved stays as it is.
             console.error('Could not record the game:', error);
         }
-        if (file.problem === toldProblem) return;
-        toldProblem = file.problem;
-        for (const player of players) tellProblem(player);
+        if (file?.problem === toldProblem) return;
+        toldProblem = file?.problem;
+        for (const one of [...players, ...visitors]) tellProblem(one);
     };
     /** What `save` and `load` need, or why there is nothing to save to. */
     const getSaved = () => {
@@ -361,9 +412,10 @@ export function createGame(
 
     /**
      * Starts a new world around those who are here. They keep their ids, and time goes on from where it
-     * was, so that for their clients it is the same game, in which everything changed at once.
+     * was, so that for their clients it is the same game, in which everything changed at once. Those
+     * whose character isn't known there start it over, or else have to choose another.
      */
-    const replaceWorld = () => {
+    const replaceWorld = ({ startsOver }: { startsOver: boolean }) => {
         const { tick, nextId, actors } = simulation.world;
         startOver(nextId);
         const { world } = simulation;
@@ -374,22 +426,63 @@ export function createGame(
             unclaimed.filter(({ id }) => here.has(id)).map((absence) => [absence.id, absence]),
         );
         unclaimed = unclaimed.filter(({ id }) => !own.has(id));
-        for (const [index, { id, key }] of [...players].entries()) {
+        for (const [index, player] of [...players].entries()) {
+            const { id, owner } = player;
             const absence = own.get(id) ?? unclaimed.shift();
-            const character = findCharacter(key);
-            const kind =
-                absence?.kept.kind ??
-                character?.class ??
-                actors.find((actor) => actor.id === id)?.kind;
-            const start = { x: index * 1.5, y: 0 };
-            const { name, body, gender } = absence?.kept ?? character ?? {};
-            const traits = { id, name, body, gender };
-            const actor = spawnActor(world, content, kind ?? playerKind, start, traits);
-            if (absence) simulation.resume(actor, absence);
-            else if (character) restore(actor, key, character);
-            simulation.addJudge(id);
+            if (playerKind !== undefined) player.character = findFirstCharacter(owner);
+            const character = findCharacter(player);
+            const before = actors.find((actor) => actor.id === id);
+            if (!absence && !character && !startsOver) {
+                // Its window comes back by itself, and gets the list.
+                players.delete(player);
+                player.connection.close();
+                continue;
+            }
+            spawnPlayer(
+                player,
+                { x: index * 1.5, y: 0 },
+                {
+                    ...{ absence, character, id },
+                    fresh: before && { ...before, class: before.kind },
+                },
+            );
         }
         changed = true;
+        for (const browser of new Set([...visitors].map((one) => one.browser)))
+            tellCharacters(browser);
+    };
+
+    /** The one that a window gets in a game where nobody chooses: the first, or a new one. */
+    const findFirstCharacter = (owner: string | undefined): string =>
+        (owner === undefined ? undefined : record?.listCharacters(owner)[0]?.id) ?? randomUUID();
+
+    /** Puts a character in the world: as it left, as it was saved, or else a new one. */
+    const spawnPlayer = (
+        seat: Seat,
+        start: Vec2,
+        {
+            absence,
+            character,
+            fresh,
+            id = absence?.id,
+        }: {
+            absence: Absence | undefined;
+            character: SavedCharacter | undefined;
+            fresh: Partial<NewCharacter> | undefined;
+            id?: number | undefined;
+        },
+    ): Actor => {
+        const kind = absence?.kept.kind ?? character?.class ?? fresh?.class ?? playerKind;
+        if (kind === undefined) throw new Error('A player has no character');
+        const { name, body, gender } = absence?.kept ?? character ?? fresh ?? {};
+        const actor = spawnActor(simulation.world, content, kind, start, {
+            ...{ name, body, gender },
+            ...(id !== undefined && { id }),
+        });
+        if (absence) simulation.resume(actor, absence);
+        else if (character) restore(actor, seat.owner, character);
+        simulation.addJudge(actor.id);
+        return actor;
     };
 
     /** The same, from nothing. What there was is kept as a copy, whose name it returns. */
@@ -400,8 +493,8 @@ export function createGame(
             keepRecord();
             copy = file.keepBefore('reset', record.toData());
         }
-        record = file && createGameRecord(content);
-        replaceWorld();
+        record = newRecord();
+        replaceWorld({ startsOver: true });
         saveGame();
         for (const player of players) offerSaves(player);
         return copy;
@@ -419,8 +512,8 @@ export function createGame(
             const data = from.open(name);
             const copy = from.keepBefore('load', replaced.toData());
             const aside = from.release();
-            record = createGameRecord(content, data);
-            replaceWorld();
+            record = newRecord(data);
+            replaceWorld({ startsOver: playerKind !== undefined });
             saveGame();
             for (const player of players) offerSaves(player);
             return { copy, ...(aside !== undefined && { aside }) };
@@ -485,9 +578,12 @@ export function createGame(
             .catch((error: unknown) => console.warn('Could not list what to play:', error));
     };
 
-    /** The key of the character for a window: the one it asks for, or else the first that is free. */
+    /**
+     * Whose characters a window gets where nobody chooses: those of the number it asks for, or else of
+     * the first that is free.
+     */
     const findKey = (browser: string, window?: number) => {
-        const holderOf = new Map([...players].map((player) => [player.key, player]));
+        const holderOf = new Map([...players].map((player) => [player.owner, player]));
         const keyOf = (number: number) => (number === 1 ? browser : `${browser}.${number}`);
         const all = Array.from({ length: MAX_PLAYERS }, (_, index) => index + 1);
         const wanted = [...new Set(window === undefined ? all : [window, ...all])];
@@ -498,7 +594,7 @@ export function createGame(
     };
 
     const tellWindow = (player: Player) => {
-        if (player.key === undefined || player.doubted.size > 0) return;
+        if (player.owner === undefined || player.doubted.size > 0) return;
         sendJson(player, { type: 'window', number: player.window });
     };
     /** Call at any sign that a player is still there. */
@@ -511,66 +607,85 @@ export function createGame(
         // Someone else may have taken their place already.
         if (!players.delete(player)) return;
         const absence = simulation.removeActor(player.id);
-        if (player.key !== undefined && absence) {
-            remember(player.key, absence);
-            record?.recordPlayer(player.key, absence.kept);
+        const seat = nameSeat(player);
+        if (seat !== undefined && player.owner !== undefined && absence) {
+            remember(seat, absence);
+            record?.recordPlayer(player.owner, player.character, absence.kept);
         }
         saveGame();
         changed = true;
+        if (player.browser !== undefined) tellCharacters(player.browser);
     };
 
+    /** Tells whoever is choosing one what characters there are, by the key of their browser. */
+    const tellCharacters = (browser: string, only?: Visitor, refused?: Refusal) => {
+        if (!record) return;
+        const played = new Set(
+            [...players].filter(({ owner }) => owner === browser).map(({ character }) => character),
+        );
+        const list = record
+            .listCharacters(browser)
+            .map(({ id, name, class: kind, body, gender, experience }): ListedCharacter => ({
+                ...{ id, class: kind, level: getLevel(content, { experience }) },
+                ...(name !== undefined && { name }),
+                ...(body !== undefined && { body }),
+                ...(gender && { gender }),
+                ...(played.has(id) && { isPlayed: true }),
+            }));
+        const canCreate = record.countCharacters(browser) < MAX_CHARACTERS;
+        const message: ServerMessage = {
+            ...{ type: 'characters', list, canCreate },
+            ...(refused && { refused }),
+        };
+        for (const visitor of visitors)
+            if (visitor.browser === browser && (!only || visitor === only))
+                visitor.connection.send(JSON.stringify(message));
+    };
+
+    /**
+     * Makes room for a new connection of a page that has one already. Returns who played there, who has
+     * left now.
+     */
+    const takeOver = (browser: string | undefined, page: string | undefined) => {
+        if (page === undefined) return undefined;
+        const isLast = (one: Visitor | Player) => one.page === page && one.browser === browser;
+        const visitor = [...visitors].find(isLast);
+        const last = [...players].find(isLast);
+        // Its page is still there, so others can be sure of their own numbers.
+        if (last) hear(last);
+        // Without this, two pages with the same id would take over from each other forever.
+        const replaced: ServerMessage = { type: 'replaced' };
+        for (const { connection } of [visitor, last].filter((one) => one !== undefined))
+            connection.send(JSON.stringify(replaced));
+        if (visitor) visitors.delete(visitor);
+        if (last) leave(last);
+        visitor?.connection.close();
+        last?.connection.close();
+        return last;
+    };
+
+    /** Lets someone play a character: one that is known, or a `fresh` one. */
     const enter = (
         connection: Connection,
-        browser?: string,
-        { window: wantedWindow, page }: { window?: number; page?: string } = {},
-    ): Player | undefined => {
-        const last =
-            page !== undefined &&
-            [...players].find((player) => player.page === page && player.browser === browser);
-        if (last) {
-            // Its page is still there, so others can be sure of their own numbers.
-            hear(last);
-            // Without this, two pages with the same id would take the character from each other forever.
-            sendJson(last, { type: 'replaced' });
-            leave(last);
-            last.connection.close();
-        }
-        if (players.size >= MAX_PLAYERS) {
-            connection.close();
-            return undefined;
-        }
+        seat: Seat,
+        { window = 1, doubted = [] }: { window?: number; doubted?: Iterable<Player> } = {},
+        fresh?: NewCharacter,
+    ): Player => {
         // Start over, unless someone who left can still come back to this world. A saved world is
         // there to be tried again, so it always starts over.
         if (players.size === 0 && (absent.size === 0 || saved)) startOver();
-        const { key, window, doubted } =
-            browser === undefined
-                ? { key: undefined, window: 1, doubted: [] }
-                : findKey(browser, last ? last.window : wantedWindow);
-        const start = { x: players.size * 1.5, y: 0 };
-        const returning = key === undefined ? undefined : absent.get(key);
+        const name = nameSeat(seat);
+        const returning = name === undefined ? undefined : absent.get(name);
         const absence = returning ?? unclaimed.shift();
-        const character = absence ? undefined : findCharacter(key);
-        const kind = absence?.kept.kind ?? character?.class ?? playerKind;
+        const character = absence ? undefined : findCharacter(seat);
         // Whoever comes back is the same as before to the world, such as for what dropped for them.
-        const { name, body, gender } = absence?.kept ?? character ?? {};
-        const actor = spawnActor(simulation.world, content, kind, start, {
-            ...{ name, body, gender },
-            ...(absence && { id: absence.id }),
-        });
-        const { id } = actor;
-        if (key !== undefined) absent.delete(key);
-        if (absence) simulation.resume(actor, absence);
-        else if (character) restore(actor, key, character);
-        simulation.addJudge(id);
+        const start = { x: players.size * 1.5, y: 0 };
+        const { id } = spawnPlayer(seat, start, { absence, character, fresh });
+        if (name !== undefined) absent.delete(name);
         const player: Player = {
             id,
-            key,
-            ...{
-                browser,
-                page,
-                window,
-                doubted: new Set([...doubted, ...(last ? last.doubted : [])]),
-            },
+            ...seat,
+            ...{ window, doubted: new Set(doubted) },
             connection,
             encodeSnapshot: createSnapshotEncoder(content, id),
             inbox: [],
@@ -588,11 +703,89 @@ export function createGame(
         changed = true;
         sendJson(player, {
             ...{ type: 'welcome', playerId: id },
-            ...((returning ?? character) && { isBack: true }),
+            ...(playerKind === undefined && { character: seat.character }),
+            ...((absence ?? character) && { isBack: true }),
         });
-        tellWindow(player);
         if (toldProblem !== undefined) tellProblem(player);
         offerTerminal(player);
+        return player;
+    };
+
+    /** For a game in which nobody chooses. */
+    const enterAtOnce = (
+        connection: Connection,
+        browser?: string,
+        { window: wantedWindow, page }: { window?: number; page?: string } = {},
+    ): Player | undefined => {
+        const last = takeOver(browser, page);
+        if (players.size >= MAX_PLAYERS) {
+            connection.close();
+            return undefined;
+        }
+        const { key, window, doubted } =
+            browser === undefined
+                ? { key: undefined, window: 1, doubted: [] }
+                : findKey(browser, last ? last.window : wantedWindow);
+        const character = findFirstCharacter(key);
+        const seat = { owner: key, character, browser, page };
+        const player = enter(connection, seat, {
+            window,
+            doubted: [...doubted, ...(last ? last.doubted : [])],
+        });
+        tellWindow(player);
+        return player;
+    };
+
+    /** Shows someone their characters. Nobody can have any without a key. */
+    const arrive = (
+        connection: Connection,
+        browser: string | undefined,
+        page: string | undefined,
+    ): Visitor | undefined => {
+        takeOver(browser, page);
+        if (!browser || visitors.size >= MAX_VISITORS) {
+            connection.close();
+            return undefined;
+        }
+        const visitor = { connection, browser, page };
+        visitors.add(visitor);
+        // With nothing to choose from, they should know why.
+        if (toldProblem !== undefined) tellProblem(visitor);
+        tellCharacters(browser);
+        return visitor;
+    };
+
+    /** Lets a visitor play what they ask for, or tells them why not. */
+    const choose = (
+        visitor: Visitor,
+        message: Extract<ClientMessage, { type: 'play' | 'create' }>,
+    ): Player | undefined => {
+        // They may have asked twice, or left meanwhile.
+        if (!visitors.has(visitor) || !record) return undefined;
+        const { connection, browser, page } = visitor;
+        const fresh = message.type === 'create' ? message.character : undefined;
+        const character = message.type === 'play' ? message.id : randomUUID();
+        const isPlayed = [...players].some(
+            (one) => one.owner === browser && one.character === character,
+        );
+        const isKnown = fresh
+            ? Object.hasOwn(content.classes ?? {}, fresh.class) &&
+              canHaveBody(content, fresh.class, fresh.body)
+            : record.listCharacters(browser).some(({ id }) => id === character);
+        const refuse = (why: Refusal) => {
+            tellCharacters(browser, visitor, why);
+            return undefined;
+        };
+        if (!isKnown) return refuse('unknown');
+        if (isPlayed) return refuse('played');
+        if (fresh && record.countCharacters(browser) >= MAX_CHARACTERS) return refuse('tooMany');
+        if (players.size >= MAX_PLAYERS) return refuse('full');
+        const seat = { owner: browser, character, browser, page };
+        const player = enter(connection, seat, {}, fresh);
+        visitors.delete(visitor);
+        // A new one is there to stay from now on.
+        if (fresh) saveGame();
+        tellCharacters(browser);
         return player;
     };
 
@@ -688,10 +881,17 @@ export function createGame(
         },
 
         join(connection, key, from) {
+            let visitor: Visitor | undefined;
             let player: Player | undefined;
             let closed = false;
             connection.onMessage((data) => {
                 const message = parseClientMessage(data);
+                if (visitor && visitors.has(visitor)) {
+                    const chooser = visitor;
+                    if (message?.type === 'play' || message?.type === 'create')
+                        betweenTicks(() => (player = choose(chooser, message) ?? player));
+                    return;
+                }
                 if (!player || !players.has(player)) return;
                 hear(player);
                 if (!message) return;
@@ -700,7 +900,10 @@ export function createGame(
                 } else if (message.type === 'menu') {
                     player.inMenu = message.open;
                     changed = true;
+                } else if (message.type === 'play' || message.type === 'create') {
+                    // They play one already.
                 } else if (message.type === 'class') {
+                    if (playerKind === undefined) return;
                     const { id } = player;
                     const { kind } = message;
                     if (!listPlayerKinds(content).includes(kind)) return;
@@ -739,16 +942,21 @@ export function createGame(
             connection.onClose(() => {
                 closed = true;
                 betweenTicks(() => {
+                    if (visitor) visitors.delete(visitor);
                     if (player) leave(player);
                 });
             });
             betweenTicks(() => {
-                if (!closed) player = enter(connection, key, from);
+                if (closed) return;
+                if (playerKind === undefined) visitor = arrive(connection, key, from?.page);
+                else player = enterAtOnce(connection, key, from);
             });
         },
 
         announceRestart() {
-            for (const player of players) sendJson(player, { type: 'restarting' });
+            const restarting: ServerMessage = { type: 'restarting' };
+            for (const { connection } of [...players, ...visitors])
+                connection.send(JSON.stringify(restarting));
         },
 
         save: saveGame,

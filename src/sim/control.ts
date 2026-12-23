@@ -31,8 +31,8 @@ export function controlActor(
 
 /** What wears off in a second, in radians, so that only quick turning adds up. */
 const SPIN_LOST = 1.1 * Math.PI * 2;
-/** Turned this far on top of that, it is dizzy: about three seconds at two rounds a second. */
-const DIZZY_AT = 2.7 * Math.PI * 2;
+/** Turned this far on top of that, it is dizzy: 15 seconds at two rounds a second, or 7 at three. */
+const DIZZY_AT = 13.5 * Math.PI * 2;
 
 /** Adds up how far it turned, and makes it dizzy from too much of it. */
 function updateSpin(content: Content, actor: Actor, before: number): void {

@@ -212,7 +212,7 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     updateSelf?(self: SelfContext): void;
     /** How many ties it can have out at once, if they are limited. */
     ties?: TieSupply;
-    /** The buff it gets from turning on the spot, always the same way, for a few seconds. */
+    /** The buff it gets from turning on the spot, quickly and always the same way, for long. */
     dizzyFrom?: BuffName;
     /** Decides what to do when no input is given. */
     think?: Think;

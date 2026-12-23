@@ -37,10 +37,10 @@ async function spin(seconds: number, angleAt: (second: number) => number) {
 
 const ROUND = Math.PI * 2;
 
-it('comes from turning quickly one way for a few seconds, either way', async () => {
-    expect(await spin(4, (second) => second * 2 * ROUND)).toBe(true);
-    expect(await spin(4, (second) => -second * 2 * ROUND)).toBe(true);
-    expect(await spin(1.5, (second) => second * 2 * ROUND)).toBe(false);
+it('comes from turning quickly one way for a long time, either way', async () => {
+    expect(await spin(17, (second) => second * 2 * ROUND)).toBe(true);
+    expect(await spin(17, (second) => -second * 2 * ROUND)).toBe(true);
+    expect(await spin(12, (second) => second * 2 * ROUND)).toBe(false);
 });
 
 it('never comes from turning as in a fight', async () => {

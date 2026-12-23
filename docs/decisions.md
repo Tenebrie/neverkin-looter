@@ -457,3 +457,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   shader, mist and movement, listed in `allLooks.ts`. A skill says how close it is to being
   affordable with `getReadiness`, and when it is a good moment for it with `shines`.
 - **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".
+- **Something in the world can open a screen for one player.** An entity's `interact` is either a function,
+  which changes the world, or `{ opens: … }`, which only the client of that player acts on. The world never
+  hears of it, so nobody else is held up. Shops and storage can go the same way.
+- **The bartender's card game is another game, beside this one.** It is the user's own `imbalance-game`, in
+  a folder next to the main checkout, on its branch `revival`, with a server of its own that `dev` and
+  `play` start. Its cards and pictures belong to others, so nothing of it is ever part of this
+  repository, and without the folder everything else works. The page shows it in a frame at `/cards/`, which
+  our gate passes on: that keeps https, cookies and the one address. Its admin and dev addresses are refused
+  there. The two only speak through `postMessage`: how a match went, and that the player leaves.

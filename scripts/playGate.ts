@@ -3,8 +3,11 @@ import { createServer as createHttpServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import type { Server, Socket } from 'node:net';
-import { connect, createServer } from 'node:net';
+import { createServer } from 'node:net';
 import type { Duplex } from 'node:stream';
+import type { CardGate } from './cardGate.ts';
+import { isForCards } from './cardGate.ts';
+import { passSocketOn } from './passSocketOn.ts';
 import type { Certificate } from './playCertificate.ts';
 
 // The one port that players open: the page, and the way to the game's server behind it. With a
@@ -40,6 +43,7 @@ if (location.hash.startsWith('#player=')) {
 export function createGate({
     onRequest,
     getServerPort,
+    cards,
     certificate,
     isTrusted = ({ remoteAddress }) => isOnThisComputer(remoteAddress),
 }: {
@@ -47,39 +51,31 @@ export function createGate({
     onRequest: RequestListener;
     /** Where the game's server listens, on this computer. */
     getServerPort: () => number;
+    /** The way to the card game, if there is one. */
+    cards?: CardGate | undefined;
     /** Without one, there is only http. */
     certificate?: Certificate | undefined;
     /** Who may stay on http. */
     isTrusted?: (socket: Socket) => boolean;
 }): Server {
-    /** Hands a WebSocket on to the game's server, byte for byte. */
     const passOn = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-        const server = connect(getServerPort(), 'localhost');
-        const close = () => {
-            server.destroy();
-            socket.destroy();
-        };
-        server.setNoDelay(true);
-        request.socket.setNoDelay(true);
-        for (const end of [server, socket]) end.on('error', close).on('close', close);
-        server.on('connect', () => {
-            const headers = [];
-            for (let index = 0; index < request.rawHeaders.length; index += 2)
-                headers.push(`${request.rawHeaders[index]}: ${request.rawHeaders[index + 1]}`);
-            server.write(`GET ${request.url} HTTP/1.1\r\n${headers.join('\r\n')}\r\n\r\n`);
-            server.write(head);
-            server.pipe(socket).pipe(server);
-        });
+        if (cards && isForCards(request.url)) return void cards.passOn(request, socket, head);
+        const to = { host: 'localhost', port: getServerPort(), path: request.url };
+        passSocketOn(request, socket, head, to);
+    };
+    const answer: RequestListener = (request, response) => {
+        if (cards && isForCards(request.url)) cards.answer(request, response);
+        else onRequest(request, response);
     };
 
     const plain = createHttpServer((request, response) => {
-        if (!certificate || isTrusted(request.socket)) return void onRequest(request, response);
+        if (!certificate || isTrusted(request.socket)) return void answer(request, response);
         const headers = { 'content-type': 'text/html', 'cache-control': 'no-store' };
         response.writeHead(200, headers).end(MOVING_PAGE);
     }).on('upgrade', passOn);
     if (!certificate) return plain;
 
-    const secure = createHttpsServer(certificate, onRequest).on('upgrade', passOn);
+    const secure = createHttpsServer(certificate, answer).on('upgrade', passOn);
     return createServer((socket) => {
         // Someone who leaves again before saying anything.
         socket.on('error', () => socket.destroy());

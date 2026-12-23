@@ -38,6 +38,8 @@ export interface GameSound {
     play(cue: CueName): Promise<string[]>;
     /** From 0 to 100, kept in this browser. */
     volume: number;
+    /** Silent while something else has the player's ears, such as the card table. */
+    setAside(isAside: boolean): void;
     /** The last sounds heard, the latest first. */
     listHeard(): HeardSound[];
     listCandidates(cue: CueName): CandidateStatus[];
@@ -67,6 +69,8 @@ export function createGameSound(
     },
 ): GameSound {
     let volume = readVolume();
+    let isAside = false;
+    const applyVolume = () => mixer.setVolume(isAside ? 0 : toLoudness(volume));
     // Nobody listens to a browser that a script controls, such as in tests and photo scenes.
     const isSilent = navigator.webdriver;
     const mixer = isSilent
@@ -118,7 +122,11 @@ export function createGameSound(
         set volume(wanted) {
             volume = wanted;
             localStorage.setItem(VOLUME_STORED_AS, `${volume}`);
-            mixer.setVolume(toLoudness(volume));
+            applyVolume();
+        },
+        setAside(isIt) {
+            isAside = isIt;
+            applyVolume();
         },
         listHeard: lastHeard.list,
         listCandidates: (cue) =>

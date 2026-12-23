@@ -13,7 +13,7 @@ const open: Rift = {
 function use(rift: Rift | null, choice?: number) {
     const [openRift, closeRift, keepRift] = [vi.fn(), vi.fn(), vi.fn()];
     const ctx: Partial<EntityContext> = { rift, choice, openRift, closeRift, keepRift };
-    riftstone.interact?.(ctx as EntityContext);
+    riftstone.interact(ctx as EntityContext);
     return { opened: openRift.mock.calls, closed: closeRift.mock.calls.length };
 }
 

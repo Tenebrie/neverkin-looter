@@ -11,6 +11,9 @@ const isSteady = process.env.STEADY_PAGES === '1';
 // versions of `npm run play` build newer commits too.
 prepareGameSounds();
 
+/** Set by `npm run dev`, see `cardGate.ts`. */
+const cardGatePort = process.env.CARD_GATE_PORT;
+
 export default defineConfig(({ command }) => ({
     source: {
         entry: { index: './src/client/main.ts' },
@@ -18,7 +21,12 @@ export default defineConfig(({ command }) => ({
         define: { SOUND_FILES: JSON.stringify(listSounds()) },
     },
     html: { template: './index.html' },
-    server: { host: 'localhost' },
+    server: {
+        host: 'localhost',
+        ...(cardGatePort !== undefined && {
+            proxy: { '/cards': { target: `http://127.0.0.1:${cardGatePort}`, ws: true } },
+        }),
+    },
     dev: isSteady ? { hmr: false, liveReload: false } : {},
     output: {
         overrideBrowserslist: ['last 2 Chrome versions'],

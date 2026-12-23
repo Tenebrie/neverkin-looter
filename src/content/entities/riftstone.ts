@@ -4,7 +4,7 @@ import { TOWN_SCALE } from '../townScale.ts';
 import { describeRiftPower } from '../riftPower.ts';
 
 /** The conduit: a rig around a hole in the deck, down to the Bloom. Opens and closes rifts. */
-export const riftstone: EntityDef = {
+export const riftstone = {
     model: {
         name: 'file',
         file: 'slackwater/conduit',
@@ -37,4 +37,4 @@ export const riftstone: EntityDef = {
         else if (ctx.rift.closesAt === undefined) ctx.closeRift();
         else ctx.keepRift();
     },
-};
+} satisfies EntityDef;

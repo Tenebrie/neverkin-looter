@@ -91,13 +91,8 @@
                 width: 858px;
                 height: 150px;
             }
-            body[data-light='soft'] .between,
-            body[data-light='none'] .between,
-            body:not([data-light='soft']) .of-light {
-                display: none;
-            }
-            .body .own {
-                stop-color: var(--glow);
+            .between.over {
+                pointer-events: none;
             }
             .slots {
                 position: absolute;
@@ -407,6 +402,7 @@
             </div>
             <canvas class="between"></canvas><svg class="body" viewBox="0 0 858 196"></svg>
             <div class="slots"></div>
+            <canvas class="between over"></canvas>
             <div class="level">3</div>
             <div class="vessel" id="resource">
                 <canvas></canvas>
@@ -422,6 +418,10 @@
             uniform float uTime, uLevel, uGhost, uTilt, uWave, uHit, uGain, uShell, uPoison, uLow, uSpin;
             uniform vec3 uMood; // the hue of her hand, always as rich and as light as any card's
             uniform vec2 uSize;
+            uniform vec4 uStirs[8]; // where skills stirred the mist, how long ago, and how strongly
+            uniform vec3 uStirHues[8];
+            uniform float uStruck; // seconds since the last hit
+            uniform int uBreed; // whose mist it is: 0 anyone's, 1 smoke, 2 pollen, 3 veils
             uniform int uKind; // 0 health, 1 cards, 2 sap, 3 ribbons
             uniform vec4 uItems[6]; // how much of it is there, which kind it is, how far along it burns, where it goes
             out vec4 color;
@@ -674,38 +674,65 @@
               return mix(c, ice * .95 + c * .22, is * (.70 + .25 * needle));
             }
 
-            // What lies between the orbs, 858 by 150: mist that drifts out of both, or threads that run from one to the other.
-            vec4 between(vec2 at, bool threads) {
-              vec2 p = at * vec2(858., 150.); float fromLeft = p.x - 98., fromRight = 760. - p.x, t = uTime;
-              vec3 red = vec3(1., .20, .12);
-              float ends = ramp(20., 90., fromLeft) * ramp(20., 90., fromRight);
-              if (threads) {
-                float u = 2. * at.x - 1., share = ramp(.12, .88, at.x); vec3 own = mix(red, uMood, share), light = vec3(0.); float shade = 0.;
-                float full = mix(uLevel, uGhost, share);
-                for (int i = 0; i < 5; i++) {
-                  float k = float(i), rest = mix(66., 51. + 133. * min(u * u, .40), uTilt);
-                  float y = rest + sin(p.x * .011 + k * 1.9 + t * (.32 + k * .05)) * mix(9. + k * 3., 5. + k * 1.5, uTilt) * ramp(0., .25, at.x) * ramp(1., .75, at.x) + (k - 2.) * 2.5;
-                  float run = noise(vec3(p.x * .012 - t * (.35 + k * .06) * (mod(k, 2.) < .5 ? 1. : -1.), k * 7., t * .1));
-                  float d = abs(p.y - y);
-                  light += own * (exp(-d * d * .75) * (.16 + 2.6 * run * run * run) + exp(-d * .16) * .07 * run);
-                  shade = max(shade, exp(-d * d * .0011) * .52);
-                }
-                light *= ends * (.25 + .75 * full);
-                return vec4(light, max(shade * ends, max(light.r, max(light.g, light.b)) * .6));
+            // Specks of pollen that rise and glimmer.
+            float pollen(vec2 p, float t) {
+              float sum = 0.;
+              for (int i = 0; i < 3; i++) {
+                float k = float(i), size = 24. + k * 11.; vec2 c = p / size + vec2(k * 7.3 + sin(t * .2 + k) * .4, -t * (.24 - .05 * k)), id = floor(c);
+                vec3 h = vec3(hash(vec3(id, k + 1.)), hash(vec3(id, k + 9.)), hash(vec3(id, k + 17.)));
+                if (h.x > .5) continue;
+                vec2 to = c - id - (.3 + .4 * h.yz + .12 * vec2(sin(t + h.x * 40.), cos(t * .8 + h.y * 40.)));
+                float d = length(to) * size, glimmer = .5 + .5 * sin(t * 1.6 + h.z * 30.);
+                sum += (exp(-d * d * .5) + exp(-d * .45) * .16 * ramp(.5, .3, length(to))) * (.3 + .7 * glimmer);
               }
-              float wander = (noise(vec3(p.x * .016, t * .12, 3.)) - .5) * 44., rise = ramp(136., 66., p.y + wander) * ramp(2., 34., p.y);
-              vec3 a = vec3((p.x - t * 13.) * .011, p.y * .021 - t * .05, t * .07), b = vec3((p.x + t * 13.) * .011 + 9., p.y * .021 - t * .05, t * .07 + 5.);
+              return sum;
+            }
+            // Sheer cloth hanging in the air, blue and purple by turns, brightest at its hem.
+            vec3 sheets(vec2 p, float t) {
+              vec3 sum = vec3(0.);
+              for (int i = 0; i < 5; i++) {
+                float k = float(i), y = 46. + k * 15. + sin(p.x * .013 + k * 2.1 + t * (.26 + .04 * k)) * 13. + sin(p.x * .031 - k + t * .17) * 5.;
+                float below = y - p.y, fold = .5 + .5 * sin(p.x * .06 + k * 1.7 + sin(p.x * .017 + t * .3) * 3.);
+                vec3 tint = mod(k, 2.) < .5 ? vec3(.30, .46, 1.) : vec3(.72, .36, 1.);
+                sum += tint * (ramp(-1., 1.5, below) * exp(-max(0., below) * .040) * (.10 + .16 * fold) + exp(-below * below * .35) * (.16 + .34 * fold));
+              }
+              return sum;
+            }
+
+            // The mist between the orbs, 858 by 150. It drifts out of both, and what happens moves it.
+            vec4 mist(vec2 at) {
+              vec2 p = at * vec2(858., 150.), q = p; float fromLeft = p.x - 98., fromRight = 760. - p.x, t = uTime;
+              vec3 red = vec3(1., .20, .12), puff = vec3(0.);
+              float ends = ramp(20., 90., fromLeft) * ramp(20., 90., fromRight);
+              for (int i = 0; i < 8; i++) {
+                vec4 stir = uStirs[i]; if (stir.w <= 0.) continue;
+                vec2 d = p - stir.xy; float far = length(d), front = 18. + 100. * (1. - exp(-stir.z * 2.6)), on = stir.w * ramp(0., .08, stir.z) * ramp(1.6, .25, stir.z);
+                float ring = exp(-pow((far - front) / 24., 2.));
+                q -= d / max(far, 1.) * ring * 24. * on; q += vec2(-d.y, d.x) * exp(-far * far / 3400.) * .55 * on;
+                puff += uStirHues[i] * on * (exp(-far * far / 4200.) + ring * .45);
+              }
+              // Several at once stay a colour, and never turn white.
+              puff *= .62 / max(1., max(puff.r, max(puff.g, puff.b)) * .9); puff = max(vec3(0.), mix(vec3(dot(puff, vec3(.3, .55, .15))), puff, 1.35));
+              float blow = exp(-pow((fromLeft - 30. - uStruck * 640.) / 50., 2.)) * exp(-uStruck * 2.4) * ramp(0., .05, uStruck);
+              q.x -= blow * 34.;
+              float wander = (noise(vec3(q.x * .016, t * .12, 3.)) - .5) * 44., rise = ramp(136., 66., p.y + wander) * ramp(2., 34., p.y);
+              vec3 a = vec3((q.x - t * 13.) * .011, q.y * .021 - t * .05, t * .07), b = vec3((q.x + t * 13.) * .011 + 9., q.y * .021 - t * .05, t * .07 + 5.);
               float one = fbm(a + 1.3 * noise(a * 1.4)), two = fbm(b + 1.3 * noise(b * 1.4));
               float veinOne = pow(1. - abs(2. * one - 1.), 7.), veinTwo = pow(1. - abs(2. * two - 1.), 7.);
               float reachOne = exp(-max(0., fromLeft - 70.) / 190.) * uLevel, reachTwo = exp(-max(0., fromRight - 70.) / 190.) * uGhost;
-              vec3 light = red * (ramp(.3, .8, one) * .42 + veinOne * .40) * reachOne + uMood * (ramp(.3, .8, two) * .42 + veinTwo * .40) * reachTwo;
-              light *= rise * ends * (1. + uHit * .5);
+              vec3 own = uMood * (ramp(.3, .8, two) * .42 + veinTwo * .40);
+              if (uBreed == 1) own = vec3(.46, .22, 1.) * ramp(.3, .8, two) * .46 + uMood * veinTwo * .60;
+              if (uBreed == 2) own = uMood * (ramp(.25, .85, two) * .50 + veinTwo * .10) + vec3(1., .80, .38) * pollen(q, t) * 1.1;
+              if (uBreed == 3) own = uMood * ramp(.3, .8, two) * .20 + sheets(q, t) * (.95 + 1.1 * two);
+              vec3 light = red * (ramp(.3, .8, one) * .42 + veinOne * .40) * reachOne + own * reachTwo;
+              light += puff * (ramp(.25, .8, (one + two) * .5) * .55 + (veinOne + veinTwo) * .30) + red * blow * (.25 + veinOne) * .9;
+              light *= rise * ends * (1. + uHit * .3);
               float shade = rise * ends * (.40 + .42 * ramp(.25, .7, (one + two) * .5));
               return vec4(light, clamp(shade + dot(light, vec3(.3)), 0., 1.));
             }
 
             void main() {
-              if (uKind >= 4) { color = between(gl_FragCoord.xy / uSize, uKind == 5); return; }
+              if (uKind == 4) { color = mist(gl_FragCoord.xy / uSize); return; }
               vec2 p = (gl_FragCoord.xy / uSize * 2. - 1.) * EXTENT;
               float r = length(p), pixel = 2. * EXTENT / uSize.x;
               float jitter = fract(hash(vec3(gl_FragCoord.xy, 1.)) + floor(uTime * 120.) * .61803);
@@ -820,6 +847,10 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     'uItems',
                     'uSpin',
                     'uMood',
+                    'uStirs',
+                    'uStirHues',
+                    'uStruck',
+                    'uBreed',
                 ].map((n) => [n, gl.getUniformLocation(program, n)]),
             );
 
@@ -872,6 +903,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     sway: 0,
                     wave: 0.15,
                     hit: 0,
+                    struck: 9,
                     gain: 0,
                     shell: 0,
                     shellTarget: 0,
@@ -995,30 +1027,92 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 briar: [1, 0.6, 0.1],
                 moire: [0.56, 0.47, 1],
             };
-            const betweenCanvas = document.querySelector('.between');
+            const BREED = { hexdealer: 1, briar: 2, moire: 3 };
+            const [mistCanvas, overCanvas] = document.querySelectorAll('.between');
+            const traits = document.body.dataset;
             let shown = 1;
-            function drawBetween(power) {
+            // What has stirred the mist: where, in which colour, how long ago and how strongly.
+            const stirs = Array.from({ length: 8 }, () => ({
+                x: 0,
+                y: 0,
+                age: 9,
+                power: 0,
+                hue: [0, 0, 0],
+            }));
+            function stir(tile, power) {
+                Object.assign(
+                    stirs.reduce((a, b) => (a.age > b.age ? a : b)),
+                    {
+                        x: tile.x + tile.size / 2,
+                        y: 196 - tile.y - tile.size / 2,
+                        age: 0,
+                        power,
+                        hue: tile.hue,
+                    },
+                );
+            }
+            function drawMist(power) {
                 const scale = Math.min(2, devicePixelRatio),
                     [wide, high] = [Math.round(858 * scale), Math.round(150 * scale)];
-                if (betweenCanvas.width !== wide)
-                    [betweenCanvas.width, betweenCanvas.height] = [wide, high];
+                for (const canvas of [mistCanvas, overCanvas])
+                    if (canvas.width !== wide) [canvas.width, canvas.height] = [wide, high];
                 if (Math.min(stage.width, stage.height) < wide) stage.width = stage.height = wide;
                 shown += (power - shown) * 0.08;
+                const reacts = traits.reacts === 'yes',
+                    own = traits.breed === 'own';
                 gl.viewport(0, 0, wide, high);
                 gl.clearColor(0, 0, 0, 0);
                 gl.clear(gl.COLOR_BUFFER_BIT);
                 gl.uniform1f(at.uTime, clock);
                 gl.uniform2f(at.uSize, wide, high);
-                gl.uniform1i(at.uKind, document.body.dataset.light === 'threads' ? 5 : 4);
+                gl.uniform1i(at.uKind, 4);
+                gl.uniform1i(at.uBreed, own ? BREED[chosen] : 0);
                 gl.uniform1f(at.uLevel, health.level);
                 gl.uniform1f(at.uGhost, shown);
                 gl.uniform1f(at.uHit, health.hit);
-                gl.uniform1f(at.uTilt, document.body.dataset.line === 'hanging' ? 1 : 0);
-                gl.uniform3fv(at.uMood, GLOW[chosen]);
+                gl.uniform1f(at.uStruck, reacts ? health.struck : 9);
+                gl.uniform3fv(
+                    at.uMood,
+                    own && chosen === 'hexdealer'
+                        ? colorOfHue(hexdealer.hue, 0.62, 0.2)
+                        : GLOW[chosen],
+                );
+                gl.uniform4fv(
+                    at.uStirs,
+                    stirs.flatMap(({ x, y, age, power }) => [
+                        x,
+                        y,
+                        age,
+                        reacts && age < 1.6 ? power : 0,
+                    ]),
+                );
+                gl.uniform3fv(
+                    at.uStirHues,
+                    stirs.flatMap(({ hue }) => hue),
+                );
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
-                const flat = betweenCanvas.getContext('2d');
+                const flat = mistCanvas.getContext('2d');
                 flat.clearRect(0, 0, wide, high);
                 flat.drawImage(stage, 0, stage.height - high, wide, high, 0, 0, wide, high);
+                // The same mist once more over the feet of the buttons, so that they stand in it.
+                const over = overCanvas.getContext('2d');
+                over.clearRect(0, 0, wide, high);
+                if (traits.rise !== 'yes' || traits.slots === 'bare') return;
+                for (const { x, y, size, round } of tiles) {
+                    const [left, top, side] = [x * scale, (y - 46) * scale, size * scale];
+                    over.save();
+                    over.beginPath();
+                    over.roundRect(left, top, side, side, round * scale);
+                    over.clip();
+                    over.drawImage(mistCanvas, 0, 0);
+                    const fade = over.createLinearGradient(0, top + side * 0.55, 0, top + side);
+                    fade.addColorStop(0, '#0000');
+                    fade.addColorStop(1, '#000');
+                    over.globalCompositeOperation = 'destination-in';
+                    over.fillStyle = fade;
+                    over.fillRect(left, top, side, side);
+                    over.restore();
+                }
             }
 
             // What happens to them.
@@ -1032,12 +1126,14 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 if (health.shellTarget > 0.02) {
                     health.shellTarget = Math.max(0, health.shellTarget - by * 2.2);
                     health.hit = 0.5;
+                    health.struck = 0;
                     shake(health, 0.5);
                     return;
                 }
                 health.target = clamp(health.target - by);
                 if (health.target < 0.04) health.target = 1;
                 health.hit = 1;
+                health.struck = 0;
                 shake(health, 1.1 + by * 6);
             }
             function heal(by = 0.25) {
@@ -1111,30 +1207,20 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             const mouse = (side) =>
                 `<svg viewBox="0 0 9 13"><rect x=".5" y=".5" width="8" height="12" rx="4" fill="none"/><path stroke="none" d="${side ? 'M5 1.2 A3.4 3.4 0 0 1 7.9 5.6 H5 Z' : 'M4 1.2 A3.4 3.4 0 0 0 1.1 5.6 H4 Z'}"/></svg>`;
             {
-                // Its ends follow the orbs, a little apart from them, and it rises over the ultimate.
-                const [wide, orb, gap, top, bottom] = [858, 98, 90, 98, 185];
+                // The line of experience, from one orb to the other.
+                const [wide, orb, gap, bottom] = [858, 98, 90, 185];
                 const reach = (y) => Math.sqrt(gap ** 2 - (y - orb) ** 2);
-                const [a, b, middle] = [orb + reach(top + 9), orb + reach(bottom - 5), wide / 2];
-                const edge = `M${a} ${top + 9} Q${a + 1} ${top} ${a + 12} ${top} H${middle - 92} C${middle - 58} ${top} ${middle - 52} 79 ${middle} 79 C${middle + 52} 79 ${middle + 58} ${top} ${middle + 92} ${top} H${wide - a - 12} Q${wide - a - 1} ${top} ${wide - a} ${top + 9}`;
-                const shape = `${edge} A${gap} ${gap} 0 0 0 ${wide - b} ${bottom - 5} Q${wide - b + 6} ${bottom} ${wide - b - 4} ${bottom} H${b + 4} Q${b - 6} ${bottom} ${b} ${bottom - 5} A${gap} ${gap} 0 0 0 ${a} ${top + 9} Z`;
+                const [b, middle] = [orb + reach(bottom - 5), wide / 2];
                 const [from, to] = [b + 22, wide - b - 22],
                     filled = from + (to - from) * 0.62;
                 const line = (x, end, fill) =>
                     `<rect x="${x}" y="178.2" width="${end - x}" height="1.6" rx=".8" fill="${fill}"/>`;
                 document.querySelector('.body').innerHTML = `<defs>
     <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="${from}" x2="${filled}"><stop stop-color="#5f4b27"/><stop offset="1" stop-color="#ffe0a0"/></linearGradient>
-    <radialGradient id="leftFar" gradientUnits="userSpaceOnUse" cx="${orb}" cy="${orb}" r="400"><stop offset=".2" stop-color="#ff4a30"/><stop offset=".42" stop-color="#ff3322" stop-opacity=".42"/><stop offset="1" stop-color="#ff3322" stop-opacity="0"/></radialGradient>
-    <radialGradient id="rightFar" gradientUnits="userSpaceOnUse" cx="${wide - orb}" cy="${orb}" r="400"><stop offset=".2" class="own"/><stop offset=".42" class="own" stop-opacity=".42"/><stop offset="1" class="own" stop-opacity="0"/></radialGradient>
-    <filter id="soft" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
     <mask id="around"><rect width="858" height="196" fill="#fff"/><rect x="${middle - 14}" y="170" width="28" height="20" fill="#000"/></mask></defs>
-    <g class="of-light" filter="url(#soft)"><path d="${shape}" fill="#05040a" opacity=".78"/></g>
-    ${['left', 'right'].map((side) => `<path class="from-${side} of-light" d="${shape}" fill="url(#${side}Far)" filter="url(#soft)"/>`).join('')}
     <g class="experience"><g mask="url(#around)">${line(from, to, '#2a2835')}${line(from, filled, 'url(#gold)')}</g>
     <circle cx="${filled}" cy="179" r="1.7" fill="#fff3cf" style="filter: drop-shadow(0 0 3px #ffcf6b)"/></g>`;
             }
-            const [fromLeft, fromRight] = ['.from-left', '.from-right'].map((name) =>
-                document.querySelector(name),
-            );
             let tiles = [];
             function choose(name) {
                 chosen = name;
@@ -1169,16 +1255,43 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     const picture = `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${icon}"/></svg>`;
                     slot.innerHTML = `<div class="rim"></div><div class="face">${picture}</div><div class="awake">${picture}</div><div class="line"></div><div class="glass"></div><div class="wait"></div><div class="key">${key}</div>`;
                     slots.append(slot);
-                    tiles.push({ slot, cooldown, left: 0 });
+                    tiles.push({
+                        slot,
+                        cooldown,
+                        left: 0,
+                        hue: [0, 2, 4].map((i) => parseInt(main.slice(i, i + 2), 16) / 255),
+                    });
                 }
+                measure();
                 for (const button of document.querySelectorAll('[data-class]'))
                     button.setAttribute('aria-pressed', button.dataset.class === name);
+            }
+            /** Where the buttons are, for the mist. */
+            function measure() {
+                for (const tile of tiles) {
+                    const { slot } = tile,
+                        size = slot.offsetWidth,
+                        hang =
+                            traits.line === 'hanging'
+                                ? Number(slot.style.getPropertyValue('--hang'))
+                                : 0;
+                    Object.assign(tile, {
+                        x: slot.offsetLeft,
+                        y: slots.offsetTop + slot.offsetTop + hang,
+                        size,
+                        round:
+                            slot.classList.contains('large') || traits.slots === 'beads'
+                                ? size / 2
+                                : 9,
+                    });
+                }
             }
             function use(index) {
                 const tile = tiles[index];
                 if (tile.left > 0) return false;
                 if (index === 1 && RESOURCE[chosen].count() < RESOURCE[chosen].needs) return false;
                 tile.left = tile.cooldown;
+                stir(tile, [0.45, 0.9, 0.9, 0.8, 1.3, 0.8, 1][index]);
                 tile.slot.classList.remove('used');
                 void tile.slot.offsetWidth;
                 tile.slot.classList.add('used');
@@ -1207,19 +1320,12 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 document.body.dataset.view = isClose ? 'game' : 'close';
                 look.setAttribute('aria-pressed', !isClose);
             });
-            // Three traits of the bar, which go together in any way.
+            // Traits of the bar, which go together in any way.
             const TRAITS = {
-                light: {
-                    soft: 'Light: soft',
-                    mist: 'Light: mist',
-                    threads: 'Light: threads',
-                    none: 'Light: none',
-                },
-                slots: {
-                    stones: 'Buttons: stones',
-                    beads: 'Buttons: beads',
-                    bare: 'Buttons: bare',
-                },
+                reacts: { yes: 'Mist reacts: yes', no: 'Mist reacts: no' },
+                breed: { own: 'Mist: by class', same: 'Mist: same for all' },
+                rise: { yes: 'Buttons: in the mist', no: 'Buttons: on the mist' },
+                slots: { stones: 'Shape: stones', beads: 'Shape: beads', bare: 'Shape: bare' },
                 line: { straight: 'Line: straight', hanging: 'Line: hanging' },
             };
             for (const [trait, choices] of Object.entries(TRAITS)) {
@@ -1230,6 +1336,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                         names[(names.indexOf(document.body.dataset[trait]) + 1) % names.length];
                     document.body.dataset[trait] = next;
                     button.textContent = choices[next];
+                    measure();
                 });
             }
             gap();
@@ -1324,6 +1431,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     }
                 }
                 for (const v of Object.values(vessels)) move(v, dt);
+                health.struck += dt;
+                for (const one of stirs) one.age += dt;
                 for (const [index, tile] of tiles.entries()) {
                     const { count, needs, most } = RESOURCE[chosen];
                     tile.left = Math.max(0, tile.left - dt);
@@ -1341,6 +1450,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                         tile.slot.classList.remove('woke');
                         void tile.slot.offsetWidth;
                         tile.slot.classList.add('woke');
+                        if (index > 1) stir(tile, 0.35);
                     }
                     const wait =
                         tile.left > 0
@@ -1369,13 +1479,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     chosen === 'briar'
                         ? briar.level
                         : RESOURCE[chosen].count() / RESOURCE[chosen].most;
-                fromLeft.style.opacity = 0.05 + 0.36 * health.level + health.hit * 0.2;
-                fromRight.style.opacity = 0.05 + 0.34 * power + vessels[chosen].gain * 0.1;
-                if (
-                    document.body.dataset.view !== 'close' &&
-                    ['mist', 'threads'].includes(document.body.dataset.light)
-                )
-                    drawBetween(power);
+                if (document.body.dataset.view !== 'close') drawMist(power);
                 healthText.textContent = Math.round(health.target * 140);
                 resourceText.textContent = RESOURCE[chosen].count();
             }
@@ -1395,6 +1499,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 RESOURCE,
                 choose,
                 use,
+                measure,
                 hurt,
                 heal,
                 step,

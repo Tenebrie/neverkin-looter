@@ -17,6 +17,7 @@ import { createSea } from './sea.ts';
 import { buildStillModel } from './stillModels.ts';
 import { tunable, tunableColor } from '../../tuning.ts';
 import { findOutline, moveClear } from './wallClearance.ts';
+import { getWornKey } from './wornModels.ts';
 import { createWind } from './wind.ts';
 
 const bright = { least: 0, most: 3000 };
@@ -109,6 +110,8 @@ export function createPlaces(
     { room, props = {}, entities: entityDefs = {}, tilesets = {} }: Content,
     files: ModelFiles,
     look: PartsLook = {},
+    /** Told about what was built for an entity before that changes or is thrown away. */
+    onChange: (object: THREE.Object3D) => void = () => {},
 ) {
     const townLight = createLitArea({
         x: -room.width / 2 - LIT_SEA,
@@ -237,7 +240,7 @@ export function createPlaces(
     let shown: View['rift'] = null;
     let riftProps: Group | undefined;
     let dungeon: { look: string; built: BuiltDungeon; lit: LitArea } | undefined;
-    const entities = new Map<number, Group & PlacedModel>();
+    const entities = new Map<number, Group & PlacedModel & { wearing: string }>();
 
     /** Work for the next frames, one piece each. All at once, it would be a noticeable pause. */
     let pending: (() => void)[] = [];
@@ -278,6 +281,9 @@ export function createPlaces(
         if (dungeon?.built.buildMore()) pending.unshift(showWalls);
     };
 
+    /** Around where each entity was built, which is where it stays. */
+    const extents = new WeakMap<Group, THREE.Box3>();
+
     /** Returns whether anything that shines came or went. */
     const updateEntities = (next: readonly EntityView[]): boolean => {
         let changed = false;
@@ -285,17 +291,28 @@ export function createPlaces(
         const remove = (id: number) => {
             const old = entities.get(id);
             changed ||= Boolean(old && old.lights.length > 0);
+            if (old) onChange(old.object);
             old?.dispose();
             entities.delete(id);
         };
-        for (const { id, model, position, turn } of next) {
+        for (const { id, model, position, turn, worn = [] } of next) {
             unused.delete(id);
             const old = entities.get(id);
             const { x, y } = position;
+            const wearing = getWornKey(worn);
             const isSame = old?.model === model && old.turn === turn;
-            if (isSame && old.position.x === x && old.position.y === y) continue;
+            if (isSame && old.position.x === x && old.position.y === y) {
+                if (old.wearing === wearing) continue;
+                old.wearing = wearing;
+                onChange(old.object);
+                for (const { dress } of old.moving) dress?.(worn);
+                extents.delete(old);
+                continue;
+            }
             remove(id);
-            const group = { ...build([{ model, position, turn }]), model, position, turn };
+            const built = build([{ model, position, turn }]);
+            const group = { ...built, model, position, turn, wearing };
+            if (worn.length > 0) for (const { dress } of group.moving) dress?.(worn);
             entities.set(id, group);
             changed ||= group.lights.length > 0;
         }
@@ -341,9 +358,6 @@ export function createPlaces(
     samples.traverse((child) => (child.frustumCulled = false));
     scene.add(samples);
     let isFirstFrame = true;
-
-    /** Around where each entity was built, which is where it stays. */
-    const extents = new WeakMap<Group, THREE.Box3>();
 
     return {
         glow,

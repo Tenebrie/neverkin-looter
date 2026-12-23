@@ -33,16 +33,23 @@ function toAct(offer: Offer): MenuAct {
         : { type: 'open', screen: offer.opens };
 }
 
-/** What to ask before this is used now. Undefined if using it needs no question. */
+/**
+ * What to ask before this is used now. `isDressedUp` is whether they have something on that our player sold
+ * them, see `getClothesSold`. Undefined if using it needs no question.
+ */
 export function getEntityMenu(
     def: AnyEntityDef,
-    { rift, openRiftLevel }: { rift: Rift | null; openRiftLevel: number },
+    {
+        rift,
+        openRiftLevel,
+        isDressedUp = false,
+    }: { rift: Rift | null; openRiftLevel: number; isDressedUp?: boolean },
 ): EntityMenu | undefined {
     const talk = getTalk(def);
     if (talk) {
-        const { name, greeting, offers } = talk;
+        const { name, greeting, offers, showsOff } = talk;
         return {
-            speaker: { name, says: greeting },
+            speaker: { name, says: (isDressedUp ? showsOff : undefined) ?? greeting },
             entries: [
                 ...offers.map((offer) => ({ label: offer.label, act: toAct(offer) })),
                 { label: 'Goodbye', act: { type: 'leave' } },

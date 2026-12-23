@@ -3,6 +3,8 @@ import type { TownspersonModel } from '../../renderer.ts';
 import type { BuildModel } from '../modelParts.ts';
 import type { Gesture } from '../personModel.ts';
 import { createPerson } from '../personModel.ts';
+import type { Dressed } from '../wornModels.ts';
+import { dressActor } from '../wornModels.ts';
 import { townspeople } from '../townspeople/allTownspeople.ts';
 
 /** How close someone has to be for them to look up, and how far they turn their head, in radians. */
@@ -45,7 +47,12 @@ export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { cre
         for (const side of ['left', 'right'] as const) hands[side].position.copy(now[side]);
     };
 
-    const { body, chest, sway } = createPerson(look, painted, { gesture });
+    const person = createPerson(look, painted, { gesture });
+    const { body, chest, sway, wear, anchors } = person;
+    const dressed: Dressed = {
+        ...{ body, wear, anchors: { head: anchors.head }, materials: [painted] },
+        ...{ worn: [], lit: [] },
+    };
     chest.add(hands.left, hands.right);
     body.traverse((one) => {
         if (one instanceof THREE.Mesh && one.userData['castsShadow'] !== false)
@@ -60,6 +67,7 @@ export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { cre
     return {
         moving: {
             object,
+            dress: (worn) => dressActor(dressed, worn, createMaterial),
             update(clock, focus) {
                 const step = Math.min(MAX_STEP, Math.max(0, clock - (last ?? clock - 0.016)));
                 last = clock;

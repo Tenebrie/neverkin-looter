@@ -8,13 +8,19 @@ const defineTownsperson = (
     name: string,
     greeting: string,
     offers: readonly Offer[] = [],
+    showsOff?: string,
 ) =>
     ({
         model: { name: 'townsperson', who, color: 0xffffff },
         solid: 0.4,
         // Across a counter.
         reach: 3.2 * TOWN_SCALE,
-        interact: { name, greeting, offers } satisfies Talk,
+        interact: {
+            name,
+            greeting,
+            offers,
+            ...(showsOff !== undefined && { showsOff }),
+        } satisfies Talk,
     }) satisfies EntityDef;
 
 const trade = (shop: ShopName): Offer => ({ label: 'Buy & Sell', opens: 'shop', shop });
@@ -42,6 +48,7 @@ export const townspeople = {
         'The parts dealer',
         'Everything here fell off something. Nobody’s come back for it.',
         [trade('partsDealer')],
+        'What, this? Fell off someone. You wouldn’t know them.',
     ),
     /** Sells greens in the market, and clothes to grow them in. */
     gardener: defineTownsperson(
@@ -49,6 +56,7 @@ export const townspeople = {
         'The gardener',
         'They only bite if you’re rude to them.',
         [trade('gardener')],
+        'I had to let it out for the roots. It’s happier now.',
     ),
     /** Deals in small odd things, in the corner of the yard. */
     curioDealer: defineTownsperson(
@@ -56,6 +64,7 @@ export const townspeople = {
         'The curio dealer',
         'Don’t touch that one. Or that one. This one’s fine. Probably.',
         [trade('curioDealer')],
+        'An ancient piece. Last worn by a great hero. Or by you, I forget.',
     ),
     /** Works on the free deck of the barge in the south. */
     tailor: defineTownsperson(
@@ -64,16 +73,20 @@ export const townspeople = {
         'Arms up, let me look at you. Oh dear. No, no, it’s got character.',
     ),
     /** Runs Innsmouth, and would rather play cards. */
-    bartender: defineTownsperson('bartender', 'The bartender', 'What’ll it be?', [
-        { label: 'Fancy a round of Gwent?', opens: 'cards' },
-        trade('bartender'),
-    ]),
+    bartender: defineTownsperson(
+        'bartender',
+        'The bartender',
+        'What’ll it be?',
+        [{ label: 'Fancy a round of Gwent?', opens: 'cards' }, trade('bartender')],
+        'Don’t look at me like that. You sold it. It’s mine, and I look fantastic.',
+    ),
     /** Has a table outside Innsmouth, and has never once lost, or so they say. */
     gambler: defineTownsperson(
         'gambler',
         'The gambler',
         'Fair dice, honest table, and I never bluff. Two out of three, anyway.',
         [{ label: 'Feeling lucky?', opens: 'shop', shop: 'gambler' }],
+        'Won it off some poor soul. Lovely fit. Care to lose the rest?',
     ),
     /** Looks after the conduit. */
     technician: defineTownsperson(

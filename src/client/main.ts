@@ -57,6 +57,7 @@ import { captureScreen, describeInterface } from './reportCapture.ts';
 import { createTargetFrame, findPointedAt, listPickAreas } from './targetFrame.ts';
 import { createFixedStep } from './timing.ts';
 import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
+import { getClothesSold } from './view/clothesSold.ts';
 import { describeEntities } from './view/entityViews.ts';
 import { createTerminal } from './terminal/terminal.ts';
 import type { GameSound } from './sound/gameSound.ts';
@@ -429,7 +430,9 @@ function getMenu(player: Actor, id: number): EntityMenu | undefined {
     // What is chosen goes to the thing that the key would use, so nothing else may ask.
     if (!getTalk(def) && findUsable(content, world, player)?.entity.id !== id) return undefined;
     const openRiftLevel = getOpenRiftLevel(content, world);
-    return getEntityMenu(def, { rift: world.rift, openRiftLevel });
+    const account = world.accounts?.[player.account ?? -1];
+    const isDressedUp = getClothesSold(content, def, account).length > 0;
+    return getEntityMenu(def, { rift: world.rift, openRiftLevel, isDressedUp });
 }
 /** Opens what an entity asks. Returns whether it asks anything. */
 function openMenu(id: number): boolean {
@@ -803,7 +806,10 @@ function frame(time: number) {
                 .map((actor) =>
                     actor.id === player.id ? shownPose.apply(actor, view.time) : actor,
                 ),
-            entities: describeEntities(content, plainEntities, person?.id),
+            entities: describeEntities(content, plainEntities, {
+                pointedAt: person?.id,
+                account: session.world.accounts?.[player.account ?? -1],
+            }),
             drops: dropViews.drops.map((drop) =>
                 drop.id === dropLabels.pointedAt ? { ...drop, isPointedAt: true } : drop,
             ),

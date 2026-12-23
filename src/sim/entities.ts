@@ -97,6 +97,8 @@ export interface Talk {
     readonly name: string;
     /** What they say first. */
     readonly greeting: string;
+    /** What they say instead while they wear something that the player sold them. */
+    readonly showsOff?: string;
     readonly offers: readonly Offer[];
 }
 

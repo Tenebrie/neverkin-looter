@@ -20,7 +20,7 @@ import type { ModelFiles } from './modelFiles.ts';
 import { WIND } from './wind.ts';
 import type { LightMap } from './lightMap.ts';
 import type { Vec2 } from '../../../sim/world.ts';
-import type { StillModel } from '../renderer.ts';
+import type { StillModel, WornView } from '../renderer.ts';
 
 type Three = readonly [number, number, number];
 
@@ -45,7 +45,12 @@ export interface Part {
 export interface BuiltModel {
     parts?: Part[];
     /** What moves, if anything. `focus` is where our own character is, in the world. */
-    moving?: { object: THREE.Object3D; update: (clock: number, focus: Vec2) => void };
+    moving?: {
+        object: THREE.Object3D;
+        update: (clock: number, focus: Vec2) => void;
+        /** Has it wear these, and its own clothes wherever they leave a place free. */
+        dress?: (worn: readonly WornView[]) => void;
+    };
     /** The height its light shines from, above its middle. */
     lightHeight?: number;
     /** Where its light shines from instead, if that isn't above its middle. */

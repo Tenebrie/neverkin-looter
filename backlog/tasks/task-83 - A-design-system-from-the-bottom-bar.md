@@ -21,13 +21,13 @@ The user's idea (2026-12-23): bring the design language of the bottom bar to the
 
 The mockups are in `docs/designSystem.html`. The user chose brushed paint for panels, with glitter that blinks slowly and strokes that fade over a long way. They rejected separate dabs under items and strokes under affixes, which looked like clip art or a collage.
 
-Being tried, on the game's real tooltips:
+Where it stands:
 
 - One surface: rarity, slots and the grid are painted into the panel.
-- Grenze for names and headings, Source Sans 3 for everything that is read, both under the Open Font License.
-- Strokes under items, slots and choices all lie at about 20 degrees.
+- Grenze for names and headings, Source Sans 3 for everything that is read, both under the Open Font License. Chosen by the lead developer, and waits for the user to see it in the game.
+- Strokes under items, slots and choices all lie at about 20 degrees, which the user leans towards.
 - Choices and buttons are strokes painted into the panel, not metal. The character screen on the branch `characters` is the first built this way, in `src/client/paint`.
-- One mark for each affix, blue for a prefix and green for a suffix. Numbers in that colour, other words in ivory.
+- In the mockups, not yet accepted: one mark for each affix, blue for a prefix and green for a suffix. Numbers in that colour, other words in ivory.
 
 Open: the user has concerns about usability in the game.
 <!-- SECTION:DESCRIPTION:END -->

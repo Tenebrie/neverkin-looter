@@ -7,6 +7,7 @@ import type { Game } from '../../src/server/game.ts';
 import { createGame } from '../../src/server/game.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { getLevel } from '../../src/sim/levels.ts';
+import { canPickUp } from '../../src/sim/loot.ts';
 import type { Actor, ActorInput, World } from '../../src/sim/world.ts';
 import { createWorld, spawnActor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
@@ -95,6 +96,25 @@ describe('experience', () => {
         first.leave();
         expect(join(game, 'me').actor().experience).toBe(23.5);
         expect(join(game).actor().experience).toBe(0);
+    });
+
+    it('leaves with a player who is the same to the world when they come back', () => {
+        const game = createGame(content, 'hero', () => 1, strictHost);
+        const [first, friend] = [join(game, 'me'), join(game, 'you')];
+        const { id } = first.actor();
+        const drop = {
+            ...{ id: 900, item: { id: 901, kind: 'cap' }, owner: id, freeAt: 1e6, droppedAt: 0 },
+            ...{ position: { x: 0, y: 0 }, from: { x: 0, y: 0 } },
+        };
+        game.world.drops = [drop];
+        first.leave();
+        const back = join(game, 'me').actor();
+        expect(back.id).toBe(id);
+        expect(canPickUp(drop, back, 1)).toBe(true);
+        expect(canPickUp(drop, friend.actor(), 1)).toBe(false);
+        // Someone new in the meantime never gets the id of someone else.
+        const ids = [back, friend.actor(), join(game, 'new').actor()].map((actor) => actor.id);
+        expect(new Set(ids).size).toBe(3);
     });
 
     describe('in a saved world', () => {

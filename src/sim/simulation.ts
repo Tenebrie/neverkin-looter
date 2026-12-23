@@ -7,6 +7,7 @@ import type { Interventions } from './interventions.ts';
 import { createInterventions } from './interventions.ts';
 import { createItemReactions } from './itemReactions.ts';
 import { wakeMonsters } from './ai.ts';
+import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
 import { createBuffEffects, decide } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
@@ -284,17 +285,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 actor.inventory = dress(content, body, fitted.inventory, wears, createId);
                 forgetTakenOff(content, before, actor.inventory);
             }
-            Object.assign(actor, {
-                ...{ kind, action: null, leftover: 0 },
-                ...{ cooldowns: {}, buffs: {} },
-            } satisfies Partial<Actor>);
+            refresh(actor, 'classChange');
+            Object.assign(actor, { kind } satisfies Partial<Actor>);
             actor.health = getMaxHealth(content, actor);
-            delete actor.memory;
-            delete actor.label;
-            delete actor.barrier;
-            delete actor.ablation;
-            delete actor.pace;
-            delete actor.sinceDodge;
         },
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);

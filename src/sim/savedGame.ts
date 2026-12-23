@@ -1,3 +1,4 @@
+import type { Kept } from './actorFields.ts';
 import { findAffixDef } from './affixes.ts';
 import type { Content } from './content.ts';
 import { isInside } from './dungeon.ts';
@@ -124,17 +125,16 @@ function recordItem(content: Content, item: Item): SavedItem {
 }
 
 /** What is saved of a player, who may be here or have left. */
-interface Recorded {
-    kind: string;
-    experience?: number | undefined;
-    inventory?: Inventory | undefined;
-}
+type Recorded = Kept<'restart'>;
 
 /** What is worth saving about a player. */
-export function recordCharacter(
-    content: Content,
-    { kind, experience = 0, inventory = EMPTY_INVENTORY }: Recorded,
-): SavedCharacter {
+export function recordCharacter(content: Content, player: Recorded): SavedCharacter {
+    const parts: PartsOf<Recorded> = {
+        kind: player.kind,
+        experience: player.experience,
+        inventory: player.inventory,
+    };
+    const { experience = 0, inventory = EMPTY_INVENTORY } = parts;
     const { bag, worn, held }: PartsOf<Inventory> = {
         bag: inventory.bag,
         worn: inventory.worn,
@@ -143,7 +143,7 @@ export function recordCharacter(
     const slotsOf = ({ id }: Item) =>
         Object.entries(worn ?? {}).flatMap(([slot, other]) => (other.id === id ? [slot] : []));
     return {
-        class: kind,
+        class: player.kind,
         experience,
         items: [
             ...getWornItems(inventory).map((item) => ({

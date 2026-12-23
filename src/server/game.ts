@@ -369,11 +369,11 @@ export function createGame(
             const absence = unclaimed.shift();
             const character = findCharacter(key);
             const kind =
-                absence?.kind ?? character?.class ?? actors.find((actor) => actor.id === id)?.kind;
+                absence?.kept.kind ??
+                character?.class ??
+                actors.find((actor) => actor.id === id)?.kind;
             const start = { x: index * 1.5, y: 0 };
-            const made = spawnActor(world, content, kind ?? playerKind, start);
-            const actor = { ...made, id };
-            world.actors[world.actors.indexOf(made)] = actor;
+            const actor = spawnActor(world, content, kind ?? playerKind, start, { id });
             if (absence) simulation.resume(actor, absence);
             else if (character) restore(actor, key, character);
             simulation.addJudge(id);
@@ -502,7 +502,7 @@ export function createGame(
         const absence = simulation.removeActor(player.id);
         if (player.key !== undefined && absence) {
             remember(player.key, absence);
-            record?.recordPlayer(player.key, absence);
+            record?.recordPlayer(player.key, absence.kept);
         }
         saveGame();
         changed = true;
@@ -539,8 +539,11 @@ export function createGame(
         const returning = key === undefined ? undefined : absent.get(key);
         const absence = returning ?? unclaimed.shift();
         const character = absence ? undefined : findCharacter(key);
-        const kind = absence?.kind ?? character?.class ?? playerKind;
-        const actor = spawnActor(simulation.world, content, kind, start);
+        const kind = absence?.kept.kind ?? character?.class ?? playerKind;
+        // Whoever comes back is the same as before to the world, such as for what dropped for them.
+        const actor = spawnActor(simulation.world, content, kind, start, {
+            ...(absence && { id: absence.id }),
+        });
         const { id } = actor;
         if (key !== undefined) absent.delete(key);
         if (absence) simulation.resume(actor, absence);

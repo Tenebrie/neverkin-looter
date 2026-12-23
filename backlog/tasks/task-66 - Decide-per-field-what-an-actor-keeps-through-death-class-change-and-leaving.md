@@ -1,7 +1,7 @@
 ---
 id: TASK-66
 title: Decide per field what an actor keeps through death, class change and leaving
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T04:32:05Z'
 updated_date: '2026-12-23T12:06:57Z'

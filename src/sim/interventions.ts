@@ -1,3 +1,4 @@
+import { setAccount } from './accounts.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
@@ -145,6 +146,15 @@ export function createInterventions(
         /** Returns whether it went in their bag, rather than at their feet. */
         giveItem: (actor: Actor, made: Omit<Item, 'id'>): { item: Item; isInBag: boolean } =>
             loot.hand(made, actor),
+
+        /** Gives a player scrap, or takes what they have of it. Returns how much they have then, if they can. */
+        giveScrap(actor: Actor, amount: number): number | undefined {
+            const account = world.accounts?.[actor.account ?? -1];
+            if (!account) return undefined;
+            const scrap = Math.min(Math.max(0, account.scrap + amount), Number.MAX_SAFE_INTEGER);
+            setAccount(world, actor, { ...account, scrap });
+            return scrap;
+        },
 
         /** Opens a rift at a level, in place of any other, and takes someone in. */
         openRift(actor: Actor, level: number): void {

@@ -6,10 +6,10 @@ import type { ByHand, Inventory } from './inventory.ts';
 import { BAG, dress, EMPTY_INVENTORY, STORAGES } from './inventory.ts';
 import type { BodyDef, Item } from './items.ts';
 import { planItemAction } from './loot.ts';
-import { rollShelves } from './shopStock.ts';
+import { restockShops, rollShelves } from './shopStock.ts';
 import { createSimulation } from './simulation.ts';
-import type { ShelfItem } from './trading.ts';
-import { getBuyingPrice, getSellingPrice, planTrade, trade } from './trading.ts';
+import type { Fortune, ShelfItem, TradeAction } from './trading.ts';
+import { getBuyingPrice, getOffer, getSellingPrice, planTrade, trade } from './trading.ts';
 import type { Actor, World } from './world.ts';
 import { createWorld, populateRoom, spawnActor } from './world.ts';
 
@@ -102,7 +102,7 @@ const offer = (item: Item, price: number, from: ShelfItem['from'] = 'shop'): She
     ...{ item, ...at(0, 0), price, from },
 });
 const own = (scrap: number, ...hatter: ShelfItem[]): Account => ({
-    ...{ locker: [], scrap, shelves: { hatter, ragman: [] } },
+    ...{ locker: [], scrap, shelves: { hatter, ragman: [] }, paid: {} },
 });
 const shop = 'hatter';
 
@@ -174,7 +174,7 @@ describe('a trade', () => {
         const account = own(30, offer(cap, 30));
         expect(trade(content, body, { inventory: EMPTY_INVENTORY, account }, buy)).toEqual({
             inventory: carry(cap),
-            account: own(0),
+            account: { ...own(0), paid: { [cap.id]: 30 } },
         });
         const poorer = { inventory: EMPTY_INVENTORY, account: { ...account, scrap: 29 } };
         expect(trade(content, body, poorer, buy)).toBe('tooExpensive');
@@ -199,20 +199,21 @@ describe('a trade', () => {
                 { inventory: has, account: { ...account, scrap } },
                 { type: 'buy', item: cap.id, shop, to },
             );
+        const paidUp = { ...own(0), paid: { [cap.id]: 30 } };
         const put = (x: number, y: number) =>
             ({ type: 'put', into: 'bag', spot: at(x, y) }) as const;
         const wear = { type: 'wear', slot: 'head' } as const;
         expect(buy(put(5, 3))).toEqual({
             inventory: { ...inventory, bag: [...inventory.bag, { item: cap, ...at(5, 3) }] },
-            account: own(0),
+            account: paidUp,
         });
         expect(buy(put(0, 0))).toEqual({
             inventory: { ...inventory, bag: [{ item: cap, ...at(0, 0) }], held: hood },
-            account: own(0),
+            account: paidUp,
         });
         expect(buy(wear)).toEqual({
             inventory: { ...inventory, worn: { head: cap }, held: worn },
-            account: own(0),
+            account: paidUp,
         });
         // Without enough scrap, with a full hand, or where it can't go, nothing changes hands.
         expect(buy(wear, inventory, 29)).toBe('tooExpensive');
@@ -220,6 +221,35 @@ describe('a trade', () => {
         expect(buy(put(BAG.width - 1, 0))).toBe('noPlace');
         expect(buy({ type: 'wear', slot: 'constructor' })).toBe('noPlace');
         expect(buy({ ...put(0, 0), into: 'locker' })).toBe('noPlace');
+    });
+
+    it('is undone for as much as it was, at any shop, until the shops change', () => {
+        const [cap, hood] = [make('cap', 1), make('hood', 1)];
+        const start = { inventory: EMPTY_INVENTORY, account: own(30, offer(cap, 30)) };
+        const go = (from: Fortune, action: TradeAction): Fortune => {
+            const after = trade(content, body, from, action);
+            if (typeof after === 'string') throw new Error(after);
+            return after;
+        };
+        const buy = { type: 'buy', item: cap.id, shop, to: 'bag' } as const;
+        const sell = { type: 'sell', item: cap.id, shop } as const;
+        const bought = go(start, buy);
+        expect(getOffer(content, bought.account, cap)).toEqual({ price: 30, isRefund: true });
+        expect(getOffer(content, bought.account, hood)).toEqual({ price: 10, isRefund: false });
+        const back = go(bought, sell);
+        expect(back).toEqual({ ...start, account: own(30, offer(cap, 30, 'player')) });
+        // However often, nothing is gained or lost.
+        expect(go(go(back, buy), sell)).toEqual(back);
+        expect(go(bought, { ...sell, shop: 'ragman' }).account.scrap).toBe(30);
+        // Someone else who gets it only gets what it is worth.
+        const friend = { inventory: bought.inventory, account: own(0) };
+        expect(go(friend, sell).account.scrap).toBe(10);
+
+        const world = createWorld(1);
+        world.accounts = { 1: bought.account };
+        restockShops(content, world);
+        const { paid } = world.accounts[1] ?? own(0);
+        expect(getOffer(content, { paid }, cap)).toEqual({ price: 10, isRefund: false });
     });
 
     it('is not made for starting gear, nor for what is worn or not there', () => {

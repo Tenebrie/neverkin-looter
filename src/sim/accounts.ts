@@ -17,6 +17,11 @@ export interface Account {
     readonly scrap: number;
     /** What each shop has for them, which nobody else sees. */
     readonly shelves: Shelves;
+    /**
+     * What they paid for what they bought since the shops last changed, by the item's id. For as long, any
+     * shop takes it back for that.
+     */
+    readonly paid: Readonly<Record<number, number>>;
 }
 
 /** What someone has, while they stand where this can be opened. */

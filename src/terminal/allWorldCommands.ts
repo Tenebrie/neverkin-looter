@@ -16,6 +16,7 @@ import { reloadCommand } from './commands/reloadCommand.ts';
 import { resetCommand } from './commands/resetCommand.ts';
 import { riftCommand } from './commands/riftCommand.ts';
 import { saveCommand } from './commands/saveCommand.ts';
+import { scrapCommand } from './commands/scrapCommand.ts';
 import { skillCommand } from './commands/skillCommand.ts';
 import { spawnCommand } from './commands/spawnCommand.ts';
 import { teleportCommand } from './commands/teleportCommand.ts';
@@ -29,6 +30,7 @@ import type { WorldContext } from './worldContext.ts';
 export const worldCommands: readonly Command<WorldContext>[] = [
     spawnCommand,
     giveCommand,
+    scrapCommand,
     levelCommand,
     experienceCommand,
     riftCommand,

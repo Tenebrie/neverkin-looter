@@ -249,13 +249,15 @@ function createRandomGame(seed: number) {
     let scrap = 0;
     /** What is or was on a shelf, by name: what it is, and what it takes to get it. */
     let onShelves = new Map<string, { item: string; price: number }>();
+    /** What was last paid for each thing that was bought, by name. */
+    const paid = new Map<string, number>();
     const listShelves = () =>
         Object.values(game.world.accounts ?? {}).flatMap(({ shelves }) => shelves[shop] ?? []);
 
     /** Follows what was bought and sold since the last time, by where things are now. */
     const checkTrades = (saved: ReadonlyMap<string, string>) => {
         const shelved = new Set<string>();
-        for (const { item, from } of listShelves()) {
+        for (const { item, from, price } of listShelves()) {
             const { name } = item;
             if (name === undefined) continue;
             const isTwice = saved.has(name) || shelved.has(name);
@@ -263,7 +265,8 @@ function createRandomGame(seed: number) {
             shelved.add(name);
             const known = expected.get(name);
             if (from !== 'player' || known === undefined) continue;
-            const price = getWorth(item);
+            // What it is worth, or what someone just paid for it.
+            expect([getWorth(item), paid.get(name)]).toContain(price);
             scrap += price;
             expected.delete(name);
             atRisk.delete(name);
@@ -272,6 +275,7 @@ function createRandomGame(seed: number) {
         for (const [name, { item, price }] of onShelves) {
             if (!saved.has(name)) continue;
             scrap -= price;
+            paid.set(name, price);
             onShelves.delete(name);
             expected.set(name, item);
         }
@@ -411,14 +415,20 @@ function createRandomGame(seed: number) {
             const actor = one.actor();
             const { account = -1 } = actor;
             // What the terminal gave gets a name, by which it can be followed.
-            const bag = (actor.inventory?.bag ?? []).map((placed) => {
-                const { item } = placed;
-                if (item.name !== undefined || item.level === undefined) return placed;
+            const follow = (item: Item): Item => {
+                if (item.name !== undefined || item.level === undefined) return item;
                 const named = { ...item, name: `item ${++count}` };
                 expected.set(named.name, describeItem(named));
-                return { ...placed, item: named };
-            });
-            if (actor.inventory) actor.inventory = { ...actor.inventory, bag };
+                return named;
+            };
+            if (actor.inventory) {
+                const { bag, held } = actor.inventory;
+                actor.inventory = {
+                    ...actor.inventory,
+                    bag: bag.map((placed) => ({ ...placed, item: follow(placed.item) })),
+                    ...(held && { held: follow(held) }),
+                };
+            }
             const { inventory } = actor;
             const own = game.world.accounts?.[account];
             if (!own) throw new Error(`Someone has no account after ${getStory()}`);

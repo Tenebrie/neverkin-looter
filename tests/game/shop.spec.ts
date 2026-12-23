@@ -203,6 +203,18 @@ test('things are carried off the shelf, and paid for once they are put down', as
     await expect.poll(() => listBag(game)).toEqual(['softBoots', 'workGloves']);
     expect(getPlayer(game).inventory?.bag.at(-1)?.y).toBeGreaterThan(1);
 
+    // Bought by accident, it goes back for what it cost.
+    await page.mouse.click(x, y);
+    await expect(held).toBeVisible();
+    await page.mouse.move(...(await findCell(page, 'shelf', 5, 6)));
+    await expect(shop.locator('.hint')).toHaveText('Give back for 25 scrap');
+    await page.mouse.click(...(await findCell(page, 'shelf', 5, 6)));
+    await expect(scrap).toHaveText('60');
+    await expect.poll(() => getAccount(game).scrap).toBe(60);
+    await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)), { button: 'right' });
+    await expect(scrap).toHaveText('35');
+    await expect.poll(() => listBag(game)).toEqual(['softBoots', 'workGloves']);
+
     // Too expensive, it stays in hand and says so.
     await lift(6);
     await page.mouse.move(x, y);

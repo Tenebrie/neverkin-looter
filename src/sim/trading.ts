@@ -41,7 +41,7 @@ export interface TradeTable {
 /** Something on a shelf, and what it costs. */
 export interface ShelfItem extends BagItem {
     readonly price: number;
-    /** Who put it there. What the player sold costs what they got for it. */
+    /** Who put it there. What the player sold or gave back costs what they got for it. */
     readonly from: 'shop' | 'player';
 }
 
@@ -66,6 +66,23 @@ export function getBuyingPrice(
     { level = 1, ...item }: Omit<Item, 'id'>,
 ): number {
     return toScrap(worth[getRarity(item)] * getPowerFactor(level) * markup);
+}
+
+/** What a shop pays someone for something of theirs. */
+export interface Offer {
+    price: number;
+    /** Whether they only just bought it, and get back what they paid. */
+    isRefund: boolean;
+}
+
+/** What any shop pays someone for something of theirs: what it is worth, or what they just paid for it. */
+export function getOffer(
+    content: Pick<Content, 'trade'>,
+    { paid }: Pick<Account, 'paid'>,
+    item: Item,
+): Offer {
+    const [worth, refund] = [getSellingPrice(content, item), paid[item.id] ?? 0];
+    return refund > worth ? { price: refund, isRefund: true } : { price: worth, isRefund: false };
 }
 
 export type TradeAction = Extract<ItemAction, { type: 'sell' | 'buy' }>;
@@ -139,17 +156,23 @@ export function trade(
         const left = shelf.filter((one) => one !== wanted);
         return {
             inventory: received,
-            account: { ...account, scrap: scrap - wanted.price, shelves: putOnShelf(left) },
+            account: {
+                ...{ ...account, scrap: scrap - wanted.price, shelves: putOnShelf(left) },
+                paid: { ...account.paid, [wanted.item.id]: wanted.price },
+            },
         };
     }
     const { held, ...rest } = inventory;
     const isHeld = held?.id === action.item;
     const sold = isHeld ? held : rest.bag.find(({ item }) => item.id === action.item)?.item;
     if (!sold) return 'gone';
-    const price = getSellingPrice(content, sold);
+    const { price } = getOffer(content, account, sold);
     if (price === 0) return 'worthless';
     const room = makeRoom(content, shelf, sold);
     if (!room) return 'noRoomOnShelf';
+    const paid = Object.fromEntries(
+        Object.entries(account.paid).filter(([id]) => id !== `${sold.id}`),
+    );
     const added: ShelfItem = { item: sold, ...room.spot, price, from: 'player' };
     return {
         inventory: isHeld
@@ -159,6 +182,7 @@ export function trade(
             ...account,
             scrap: scrap + price,
             shelves: putOnShelf([...room.left, added]),
+            paid,
         },
     };
 }

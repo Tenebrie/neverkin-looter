@@ -1,7 +1,4 @@
-import type { Content } from '../sim/content.ts';
-import type { Item } from '../sim/items.ts';
-import type { ShelfItem, TradeProblem } from '../sim/trading.ts';
-import { getSellingPrice } from '../sim/trading.ts';
+import type { Offer, ShelfItem, TradeProblem } from '../sim/trading.ts';
 
 /** What an item's tooltip says about its price while a shop is open. */
 export interface PriceText {
@@ -26,11 +23,10 @@ export const describeTag = (price: number): string =>
     price < ROUNDED_FROM ? `${price}` : `${Math.floor(price / 1000)}k`;
 
 /** What someone would get for something of theirs. */
-export function describeWorth(content: Content, item: Item): PriceText {
-    const price = getSellingPrice(content, item);
-    return price > 0
-        ? { text: `Sells for ${price} scrap`, isDeal: true }
-        : { text: 'Worth nothing to a shop', isDeal: false };
+export function describeOffer({ price, isRefund }: Offer): PriceText {
+    if (price === 0) return { text: 'Worth nothing to a shop', isDeal: false };
+    const text = isRefund ? `Give back for ${price} scrap` : `Sells for ${price} scrap`;
+    return { text, isDeal: true };
 }
 
 const PROBLEMS: Readonly<Record<TradeProblem, string | undefined>> = {

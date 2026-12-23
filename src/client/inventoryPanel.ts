@@ -8,6 +8,7 @@ import type { BodyDef, Item, SlotDef, Turns } from '../sim/items.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import type { ShelfItem } from '../sim/trading.ts';
+import { getOffer } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { TURN } from './bindings.ts';
 import { createIcon, markAsAbout, markAsPanel } from './elements.ts';
@@ -18,7 +19,7 @@ import { createItemIcon, createWornPicture } from './itemIcon.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
 import type { PriceText } from './tradeText.ts';
-import { describePrice, describeTag, describeWorth } from './tradeText.ts';
+import { describeOffer, describePrice, describeTag } from './tradeText.ts';
 
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
@@ -171,7 +172,7 @@ export function createInventoryPanel(
         const offered = getShelf().find((one) => one.item.id === item.id);
         if (offered) return describePrice(offered, scrap);
         const isInBag = inventory?.bag.some((one) => one.item.id === item.id);
-        return isInBag ? describeWorth(content, item) : undefined;
+        return isInBag && account ? describeOffer(getOffer(content, account, item)) : undefined;
     };
 
     /** The grid that a click would be for. */
@@ -276,9 +277,9 @@ export function createInventoryPanel(
                 hint = price.text;
                 if (!price.isDeal) shopPanel.dataset.hint = 'blocked';
             }
-            if (grid === shelf && !offered) {
+            if (grid === shelf && !offered && account) {
                 // It is sold there, wherever on the shelf it is dropped.
-                const { text, isDeal } = describeWorth(content, held);
+                const { text, isDeal } = describeOffer(getOffer(content, account, held));
                 shopPanel.dataset.drop = isDeal ? 'free' : 'blocked';
                 hint = text;
             } else if (grip && grid !== shelf) grid?.preview(pointer, held, grip.turns, isAllowed);

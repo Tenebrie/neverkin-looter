@@ -427,3 +427,12 @@ describe('branch', () => {
         expect(last()).toEqual({ type: 'restarting' });
     });
 });
+
+it('gives scrap and takes it, but never more than there is', () => {
+    const { account = -1 } = client.getActor();
+    expect(client.run('scrap 1000')).toBe('You have 1000 scrap');
+    expect(client.run('scrap -300')).toBe('You have 700 scrap');
+    expect(game.world.accounts?.[account]?.scrap).toBe(700);
+    expect(client.run('scrap -5000')).toBe('You have 0 scrap');
+    client.fail('scrap 0.5');
+});

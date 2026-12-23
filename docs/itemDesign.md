@@ -122,6 +122,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
   back when it is let go of anywhere else. A right click buys it straight into the bag.
 - **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
+- **What was bought can be given back** for what it cost, to any shop, also until the next boss dies.
 
 ## Crafting
 

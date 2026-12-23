@@ -359,7 +359,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const account = world.nextId++;
             const { placed, waiting } = restoreLocker(content, locker, () => world.nextId++);
             const shelves = rollShelves(content, world);
-            setAccount(world, { account }, { locker: placed, scrap, shelves });
+            setAccount(world, { account }, { locker: placed, scrap, shelves, paid: {} });
             return { account, waiting };
         },
         restoreWorld({ openRiftLevel, discovered, drops: saved }) {

@@ -48,8 +48,10 @@ test('the clerk opens the locker beside the bag, and things go both ways', async
     // There is no room for both in every window.
     await expect(page.locator('#character')).toBeHidden();
 
-    // A right click sends something across, and it is there at once.
-    await page.mouse.click(...(await findCell(page, 'bag', 0, 0)), { button: 'right' });
+    // A click with Ctrl sends something across, and it is there at once.
+    await page.keyboard.down('Control');
+    await page.mouse.click(...(await findCell(page, 'bag', 0, 0)));
+    await page.keyboard.up('Control');
     await expect(locker.locator('.item')).toHaveCount(1);
     await expect.poll(() => listKinds(getLocker(game))).toEqual(['patchworkSkirt']);
 
@@ -78,7 +80,7 @@ test('the clerk opens the locker beside the bag, and things go both ways', async
     // While something is held, a right click turns it.
     await expect(page.locator('#held-item')).toBeHidden();
 
-    // Back again.
+    // Back again, with a right click.
     await page.mouse.click(...(await findCell(page, 'locker', 0, 0)), { button: 'right' });
     await expect
         .poll(() => listKinds(player.inventory?.bag))

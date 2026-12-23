@@ -1,7 +1,7 @@
 import type { Account } from './accounts.ts';
 import { getAccountInReach } from './accounts.ts';
 import type { Rarity } from './affixes.ts';
-import { getRarity } from './affixes.ts';
+import { getRarity, isUnique } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
@@ -60,12 +60,20 @@ export type Shelves = Readonly<Record<string, readonly ShelfItem[]>>;
 const toScrap = (worth: number) => Math.max(1, Math.round(worth));
 
 /**
- * What any shop pays for an item, which grows with its level like its power. It takes one without a level
- * for nothing: only what players start with has none, as whatever drops or is on a shelf was rolled at one.
+ * What any shop pays for an item, which grows with its level like its power. It takes a common one without
+ * a level for nothing, as that is what players start with. Anything else without one dropped before items
+ * had levels, and counts as level 1.
  */
-export function getSellingPrice({ trade }: Pick<Content, 'trade'>, item: Item): number {
-    if (!trade || item.level === undefined) return 0;
-    return toScrap(trade.worth[getRarity(item)] * getPowerFactor(item.level));
+export function getSellingPrice(
+    { trade, items }: Pick<Content, 'trade' | 'items'>,
+    item: Item,
+): number {
+    if (!trade) return 0;
+    const rarity = getRarity(item);
+    const def = items?.[item.kind];
+    const isSpecial = rarity !== 'common' || (def !== undefined && isUnique(def));
+    if (item.level === undefined && !isSpecial) return 0;
+    return toScrap(trade.worth[rarity] * getPowerFactor(item.level ?? 1));
 }
 
 /** What a shop asks for an item of its own. */
@@ -86,7 +94,7 @@ export interface Offer {
 
 /** What any shop pays someone for something of theirs: what it is worth, or what they just paid for it. */
 export function getOffer(
-    content: Pick<Content, 'trade'>,
+    content: Pick<Content, 'trade' | 'items'>,
     { paid }: Pick<Account, 'paid'>,
     item: Item,
 ): Offer {

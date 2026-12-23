@@ -39,6 +39,13 @@ async function findCell(page: Page, storage: 'bag' | 'shelf', x: number, y: numb
     return [box.x + (x + 0.5) * cell, box.y + (y + 0.5) * cell] as const;
 }
 
+/** Gives what is there away: to the shop or the locker that is open. */
+async function clickWithControl(page: Page, [x, y]: readonly [number, number]) {
+    await page.keyboard.down('Control');
+    await page.mouse.click(x, y);
+    await page.keyboard.up('Control');
+}
+
 /** Fills the bag with these, 3 cells apart. */
 function fillBag(game: Game, items: readonly Omit<Item, 'id'>[]) {
     const player = getPlayer(game);
@@ -99,11 +106,11 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await expect(tooltip.locator('.price')).toHaveAttribute('data-deal', 'false');
     await expect(tags).toHaveCount(2);
 
-    // Sold with a right click, for what the tooltip says, which is there at once.
+    // Sold with Ctrl and a click, for what the tooltip says, which is there at once.
     await page.mouse.move(...(await findCell(page, 'bag', 0, 0)));
     await expect(tooltip.locator('.price')).toHaveText('Sells for 10 scrap');
     await page.screenshot({ path: testInfo.outputPath('selling.png') });
-    await page.mouse.click(...(await findCell(page, 'bag', 0, 0)), { button: 'right' });
+    await clickWithControl(page, await findCell(page, 'bag', 0, 0));
     await expect(scrap).toHaveText('28');
     await expect(tags).toHaveText(['25', '500', '10']);
     await expect.poll(() => getAccount(game).scrap).toBe(28);
@@ -142,7 +149,7 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     // What one starts with can be got rid of, for nothing.
     await page.mouse.move(...(await findCell(page, 'bag', 6, 0)));
     await expect(tooltip.locator('.price')).toHaveText('Sells for 0 scrap');
-    await page.mouse.click(...(await findCell(page, 'bag', 6, 0)), { button: 'right' });
+    await clickWithControl(page, await findCell(page, 'bag', 6, 0));
     await expect.poll(() => listBag(game)).toEqual(['paringKnife', 'softBoots']);
     expect(getAccount(game).scrap).toBe(13);
     expect(await shop.boundingBox()).toEqual(size);
@@ -241,6 +248,57 @@ test('things are carried off the shelf, and paid for once they are put down', as
     await expect.poll(() => getPlayer(game).inventory?.worn[feet]?.kind).toBe('softBoots');
     expect(getAccount(game).scrap).toBe(5);
     expect(getAccount(game).shelves.gardener).toHaveLength(1);
+});
+
+test('a right click still wears things while a shop is open, and one can go on to talk to others', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/');
+    fillBag(game, [{ kind: 'softBoots', level: 1 }]);
+    const player = getPlayer(game);
+    if (player.inventory) player.inventory = { ...player.inventory, worn: {} };
+    await openShop(page, game, 'bartender');
+    const { scrap } = getAccount(game);
+    await page.mouse.click(...(await findCell(page, 'bag', 0, 0)), { button: 'right' });
+    await expect.poll(() => listBag(game)).toEqual([]);
+    const listWorn = () => Object.values(getPlayer(game).inventory?.worn ?? {});
+    expect(listWorn().map(({ kind }) => kind)).toEqual(['softBoots']);
+    // What is worn isn't sold by mistake.
+    const box = await page.locator('#inventory .slot[data-slot="feet"]').boundingBox();
+    if (!box) throw new Error('Nothing worn');
+    await clickWithControl(page, [box.x + box.width / 2, box.y + box.height / 2]);
+    await page.waitForTimeout(300);
+    expect(listWorn()).toHaveLength(1);
+    expect(getAccount(game).scrap).toBe(scrap);
+
+    // With the bag still open, on to the gambler.
+    const person = game.world.plainEntities.find(({ kind }) => kind === 'gambler');
+    if (!person) throw new Error('No gambler');
+    player.position = { x: person.position.x + 3, y: person.position.y + 1.5 };
+    await expect(page.locator('#inventory .shop')).toBeHidden();
+    await expect(page.locator('#inventory .bag')).toBeVisible();
+    const name = page.locator('.overhead');
+    await expect
+        .poll(async () => {
+            for (let x = 340; x <= 640; x += 20)
+                for (let y = 200; y <= 340; y += 25) {
+                    await page.mouse.move(x, y);
+                    await page.waitForTimeout(30);
+                    if ((await name.count()) > 0) return true;
+                }
+            return false;
+        })
+        .toBe(true);
+    await expect(name).toHaveText('The gambler');
+    await page.mouse.down();
+    await page.mouse.up();
+    const offer = page.locator('#choice').getByText('Feeling lucky?');
+    await expect(offer).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: testInfo.outputPath('talking.png') });
+    await offer.click();
+    await expect(page.locator('#inventory .shelf .item[data-bet]').first()).toBeVisible();
 });
 
 test('nothing is bought or thrown away by a click that was meant for something else', async ({
@@ -405,3 +463,60 @@ for (const keeper of ['partsDealer', 'gardener', 'curioDealer', 'bartender'])
         await expect(page.locator('#item-tooltip .price')).toContainText('scrap');
         await page.screenshot({ path: testInfo.outputPath(`${keeper}Tooltip.png`) });
     });
+
+test('a second bet by hand sells nothing that the first one swapped into the hand', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    await expect.poll(() => game.world.actors.some(({ kind }) => kind === 'player')).toBe(true);
+    const getPlayer = () => {
+        const player = game.world.actors.find(({ kind }) => kind === 'player');
+        if (!player) throw new Error('No player');
+        return player;
+    };
+    const { account = -1 } = getPlayer();
+    const getAccount = () => {
+        const has = game.world.accounts?.[account];
+        if (!has) throw new Error('No account');
+        return has;
+    };
+    const boots = { id: game.world.nextId++, kind: 'softBoots', level: 1 };
+    getPlayer().inventory = { worn: {}, bag: [{ item: boots, x: 0, y: 0, turns: 0 }] };
+    game.world.accounts = { ...game.world.accounts, [account]: { ...getAccount(), scrap: 5000 } };
+    const person = game.world.plainEntities.find(({ kind }) => kind === 'gambler');
+    if (!person) throw new Error('No gambler');
+    getPlayer().position = { x: person.position.x, y: person.position.y + 2.5 };
+    await expect(page.locator('#prompt')).toContainText('Talk');
+    await page.keyboard.press(INTERACT.code);
+    await page.locator('#choice').getByText('Feeling lucky?').click();
+    await expect(page.locator('#inventory .shelf .item').first()).toBeVisible();
+    const cell = async (storage: 'bag' | 'shelf', x: number, y: number) => {
+        const box = await page.locator(`#inventory .${storage}`).boundingBox();
+        if (!box) throw new Error(`No ${storage}`);
+        const size = box.width / STORAGES[storage].width;
+        return [box.x + (x + 0.5) * size, box.y + (y + 0.5) * size] as const;
+    };
+    const [first, second] = getAccount().shelves.gambler ?? [];
+    if (!first || !second) throw new Error('No bets');
+    const [lift, put, next] = [
+        await cell('shelf', first.x, first.y),
+        await cell('bag', 0, 0),
+        await cell('shelf', second.x, second.y),
+    ];
+    await page.mouse.click(...lift);
+    await expect(page.locator('#held-item[data-bet]')).toBeVisible();
+    await page.mouse.click(...put);
+    // The hand is empty now, as far as anyone can see, and goes for the next bet.
+    await expect(page.locator('#held-item')).toBeHidden();
+    await page.mouse.move(...next);
+    // As soon as the boots are in hand.
+    await expect.poll(() => getPlayer().inventory?.held?.id).toBe(boots.id);
+    await page.waitForTimeout(150);
+    await page.mouse.click(...next);
+    await page.waitForTimeout(600);
+    const sold = Object.values(getAccount().shelves)
+        .flat()
+        .map(({ item }) => item.id);
+    expect(sold).not.toContain(boots.id);
+});

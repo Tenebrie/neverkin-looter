@@ -26,7 +26,7 @@ import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeT
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
 
-const SHOP_HINT = 'Carry things across, or right click';
+const SHOP_HINT = 'Right click buys, Ctrl+click sells';
 
 /** Something that only just came under the pointer isn't what a click was meant for, in milliseconds. */
 const REACTION_MS = 400;
@@ -42,6 +42,8 @@ export interface InventoryPanel {
     open(): void;
     /** Opens it with the player's locker or a shop beside the bag, which stays until it is out of reach. */
     openBeside(what: Beside): void;
+    /** Closes what is beside the bag, and lets go of what was lifted off a shelf. */
+    closeBeside(): void;
     /** Makes something in the bag flash up, by its id, as a bet turns out to be of this rarity. */
     flash(id: number, rarity: string): void;
     /**
@@ -108,7 +110,7 @@ export function createInventoryPanel(
     const lockerPanel = create('div', 'card', beside);
     create('div', 'locker-title', lockerPanel).textContent = 'My locker';
     const locker = createItemGrid(lockerPanel, content, 'locker');
-    create('div', 'hint', lockerPanel).textContent = 'Right click moves an item across';
+    create('div', 'hint', lockerPanel).textContent = 'Right click takes out, Ctrl+click puts away';
     const shopPanel = create('div', 'card shop', beside);
     const shopName = create('div', 'locker-title', shopPanel);
     const shelf = createItemGrid(shopPanel, content, 'shelf');
@@ -145,6 +147,10 @@ export function createInventoryPanel(
     let surprise: { id: number; at: number } | undefined;
     /** When what was beside the bag closed by itself. */
     let closedAt = -Infinity;
+    /** Whether a bet was put down by hand, whose place only the server can clear. */
+    let awaitsSwap = false;
+    /** When what was in the way of a bet came into hand. */
+    let swappedAt = -Infinity;
     let shownBody: BodyDef | undefined;
     let shownInventory: Inventory | undefined;
     let shownHeld: string | undefined;
@@ -336,12 +342,19 @@ export function createInventoryPanel(
         return getGridUnder()?.getItemAt(pointer)?.item ?? (slot && inventory?.worn[slot.name]);
     };
 
+    const take = (item: number) => {
+        awaitsSwap = false;
+        act({ type: 'take', item });
+    };
+
     /**
      * `isQuick` is a right click, or a click with Shift for trackpads without one. `isToss` is one
-     * with Ctrl, which throws an item on the ground.
+     * with Ctrl, which gives an item away: to the shop or the locker that is open, or else to the ground.
      */
     const click = (isQuick: boolean, isToss: boolean) => {
         if (!inventory || !body) return;
+        // It was meant for an empty hand.
+        if (performance.now() - swappedAt < REACTION_MS) return;
         const held = getInHand();
         const offered = inventory.held ? undefined : getOffered();
         const shop = besideNow?.opens === 'shop' ? besideNow.shop : undefined;
@@ -351,7 +364,10 @@ export function createInventoryPanel(
             else if (shop !== undefined) {
                 act({ type: 'buy', item: offered.item.id, shop, to: how });
                 // A bet stays on the shelf, so nothing else says that it is made.
-                if (offered.from === 'bet' && offered.price <= scrap) offeredId = undefined;
+                if (offered.from === 'bet' && offered.price <= scrap) {
+                    offeredId = undefined;
+                    awaitsSwap = true;
+                }
             }
         };
         if (shop !== undefined && getGridUnder() === shelf && !(isQuick && held)) {
@@ -372,9 +388,17 @@ export function createInventoryPanel(
             return;
         }
         if (isToss && !held) {
+            if (besideNow) {
+                // What is worn has to be taken off first, so that nobody sells it by mistake.
+                const given = getGridUnder()?.getItemAt(pointer)?.item.id;
+                if (given === undefined) return;
+                if (shop !== undefined) act({ type: 'sell', item: given, shop });
+                else act({ type: 'move', item: given });
+                return;
+            }
             const item = getItemUnder();
             if (!item) return;
-            act({ type: 'take', item: item.id });
+            take(item.id);
             act({ type: 'drop' });
             return;
         }
@@ -397,12 +421,11 @@ export function createInventoryPanel(
             if (!occupant) return;
             const { id } = occupant.item;
             if (isQuick) {
-                if (shop !== undefined) act({ type: 'sell', item: id, shop });
-                else act({ type: besideNow ? 'move' : 'equip', item: id });
+                act({ type: grid.storage === 'locker' ? 'move' : 'equip', item: id });
                 return;
             }
             nextTurns.set(id, occupant.turns);
-            act({ type: 'take', item: id });
+            take(id);
             return;
         }
         if (!slot) return;
@@ -412,7 +435,8 @@ export function createInventoryPanel(
         }
         const worn = inventory.worn[slot.name];
         if (!worn) return;
-        act(isQuick ? { type: 'unequip', slot: slot.name } : { type: 'take', item: worn.id });
+        if (isQuick) act({ type: 'unequip', slot: slot.name });
+        else take(worn.id);
     };
 
     window.addEventListener('pointermove', (event) => {
@@ -428,7 +452,8 @@ export function createInventoryPanel(
         if (isQuick(event)) rotate();
         else if (!inventory?.held) offeredId = undefined;
         // It was meant for what was there a moment ago, such as to sell something.
-        else if (performance.now() - closedAt >= REACTION_MS) act({ type: 'drop' });
+        else if (performance.now() - Math.max(closedAt, swappedAt) >= REACTION_MS)
+            act({ type: 'drop' });
     });
     // Trackpads send many small steps, so it takes a few to turn once.
     let scrolled = 0;
@@ -519,6 +544,7 @@ export function createInventoryPanel(
         },
         toggle: () => setOpen(!isOpen),
         open: () => setOpen(true),
+        closeBeside: () => setBeside(undefined),
         flash: (id, rarity) => bag.flash(id, rarity),
         openBeside(what) {
             setOpen(true);
@@ -539,6 +565,10 @@ export function createInventoryPanel(
             // Bought, or gone from the shelf.
             if (!getOffered()) offeredId = undefined;
             if (held?.id !== grip?.id) {
+                if (awaitsSwap && inventory?.held) {
+                    awaitsSwap = false;
+                    swappedAt = performance.now();
+                }
                 grip = held && { id: held.id, turns: nextTurns.get(held.id) ?? 0 };
                 nextTurns.clear();
             }

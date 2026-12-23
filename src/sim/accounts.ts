@@ -2,6 +2,7 @@ import type { Content } from './content.ts';
 import type { Screen } from './entities.ts';
 import { isOffered } from './entities.ts';
 import type { BagItem } from './inventory.ts';
+import { getWornItems } from './inventory.ts';
 import type { Shelves } from './trading.ts';
 import type { Actor, World } from './world.ts';
 
@@ -18,8 +19,8 @@ export interface Account {
     /** What each shop has for them, which nobody else sees. */
     readonly shelves: Shelves;
     /**
-     * What they paid for what they bought since one of their characters last left town, by the item's id.
-     * For as long, any shop takes it back for that.
+     * What they paid for what they bought, by the item's id. Any shop takes it back for that, until it or
+     * one of their characters leaves town, see `endRefunds`.
      */
     readonly paid: Readonly<Record<number, number>>;
 }
@@ -35,11 +36,27 @@ export function getAccountInReach(
     return isOffered(content, world, actor, screen) ? world.accounts?.[actor.account] : undefined;
 }
 
-/** Makes what someone bought theirs to keep, once they leave town with it. */
-export function endRefunds(world: Pick<World, 'accounts'>, actor: Pick<Actor, 'account'>): void {
-    const account = world.accounts?.[actor.account ?? -1];
-    if (!account || Object.keys(account.paid).length === 0) return;
-    setAccount(world, actor, { ...account, paid: {} });
+/**
+ * Call when someone leaves town. What they bought is theirs to keep from then on, and so is what they
+ * carry for whoever bought it.
+ */
+export function endRefunds(
+    world: Pick<World, 'accounts'>,
+    { account: own, inventory }: Pick<Actor, 'account' | 'inventory'>,
+): void {
+    const { bag = [], held } = inventory ?? {};
+    const worn = inventory ? getWornItems(inventory) : [];
+    const carried = new Set([...bag.map(({ item }) => item), ...worn, held].map((one) => one?.id));
+    for (const [id, account] of Object.entries(world.accounts ?? {})) {
+        const paid = Object.entries(account.paid);
+        const left = Number(id) === own ? [] : paid.filter(([item]) => !carried.has(Number(item)));
+        if (left.length < paid.length)
+            setAccount(
+                world,
+                { account: Number(id) },
+                { ...account, paid: Object.fromEntries(left) },
+            );
+    }
 }
 
 /** Replaces what someone has. */

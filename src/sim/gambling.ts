@@ -27,6 +27,8 @@ function listOutcomes(content: Content, kind: string, uniques: boolean): [string
     const isMeant = (other: string, def: ItemDef) => {
         // Every weapon is a bet of its own, but there may be no unique of the same kind.
         if (bet.weapon && !uniques) return other === kind;
+        // A shield is worn in the same place as a weapon.
+        if (!bet.weapon !== !def.weapon) return false;
         return listSlots(def).some((slot) => slots.includes(slot));
     };
     const list = (isIncluded: typeof isMeant) =>

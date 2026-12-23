@@ -386,7 +386,13 @@ function connect() {
         // The server comes back as another build, which needs its own page.
         if (opened.isRestarting) window.location.reload();
         // Coming back by itself would throw the other tab out, which would do the same. The menu asks.
-        else if (!opened.isReplaced) setTimeout(connect, RECONNECT_MS);
+        else if (!opened.isReplaced)
+            setTimeout(() => {
+                // In another world, something else may have the id of what was in hand.
+                itemActions.length = 0;
+                inventory.closeBeside();
+                connect();
+            }, RECONNECT_MS);
     });
 }
 connect();
@@ -432,8 +438,9 @@ function openMenu(id: number): boolean {
     const entity = session.world.plainEntities.find((other) => other.id === id);
     const isRight =
         entity && renderer.toScreen(entity.position, 0).x > window.innerWidth / 2 + AHEAD;
-    // Across from whoever asks, so that both can be seen.
-    choiceBox.open(asks, isRight ? 'left' : 'right');
+    // Across from whoever asks, so that both can be seen. The bag is on the right.
+    choiceBox.open(asks, isRight || inventory.isOpen ? 'left' : 'right');
+    if (asks) inventory.closeBeside();
     // One stays to talk, wherever one was going.
     if (asks) walkToGoal.cancel();
     return asks !== undefined;
@@ -455,7 +462,7 @@ function placeAbove(bounds: ScreenRect | undefined): Vec2 {
 /** The person under the pointer, if clicks are for the world. An opponent there goes first. */
 function findPerson(): Entity | undefined {
     const { player, world } = session;
-    if (!player || player.health <= 0 || pointedAt || inventory.isOpen) return undefined;
+    if (!player || player.health <= 0 || pointedAt) return undefined;
     if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen) return undefined;
     const person = findPersonUnder(content, world.plainEntities, input.pointer(), (id) =>
         renderer.getScreenBounds(id),

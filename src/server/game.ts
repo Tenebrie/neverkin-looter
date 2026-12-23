@@ -355,6 +355,8 @@ export function createGame(
 
     /** Characters whose players left, see `nameSeat`. */
     const absent = new Map<string, Absence>();
+    /** Whether a character was deleted since the world began, whose owner can still come back as another. */
+    let hasDeleted = false;
 
     /** Names a character among those of everyone. Where nobody chooses, each owner plays only one. */
     const nameSeat = ({
@@ -458,6 +460,7 @@ export function createGame(
         usedCommands = [];
         asked.clear();
         absent.clear();
+        hasDeleted = false;
     };
 
     /**
@@ -734,7 +737,7 @@ export function createGame(
     ): Player => {
         // Start over, unless someone who left can still come back to this world. A saved world is
         // there to be tried again, so it always starts over.
-        if (players.size === 0 && (absent.size === 0 || saved)) startOver();
+        if (players.size === 0 && ((absent.size === 0 && !hasDeleted) || saved)) startOver();
         const name = nameSeat(seat);
         const returning = name === undefined ? undefined : absent.get(name);
         const absence = returning ?? unclaimed.shift();
@@ -857,7 +860,7 @@ export function createGame(
             return refuse('notSaved');
         }
         const seat = nameSeat({ owner, character });
-        if (seat !== undefined) absent.delete(seat);
+        if (seat !== undefined && absent.delete(seat)) hasDeleted = true;
         tellCharacters(owner);
         for (const player of players) offerSaves(player);
     };

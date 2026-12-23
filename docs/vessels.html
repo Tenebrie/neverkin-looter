@@ -109,96 +109,11 @@
                 position: relative;
                 width: 52px;
                 height: 52px;
-                --round: 9px;
             }
             .slot.large {
                 width: 66px;
                 height: 66px;
                 margin: -18px 10px 0;
-                --round: 50%;
-            }
-            /* Round metal, as the rings of the orbs: lit from the top left, and by what is inside. */
-            .slot .rim {
-                position: absolute;
-                inset: 0;
-                border-radius: var(--round);
-                background: linear-gradient(
-                    155deg,
-                    #6f6b7a,
-                    #2d2a37 30%,
-                    #14121b 62%,
-                    color-mix(in srgb, var(--own) 42%, #1b1924)
-                );
-                box-shadow: 0 1px 4px rgb(0 0 0 / 70%);
-            }
-            .slot .face,
-            .slot .awake {
-                position: absolute;
-                inset: 1.5px;
-                border-radius: calc(var(--round) - 1.5px);
-                overflow: hidden;
-            }
-            .slot.large .face,
-            .slot.large .awake {
-                border-radius: 50%;
-            }
-            .slot .face {
-                background: #08070d;
-                box-shadow: inset 0 0 6px #000;
-            }
-            .slot svg {
-                position: absolute;
-                inset: 21%;
-            }
-            .slot .face svg {
-                fill: color-mix(in srgb, var(--own) 30%, #1f1d28);
-            }
-            .slot .awake {
-                background: radial-gradient(
-                    75% 75% at 50% 54%,
-                    color-mix(in srgb, var(--own) 40%, #0a0911),
-                    color-mix(in srgb, var(--own) 12%, #0a0911) 75%,
-                    #0a0911
-                );
-                clip-path: inset(calc(var(--left, 0) * 100%) 0 0 0);
-            }
-            .slot .awake svg {
-                fill: var(--light);
-                filter: drop-shadow(0 0 5px color-mix(in srgb, var(--own) 75%, transparent));
-            }
-            /* The line up to which it is awake again. */
-            .slot .line {
-                position: absolute;
-                left: 3px;
-                right: 3px;
-                top: calc(1.5px + var(--left, 0) * (100% - 3px));
-                height: 1.5px;
-                margin-top: -1px;
-                background: linear-gradient(
-                    90deg,
-                    transparent,
-                    var(--light) 30%,
-                    var(--light) 70%,
-                    transparent
-                );
-                box-shadow: 0 0 6px 1px var(--own);
-                opacity: 0;
-            }
-            .slot.asleep .line {
-                opacity: 0.9;
-            }
-            .slot.large .line {
-                left: 12%;
-                right: 12%;
-            }
-            .slot .glass {
-                position: absolute;
-                inset: 1.5px;
-                border-radius: calc(var(--round) - 1.5px);
-                background: linear-gradient(rgb(255 255 255 / 7%), transparent 30%);
-            }
-            .slot.large .glass {
-                border-radius: 50%;
             }
             .slot .wait {
                 position: absolute;
@@ -230,47 +145,6 @@
                 fill: #c9c7da;
                 stroke: #8f8da3;
                 stroke-width: 1;
-            }
-            .slot.ready .rim {
-                background: linear-gradient(
-                    145deg,
-                    #fff,
-                    var(--own) 40%,
-                    color-mix(in srgb, var(--own) 55%, #17151f)
-                );
-            }
-            .slot.ready {
-                filter: drop-shadow(0 0 5px color-mix(in srgb, var(--own) 50%, transparent));
-            }
-            .slot.used {
-                animation: used 0.22s ease-out;
-            }
-            .slot.woke .glass {
-                animation: woke 0.5s ease-out;
-            }
-            @keyframes used {
-                0% {
-                    transform: scale(0.92);
-                }
-                100% {
-                    transform: none;
-                }
-            }
-            @keyframes woke {
-                0% {
-                    background-color: color-mix(in srgb, var(--light) 60%, transparent);
-                }
-                100% {
-                    background-color: transparent;
-                }
-            }
-            /* Buttons that the shader makes, so only their texts are left here. */
-            body:not([data-buttons='glass']) .slot > :not(.wait, .key) {
-                display: none;
-            }
-            body:not([data-buttons='glass']) .slot {
-                animation: none;
-                filter: none;
             }
             .key {
                 text-shadow:
@@ -381,7 +255,6 @@
             uniform vec3 uHues[7], uLights[7];
             uniform sampler2D uSymbols; // seven beside each other: sharp, soft and as a glow
             uniform int uWhich; // the button to draw
-            uniform int uForm; // 0 lens, 1 window, 2 medallion
             uniform vec4 uGlows[8]; // buttons that were pressed: where, how long ago, and how strongly they glow
             uniform vec3 uGlowHues[8];
             uniform float uSwish; // seconds since the last ultimate
@@ -707,13 +580,14 @@
             vec4 button(int which, vec2 at) {
               vec4 place = uButtons[which], moment = uMoments[which]; float half_ = place.z * (1. - .035 * moment.w);
               vec2 p = (at - place.xy) / half_; if (max(abs(p.x), abs(p.y)) > 1.5) return vec4(0.);
-              bool isRound = uForm != 1 || which == 4, isCoin = uForm == 2; vec3 hue = uHues[which], light = mix(uLights[which], hue, .34);
-              float pixel = 858. / uSize.x / half_, d = formOf(p, isRound), wide = isCoin ? .13 : isRound ? .15 : .17;
+              bool isRound = which == 4; vec3 hue = uHues[which], light = mix(uLights[which], hue, .34);
+              float pixel = 858. / uSize.x / half_, d = formOf(p, isRound), wide = isRound ? .15 : .17;
               vec2 e = vec2(.004, 0.), out_ = normalize(vec2(formOf(p + e.xy, isRound) - formOf(p - e.xy, isRound), formOf(p + e.yx, isRound) - formOf(p - e.yx, isRound)) + 1e-5);
               vec3 lamp = normalize(vec3(-.46, .72, .52));
               float awake = ramp(-.02, .02, (1. - 2. * place.w) - p.y / (1. - wide)); if (place.w <= 0.) awake = 1.;
-              // The light of both orbs, from where they are.
-              vec3 red = vec3(1., .17, .10) * exp(-max(0., at.x - 196.) / 210.) * (.25 + .75 * uLevel + uHit * 1.6), own = uMood * exp(-max(0., 662. - at.x) / 210.) * (.2 + .8 * uGhost);
+              // A little of the light of both orbs, which ends at the ultimate. That of health is warm rather than red, as red would say that a skill can't be used.
+              float fromLeft = ramp(410., 150., at.x), fromRight = ramp(448., 708., at.x);
+              vec3 warm = (vec3(.95, .50, .32) * (.15 + .30 * uLevel) + vec3(1., .26, .16) * uHit * .55) * fromLeft * fromLeft, own = uMood * (.10 + .38 * uGhost) * fromRight * fromRight;
               vec3 done;
               vec3 alloy = mix(vec3(.50, .47, .55), hue, .10);
               // It stands up out of its rim, and only sinks into it when it is pushed down.
@@ -722,27 +596,16 @@
                 float part = isRound ? .54 : .56;
                 // The well lies deeper than its rim, which throws a shadow into it.
                 vec2 q = p; float dome = sqrt(max(0., 1. - dot(p, p)));
-                if (uForm == 0 || (which == 4 && !isCoin)) q *= 1.10 - .16 * dome;
+                if (isRound) q *= 1.10 - .16 * dome;
                 vec3 symbol = symbolAt(which, q, part);
                 float shadow = ramp(-.16, .10, formOf(p + lamp.xy * vec2(.20, .24), isRound) + wide);
-                if (isCoin) {
-                  // Dark metal, slightly domed, with the symbol struck into it.
-                  vec2 t = vec2(.022, 0.); vec2 slope = vec2(symbolAt(which, p + t.xy, part).g - symbolAt(which, p - t.xy, part).g, symbolAt(which, p + t.yx, part).g - symbolAt(which, p - t.yx, part).g);
-                  float brink = ramp(-.15, .0, d + wide); vec3 n = normalize(vec3(p * .42 + slope * .95 + out_ * brink * .9 * up, 1.)); float key = max(0., dot(n, lamp)), spark = pow(max(0., dot(reflect(vec3(0., 0., -1.), n), lamp)), 10.);
-                  float brushed = .86 + .28 * noise(vec3(normalize(p + 1e-4) * 2.5, length(p) * 34.));
-                  done = mix(alloy, hue, .10) * brushed * (.035 + (.20 + .10 * up) * key * key) + alloy * spark * .16;
-                  done += (red * max(0., -n.x + .12) + own * max(0., n.x + .12)) * .22 * alloy;
-                  done *= 1. - shadow * .55 * sunk;
-                  vec3 lit = light * symbol.r * .95 + hue * symbol.b * (1. - symbol.r) * .42;
-                  done = mix(done * (1. - symbol.r * .72), done * (1. - symbol.r) + lit, awake);
-                } else {
                   float haze = fbm(vec3(q * 1.5 + float(which) * 5., uTime * .06));
                   vec3 floor_ = vec3(.020, .018, .030) + hue * (.03 + .16 * haze * haze + .16 * exp(-dot(q, q) * 2.2) + .50 * symbol.b) * awake;
                   floor_ *= 1. - shadow * .80 * sunk;
                   // Standing up, its face is a little round, and its edge falls off towards the rim.
                   float brink = ramp(-.17, .0, d + wide); vec3 n = normalize(vec3(p * .20 + out_ * brink * 1.1, 1.));
                   float key = max(0., dot(n, lamp)); vec3 body = alloy * (.012 + .075 * key * key * key) + alloy * brink * pow(key, 5.) * .62;
-                  body += (red * max(0., -n.x) + own * max(0., n.x)) * .35 * brink;
+                  body += (warm * max(0., -n.x) + own * max(0., n.x)) * .35 * brink;
                   floor_ = floor_ * mix(.62, 1., sunk) * (1. - .35 * brink * up * ramp(.62, .40, key)) + (body + hue * awake * (.012 + .05 * key * key + .10 * brink * key)) * up;
                   // The symbol stands off the floor, so it shades it when it is dark, and lights it when it is awake.
                   float under = symbolAt(which, q + vec2(-.05, .07), part).g;
@@ -750,7 +613,6 @@
                   vec3 dark = vec3(.075, .070, .095) * (.7 + .6 * ramp(-.6, .6, p.y - p.x));
                   done = mix(floor_, mix(dark, light * (.72 + .30 * symbol.g), awake), symbol.r);
                   if (isRound) done = glass(p / (1. - wide) * .985, done, hue * .6);
-                }
                 // The line up to which it is awake.
                 if (place.w > 0.) done += mix(hue, light, .6) * exp(-pow((p.y / (1. - wide) - (1. - 2. * place.w)) * half_ * 1.1, 2.)) * ramp(wide * .3, wide * 1.6, -d - wide * .6) * 1.3;
                 done += hue * moment.z * .55;
@@ -764,8 +626,8 @@
                 float key = max(0., dot(n, lamp)), spark = pow(max(0., dot(reflect(vec3(0., 0., -1.), n), lamp)), 14.), bounce = max(0., dot(n, normalize(vec3(.45, -.80, .30))));
                 float inner = ramp(.35, -.85, x), brushed = .88 + .24 * noise(vec3(p * vec2(3., 3.) + float(which) * 7., d * 60.));
                 done = alloy * brushed * (.030 + .30 * key * key + .09 * bounce) + mix(alloy, vec3(1.), .35) * spark * .36;
-                done += (red * max(0., dot(n, normalize(vec3(-1., .15, .25)))) + own * max(0., dot(n, normalize(vec3(1., .15, .25))))) * .50;
-                done += hue * inner * (.10 + .42 * (isCoin ? .3 : 1.)) * awake * mix(.40, 1., sunk) + hue * (moment.y * (.55 + .6 * inner) + moment.z * .4);
+                done += (warm * max(0., dot(n, normalize(vec3(-1., .15, .25)))) + own * max(0., dot(n, normalize(vec3(1., .15, .25))))) * .50;
+                done += hue * inner * (.10 + .42) * awake * mix(.40, 1., sunk) + hue * (moment.y * (.55 + .6 * inner) + moment.z * .4);
                 // Creases where it meets the well.
                 done *= 1. - .55 * ramp(.10, .0, (d + wide) / wide);
               }
@@ -903,7 +765,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     'uMoments',
                     'uHues',
                     'uLights',
-                    'uForm',
                     'uWhich',
                 ].map((n) => [n, gl.getUniformLocation(program, n)]),
             );
@@ -1092,7 +953,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 power: 0,
                 hue: [0, 0, 0],
             }));
-            const FORMS = ['lens', 'window', 'medallion'];
             const foot = document.createElement('canvas');
             const swish = { age: 9, hue: [0, 0, 0] };
             function glow(tile, power) {
@@ -1142,66 +1002,63 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 const flat = mistCanvas.getContext('2d');
                 flat.clearRect(0, 0, wide, high);
                 flat.drawImage(stage, 0, stage.height - high, wide, high, 0, 0, wide, high);
-                // The buttons, unless the page makes them.
+                // The buttons.
                 const made = madeCanvas.getContext('2d');
                 made.clearRect(0, 0, wide, high);
-                if (traits.buttons !== 'glass') {
-                    gl.clear(gl.COLOR_BUFFER_BIT);
-                    gl.uniform1i(at.uKind, 5);
-                    gl.uniform1i(at.uForm, FORMS.indexOf(traits.buttons));
-                    gl.uniform4fv(
-                        at.uButtons,
-                        tiles.flatMap((tile) => [
-                            tile.x + tile.size / 2,
-                            196 - tile.y - tile.size / 2,
-                            tile.size / 2,
-                            tile.asleep,
-                        ]),
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                gl.uniform1i(at.uKind, 5);
+                gl.uniform4fv(
+                    at.uButtons,
+                    tiles.flatMap((tile) => [
+                        tile.x + tile.size / 2,
+                        196 - tile.y - tile.size / 2,
+                        tile.size / 2,
+                        tile.asleep,
+                    ]),
+                );
+                gl.uniform4fv(
+                    at.uMoments,
+                    tiles.flatMap((tile) => [
+                        tile.pressed,
+                        tile.ready,
+                        tile.woke,
+                        Math.max(tile.pressed * 0.8, tile.sunk),
+                    ]),
+                );
+                gl.uniform3fv(
+                    at.uHues,
+                    tiles.flatMap((tile) => tile.hue),
+                );
+                gl.uniform3fv(
+                    at.uLights,
+                    tiles.flatMap((tile) => tile.light),
+                );
+                // Each only where it is, or every pixel of the bar would be asked about all of them.
+                gl.enable(gl.SCISSOR_TEST);
+                for (const [index, { x, y, size }] of tiles.entries()) {
+                    const reach = size * 0.75,
+                        [left, low] = [
+                            (x + size / 2 - reach) * scale,
+                            (196 - y - size / 2 - reach) * scale,
+                        ];
+                    gl.scissor(
+                        Math.floor(left),
+                        Math.floor(low),
+                        Math.ceil(reach * 2 * scale) + 1,
+                        Math.ceil(reach * 2 * scale) + 1,
                     );
-                    gl.uniform4fv(
-                        at.uMoments,
-                        tiles.flatMap((tile) => [
-                            tile.pressed,
-                            tile.ready,
-                            tile.woke,
-                            Math.max(tile.pressed * 0.8, tile.sunk),
-                        ]),
-                    );
-                    gl.uniform3fv(
-                        at.uHues,
-                        tiles.flatMap((tile) => tile.hue),
-                    );
-                    gl.uniform3fv(
-                        at.uLights,
-                        tiles.flatMap((tile) => tile.light),
-                    );
-                    // Each only where it is, or every pixel of the bar would be asked about all of them.
-                    gl.enable(gl.SCISSOR_TEST);
-                    for (const [index, { x, y, size }] of tiles.entries()) {
-                        const reach = size * 0.75,
-                            [left, low] = [
-                                (x + size / 2 - reach) * scale,
-                                (196 - y - size / 2 - reach) * scale,
-                            ];
-                        gl.scissor(
-                            Math.floor(left),
-                            Math.floor(low),
-                            Math.ceil(reach * 2 * scale) + 1,
-                            Math.ceil(reach * 2 * scale) + 1,
-                        );
-                        gl.enable(gl.BLEND);
-                        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-                        gl.uniform1i(at.uWhich, index);
-                        gl.drawArrays(gl.TRIANGLES, 0, 3);
-                    }
-                    gl.disable(gl.SCISSOR_TEST);
-                    gl.disable(gl.BLEND);
-                    made.drawImage(stage, 0, stage.height - high, wide, high, 0, 0, wide, high);
+                    gl.enable(gl.BLEND);
+                    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+                    gl.uniform1i(at.uWhich, index);
+                    gl.drawArrays(gl.TRIANGLES, 0, 3);
                 }
+                gl.disable(gl.SCISSOR_TEST);
+                gl.disable(gl.BLEND);
+                made.drawImage(stage, 0, stage.height - high, wide, high, 0, 0, wide, high);
                 // The same mist once more over the feet of the buttons, so that they stand in it.
                 const over = overCanvas.getContext('2d');
                 over.clearRect(0, 0, wide, high);
-                for (const { x, y, size, round } of tiles) {
+                for (const { x, y, size } of tiles) {
                     const [left, top, side] = [x * scale, (y - 46) * scale, size * scale],
                         pad = side * 0.125;
                     // Its own form cuts the mist, which grows denser towards its foot.
@@ -1209,14 +1066,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     if (foot.width !== w) foot.width = foot.height = w;
                     const cut = foot.getContext('2d');
                     cut.globalCompositeOperation = 'copy';
-                    cut.fillStyle = '#000';
-                    if (traits.buttons === 'glass') {
-                        cut.clearRect(0, 0, w, h);
-                        cut.globalCompositeOperation = 'source-over';
-                        cut.beginPath();
-                        cut.roundRect(pad, pad, side, side, round * scale);
-                        cut.fill();
-                    } else cut.drawImage(madeCanvas, left - pad, top - pad, w, h, 0, 0, w, h);
+                    cut.drawImage(madeCanvas, left - pad, top - pad, w, h, 0, 0, w, h);
                     cut.globalCompositeOperation = 'source-in';
                     cut.drawImage(mistCanvas, left - pad, top - pad, w, h, 0, 0, w, h);
                     const fade = cut.createLinearGradient(0, pad + side * 0.55, 0, pad + side);
@@ -1406,10 +1256,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     const slot = document.createElement('div');
                     slot.className = `slot${index === 4 ? ' large' : ''}`;
                     slot.style.order = PLACES[index];
-                    slot.style.setProperty('--own', `#${main}`);
-                    slot.style.setProperty('--light', `#${hot}`);
-                    const picture = `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${icon}"/></svg>`;
-                    slot.innerHTML = `<div class="rim"></div><div class="face">${picture}<canvas class="body-of"></canvas></div><div class="awake">${picture}<canvas class="body-of"></canvas></div><div class="line"></div><div class="glass"></div><div class="wait"></div><div class="key">${key}</div>`;
+
+                    slot.innerHTML = `<div class="wait"></div><div class="key">${key}</div>`;
                     slots.append(slot);
                     tiles.push({
                         slot,
@@ -1439,7 +1287,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                         x: slot.offsetLeft,
                         y: slots.offsetTop + slot.offsetTop,
                         size,
-                        round: slot.classList.contains('large') ? size / 2 : 9,
                     });
                 }
             }
@@ -1451,9 +1298,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 tile.left = tile.cooldown;
                 if (index === 4) Object.assign(swish, { age: 0, hue: tile.hue });
                 else glow(tile, [0.35, 0.8, 1, 0.8, 0, 0.7, 1][index]);
-                tile.slot.classList.remove('used');
-                void tile.slot.offsetWidth;
-                tile.slot.classList.add('used');
                 if (index === 0) RESOURCE[chosen].build();
                 if (index === 1) RESOURCE[chosen].spend();
                 if (index === 6) health.shellTarget = 1;
@@ -1481,7 +1325,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             });
             // What is still being decided.
             const TRAITS = {
-                buttons: { window: 'Buttons: window', medallion: 'Buttons: medallion' },
                 rest: { down: 'On cooldown: stays down', up: 'On cooldown: comes back up' },
             };
             for (const [trait, choices] of Object.entries(TRAITS)) {
@@ -1599,7 +1442,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                             : tile.cooldown
                               ? tile.left / tile.cooldown
                               : 0;
-                    tile.slot.style.setProperty('--left', asleep);
                     tile.asleep = asleep;
                     tile.pressed = near(tile.pressed, 0, 14, dt);
                     tile.woke = near(tile.woke, 0, 6, dt);
@@ -1609,21 +1451,12 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                         asleep > 0 ? 30 : 11,
                         dt,
                     );
-                    tile.ready = near(
-                        tile.ready,
-                        tile.slot.classList.contains('ready') ? 1 : 0,
-                        9,
-                        dt,
-                    );
-                    const was = tile.slot.classList.contains('asleep');
-                    tile.slot.classList.toggle('asleep', asleep > 0);
-                    if (was && !asleep) {
+                    tile.ready = near(tile.ready, tile.isReady ? 1 : 0, 9, dt);
+                    if (tile.wasAsleep && !asleep) {
                         tile.woke = 1;
-                        tile.slot.classList.remove('woke');
-                        void tile.slot.offsetWidth;
-                        tile.slot.classList.add('woke');
                         if (index > 1) glow(tile, 0.35);
                     }
+                    tile.wasAsleep = asleep > 0;
                     const wait =
                         tile.left > 0
                             ? tile.left < 3
@@ -1632,12 +1465,10 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                             : '';
                     const text = tile.slot.querySelector('.wait');
                     if (text.textContent !== String(wait)) text.textContent = wait;
-                    tile.slot.classList.toggle(
-                        'ready',
+                    tile.isReady =
                         index === 1 &&
-                            (count() >= (chosen === 'moire' ? Infinity : most * 0.8) ||
-                                (chosen === 'moire' && count() <= 2)),
-                    );
+                        (count() >= (chosen === 'moire' ? Infinity : most * 0.8) ||
+                            (chosen === 'moire' && count() <= 2));
                 }
             }
             function show() {

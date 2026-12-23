@@ -1,7 +1,7 @@
 ---
 id: TASK-75
 title: Sound
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T12:06:42Z'
 updated_date: '2026-12-23T12:06:59Z'
@@ -21,5 +21,5 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Nothing in the game makes a sound yet. docs/soundPlan.md has the plan: a first set of nine sounds from Splice, tried in play before any system is built. Waits for the user to connect Splice.
+Nothing in the game makes a sound yet. docs/soundPlan.md has the plan. The sounds of one fight are bought from Splice, listed in docs/boughtSounds.json, and get tried in play on the branch `sounds`.
 <!-- SECTION:DESCRIPTION:END -->

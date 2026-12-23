@@ -1,7 +1,7 @@
 ---
 id: TASK-93
 title: Gambling for items
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-24T00:50:00Z'
 labels: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-24T01:10:00Z'
     status: In Progress
+  - at: '2026-12-24T01:45:00Z'
+    status: Done
 ---
 
 ## Description
@@ -25,5 +27,5 @@ The user (2026-12-24): a shop where one chooses a base item, such as a chest pie
 
 Settled with the user: a gambler of their own at a table outside Innsmouth, no refunds, a tiny chance of a unique, and a flourish rather than a drumroll. The odds and prices are in `docs/itemDesign.md`.
 
-Built on the branch `shop`. Left: the breaker, and the user's playtest.
+Accepted by the user and merged into `main` on 2026-12-24.
 <!-- SECTION:DESCRIPTION:END -->

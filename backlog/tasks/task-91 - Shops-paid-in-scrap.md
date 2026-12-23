@@ -1,7 +1,7 @@
 ---
 id: TASK-91
 title: Shops, paid in scrap
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T21:45:00Z'
 labels: []
@@ -14,6 +14,8 @@ ordinal: 52100
 workflow_history:
   - at: '2026-12-23T21:45:00Z'
     status: In Progress
+  - at: '2026-12-24T01:45:00Z'
+    status: Done
 ---
 
 ## Description

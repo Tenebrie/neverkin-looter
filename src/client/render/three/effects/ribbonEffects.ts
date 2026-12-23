@@ -144,7 +144,7 @@ export const createLash: CreateSilkEffect =
         };
     };
 
-/** From one side to the other, the end far behind the hand. */
+/** Swept in from the side, and then straight ahead, with a ribbon to either side of it. */
 export const createWideLash: CreateSilkEffect =
     (stage, { arcs }) =>
     (start, { seed }) => {
@@ -153,15 +153,17 @@ export const createWideLash: CreateSilkEffect =
         const threads = createStream(190);
         stage.flash(start, 26, 0.25, 9);
         return ({ position, progress }, seconds) => {
-            const swept = easeOut(Math.min(1, 0.25 + progress * 1.6));
+            const swept = easeOut(Math.min(1, 0.35 + progress * 2.4));
             const fading = Math.max(0, (progress - 0.45) / 0.55);
-            const hand = facing + arc * (swept - 0.5);
-            for (const [layer, lag] of [0.9, 0.55, 0.2].entries()) {
-                const tip = hand - lag * (1 - swept * 0.6) - fading * 0.25;
+            const hand = facing - (1 - swept) * arc * 0.5;
+            for (const [layer, aside] of [0, -0.34, 0.34].entries()) {
+                const toward = hand + aside * arc * swept;
+                // The end comes last, and falls behind again once it has cracked.
+                const tip = toward - (1 - swept) * 0.9 - fading * 0.2;
                 arcs.add(
                     [position.x, HAND + layer * 0.12, position.y, seed + layer * 0.31],
-                    [0.4, radius * (1 - fading * 0.25), hand, tip],
-                    [stage.clock * 2, 0.3 - layer * 0.06, (2 - layer * 0.4) * (1 - fading), -0.2],
+                    [0.4, radius * (1 - fading * 0.25) * (layer ? 0.88 : 1), toward, tip],
+                    [stage.clock * 2, layer ? 0.2 : 0.32, (layer ? 1.3 : 2.1) * (1 - fading), -0.2],
                     [0.25 + fading * 0.5, 0.15, 0, 0],
                     hot,
                     main,
@@ -169,11 +171,12 @@ export const createWideLash: CreateSilkEffect =
             }
             for (let i = threads(seconds * (1 - fading)); i > 0; i--) {
                 const out = radius * between(0.7, 1);
+                const aimed = hand + arc * between(-0.4, 0.4) * swept;
                 const at = {
-                    x: position.x + Math.cos(hand) * out,
-                    y: position.y + Math.sin(hand) * out,
+                    x: position.x + Math.cos(aimed) * out,
+                    y: position.y + Math.sin(aimed) * out,
                 };
-                shed(stage, { position: at, theme }, 1, { facing: hand + 1.5, spread: 0.6 });
+                shed(stage, { position: at, theme }, 1, { facing: aimed, spread: 0.8 });
             }
         };
     };

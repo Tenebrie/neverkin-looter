@@ -387,6 +387,7 @@ export function createGame(
         const saved = (owner === undefined ? undefined : record?.findAccount(owner)) ?? {
             locker: [],
             scrap: 0,
+            clothes: [],
         };
         const isFree =
             last !== undefined &&
@@ -395,13 +396,15 @@ export function createGame(
             // in a reported world did.
             (!record || ![...accountIds.values()].includes(last));
         // What is saved always counts, or it would be lost.
-        if (isFree && saved.locker.length === 0 && saved.scrap === 0) {
+        const isEmpty =
+            saved.locker.length === 0 && saved.scrap === 0 && saved.clothes.length === 0;
+        if (isFree && isEmpty) {
             if (owner !== undefined) accountIds.set(owner, last);
             return last;
         }
-        const { account, waiting } = simulation.addAccount(saved);
+        const { account, waiting, waitingClothes } = simulation.addAccount(saved);
         if (owner !== undefined) {
-            record?.keepWaiting(owner, waiting);
+            record?.keepWaiting(owner, waiting, waitingClothes);
             accountIds.set(owner, account);
         }
         return account;

@@ -5,6 +5,7 @@ import type {
     SavedAccount,
     SavedCharacter,
     SavedDrop,
+    SavedGarment,
     SavedItem,
     SavedWorld,
 } from '../sim/savedGame.ts';
@@ -12,6 +13,7 @@ import {
     getExtra,
     isKnownCharacter,
     recordCharacter,
+    recordClothes,
     recordPlaced,
     recordWorld,
     WORLD_PARTS,
@@ -24,6 +26,7 @@ import {
     isScrap,
     readCharacter,
     readClass,
+    readClothes,
     readLocker,
     readWorld,
 } from './saveFormat.ts';
@@ -41,12 +44,16 @@ interface Person {
     /** The part of it that isn't in the game, but stays in the file. */
     waiting: Json[];
     scrap: number;
+    /** What shopkeepers wear for them, and the part of it that isn't in the game, as with the locker. */
+    clothes: Json[];
+    waitingClothes: Json[];
     /** What else the file says about the player. */
     extra?: JsonRecord;
 }
 
 const createPerson = (characters: Json[] = []): Person => ({
     ...{ characters, unknown: new Map(), locker: [], waiting: [], scrap: 0 },
+    ...{ clothes: [], waitingClothes: [] },
 });
 
 export type GameRecord = ReturnType<typeof createGameRecord>;
@@ -96,16 +103,24 @@ export function createGameRecord(
         if (!isUsable) unreadPlayers.push(player);
         else {
             const characters = [...(player.characters as Json[])];
-            const parts = { key: true, characters: true, locker: true, scrap: true } as const;
+            const parts = {
+                key: true,
+                characters: true,
+                locker: true,
+                scrap: true,
+                clothes: true,
+            } as const;
             const extra = toJson(getExtra(player, parts));
-            const { locker = [], scrap = 0 } = player;
+            const { locker = [], scrap = 0, clothes = [] } = player;
             if (!Array.isArray(locker)) leftOver.push({ key: player.key as string, locker });
             if (!isScrap(scrap)) leftOver.push({ key: player.key as string, scrap });
+            if (!Array.isArray(clothes)) leftOver.push({ key: player.key as string, clothes });
             identify(characters, createId);
             people.set(player.key as string, {
                 ...createPerson(characters),
                 ...(Array.isArray(locker) && { locker }),
                 ...(isScrap(scrap) && { scrap }),
+                ...(Array.isArray(clothes) && { clothes }),
                 extra,
             });
         }
@@ -199,20 +214,33 @@ export function createGameRecord(
         /** What is saved that someone has in the town. Nothing for someone new. */
         findAccount(key: string): SavedAccount {
             const person = people.get(key);
-            if (!person) return { locker: [], scrap: 0 };
+            if (!person) return { locker: [], scrap: 0, clothes: [] };
             const { read, unread } = readLocker(person.locker);
             person.waiting = unread;
-            return { locker: read, scrap: person.scrap };
+            const { read: clothes, unread: odd } = readClothes(person.clothes);
+            person.waitingClothes = odd;
+            return { locker: read, scrap: person.scrap, clothes };
         },
-        /** Call with what `addAccount` returns for the locker that was found. */
-        keepWaiting(key: string, waiting: readonly SavedItem[]): void {
-            people.get(key)?.waiting.push(...waiting.map(toJson));
+        /** Call with what `addAccount` returns for the account that was found. */
+        keepWaiting(
+            key: string,
+            waiting: readonly SavedItem[],
+            waitingClothes: readonly SavedGarment[],
+        ): void {
+            const person = people.get(key);
+            person?.waiting.push(...waiting.map(toJson));
+            person?.waitingClothes.push(...waitingClothes.map(toJson));
         },
-        recordAccount(key: string, { locker, scrap }: Pick<Account, 'locker' | 'scrap'>): void {
+        recordAccount(key: string, account: Account): void {
+            const { locker, scrap } = account;
             const person = people.get(key) ?? createPerson();
             people.set(key, person);
             person.locker = [...recordPlaced(content, locker).map(toJson), ...person.waiting];
             person.scrap = scrap;
+            person.clothes = [
+                ...recordClothes(content, account).map(toJson),
+                ...person.waitingClothes,
+            ];
         },
         recordWorld(from: World): void {
             world = recordWorld(content, from);
@@ -227,11 +255,12 @@ export function createGameRecord(
                     drops: [...[...drops, ...unknownDrops].map(toJson), ...unreadDrops],
                 },
                 players: [
-                    ...[...people].map(([key, { characters, locker, scrap, extra }]) => ({
+                    ...[...people].map(([key, { characters, locker, scrap, clothes, extra }]) => ({
                         key,
                         characters,
                         ...(locker.length > 0 && { locker }),
                         ...(scrap > 0 && { scrap }),
+                        ...(clothes.length > 0 && { clothes }),
                         ...extra,
                     })),
                     ...unreadPlayers,

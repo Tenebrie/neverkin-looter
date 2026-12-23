@@ -463,11 +463,12 @@ export function forgetTransientStates(
     content: Content,
     world: Pick<World, 'actors' | 'drops' | 'accounts'>,
 ) {
-    const inTown = Object.values(world.accounts ?? {}).flatMap(({ locker, shelves }) => [
-        ...locker,
-        ...Object.values(shelves).flat(),
+    const inTown = Object.values(world.accounts ?? {}).flatMap(({ locker, shelves, clothes }) => [
+        ...[...locker, ...Object.values(shelves).flat()].map(({ item }) => item),
+        ...Object.values(clothes).flat(),
     ]);
-    for (const { item } of [...world.drops, ...inTown]) forgetTransientState(content, item);
+    for (const item of [...world.drops.map((drop) => drop.item), ...inTown])
+        forgetTransientState(content, item);
     for (const { inventory } of world.actors) {
         if (!inventory) continue;
         const { bag, worn, held } = inventory;

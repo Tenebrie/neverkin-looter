@@ -3,6 +3,7 @@ import type { Screen } from './entities.ts';
 import { isOffered } from './entities.ts';
 import type { BagItem } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
+import type { KeptClothes } from './merchantClothes.ts';
 import type { Shelves } from './trading.ts';
 import type { Actor, World } from './world.ts';
 
@@ -18,6 +19,8 @@ export interface Account {
     readonly scrap: number;
     /** What each shop has for them, which nobody else sees. */
     readonly shelves: Shelves;
+    /** What shopkeepers wear that can't be bought back any more, see `merchantClothes.ts`. */
+    readonly clothes: KeptClothes;
     /**
      * What they paid for what they bought, by the item's id. Any shop takes it back for that, until it or
      * one of their characters leaves town, see `endRefunds`.

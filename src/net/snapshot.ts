@@ -162,7 +162,7 @@ interface AccountChange extends Partial<Account> {
 function showAccount(
     content: Content,
     id: number,
-    { locker, scrap, shelves, paid }: Account,
+    { locker, scrap, shelves, clothes, paid }: Account,
     known: Account | undefined,
 ): AccountChange {
     const changed = Object.entries(shelves).filter(([name, one]) => one !== known?.shelves[name]);
@@ -171,6 +171,14 @@ function showAccount(
         ...(locker !== known?.locker && { locker: showPlaced(content, locker) }),
         ...(scrap !== known?.scrap && { scrap }),
         ...(paid !== known?.paid && { paid }),
+        ...(clothes !== known?.clothes && {
+            clothes: Object.fromEntries(
+                Object.entries(clothes).map(([shop, items]) => [
+                    shop,
+                    items.map((item) => showItem(content, item)),
+                ]),
+            ),
+        }),
         ...(changed.length > 0 && {
             shelves: Object.fromEntries(
                 changed.map(([name, shelf]) => [name, showPlaced(content, shelf)]),
@@ -565,7 +573,10 @@ function changeAccount(
     before: { id: number; has: Account } | undefined,
     { id, shelves, ...change }: AccountChange,
 ): { id: number; has: Account } {
-    const known = before?.id === id ? before.has : { locker: [], scrap: 0, shelves: {}, paid: {} };
+    const known =
+        before?.id === id
+            ? before.has
+            : { locker: [], scrap: 0, shelves: {}, clothes: {}, paid: {} };
     return { id, has: { ...known, ...change, shelves: { ...known.shelves, ...shelves } } };
 }
 

@@ -105,7 +105,7 @@ it('is still shared in a reported world, where every window is a player of its o
     const cap = { id: world.nextId++, kind: 'cap' };
     world.accounts = {
         [wren.getActor().account ?? -1]: {
-            ...{ scrap: 0, shelves: {}, paid: {} },
+            ...{ scrap: 0, shelves: {}, clothes: {}, paid: {} },
             locker: [{ item: cap, x: 0, y: 0, turns: 0 }],
         },
     };

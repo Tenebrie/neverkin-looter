@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { JPEG_DATA_URL } from '../net/protocol.ts';
+import type { Account } from '../sim/accounts.ts';
 import type { World } from '../sim/world.ts';
 import type { IssueReport, Monitor } from './game.ts';
 
@@ -59,6 +60,14 @@ export function loadReportedWorld(path: string): World {
     const isFolder = statSync(path).isDirectory();
     const worldFile = isFolder ? join(path, 'world.json') : path;
     const world = parseData(readFileSync(worldFile, 'utf8')) as World;
+    // Shopkeepers kept no clothes in earlier versions.
+    if (world.accounts)
+        world.accounts = Object.fromEntries(
+            Object.entries(world.accounts).map(([id, account]) => [
+                id,
+                { ...account, clothes: (account as Partial<Account>).clothes ?? {} },
+            ]),
+        );
     const about = join(isFolder ? path : dirname(path), 'report.json');
     if (!existsSync(about)) return world;
     const { player } = parseData(readFileSync(about, 'utf8')) as Partial<IssueReport>;

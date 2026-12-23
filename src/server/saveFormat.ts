@@ -2,6 +2,7 @@ import type {
     SavedAffix,
     SavedCharacter,
     SavedDrop,
+    SavedGarment,
     SavedItem,
     SavedWorld,
 } from '../sim/savedGame.ts';
@@ -178,6 +179,15 @@ function sortOut<Read>(
 
 /** What is in a player's locker, and what of it makes no sense. */
 export const readLocker = (values: readonly Json[]) => sortOut(values, readItem);
+
+/** What shopkeepers wear for a player, and what of it makes no sense. */
+export const readClothes = (values: readonly Json[]) =>
+    sortOut(values, (value): SavedGarment | undefined => {
+        if (!isRecord(value) || !isName(value.shop)) return undefined;
+        const { shop, ...rest } = value;
+        const item = readItem(rest);
+        return item && { shop, ...item };
+    });
 
 /** Whether this can be how much scrap a player has. */
 export const isScrap = (value: unknown): value is number =>

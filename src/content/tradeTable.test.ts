@@ -3,6 +3,7 @@ import { isUnique } from '../sim/affixes.ts';
 import { listBets, rollBet } from '../sim/gambling.ts';
 import { getItemDef } from '../sim/items.ts';
 import { findRoom, getWornItems } from '../sim/inventory.ts';
+import { getStyle, pickClothes } from '../sim/merchantClothes.ts';
 import { rollShelves } from '../sim/shopStock.ts';
 import { getBuyingPrice, getSellingPrice } from '../sim/trading.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -40,13 +41,42 @@ it.each(shops)('asks clearly more than it pays at %s', (_, shop) => {
 it('always has all of its stock, and room for anything next to it', () => {
     const world = createWorld(1);
     for (let time = 0; time < 100; time++) {
-        const shelves = rollShelves(content, world);
+        const shelves = rollShelves(content, world, {});
         for (const [name, shop] of shops) {
             const shelf = shelves[name] ?? [];
             const count = 'bets' in shop ? listBets(content).length : (shop.stock?.count ?? 0);
             expect(shelf).toHaveLength(count);
             for (const kind of Object.keys(content.items))
                 expect(findRoom(content, 'shelf', shelf, { id: -1, kind }), kind).toBeDefined();
+        }
+    }
+});
+
+it('has room for all of it with the best dressed shopkeepers, who can love something for every place', () => {
+    const world = createWorld(1);
+    const clothes = Object.fromEntries(
+        shops.map(([name, shop]) => {
+            const loved = Object.entries(content.items).filter(([kind, def]) =>
+                shop.loves?.(def, kind),
+            );
+            const all = loved.map(([kind], id) => ({ id: -id - 1, kind, level: 1 }));
+            return [name, pickClothes(content, name, all).map(({ item }) => item)];
+        }),
+    );
+    for (const [name] of shops) {
+        expect(clothes[name], name).toHaveLength(6);
+        expect(getStyle(content, world, clothes, name), name).toBe(1);
+    }
+    for (let time = 0; time < 100; time++) {
+        const shelves = rollShelves(content, world, clothes);
+        for (const [name, shop] of shops) {
+            if (!('stock' in shop) || !shop.stock) continue;
+            expect(shelves[name]).toHaveLength(shop.stock.dressedUp?.count ?? 0);
+            for (const kind of Object.keys(content.items))
+                expect(
+                    findRoom(content, 'shelf', shelves[name] ?? [], { id: -1, kind }),
+                    kind,
+                ).toBeDefined();
         }
     }
 });

@@ -6,7 +6,7 @@ export { getNextFloat } from './rng.ts';
 export { getPowerFactor } from './powerCurve.ts';
 export { FLAT_STATS } from './stats.ts';
 export { fitsSlot } from './items.ts';
-export { defineAffix } from './affixes.ts';
+export { defineAffix, isUnique } from './affixes.ts';
 export type { AffixContext, AffixDef, RareNames, Rarity, WearerState } from './affixes.ts';
 export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 export type {

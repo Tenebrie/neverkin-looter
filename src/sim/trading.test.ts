@@ -102,7 +102,7 @@ const offer = (item: Item, price: number, from: ShelfItem['from'] = 'shop'): She
     ...{ item, ...at(0, 0), price, from },
 });
 const own = (scrap: number, ...hatter: ShelfItem[]): Account => ({
-    ...{ locker: [], scrap, shelves: { hatter, ragman: [] }, paid: {} },
+    ...{ locker: [], scrap, shelves: { hatter, ragman: [] }, clothes: {}, paid: {} },
 });
 const shop = 'hatter';
 
@@ -237,7 +237,7 @@ describe('a trade', () => {
         expect(getOffer(content, bought.account, cap)).toEqual({ price: 30, isRefund: true });
         expect(getOffer(content, bought.account, hood)).toEqual({ price: 10, isRefund: false });
         const back = go(bought, sell);
-        expect(back).toEqual({ ...start, account: own(30, offer(cap, 30, 'player')) });
+        expect(back).toEqual({ ...start, account: own(30, offer(cap, 30, 'returned')) });
         // However often, nothing is gained or lost.
         expect(go(go(back, buy), sell)).toEqual(back);
         expect(go(bought, { ...sell, shop: 'ragman' }).account.scrap).toBe(30);
@@ -289,7 +289,7 @@ function visit(scrap = 0) {
     populateRoom(world, content);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-    hero.account = simulation.addAccount({ locker: [], scrap }).account;
+    hero.account = simulation.addAccount({ locker: [], scrap, clothes: [] }).account;
     return { world, simulation, hero };
 }
 const getAccount = (world: World, { account = -1 }: Actor) => {
@@ -343,7 +343,7 @@ describe('the stock', () => {
         world.openRiftLevel = 2;
         const seen = new Set<string>();
         for (let time = 0; time < 200; time++) {
-            const { hatter = [], ragman } = rollShelves(content, world);
+            const { hatter = [], ragman } = rollShelves(content, world, {});
             expect(ragman).toEqual([]);
             expect(hatter).toHaveLength(6);
             for (const { item, price, from } of hatter) {
@@ -359,7 +359,7 @@ describe('the stock', () => {
     it('changes for everyone once a boss is dead, not when a rift opens', async () => {
         const { world, simulation, hero } = visit(50);
         const friend = spawnActor(world, content, 'hero', { x: 1, y: 0 });
-        friend.account = simulation.addAccount({ locker: [], scrap: 7 }).account;
+        friend.account = simulation.addAccount({ locker: [], scrap: 7, clothes: [] }).account;
         const cap = make('cap', 1);
         hero.inventory = carry(cap);
         await simulation.step(

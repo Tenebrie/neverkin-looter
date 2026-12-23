@@ -1,4 +1,14 @@
-import type { TradeTable } from '../sim/api.ts';
+import type { ItemDef, TradeTable } from '../sim/api.ts';
+import { isUnique } from '../sim/api.ts';
+import { outfits } from './allOutfits.ts';
+
+/** Whether something is a piece of an outfit, or one of these besides, as outfits have no hats or belts. */
+const belongsTo =
+    ({ kinds }: { kinds: readonly string[] }, ...others: readonly string[]) =>
+    (_def: ItemDef, kind: string): boolean =>
+        kinds.includes(kind) || others.includes(kind);
+
+const PATCHWORK: readonly string[] = ['quiltedVest', 'patchworkSkirt', 'workGloves', 'softBoots'];
 
 /**
  * What items are worth in scrap, and who deals in them, a first guess to tune in play. What a rift drops for
@@ -10,37 +20,61 @@ export const tradeTable = {
     shops: {
         partsDealer: {
             name: 'Salvaged parts',
+            wish: 'You can never have too many pockets. Or an aerial.',
+            loves: belongsTo(outfits.lineworkersOutfit, 'copperAntenna', 'emitterBelt'),
             stock: {
                 sells: ({ weapon }) => weapon !== undefined,
                 count: 5,
                 rarities: { common: 35, magic: 50, rare: 15, legendary: 0 },
                 markup: 4,
+                dressedUp: {
+                    count: 8,
+                    rarities: { common: 0, magic: 55, rare: 40, legendary: 5 },
+                },
             },
         },
         gardener: {
             name: 'Homegrown clothes',
+            wish: 'I’ve never been to a ball. The tomatoes keep asking.',
+            loves: belongsTo(outfits.galaOutfit, 'sporeCrown', 'ropeBelt'),
             stock: {
                 sells: ({ weapon }) => weapon === undefined,
                 count: 8,
                 rarities: { common: 35, magic: 50, rare: 15, legendary: 0 },
                 markup: 4,
+                dressedUp: {
+                    count: 12,
+                    rarities: { common: 0, magic: 55, rare: 40, legendary: 5 },
+                },
             },
         },
         curioDealer: {
             name: 'Curiosities',
+            wish: 'Bring me patches, or something there’s only one of.',
+            loves: (def, kind) => isUnique(def) || PATCHWORK.includes(kind),
             stock: {
                 sells: () => true,
                 count: 3,
                 rarities: { common: 0, magic: 0, rare: 80, legendary: 20 },
                 markup: 8,
+                dressedUp: {
+                    count: 5,
+                    rarities: { common: 0, magic: 0, rare: 60, legendary: 40 },
+                },
             },
         },
         /** Takes bets. At this price one could buy a rare instead, and know which. */
         gambler: {
             name: 'Place your bets',
+            wish: 'I dress for a quick exit. No reason.',
+            loves: belongsTo(outfits.couriersOutfit, 'pointedHat', 'kindlingPouch'),
             bets: {
                 rarities: { common: 0, magic: 75, rare: 21, legendary: 4 },
                 unique: 1 / 300,
+                dressedUp: {
+                    rarities: { common: 0, magic: 66, rare: 27, legendary: 7 },
+                    unique: 1 / 200,
+                },
                 markup: 40,
                 names: {
                     ...{ head: 'Hat', torso: 'Top', waist: 'Belt', hands: 'Gloves', legs: 'Skirt' },
@@ -48,9 +82,15 @@ export const tradeTable = {
                 },
             },
         },
-        /** Takes anything off one's hands, and has only that. */
-        bartender: { name: 'Behind the bar', stock: null },
+        /** Takes anything off one's hands, and has only that. What they wear helps every shop. */
+        bartender: {
+            name: 'Behind the bar',
+            wish: 'One day I’ll go to sea. I’d need the boots for it.',
+            loves: belongsTo(outfits.dredgersOutfit, 'pointedHat', 'thermos'),
+            stock: null,
+        },
     },
+    fashion: { favouriteBonus: 5, floor: { shop: 'bartender', penalty: 5 } },
 } satisfies TradeTable;
 
 export type ShopName = keyof typeof tradeTable.shops;

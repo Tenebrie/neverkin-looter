@@ -15,7 +15,7 @@ export const getPriceKey = ({ action = '', price, isDeal }: PriceText): string =
 
 /** What something on a shelf costs someone with so much scrap. */
 export const describePrice = ({ price, from }: ShelfItem, scrap: number): PriceText => ({
-    ...(from === 'player' && { action: 'Buy back for' }),
+    ...((from === 'player' || from === 'returned') && { action: 'Buy back for' }),
     ...{ price, isDeal: price <= scrap },
 });
 

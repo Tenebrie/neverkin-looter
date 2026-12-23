@@ -14,6 +14,9 @@ import {
 } from './inventory.ts';
 import type { AffixState, BodyDef, Item, PlainValue, RolledAffix } from './items.ts';
 import type { Gender, World } from './world.ts';
+import type { Account } from './accounts.ts';
+import type { KeptClothes } from './merchantClothes.ts';
+import { keepClothes, pickClothes } from './merchantClothes.ts';
 
 // What is worth saving of a game, as facts in types of their own, which are what the file holds.
 // They stay as they are when the types of the running game change: only the conversions here do.
@@ -38,10 +41,16 @@ export interface SavedItem {
     bag?: { x: number; y: number; turns: number };
 }
 
+/** Something that a shopkeeper wears for a player. */
+export interface SavedGarment extends SavedItem {
+    shop: string;
+}
+
 /** What a player has in the town. Shelves aren't saved: shops have something else after a restart. */
 export interface SavedAccount {
     locker: SavedItem[];
     scrap: number;
+    clothes: SavedGarment[];
 }
 
 export interface SavedCharacter {
@@ -151,6 +160,18 @@ export const recordPlaced = (content: Content, placed: readonly BagItem[]): Save
         ...recordItem(content, item),
         bag: { x, y, turns },
     }));
+
+/**
+ * What is worth saving of what shopkeepers wear. That includes what can still be bought back, which is
+ * theirs for good after a restart, as the shelves are gone then.
+ */
+export const recordClothes = (
+    content: Content,
+    account: Pick<Account, 'clothes' | 'shelves'>,
+): SavedGarment[] =>
+    Object.entries(keepClothes(content, account)).flatMap(([shop, items]) =>
+        items.map((item) => ({ shop, ...recordItem(content, item) })),
+    );
 
 /** What is saved of a player, who may be here or have left. */
 type Recorded = Kept<'restart'>;
@@ -304,6 +325,35 @@ export function restoreLocker(
         else waiting.push(one);
     }
     return { placed, waiting };
+}
+
+/**
+ * What shopkeepers wear. `waiting` is what they can't: the game has no such shop or item, or no place on
+ * the body for it. It stays in the file.
+ */
+export function restoreClothes(
+    content: Content,
+    saved: readonly SavedGarment[],
+    createId: () => number,
+): { clothes: KeptClothes; waiting: SavedGarment[] } {
+    const made = saved.flatMap((garment) => {
+        const { shop, ...item } = garment;
+        const isKnown =
+            Object.hasOwn(content.trade?.shops ?? {}, shop) && isKnownItem(content, item);
+        return isKnown ? [{ garment, shop, item: restoreItem(content, item, createId()) }] : [];
+    });
+    const clothes = Object.fromEntries(
+        [...new Set(made.map(({ shop }) => shop))].map((shop) => {
+            const items = made.filter((one) => one.shop === shop).map(({ item }) => item);
+            return [shop, pickClothes(content, shop, items).map(({ item }) => item)];
+        }),
+    );
+    const worn = new Set(
+        made
+            .filter(({ shop, item }) => clothes[shop]?.includes(item))
+            .map(({ garment }) => garment),
+    );
+    return { clothes, waiting: saved.filter((garment) => !worn.has(garment)) };
 }
 
 /**

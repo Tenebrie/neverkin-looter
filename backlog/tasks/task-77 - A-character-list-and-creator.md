@@ -1,7 +1,7 @@
 ---
 id: TASK-77
 title: A character list and creator
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T12:34:02Z'
 updated_date: '2026-12-23T13:10:45Z'

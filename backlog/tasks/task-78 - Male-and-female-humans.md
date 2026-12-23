@@ -1,7 +1,7 @@
 ---
 id: TASK-78
 title: Male and female humans
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T12:34:03Z'
 updated_date: '2026-12-23T12:38:38Z'

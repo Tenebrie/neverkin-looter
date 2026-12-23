@@ -1,7 +1,7 @@
 ---
 id: TASK-67
 title: Tell class, body and loadout apart in the engine, without changing the game
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T04:32:06Z'
 updated_date: '2026-12-23T13:10:44Z'

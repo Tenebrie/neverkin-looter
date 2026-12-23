@@ -11,8 +11,8 @@ partner. The second is the lead developer's proposal, which is not decided. Noth
 - **Tags decide which affixes can roll.** A fire staff is _magic, fire, burn_. An elemental staff is
   _magic, fire, cold, electric_ and so on, for hybrid builds. A rapier is one-handed and has
   _single-wielding_, for affixes that say "… while your off-hand is empty".
-- **Skills adopt what the weapon does.** The same skill could be a strike, a swipe or a projectile. How
-  is still open.
+- **Skills adopt what the weapon does.** The same skill could be a strike, a swipe or a projectile. The
+  next section says how.
 - **A class is its skills and talents.** Skills have roles: builder, spender, nuke, defense, utility,
   ultimate, and perhaps dodge, with a few themed ones. The first target is two per role and class.
   Players combine them freely, and one of each is what we expect. Talents change how skills work and how
@@ -25,7 +25,32 @@ partner. The second is the lead developer's proposal, which is not decided. Noth
 - **A general resource such as mana** probably doesn't hurt. What each class has now could stay as its
   own resource, with interesting effects.
 
+### How skills and weapons meet
+
+The user's second part, also of 2026-12-23.
+
+- **Every weapon is melee, ranged or mixed,** which means both. Examples, not a list to build: sword (one
+  or two hands), spear (two, melee), rapier (one, melee), handgun (one, ranged), rifle (two, ranged),
+  tarot deck (two, mixed), needle (one, mixed), thread (off-hand), and a staff of one or more elements
+  (ranged).
+- **Melee and ranged each have a set of animations.** For example thrust, slash, overhead and powerful
+  strike for melee, and quick shot, wide shot and powerful shot for ranged. Every weapon can play all
+  those of its set, and similar weapons may share them, such as sword and rapier.
+- **A skill names the weapon tag it needs,** such as melee, ranged or only rifle, **and the animation.**
+  The weapon decides how that looks: a quick shot is a quick pew from a pistol and a light swish of a
+  staff.
+- **A skill for both has two variations,** technically separate skills, and the one that matches the
+  weapon is shown. They may differ in what they do and deal. This is decided for each skill.
+- **Skills that don't use the weapon,** such as a summon or a dodge, play a general cast and need no
+  variations.
+- **Basic skills, such as builders and spenders, should allow both.** Others may need one kind, or even
+  one weapon, where that is fun and fits. The requirement must not limit creativity.
+- **MVP-3 builds a few weapons,** which the lead developer may choose, or invent.
+- Unsure: whether off-hand weapons take part in animations, and how.
+
 ## Proposal
+
+Where this differs from the user's second part, that part holds.
 
 - **Weapons have tags and a form.** Tags only decide affixes. The form is how it hits: thrust, swipe,
   shot or bolt. Systems never check for a tag.

@@ -4,6 +4,7 @@ import { MOST_CALM, MOST_SPOTS, PAINT_SHADER, SPOTS } from './paintShader.ts';
 
 // Paints what ordinary HTML lies on. An element says so with attributes:
 //   data-paint="left|right|"  a painted surface, which runs off that edge of the window, if any
+//   data-quick                 on a surface that is painted at once when it appears, or nearly
 //   data-spot="swipe|rule"    painted into the surface it is in. Brighter while pointed at, and most if chosen
 //   data-strength             how bright it is by itself, from 0 to 1
 //   data-calm                 a text that no stars get in the way of
@@ -21,6 +22,7 @@ const MARGIN = 190;
 const PAST_EDGE = 190;
 /** Painted long ago, for those who prefer less motion. */
 const DRY = 9;
+const QUICKER = 5;
 /** After this many milliseconds unseen, everything is painted anew. */
 const UNSEEN = 500;
 /** Further than any window reaches. */
@@ -125,7 +127,10 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
             uHand: [pointer.x - x, y - pointer.y],
             uScale: scale,
             uSeed: seed,
-            uAge: calmer.matches ? DRY : (last - (since.get(surface) ?? last)) / 1000,
+            uAge: calmer.matches
+                ? DRY
+                : ((last - (since.get(surface) ?? last)) / 1000) *
+                  (surface.dataset.quick === undefined ? 1 : QUICKER),
             uReach: REACH,
             uHue: readHue(surface),
             uSpotCount: spots.length,

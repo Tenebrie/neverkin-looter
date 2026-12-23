@@ -28,19 +28,31 @@ export interface CharacterStage {
 interface Spot {
     at: Vec2;
     camera: ViewCamera;
+    /** How far they are turned away from the camera, in radians. */
+    turn: number;
 }
-/** At the tailor's, on the free end of the barge. */
-const NEW: Spot = { at: { x: 3.7, y: 10.4 }, camera: { from: [5.1, 2, 5.1], height: 1.2 } };
+/** At the tailor's, across the free end of the barge, where even four legs have room. */
+const NEW: Spot = {
+    at: { x: 4.4, y: 10.25 },
+    camera: { from: [5.1, 2, 5.1], height: 1.2 },
+    turn: 0.5,
+};
+/** Where the tailor steps aside to. */
+const TAILOR = { x: 5.9, y: 9.8 };
 /** On the square, with the way into the rift behind them. */
-const READY: Spot = { at: { x: 0, y: -0.4 }, camera: { from: [0, 2, 7.2], height: 1.2 } };
-/** How far they are turned away from the camera, in radians. */
-const THREE_QUARTERS = -0.6;
+const READY: Spot = {
+    at: { x: 0, y: -0.4 },
+    camera: { from: [0, 2, 7.2], height: 1.2 },
+    turn: -0.6,
+};
 
 /** The town with nobody in it but the character that a player looks at. Nothing happens there. */
 export function createCharacterStage(content: Content): CharacterStage {
     const world = createWorld();
     populateRoom(world, content);
-    const entities = describeEntities(content, world.plainEntities);
+    const entities = describeEntities(content, world.plainEntities).map((one) =>
+        one.kind === 'tailor' ? { ...one, position: TAILOR } : one,
+    );
     const viewBuilder = createViewBuilder(content);
     let shown = '';
     /** Below 0, so that none is ever that of someone in the game. */
@@ -54,10 +66,9 @@ export function createCharacterStage(content: Content): CharacterStage {
                 world.actors = [];
                 dressUp(world, content, figure, --lastId);
             }
-            const { at, camera } = figure.isNew ? NEW : READY;
+            const { at, camera, turn: turned } = figure.isNew ? NEW : READY;
             const [x, , y] = camera.from;
-            for (const actor of world.actors)
-                actor.facing = Math.atan2(y, x) + THREE_QUARTERS + turn;
+            for (const actor of world.actors) actor.facing = Math.atan2(y, x) + turned + turn;
             const drawn = viewBuilder.view(world.actors, at, 0);
             return {
                 ...{ ...drawn, time, entities, drops: [], rift: null },

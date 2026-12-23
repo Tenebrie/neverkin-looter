@@ -1,7 +1,6 @@
 import { createControlsList } from './controlsList.ts';
 import { create } from './elements.ts';
 import { isTyping } from './input.ts';
-import type { SurfacePainter } from './paint/surfacePainter.ts';
 import { createSurfacePainter } from './paint/surfacePainter.ts';
 
 interface MenuStatus {
@@ -46,13 +45,13 @@ export function createMenu(
 ): Menu {
     let isOpen = false;
     let isChoosing = false;
-    /** Made when the menu first opens. */
-    let painter: SurfacePainter | undefined;
     const overlay = create('', host);
     overlay.id = 'menu';
     overlay.hidden = true;
     const panel = create('panel', overlay);
-    Object.assign(panel.dataset, { paint: 'left', ui: '', calm: '' });
+    Object.assign(panel.dataset, { paint: 'left', quick: '', ui: '', calm: '' });
+    // Now, as it takes a moment, and the menu should open at once.
+    const painter = createSurfacePainter(overlay);
     const title = create('title', panel);
     const note = create('note', panel);
     const main = create('buttons', panel);
@@ -135,7 +134,6 @@ export function createMenu(
             overlay.toggleAttribute('data-shaded', !connected);
             overlay.hidden = isChoosing || (connected && !isOpen);
             if (overlay.hidden) return;
-            painter ??= createSurfacePainter(overlay);
             painter.paint(performance.now());
         },
     };

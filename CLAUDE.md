@@ -102,7 +102,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 ### Must
 
 - Keep all work local. Treat remote servers and machines as read-only, including git remotes. The
-  one exception: Meshy, to generate models from prompts and images.
+  exceptions: Meshy, to generate models from prompts and images, and Splice, to search and download
+  sounds, spending credits freely.
 - Keep earlier features and content working in `main`. Feature branches may break things
   temporarily, until they are merged.
 - Get `npm run verify` to pass before calling work done.

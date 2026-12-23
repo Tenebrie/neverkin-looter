@@ -66,8 +66,11 @@ export function createInput(): Input {
     /** Skills by when their keys were last pressed, the latest first. */
     let recent: { binding: SkillBinding; ticksLeft: number }[] = [];
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    /** Pointing at a panel, keys only move, so Shift-clicks and such use no skills. */
-    let isOverUi = false;
+    /**
+     * Pointing at a panel, keys only move, so Shift-clicks and such use no skills. Asked anew each time,
+     * as browsers don't tell when a panel opens or closes under a pointer that rests.
+     */
+    const isOverUi = () => isPanelLike(document.elementFromPoint(pointer.x, pointer.y));
     const isUi = (target: EventTarget | null) =>
         target instanceof Element && target.closest('[data-ui]') !== null;
 
@@ -75,7 +78,7 @@ export function createInput(): Input {
         held.add(code);
         pressed.add(code);
         const binding = SKILL_KEYS.find((other) => codesOf(other).includes(code));
-        if (!binding || isOverUi) return;
+        if (!binding || isOverUi()) return;
         recent = [
             { binding, ticksLeft: MEMORY_TICKS },
             ...recent.filter((other) => other.binding !== binding),
@@ -111,7 +114,6 @@ export function createInput(): Input {
     });
     window.addEventListener('pointermove', (event) => {
         pointer = { x: event.clientX, y: event.clientY };
-        isOverUi = isPanelLike(event.target);
     });
 
     return {
@@ -130,16 +132,14 @@ export function createInput(): Input {
         },
         isHeld: (codes) => codes.some((code) => held.has(code)),
         skill(isReady) {
-            const wanted = isOverUi
-                ? undefined
-                : recent.find(
-                      ({ binding, ticksLeft }) =>
-                          (ticksLeft > 0 ||
-                              (!binding.once && codesOf(binding).some((code) => held.has(code)))) &&
-                          isReady(binding.slot),
-                  );
+            const wanted = recent.find(
+                ({ binding, ticksLeft }) =>
+                    (ticksLeft > 0 ||
+                        (!binding.once && codesOf(binding).some((code) => held.has(code)))) &&
+                    isReady(binding.slot),
+            );
             for (const press of recent) press.ticksLeft--;
-            return wanted?.binding.slot;
+            return wanted && !isOverUi() ? wanted.binding.slot : undefined;
         },
         used(slot) {
             for (const press of recent) if (press.binding.slot === slot) press.ticksLeft = 0;

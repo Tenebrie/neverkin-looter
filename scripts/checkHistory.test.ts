@@ -6,6 +6,7 @@ import {
     getPlaywrightTimes,
     getUsualTimes,
     getVitestTimes,
+    listFlaky,
     listSlowest,
     readHistory,
     summarizeTrend,
@@ -183,5 +184,18 @@ describe('getPlaywrightTimes', () => {
             'tests/game/coop.spec.ts': 5,
             'tests/game/rift.spec.ts': 0.25,
         });
+    });
+});
+
+describe('listFlaky', () => {
+    it('names what failed on a commit that also passed, and nothing that changes may explain', () => {
+        const failed = { ok: false, failed: ['tests/game/coop.spec.ts: walks'] };
+        const history = [
+            makeRun(failed),
+            makeRun(),
+            makeRun({ ...failed, dirty: true }),
+            makeRun({ ...failed, commit: 'fff0000', failed: ['lint'] }),
+        ];
+        expect(listFlaky(history)).toEqual(['failed by chance 1x: tests/game/coop.spec.ts: walks']);
     });
 });

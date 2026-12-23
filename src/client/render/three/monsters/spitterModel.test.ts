@@ -1,10 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { steadyBreath } from '../../../../../tests/support/steadyBreath.ts';
 import type { SpitterModel } from '../../../../sim/models.ts';
 import { createSpitter } from './spitterModel.ts';
-
-steadyBreath();
 
 const FRESH: SpitterModel = { name: 'spitter', color: 0x8fc93a, height: 1.5 };
 const BAKED: SpitterModel = { ...FRESH, color: 0xff7a2a, stove: true };

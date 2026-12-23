@@ -1,10 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
-import { steadyBreath } from '../../../../../tests/support/steadyBreath.ts';
 import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import { createUnhugged } from './unhuggedModel.ts';
-
-steadyBreath();
 
 const MODEL: PlainActorModel = { name: 'unhugged', color: 0xd8306a, height: 3.3 };
 const RADIUS = 1.2;

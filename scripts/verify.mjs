@@ -34,7 +34,13 @@ const vitestReport = join(reports, 'vitest.json');
 const playwrightReport = join(reports, 'playwright.json');
 // The usual reporters stay, so that failures read as they do from `npm test` and `npm run test:game`.
 const extraArgs = {
-    test: ['--reporter=default', '--reporter=json', `--outputFile.json=${vitestReport}`],
+    // Fewer workers than by default, which would take every core and leave the linter waiting.
+    test: [
+        '--maxWorkers=45%',
+        '--reporter=default',
+        '--reporter=json',
+        `--outputFile.json=${vitestReport}`,
+    ],
     'test:game': ['--reporter=list,json'],
 };
 const env = { ...process.env, PLAYWRIGHT_JSON_OUTPUT_FILE: playwrightReport };

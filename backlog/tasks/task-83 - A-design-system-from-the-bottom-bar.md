@@ -24,7 +24,9 @@ The mockups are in `docs/designSystem.html`. The user chose brushed paint for pa
 Being tried, on the game's real tooltips:
 
 - One surface: rarity, slots and the grid are painted into the panel. The user's idea: strokes under items and slots at an angle, which now follows the shape of what lies there.
-- Five pairs of fonts to choose from, all under the Open Font License: Grenze with Source Sans 3 (the first choice so far), Alegreya with Alegreya Sans, Fraunces with Commissioner, Bricolage Grotesque, and Amaranth.
+- Grenze for names and headings, Source Sans 3 for everything that is read, both under the Open Font License.
+- Strokes under items, slots and choices all lie at about 20 degrees.
+- Choices and buttons are strokes painted into the panel, not metal. The character screen on the branch `characters` is the first built this way, in `src/client/paint`.
 - One mark for each affix, blue for a prefix and green for a suffix. Numbers in that colour, other words in ivory.
 
 Open: the user has concerns about usability in the game.

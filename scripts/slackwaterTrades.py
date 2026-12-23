@@ -304,7 +304,7 @@ def add_trawler(piece):
         piece.add(
             cylinder(0.18, 0.18, 0.02, 10, chamfer=0),
             WINDOW,
-            at=(x, 1.4, -1.72),
+            at=(x, 1.4, -1.705),
             turn=(0, math.pi / 2, 0),
             glow=1.5,
         )

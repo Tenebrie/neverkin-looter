@@ -325,7 +325,7 @@ def add_batteries(piece, at, yaw):
     for i, color in enumerate((0x4A5A66, 0x5C4A48, 0x4A5A66, 0x54604E)):
         x, z = -0.2 + (i % 2) * 0.4, -0.13 + (i // 2) * 0.27
         nest.add(box(0.34, 0.24, 0.2), color, at=(x, 0.2, z), turn=(piece.jitter(0.12), 0, 0), info=PLAIN)
-        nest.add(box(0.35, 0.04, 0.21, chamfer=0), 0xB0AC9C, at=(x, 0.3, z), info=PLAIN)
+        nest.add(box(0.35, 0.04, 0.21, chamfer=0), 0xB0AC9C, at=(x, 0.31, z), info=PLAIN)
         for end, pole in ((-0.1, 0xC04434), (0.1, 0x2E3236)):
             nest.add(cylinder(0.03, 0.025, 0.06, 5, chamfer=0), pole, at=(x + end, 0.345, z), info=PLAIN)
             tops.append(Vector((x + end, 0.37, z)))

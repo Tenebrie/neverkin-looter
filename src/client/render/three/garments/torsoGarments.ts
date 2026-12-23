@@ -142,7 +142,8 @@ function createPadding(main: THREE.Color): THREE.BufferGeometry {
 const coverChest =
     (one: THREE.Color): Cover =>
     (_corner, _normal, middle) =>
-        middle.y < 0.55 ? paint.copy(one) : undefined;
+        // Up to where the neck starts, because broad shoulders come through a little.
+        middle.y < 0.57 ? paint.copy(one) : undefined;
 
 /** Quilted, with a zip that is held shut by a pin, and patches. */
 export const createVest = ({ main, trim }: Dyes): Garment => ({
@@ -336,7 +337,10 @@ export function createWaistcoat({ main, trim }: Dyes): Garment {
     return {
         slot: 'torso',
         cover: {
-            chest: (_corner, _normal, middle) => (middle.y < 0.57 ? paint.copy(shirt) : undefined),
+            // Where the shoulders come through the waistcoat, they are part of it, or else its edge
+            // would be ragged.
+            chest: (_corner, _normal, middle) =>
+                middle.y < 0.57 ? paint.copy(middle.y < 0.495 ? main : shirt) : undefined,
             upperArm: () => paint.copy(shirt),
         },
         add: {

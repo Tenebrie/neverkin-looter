@@ -1,13 +1,20 @@
 import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import type { ActorModel } from '../renderer.ts';
-import { createDryad } from './dryadModel.ts';
+import { createDryad, createDryadEnby, createDryadMan } from './dryadModel.ts';
 import { getGarment } from './garments/allGarments.ts';
 
 const MODEL: ActorModel = { name: 'dryad', color: 0x6fca4f, height: 3.1 };
 
-function createBody() {
-    return createDryad(MODEL, 0.6, (color) => new THREE.MeshStandardNodeMaterial({ color }));
+const LOOKS = [
+    // Leaves laid over each other take more triangles than long locks.
+    ['hers', createDryad, 2600],
+    ['his', createDryadMan, 3200],
+    ['theirs', createDryadEnby, 3200],
+] as const;
+
+function createBody(create = createDryad) {
+    return create(MODEL, 0.6, (color) => new THREE.MeshStandardNodeMaterial({ color }));
 }
 
 function getMeshes(body: THREE.Object3D) {
@@ -18,15 +25,15 @@ function getMeshes(body: THREE.Object3D) {
     return meshes;
 }
 
-it('is low-poly, a few meshes with one painted material', () => {
-    const { body, materials } = createBody();
+it.each(LOOKS)('is low-poly, a few meshes with one painted material: %s', (_name, create, most) => {
+    const { body, materials } = createBody(create);
     const meshes = getMeshes(body);
     const triangles = meshes.reduce(
         (sum, { geometry }) => sum + geometry.getAttribute('position').count / 3,
         0,
     );
     expect(triangles).toBeGreaterThan(1000);
-    expect(triangles).toBeLessThan(2600);
+    expect(triangles).toBeLessThan(most);
     expect(meshes.length).toBeLessThanOrEqual(20);
     expect(materials).toHaveLength(1);
     for (const mesh of meshes) {
@@ -84,4 +91,33 @@ it.each([
     expect(min.y).toBeGreaterThan(-0.08);
     wear?.([]);
     expect(describeLook(body)).toBe(bare);
+});
+
+it.each(LOOKS)('wears a vest over the skin on every side: %s', (_name, create) => {
+    const { body, wear } = createBody(create);
+    /** How far everything at chest height reaches ahead, back and to the side. */
+    const getReach = () => {
+        body.updateMatrixWorld(true);
+        const at = new THREE.Vector3();
+        const chest = getMeshes(body).find(({ geometry }) => {
+            geometry.computeBoundingBox();
+            const { min, max } = geometry.boundingBox ?? new THREE.Box3();
+            // From the waist to the neck, as seen from the waist.
+            return Math.abs(min.y - 0.24) < 0.03 && Math.abs(max.y - 0.8) < 0.03;
+        });
+        if (!chest) throw new Error('No chest');
+        const position = chest.geometry.getAttribute('position');
+        const box = new THREE.Box3();
+        for (let index = 0; index < position.count; index++) {
+            at.fromBufferAttribute(position, index);
+            if (at.y > 0.4 && at.y < 0.55) box.expandByPoint(at);
+        }
+        return box;
+    };
+    const bare = getReach();
+    wear?.([getGarment('vest', 0x446688)]);
+    const dressed = getReach();
+    expect(dressed.max.x).toBeGreaterThan(bare.max.x);
+    expect(dressed.min.x).toBeLessThan(bare.min.x);
+    expect(dressed.max.z).toBeGreaterThan(bare.max.z);
 });

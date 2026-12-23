@@ -1,12 +1,20 @@
 import * as THREE from 'three/webgpu';
 import type { CreateShape } from './actorModels.ts';
-import { createDress, weaveSilk } from './dancerDress.ts';
+import { createDress, tuckUnderPetals, weaveSilk } from './dancerDress.ts';
 import { getGarment } from './garments/allGarments.ts';
 import { createBand, createTube } from './garments/garmentShapes.ts';
 import type { Paint } from './loftShapes.ts';
-import { createLoft, createUpright, mergeShapes, paintShape, ramp } from './loftShapes.ts';
+import {
+    createKnob,
+    createLoft,
+    createUpright,
+    mergeShapes,
+    paintShape,
+    ramp,
+} from './loftShapes.ts';
+import type { PersonBuild } from './personBuild.ts';
 import type { Gesture } from './personModel.ts';
-import { createPerson } from './personModel.ts';
+import { createPerson, HAIR_ROOT } from './personModel.ts';
 import type { Garment, PersonLook } from './personShapes.ts';
 import { JOINTS, paintPlain } from './personShapes.ts';
 import { createSpring } from './spring.ts';
@@ -21,13 +29,13 @@ const LEGGINGS = color(0x151a3a);
 const paint = new THREE.Color();
 
 /** From her side in to the waist, and out again to the point of the bodice. */
-const createThread = (side: number): THREE.BufferGeometry =>
+const createThread = (side: number, ease: number): THREE.BufferGeometry =>
     paintShape(
         createLoft(
             [
                 { at: [0.146, 0.43, side * 0.1], size: [0.006, 0.006] },
-                { at: [0.156, 0.36, side * 0.07], size: [0.006, 0.006] },
-                { at: [0.121, 0.25, side * 0.035], size: [0.006, 0.006] },
+                { at: [0.156 + ease, 0.36, side * 0.07], size: [0.006, 0.006] },
+                { at: [0.121 + ease, 0.25, side * 0.035], size: [0.006, 0.006] },
                 { at: [0.137, 0.12, side * 0.008], size: [0.006, 0.006] },
             ],
             { up: [1, 0, 0], sides: 4, start: 0, end: 0 },
@@ -36,8 +44,11 @@ const createThread = (side: number): THREE.BufferGeometry =>
         0,
     );
 
-/** A bodice that leaves her shoulders bare, with threads of pearl that run down to its point. */
-function createBodice(): Garment {
+/**
+ * A bodice that leaves her shoulders bare, with threads of pearl that run down to its point. Hers is close
+ * at the waist, and `ease` lets it out there, in metres.
+ */
+function createBodice(ease = 0): Garment {
     const main = color(MIDNIGHT);
     return {
         slot: 'torso',
@@ -50,8 +61,8 @@ function createBodice(): Garment {
                 createTube(
                     [
                         [0.1, 0, 0.128, 0.122, 0.152],
-                        [0.25, 0, 0.112, 0.106, 0.138],
-                        [0.36, 0.01, 0.149, 0.122, 0.173],
+                        [0.25, 0, 0.112 + ease, 0.106 + ease, 0.138 + ease],
+                        [0.36, 0.01, 0.149 + ease, 0.122 + ease, 0.173 + ease],
                         [0.435, 0.005, 0.143, 0.124, 0.186],
                     ],
                     12,
@@ -59,7 +70,7 @@ function createBodice(): Garment {
                 ),
                 createBand(0.437, 0.02, [0.15, 0.128, 0.192], PEARL, 12),
                 createBand(0.125, 0.026, [0.134, 0.128, 0.158], PEARL, 12),
-                ...[-1, 1].map(createThread),
+                ...[-1, 1].map((side) => createThread(side, ease)),
             ],
         },
     };
@@ -74,12 +85,23 @@ function createSlippers(): Garment {
     return { ...heels, add: { shin: [...(heels.add?.shin ?? []), ...laces] } };
 }
 
-function createLook(): PersonLook {
-    const paintHair: Paint = (corner, normal) =>
-        paint
-            .copy(HAIR_DARK)
-            .lerp(HAIR, ramp(normal.y - normal.x * 0.3, -0.6, 0.5))
-            .multiplyScalar(1 - 0.2 * ramp(corner.y, 0, -0.15));
+type Hair = PersonLook['hair'];
+
+const HER_BUILD = { size: 1.09, shoulders: 0.92, waist: 1, hips: 0.95, belly: 0.94 };
+const HIS_BUILD = { size: 1.14, shoulders: 1.12, waist: 1.05, hips: 0.9, belly: 0.94 };
+const THEIR_BUILD = { size: 1.12, shoulders: 1, waist: 0.96, hips: 0.88, belly: 0.92 };
+
+const paintHair: Paint = (corner, normal) =>
+    paint
+        .copy(HAIR_DARK)
+        .lerp(HAIR, ramp(normal.y - normal.x * 0.3, -0.6, 0.5))
+        .multiplyScalar(1 - 0.2 * ramp(corner.y, 0, -0.15));
+
+const paintAll = (shapes: readonly THREE.BufferGeometry[]) =>
+    shapes.map((one) => paintShape(one, paintHair, 0.05));
+
+/** Where a face would be. */
+function createMask(): THREE.BufferGeometry {
     // Smooth all over, just in front of what would have been a face.
     const mask = createUpright(
         [
@@ -94,6 +116,13 @@ function createLook(): PersonLook {
         20,
         { start: 0.012, end: 0.01 },
     );
+    return paintShape(mask, (_corner, normal) =>
+        paint.copy(FACE).multiplyScalar(1 - 0.32 * ramp(normal.y, 0.1, -0.9)),
+    );
+}
+
+/** A knot on top of her head, and a tail that falls from it down to her hips. */
+function createHerHair(): Hair {
     const cap = createUpright(
         [
             [-0.13, -0.085, 0.01, 0.05, 0.08],
@@ -139,8 +168,141 @@ function createLook(): PersonLook {
             { up: [0.4, 0, side], sides: 4, start: 0.01, end: 0.05 },
         ),
     );
+    return { head: paintAll([cap, knot, ...strands]), hair: paintAll([tail]) };
+}
+
+/** In waves away from the forehead, and tied low with a bow, as for a ball long ago. */
+function createHisHair(): Hair {
+    const cap = createUpright(
+        [
+            [-0.13, -0.085, 0.01, 0.055, 0.08],
+            [-0.06, -0.07, 0.045, 0.12, 0.15],
+            [0.03, -0.06, 0.08, 0.13, 0.163],
+            [0.1, -0.05, 0.135, 0.135, 0.153],
+            [0.15, -0.045, 0.12, 0.12, 0.12],
+            [0.185, -0.05, 0.07, 0.08, 0.07],
+        ],
+        18,
+        { start: 0.01, end: 0.015 },
+    );
+    // From the forehead back over the head, side by side and leaning to one side, down to the bow.
+    const waves = [-2, -1, 0, 1, 2].map((index) => {
+        const z = index * 0.056;
+        const low = Math.abs(index) * 0.028;
+        return createLoft(
+            [
+                { at: [0.128 - low, 0.092 - low * 0.35, z * 1.05 - 0.012], size: [0.01, 0.024] },
+                { at: [0.098 - low, 0.158 - low * 0.8, z * 1.12], size: [0.03, 0.044] },
+                { at: [-0.02, 0.192 - low, z * 1.2 + 0.018], size: [0.03, 0.048] },
+                { at: [-0.13, 0.14 - low, z * 1.15 + 0.012], size: [0.03, 0.046] },
+                { at: [-0.158, 0.045, z * 0.85], size: [0.024, 0.038] },
+                // Tucked into the hair below.
+                { at: [-0.16, -0.035, z * 0.6], size: [0.012, 0.024] },
+            ],
+            { up: [0.3, 1, index * 0.35], sides: 6, start: 0.015, end: 0.01 },
+        );
+    });
+    const sides = [-1, 1].map((side) =>
+        createLoft(
+            [
+                { at: [0.065, 0.062, side * 0.142], size: [0.008, 0.03] },
+                { at: [-0.03, 0.015, side * 0.164], size: [0.022, 0.056] },
+                { at: [-0.13, -0.045, side * 0.09], size: [0.016, 0.036] },
+            ],
+            { up: [0, 0.2, side], sides: 6, start: 0.02, end: 0.04 },
+        ),
+    );
+    const ribbon = paintPlain(color(MIDNIGHT));
+    const bow = [
+        ...[-1, 1].map((side) =>
+            createLoft(
+                [
+                    { at: [-0.185, -0.075, side * 0.01], size: [0.02, 0.014] },
+                    { at: [-0.2, -0.06, side * 0.085], size: [0.055, 0.02] },
+                    { at: [-0.19, -0.055, side * 0.13], size: [0.045, 0.014] },
+                ],
+                { up: [0, 1, 0], sides: 5, start: 0, end: 0.004 },
+            ),
+        ),
+        createKnob([-0.195, -0.075, 0], 0.026),
+    ];
+    const tail = createLoft(
+        [
+            { at: [-0.07, -0.09, 0], size: [0.032, 0.034] },
+            { at: [-0.11, -0.16, 0], size: [0.048, 0.055] },
+            { at: [-0.12, -0.29, 0], size: [0.038, 0.046] },
+            { at: [-0.15, -0.38, 0], size: [0.02, 0.024] },
+        ],
+        { up: [-1, 0.3, 0], sides: 6, start: 0.02, end: 0.07 },
+    );
     return {
-        build: { size: 1.09, shoulders: 0.92, waist: 1, hips: 0.95, belly: 0.94 },
+        head: [
+            ...paintAll([cap, ...waves, ...sides]),
+            ...bow.map((one) => paintShape(one, ribbon)),
+        ],
+        hair: paintAll([tail]),
+    };
+}
+
+/** Cut as a crescent moon: short at the nape, with two long points ahead of the jaw, and night inside. */
+function createTheirHair(): Hair {
+    const night = paintPlain(color(MIDNIGHT));
+    const cap = createUpright(
+        [
+            [-0.05, -0.075, 0.04, 0.11, 0.145],
+            [0.04, -0.06, 0.07, 0.13, 0.163],
+            [0.1, -0.055, 0.137, 0.13, 0.155],
+            [0.145, -0.055, 0.135, 0.12, 0.13],
+            [0.19, -0.06, 0.08, 0.08, 0.08],
+        ],
+        18,
+        { start: 0.01, end: 0.012 },
+    );
+    const nape = createUpright(
+        [
+            [-0.165, -0.09, 0.02, 0.03, 0.06],
+            [-0.1, -0.08, 0.04, 0.085, 0.11],
+            [-0.03, -0.075, 0.04, 0.12, 0.15],
+        ],
+        12,
+        { start: 0.01, end: 0 },
+    );
+    // Panels side by side, from the crown out and down, all of them from one temple to the other.
+    const [count, open] = [15, 0.8];
+    const panels = Array.from({ length: count }, (_, index) => {
+        const around = open + (index / (count - 1)) * 2 * (Math.PI - open);
+        const [ahead, aside] = [Math.cos(around), Math.sin(around)];
+        /** From 0 at the nape to 1 at the temples. */
+        const front = Math.abs(around - Math.PI) / (Math.PI - open);
+        const long = front ** 1.8;
+        const at = (out: number, y: number) =>
+            [-0.05 + ahead * out * 0.95 - HAIR_ROOT[0], y - HAIR_ROOT[1], aside * out] as const;
+        const [x, y, z] = at(0.195 - 0.045 * long, -0.1 - 0.21 * long);
+        const panel = createLoft(
+            [
+                { at: at(0.09, 0.175), size: [0.014, 0.026] },
+                { at: at(0.165, 0.115), size: [0.02, 0.044] },
+                { at: at(0.193, 0.0), size: [0.022, 0.052] },
+                { at: at(0.205, -0.06 - 0.05 * long), size: [0.022, 0.05 - 0.008 * long] },
+                { at: [x + 0.055 * long, y, z], size: [0.012, 0.042 - 0.028 * long] },
+            ],
+            { up: [ahead, 0.15, aside], sides: 6, start: 0.01, end: 0.004 + 0.04 * long },
+        );
+        return paintShape(
+            panel,
+            (corner, normal, middle) =>
+                normal.x * ahead + normal.z * aside < -0.1 && middle.y < 0.05
+                    ? night(corner, normal, middle)
+                    : paintHair(corner, normal, middle),
+            0.05,
+        );
+    });
+    return { head: [...paintAll([cap]), paintShape(nape, night)], hair: panels };
+}
+
+function createLook(build: PersonBuild, hair: Hair, isHers = false): PersonLook {
+    return {
+        build,
         skin: color(0xd9dcf4),
         under: {
             hips: () => paint.copy(LEGGINGS),
@@ -149,21 +311,21 @@ function createLook(): PersonLook {
             chest: (_corner, _normal, middle) =>
                 middle.y < 0.42 ? paint.copy(LEGGINGS) : undefined,
         },
-        hair: {
-            head: [
-                paintShape(mask, (_corner, normal) =>
-                    paint.copy(FACE).multiplyScalar(1 - 0.32 * ramp(normal.y, 0.1, -0.9)),
-                ),
-                ...[cap, knot, ...strands].map((one) => paintShape(one, paintHair, 0.05)),
-            ],
-            hair: [paintShape(tail, paintHair, 0.05)],
-        },
-        clothes: [createBodice(), createSlippers(), getGarment('operaGloves', MIDNIGHT, 0xc3c9e8)],
+        hair: { ...hair, head: [createMask(), ...(hair.head ?? [])] },
+        clothes: [
+            // Hers was sewn on her.
+            isHers ? createBodice() : { ...createBodice(0.009), isUsual: true },
+            createSlippers(),
+            getGarment('operaGloves', MIDNIGHT, 0xc3c9e8),
+        ],
     };
 }
 
-/** Built when the first dancer appears, and shared by all of them. */
-let look: PersonLook | undefined;
+/** Built when the first one appears, and shared by all of them. */
+const share = (create: () => PersonLook) => {
+    let look: PersonLook | undefined;
+    return () => (look ??= create());
+};
 
 /** A crescent on her brow, where others would have eyes. It is all that looks back. */
 function createCrescent(): THREE.BufferGeometry {
@@ -328,82 +490,97 @@ function pose(now: Gesture, stance: Stance): void {
 }
 
 /** Moiré: someone without a face, in a dress of six ribbons that come and go. */
-export const createDancer: CreateShape = (_model, _radius, createMaterial) => {
-    const painted = createMaterial(0xffffff);
-    painted.vertexColors = true;
-    const silk = createMaterial(0xffffff);
-    weaveSilk(silk);
-    const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
+const createDancerOf =
+    (getLook: () => PersonLook): CreateShape =>
+    (_model, _radius, createMaterial) => {
+        const painted = createMaterial(0xffffff);
+        painted.vertexColors = true;
+        const silk = createMaterial(0xffffff);
+        weaveSilk(silk);
+        const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
 
-    const stance: Stance = { turn: 0, low: 0, lean: 0, flare: 0, back: 0 };
-    const needle = new THREE.Mesh(createNeedle(), bright);
-    needle.userData['castsShadow'] = false;
-    const pointed = createSpring(4, 0.7, 0.5);
-    const gesture = (now: Gesture) => {
-        pose(now, stance);
-        const { name, progress } = now.pose ?? { name: undefined, progress: 1 };
-        const isStriking = (name === 'lash' || name === 'wideLash') && progress < 0.6;
-        // Down along her side, or ahead when she strikes. Thrown, it takes a moment to come back.
-        const ahead = pointed.update(isStriking ? 1.45 : 0.35, 0, now.step);
-        needle.position.copy(now.right);
-        needle.rotation.set(0, 0, ahead);
-        needle.visible = !(name === 'stitch' && progress > 0.05 && progress < 0.85);
-    };
-    const person = createPerson((look ??= createLook()), painted, { gesture });
-    const { body, chest, anchors } = person;
-    chest.add(needle);
-    const crescent = new THREE.Mesh(createCrescent(), bright);
-    crescent.userData['castsShadow'] = false;
-    anchors.head.parent?.add(crescent);
+        const stance: Stance = { turn: 0, low: 0, lean: 0, flare: 0, back: 0 };
+        const needle = new THREE.Mesh(createNeedle(), bright);
+        needle.userData['castsShadow'] = false;
+        const pointed = createSpring(4, 0.7, 0.5);
+        const gesture = (now: Gesture) => {
+            pose(now, stance);
+            const { name, progress } = now.pose ?? { name: undefined, progress: 1 };
+            const isStriking = (name === 'lash' || name === 'wideLash') && progress < 0.6;
+            // Down along her side, or ahead when she strikes. Thrown, it takes a moment to come back.
+            const ahead = pointed.update(isStriking ? 1.45 : 0.35, 0, now.step);
+            needle.position.copy(now.right);
+            needle.rotation.set(0, 0, ahead);
+            needle.visible = !(name === 'stitch' && progress > 0.05 && progress < 0.85);
+        };
+        const person = createPerson(getLook(), painted, { gesture });
+        const { body, chest, anchors } = person;
+        chest.add(needle);
+        const crescent = new THREE.Mesh(createCrescent(), bright);
+        crescent.userData['castsShadow'] = false;
+        anchors.head.parent?.add(crescent);
 
-    // The chest is two joints above the hips, and the legs are what moves below them.
-    const hips = chest.parent?.parent?.parent;
-    const figure = hips?.parent;
-    const pelvis = hips?.children[0];
-    if (!hips || !figure || !pelvis) throw new Error('A person without hips');
-    const legs = pelvis.children
-        .filter((one) => one instanceof THREE.Group)
-        .map((thigh) => ({
-            thigh,
-            shin: thigh.children.find((one) => one instanceof THREE.Group) ?? thigh,
-        }));
-    const along = legs.flatMap(({ shin }) =>
-        [0, 0.5, 1].map((down) => ({ shin, down, at: new THREE.Vector3() })),
-    );
-    const points = along.map(({ at }) => at);
-    const dress = createDress(hips, silk);
+        // The chest is two joints above the hips, and the legs are what moves below them.
+        const hips = chest.parent?.parent?.parent;
+        const figure = hips?.parent;
+        const pelvis = hips?.children[0];
+        if (!hips || !figure || !pelvis) throw new Error('A person without hips');
+        const legs = pelvis.children
+            .filter((one) => one instanceof THREE.Group)
+            .map((thigh) => ({
+                thigh,
+                shin: thigh.children.find((one) => one instanceof THREE.Group) ?? thigh,
+            }));
+        const along = legs.flatMap(({ shin }) =>
+            [0, 0.5, 1].map((down) => ({ shin, down, at: new THREE.Vector3() })),
+        );
+        const points = along.map(({ at }) => at);
+        const dress = createDress(hips, silk);
 
-    const sway: typeof person.sway = (clock, step, flash, given) => {
-        person.sway(clock, step, flash, given);
-        figure.rotation.set(0, stance.turn, -stance.lean);
-        figure.position.y = -stance.low * figure.scale.y;
-        const [first, second] = legs;
-        if (stance.low > 0 && first && second) {
-            // The front knee bends just enough for that foot to stay on the ground.
-            const bend = Math.acos(Math.max(0.2, 1 - stance.low / (JOINTS.leg * 2)));
-            first.thigh.rotation.z = bend + stance.lean;
-            first.shin.rotation.z = -bend * 2;
-            second.thigh.rotation.z = -stance.back;
-            second.shin.rotation.z = -Math.min(0.9, bend * 1.1);
-        }
+        const sway: typeof person.sway = (clock, step, flash, given) => {
+            person.sway(clock, step, flash, given);
+            figure.rotation.set(0, stance.turn, -stance.lean);
+            figure.position.y = -stance.low * figure.scale.y;
+            const [first, second] = legs;
+            if (stance.low > 0 && first && second) {
+                // The front knee bends just enough for that foot to stay on the ground.
+                const bend = Math.acos(Math.max(0.2, 1 - stance.low / (JOINTS.leg * 2)));
+                first.thigh.rotation.z = bend + stance.lean;
+                first.shin.rotation.z = -bend * 2;
+                second.thigh.rotation.z = -stance.back;
+                second.shin.rotation.z = -Math.min(0.9, bend * 1.1);
+            }
+        };
+        return {
+            body,
+            materials: [painted, silk],
+            anchors,
+            sway(clock, step, flash, given, _health, worn = 1) {
+                sway(clock, step, flash, given);
+                body.updateWorldMatrix(true, true);
+                for (const { shin, down, at } of along)
+                    at.set(0, -JOINTS.leg * down, 0).applyMatrix4(shin.matrixWorld);
+                dress.update(clock, step, worn, stance.flare, body.position.y, points);
+            },
+            wear(garments) {
+                // Her own skirt stays, and takes the colour of what she wears instead of it.
+                const worn = garments.find(({ slot }) => slot === 'legs');
+                const dyed = worn?.cloth?.[0]?.paint(0, 2, false);
+                dress.dye(dyed?.clone());
+                person.wear(
+                    garments.map((one) => ({
+                        ...one,
+                        cloth: one === worn ? [] : (one.cloth ?? []).map(tuckUnderPetals),
+                    })),
+                );
+            },
+        };
     };
-    return {
-        body,
-        materials: [painted, silk],
-        anchors,
-        sway(clock, step, flash, given, _health, worn = 1) {
-            sway(clock, step, flash, given);
-            body.updateWorldMatrix(true, true);
-            for (const { shin, down, at } of along)
-                at.set(0, -JOINTS.leg * down, 0).applyMatrix4(shin.matrixWorld);
-            dress.update(clock, step, worn, stance.flare, body.position.y, points);
-        },
-        wear(garments) {
-            // Her own skirt stays, and takes the colour of what she wears instead of it.
-            const worn = garments.find(({ slot }) => slot === 'legs');
-            const dyed = worn?.cloth?.[0]?.paint(0, 2, false);
-            dress.dye(dyed?.clone());
-            person.wear(garments.map((one) => (one === worn ? { ...one, cloth: [] } : one)));
-        },
-    };
-};
+
+export const createDancer = createDancerOf(
+    share(() => createLook(HER_BUILD, createHerHair(), true)),
+);
+export const createDancerMan = createDancerOf(share(() => createLook(HIS_BUILD, createHisHair())));
+export const createDancerEnby = createDancerOf(
+    share(() => createLook(THEIR_BUILD, createTheirHair())),
+);

@@ -10,6 +10,7 @@ import {
     vec3,
     vertexColor,
 } from 'three/tsl';
+import type { ClothSpec } from './cloth.ts';
 import { tint } from './instances.ts';
 import { addSharedShine } from './sharedShine.ts';
 
@@ -103,6 +104,21 @@ function hang(
         TOP - LENGTH * down * (1 - 0.4 * flare),
         Math.sin(around) * (0.155 + wide),
     );
+}
+
+/** Pulls in cloth that is worn under the petals, so that it doesn't show through them at rest. */
+export function tuckUnderPetals(spec: ClothSpec): ClothSpec {
+    const rows = spec.rows.map(({ y, front, back, side }) => {
+        const down = Math.max(0, (TOP - y) / LENGTH);
+        const wide = Math.min(1, down / 0.22) * 0.055 + 0.46 * down ** 1.25 - 0.02 - 0.06 * down;
+        return {
+            y,
+            front: Math.min(front, 0.125 + wide),
+            back: Math.min(back, 0.125 + wide),
+            side: Math.min(side, 0.155 + wide),
+        };
+    });
+    return { ...spec, rows, legRoom: Math.min(0.075, spec.legRoom ?? 0.1) };
 }
 
 function createIndex(): number[] {

@@ -254,6 +254,18 @@ function tuckCloth(cloth: readonly ClothSpec[]): ClothSpec[] {
     });
 }
 
+/** Just above the lower edge of a belt. */
+const UNDER_BELT = 0.136;
+
+/** Starts under a belt what would otherwise bulge out through it. */
+const cinchCloth = (cloth: readonly ClothSpec[]): ClothSpec[] =>
+    cloth.map((spec) => ({
+        ...spec,
+        rows: spec.rows.map((row, index) =>
+            index === 0 ? { ...row, y: Math.min(row.y, UNDER_BELT) } : row,
+        ),
+    }));
+
 /** From the bottom layer to the top one. */
 const LAYERS: readonly GarmentSlot[] = ['legs', 'feet', 'torso', 'waist', 'hands'];
 const PARTS: readonly PersonPart[] = [
@@ -314,5 +326,7 @@ export function dressPerson(look: PersonLook, garments: readonly Garment[]): Dre
         const bright = layers.flatMap((layer) => layer.shine?.[part] ?? []);
         if (bright.length > 0) shine[part] = mergeShapes(bright);
     }
-    return { parts, shine, cloth: tuckCloth(layers.flatMap(({ cloth }) => cloth ?? [])) };
+    const cloth = tuckCloth(layers.flatMap((layer) => layer.cloth ?? []));
+    const hasBelt = layers.some(({ slot }) => slot === 'waist');
+    return { parts, shine, cloth: hasBelt ? cinchCloth(cloth) : cloth };
 }

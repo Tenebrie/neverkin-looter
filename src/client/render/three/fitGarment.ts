@@ -1,4 +1,4 @@
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import type { ClothRow, ClothSpec } from './cloth.ts';
 import type { PersonBuild, Ring } from './personBuild.ts';
 import { getTorsoOutline } from './personBuild.ts';
@@ -38,19 +38,36 @@ function differenceAt(body: readonly Ring[], y: number): Reach {
     };
 }
 
-function fitShape(shape: THREE.BufferGeometry, body: readonly Ring[]): THREE.BufferGeometry {
-    // Others wear the same one.
-    const fitted = shape.clone();
-    const position = fitted.getAttribute('position');
-    for (let index = 0; index < position.count; index++) {
-        const [x, y, z] = [position.getX(index), position.getY(index), position.getZ(index)];
+/**
+ * Moves a point as far out or in as this build does to the usual one. What is on the skin stays on the
+ * skin, and what is over it stays as far away.
+ */
+export function createFit(build: PersonBuild): (point: THREE.Vector3) => THREE.Vector3 {
+    const body = getTorsoOutline(build);
+    return (point) => {
+        const { x, y, z } = point;
         const usual = reachAt(USUAL, y);
         const more = differenceAt(body, y);
         const [ahead, aside] = [x / (x > 0 ? usual.front : usual.back), z / usual.side];
         // 1 on the skin. What is inside of the body moves less, down to nothing in its middle.
         const away = Math.max(1, Math.hypot(ahead, aside));
-        position.setX(index, x + (ahead / away) * (x > 0 ? more.front : more.back));
-        position.setZ(index, z + (aside / away) * more.side);
+        point.x = x + (ahead / away) * (x > 0 ? more.front : more.back);
+        point.z = z + (aside / away) * more.side;
+        return point;
+    };
+}
+
+function fitShape(
+    shape: THREE.BufferGeometry,
+    fit: ReturnType<typeof createFit>,
+): THREE.BufferGeometry {
+    // Others wear the same one.
+    const fitted = shape.clone();
+    const position = fitted.getAttribute('position');
+    const point = new THREE.Vector3();
+    for (let index = 0; index < position.count; index++) {
+        const { x, y, z } = fit(point.fromBufferAttribute(position, index));
+        position.setXYZ(index, x, y, z);
     }
     return fitted;
 }
@@ -65,12 +82,12 @@ function fitRow(row: ClothRow, body: readonly Ring[]): ClothRow {
     };
 }
 
-const fitParts = (parts: NonNullable<Garment['add']>, body: readonly Ring[]) =>
+const fitParts = (parts: NonNullable<Garment['add']>, fit: ReturnType<typeof createFit>) =>
     Object.fromEntries(
         Object.entries(parts).map(([part, shapes]) => [
             part,
             TORSO.includes(part as PersonPart)
-                ? shapes.map((shape) => fitShape(shape, body))
+                ? shapes.map((shape) => fitShape(shape, fit))
                 : shapes,
         ]),
     );
@@ -79,10 +96,11 @@ const fitParts = (parts: NonNullable<Garment['add']>, body: readonly Ring[]) =>
 export function fitGarment(garment: Garment, build: PersonBuild): Garment {
     const { add, shine, cloth } = garment;
     const body = getTorsoOutline(build);
+    const fit = createFit(build);
     return {
         ...garment,
-        ...(add && { add: fitParts(add, body) }),
-        ...(shine && { shine: fitParts(shine, body) }),
+        ...(add && { add: fitParts(add, fit) }),
+        ...(shine && { shine: fitParts(shine, fit) }),
         ...(cloth && {
             cloth: cloth.map((sheet): ClothSpec => ({
                 ...sheet,

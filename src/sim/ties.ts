@@ -210,9 +210,14 @@ export function createTies(
             count(owner);
         },
 
-        /** Call when someone leaves, or becomes someone else. */
-        forget(owner: number): void {
-            remove(ofOwner(owner));
+        /**
+         * Call before someone leaves or becomes someone else, while they can still lose what a tie gave
+         * them. Also ends what others tied them with.
+         */
+        forget(id: number): void {
+            remove(
+                (world.ties ?? []).filter((tie) => tie.owner === id || whoIsAt(tie).includes(id)),
+            );
         },
 
         /**

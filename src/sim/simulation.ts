@@ -295,6 +295,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             // Without room in the bag, it stays in their hand, as what lies in a rift may be gone.
             const { held, ...rest } = actor.inventory ?? EMPTY_INVENTORY;
             if (held) actor.inventory = addToBag(content, rest, held) ?? { ...rest, held };
+            // Before what they keep is written down, which includes their buffs.
+            ties.forget(id);
             const absence = recordAbsence(world, actor, rifts);
             rifts.forget(actor);
             removeActor(id);

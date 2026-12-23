@@ -162,6 +162,8 @@ interface Player {
     /** Ticks that have passed for the server but not for this player, who can never be ahead. */
     unused: number;
     inMenu: boolean;
+    /** How many of the events that wait to be sent happened before they joined. */
+    missed: number;
     /** As last sent. */
     rift: Rift | null;
     /** As last sent, or 1, which clients start from. */
@@ -350,6 +352,7 @@ export function createGame(
     const startOver = (firstId?: number) => {
         simulation = newSimulation(firstId);
         events = [];
+        for (const player of players) player.missed = 0;
         recentEvents = [];
         usedCommands = [];
         asked.clear();
@@ -364,9 +367,15 @@ export function createGame(
         const { tick, nextId, actors } = simulation.world;
         startOver(nextId);
         const { world } = simulation;
+        const here = new Set([...players].map(({ id }) => id));
         world.tick = Math.max(world.tick, tick);
+        // Everyone goes on as whoever they were, so that nobody else gets their id.
+        const own = new Map(
+            unclaimed.filter(({ id }) => here.has(id)).map((absence) => [absence.id, absence]),
+        );
+        unclaimed = unclaimed.filter(({ id }) => !own.has(id));
         for (const [index, { id, key }] of [...players].entries()) {
-            const absence = unclaimed.shift();
+            const absence = own.get(id) ?? unclaimed.shift();
             const character = findCharacter(key);
             const kind =
                 absence?.kept.kind ??
@@ -564,6 +573,7 @@ export function createGame(
             ack: 0,
             unused: 0,
             inMenu: false,
+            missed: events.length,
             rift: null,
             openRiftLevel: 1,
             lowestBacklog: Infinity,
@@ -646,8 +656,11 @@ export function createGame(
             );
             // Only the target has to judge an incoming attack.
             const relevant = events.filter(
-                ({ event }) => event.type !== 'incoming' || event.target === player.id,
+                ({ event }, index) =>
+                    index >= player.missed &&
+                    (event.type !== 'incoming' || event.target === player.id),
             );
+            player.missed = 0;
             send(
                 player,
                 player.encodeSnapshot({

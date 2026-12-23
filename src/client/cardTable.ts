@@ -105,7 +105,8 @@ export function createCardTable(
             const opened = document.createElement('iframe');
             opened.title = 'Gwent';
             opened.allow = 'autoplay; fullscreen';
-            opened.src = `${CARDS_PATH}?player=${encodeURIComponent(name)}`;
+            const names = new URLSearchParams({ player: name, opponent: 'The bartender' });
+            opened.src = `${CARDS_PATH}?${names}`;
             opened.addEventListener('load', () => opened.contentWindow?.focus());
             frame = opened;
             table.append(opened);

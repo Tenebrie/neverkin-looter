@@ -223,7 +223,7 @@ let chosen: number | undefined;
 const choiceBox = createChoiceBox(document.body, (value) => (chosen = value));
 /** What entities can open for the player alone, by its name. */
 const screens: Record<ScreenName, (player: Actor) => void> = {
-    cards: ({ label }) => void cardTable.open(label ?? ''),
+    cards: ({ name }) => void cardTable.open(name ?? ''),
 };
 const vesselBar = createVesselBar(document.body, content);
 const levelBanner = createLevelBanner(document.body, content);

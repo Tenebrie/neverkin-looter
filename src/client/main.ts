@@ -14,7 +14,7 @@ import type { ItemAction } from '../sim/inventory.ts';
 import { findRoomFor, getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import { getItemDef } from '../sim/items.ts';
-import type { Actor, Vec2 } from '../sim/world.ts';
+import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
 import { createVesselBar } from './bar/vesselBar.ts';
@@ -226,7 +226,11 @@ const pickUp = (id: number, toHand = false) => {
 // gathering quickly, into the bag.
 const dropLabels = createDropLabels(
     document.body,
-    (id) => pickUp(id, inventory.isOpen),
+    (id) => {
+        // Going there is what the player wants now, rather than what they pressed before.
+        input.forget();
+        pickUp(id, inventory.isOpen);
+    },
     createItemTooltip(document.body, content, GROUND_TOOLTIP),
 );
 const describeDrops = createDropViews(content);
@@ -264,6 +268,8 @@ function connect() {
     const connection = addLag(openWebSocket(identify(server)), lag);
     session = createSession(connection, content, diagnostics);
     isConnected = true;
+    // Pressed before the connection was lost, and long over.
+    input.forget();
     updateMenu();
     viewBuilder = createViewBuilder(content);
     if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run });
@@ -310,6 +316,15 @@ window.addEventListener(
     { passive: true },
 );
 
+/** What was asked for in the last tick, and what was in use after it. */
+let asked: { slot: SkillSlot; during: string | undefined } | undefined;
+
+/** Whether the skill of a slot is in use, whichever of a combo it is. */
+const isSlotInUse = (player: Actor, slot: SkillSlot): boolean => {
+    const own = getSkillIn(getActorDef(content, player.kind), slot);
+    return own !== undefined && isInUse(content, player, own);
+};
+
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
@@ -328,8 +343,17 @@ const advance = createFixedStep(() => {
         session.tick({ move: { x: 0, y: 0 }, aim, ...(item && { item }) });
         return;
     }
+    // The server can start it before we would, such as when it knows that the last one was interrupted.
+    if (asked && player.action?.skill !== asked.during && isSlotInUse(player, asked.slot))
+        input.used(asked.slot);
     const skill = input.skill({
-        isBusy: player.action !== null,
+        mustWait: (slot) => {
+            if (!player.action) return false;
+            // One that moving ends may never get to its end, and what was meant for its start is stale
+            // by then. Tapping a channel's own key again only keeps it going.
+            const { interruptible, channel } = getSkillDef(content, player.action.skill);
+            return !interruptible && !(channel && isSlotInUse(player, slot));
+        },
         isReady: (slot) => {
             // It counts down before it is checked, so a tick or less is fine.
             const own = getSkillIn(getActorDef(content, player.kind), slot);
@@ -385,9 +409,9 @@ const advance = createFixedStep(() => {
         ...(item && { item }),
     });
     const { action } = player;
+    asked = skill === undefined ? undefined : { slot: skill, during: action?.skill };
     if (skill === undefined || action === before) return;
-    const used = getSkillIn(getActorDef(content, player.kind), skill);
-    if (used !== undefined && isInUse(content, player, used)) {
+    if (isSlotInUse(player, skill)) {
         input.used(skill);
         vesselBar.use(skill);
     }

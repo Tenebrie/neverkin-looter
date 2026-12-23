@@ -16,7 +16,6 @@ export const pirouette = definePlayerSkill({
     theme: SILK_THEME,
     vfx: { cast: 'pirouette', castFollows: true, pose: 'pirouette', explosion: 'snip' },
 
-    lane: 'attack',
     scales: { damage: 'attack', cut: 'attack' },
     windup: 0.08,
     recovery: 0.42,

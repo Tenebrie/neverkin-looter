@@ -67,8 +67,7 @@ function act(
     const isWindingUp = actor.action !== null && !actor.action.executed;
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
     // buys a moment.
-    const isDashing = current?.dash !== undefined || current?.returnsTo !== undefined;
-    const isBound = isDashing || def.turnSpeed !== undefined;
+    const isBound = current?.carries !== undefined || def.turnSpeed !== undefined;
     // Except for what they do all around them on the way, or else they would walk backwards.
     const isOnTheWay =
         def.turnSpeed !== undefined && current?.hitsAllAround === true && current.moveFactor > 0;
@@ -84,7 +83,8 @@ function act(
         return;
     }
     const skill = actor.action && getSkillDef(content, actor.action.skill);
-    if (actor.action?.executed && skill?.returnsTo !== undefined) {
+    const carries = actor.action?.executed ? skill?.carries : undefined;
+    if (actor.action && skill && carries?.by === 'return') {
         const { aim, elapsed } = actor.action;
         const [dx, dy] = [aim.x - actor.position.x, aim.y - actor.position.y];
         const pace = getSkillSpeed(content, actor, actor.action.skill);
@@ -95,15 +95,19 @@ function act(
         dashActor(actor, undefined, { speed }, def, ground);
         // There, and not a step further.
         if (left === 1) actor.velocity = { x: 0, y: 0 };
-    } else if (actor.action?.executed && skill?.dash) {
+    } else if (actor.action && skill && carries?.by === 'dash') {
         // The speed in the middle of this tick is closest to its average.
         const pace = getSkillSpeed(content, actor, actor.action.skill);
         const seconds = (actor.action.elapsed - pace / 2) / TICK_RATE - skill.windup;
-        const speed = pace * skill.dash(Math.max(0, seconds), skill.values ?? {});
-        const { steering, steerBy } = skill;
-        if (steerBy === 'aim' && input) turnActor(actor, input.aim, steering ?? 0);
-        const move = steerBy === 'aim' ? undefined : input?.move;
-        dashActor(actor, move, { speed, steering }, def, ground);
+        const speed = pace * carries.speed(Math.max(0, seconds), skill.values ?? {});
+        const { steering } = carries;
+        if (steering !== 'none' && steering.by === 'aim') {
+            if (input) turnActor(actor, input.aim, steering.speed);
+            dashActor(actor, undefined, { speed }, def, ground);
+        } else {
+            const bend = steering === 'none' ? 0 : steering.speed;
+            dashActor(actor, input?.move, { speed, steering: bend }, def, ground);
+        }
     } else {
         const speed = (skill?.moveFactor ?? 1) * getMoveFactor(content, actor);
         moveActor(actor, input?.move, def, ground, speed);

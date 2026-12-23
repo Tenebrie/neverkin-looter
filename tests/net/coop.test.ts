@@ -95,9 +95,7 @@ const content: Content = {
             recovery: 0.2,
             moveFactor: 1,
             area: { range: 1, arc: Math.PI },
-            dash: () => SPEED,
-            steering: 2,
-            steerBy: 'aim',
+            carries: { by: 'dash', speed: () => SPEED, steering: { by: 'aim', speed: 2 } },
             channel: {
                 every: 0.1,
                 pay(self) {
@@ -116,9 +114,12 @@ const content: Content = {
             area: { range: 1, arc: Math.PI },
             aimBy: 'movement',
             evades: 0.2,
-            steering: 3,
             interrupts: true,
-            dash: (seconds) => 4 - seconds * 10,
+            carries: {
+                by: 'dash',
+                speed: (seconds) => 4 - seconds * 10,
+                steering: { by: 'moving', speed: 3 },
+            },
             execute() {},
         },
         pulse: {

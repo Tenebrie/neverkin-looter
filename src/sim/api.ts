@@ -21,7 +21,7 @@ export type {
     SkillValues,
     Think,
 } from './content.ts';
-export type { DamageMix, DamageType, Lane, StatLine, StatName } from './stats.ts';
+export type { DamageMix, DamageType, Power, StatLine, StatName } from './stats.ts';
 export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';

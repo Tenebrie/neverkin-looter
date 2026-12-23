@@ -10,6 +10,7 @@ import type { Item } from '../../src/sim/items.ts';
 import type { ItemDrop } from '../../src/sim/loot.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createReportLog } from '../../src/server/reportLog.ts';
+import { createSoundVoteLog } from '../../src/server/soundVoteLog.ts';
 import { serve } from '../../src/server/webSocketServer.ts';
 
 export { expect } from '@playwright/test';
@@ -31,7 +32,10 @@ interface Fixtures {
     spawns: boolean;
     /** What this test changes about the game's content. */
     changes: Partial<Content>;
-    /** The game on this test's own server. Its reports go to `test.info().outputPath('reports')`. */
+    /**
+     * The game on this test's own server. In the folder `test.info().outputPath()`, its reports go to
+     * `reports`, and votes on sounds to `soundVotes.jsonl`.
+     */
     game: Game;
     serverUrl: string;
     /** Opens another player's window. */
@@ -93,7 +97,8 @@ export const test = base.extend<Fixtures>({
         const onError = (problem: unknown) => problems.push(problem);
         const host = { onError, onDisagreement: onError };
         const reports = createReportLog(testInfo.outputPath('reports'));
-        const monitor = { record() {}, report() {}, ...reports };
+        const votes = createSoundVoteLog(testInfo.outputPath('soundVotes.jsonl'));
+        const monitor = { record() {}, report() {}, ...reports, ...votes };
         const played = { ...(spawns ? calmContent : content), ...changes };
         const terminal = {};
         // The same in every run, so that nothing passes or fails by chance.

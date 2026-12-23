@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AilmentContext, BuffContext, Lane } from '../sim/api.ts';
+import type { AilmentContext, BuffContext, Power } from '../sim/api.ts';
 import type { StaticNumbers } from './ailments.ts';
 import { burn, chill, defineStatic, openWounds, poison, poisoned, stagger } from './ailments.ts';
 
@@ -30,7 +30,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         get buildUp() {
             return hitter.buildUp;
         },
-        power: (lane: Lane) => hitter[lane],
+        power: (power: Power) => hitter[power],
         stacksOf,
         give,
         take,

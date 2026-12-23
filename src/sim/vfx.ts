@@ -1,7 +1,23 @@
 // What skills, buffs and entities cause on screen, by name. The colours come from their theme. Only
 // the renderer knows what it looks like. The simulation ignores it. It is here so that one definition can describe everything.
 
+import type { BuffName } from './names.ts';
 import type { Theme } from './theme.ts';
+
+/**
+ * What weapons do, each kind in a way of its own, see `weaponMoves.ts`: every melee weapon the first
+ * four, and every ranged one the rest.
+ */
+export const WEAPON_MOVES = [
+    'thrust',
+    'slash',
+    'overhead',
+    'powerStrike',
+    'quickShot',
+    'wideShot',
+    'powerShot',
+] as const;
+export type WeaponMove = (typeof WEAPON_MOVES)[number];
 
 export type Pose =
     | 'roll'
@@ -36,7 +52,8 @@ export type Pose =
     /** An arm held out to a partner. */
     | 'invite'
     /** Along the ground on one foot, the other one far behind. */
-    | 'glide';
+    | 'glide'
+    | WeaponMove;
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 
@@ -55,6 +72,7 @@ export interface SkillVfx {
         | 'thrust'
         | 'lunge'
         | 'spear'
+        | 'thorn'
         | 'kick'
         | 'quills'
         | 'quillShot'
@@ -64,6 +82,8 @@ export interface SkillVfx {
         | 'needle'
         | 'pirouette'
         | 'glissade';
+    /** Its cast flies to the end of the skill's range, and ends early in the first one it hits. */
+    castLands?: boolean;
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
@@ -102,7 +122,7 @@ export type VesselStyle = 'hand' | 'sap' | 'silk';
 export interface VesselDef {
     style: VesselStyle;
     /** The buffs that are in it. For a hand of cards, one for each kind the style draws, in its order. */
-    buffs: readonly string[];
+    buffs: readonly BuffName[];
     /** How many stacks of them fill it. */
     full: number;
 }

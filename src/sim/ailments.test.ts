@@ -14,7 +14,7 @@ const hero: ActorDef = {
     team: 'players',
     moveSpeed: 6,
     skills: ['zap', 'roll', 'spark', 'punch'],
-    stats: { attackDamage: 3, spellPower: 4, spellIncreased: 0.5 },
+    stats: { attackDamage: 3, spellPower: 4 },
 };
 const monster: ActorDef = { ...body, team: 'monsters', moveSpeed: 3, skills: [] };
 
@@ -75,6 +75,7 @@ const content: Content = {
     },
     buffs: {
         marked: { maxStacks: 99 },
+        frosty: { stats: { coldIncreased: 0.5 } },
         charged: { seconds: 5, maxStacks: 99, shedByEvading: true },
         ticking: {
             seconds: 5,
@@ -155,14 +156,15 @@ describe('damage types', () => {
         expect(seen).toEqual([]);
     });
 
-    it('learn how much of the hit reached, and what the lanes of whoever dealt it come to', async () => {
-        const { add, run } = setup();
+    it('learn how much of the hit reached, and what the powers of whoever dealt it come to', async () => {
+        const { player, add, run } = setup();
+        player.buffs = { frosty: { stacks: 1, ticksLeft: Infinity, source: 0 } };
         add('shielded', 1, 0);
         await run(1, zap);
-        // 6 of 10 got past the barrier, and spells are increased by half.
+        // 11 of 15 got past the barrier, and cold is increased by half.
         expect(told).toHaveLength(1);
-        expect(told[0]!.share).toBeCloseTo(0.6);
-        expect(told[0]!.attack).toBeCloseTo(3);
+        expect(told[0]!.share).toBeCloseTo(11 / 15);
+        expect(told[0]!.attack).toBeCloseTo(4.5);
         expect(told[0]!.spell).toBeCloseTo(6);
     });
 

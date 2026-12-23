@@ -1,5 +1,6 @@
 import type { ClassBodyDef, ItemDef, SlotDef } from '../sim/api.ts';
 import type { BaseStatLine } from './glossary.ts';
+import type { WeaponKind } from './weaponKinds.ts';
 
 /** What can be worn, and so what a slot can take. */
 export type Wearable =
@@ -8,10 +9,14 @@ export type Wearable =
 /** What goes in either hand is called, or in both at once, see `SlotDef.itemNames`. */
 export const WEAPON_NAMES = ['One-Handed Weapon', 'Two-Handed Weapon'];
 
-/** What items of the game are made of: only what our bodies wear, and stats that have an icon. */
-type BaseItemDef = Omit<ItemDef, 'wornOn' | 'stats'> & {
+/**
+ * What items of the game are made of: only what our bodies wear, kinds of weapon that the game knows, and
+ * stats that have an icon.
+ */
+type BaseItemDef = Omit<ItemDef, 'wornOn' | 'stats' | 'weapon'> & {
     wornOn: Wearable | readonly Wearable[];
     stats?: BaseStatLine;
+    weapon?: NonNullable<ItemDef['weapon']> & { kind: WeaponKind };
 };
 
 /** Defines a kind of item. */

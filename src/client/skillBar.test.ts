@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
-import type { SkillDef } from '../sim/content.ts';
+import type { Content, SkillDef } from '../sim/content.ts';
+import { getSkillDef } from '../sim/content.ts';
 import { content as gameContent } from '../content/gameContent.ts';
-import { formatShare, getSkillStats, getSkillText } from './skillBar.ts';
+import { getVariations } from '../sim/skills.ts';
+import { describeNeeds, formatShare, getSkillStats, getSkillText } from './skillBar.ts';
 
 const skill: SkillDef = {
     windup: 0.1,
@@ -29,7 +31,7 @@ it('tooltips show times as fast as haste and tempo make them', () => {
     ]);
 });
 
-it('tooltips show each value that grows with what it comes to now and its share of the lane', () => {
+it('tooltips show each value that grows with what it comes to now and its share of the power', () => {
     const zap: SkillDef = {
         ...skill,
         description: ({ damage, burn, radius }) =>
@@ -39,9 +41,9 @@ it('tooltips show each value that grows with what it comes to now and its share 
     };
     expect(getSkillText(zap, { damage: 12, burn: 7, radius: 3 })).toEqual([
         'Zap for ',
-        { value: 12, share: 1.1, lane: 'attack' },
+        { value: 12, share: 1.1, power: 'attack' },
         ', then burn for ',
-        { value: 7, share: 0.8, lane: 'spell' },
+        { value: 7, share: 0.8, power: 'spell' },
         ' within 3 m.',
     ]);
     expect(formatShare(1.1)).toBe('110%');
@@ -57,22 +59,40 @@ it('tooltips show values worked out from one that grows as plain numbers', () =>
     };
     expect(getSkillText(twice, { damage: 6 })).toEqual([
         'Hit for ',
-        { value: 6, share: 0.5, lane: 'spell' },
+        { value: 6, share: 0.5, power: 'spell' },
         ', then 12.',
     ]);
+});
+
+it('tooltips say which weapon a skill needs, or any of its variations', () => {
+    const content: Content = {
+        room: { width: 1, height: 1 },
+        actors: {},
+        skills: {
+            shoot: { ...skill, needs: 'ranged' },
+            chop: { ...skill, needs: 'axe', variations: ['deal', 'cut'] },
+            deal: { ...skill, needs: 'tarotDeck' },
+            cut: { ...skill, needs: 'axe' },
+        },
+        weaponKinds: { axe: 'axe', tarotDeck: 'tarot deck' },
+    };
+    expect(describeNeeds(content, 'shoot')).toBe('Needs a ranged weapon');
+    expect(describeNeeds(content, 'chop')).toBe('Needs an axe or a tarot deck');
 });
 
 const classSkills = [
     ...new Set(
         Object.values(gameContent.classes).flatMap(({ skills: own, secondary, dodge }) => {
-            return [...own, secondary, dodge].filter((name) => name !== undefined);
+            return [...own, secondary, dodge]
+                .filter((name) => name !== undefined)
+                .flatMap((name) => getVariations(gameContent, name) as (typeof name)[]);
         }),
     ),
 ];
 
 it('every skill of every class shows the scaling of each value it scales', () => {
     for (const name of classSkills) {
-        const def: SkillDef = gameContent.skills[name];
+        const def = getSkillDef(gameContent, name);
         if (!def.description || !def.scales) continue;
         const shown = getSkillText(def, def.values ?? {})
             .flatMap((part) => (typeof part === 'string' ? [] : [part.share]))
@@ -86,7 +106,7 @@ it('every skill of every class shows the scaling of each value it scales', () =>
 
 it('every skill of a class that always deals one type says so, as its tooltip has no line for that', () => {
     for (const name of classSkills) {
-        const def: SkillDef = gameContent.skills[name];
+        const def = getSkillDef(gameContent, name);
         if (!def.damageType) continue;
         const type = gameContent.damageTypes[def.damageType].name.toLowerCase();
         expect(def.description?.(def.values ?? {}).toLowerCase(), name).toContain(type);

@@ -5,6 +5,8 @@
 //
 // The game is saved in `saves/dev.json` of the main checkout, or in the file given with --save, and
 // goes on from there. A report that is loaded neither reads nor changes it.
+//
+// Bought sounds are made ready by the build, see `soundFolder.ts`. New ones need a restart.
 import { spawn } from 'node:child_process';
 import { getSaveFile } from './saveFolder.ts';
 

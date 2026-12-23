@@ -322,6 +322,7 @@ const createWitchOf =
             hand.add(card);
             return card;
         });
+        const palm = new THREE.Vector3();
         let dealt = -1;
         let lastProgress = 1;
         /** How far a card that was dealt has grown back. */
@@ -331,7 +332,9 @@ const createWitchOf =
             const { clock, step, pose, pace, left, right } = now;
             // Her left palm is up in front of her, under her cards.
             const hover = Math.sin(clock * 1.7) * 0.012;
-            left.set(0.27 - pace * 0.03, 0.27 + hover * 0.4, -0.2);
+            // Unless that hand is busy with a weapon, and then they float there by themselves.
+            palm.set(0.27 - pace * 0.03, 0.27 + hover * 0.4, -0.2);
+            left.lerp(palm, now.weapons.left ? 1 - (now.weapons.both || 1) : 1);
             const isRolling = pose?.name === 'roll' && pose.progress > 0;
             const { name, progress } = pose ?? { name: undefined, progress: 1 };
             if (name === 'deal' || name === 'flourish') {
@@ -363,7 +366,8 @@ const createWitchOf =
                 lastProgress = 1;
                 back = Math.min(1, back + step * 4);
             }
-            hand.position.set(left.x + 0.05, left.y + 0.2 + hover, left.z);
+            const under = now.weapons.left ? palm : left;
+            hand.position.set(under.x + 0.05, under.y + 0.2 + hover, under.z);
             hand.scale.setScalar(isRolling ? 0.001 : 1);
             cards.forEach((card, index) => {
                 const spot = index - 1;
@@ -378,11 +382,11 @@ const createWitchOf =
             });
         };
 
-        const { body, chest, sway, wear, anchors } = createPerson(getLook(), painted, {
+        const { body, chest, sway, wear, hold, anchors } = createPerson(getLook(), painted, {
             gesture,
         });
         chest.add(hand);
-        return { body, materials: [painted], sway, wear, anchors };
+        return { body, materials: [painted], sway, wear, hold, anchors };
     };
 
 export const createWitch = createWitchOf(share(() => createLook(HER_BUILD, createHerHair())));

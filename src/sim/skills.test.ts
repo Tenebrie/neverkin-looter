@@ -155,10 +155,13 @@ describe('a dodge', () => {
                 cooldown: 1,
                 aimBy: 'movement',
                 evades: 6 / TICK_RATE,
-                steering: 3,
                 interrupts: true,
                 values: { speed: 20 },
-                dash: (_seconds, { speed = 0 }) => speed,
+                carries: {
+                    by: 'dash',
+                    speed: (_seconds, { speed = 0 }) => speed,
+                    steering: { by: 'moving', speed: 3 },
+                },
             },
         },
     };

@@ -7,6 +7,7 @@ import {
     RECALL,
     REPORT,
     SLOTS,
+    SOUND_VOTES,
     TURN,
 } from './bindings.ts';
 import { create } from './elements.ts';
@@ -26,6 +27,7 @@ const CONTROLS: readonly (readonly [keys: readonly string[], use: string])[] = [
     [[PEEK_ITEM_NAMES.label], 'Show them while held'],
     [[RECALL.label], 'Town portal'],
     [['Esc'], 'Menu'],
+    [[SOUND_VOTES.label], 'Vote on the last sounds'],
     [[REPORT.label], 'Report a problem'],
 ];
 

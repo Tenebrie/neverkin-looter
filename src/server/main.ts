@@ -9,6 +9,7 @@ import type { Game } from './game.ts';
 import { createGame } from './game.ts';
 import { createReportLog, loadReportedWorld } from './reportLog.ts';
 import { createSaveFile } from './saveFile.ts';
+import { createSoundVoteLog } from './soundVoteLog.ts';
 import { createStatsLog } from './statsLog.ts';
 import { serve } from './webSocketServer.ts';
 
@@ -74,6 +75,7 @@ const stats = createStatsLog('logs/stats.jsonl');
 const monitor = {
     ...stats,
     ...createReportLog('logs/reports', stats.note, undefined, getCommit()),
+    ...createSoundVoteLog('logs/soundVotes.jsonl'),
 };
 // Lets players use commands, which `npm run dev` and `npm run play` do. Off by default.
 const takesCommands = process.argv.includes('--terminal');

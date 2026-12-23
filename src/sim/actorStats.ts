@@ -1,7 +1,8 @@
+import type { BuffName, SkillName } from './names.ts';
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
-import { getMaxHealthFrom, getStats, getWeaponSpeed } from './stats.ts';
+import { getMaxHealthFrom, getStats, getWeaponSpeed, usesWeapons } from './stats.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 
 // What an actor's numbers come to, with everything its buffs change.
@@ -46,7 +47,7 @@ export function isHeavy(content: Content, actor: Embodied): boolean {
 }
 
 /** Whether it is too heavy for a buff to stun or lift it, see `BuffDef.sparesHeavy`. */
-export const isSpared = (content: Content, actor: Embodied, buff: string): boolean =>
+export const isSpared = (content: Content, actor: Embodied, buff: BuffName): boolean =>
     getBuffDef(content, buff).sparesHeavy === true && isHeavy(content, actor);
 
 /** The largest there is, if several things give it stamina. */
@@ -68,12 +69,12 @@ export function getMoveFactor(content: Content, actor: Actor): number {
     return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
 }
 
-/** How fast it uses a skill: attacks also go by the speed of its weapons. */
-export function getSkillSpeed(content: Content, actor: Actor, skill?: string): number {
+/** How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`. */
+export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName): number {
     const buffs = multiply(content, actor, (def) => def.skillSpeed);
     const haste = 1 + getStats(content, actor).haste;
-    const isAttack = skill !== undefined && content.skills[skill]?.lane === 'attack';
-    return buffs * Math.max(0.1, haste) * (isAttack ? getWeaponSpeed(content, actor) : 1);
+    const isSwung = skill !== undefined && usesWeapons(content, skill);
+    return buffs * Math.max(0.1, haste) * (isSwung ? getWeaponSpeed(content, actor, skill) : 1);
 }
 
 /** How fast its cooldowns recover, compared with usual. */

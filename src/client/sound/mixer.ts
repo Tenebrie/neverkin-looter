@@ -1,0 +1,120 @@
+import { createMixGraph, toGain } from './mixGraph.ts';
+import type { Speaker, Voice } from './voices.ts';
+
+/** Voices that give way, and changes of loudness, take about this long, so that they don't click. */
+const SMOOTH_SECONDS = 0.01;
+/** How far to the side a sound goes at the edge of the screen, from 0 to 1. */
+const WIDTH = 0.7;
+
+export interface Mixer extends Speaker {
+    /** Call when the player does something, as browsers allow no sound before. */
+    unlock(): void;
+    /** Resolves once the sounds are loaded, or at once if there are none. Never before `unlock`. */
+    readonly loaded: Promise<void>;
+    /** Of everything, from 0 to 1. */
+    setVolume(volume: number): void;
+    /** Of the music alone, on top of that. */
+    setMusicVolume(volume: number): void;
+    /** Where music goes in, once there is any. Undefined before `unlock`. */
+    readonly music: AudioNode | undefined;
+}
+
+/**
+ * Plays sounds with the browser's audio. Each goes through its own loudness and place, and then through
+ * the mix of all, see `createMixGraph`.
+ */
+export function createMixer(
+    sounds: readonly string[],
+    volumes: { all: number; music: number },
+): Mixer {
+    volumes = { ...volumes };
+    const buffers = new Map<string, AudioBuffer>();
+    const nodes = new Map<Voice, { source: AudioBufferSourceNode; gain: GainNode }>();
+    let context: AudioContext | undefined;
+    let graph: ReturnType<typeof createMixGraph> | undefined;
+    let finishLoading = () => {};
+    const loaded = new Promise<void>((resolve) => (finishLoading = resolve));
+
+    const load = async (into: AudioContext, sound: string) => {
+        try {
+            const response = await fetch(`/sounds/${sound}.wav`);
+            if (!response.ok) throw new Error(`The server says ${response.status}`);
+            buffers.set(sound, await into.decodeAudioData(await response.arrayBuffer()));
+        } catch (error) {
+            console.warn(`The sound ${sound} doesn't load:`, error);
+        }
+    };
+
+    return {
+        loaded,
+        unlock() {
+            if (sounds.length === 0) return finishLoading();
+            if (!context) {
+                const created = new AudioContext({ latencyHint: 'interactive' });
+                context = created;
+                graph = createMixGraph(created, volumes);
+                void Promise.all(sounds.map((sound) => load(created, sound))).then(finishLoading);
+            }
+            // Browsers also stop it later, such as for a call.
+            if (context.state !== 'running') void context.resume().catch(() => {});
+        },
+        setVolume(volume) {
+            volumes.all = volume;
+            graph?.setVolume(volume);
+        },
+        setMusicVolume(volume) {
+            volumes.music = volume;
+            graph?.setMusicVolume(volume);
+        },
+        get music() {
+            return graph?.music;
+        },
+        // Before it runs, sounds would wait and then all come at once.
+        getSeconds: (sound) =>
+            context?.state === 'running' ? buffers.get(sound)?.duration : undefined,
+        start(voice) {
+            const buffer = buffers.get(voice.sound);
+            if (!context || !graph || !buffer) return;
+            const playbackRate = voice.rate;
+            const source = new AudioBufferSourceNode(context, { buffer, playbackRate });
+            const gain = new GainNode(context, { gain: toGain(voice.loudness) });
+            const place = new StereoPannerNode(context, { pan: voice.pan * WIDTH });
+            source.connect(gain).connect(place);
+            place.connect(voice.isInFront ? graph.front : graph.rest);
+            nodes.set(voice, { source, gain });
+            source.addEventListener('ended', () => {
+                nodes.delete(voice);
+                place.disconnect();
+            });
+            source.start();
+        },
+        change(voice) {
+            const playing = nodes.get(voice);
+            if (!context || !playing) return;
+            const { gain } = playing.gain;
+            gain.setTargetAtTime(toGain(voice.loudness), context.currentTime, SMOOTH_SECONDS / 3);
+        },
+        stop(voice) {
+            const playing = nodes.get(voice);
+            if (!context || !playing) return;
+            const { currentTime } = context;
+            playing.gain.gain.setTargetAtTime(0, currentTime, SMOOTH_SECONDS / 3);
+            playing.source.stop(currentTime + 2 * SMOOTH_SECONDS);
+        },
+        duck: (by, seconds) => graph?.duck(by, seconds),
+    };
+}
+
+/** For browsers that nobody listens to, such as those of tests. Everything else goes on as usual. */
+export const createSilentMixer = (): Mixer => ({
+    loaded: Promise.resolve(),
+    music: undefined,
+    unlock() {},
+    setVolume() {},
+    setMusicVolume() {},
+    getSeconds: () => 0.3,
+    start() {},
+    change() {},
+    stop() {},
+    duck() {},
+});

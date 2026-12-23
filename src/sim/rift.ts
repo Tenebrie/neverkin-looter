@@ -1,3 +1,4 @@
+import type { BuffName } from './names.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
 import { toTicks } from './config.ts';
@@ -101,7 +102,7 @@ export interface RiftDef {
      */
     levels?: { highest: number; open?: number };
     /** The buffs of everyone who lives in a rift of this level, with this many players. */
-    getCrowdBuffs?: (players: number, level: number) => Readonly<Record<string, number>>;
+    getCrowdBuffs?: (players: number, level: number) => Readonly<Record<BuffName, number>>;
 }
 
 /** The highest level that rifts can be opened at now. */

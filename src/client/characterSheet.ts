@@ -10,6 +10,7 @@ import {
     getResistanceLeft,
     reduceByArmor,
 } from '../sim/defences.ts';
+import { getSkillIn } from '../sim/skills.ts';
 import type { StatName } from '../sim/stats.ts';
 import {
     DAMAGE_TYPES,
@@ -31,8 +32,6 @@ const SAMPLE_HITS = [10, 40];
 
 // Stats that are worth a line only when something gives them.
 const MORE_OFFENCE: readonly StatName[] = [
-    'attackIncreased',
-    'spellIncreased',
     ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
     ...DAMAGE_TYPES.map((type) => `${type}BuildUp` as const),
     'haste',
@@ -79,14 +78,17 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         const offence = section('Offence');
         const weapons = getWeapons(content, player);
         const flat = stats.attackDamage;
-        const rolls = (weapons.length > 0 ? weapons : [{ damage: { min: 0, max: 0 } }]).map(
-            ({ damage = { min: 0, max: 0 } }) =>
-                damage.min === damage.max
-                    ? whole(damage.min + flat)
-                    : `${whole(damage.min + flat)}–${whole(damage.max + flat)}`,
+        const rolls = (
+            weapons.length > 0 ? weapons.map(({ weapon }) => weapon.damage) : [{ min: 0, max: 0 }]
+        ).map((damage) =>
+            damage.min === damage.max
+                ? whole(damage.min + flat)
+                : `${whole(damage.min + flat)}–${whole(damage.max + flat)}`,
         );
         line(offence, 'Attack Damage', rolls.join(' / '));
-        line(offence, 'Attack Speed', `${Math.round(getWeaponSpeed(content, player) * 100)}%`);
+        // That of their first skill, as two weapons that don't both fit it aren't faster than one.
+        const speed = getWeaponSpeed(content, player, getSkillIn(content, player, 0));
+        line(offence, 'Attack Speed', `${Math.round(speed * 100)}%`);
         line(offence, 'Spell Power', whole(stats.spellPower));
         line(offence, 'Precision', formatStat('precision', stats.precision).replace('+', ''));
         line(offence, 'Ferocity', formatStat('ferocity', stats.ferocity));

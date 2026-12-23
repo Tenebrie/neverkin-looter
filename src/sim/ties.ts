@@ -1,3 +1,4 @@
+import type { BuffName, SkillName, TieName } from './names.ts';
 import { isHeavy } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
 import type { Attack, Combat } from './combat.ts';
@@ -13,7 +14,7 @@ import type { Actor, Vec2, World } from './world.ts';
 export interface Tie {
     id: number;
     /** Key into `Content.ties`. */
-    kind: string;
+    kind: TieName;
     /** Whoever made it. It ends when they die or leave. */
     owner: number;
     from: TieEnd;
@@ -37,35 +38,35 @@ export interface TieDef {
     /** When one end is moved by someone, the other is dragged along, unless it is heavy. */
     dragsAlong?: boolean;
     /** The buff that both ends have for as long as they are tied. */
-    gives?: string;
+    gives?: BuffName;
     /** An end on the ground goes round its spot, this far away, once in so many seconds. */
     circles?: { radius: number; seconds: number };
     /**
      * A skill that its owner uses every so many seconds, on top of what they are doing. It needs
      * `outlivesUser`.
      */
-    casts?: { skill: string; every: number };
+    casts?: { skill: SkillName; every: number };
 }
 
 /** For actors that can only make so many ties at once, such as from the ribbons of a dress. */
 export interface TieSupply {
     count: number;
     /** The buffs whose stacks say how many they still have, and how many are out. */
-    kept: string;
-    out: string;
+    kept: BuffName;
+    out: BuffName;
 }
 
 /** A tie as skills see it, with where its ends are now. */
 export interface TieInUse {
     readonly id: number;
-    readonly kind: string;
+    readonly kind: TieName;
     readonly ends: readonly { readonly position: Vec2; readonly actor?: Actor }[];
 }
 
 /** Ends further apart than this are in different places, such as the town and a rift. */
 const TORN_AT = 40;
 
-export function getTieDef(content: Content, kind: string): TieDef {
+export function getTieDef(content: Content, kind: TieName): TieDef {
     const def = content.ties?.[kind];
     if (!def) throw new Error(`Unknown kind of tie: ${kind}`);
     return def;
@@ -110,7 +111,7 @@ export function createTies(
     world: World,
     combat: () => Combat,
     emit: (event: SimEvent) => void,
-    cast: (user: Actor, skill: string, buffs: Actor['buffs']) => void,
+    cast: (user: Actor, skill: SkillName, buffs: Actor['buffs']) => void,
     /** The closest place to a spot where someone of this radius has room. */
     findSpot: (spot: Vec2, radius: number) => Vec2,
 ) {
@@ -176,7 +177,7 @@ export function createTies(
         of: (owner: Actor) => findTies(content, world, owner.id),
 
         /** Someone who has none left lets go of their oldest one for it. */
-        tie(owner: Actor, kind: string, from: TieEnd, to: TieEnd): void {
+        tie(owner: Actor, kind: TieName, from: TieEnd, to: TieEnd): void {
             const { seconds, gives, circles } = getTieDef(content, kind);
             const place = (end: TieEnd): TieEnd =>
                 circles && 'spot' in end ? { spot: findSpot(end.spot, circles.radius) } : end;

@@ -2,7 +2,7 @@ import { getRadius } from '../../sim/actorStats.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getItemDef } from '../../sim/items.ts';
-import { findActorDefOfKind, getSkillDef } from '../../sim/content.ts';
+import { findActorDefOfKind, getActorDef, getSkillDef } from '../../sim/content.ts';
 import { getEntityDef } from '../../sim/entities.ts';
 import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
@@ -24,6 +24,10 @@ export interface NewEffect extends Pick<EffectView, 'theme' | 'position' | 'radi
     arc?: number;
     /** An actor to move along with, and for how many ticks. */
     follow?: { actor: number; ticks: number };
+    /** Of whoever does it. */
+    height?: number;
+    /** Whose it is, if it flies ahead and ends early in the first one they hit. */
+    landsFor?: number;
     /** Where it comes from, if it flies. */
     origin?: EffectView['position'];
 }
@@ -95,7 +99,7 @@ export function describeEventEffects(
 
 function describeSkill(
     content: Content,
-    { actor, kind, skill, position, facing }: EventOf<'skill'>,
+    { actor, kind, skill, position, facing, reach = 1 }: EventOf<'skill'>,
     actors: ActorsById,
 ): NewEffect[] {
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
@@ -105,11 +109,18 @@ function describeSkill(
     const vfx = { ...usual, ...usual.withBuff?.[changedBy] };
 
     const { theme } = vfx;
-    const shared = { theme, position, facing, radius: area.range, arc: area.arc };
+    const shared = { theme, position, facing, radius: area.range * reach, arc: area.arc };
     const effects: NewEffect[] = [];
     if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery) };
-        effects.push({ ...shared, style: vfx.cast, ...(vfx.castFollows && { follow }) });
+        const user = actors.get(actor);
+        const height = user && getActorDef(content, user).model?.height;
+        effects.push({
+            ...shared,
+            style: vfx.cast,
+            ...(vfx.castFollows && { follow }),
+            ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
+        });
     }
     // That of a channel lasts for as long as it does, see `lastingEffects.ts`.
     if (vfx.trail && !channel) {

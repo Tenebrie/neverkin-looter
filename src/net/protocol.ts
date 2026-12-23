@@ -23,6 +23,10 @@ export const SNAPSHOT_TICKS = 2;
 /** How the picture in a report starts. */
 export const JPEG_DATA_URL = 'data:image/jpeg;base64,';
 
+/** What a player can say about a sound: never again, more like it, or neither after all. */
+export const SOUND_VERDICTS = ['out', 'more', 'none'] as const;
+export type SoundVerdict = (typeof SOUND_VERDICTS)[number];
+
 /** What someone chooses for a new character. */
 export interface NewCharacter {
     name: string;
@@ -78,6 +82,8 @@ export type ClientMessage =
     | { type: 'ping'; at: number }
     /** Measurements for the server's log. Development only. */
     | { type: 'stats'; stats: Record<string, unknown> }
+    /** What the player thinks of a sound, by the name of its file, for the server's log. */
+    | { type: 'soundVote'; sound: string; verdict: SoundVerdict }
     /**
      * A line typed into the terminal, answered with `answer`. `aim` is where on the ground the player
      * points, from their character, who may just have been taken somewhere else. Refused unless the
@@ -185,6 +191,10 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     }
     if (message.type === 'stats' && isRecord(message.stats)) {
         return { type: 'stats', stats: message.stats };
+    }
+    if (message.type === 'soundVote' && isName(message.sound)) {
+        const verdict = SOUND_VERDICTS.find((one) => one === message.verdict);
+        return verdict && { type: 'soundVote', sound: message.sound, verdict };
     }
     if (
         message.type === 'report' &&

@@ -12,8 +12,6 @@ const NAMES: Partial<Record<StatName, string>> = {
     spellPower: 'Spell Power',
     increased: 'Damage',
     moreDamage: 'More Damage',
-    attackIncreased: 'Attack Damage',
-    spellIncreased: 'Spell Damage',
     precision: 'Precision',
     ferocity: 'Ferocity',
     haste: 'Haste',
@@ -94,7 +92,7 @@ const rankBaseStat = (stat: StatName): number => {
  */
 export function listBaseStats(
     content: Content,
-    def: Pick<ItemDef, 'damage' | 'speed' | 'stats'>,
+    def: Pick<ItemDef, 'weapon' | 'stats'>,
 ): { main?: BaseStatText; speed?: BaseStatText; others: BaseStatText[] } {
     const others = (Object.entries(def.stats ?? {}) as [StatName, number][])
         .filter(([, value]) => value !== 0)
@@ -110,15 +108,16 @@ export function listBaseStats(
                 value: amount.replace('+', ''),
             };
         });
-    if (!def.damage) {
+    const { weapon } = def;
+    if (!weapon) {
         const [main, ...rest] = others;
         return { ...(main && { main }), others: rest };
     }
     const named = (name: string, value: string) => ({ name, label: name, value });
-    const { min, max } = def.damage;
+    const { min, max } = weapon.damage;
     return {
         main: named('Attack Damage', `${round(min)}–${round(max)}`),
-        speed: named('Attack Speed', `${Math.round((def.speed ?? 1) * 100)}%`),
+        speed: named('Attack Speed', `${Math.round((weapon.speed ?? 1) * 100)}%`),
         others,
     };
 }

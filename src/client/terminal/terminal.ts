@@ -13,6 +13,9 @@ import { createEditCommand } from './editCommand.ts';
 import { createHelpCommand } from './helpCommand.ts';
 import { createLineEditor } from './lineEditor.ts';
 import type { PageContext } from './pageCommand.ts';
+import type { SoundControls } from './soundCommands.ts';
+import { createSoundCommand, createVolumeCommand } from './soundCommands.ts';
+import { poseCommand } from './poseCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
 import { tuneCommand } from './tuneCommand.ts';
@@ -40,12 +43,14 @@ export function createTerminal(
     {
         getAccess,
         getEditMode,
+        getSound,
         send,
         ...options
     }: {
         /** What the server allows. Without it, the terminal doesn't open. */
         getAccess: () => { builds?: readonly string[]; saves?: readonly string[] } | undefined;
         getEditMode: () => EditCommands;
+        getSound: () => SoundControls;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
         isAside: () => boolean;
@@ -61,7 +66,10 @@ export function createTerminal(
     });
     const pageCommands: readonly Command<PageContext>[] = [
         tuneCommand,
+        poseCommand,
         createEditCommand(getEditMode),
+        createVolumeCommand(getSound),
+        createSoundCommand(getSound),
         createHelpCommand(() => getAll()),
         clearCommand,
     ];

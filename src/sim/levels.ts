@@ -1,3 +1,4 @@
+import type { SkillName } from './names.ts';
 import type { ActorDef, Content } from './content.ts';
 import type { Actor } from './world.ts';
 
@@ -38,5 +39,5 @@ export function getLevel(
 }
 
 /** The level at which a skill of this kind of actor opens. 1 if it always is. */
-export const getOpeningLevel = ({ opensAt }: Pick<ActorDef, 'opensAt'>, skill: string): number =>
+export const getOpeningLevel = ({ opensAt }: Pick<ActorDef, 'opensAt'>, skill: SkillName): number =>
     opensAt?.[skill] ?? 1;

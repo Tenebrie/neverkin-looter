@@ -1,3 +1,4 @@
+import type { BuffName, SkillName } from './names.ts';
 import type { Attempt } from './attempt.ts';
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
@@ -5,9 +6,10 @@ import { getMaxHealth, isSpared } from './actorStats.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
-import type { DamageMix, Lane, StatLine } from './stats.ts';
-import { getLanePower } from './stats.ts';
+import type { DamageMix, Power, StatLine } from './stats.ts';
+import { getPower } from './stats.ts';
 import { getUnitShare, isLeading } from './units.ts';
+import type { IconPath } from './iconPath.ts';
 import type { Theme } from './theme.ts';
 import type { BuffVfx } from './vfx.ts';
 import { hashToFloat } from './rng.ts';
@@ -33,8 +35,7 @@ export interface BuffDef {
     description?: string;
     /** Its name is marked in tooltips only where text marks it, as in `GlossaryEntry`. */
     onlyWhereMarked?: boolean;
-    /** An SVG path in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     theme?: Theme;
     vfx?: BuffVfx;
     /**
@@ -51,8 +52,8 @@ export interface BuffDef {
     maxStacks?: number;
     /** Health lost per second, for every stack. */
     wear?: number;
-    /** The same, as a share of what whoever gave it has in this lane at the moment. */
-    wearBy?: { lane: Lane; share: number };
+    /** The same, as a share of this power that whoever gave it has at the moment. */
+    wearBy?: { power: Power; share: number };
     /**
      * Hampers or harms whoever has it, so it counts as a condition, for what goes by how many someone
      * has or passes them on.
@@ -62,7 +63,7 @@ export interface BuffDef {
      * A skill that whoever gave it uses where its owner is, once its time is up or its owner dies. It
      * knows the owner's buffs as its `stacks`, and needs `outlivesUser`.
      */
-    burstsInto?: string;
+    burstsInto?: SkillName;
     // These multiply something about whoever has it, once for every stack.
     moveFactor?: number;
     /** How fast they use skills. */
@@ -95,7 +96,7 @@ export interface BuffDef {
      * Buffs that come with it, and how many stacks of each a whole unit gets, which its members share.
      * At least one each. For amounts that would otherwise count once for every member.
      */
-    shared?: Readonly<Record<string, number>>;
+    shared?: Readonly<Record<BuffName, number>>;
     /** Shows their label and health to everyone nearby, like the title of a boss. */
     titled?: boolean;
     /** What they drop when they die, as a key into `LootTable.ranks`. */
@@ -104,12 +105,12 @@ export interface BuffDef {
      * Uses a skill every so many seconds, on top of what they are doing. Of a unit, only the one that
      * leads does.
      */
-    casts?: { skill: string; every: number };
+    casts?: { skill: SkillName; every: number };
     /**
      * A skill used when they die, with the buffs they had. It needs `outlivesUser`. Of what it deals
      * and heals, each member of a unit has its share.
      */
-    castsOnDeath?: string;
+    castsOnDeath?: SkillName;
     /** Whoever has it can't do anything, nor finish what they had only begun. */
     stuns?: boolean;
     /**
@@ -126,7 +127,7 @@ export interface BuffDef {
     think?: Think;
     /** Ends once its owner is this far from where they got it. */
     tether?: number;
-    /** Knows where its owner got it, so that a skill can bring them back, see `SkillDef.returnsTo`. */
+    /** Knows where its owner got it, so that a skill can bring them back, see `ReturnDef`. */
     remembersPlace?: boolean;
     /** Its time has run out. Clients replay this. */
     onEnd?(self: SelfContext): void;
@@ -143,10 +144,10 @@ export interface BuffDef {
  * gets this must go only by what it offers.
  */
 export interface SelfContext {
-    stacksOf(buff: string): number;
-    give(buff: string, stacks?: number): void;
+    stacksOf(buff: BuffName): number;
+    give(buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
-    take(buff: string, stacks?: number): void;
+    take(buff: BuffName, stacks?: number): void;
     /** From 0 to 1. The same for client and server. */
     random(): number;
 }
@@ -161,14 +162,14 @@ export interface BuffContext {
     readonly isPlayer: boolean;
     /** Seconds since `update` was last called. */
     readonly step: number;
-    stacksOf(buff: string): number;
+    stacksOf(buff: BuffName): number;
     heal(actor: number, amount: number): void;
     /** Gives its owner a buff, or more stacks of one. */
-    give(buff: string, stacks?: number): void;
+    give(buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
-    take(buff: string, stacks?: number): void;
+    take(buff: BuffName, stacks?: number): void;
     /** Takes health from its owner without hitting, for whoever gave it this buff. Can kill. */
-    wear(amount: number, buff: string): void;
+    wear(amount: number, buff: BuffName): void;
 }
 
 /** What someone without input does: what a buff makes them do, or else what they want to. */
@@ -186,7 +187,7 @@ const TINY = 1e-6;
 export function giveBuff(
     content: Content,
     actor: Actor,
-    buff: string,
+    buff: BuffName,
     source: number,
     { stacks = 1, healing = 0 }: { stacks?: number | undefined; healing?: number } = {},
 ): void {
@@ -231,7 +232,7 @@ export function releaseActor(content: Content, actor: Actor): void {
         if (getBuffDef(content, name).holds) takeBuff(actor, name);
 }
 
-export function takeBuff(actor: Actor, buff: string, stacks = Infinity): void {
+export function takeBuff(actor: Actor, buff: BuffName, stacks = Infinity): void {
     const { [buff]: current, ...others } = actor.buffs;
     if (!current) return;
     const left = current.stacks - stacks;
@@ -280,7 +281,7 @@ export function createBuffEffects(
      */
     cast: (
         user: Actor,
-        skill: string,
+        skill: SkillName,
         buffs: Actor['buffs'],
         options?: { share?: number; at?: Vec2 },
     ) => void,
@@ -374,7 +375,7 @@ export function createBuffEffects(
                 const { wear = 0, wearBy } = getBuffDef(content, name);
                 const giver = wearBy && findActor(source);
                 const grown =
-                    wearBy && giver ? wearBy.share * getLanePower(content, giver, wearBy.lane) : 0;
+                    wearBy && giver ? wearBy.share * getPower(content, giver, wearBy.power) : 0;
                 const lost = ((wear + grown) * stacks * WEAR_TICKS) / TICK_RATE;
                 if (lost > 0) combat().wear(actor, lost, source);
             }

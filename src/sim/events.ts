@@ -1,3 +1,4 @@
+import type { SkillName } from './names.ts';
 import type { Area } from './area.ts';
 import type { DamageType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
@@ -8,7 +9,16 @@ export type EventOf<Type extends SimEvent['type']> = Extract<SimEvent, { type: T
 
 /** Things that happened during a tick. */
 export type SimEvent =
-    | { type: 'skill'; actor: number; kind: string; skill: string; position: Vec2; facing: number }
+    | {
+          type: 'skill';
+          actor: number;
+          kind: string;
+          skill: SkillName;
+          position: Vec2;
+          facing: number;
+          /** How much further than usual it went, if its weapon made a difference. */
+          reach?: number;
+      }
     /** An attack landed near a player, who now has to say where they were. See `Verdict`. */
     | {
           type: 'incoming';
@@ -47,7 +57,7 @@ export type SimEvent =
           source: number;
           kind: string;
           /** The skill behind it, so each can have its own vfx. */
-          skill?: string;
+          skill?: SkillName;
           /** See `SkillVfx.variants`. */
           variant?: string;
           /** Set when the damage type itself explodes, such as when static strikes. */
@@ -67,7 +77,7 @@ export type SimEvent =
           source: number;
           kind: string;
           /** The skill behind it, so each can have its own vfx. */
-          skill?: string;
+          skill?: SkillName;
           /** See `SkillVfx.variants`. */
           variant?: string;
           /** Tells the abilities of one source apart. */

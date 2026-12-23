@@ -1,4 +1,5 @@
 import type { Content } from '../sim/content.ts';
+import type { IconPath } from '../sim/iconPath.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
 import { createIcon, css, markAsValue } from './elements.ts';
 
@@ -10,8 +11,8 @@ export interface Keyword {
     name: string;
     /** May name other keywords, which are marked in turn. */
     description: string;
-    /** An SVG path in a square from 0 to 24, shown before its name. */
-    icon?: string;
+    /** Shown before its name. */
+    icon?: IconPath;
     color?: number;
     /** That of its icon where it stands for a stat, if not `color`. */
     iconColor?: number;

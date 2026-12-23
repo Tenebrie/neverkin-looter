@@ -14,7 +14,9 @@ import { emitterBelt } from './items/emitterBelt.ts';
 import { firefightersCoat } from './items/firefightersCoat.ts';
 import { flarePistol } from './items/flarePistol.ts';
 import { frostMittens } from './items/frostMittens.ts';
+import { harbourCutlass } from './items/harbourCutlass.ts';
 import { hatchet } from './items/hatchet.ts';
+import { lightningStaff } from './items/lightningStaff.ts';
 import { paringKnife } from './items/paringKnife.ts';
 import { patchworkSkirt } from './items/patchworkSkirt.ts';
 import { pointedHat } from './items/pointedHat.ts';
@@ -42,7 +44,9 @@ export const items = {
     saddlebags,
     paringKnife,
     hatchet,
+    harbourCutlass,
     flarePistol,
+    lightningStaff,
     tarotDeck,
     silverNeedle,
     ashSpear,

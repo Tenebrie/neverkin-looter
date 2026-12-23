@@ -11,7 +11,6 @@ export const wither = definePlayerSkill({
     theme: CARD_THEMES.death,
     vfx: { cast: 'throw', pose: 'deal', flight: 'card', explosion: 'curse' },
 
-    lane: 'spell',
     scales: { damage: 'spell' },
     windup: 0.12,
     recovery: 0.3,

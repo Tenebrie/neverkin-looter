@@ -1,3 +1,4 @@
+import { getTurn } from '../sim/skills.ts';
 import { getShownState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Entity } from '../sim/entities.ts';
@@ -160,6 +161,8 @@ interface Rough {
     skill: number;
     executed: number;
     elapsed: number;
+    /** Whose turn it is of two weapons, 0 or 1, see `getTurn`. */
+    turn: number;
     /** Empty if there is none. */
     label: string;
     /** Pairs of a name's position and its stacks, such as `3:1,8:2`. */
@@ -186,6 +189,7 @@ const UNKNOWN: Rough = {
     skill: 0,
     executed: 0,
     elapsed: 0,
+    turn: 0,
     label: '',
     buffs: '',
     stamina: 0,
@@ -248,6 +252,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             actor.pace?.moved ?? 0,
             actor.sinceDodge ?? -1,
             actor.experience ?? -1,
+            actor.swings ?? -1,
         ];
     };
 
@@ -266,6 +271,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             skill: action ? nameOf(action.skill) + 1 : 0,
             executed: action?.executed ? 1 : 0,
             elapsed: action ? Math.round(action.elapsed * ELAPSED_STEPS) : 0,
+            turn: action ? getTurn(actor) % 2 : 0,
             label,
             buffs: Object.entries(buffs)
                 .map(([name, { stacks }]) => `${nameOf(name)}:${stacks}`)
@@ -452,6 +458,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (now.experience !== before.experience ? EXPERIENCE : 0) |
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
+                now.turn !== before.turn ||
                 now.elapsed !== before.elapsed
                     ? ACTION
                     : 0);
@@ -491,7 +498,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             if (parts & ACTION) {
                 writer.uint(now.skill);
                 if (now.skill > 0) {
-                    writer.byte(now.executed);
+                    writer.byte(now.executed + now.turn * 2);
                     writer.uint(now.elapsed);
                 }
             }
@@ -547,6 +554,7 @@ export function createSnapshotDecoder() {
             ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19) } }),
             ...(at(20) >= 0 && { sinceDodge: at(20) }),
             ...(at(21) >= 0 && { experience: at(21) }),
+            ...(at(22) >= 0 && { swings: at(22) }),
             ...(ablation && { ablation }),
             action:
                 skill > 0
@@ -602,6 +610,8 @@ export function createSnapshotDecoder() {
                 barrier: { left: (rough.barrier - 1) / HEALTH_STEPS, since: 0 },
             }),
             ...(rough.experience >= 0 && { experience: rough.experience }),
+            // As many as it takes for `getTurn` to say the same here.
+            ...(rough.turn + rough.executed > 0 && { swings: rough.turn + rough.executed }),
             action:
                 rough.skill > 0
                     ? {
@@ -734,7 +744,9 @@ export function createSnapshotDecoder() {
             if (parts & EXPERIENCE) rough.experience = reader.float();
             if (parts & ACTION) {
                 rough.skill = reader.uint();
-                rough.executed = rough.skill > 0 ? reader.byte() : 0;
+                const flags = rough.skill > 0 ? reader.byte() : 0;
+                rough.executed = flags & 1;
+                rough.turn = flags >> 1;
                 rough.elapsed = rough.skill > 0 ? reader.uint() : 0;
             }
             known.set(id, rough);

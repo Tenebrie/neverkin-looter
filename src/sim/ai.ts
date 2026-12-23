@@ -1,3 +1,4 @@
+import type { SkillName } from './names.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import { toTicks } from './config.ts';
 import type { Content, Think } from './content.ts';
@@ -37,7 +38,7 @@ const follow = ({ position: { x, y } }: Actor, { direction }: Route): ActorInput
 });
 
 /** How far away its first skill, or the one given, should be used from. */
-const reachOf = (content: Content, actor: Actor, target: Actor, skill?: string): number => {
+const reachOf = (content: Content, actor: Actor, target: Actor, skill?: SkillName): number => {
     const name = skill ?? getActorDef(content, actor).skills[0] ?? '';
     return (getSkillDef(content, name).area.range + getRadius(content, target)) * COMFORTABLE_RANGE;
 };

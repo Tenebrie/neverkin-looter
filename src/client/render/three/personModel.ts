@@ -5,6 +5,8 @@ import { createCloth } from './cloth.ts';
 import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
 import { createSpring } from './spring.ts';
+import type { WeaponStance } from './weaponHands.ts';
+import { createWeaponHands } from './weaponHands.ts';
 
 type Pose = ActorView['pose'];
 
@@ -36,6 +38,10 @@ export interface Gesture {
     look: number;
     /** How far the head is bent down, in radians. */
     bow: number;
+    /** How far they lean ahead, in radians. */
+    lean: number;
+    /** What the weapons in their hands have them do, which `left`, `right` and `turn` already follow. */
+    weapons: WeaponStance;
 }
 
 export interface PersonOptions {
@@ -156,6 +162,7 @@ export function createPerson(
         stretch(lower, elbow, hand);
     };
 
+    const weapons = createWeaponHands(chest);
     let last: { x: number; z: number } | undefined;
     let stride = 0;
     let pace = 0;
@@ -175,7 +182,8 @@ export function createPerson(
         hairAside: createSpring(1.7, 0.25, 0.6),
     };
     const now: Gesture = {
-        ...{ clock: 0, step: 0, pose: undefined, pace: 0, turn: 0, look: 0, bow: 0 },
+        ...{ clock: 0, step: 0, pose: undefined, pace: 0, turn: 0, look: 0, bow: 0, lean: 0 },
+        weapons: { turn: 0, lean: 0, both: 0, isMoving: false },
         ...{ left: new THREE.Vector3(), right: new THREE.Vector3() },
     };
 
@@ -259,7 +267,7 @@ export function createPerson(
         now.pose = pose;
         now.pace = pace;
         now.turn = heading * 0.25;
-        now.look = now.bow = 0;
+        now.look = now.bow = now.lean = 0;
         const swing = Math.sin(stride * Math.PI * 2) * pace;
         for (const [hand, side] of [
             [now.left, -1],
@@ -270,13 +278,21 @@ export function createPerson(
                 -0.05 + 0.2 * pace + Math.sin(clock * 1.1 + side) * 0.006,
                 side * (0.29 - 0.05 * pace) * build.shoulders,
             );
+        const stance = (now.weapons = weapons.update(pose, step));
+        if (stance.right) now.right.copy(stance.right);
+        // The second hand lets go of a weapon little by little.
+        if (stance.left) now.left.lerp(stance.left, stance.both || 1);
+        now.turn += stance.turn;
+        now.lean += stance.lean;
         gesture?.(now);
         for (const arm of arms) {
             arm.hand.copy(arm.side < 0 ? now.left : now.right);
             arm.hand.y += air * 0.004;
             moveArm(arm);
         }
-        midBack.rotation.set(tilt * 0.4, now.turn + twist, chestLean + air * 0.01);
+        // Arms end where they can reach.
+        weapons.place(arms[1]?.hand ?? now.right, arms[0]?.hand ?? now.left);
+        midBack.rotation.set(tilt * 0.4, now.turn + twist, chestLean + air * 0.01 - now.lean);
         // The head keeps looking where they aim.
         head.rotation.y = now.look - (now.turn + twist);
         head.rotation.z = -now.bow - (lean + chestLean) * 0.7 + nod + air * 0.008;
@@ -307,5 +323,6 @@ export function createPerson(
     };
     // Once every part is there.
     wear([]);
-    return { body, chest, sway, wear, anchors: { head: hat } };
+    const anchors = { head: hat, ...weapons.places };
+    return { body, chest, sway, wear, hold: weapons.hold, anchors };
 }

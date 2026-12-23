@@ -62,7 +62,7 @@ import {
 } from './effects/ribbonEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
-import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
+import { createSpearThrow, createThorn, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createSpores } from './effects/sporeEffect.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
@@ -140,6 +140,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         thrust: createThrust(stage, jab),
         lunge: createThrust(stage, lunge),
         spear: createSpearThrow(stage),
+        thorn: createThorn(stage),
         kick: createKick(stage),
         quills: createQuills(stage),
         quillShot: createQuillShot(stage),

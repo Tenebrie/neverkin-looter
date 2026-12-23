@@ -1,20 +1,32 @@
 import { TICK_RATE } from '../sim/config.ts';
-import type { ActorDef, Content, SkillDef, SkillValues } from '../sim/content.ts';
-import { getActorDef, getSkillDef } from '../sim/content.ts';
+import type { Content, SkillDef, SkillValues } from '../sim/content.ts';
+import { getSkillDef } from '../sim/content.ts';
 import {
     getCharges,
+    getCooldown,
+    getRecharge,
     getNextSkill,
     getReadiness,
     getSkillIn,
+    getSlotLevel,
+    getVariations,
     hasNeeds,
+    hasWeapon,
     isInUse,
     isUnlocked,
     isWorthUsing,
 } from '../sim/skills.ts';
-import { getOpeningLevel } from '../sim/levels.ts';
 import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
-import type { Lane, StatName } from '../sim/stats.ts';
-import { getIncrease, getSkillMix, getSkillValues, getStats } from '../sim/stats.ts';
+import type { Power, SkillPower, StatName } from '../sim/stats.ts';
+import {
+    getIncrease,
+    getScales,
+    getSkillMix,
+    getSkillValues,
+    getStats,
+    getWeaponsFor,
+    usesWeapons,
+} from '../sim/stats.ts';
 import type { Theme } from '../sim/theme.ts';
 import type { Actor } from '../sim/world.ts';
 import type { ButtonState } from './bar/buttonMotion.ts';
@@ -51,10 +63,12 @@ export interface SkillPace {
  * them.
  */
 export function getSkillStats(
-    { windup: baseWindup, recovery, moveFactor, cooldown, charges = 1 }: SkillDef,
+    def: SkillDef,
     { speed, cooldownRate }: SkillPace = { speed: 1, cooldownRate: 1 },
 ): [string, string][] {
-    const windup = baseWindup / speed;
+    const { recovery, moveFactor } = def;
+    const { seconds, charges } = getRecharge(def);
+    const windup = def.windup / speed;
     return [
         ['Cast time', inSeconds(windup + recovery / speed)],
         ...(windup >= NOTABLE_WINDUP
@@ -63,47 +77,76 @@ export function getSkillStats(
         ...(moveFactor !== 1
             ? [['Move speed during cast', `${Math.round(moveFactor * 100)}%`] as [string, string]]
             : []),
-        ...(cooldown ? [['Cooldown', inSeconds(cooldown / cooldownRate)] as [string, string]] : []),
+        ...(seconds > 0
+            ? [['Cooldown', inSeconds(seconds / cooldownRate)] as [string, string]]
+            : []),
         ...(charges > 1 ? [['Charges', `${charges}`] as [string, string]] : []),
     ];
+}
+
+/**
+ * Why its user can't use a skill with the weapons they hold, such as `Needs a ranged weapon`. One with
+ * variations takes what any of them needs.
+ */
+export function describeNeeds(content: Content, skill: string): string {
+    const names = getVariations(content, skill).flatMap((one) => {
+        const { needs } = getSkillDef(content, one);
+        if (needs === undefined) return [];
+        const isKind = needs !== 'melee' && needs !== 'ranged';
+        const name = isKind ? (content.weaponKinds?.[needs] ?? needs) : `${needs} weapon`;
+        return [`${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`];
+    });
+    return `Needs ${[...new Set(names)].join(' or ')}`;
 }
 
 /**
  * What a skill would deal with what its user has now, with every increase counted, in whole numbers
  * where they grow. Critical hits are left out, because they are a chance.
  */
-function getShownValues(content: Content, player: Actor, skill: string, def: SkillDef) {
-    const values = getSkillValues(content, player, skill);
+function getShownValues(
+    content: Content,
+    player: Actor,
+    skill: string,
+    scales: Readonly<Record<string, Power>>,
+    turn: number,
+) {
+    const values = getSkillValues(content, player, skill, undefined, turn);
     const stats = getStats(content, player);
     const mix = getSkillMix(content, player, skill);
     return Object.fromEntries(
         Object.entries(values).map(([name, value]) => {
-            const lane = def.scales?.[name];
-            return [name, lane ? Math.round(value * getIncrease(stats, lane, mix)) : value];
+            const power = scales[name];
+            return [name, power ? Math.round(value * getIncrease(stats, mix)) : value];
         }),
     );
 }
 
-/** A value in a skill's text that grows with a lane: what it comes to now, and its share. */
-export interface ScaledValue {
+/** A value in a skill's text that grows with a power: what it comes to now, and its share. */
+export interface ScaledValue<Its extends SkillPower = Power> {
     value: number;
     share: number;
-    lane: Lane;
+    power: Its;
 }
 
-export type SkillTextPart = string | ScaledValue;
+export type SkillTextPart<Its extends SkillPower = Power> = string | ScaledValue<Its>;
 
-// Around the name of a value in text, where it grows with a lane. Private use, so never in text.
+// Around the name of a value in text, where it grows with a power. Private use, so never in text.
 const OPEN = '\uE000';
 const CLOSE = '\uE001';
 
 /**
  * A skill's description, with each value that it `scales` apart from the text around it. `shown`
  * are the values as they come to now. Values that the description works out from those, such as
- * twice one of them, read as plain numbers.
+ * twice one of them, read as plain numbers. For someone, `scales` says what they grow with in
+ * their hands, see `getScales`.
  */
-export function getSkillText(def: SkillDef, shown: SkillValues): SkillTextPart[] {
-    const { scales = {}, values = {} } = def;
+export function getSkillText<Its extends SkillPower>(
+    def: Pick<SkillDef, 'description' | 'values'> & {
+        scales?: Readonly<Partial<Record<string, Its>>>;
+    },
+    shown: SkillValues,
+): SkillTextPart<Its>[] {
+    const { scales = {}, values = {} }: typeof def = def;
     // A number that reads as its name in text, but counts as itself in sums.
     const tag = (name: string, value: number): number =>
         Object.assign(Object(value) as number, { toString: () => `${OPEN}${name}${CLOSE}` });
@@ -116,32 +159,50 @@ export function getSkillText(def: SkillDef, shown: SkillValues): SkillTextPart[]
     const text = def.description?.(tagged) ?? '';
     return text
         .split(new RegExp(`${OPEN}([^${CLOSE}]*)${CLOSE}`))
-        .flatMap((part, index): SkillTextPart[] => {
+        .flatMap((part, index): SkillTextPart<Its>[] => {
             // Every other part is a name.
             if (index % 2 === 0) return part === '' ? [] : [part];
-            const lane = scales[part];
-            return lane ? [{ value: shown[part] ?? 0, share: values[part] ?? 0, lane }] : [];
+            const power = scales[part];
+            return power ? [{ value: shown[part] ?? 0, share: values[part] ?? 0, power }] : [];
         });
 }
 
-/** A lane's share as it reads in brackets, such as `110%`. */
+/** A share as it reads in brackets, such as `110%`. */
 export const formatShare = (share: number): string => `${Math.round(share * 100)}%`;
 
-const LANE_STATS: Record<Lane, StatName> = { attack: 'attackDamage', spell: 'spellPower' };
+const POWER_STATS: Record<Power, StatName> = { attack: 'attackDamage', spell: 'spellPower' };
 
-/** A value that grows, then its share and the icon of its lane, such as `12 (110% ⚔)`. */
-function appendScaled(parent: HTMLElement, content: Content, { value, share, lane }: ScaledValue) {
+/** What a skill comes to when it is the turn of one of its user's weapons. */
+interface SkillTurn {
+    values: SkillValues;
+    /** What its values grow with, see `getScales`. */
+    scales: Readonly<Record<string, Power>>;
+}
+
+/** A skill with each of the weapons that it uses, in their order. */
+export function getSkillTurns(content: Content, player: Actor, skill: string): SkillTurn[] {
+    const count = usesWeapons(content, skill)
+        ? (getWeaponsFor(content, player, skill)?.length ?? 1)
+        : 1;
+    return Array.from({ length: Math.max(1, count) }, (_, turn) => {
+        const scales = getScales(content, player, skill, turn);
+        return { scales, values: getShownValues(content, player, skill, scales, turn) };
+    });
+}
+
+/** A value that grows, then its share and the icon of its power, such as `12 (110% ⚔)`. */
+function appendScaled(parent: HTMLElement, content: Content, { value, share, power }: ScaledValue) {
     const number = document.createElement('b');
     number.textContent = `${value}`;
     parent.append(number, ' ');
-    const entry = content.glossary?.[LANE_STATS[lane]];
+    const entry = content.glossary?.[POWER_STATS[power]];
     const keyword = entry && getKeyword(getKeywords(content), entry.name);
     const text = formatShare(share);
     const scaling = keyword
         ? createShareElement(keyword, text)
         : Object.assign(document.createElement('span'), { textContent: `(${text})` });
     scaling.classList.add('scaling');
-    scaling.dataset.lane = lane;
+    scaling.dataset.power = power;
     markAsValue(scaling);
     parent.append(scaling);
 }
@@ -151,19 +212,30 @@ function fillTooltip(
     content: Content,
     name: string,
     def: SkillDef,
-    values: SkillValues,
+    turns: readonly SkillTurn[],
     pace: SkillPace,
-    /** The level at which it opens, while it is locked. */
-    opensAt: number | undefined,
+    /** Why it can't be used for now, such as the level at which it opens. */
+    obstacles: readonly string[],
 ): void {
     const keywords = getKeywords(content);
     tooltip.replaceChildren();
     create('name', tooltip, name);
-    if (opensAt !== undefined) create('opens', tooltip, `Opens at level ${opensAt}`);
+    for (const obstacle of obstacles) create('obstacle', tooltip, obstacle);
     let description = create('description', tooltip);
-    for (const part of getSkillText(def, values)) {
+    const [text = [], ...others] = turns.map(({ values, scales }) =>
+        getSkillText({ ...def, scales }, values),
+    );
+    for (const [place, part] of text.entries()) {
         if (typeof part !== 'string') {
             appendScaled(description, content, part);
+            // What another weapon makes of it when its turn comes.
+            for (const other of others) {
+                const its = other[place];
+                if (typeof its !== 'object') continue;
+                if (its.value === part.value && its.power === part.power) continue;
+                description.append(' or ');
+                appendScaled(description, content, its);
+            }
             continue;
         }
         // Each new line starts a paragraph.
@@ -227,79 +299,92 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
     // Clicks here aren't attacks.
     bar.addEventListener('pointerdown', (event) => event.stopPropagation());
     bar.addEventListener('mousedown', (event) => event.stopPropagation());
-    const createSlots = (player: ActorDef) =>
-        BUTTONS.map(({ slot: position, x, y, size }) => {
-            const slot = create('slot', bar);
-            slot.dataset.position = `${position}`;
-            Object.assign(slot.style, {
-                left: `${x - size / 2}px`,
-                top: `${y - size / 2}px`,
-                width: `${size}px`,
-                height: `${size}px`,
-            });
-            const skill = getSkillIn(player, position);
-            const def = skill === undefined ? undefined : getSkillDef(content, skill);
-            if (skill !== undefined && def) {
-                const name = def.name ?? skill;
-                markAsAbout(slot, 'skill', skill);
-                const { main, hot } = def.theme ?? { main: 0xffffff, hot: 0xffffff };
-                slot.style.setProperty('--main', css(main));
-                slot.style.setProperty('--hot', css(hot));
-                if (def.icon !== undefined) slot.append(createIcon(def.icon));
-                const tooltip = create('tooltip', slot);
-                tooltip.setAttribute('role', 'tooltip');
-                tooltip.dataset.keywords = '';
-                makePinnable(slot, tooltip);
-                tooltips.push({ tooltip, name, skill, def });
-            }
-            if (skill !== undefined && getOpeningLevel(player, skill) > 1)
-                create('lock', slot).append(createIcon(LOCK));
-            const seconds = create('seconds', slot);
-            if (skill !== undefined)
-                appendKey(slot, SLOTS.find((binding) => binding.slot === position)?.label ?? '');
-            const hasCharges = (def?.charges ?? 1) > 1;
-            const count = hasCharges ? create('charges', slot) : undefined;
-            const total = (def?.cooldown ?? 0) * TICK_RATE;
-            return { position, slot, skill, def, total, seconds, count };
+    const createSlot = (
+        { slot: position, x, y, size }: (typeof BUTTONS)[number],
+        player: Actor,
+    ) => {
+        const slot = create('slot', bar);
+        slot.dataset.position = `${position}`;
+        Object.assign(slot.style, {
+            left: `${x - size / 2}px`,
+            top: `${y - size / 2}px`,
+            width: `${size}px`,
+            height: `${size}px`,
         });
+        const skill = getSkillIn(content, player, position);
+        const def = skill === undefined ? undefined : getSkillDef(content, skill);
+        let tooltip: HTMLElement | undefined;
+        if (skill !== undefined && def) {
+            markAsAbout(slot, 'skill', skill);
+            const { main, hot } = def.theme ?? { main: 0xffffff, hot: 0xffffff };
+            slot.style.setProperty('--main', css(main));
+            slot.style.setProperty('--hot', css(hot));
+            if (def.icon !== undefined) slot.append(createIcon(def.icon));
+            tooltip = create('tooltip', slot);
+            tooltip.setAttribute('role', 'tooltip');
+            tooltip.dataset.keywords = '';
+            makePinnable(slot, tooltip);
+        }
+        if (skill !== undefined && getSlotLevel(content, player, position) > 1)
+            create('lock', slot).append(createIcon(LOCK));
+        const seconds = create('seconds', slot);
+        if (skill !== undefined)
+            appendKey(slot, SLOTS.find((binding) => binding.slot === position)?.label ?? '');
+        const recharge = getRecharge(def ?? {});
+        const hasCharges = recharge.charges > 1;
+        const count = hasCharges ? create('charges', slot) : undefined;
+        const total = recharge.seconds * TICK_RATE;
+        return { position, slot, skill, def, tooltip, total, seconds, count };
+    };
 
-    let tooltips: { tooltip: HTMLElement; name: string; skill: string; def: SkillDef }[] = [];
     let kind: string | undefined;
-    let slots: ReturnType<typeof createSlots> = [];
+    let slots: ReturnType<typeof createSlot>[] = [];
     /** What the tooltips were last written for. */
     let shownFor = '';
     return {
         show(player) {
-            const { health, cooldowns } = player;
+            const { health } = player;
             if (kind !== player.kind) {
                 ({ kind } = player);
                 bar.replaceChildren();
-                tooltips = [];
-                slots = createSlots(getActorDef(content, player));
+                slots = BUTTONS.map((button) => createSlot(button, player));
                 shownFor = '';
             }
+            // Another weapon can bring another variation of a skill.
+            slots = slots.map((old, index) => {
+                const button = BUTTONS[index];
+                if (!button || getSkillIn(content, player, old.position) === old.skill) return old;
+                const changed = createSlot(button, player);
+                old.slot.replaceWith(changed.slot);
+                shownFor = '';
+                return changed;
+            });
             // What they say depends on what the player wears, on buffs that change stats, and on what
             // is still locked.
             const stats = getStats(content, player);
-            const locked = tooltips.filter(({ skill }) => !isUnlocked(content, player, skill));
-            const state = JSON.stringify([
-                player.inventory?.worn ?? {},
-                stats,
-                locked.map(({ skill }) => skill),
-            ]);
+            const locked = slots
+                .map(({ position }) => position)
+                .filter((position) => !isUnlocked(content, player, position));
+            const state = JSON.stringify([player.inventory?.worn ?? {}, stats, locked]);
             if (state !== shownFor) {
                 shownFor = state;
-                for (const one of tooltips) {
-                    const { tooltip, name, skill, def } = one;
+                for (const { position, tooltip, skill, def } of slots) {
+                    if (!tooltip || skill === undefined || !def) continue;
                     const pace = {
                         speed: getSkillSpeed(content, player, skill),
                         cooldownRate: getCooldownRate(content, player),
                     };
-                    const values = getShownValues(content, player, skill, def);
-                    const opensAt = locked.includes(one)
-                        ? getOpeningLevel(getActorDef(content, player), skill)
-                        : undefined;
-                    fillTooltip(tooltip, content, name, def, values, pace, opensAt);
+                    const turns = getSkillTurns(content, player, skill);
+                    const obstacles = [
+                        ...(locked.includes(position)
+                            ? [`Opens at level ${getSlotLevel(content, player, position)}`]
+                            : []),
+                        ...(hasWeapon(content, player, skill)
+                            ? []
+                            : [describeNeeds(content, skill)]),
+                    ];
+                    const name = def.name ?? skill;
+                    fillTooltip(tooltip, content, name, def, turns, pace, obstacles);
                 }
             }
             return slots.map(
@@ -313,9 +398,9 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                     const isFollowUp = next !== skill;
                     const charges = getCharges(content, player, skill);
                     // Until the next charge is back.
-                    const all = cooldowns[skill] ?? 0;
+                    const all = getCooldown(content, player, skill);
                     const left = isFollowUp
-                        ? (cooldowns[next] ?? 0)
+                        ? getCooldown(content, player, next)
                         : charges > 0
                           ? 0
                           : all % total || total;
@@ -323,7 +408,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                         count.textContent = `${charges}`;
                     const isUsable = hasNeeds(content, player, next);
                     const usable = isUsable ? 'ready' : 'lacking';
-                    const state = !isUnlocked(content, player, skill)
+                    const state = !isUnlocked(content, player, position)
                         ? 'locked'
                         : left > 0
                           ? 'cooling'
@@ -345,7 +430,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                         ),
                         isCooling: left > 0,
                         shines: left <= 0 && isWorthUsing(content, player, next),
-                        isDown: health > 0 && !!def.channel && isInUse(content, player, skill),
+                        isDown: health > 0 && !!def.channel && isInUse(content, player, position),
                     };
                 },
             );

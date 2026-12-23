@@ -20,7 +20,7 @@ export const glideBack = definePlayerSkill({
     evades: EVADE_SECONDS,
     interrupts: true,
     followsAim: false,
-    returnsTo: 'glided',
+    carries: { by: 'return', to: 'glided' },
     changeSelf: (self) => self.take('glided'),
     execute() {},
 });

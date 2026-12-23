@@ -22,7 +22,6 @@ export const fabulousDraw = definePlayerSkill({
         variants: CARD_VARIANTS,
     },
 
-    lane: 'spell',
     scales: { damage: 'spell', tower: 'spell' },
     windup: 0.16,
     recovery: 0.42,

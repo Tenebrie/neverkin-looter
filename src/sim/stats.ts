@@ -1,3 +1,4 @@
+import type { BuffName, SkillName } from './names.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { AffixDef, TargetState } from './affixes.ts';
 import { findAffixDef, getWearerState, readAffixState } from './affixes.ts';
@@ -7,6 +8,8 @@ import type { Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
+import type { WeaponDef } from './weapons.ts';
+import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 
 // The numbers that classes, items and buffs add up, and what they come to.
@@ -27,8 +30,11 @@ export type DamageType = (typeof DAMAGE_TYPES)[number];
 /** How much of each type something deals. As weights, which are shared out. */
 export type DamageMix = Readonly<Partial<Record<DamageType, number>>>;
 
-/** What a skill grows with: the weapon, or spell power. */
-export type Lane = 'attack' | 'spell';
+/** What the values of skills grow with: attack damage, which the weapon adds to, or spell power. */
+export type Power = 'attack' | 'spell';
+
+/** The same as a skill can say it: `weapon` leaves it to the weapon its user holds, see `getScales`. */
+export type SkillPower = Power | 'weapon';
 
 /** Armor works against these. */
 export const WEAPON_TYPES: readonly DamageType[] = ['physical', 'kinetic'];
@@ -47,8 +53,6 @@ export type StatName =
     | 'increased'
     /** A share more damage, after increases, which multiplies with other sources of it. */
     | 'moreDamage'
-    | 'attackIncreased'
-    | 'spellIncreased'
     | IncreaseStat
     /** The chance of a critical hit. */
     | 'precision'
@@ -87,35 +91,37 @@ export type StatLine = Readonly<Partial<Record<StatName, number>>>;
 
 export type Stats = Readonly<Record<StatName, number>>;
 
-const ZERO = Object.fromEntries(
-    [
-        'attackDamage',
-        'spellPower',
-        'increased',
-        'moreDamage',
-        'attackIncreased',
-        'spellIncreased',
-        'precision',
-        'ferocity',
-        'haste',
-        'tempo',
-        'movementSpeed',
-        'dodgeRecovery',
-        'stealth',
-        'health',
-        'armor',
-        'barrier',
-        'barrierSooner',
-        'regeneration',
-        'fortitude',
-        'restoration',
-        ...DAMAGE_TYPES.flatMap((type) => [
-            `${type}Resistance`,
-            `${type}Increased`,
-            `${type}BuildUp`,
-        ]),
-    ].map((name) => [name, 0]),
-) as Stats;
+type TypeStat = ResistanceStat | IncreaseStat | BuildUpStat;
+
+/** Each by its name, so that a stat can't be missing here. */
+const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
+    attackDamage: 0,
+    spellPower: 0,
+    increased: 0,
+    moreDamage: 0,
+    precision: 0,
+    ferocity: 0,
+    haste: 0,
+    tempo: 0,
+    movementSpeed: 0,
+    dodgeRecovery: 0,
+    stealth: 0,
+    health: 0,
+    armor: 0,
+    barrier: 0,
+    barrierSooner: 0,
+    regeneration: 0,
+    fortitude: 0,
+    restoration: 0,
+};
+
+const zeroOfType = (type: DamageType) =>
+    ({ [`${type}Resistance`]: 0, [`${type}Increased`]: 0, [`${type}BuildUp`]: 0 }) as Record<
+        TypeStat,
+        0
+    >;
+
+const ZERO: Stats = Object.assign({}, ZERO_OF_ITS_OWN, ...DAMAGE_TYPES.map(zeroOfType)) as Stats;
 
 /** Stats that are counted as they are, rather than as shares. Resistances are in points too. */
 export const FLAT_STATS: ReadonlySet<StatName> = new Set([
@@ -147,6 +153,9 @@ type Wearer = ActorIdentity &
     Pick<Actor, 'buffs'> &
     Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>;
 
+/** What decides which weapons someone holds. */
+export type Wielder = ActorIdentity & Partial<Pick<Actor, 'inventory'>>;
+
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
     actor.inventory ? getWornItems(actor.inventory) : [];
@@ -166,11 +175,17 @@ export function getGrownDef(content: Content, { kind, level = 1 }: Omit<Item, 'i
     const known = byLevel.get(level);
     if (known) return known;
     const factor = getPowerFactor(level);
-    const { stats, damage } = def;
+    const { stats, weapon } = def;
     const grown: ItemDef = {
         ...def,
-        ...(damage && {
-            damage: { min: Math.round(damage.min * factor), max: Math.round(damage.max * factor) },
+        ...(weapon && {
+            weapon: {
+                ...weapon,
+                damage: {
+                    min: Math.round(weapon.damage.min * factor),
+                    max: Math.round(weapon.damage.max * factor),
+                },
+            },
         }),
         ...(stats && {
             stats: Object.fromEntries(
@@ -412,7 +427,7 @@ export function getNextHitStats(
     content: Content,
     actor: Wearer,
     stats: Stats,
-    spend: (buff: string) => void,
+    spend: (buff: BuffName) => void,
 ): Stats | undefined {
     let sum: Record<string, number> | undefined;
     for (const name of Object.keys(actor.buffs)) {
@@ -425,45 +440,126 @@ export function getNextHitStats(
     return sum as Stats | undefined;
 }
 
-/** The weapons it wears, as they are at their level, and so takes turns with. */
-export function getWeapons(content: Content, actor: Wearer): ItemDef[] {
+/** An item that is a weapon. */
+export type WeaponItemDef = ItemDef & { weapon: WeaponDef };
+
+/** The weapons it holds and in which slot, in the order of its body's slots: the main hand first. */
+function getHeldWeapons(content: Content, actor: Wielder) {
+    const slots = getActorDef(content, actor).body?.slots ?? [];
+    const placeOf = (item: Item) =>
+        slots.findIndex(({ name }) => actor.inventory?.worn[name]?.id === item.id);
     return getWorn(actor)
-        .map((item) => getGrownDef(content, item))
-        .filter((def) => def.damage !== undefined);
+        .map((item) => ({ def: getGrownDef(content, item), place: placeOf(item) }))
+        .filter((one): one is { def: WeaponItemDef; place: number } => !!one.def.weapon)
+        .sort((a, b) => a.place - b.place)
+        .map(({ def, place }) => ({ def, weapon: def.weapon, slot: slots[place]?.name }));
 }
+
+/** The weapons it holds, as they are at their level, the main hand first. */
+export const getWeapons = (content: Content, actor: Wielder): WeaponItemDef[] =>
+    getHeldWeapons(content, actor).map(({ def }) => def);
+
+/** The slot of the weapon whose turn it is with a skill. Undefined for bare hands. */
+export function getSlotInTurn(
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn: number,
+): string | undefined {
+    const { needs } = content.skills[skill] ?? {};
+    const weapons = pickWeapons(getHeldWeapons(content, actor), needs) ?? [];
+    return weapons[turn % Math.max(1, weapons.length)]?.slot;
+}
+
+/**
+ * The weapons that one of its skills uses, see `pickWeapons`. Undefined if none it holds fits, so that
+ * it can't use the skill.
+ */
+export const getWeaponsFor = (
+    content: Content,
+    actor: Wielder,
+    skill: SkillName | undefined,
+): readonly WeaponItemDef[] | undefined =>
+    pickWeapons(getWeapons(content, actor), content.skills[skill ?? '']?.needs);
+
+/** Whose turn it is of the weapons that a skill uses. Undefined for bare hands. */
+const getWeaponInTurn = (content: Content, actor: Wielder, skill: SkillName, turn: number) => {
+    const weapons = getWeaponsFor(content, actor, skill) ?? [];
+    return weapons[turn % Math.max(1, weapons.length)]?.weapon;
+};
 
 /** How much faster two weapons swing than one. */
 export const TWO_WEAPONS_SPEED = 1.3;
 
-/** How fast its weapons attack, compared with bare hands. */
-export function getWeaponSpeed(content: Content, actor: Wearer): number {
-    const weapons = getWeapons(content, actor);
+/** How fast its weapons attack, compared with bare hands: all of them, or those that a skill uses. */
+export function getWeaponSpeed(content: Content, actor: Wielder, skill?: SkillName): number {
+    const weapons = getWeaponsFor(content, actor, skill) ?? [];
     if (weapons.length === 0) return 1;
-    const mean = weapons.reduce((sum, { speed = 1 }) => sum + speed, 0) / weapons.length;
+    const mean = weapons.reduce((sum, { weapon }) => sum + (weapon.speed ?? 1), 0) / weapons.length;
     return weapons.length > 1 ? mean * TWO_WEAPONS_SPEED : mean;
 }
 
 /**
  * What an attack deals before anything multiplies it: what the weapon rolls, from 0 to 1, and the
- * flat attack damage on top. With two weapons, `turn` decides whose turn it is.
+ * flat attack damage on top. With two weapons, `turn` decides whose turn it is, see `Actor.swings`.
+ * With a `skill`, only the weapons that it uses count.
  */
-export function getAttackDamage(content: Content, actor: Wearer, roll = 0.5, turn = 0): number {
-    const weapons = getWeapons(content, actor);
-    const { min, max } = weapons[turn % Math.max(1, weapons.length)]?.damage ?? { min: 0, max: 0 };
+export function getAttackDamage(
+    content: Content,
+    actor: Wearer,
+    roll = 0.5,
+    turn = 0,
+    skill = '',
+): number {
+    const { min, max } = getWeaponInTurn(content, actor, skill, turn)?.damage ?? { min: 0, max: 0 };
     return min + (max - min) * roll + getStats(content, actor).attackDamage;
 }
 
-/** What one lane of a skill deals for each 1 of its share. */
-export function getLanePower(
+/** What a value of a skill comes to for each 1 of its share. The rest is as in `getAttackDamage`. */
+export function getPower(
     content: Content,
     actor: Wearer,
-    lane: Lane,
+    power: Power,
     roll = 0.5,
     turn = 0,
+    skill = '',
 ): number {
-    return lane === 'attack'
-        ? getAttackDamage(content, actor, roll, turn)
+    return power === 'attack'
+        ? getAttackDamage(content, actor, roll, turn, skill)
         : getStats(content, actor).spellPower;
+}
+
+/**
+ * What each of the values that a skill `scales` grows with in its user's hands. `weapon` stands for the
+ * power of the weapon whose turn it is, or attack damage for bare hands. `turn` is as in
+ * `getAttackDamage`.
+ */
+export function getScales(
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn = 0,
+): Readonly<Record<string, Power>> {
+    const scales = Object.entries(content.skills[skill]?.scales ?? {}) as [string, SkillPower][];
+    const ofWeapon = getWeaponInTurn(content, actor, skill, turn)?.power ?? 'attack';
+    return Object.fromEntries(
+        scales.map(([name, power]) => [name, power === 'weapon' ? ofWeapon : power]),
+    );
+}
+
+const scalesWith = (content: Content, skill: SkillName, powers: readonly SkillPower[]): boolean =>
+    Object.values(content.skills[skill]?.scales ?? {}).some(
+        (power) => power && powers.includes(power),
+    );
+
+/** Whether a skill goes by its user's weapons at all, and so is as fast and takes turns with them. */
+export const usesWeapons = (content: Content, skill: SkillName): boolean =>
+    scalesWith(content, skill, ['attack', 'weapon']);
+
+/** How much further its weapon makes a skill reach, see `WeaponDef.reach`. */
+export function getReach(content: Content, actor: Wielder, skill: SkillName, turn = 0): number {
+    if (!scalesWith(content, skill, ['weapon'])) return 1;
+    return getWeaponInTurn(content, actor, skill, turn)?.reach ?? 1;
 }
 
 const sumOf = (mix: DamageMix) => Object.values(mix).reduce((sum, share) => sum + share, 0);
@@ -539,34 +635,33 @@ export function getMainType(mix: DamageMix): DamageType {
 }
 
 /** A skill's own type, if it has one, or else the user's mix. */
-export function getSkillMix(content: Content, actor: Wearer, skill: string): DamageMix {
+export function getSkillMix(content: Content, actor: Wearer, skill: SkillName): DamageMix {
     const own = content.skills[skill]?.damageType;
     return own ? { [own]: 1 } : getDamageMix(content, actor);
 }
 
 /**
- * A skill's values as its user would use them: those it `scales` are what their share of a lane
+ * A skill's values as its user would use them: those it `scales` are what their share of a power
  * comes to. `roll` and `turn` are as in `getAttackDamage`.
  */
 export function getSkillValues(
     content: Content,
     actor: Wearer,
-    skill: string,
+    skill: SkillName,
     roll = 0.5,
     turn = 0,
 ): Readonly<Record<string, number>> {
     const { values = {}, scales } = content.skills[skill] ?? {};
     if (!scales) return values;
     const resolved: Record<string, number> = { ...values };
-    for (const [name, lane] of Object.entries(scales) as [string, Lane][])
-        resolved[name] = (values[name] ?? 0) * getLanePower(content, actor, lane, roll, turn);
+    for (const [name, power] of Object.entries(getScales(content, actor, skill, turn)))
+        resolved[name] = (values[name] ?? 0) * getPower(content, actor, power, roll, turn, skill);
     return resolved;
 }
 
 /** How much more damage a hit of this mix deals: what its user's stats increase, then what multiplies. */
-export function getIncrease(stats: Stats, lane: Lane | undefined, mix: DamageMix): number {
+export function getIncrease(stats: Stats, mix: DamageMix): number {
     let increase = 1 + stats.increased;
-    if (lane) increase += stats[`${lane}Increased`];
     for (const [type, share] of Object.entries(mix) as [DamageType, number][])
         increase += stats[`${type}Increased`] * share;
     return Math.max(0, increase) * Math.max(0, 1 + stats.moreDamage);

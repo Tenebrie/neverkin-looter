@@ -13,7 +13,6 @@ export const waltzCut = definePlayerSkill({
     theme: ROSE_THEME,
     vfx: { explosion: 'snip' },
 
-    lane: 'attack',
     scales: { damage: 'attack' },
     windup: 0,
     recovery: 0,

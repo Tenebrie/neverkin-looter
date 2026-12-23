@@ -76,7 +76,6 @@ export const theSpread = definePlayerSkill({
         variants: CARD_VARIANTS,
     },
 
-    lane: 'spell',
     scales: { tower: 'spell', death: 'spell', moon: 'spell' },
     windup: 0.18,
     recovery: 0.32,

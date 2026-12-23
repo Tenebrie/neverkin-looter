@@ -1,3 +1,4 @@
+import type { BuffName } from './names.ts';
 import type { Attempt } from './attempt.ts';
 import { giveBuff } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
@@ -19,7 +20,7 @@ export interface ActorContext<Memory extends object = object> {
     /** Shows a text above its head to everyone, until it is changed. Undefined removes it. */
     readonly setLabel: (text: string | undefined) => void;
     /** Gives it a buff, or more stacks of one. */
-    readonly give: (buff: string, stacks?: number) => void;
+    readonly give: (buff: BuffName, stacks?: number) => void;
     /**
      * Turns towards the nearest living enemy, if one is this close, at this many radians per second.
      */

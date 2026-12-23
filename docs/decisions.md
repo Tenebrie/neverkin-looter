@@ -122,7 +122,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   it needs.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
   differ, and stat modifiers will have one place to change them. A value that it `scales` reads as
-  what it comes to now, then its share of the lane with the lane's icon, such as `12 (110% ⚔)`.
+  what it comes to now, then its share of a power with that power's icon, such as `12 (110% ⚔)`.
 - **Keywords explain themselves where they are defined.** Named buffs by their `description`, damage
   types by theirs and what they leave, and what no one file owns, such as stats and critical hits,
   in the `glossary` of content. Tooltips find them by name, so texts need no markup, except
@@ -173,6 +173,17 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   marked `unforeseen`, and wait for the server.
 - **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
   stacks, see `SkillDef.followUp`. Both are ordinary skills.
+- **A skill names the weapon it needs, and never an item.** `SkillDef.needs` is a tag: `melee`, `ranged`
+  or a `WeaponDef.kind`. Without a weapon that has it, the skill stays in its slot, and `hasNeeds` refuses
+  it for server, prediction and skill bar alike. Bare hands count as melee.
+- **A skill for several weapons has variations,** which are ordinary skills listed on the first one, see
+  `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. A slot's
+  variations share the level at which it opens and its cooldown, so changing weapons is no way around it.
+- **Each value of a skill says what it grows with, and the skill as a whole doesn't.** `scales` names
+  `attack`, `spell` or `weapon`, which leaves it to the weapon in hand, see `getScales`. Whether a skill
+  goes by weapon speed and takes turns follows from it, see `usesWeapons`. Only the weapons that fit the
+  skill count. Two that fit take turns by `Actor.swings`, which counts the skills that go by weapons, is
+  predicted, and isn't saved.
 - **A channel is kept up by asking for the same skill again every tick,** so holding a key needs no
   message of its own. What it costs goes through `SelfContext`, like any other resource.
 - **A cooldown counts until all charges are back.** One number is then enough for skills with charges.
@@ -182,8 +193,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   someone can do, and a body in `src/content/bodies` what they can wear, their size, speed and health,
   and which model each class has in it, by gender. A class lists the bodies that it can have.
   `getActorDefOfKind` is for where there is no actor yet, and takes the usual body.
-- **A skill moves its user with `dash`,** a pure function of the time since it took effect. Clients
-  replay it with their unconfirmed inputs, which they couldn't do with the code in `execute`.
+- **A skill moves its user with `carries`,** whose speed is a pure function of the time since it took
+  effect. Clients replay it with their unconfirmed inputs, which they couldn't do with the code in
+  `execute`.
+- **Content refers to other content by name, and the types in `names.ts` say what each is a name of.** So a
+  skill can't be given where a buff belongs, and `contentNames.test.ts` finds every name written in
+  content by its type, also in code, such as `stacksOf('chilled')`, where a wrong one would only ever
+  be 0. Give a new field or method that takes a name one of these types, and it is checked too.
 - **Whether someone evades an attack follows from the skill they are using.** The server knows that
   for every input, so players never have to claim it.
 - **Cooldowns start when a skill takes effect,** so an interrupted one costs nothing. They are plain
@@ -243,7 +259,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   affixes are pure functions of facts about the wearer, asked every time, and what they come to is
   cached only by which of them hold. A bug in the maths can't stick. Increases add up, and
   `moreDamage` multiplies, after them. Attacks grow with the weapon and attack damage, spells with
-  spell power, and a skill's `scales` says which of its values do. Clients work out the same
+  spell power, or the weapon decides, and a skill's `scales` says which of its values do. Clients work out the same
   numbers for their own prediction.
 - **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
@@ -284,7 +300,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   snapshot carries it.
 - **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
   theme, and called with what got past armor, resistances and barrier, the share of the hit that
-  was its type and reached the body, and what the hitter's lanes come to. So an effect can have two
+  was its type and reached the body, and what the hitter's powers come to. So an effect can have two
   halves, an attack one and a spell one, as static's buildup and Shock do. The effects are buffs in
   `ailments.ts`. Buffs can act four times a second through `update`, and `shedByEvading` lets a dodge
   shake one off. What an effect sets off, such as a strike, counts as the attacker's but is decided

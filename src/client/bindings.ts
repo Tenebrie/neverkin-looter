@@ -63,6 +63,8 @@ export const PEEK_ITEM_NAMES = {
 } as const;
 /** Shows what is worn beside an item, while it is held. */
 export const COMPARE = { codes: ['ShiftLeft', 'ShiftRight'], label: 'Shift' } as const;
+/** Shows the last sounds heard, to vote on them. */
+export const SOUND_VOTES: Binding = { code: 'F7', label: 'F7' };
 /** Reports a problem, with a picture of the game. */
 export const REPORT: Binding = { code: 'F8', label: 'F8' };
 /** Shows where the pointer is on each monster, for debugging. */

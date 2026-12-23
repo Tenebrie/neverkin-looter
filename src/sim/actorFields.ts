@@ -49,6 +49,7 @@ export const ACTOR_FIELDS = {
     drag: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
     leftover: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
     luck: { death: kept, classChange: kept, leaving: kept, restart: fresh, restoring: kept },
+    swings: { death: kept, classChange: kept, leaving: kept, restart: fresh, restoring: kept },
     asleep: { death: kept, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
     summoned: { death: kept, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
     unit: { death: kept, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },

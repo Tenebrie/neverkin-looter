@@ -1,3 +1,4 @@
+import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
 import type { AffixDef, RareNames } from './affixes.ts';
 import type { AilmentContext } from './ailments.ts';
@@ -11,7 +12,8 @@ import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
-import type { DamageMix, DamageType, Lane, StatLine } from './stats.ts';
+import type { DamageMix, DamageType, SkillPower, StatLine } from './stats.ts';
+import type { IconPath } from './iconPath.ts';
 import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
@@ -32,11 +34,11 @@ export interface Content {
     classes?: Readonly<Record<string, ClassDef>>;
     /** The bodies that classes can have. */
     bodies?: Readonly<Record<string, ClassBodyDef>>;
-    skills: Readonly<Record<string, SkillDef>>;
-    buffs?: Readonly<Record<string, BuffDef>>;
+    skills: Readonly<Record<SkillName, SkillDef>>;
+    buffs?: Readonly<Record<BuffName, BuffDef>>;
     spawner?: SpawnerDef;
     /** What can tie actors to each other or to the ground. */
-    ties?: Readonly<Record<string, TieDef>>;
+    ties?: Readonly<Record<TieName, TieDef>>;
     /** All but the actors. */
     entities?: Readonly<Record<string, EntityDef>>;
     props?: Readonly<Record<string, PropDef>>;
@@ -45,6 +47,8 @@ export interface Content {
     affixes?: Readonly<Record<string, AffixDef>>;
     /** The words that rares are named with. */
     rareNames?: RareNames;
+    /** What each kind of weapon is called in the middle of a sentence, by `WeaponDef.kind`. */
+    weaponKinds?: Readonly<Record<string, string>>;
     /** What each type of damage is called and looks like. */
     damageTypes?: Readonly<Record<DamageType, DamageTypeDef>>;
     /** Words that tooltips explain and that no other definition owns, such as stats. */
@@ -68,8 +72,7 @@ export interface Content {
 export interface GlossaryEntry {
     name: string;
     description: string;
-    /** An SVG path in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     theme?: Theme;
     /** The colour of its icon where that stands for a stat, if not its theme's. Words keep theirs. */
     iconColor?: number;
@@ -83,14 +86,13 @@ export interface DamageTypeDef {
     name: string;
     /** What tooltips say about it, before what it leaves. */
     description?: string;
-    /** An SVG path in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     /** Taken by skills of another type that deal this one instead. */
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
     onHit?(ctx: AilmentContext, amount: number): void;
     /** The buff that `onHit` leaves, so that tooltips can name it. */
-    ailment?: string;
+    ailment?: BuffName;
     /**
      * Other buffs that count as its status, for what goes by whether someone has one, such as what
      * its ailment fills up to. Its `ailment` always counts.
@@ -146,19 +148,19 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     /** What its damage is made of as far as its items say nothing. Physical if missing. */
     types?: DamageMix;
     /** Keys into `Content.skills`. Input refers to them by position in this list. */
-    skills: readonly string[];
+    skills: readonly SkillName[];
     /**
      * The levels at which some of its skills open, by key into `Content.skills`. It can use the
      * others from the start.
      */
-    opensAt?: Readonly<Partial<Record<string, number>>>;
+    opensAt?: Readonly<Partial<Record<SkillName, number>>>;
     // Skills with a place of their own, also as keys into `Content.skills`.
     /** The big one that goes with the first. */
-    secondary?: string;
+    secondary?: SkillName;
     /** Gets out of trouble. */
-    dodge?: string;
+    dodge?: SkillName;
     /** Returns to the town. */
-    recall?: string;
+    recall?: SkillName;
     /** How close a player must come to wake it, if it starts out asleep. */
     wakeDistance?: number;
     /** Important enough to show its name and health to everyone nearby. */
@@ -202,7 +204,7 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     /** How many ties it can have out at once, if they are limited. */
     ties?: TieSupply;
     /** The buff it gets from turning on the spot, always the same way, for a few seconds. */
-    dizzyFrom?: string;
+    dizzyFrom?: BuffName;
     /** Decides what to do when no input is given. */
     think?: Think;
 }
@@ -252,11 +254,30 @@ export interface StaminaDef {
     amount: number;
     regainedPerSecond: number;
     /** Key into `Content.buffs`, for what it gets when it breaks. It also stops what it is doing. */
-    broken: string;
+    broken: BuffName;
 }
 
 /** The numbers of a skill, by name. */
 export type SkillValues = Readonly<Record<string, number>>;
+
+/** Forwards, for as long as the skill recovers. */
+export interface DashDef<Values extends SkillValues = SkillValues> {
+    by: 'dash';
+    /** In units per second. Clients replay it to predict movement, so go only by what is passed in. */
+    speed(seconds: number, values: Values): number;
+    /**
+     * What bends it: moving sideways, less at other angles and not at all straight back, or the aim, as
+     * quickly at any angle. In radians per second.
+     */
+    steering: { by: 'moving' | 'aim'; speed: number } | 'none';
+}
+
+/** Back to where the user got a buff that `remembersPlace`, evenly over the recovery. */
+export interface ReturnDef {
+    by: 'return';
+    /** Key into `Content.buffs`. */
+    to: BuffName;
+}
 
 /** Everything about a skill, in one place. The simulation only uses the rules. */
 export interface SkillDef<Values extends SkillValues = SkillValues> {
@@ -264,21 +285,29 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     name?: string;
     /** Gets the same numbers as the rules, so the two can't differ. A new line starts a paragraph. */
     description?(values: Values): string;
-    /** An SVG path in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     /** Of its own type. When it takes another from the user's mix, it takes that type's theme. */
     theme?: Theme;
     vfx?: SkillVfx;
 
     // The rules.
-    /** Attacks grow with the weapon and are as fast as it is. Spells grow with spell power. */
-    lane?: Lane;
     /**
-     * Values that are shares of a lane rather than numbers of their own: with `{ damage: 'attack' }`,
-     * a damage of 1.2 deals 120% of attack damage. The code and the description see what they come
-     * to.
+     * The tag of the weapon it takes: `melee`, `ranged` or a `WeaponDef.kind`. Bare hands count as
+     * melee. It only uses the weapons that have the tag, and can't be used without any.
      */
-    scales?: Readonly<Partial<Record<keyof Values & string, Lane>>>;
+    needs?: string;
+    /**
+     * Skills that take its place in the slot when the user's weapon has what they need and not what
+     * this one does, see `getSkillIn`. They share its cooldown and the level at which it opens, so
+     * classes list only this one.
+     */
+    variations?: readonly SkillName[];
+    /**
+     * Values that are shares of a power rather than numbers of their own: with `{ damage: 'attack' }`,
+     * a damage of 1.2 deals 120% of attack damage. The code and the description see what they come
+     * to. With any that go by weapons, the skill is also as fast as those are, see `usesWeapons`.
+     */
+    scales?: Readonly<Partial<Record<keyof Values & string, SkillPower>>>;
     /** A type of its own, rather than what the user's items make of it. */
     damageType?: DamageType;
     /**
@@ -290,10 +319,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     followsAim?: boolean;
     /** Seconds after it takes effect before the user can act again. */
     recovery: number;
-    /** Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. */
-    cooldown?: number;
-    /** How often it can be used before it has to cool down. They come back one by one. */
-    charges?: number;
+    /**
+     * Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. With
+     * charges, it can be used that often first, and they come back one by one.
+     */
+    cooldown?: number | { seconds: number; charges: number };
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
@@ -304,23 +334,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     hitsAllAround?: boolean;
     /** Points it where the user is moving, unless they stand still. Otherwise it goes by their aim. */
     aimBy?: 'movement';
-    /**
-     * Carries the user forwards once it takes effect, instead of letting them walk and turn. Returns
-     * units per second. Clients replay it to predict movement, so go only by what is passed in.
-     */
-    dash?(seconds: number, values: Values): number;
-    /**
-     * How far the user can bend a dash by moving sideways, in radians per second. Less at other
-     * angles, and nothing straight back.
-     */
-    steering?: number;
-    /** Turns a dash towards the aim instead, as quickly at any angle. */
-    steerBy?: 'aim';
-    /**
-     * Carries the user back to where they got this buff, see `BuffDef.remembersPlace`, evenly over its
-     * recovery, instead of what `dash` says.
-     */
-    returnsTo?: string;
+    /** Carries the user along once it takes effect, instead of letting them walk and turn. */
+    carries?: DashDef<Values> | ReturnDef;
     /** Attacks on an area miss the user for this many seconds after it takes effect. */
     evades?: number;
     /**
@@ -343,7 +358,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
     /** Used instead of this one, from the same slot, while the user has this many stacks of a buff. */
-    followUp?: { skill: string; buff: string; stacks: number };
+    followUp?: { skill: SkillName; buff: BuffName; stacks: number };
     /** What it does, once the wind-up ends. May be async to act over time. */
     execute(ctx: SkillContext<Values>): void | Promise<void>;
     /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */
@@ -437,13 +452,13 @@ export const listPlayerKinds = ({ classes = {}, actors }: Content): string[] => 
     ...Object.keys(actors).filter((kind) => actors[kind]?.team === 'players'),
 ];
 
-export function getBuffDef(content: Content, buff: string): BuffDef {
+export function getBuffDef(content: Content, buff: BuffName): BuffDef {
     const def = content.buffs?.[buff];
     if (!def) throw new Error(`Unknown buff: ${buff}`);
     return def;
 }
 
-export function getSkillDef(content: Content, skill: string): SkillDef {
+export function getSkillDef(content: Content, skill: SkillName): SkillDef {
     const def = content.skills[skill];
     if (!def) throw new Error(`Unknown skill: ${skill}`);
     return def;

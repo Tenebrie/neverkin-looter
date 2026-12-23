@@ -47,6 +47,22 @@ describe('names', () => {
     );
 });
 
+describe('votes on sounds', () => {
+    const vote = { type: 'soundVote', sound: 'hit-swordCut1', verdict: 'out' };
+
+    it('accepts a sound and what to do about it, and nothing else', () => {
+        expect(parseClientMessage(JSON.stringify({ ...vote, more: 1 }))).toEqual(vote);
+    });
+
+    it.each([
+        ['another verdict', { ...vote, verdict: 'louder' }],
+        ['no sound', { ...vote, sound: undefined }],
+        ['a very long name', { ...vote, sound: 'x'.repeat(65) }],
+    ])('rejects one with %s', (_case, message) => {
+        expect(parseClientMessage(JSON.stringify(message))).toBeUndefined();
+    });
+});
+
 describe('reports', () => {
     it('accepts a note, a JPEG and what the client says about itself', () => {
         expect(parseClientMessage(JSON.stringify(report))).toEqual(report);

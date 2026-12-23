@@ -97,3 +97,42 @@ for (const renderer of ['three', 'flat']) {
         expect(errors).toEqual([]);
     });
 }
+
+test('another weapon brings another builder, which grows with what the weapon does', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    await runCommand(page, 'class sentinel');
+    const builder = page.locator('#skill-bar .slot[data-position="0"]');
+    await expect(builder).toHaveAttribute('data-skill', 'spearThrust');
+    const briar = game.world.actors.find(({ kind }) => kind === 'sentinel');
+    if (!briar) throw new Error('No Briar');
+    const hold = (kind: string) => {
+        const item = { id: game.world.nextId++, kind };
+        briar.inventory = { bag: [], worn: { mainHand: item, offHand: item } };
+    };
+    const power = builder.locator('.description .scaling').first();
+    await expect(power).toHaveAttribute('data-power', 'attack');
+
+    hold('lightningStaff');
+    await expect(builder).toHaveAttribute('data-skill', 'thornShot');
+    await expect(power).toHaveAttribute('data-power', 'spell');
+    await expect(builder.locator('.obstacle')).toHaveCount(0);
+    await builder.hover();
+    await page.screenshot({ path: testInfo.outputPath('staff.png') });
+
+    // Out of reach of any spear.
+    briar.position = { x: -5, y: 0 };
+    await expect.poll(async () => (await readPosition(page)).x).toBeLessThan(-4.9);
+    const grunt = spawnActor(game.world, content, 'grunt', { x: 2, y: 0 });
+    grunt.health = 400;
+    await page.mouse.move(900, 350);
+    await page.mouse.down();
+    await expect.poll(() => grunt.health).toBeLessThan(400);
+    await page.mouse.up();
+
+    hold('harbourCutlass');
+    await expect(builder).toHaveAttribute('data-skill', 'spearThrust');
+    await expect(power).toHaveAttribute('data-power', 'attack');
+});

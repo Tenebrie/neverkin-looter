@@ -20,7 +20,6 @@ export const pasDeDeux = definePlayerSkill({
     theme: ROSE_THEME,
     vfx: { pose: 'invite', explosion: 'moonburst' },
 
-    lane: 'attack',
     scales: { damage: 'attack' },
     windup: 0.12,
     recovery: 0.25,

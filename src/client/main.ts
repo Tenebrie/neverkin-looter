@@ -9,7 +9,7 @@ import { isInside } from '../sim/dungeon.ts';
 import type { EntityChoice } from '../sim/entities.ts';
 import { findEntityInReach } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
-import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse } from '../sim/skills.ts';
+import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import { findRoomFor, getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
@@ -52,8 +52,12 @@ import { createFixedStep } from './timing.ts';
 import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
 import { describeEntities } from './view/entityViews.ts';
 import { createTerminal } from './terminal/terminal.ts';
+import type { GameSound } from './sound/gameSound.ts';
+import { createGameSound } from './sound/gameSound.ts';
+import { createVoteList } from './sound/voteList.ts';
 import type { Terminal } from './terminal/terminal.ts';
 import { describeTuned } from './terminal/tuneCommand.ts';
+import { shownPose } from './shownPose.ts';
 import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createEditMode } from './editMode/editMode.ts';
@@ -76,7 +80,8 @@ declare global {
          * Lets tests and the console inspect the running game, and run lines in its terminal.
          * Development only.
          */
-        game?: Pick<Session, 'world' | 'playerId' | 'paused'> & Pick<Terminal, 'run'>;
+        game?: Pick<Session, 'world' | 'playerId' | 'paused'> &
+            Pick<Terminal, 'run'> & { sound: Pick<GameSound, 'counts' | 'listHeard'> };
     }
 }
 
@@ -127,10 +132,16 @@ function updateMenu() {
     session.setMenu(menu.isOpen || reportBox.isOpen || terminal.isOpen || editMode.isOn);
 }
 
+const sound = createGameSound(content, {
+    getPan: (position) => (renderer.toScreen(position, 1).x / window.innerWidth) * 2 - 1,
+    onVote: (name, verdict) => session.voteOnSound(name, verdict),
+});
+
 // Before everything else that listens to keys, so that nothing typed into it reaches them.
 const terminal = createTerminal(document.body, content, {
     getAccess: () => session?.terminal,
     getEditMode: () => editMode,
+    getSound: () => sound,
     send(line, onAnswer) {
         const { x, y } = renderer.screenToGround(input.pointer());
         session.command(line, { x: x - focus.x, y: y - focus.y }, onAnswer);
@@ -160,6 +171,8 @@ const editMode = createEditMode(document.body, {
         itemActions.length = 0;
     },
 });
+// Before the skills and the choices, whose numbers it takes while it is open.
+createVoteList(document.body, sound);
 // Before everything it covers, so that Escape closes it first.
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
@@ -290,7 +303,8 @@ function connect() {
     isConnected = true;
     updateMenu();
     viewBuilder = createViewBuilder(content);
-    if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run });
+    sound.startOver();
+    if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run, sound });
     hasAsked = false;
     isGoingBack = false;
     playedCharacter = undefined;
@@ -378,10 +392,9 @@ const advance = createFixedStep(() => {
     }
     const skill = input.skill((slot) => {
         // It counts down before it is checked, so a tick or less is fine.
-        const own = getSkillIn(getActorDef(content, player), slot);
-        const isHeld = own !== undefined && isInUse(content, player, own);
+        const own = isInUse(content, player, slot) ? player.action?.skill : undefined;
         // Asking for it again is what keeps it going.
-        if (isHeld && getSkillDef(content, own).channel) return true;
+        if (own !== undefined && getSkillDef(content, own).channel) return true;
         const name = getNextSkill(content, player, slot);
         if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
         return hasNeeds(content, player, name);
@@ -431,8 +444,7 @@ const advance = createFixedStep(() => {
     });
     const { action } = player;
     if (skill === undefined || action === before) return;
-    const used = getSkillIn(getActorDef(content, player), skill);
-    if (used !== undefined && isInUse(content, player, used)) {
+    if (isInUse(content, player, skill)) {
         input.used(skill);
         vesselBar.use(skill);
     }
@@ -597,7 +609,7 @@ function frame(time: number) {
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
             else if (event.type === 'levelUp' && event.actor === player.id)
-                levelBanner.announce(player.kind, event.from, event.level);
+                levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
         const { rift, plainEntities, drops, ties, tick } = session.world;
@@ -605,6 +617,9 @@ function frame(time: number) {
         const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
         const entities = describeEntities(content, plainEntities);
         const dropViews = describeDrops(drops, tick, view.time);
+        const { events, actors, time: shownTime } = shown;
+        const heard = { events, actors, drops: dropViews.drops, items: drops, time: shownTime };
+        sound.hear({ ...heard, self: player.id }, focus);
         // Before drawing, so that the mark is under whoever was just locked on to.
         const isLooking = !inventory.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
@@ -630,9 +645,15 @@ function frame(time: number) {
         const mark = lockOnMark.update(player, lockedOn, view.time);
         renderer.render({
             ...view,
-            actors: view.actors.map((actor) =>
-                actor.id === (lockedOn ?? pointedAt)?.id ? { ...actor, isPointedAt: true } : actor,
-            ),
+            actors: view.actors
+                .map((actor) =>
+                    actor.id === (lockedOn ?? pointedAt)?.id
+                        ? { ...actor, isPointedAt: true }
+                        : actor,
+                )
+                .map((actor) =>
+                    actor.id === player.id ? shownPose.apply(actor, view.time) : actor,
+                ),
             entities,
             drops: dropViews.drops.map((drop) =>
                 drop.id === dropLabels.pointedAt ? { ...drop, isPointedAt: true } : drop,

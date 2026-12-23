@@ -2,7 +2,9 @@ import type { Content } from './content.ts';
 import type { ItemReactions } from './itemReactions.ts';
 import type { WornModel } from './models.ts';
 import type { DamageMix, DamageType, StatLine } from './stats.ts';
+import type { ItemOutline } from './iconPath.ts';
 import type { Theme } from './theme.ts';
+import type { WeaponDef } from './weapons.ts';
 import type { Vec2 } from './world.ts';
 
 /**
@@ -59,8 +61,7 @@ export interface ItemState {
 export interface ItemDef {
     // What players see.
     name: string;
-    /** An SVG path over its shape, in a box 24 wide and tall for each cell. */
-    icon: string;
+    icon: ItemOutline;
     /** What it looks like on whoever wears it. */
     wornModel?: WornModel;
     /** What it does beyond its stats, for its tooltip. */
@@ -92,10 +93,8 @@ export interface ItemDef {
     shape: readonly string[];
     /** What it adds to whoever wears it. */
     stats?: StatLine;
-    /** Makes it a weapon: what it deals to attacks, before attack damage is added. */
-    damage?: { min: number; max: number };
-    /** How fast a weapon attacks: 1.2 is a fifth faster than bare hands. */
-    speed?: number;
+    /** Makes it a weapon, which skills can use. */
+    weapon?: WeaponDef;
     /**
      * What it aligns its wearer with: 0.3 fire makes 30% of what they deal fire. Those of all items
      * add up, see `getDamageMix`.

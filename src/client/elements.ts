@@ -1,3 +1,5 @@
+import type { IconPath } from '../sim/iconPath.ts';
+
 /** Small helpers for what is drawn as part of the page. */
 
 export const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
@@ -74,8 +76,7 @@ export function markAsAbout(
     element.dataset[subject] = name;
 }
 
-/** Draws an SVG path in a square from 0 to 24. */
-export function createIcon(path: string): SVGElement {
+export function createIcon(path: IconPath): SVGElement {
     const space = 'http://www.w3.org/2000/svg';
     const icon = document.createElementNS(space, 'svg');
     icon.setAttribute('viewBox', '0 0 24 24');

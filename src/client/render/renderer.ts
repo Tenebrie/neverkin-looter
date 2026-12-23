@@ -10,6 +10,7 @@ import type {
     GarmentName,
     TownspersonModel,
     TownspersonName,
+    WeaponName,
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
@@ -28,6 +29,7 @@ export type {
     GarmentName,
     TownspersonModel,
     TownspersonName,
+    WeaponName,
     WornModel,
 };
 
@@ -128,6 +130,8 @@ export const EFFECT_SECONDS = {
     lunge: 0.34,
     /** Flies for the first 0.35 s. */
     spear: 0.44,
+    /** From the muzzle or the tip of a weapon to the end of its range. */
+    thorn: 0.35,
     kick: 0.4,
     /** A fan of slow spines. As long as `quillVolley`'s fly to the end of their range. */
     quills: 1.3,
@@ -284,8 +288,11 @@ export interface ActorView {
     meter?: { value: number; color: number };
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;
-    /** What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. */
-    pose?: { name: Pose; progress: number };
+    /**
+     * What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. `isLeft` is
+     * set if it is the left hand's turn, for what either hand can do.
+     */
+    pose?: { name: Pose; progress: number; isLeft?: boolean };
     /** How high it is above the ground, in world units. */
     lift?: number;
     /** Compared with others of its kind. */

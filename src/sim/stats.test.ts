@@ -73,7 +73,6 @@ const content: Content = {
     skills: {
         jab: {
             ...skill,
-            lane: 'attack',
             scales: { damage: 'attack' },
             values: { damage: 1.5, push: 2 },
             execute(ctx) {
@@ -82,7 +81,6 @@ const content: Content = {
         },
         bolt: {
             ...skill,
-            lane: 'spell',
             scales: { damage: 'spell' },
             damageType: 'cold',
             values: { damage: 0.5 },
@@ -103,8 +101,11 @@ const content: Content = {
             wornOn: 'weapon',
             fills: 2,
             shape: ['#'],
-            damage: { min: 4, max: 8 },
-            speed: 0.8,
+            weapon: {
+                ...{ kind: 'any', fights: 'melee', power: 'attack' },
+                damage: { min: 4, max: 8 },
+                speed: 0.8,
+            },
             stats: { spellPower: 3 },
         },
         knife: {
@@ -112,8 +113,11 @@ const content: Content = {
             icon: '',
             wornOn: 'weapon',
             shape: ['#'],
-            damage: { min: 2, max: 2 },
-            speed: 1.5,
+            weapon: {
+                ...{ kind: 'any', fights: 'melee', power: 'attack' },
+                damage: { min: 2, max: 2 },
+                speed: 1.5,
+            },
             weakType: 'physical',
         },
         pistol: {
@@ -121,8 +125,11 @@ const content: Content = {
             icon: '',
             wornOn: 'weapon',
             shape: ['#'],
-            damage: { min: 10, max: 10 },
-            speed: 0.5,
+            weapon: {
+                ...{ kind: 'any', fights: 'melee', power: 'attack' },
+                damage: { min: 10, max: 10 },
+                speed: 0.5,
+            },
             types: { fire: 0.3 },
             weakType: 'kinetic',
         },
@@ -196,7 +203,10 @@ describe('stats', () => {
                     icon: '',
                     shape: ['#'],
                     wornOn: 'weapon',
-                    damage: { min: 4, max: 8 },
+                    weapon: {
+                        ...{ kind: 'any', fights: 'melee', power: 'attack' },
+                        damage: { min: 4, max: 8 },
+                    },
                     stats: { armor: 3, health: 10, precision: 0.1, coldResistance: 20 },
                 },
             },
@@ -268,16 +278,15 @@ describe('stats', () => {
         expect(full.weak).toEqual({});
     });
 
-    it('add up increases of the lane and of the types a hit is made of', () => {
+    it('add up increases of everything and of the types a hit is made of', () => {
         const { player } = setup();
         const stats = {
             ...getStats(content, player),
             increased: 0.1,
-            spellIncreased: 0.2,
             fireIncreased: 0.4,
         };
-        expect(getIncrease(stats, 'spell', { fire: 0.5, cold: 0.5 })).toBeCloseTo(1.5);
-        expect(getIncrease(stats, 'attack', { cold: 1 })).toBeCloseTo(1.1);
+        expect(getIncrease(stats, { fire: 0.5, cold: 0.5 })).toBeCloseTo(1.3);
+        expect(getIncrease(stats, { cold: 1 })).toBeCloseTo(1.1);
     });
 });
 
@@ -285,7 +294,7 @@ describe('using skills with stats', () => {
     const attackRight: ActorInput = { move: { x: 0, y: 0 }, aim: { x: 10, y: 0 }, skill: 0 };
     const wait: ActorInput = { move: { x: 0, y: 0 }, aim: { x: 10, y: 0 } };
 
-    it('deals a share of the lane, of the type the skill or the gear says', async () => {
+    it('deals a share of a power, of the type the skill or the gear says', async () => {
         const { world, simulation, player } = setup({ main: 'pistol' });
         spawnActor(world, content, 'dummy', { x: 1, y: 0 });
         const hits: Extract<SimEvent, { type: 'hit' }>[] = [];

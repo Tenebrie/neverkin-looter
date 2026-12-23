@@ -25,7 +25,6 @@ export const judgement = definePlayerSkill({
     theme: VERDICT_THEME,
     vfx: { cast: 'throw', pose: 'deal' },
 
-    lane: 'spell',
     scales: { damage: 'spell', blast: 'spell' },
     windup: 0.15,
     recovery: 0.3,

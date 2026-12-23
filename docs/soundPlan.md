@@ -1,6 +1,6 @@
 # How sounds get chosen
 
-A plan to discuss, from 2026-12-23. Nothing is built yet, and the first 34 sounds are bought. The
+A plan to discuss, from 2026-12-23. The first 34 sounds are bought, and the small trial below is built. The
 question isn't how to play sounds, but how the lead developer, who can't hear, chooses them without the
 user picking every file.
 
@@ -112,6 +112,17 @@ slow part.
 hit, a critical hit, a rat's bite and death, a warning, a dodge, loot falling, a rare falling, a level up
 and the portal. With three candidates each, that is at most 36 credits. After one evening of play we know
 whether the method works, before there is any system to regret.
+
+## The trial, as built
+
+- `npm run dev` and `npm run play` make the raw files ready first (`scripts/soundFolder.ts`): trimmed,
+  at 48 kHz, equally loud by their loudest 50 ms, and without clipped ones. After adding or removing raw
+  files, start `dev` again.
+- `src/client/sound/cues.ts` says what there is to hear and how loud, `soundTriggers.ts` what sets it off,
+  `voices.ts` what is heard of it, and `mixGraph.ts` how it is mixed. Music has a way in, and nothing in it.
+- F7 votes on the last three sounds heard, into `logs/soundVotes.jsonl`, where the last line about a sound
+  counts. `volume` and `sound` in the terminal set the loudness and play a cue.
+- Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
 
 ## To decide
 

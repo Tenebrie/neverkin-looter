@@ -264,56 +264,48 @@
                     background-color: transparent;
                 }
             }
-            /* Round beads. */
-            body[data-slots='beads'] .slot {
-                --round: 50%;
+            /* Painted buttons: matte, and each a little different. */
+            .slot .body-of {
+                display: none;
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
             }
-            body[data-slots='beads'] .slot svg {
-                inset: 24%;
+            body:not([data-buttons='glass']) .slot .body-of {
+                display: block;
             }
-            body[data-slots='beads'] .slot .line {
+            body:not([data-buttons='glass']) .slot :is(.rim, .glass, .face > svg, .awake > svg) {
+                display: none;
+            }
+            body:not([data-buttons='glass']) .slot :is(.face, .awake) {
+                inset: -12.5%;
+                border-radius: 0;
+                background: none;
+                box-shadow: none;
+                overflow: visible;
+            }
+            body:not([data-buttons='glass']) .slot .awake {
+                clip-path: inset(calc(var(--left, 0) * 90%) 0 0 0);
+            }
+            body:not([data-buttons='glass']) .slot .line {
+                top: calc(var(--left, 0) * 112.5% - 12.5%);
                 left: 12%;
                 right: 12%;
             }
-            /* Only the symbols. */
-            body[data-slots='bare'] .slot .rim,
-            body[data-slots='bare'] .slot .glass {
-                display: none;
+            body:not([data-buttons='glass']) .slot.ready {
+                filter: drop-shadow(0 0 4px var(--own)) brightness(1.2);
             }
-            body[data-slots='bare'] .slot .face,
-            body[data-slots='bare'] .slot .awake {
-                background: none;
-                box-shadow: none;
+            body:not([data-buttons='glass']) .slot.woke .awake {
+                animation: woke-body 0.5s ease-out;
             }
-            body[data-slots='bare'] .slot > div > svg {
-                inset: 9%;
-            }
-            body[data-slots='bare'] .slot .face svg {
-                fill: color-mix(in srgb, var(--own) 38%, #15131d);
-                filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 4px #000);
-            }
-            body[data-slots='bare'] .slot .awake svg {
-                fill: color-mix(in srgb, var(--light) 82%, var(--own));
-                filter: drop-shadow(0 0 7px color-mix(in srgb, var(--own) 85%, transparent));
-            }
-            body[data-slots='bare'] .slot.ready .awake svg {
-                filter: drop-shadow(0 0 4px var(--light)) drop-shadow(0 0 12px var(--own));
-            }
-            /* Hung between the orbs, with the ultimate as its pendant. */
-            .slot {
-                translate: 0 calc(var(--hang, 0) * 1px);
-            }
-            body[data-line='straight'] .slot {
-                --hang: 0 !important;
-            }
-            body[data-line='hanging'] .experience {
-                transform: translateY(12px);
-            }
-            body[data-line='hanging'] .level {
-                top: 184px;
-            }
-            body[data-line='hanging'] .slot.large .key {
-                display: none;
+            @keyframes woke-body {
+                0% {
+                    filter: brightness(1.8);
+                }
+                100% {
+                    filter: none;
+                }
             }
             .key {
                 text-shadow:
@@ -1038,6 +1030,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 power: 0,
                 hue: [0, 0, 0],
             }));
+            const foot = document.createElement('canvas');
             const swish = { age: 9, hue: [0, 0, 0] };
             function glow(tile, power) {
                 Object.assign(
@@ -1058,7 +1051,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     if (canvas.width !== wide) [canvas.width, canvas.height] = [wide, high];
                 if (Math.min(stage.width, stage.height) < wide) stage.width = stage.height = wide;
                 shown += (power - shown) * 0.08;
-                const reacts = traits.reacts === 'yes';
                 gl.viewport(0, 0, wide, high);
                 gl.clearColor(0, 0, 0, 0);
                 gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1068,21 +1060,16 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 gl.uniform1i(at.uBreed, BREED[chosen]);
                 gl.uniform1f(at.uLevel, health.level);
                 gl.uniform1f(at.uGhost, shown);
-                gl.uniform1f(at.uHit, reacts ? health.hit : 0);
+                gl.uniform1f(at.uHit, health.hit);
                 gl.uniform3fv(
                     at.uMood,
                     chosen === 'hexdealer' ? colorOfHue(hexdealer.hue, 0.62, 0.2) : GLOW[chosen],
                 );
-                gl.uniform1f(at.uSwish, reacts ? swish.age : 9);
+                gl.uniform1f(at.uSwish, swish.age);
                 gl.uniform3fv(at.uSwishHue, swish.hue);
                 gl.uniform4fv(
                     at.uGlows,
-                    glows.flatMap(({ x, y, age, power }) => [
-                        x,
-                        y,
-                        age,
-                        reacts && age < 1.6 ? power : 0,
-                    ]),
+                    glows.flatMap(({ x, y, age, power }) => [x, y, age, age < 0.7 ? power : 0]),
                 );
                 gl.uniform3fv(
                     at.uGlowHues,
@@ -1095,21 +1082,31 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 // The same mist once more over the feet of the buttons, so that they stand in it.
                 const over = overCanvas.getContext('2d');
                 over.clearRect(0, 0, wide, high);
-                if (traits.rise !== 'yes' || traits.slots === 'bare') return;
-                for (const { x, y, size, round } of tiles) {
-                    const [left, top, side] = [x * scale, (y - 46) * scale, size * scale];
-                    over.save();
-                    over.beginPath();
-                    over.roundRect(left, top, side, side, round * scale);
-                    over.clip();
-                    over.drawImage(mistCanvas, 0, 0);
-                    const fade = over.createLinearGradient(0, top + side * 0.55, 0, top + side);
+                for (const { x, y, size, round, shape } of tiles) {
+                    const [left, top, side] = [x * scale, (y - 46) * scale, size * scale],
+                        pad = side * 0.125;
+                    // Its own form cuts the mist, which grows denser towards its foot.
+                    const [w, h] = [Math.ceil(side + pad * 2), Math.ceil(side + pad * 2)];
+                    if (foot.width !== w) foot.width = foot.height = w;
+                    const cut = foot.getContext('2d');
+                    cut.globalCompositeOperation = 'copy';
+                    cut.fillStyle = '#000';
+                    if (traits.buttons === 'glass') {
+                        cut.clearRect(0, 0, w, h);
+                        cut.globalCompositeOperation = 'source-over';
+                        cut.beginPath();
+                        cut.roundRect(pad, pad, side, side, round * scale);
+                        cut.fill();
+                    } else cut.drawImage(shape, 0, 0, w, h);
+                    cut.globalCompositeOperation = 'source-in';
+                    cut.drawImage(mistCanvas, left - pad, top - pad, w, h, 0, 0, w, h);
+                    const fade = cut.createLinearGradient(0, pad + side * 0.55, 0, pad + side);
                     fade.addColorStop(0, '#0000');
                     fade.addColorStop(1, '#000');
-                    over.globalCompositeOperation = 'destination-in';
-                    over.fillStyle = fade;
-                    over.fillRect(left, top, side, side);
-                    over.restore();
+                    cut.globalCompositeOperation = 'destination-in';
+                    cut.fillStyle = fade;
+                    cut.fillRect(0, 0, w, h);
+                    over.drawImage(foot, left - pad, top - pad);
                 }
             }
 
@@ -1218,6 +1215,298 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
     <circle cx="${filled}" cy="179" r="1.7" fill="#fff3cf" style="filter: drop-shadow(0 0 3px #ffcf6b)"/></g>`;
             }
             let tiles = [];
+
+            // What the buttons are made of. Each is painted once, asleep and awake.
+            const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+            const smooth = (a, b, x) => {
+                const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+                return t * t * (3 - 2 * t);
+            };
+            const chance = (x, y) => {
+                const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+                return n - Math.floor(n);
+            };
+            function grainAt(x, y) {
+                const [i, j] = [Math.floor(x), Math.floor(y)],
+                    [u, v] = [smooth(0, 1, x - i), smooth(0, 1, y - j)];
+                return (
+                    (chance(i, j) * (1 - u) + chance(i + 1, j) * u) * (1 - v) +
+                    (chance(i, j + 1) * (1 - u) + chance(i + 1, j + 1) * u) * v
+                );
+            }
+            const cloudAt = (x, y) =>
+                grainAt(x, y) * 0.55 +
+                grainAt(x * 2.1 + 7, y * 2.1) * 0.3 +
+                grainAt(x * 4.3, y * 4.3 + 3) * 0.15;
+            /** How much the symbol covers each pixel, from 0 to 1, softened by `blur` pixels. */
+            function coverOf(icon, n, part, blur) {
+                const canvas = Object.assign(document.createElement('canvas'), {
+                        width: n,
+                        height: n,
+                    }),
+                    pen = canvas.getContext('2d', { willReadFrequently: true }),
+                    side = (n / 1.25) * part;
+                if (blur) pen.filter = `blur(${blur}px)`;
+                pen.translate((n - side) / 2, (n - side) / 2);
+                pen.scale(side / 24, side / 24);
+                pen.fill(new Path2D(icon), 'evenodd');
+                const { data } = pen.getImageData(0, 0, n, n);
+                return Float32Array.from({ length: n * n }, (_, i) => data[i * 4 + 3] / 255);
+            }
+            /** Paints each pixel. `at` is given its place, where the button reaches from -1 to 1, and returns its colour and how solid it is. */
+            function paintPixels(pen, n, at) {
+                const picture = pen.createImageData(n, n);
+                for (let y = 0, i = 0; y < n; y++)
+                    for (let x = 0; x < n; x++, i++) {
+                        const [color, solid] = at(
+                            (((x + 0.5) / n) * 2 - 1) * 1.25,
+                            (((y + 0.5) / n) * 2 - 1) * 1.25,
+                            i,
+                            x,
+                            y,
+                        );
+                        picture.data.set(
+                            [color[0] * 255, color[1] * 255, color[2] * 255, solid * 255],
+                            i * 4,
+                        );
+                    }
+                pen.putImageData(picture, 0, 0);
+            }
+            const BODIES = {
+                // A rough gem with flat facets, like the props of the game.
+                cut(pen, n, { icon, own, light, seed, large, awake }) {
+                    const count = large ? 9 : 8,
+                        unit = n / 2.5,
+                        half = n / 2,
+                        base = mix([0.1, 0.092, 0.135], own, awake ? 0.3 : 0.05),
+                        bright = mix([0.62, 0.59, 0.7], own, awake ? 0.55 : 0.1);
+                    const ring = (wide, wobble, salt) =>
+                        Array.from({ length: count }, (_, k) => {
+                            const a =
+                                    ((k + 0.5 + (chance(k + salt, seed) - 0.5) * 0.34) / count) *
+                                    Math.PI *
+                                    2,
+                                r =
+                                    (large
+                                        ? 1.03
+                                        : Math.min(
+                                              1.16,
+                                              0.98 /
+                                                  Math.max(
+                                                      Math.abs(Math.cos(a)),
+                                                      Math.abs(Math.sin(a)),
+                                                  ),
+                                          )) *
+                                    wide *
+                                    (1 + (chance(k, seed + salt) - 0.5) * wobble);
+                            return [half + Math.cos(a) * r * unit, half + Math.sin(a) * r * unit];
+                        });
+                    const [outer, inner] = [ring(1, 0.1, 1), ring(0.74, 0.1, 1)];
+                    const face = (points, shine) => {
+                        const c =
+                            shine > 0
+                                ? mix(base, bright, shine)
+                                : mix(base, [0.01, 0.01, 0.03], -shine);
+                        pen.fillStyle =
+                            pen.strokeStyle = `rgb(${c.map((x) => Math.round(x * 255))})`;
+                        pen.lineWidth = 0.7;
+                        pen.lineJoin = 'round';
+                        pen.beginPath();
+                        points.forEach(([x, y]) => pen.lineTo(x, y));
+                        pen.closePath();
+                        pen.fill();
+                        pen.stroke();
+                    };
+                    for (let k = 0; k < count; k++) {
+                        const next = (k + 1) % count,
+                            a = Math.atan2(
+                                outer[k][1] + outer[next][1] - n,
+                                outer[k][0] + outer[next][0] - n,
+                            ),
+                            lit = Math.cos(a - Math.atan2(-0.8, -0.5));
+                        face(
+                            [outer[k], outer[next], inner[next]],
+                            lit * (lit > 0 ? 0.52 : 0.62) + (chance(k, seed + 5) - 0.5) * 0.1,
+                        );
+                        face(
+                            [outer[k], inner[next], inner[k]],
+                            lit * (lit > 0 ? 0.32 : 0.5) + (chance(k, seed + 6) - 0.5) * 0.1,
+                        );
+                    }
+                    face(inner, -0.46);
+                    face(
+                        [
+                            inner[0],
+                            inner[Math.floor(count / 2)],
+                            ...inner.slice(Math.floor(count / 2) + 1),
+                        ],
+                        -0.38,
+                    );
+                    const side = (n / 1.25) * 0.56;
+                    pen.save();
+                    pen.translate((n - side) / 2, (n - side) / 2);
+                    pen.scale(side / 24, side / 24);
+                    pen.fillStyle = `rgb(${(awake ? light : mix(base, [0.5, 0.5, 0.56], 0.22)).map((x) => Math.round(x * 255))})`;
+                    pen.fill(new Path2D(icon), 'evenodd');
+                    pen.restore();
+                },
+                // A river stone, no two alike. The symbol is chiselled in, and light comes out of it.
+                carved(pen, n, { icon, own, light, seed, large, awake }) {
+                    const cover = coverOf(icon, n, 0.62, 0),
+                        soft = coverOf(icon, n, 0.62, n * 0.011),
+                        wide = coverOf(icon, n, 0.62, n * 0.065),
+                        power = large ? 2.1 : 2.9;
+                    const inside = (u, v) => {
+                        const a = Math.atan2(v, u);
+                        return (
+                            1 -
+                            (Math.abs(u) ** power + Math.abs(v) ** power) ** (1 / power) /
+                                (1.02 +
+                                    0.16 *
+                                        (grainAt(
+                                            Math.cos(a) * 1.3 + seed * 3,
+                                            Math.sin(a) * 1.3 + 9,
+                                        ) -
+                                            0.5))
+                        );
+                    };
+                    const high = new Float32Array(n * n);
+                    for (let y = 0, i = 0; y < n; y++)
+                        for (let x = 0; x < n; x++, i++) {
+                            const u = ((x / n) * 2 - 1) * 1.25,
+                                v = ((y / n) * 2 - 1) * 1.25;
+                            high[i] =
+                                0.3 *
+                                    Math.sin(
+                                        Math.min(1, Math.max(0, inside(u, v)) / 0.5) * 1.5708,
+                                    ) +
+                                0.04 * grainAt(u * 1.7 + seed * 5, v * 1.7) -
+                                0.075 * soft[i];
+                        }
+                    paintPixels(pen, n, (u, v, i, x, y) => {
+                        const dx =
+                                (high[i + (x < n - 1 ? 1 : 0)] - high[i - (x ? 1 : 0)]) * n * 0.4,
+                            dy = (high[i + (y < n - 1 ? n : 0)] - high[i - (y ? n : 0)]) * n * 0.4,
+                            long = Math.hypot(dx, dy, 1);
+                        const lamp = Math.max(0, (dx * 0.46 + dy * 0.68 + 0.57) / long),
+                            stone = mix([0.27, 0.255, 0.33], own, awake ? 0.2 : 0.03),
+                            dim = 0.2 + 0.85 * lamp * lamp;
+                        let color = stone.map(
+                            (c) => c * dim * (0.93 + 0.14 * grainAt(u * 5 + seed, v * 5)),
+                        );
+                        color = mix(
+                            color,
+                            awake ? mix(light, own, 0.12) : [0.05, 0.048, 0.065],
+                            cover[i] * (awake ? 0.96 : 0.72),
+                        );
+                        if (awake)
+                            color = color.map((c, k) =>
+                                Math.min(1, c + own[k] * wide[i] * (1 - cover[i]) * 0.42),
+                            );
+                        return [color, smooth(-0.012, 0.022, inside(u, v))];
+                    });
+                },
+                // One dab of a wide brush, and the symbol painted on it while it was wet.
+                ink(pen, n, { icon, own, light, seed, large, awake }) {
+                    const cover = coverOf(icon, n, 0.66, n * 0.004),
+                        wide = coverOf(icon, n, 0.66, n * 0.06);
+                    paintPixels(pen, n, (u, v) => {
+                        const lean = v + u * 0.1 + 0.05 * Math.sin(u * 2.2 + seed),
+                            hair = grainAt(lean * 5 + seed * 9, u * 0.6),
+                            fine = grainAt(lean * 17 + seed * 5, u * 0.9 + 4);
+                        const reach =
+                                (large ? 1.06 : 1.0) +
+                                (hair - 0.5) * 0.3 +
+                                (fine - 0.5) * (u > 0 ? 0.2 : 0.04),
+                            tall = 0.9 + (grainAt(u * 1.9 + seed * 7, 2) - 0.5) * 0.2;
+                        const bend = Math.sqrt(Math.max(0, 1 - (lean / 1.08) ** 4)),
+                            side = Math.min(reach * bend - Math.abs(u), tall - Math.abs(lean));
+                        const dry =
+                                smooth(0.6, 0.42, fine) * smooth(0.3, 0.0, reach * bend - u) * 0.85,
+                            solid = smooth(0, 0.045, side) * (1 - dry) * 0.95;
+                        const px = Math.round(
+                                (((u + (grainAt(u * 7, v * 7 + seed) - 0.5) * 0.022) / 1.25 + 1) *
+                                    n) /
+                                    2 -
+                                    0.5,
+                            ),
+                            py = Math.round(
+                                (((v + (grainAt(u * 7 + 5, v * 7 + seed) - 0.5) * 0.022) / 1.25 +
+                                    1) *
+                                    n) /
+                                    2 -
+                                    0.5,
+                            );
+                        const k = Math.max(0, Math.min(n * n - 1, py * n + px)),
+                            wet = Math.exp(-Math.max(0, side) * 9);
+                        let color = mix(
+                            [0.03, 0.027, 0.045],
+                            own,
+                            awake ? 0.15 + 0.34 * wet + 0.1 * (fine - 0.5) : 0.03 + 0.07 * wet,
+                        );
+                        if (awake) color = color.map((c, q) => c + own[q] * wide[k] * 0.16);
+                        color = mix(
+                            color,
+                            awake ? light : mix([0.17, 0.165, 0.21], own, 0.15),
+                            cover[k] * (0.84 + 0.16 * hair),
+                        );
+                        return [color.map((c) => Math.min(1, c)), solid];
+                    });
+                },
+                // Nothing but an opening in the mist, with the symbol deep in it.
+                hollow(pen, n, { icon, own, light, seed, large, awake }) {
+                    const cover = coverOf(icon, n, 0.74, 0),
+                        wide = coverOf(icon, n, 0.74, n * 0.05);
+                    paintPixels(pen, n, (u, v, i) => {
+                        const r = Math.hypot(u, v),
+                            a = Math.atan2(v, u) + r * 1.5,
+                            curl = cloudAt(
+                                Math.cos(a) * 1.6 + seed * 3,
+                                Math.sin(a) * 1.6 + r * 1.2,
+                            ),
+                            edge = (large ? 1.04 : 1.02) + (curl - 0.5) * 0.5;
+                        const dark = smooth(edge + 0.16, edge - 0.42, r) * 0.86,
+                            wisp =
+                                Math.exp(-(((r - edge + 0.1) / 0.1) ** 2)) *
+                                (0.25 + curl) *
+                                smooth(1.24, 1.0, r);
+                        const glow = awake
+                            ? wisp * 0.42 + wide[i] * 0.55 + 0.1 * Math.exp(-r * r * 2)
+                            : wisp * 0.06;
+                        const color = mix(
+                            mix([0.018, 0.016, 0.032], own, Math.min(1, glow)),
+                            awake ? light : [0.17, 0.165, 0.21],
+                            cover[i],
+                        );
+                        return [
+                            color,
+                            Math.min(1, Math.max(dark, cover[i], wisp * (awake ? 0.5 : 0.25))),
+                        ];
+                    });
+                },
+            };
+            function paintButtons() {
+                if (traits.buttons === 'glass') return;
+                const scale = Math.min(2, devicePixelRatio);
+                for (const [index, tile] of tiles.entries()) {
+                    const n = Math.round(tile.size * 1.25 * scale);
+                    for (const [which, canvas] of tile.slot
+                        .querySelectorAll('.body-of')
+                        .entries()) {
+                        canvas.width = canvas.height = n;
+                        BODIES[traits.buttons](canvas.getContext('2d'), n, {
+                            icon: tile.icon,
+                            own: tile.hue,
+                            light: tile.light,
+                            seed: index * 1.37 + 2,
+                            large: index === 4,
+                            awake: which === 1,
+                        });
+                    }
+                    tile.shape = tile.slot.querySelector('.body-of');
+                }
+            }
+            const rgbOf = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
             function choose(name) {
                 chosen = name;
                 document
@@ -1245,20 +1534,22 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     const slot = document.createElement('div');
                     slot.className = `slot${index === 4 ? ' large' : ''}`;
                     slot.style.order = PLACES[index];
-                    slot.style.setProperty('--hang', [-30, -14, -3, -3, 13, -14, -30][index]);
                     slot.style.setProperty('--own', `#${main}`);
                     slot.style.setProperty('--light', `#${hot}`);
                     const picture = `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${icon}"/></svg>`;
-                    slot.innerHTML = `<div class="rim"></div><div class="face">${picture}</div><div class="awake">${picture}</div><div class="line"></div><div class="glass"></div><div class="wait"></div><div class="key">${key}</div>`;
+                    slot.innerHTML = `<div class="rim"></div><div class="face">${picture}<canvas class="body-of"></canvas></div><div class="awake">${picture}<canvas class="body-of"></canvas></div><div class="line"></div><div class="glass"></div><div class="wait"></div><div class="key">${key}</div>`;
                     slots.append(slot);
                     tiles.push({
                         slot,
                         cooldown,
                         left: 0,
-                        hue: [0, 2, 4].map((i) => parseInt(main.slice(i, i + 2), 16) / 255),
+                        icon,
+                        hue: rgbOf(main),
+                        light: rgbOf(hot),
                     });
                 }
                 measure();
+                paintButtons();
                 for (const button of document.querySelectorAll('[data-class]'))
                     button.setAttribute('aria-pressed', button.dataset.class === name);
             }
@@ -1266,19 +1557,12 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             function measure() {
                 for (const tile of tiles) {
                     const { slot } = tile,
-                        size = slot.offsetWidth,
-                        hang =
-                            traits.line === 'hanging'
-                                ? Number(slot.style.getPropertyValue('--hang'))
-                                : 0;
+                        size = slot.offsetWidth;
                     Object.assign(tile, {
                         x: slot.offsetLeft,
-                        y: slots.offsetTop + slot.offsetTop + hang,
+                        y: slots.offsetTop + slot.offsetTop,
                         size,
-                        round:
-                            slot.classList.contains('large') || traits.slots === 'beads'
-                                ? size / 2
-                                : 9,
+                        round: slot.classList.contains('large') ? size / 2 : 9,
                     });
                 }
             }
@@ -1317,12 +1601,15 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 document.body.dataset.view = isClose ? 'game' : 'close';
                 look.setAttribute('aria-pressed', !isClose);
             });
-            // Traits of the bar, which go together in any way.
+            // What is still being decided.
             const TRAITS = {
-                reacts: { yes: 'Reacts: yes', no: 'Reacts: no' },
-                rise: { yes: 'Buttons: in the mist', no: 'Buttons: on the mist' },
-                slots: { stones: 'Shape: stones', beads: 'Shape: beads', bare: 'Shape: bare' },
-                line: { straight: 'Line: straight', hanging: 'Line: hanging' },
+                buttons: {
+                    cut: 'Buttons: cut',
+                    carved: 'Buttons: carved',
+                    ink: 'Buttons: ink',
+                    hollow: 'Buttons: hollow',
+                    glass: 'Buttons: glass',
+                },
             };
             for (const [trait, choices] of Object.entries(TRAITS)) {
                 const names = Object.keys(choices);
@@ -1333,6 +1620,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     document.body.dataset[trait] = next;
                     button.textContent = choices[next];
                     measure();
+                    paintButtons();
                 });
             }
             gap();
@@ -1494,7 +1782,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 RESOURCE,
                 choose,
                 use,
-                measure,
+                paintButtons,
                 hurt,
                 heal,
                 step,

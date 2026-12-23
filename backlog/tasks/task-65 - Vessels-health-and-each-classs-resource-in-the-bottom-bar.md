@@ -1,7 +1,7 @@
 ---
 id: TASK-65
 title: 'Vessels: health and each class''s resource in the bottom bar'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-23T02:12:52Z'
 labels: []

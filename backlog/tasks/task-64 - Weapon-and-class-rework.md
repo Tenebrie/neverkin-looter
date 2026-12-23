@@ -18,4 +18,6 @@ workflow_history:
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The main work of MVP-3: docs/weaponsAndClasses.md. Includes TASK-62 (weapon tags) and TASK-44 (power from classes into items).
+
+Moiré's class is one of the first to be reworked. The user designs it from her vibe and her existing abilities, which they find great fun. She has a lot of mechanics at once.
 <!-- SECTION:DESCRIPTION:END -->

@@ -1,7 +1,7 @@
 ---
 id: TASK-50
 title: Moonlit dancer player character - Moiré
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-22T15:24:50Z'
 updated_date: '2026-12-22T22:31:53Z'

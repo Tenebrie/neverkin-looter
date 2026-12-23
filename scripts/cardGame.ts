@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync } from 'node:fs';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { getMainCheckout } from './mainCheckout.ts';
 
@@ -22,14 +22,18 @@ const getFreePort = () =>
     });
 
 /**
- * Builds and starts the card game, if it is there. Whoever plays keeps their decks under `name`, as only
- * one server at a time can have them open. What it says goes to `logs/cards-<name>.log`.
+ * Builds and starts the card game, if it is there. It ends when we do, however that happens. Decks belong
+ * to a save, as characters do, and without one to a game that isn't saved. Only one server can have them
+ * open, and a second one stops by itself. What it says goes to `logs/cards-<save>.log`.
+ *
+ * `CARD_GAME` names another folder of the card game, to try it without touching the one that is played.
  */
 export async function startCardGame(
-    name: 'play' | 'dev',
+    save: string | undefined,
 ): Promise<{ port: number; stop: () => void } | undefined> {
+    const name = save === undefined ? 'unsaved' : basename(save, '.json');
     const main = getMainCheckout();
-    const folder = resolve(main, '..', 'imbalance-game');
+    const folder = resolve(process.env.CARD_GAME ?? join(main, '..', 'imbalance-game'));
     if (!existsSync(join(folder, 'node_modules'))) return undefined;
     try {
         await run('npm', ['run', '-s', 'build:hosted'], { cwd: folder });
@@ -42,7 +46,8 @@ export async function startCardGame(
     const log = openSync(join(main, 'logs', `cards-${name}.log`), 'w');
     const child = spawn(process.execPath, ['--import', 'tsx', 'services/gaia/src/app.ts'], {
         cwd: folder,
-        stdio: ['ignore', log, log],
+        // It notices by the channel to us that we are gone.
+        stdio: ['ignore', log, log, 'ipc'],
         env: {
             ...process.env,
             PORT: String(port),

@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, request as sendRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
+import { pipeline } from 'node:stream';
 import { passSocketOn } from './passSocketOn.ts';
 
 // The way to the card game, which is a server of its own. Players reach it at the address of our game, as
@@ -9,19 +10,21 @@ import { passSocketOn } from './passSocketOn.ts';
 
 const PREFIX = '/cards';
 /** Its tools for whoever runs it. Nobody who plays needs them, and its first admin is no secret. */
-const PRIVATE = /^\/+api\/+(admin|dev)(?![a-z])/i;
+const PRIVATE = /^[\\/]+api[\\/]+(admin|dev)(?![a-z])/i;
 
-/** The address within the card game. Undefined for what isn't its own, or isn't for players. */
+/**
+ * The address within the card game, tidied up, so that what we look at is exactly what the card game gets:
+ * servers read odd ones, such as with a backslash, in different ways. Undefined for what isn't its own, or isn't
+ * for players.
+ */
 export function toCardAddress(url = '/'): string | undefined {
     if (url !== PREFIX && !url.startsWith(`${PREFIX}/`)) return undefined;
-    const inside = url.slice(PREFIX.length) || '/';
-    let readable: string;
     try {
-        readable = decodeURIComponent(inside);
+        const { pathname, search } = new URL(`http://cards${url.slice(PREFIX.length)}`);
+        return PRIVATE.test(decodeURIComponent(pathname)) ? undefined : pathname + search;
     } catch {
         return undefined;
     }
-    return PRIVATE.test(readable) ? undefined : inside;
 }
 
 export const isForCards = (url = '/'): boolean => /^\/cards(?=[/?]|$)/.test(url);
@@ -37,12 +40,18 @@ export function createCardGate(getPort: () => number | undefined): CardGate {
         answer(request, response) {
             const [port, path] = [getPort(), toCardAddress(request.url)];
             if (port === undefined || path === undefined) return void response.writeHead(404).end();
-            const { method, headers } = request;
+            const { method } = request;
+            // The card game counts how much everyone asks for, and would take us all for one.
+            const headers = {
+                ...request.headers,
+                'x-forwarded-for': request.socket.remoteAddress,
+            };
             const passed = sendRequest(
                 { host: '127.0.0.1', port, path, method, headers },
                 (answer) => {
                     response.writeHead(answer.statusCode ?? 502, answer.headers);
-                    answer.pipe(response);
+                    // Also ends it when the card game breaks off.
+                    pipeline(answer, response, () => {});
                 },
             );
             passed.on('error', () => {

@@ -188,6 +188,8 @@ createVoteList(document.body, sound);
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
 const menu = createMenu(document.body, {
+    // There, the player stands still already, and the cards go on by themselves.
+    isNeededInHiddenTab: () => !cardTable.isOpen,
     onToggle(open) {
         updateMenu();
         if (open) return;
@@ -223,7 +225,7 @@ let chosen: number | undefined;
 const choiceBox = createChoiceBox(document.body, (value) => (chosen = value));
 /** What entities can open for the player alone, by its name. */
 const screens: Record<ScreenName, (player: Actor) => void> = {
-    cards: ({ name }) => void cardTable.open(name ?? ''),
+    cards: ({ name }) => cardTable.open(name ?? ''),
 };
 const vesselBar = createVesselBar(document.body, content);
 const levelBanner = createLevelBanner(document.body, content);
@@ -330,6 +332,7 @@ function connect() {
     leaveSession = () => {
         hasLeft = true;
         connection.close();
+        cardTable.close();
         if (inventory.isOpen) inventory.toggle();
         itemActions.length = 0;
         walkToDrop.cancel();

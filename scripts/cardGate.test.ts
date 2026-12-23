@@ -70,6 +70,35 @@ it('keeps players out of what is for whoever runs it, however they write it', as
     expect(toCardAddress('/cards/api/administer')).toBe('/api/administer');
 });
 
+it.each([
+    '/cards/api\\admin/players#',
+    '/cards/api\\dev/cards#',
+    '/cards/\\api/admin/players#',
+    '/cards//api/admin/players',
+    '/cards/api//admin/players',
+    '/cards/api/x/../admin/players',
+    '/cards/./api/admin/players',
+    '/cards/%2e/api/admin/players',
+    '/cards/api/admin;x/players',
+    '/cards/api/admin?#',
+    '/cards/api/admin%2fplayers',
+    '/cards/api%5cadmin',
+])('refuses its tools as %s, which only a raw request can ask for', (path) => {
+    expect(toCardAddress(path)).toBeUndefined();
+});
+
+it('ends an answer that the card game breaks off', async () => {
+    const cards = createServer((_, response) => {
+        response.writeHead(200, { 'content-length': '100' });
+        response.write('half');
+        setTimeout(() => response.destroy(), 20);
+    });
+    const port = await listen(cards);
+    const gate = await listen(createServer(createCardGate(() => port).answer));
+    const answer = await fetch(`http://127.0.0.1:${gate}/cards/health`);
+    await expect(answer.text()).rejects.toThrow();
+});
+
 it('knows its own addresses', () => {
     expect(['/cards', '/cards/', '/cards?player=Ada', '/cards/a'].every(isForCards)).toBe(true);
     expect(['/', '/card', '/cardsharp', undefined].some(isForCards)).toBe(false);

@@ -199,7 +199,7 @@ const answerPage = (request, response) => {
     }
     answerFile(request, response, file);
 };
-const cards = await startCardGame('play');
+const cards = await startCardGame(save);
 const client = createGate({
     cards: createCardGate(() => cards?.port),
     onRequest: answerPage,

@@ -22,14 +22,18 @@ const clientArgs = args.filter(
 );
 const keepsOwn = args.includes('--save') || args.includes('--load');
 const saveArgs = keepsOwn ? [] : ['--save', getSaveFile('dev')];
-const cards = await startCardGame('dev');
+const serverArgs = [...saveArgs, ...args];
+const save = serverArgs.includes('--save')
+    ? serverArgs[serverArgs.indexOf('--save') + 1]
+    : undefined;
+const cards = await startCardGame(save);
 const cardGate = await serveCardGate(createCardGate(() => cards?.port));
 const children = [
     spawn(
         process.execPath,
         [
             ...['--watch', '--watch-preserve-output', 'src/server/main.ts', '--terminal'],
-            ...[...saveArgs, ...args],
+            ...serverArgs,
         ],
         { stdio: 'inherit' },
     ),

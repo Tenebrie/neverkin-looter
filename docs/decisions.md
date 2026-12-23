@@ -465,4 +465,5 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `play` start. Its cards and pictures belong to others, so nothing of it is ever part of this
   repository, and without the folder everything else works. The page shows it in a frame at `/cards/`, which
   our gate passes on: that keeps https, cookies and the one address. Its admin and dev addresses are refused
-  there. The two only speak through `postMessage`: how a match went, and that the player leaves.
+  there. Its decks belong to a save, as characters do, and only one server at a time can have them open.
+  The two only speak through `postMessage`: how a match went, and that the player leaves.

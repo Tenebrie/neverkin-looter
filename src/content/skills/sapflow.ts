@@ -39,6 +39,8 @@ export const sapflow = definePlayerSkill({
     values: { healing: 0.3, now: 0.3, radius: 3, maxThrow: 12, flight: 0.3 },
     outlivesUser: true,
     ...costsSap(COST),
+    // Twice in a row.
+    shines: (self) => self.stacksOf('sap') >= 2 * COST,
     async execute(ctx) {
         const { healing, now, radius, maxThrow, flight } = ctx.values;
         const { user } = ctx;

@@ -34,19 +34,15 @@ export function orderHand(
 }
 
 /**
- * Shows our own buffs. What a class spends, such as sap or a hand of cards, stays in the middle above
- * the skill bar, and the rest come and go in a row of their own over the bar's left end, so that
- * neither moves the other. Both are columns of one grid, so that the row of buffs wraps upwards
- * before it reaches the middle, and never covers what the class spends. Cards lie side by side, like
- * a hand. Hovering a tile says what it is, and the keywords in that can be clicked once it pins.
+ * Shows our own buffs. What a class spends, such as sap or a hand of cards, is drawn in its orb, and
+ * lies there as tiles that can't be seen, which say what it is. The rest come and go in a row in
+ * `host`. Hovering a tile says what it is, and the keywords in that can be clicked once it pins.
  * Clicks on tiles go through to the game, so they never get in the way of attacking.
  */
-export function createBuffBar(host: HTMLElement, content: Content) {
-    const rows = create('', host);
-    rows.id = 'buff-rows';
-    const others = create('', rows);
+export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Content) {
+    const others = create('', host);
     others.id = 'buffs';
-    const resources = create('', rows);
+    const resources = create('', orb);
     resources.id = 'buff-bar';
     const tiles = new Map<string, Tile>();
     const keywords = getKeywords(content);
@@ -80,8 +76,8 @@ export function createBuffBar(host: HTMLElement, content: Content) {
     };
 
     return {
-        /** Cheap to call every frame. */
-        show({ buffs }: Pick<Actor, 'buffs'>): void {
+        /** Cheap to call every frame. Returns the cards in hand, in the order that they came. */
+        show({ buffs }: Pick<Actor, 'buffs'>): readonly string[] {
             const visible = Object.entries(buffs)
                 .filter(([name]) => getBuffDef(content, name).name !== undefined)
                 .map(([name, { stacks, ticksLeft }]) => ({
@@ -94,7 +90,7 @@ export function createBuffBar(host: HTMLElement, content: Content) {
                     (a, b) => Number(a.isNext) - Number(b.isNext) || a.name.localeCompare(b.name),
                 );
             const state = visible.map((buff) => Object.values(buff).join()).join(';');
-            if (state === shown) return;
+            if (state === shown) return hand;
             shown = state;
             const unused = new Set(tiles.keys());
             hand = orderHand(
@@ -151,6 +147,7 @@ export function createBuffBar(host: HTMLElement, content: Content) {
                     const at = row.children[index];
                     if (at !== element) row.insertBefore(element, at ?? null);
                 });
+            return hand;
         },
     };
 }

@@ -82,6 +82,19 @@ export function hasNeeds(content: Content, actor: Actor, skill: string): boolean
     return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
 }
 
+/** How close a skill's user is to having what it takes, from 0 to 1. */
+export function getReadiness(content: Content, actor: Actor, skill: string): number {
+    const def = getSkillDef(content, skill);
+    if (!def.getReadiness) return hasNeeds(content, actor, skill) ? 1 : 0;
+    return def.getReadiness(createSelfContext(content, actor));
+}
+
+/** Whether now is a good moment for a skill, whatever its cooldown. */
+export function isWorthUsing(content: Content, actor: Actor, skill: string): boolean {
+    const def = getSkillDef(content, skill);
+    return def.shines?.(createSelfContext(content, actor)) ?? false;
+}
+
 /** Whether a skill whose time is up goes on, because its user holds on to it and can pay for it. */
 function isSustained(
     content: Content,

@@ -1,6 +1,6 @@
 import { humanBody } from '../bodies/humanBody.ts';
 import { defineActor } from '../defineActor.ts';
-import { shuffleCards } from '../tarotCards.ts';
+import { HAND_SIZE, shuffleCards } from '../tarotCards.ts';
 
 /** A witch whose spells are gestures, and whose cards are cut from dead screens. */
 export const hexdealer = defineActor({
@@ -12,6 +12,7 @@ export const hexdealer = defineActor({
         height: 2,
         light: { color: 0xc9a4ff, intensity: 12, range: 9 },
     },
+    vessel: { style: 'hand', buffs: ['moon', 'tower', 'death'], full: HAND_SIZE },
     team: 'players',
     body: humanBody,
     wears: ['pointedHat', 'tarotDeck'],

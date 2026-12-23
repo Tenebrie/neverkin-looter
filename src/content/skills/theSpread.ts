@@ -1,7 +1,7 @@
 import type { SkillContext } from '../../sim/api.ts';
 import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 import type { Card } from '../tarotCards.ts';
-import { applyCard, CARD_VARIANTS, CARDS, countCards, getHand } from '../tarotCards.ts';
+import { applyCard, CARD_VARIANTS, CARDS, countCards, getHand, HAND_SIZE } from '../tarotCards.ts';
 
 /** Where cards land for every size of hand: to the right, and onwards. The first is the middle. */
 const LAYOUTS: readonly (readonly (readonly [number, number])[])[] = [
@@ -85,6 +85,7 @@ export const theSpread = definePlayerSkill({
     values,
     outlivesUser: true,
     canUse: (self) => countCards(self) > 0,
+    shines: (self) => countCards(self) >= HAND_SIZE - 1,
     changeSelf(self) {
         for (const card of CARDS) self.take(card);
     },

@@ -47,7 +47,7 @@ for (const renderer of ['three', 'flat']) {
         giveBuff(content, player, 'tower', player.id, { stacks: 5 });
         await expect(page.locator('.buff.card')).toHaveCount(5);
         const hint = await page.locator('#hint').boundingBox();
-        for (const bar of ['#buff-bar', '#skill-bar']) {
+        for (const bar of ['#vessel-bar', '#skill-bar']) {
             const box = await page.locator(bar).boundingBox();
             if (!hint || !box) throw new Error('Nothing to compare');
             expect(box.x + box.width).toBeLessThan(hint.x);

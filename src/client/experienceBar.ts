@@ -20,7 +20,7 @@ export function describeExperience(
     return { level, part: Math.min(1, gained / needed), text };
 }
 
-/** Our level and the way to the next one, along the bottom of the skill bar. */
+/** Our level and the way to the next one, along the bottom of the bar. */
 export function createExperienceBar(host: HTMLElement, content: Content) {
     const bar = create('', host);
     bar.id = 'experience';
@@ -28,11 +28,8 @@ export function createExperienceBar(host: HTMLElement, content: Content) {
     // Clicks here aren't attacks.
     bar.addEventListener('pointerdown', (event) => event.stopPropagation());
     bar.addEventListener('mousedown', (event) => event.stopPropagation());
-    const badge = create('level', bar);
-    badge.append('Level');
-    const number = document.createElement('b');
-    badge.append(number);
-    const fill = create('fill', bar);
+    const fill = create('fill', create('line', bar));
+    const number = create('level', bar);
     let shown = '';
     return {
         /** Cheap to call every frame. */
@@ -44,7 +41,7 @@ export function createExperienceBar(host: HTMLElement, content: Content) {
             bar.title = state.text;
             bar.dataset.level = `${state.level}`;
             number.textContent = `${state.level}`;
-            fill.style.transform = `scaleX(${state.part.toFixed(4)})`;
+            fill.style.width = `${(state.part * 100).toFixed(2)}%`;
         },
     };
 }

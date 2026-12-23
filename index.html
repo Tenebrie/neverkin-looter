@@ -112,8 +112,8 @@
                 white-space: nowrap;
             }
             #prompt {
-                /* Above the buff bar, also in a small window, and over the labels of items. */
-                bottom: max(22%, 150px);
+                /* Above the buffs, also in a small window, and over the labels of items. */
+                bottom: max(22%, 176px);
                 z-index: var(--layer-hud-front);
                 padding: 5px 14px 5px 6px;
                 border-radius: 9px;
@@ -478,129 +478,130 @@
                 background: rgb(0 0 0 / 45%);
                 font: inherit;
             }
-            #skill-bar {
+            /*
+             * Health, skills and what the class spends, see `vesselBar.ts`. A canvas draws them, and the page only
+             * has what can be read and pointed at. Its tooltips cover the prompt, but not the menu.
+             */
+            #vessel-bar {
                 position: fixed;
+                z-index: var(--layer-hud-front);
                 left: 50%;
-                bottom: 18px;
-                anchor-name: --skill-bar;
-                display: flex;
-                gap: 8px;
+                bottom: 6px;
                 transform: translateX(-50%);
                 color: #eef2ff;
                 font: 600 13px system-ui;
+                pointer-events: none;
                 user-select: none;
             }
-            .slot {
-                position: relative;
-                width: 54px;
-                height: 54px;
-                border: 1px solid rgb(160 170 220 / 22%);
-                border-radius: 10px;
-                background: rgb(12 10 26 / 55%);
-            }
-            .slot[data-position='dodge'] {
-                margin-left: 10px;
-            }
-            .slot[data-skill] {
-                border-color: color-mix(in srgb, var(--main) 55%, transparent);
-                background: radial-gradient(
-                    circle at 50% 35%,
-                    color-mix(in srgb, var(--main) 32%, #0c0a1a),
-                    #0c0a1a 85%
-                );
-            }
-            .slot[data-active='true'] {
-                border-color: var(--hot);
-                box-shadow: 0 0 16px var(--main);
-            }
-            .slot svg {
+            #vessel-bar > canvas {
                 position: absolute;
-                inset: 9px;
-                fill: var(--hot);
-                filter: drop-shadow(0 0 5px var(--main));
+                inset: 0;
+                width: 100%;
+                height: 100%;
             }
-            .slot[data-state='cooling'] svg {
-                opacity: 0.35;
-                filter: none;
+            /* An orb. Clicks on it go through to the game. */
+            #vessel-bar .vessel {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: var(--orb);
+                height: var(--orb);
             }
-            .slot[data-state='ready'] svg {
-                animation: ready 0.45s ease-out;
+            #vessel-bar #resource {
+                left: auto;
+                right: 0;
             }
-            @keyframes ready {
-                from {
-                    transform: scale(1.35);
-                    filter: brightness(2.5) drop-shadow(0 0 14px var(--main));
-                }
+            #vessel-bar .vessel::before {
+                content: '';
+                position: absolute;
+                inset: 13%;
+                border-radius: 50%;
+                pointer-events: auto;
             }
-            /* It opens at a later level: still there, but out of reach. */
-            .slot[data-state='locked'] {
-                border-color: rgb(160 170 220 / 22%);
-                background: rgb(12 10 26 / 70%);
+            .vessel .amount {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-content: center;
+                font: 700 19px system-ui;
+                text-align: center;
+                text-shadow:
+                    0 1px 2px #000,
+                    0 0 9px rgb(0 0 0 / 85%);
+                white-space: pre;
+                opacity: 0;
+                transition: opacity 0.2s;
             }
-            .slot[data-state='locked'] > svg {
-                opacity: 0.2;
-                filter: grayscale(0.8);
+            .vessel:hover .amount,
+            [data-plain] .vessel .amount {
+                opacity: 1;
             }
+            .slot {
+                position: absolute;
+                pointer-events: auto;
+            }
+            /* Drawn on the canvas, unless the browser can't. */
+            .slot > svg,
             .slot .lock {
                 display: none;
             }
-            .slot[data-state='locked'] .lock {
-                display: block;
+            [data-plain] .slot {
+                border-radius: 8px;
+                background: rgb(12 10 26 / 80%);
+                box-shadow: 0 0 0 1px rgb(160 170 220 / 30%);
             }
-            .slot .lock svg {
-                inset: 15px;
-                fill: #c3c9e6;
-                filter: drop-shadow(0 1px 3px #000);
+            [data-plain] .slot:not([data-state='locked']) > svg,
+            [data-plain] .slot[data-state='locked'] .lock {
+                position: absolute;
+                inset: 9px;
+                display: block;
+                fill: var(--hot);
+            }
+            [data-plain] .slot:not([data-state='ready']) > svg {
+                opacity: 0.35;
             }
             .tooltip .opens {
                 margin-top: 2px;
                 color: #ffd98a;
                 font-weight: 600;
             }
-            /* Under the skill bar and as wide, with the level at its left end. */
+            /* A thin line from one orb to the other, with the level in its middle. */
             #experience {
-                position: fixed;
-                z-index: var(--layer-hud);
-                left: 50%;
-                bottom: 7px;
-                width: 622px;
-                width: anchor-size(--skill-bar width);
-                height: 5px;
-                border-radius: 3px;
-                background: rgb(12 10 26 / 75%);
-                box-shadow: 0 0 0 1px rgb(160 170 220 / 22%);
-                transform: translateX(-50%);
-                color: #ffe3a0;
-                font: 600 11px system-ui;
-                user-select: none;
+                position: absolute;
+                left: 157px;
+                right: 157px;
+                top: 172px;
+                height: 14px;
+                pointer-events: auto;
+                color: #d8bd84;
+                font: 700 12px/14px system-ui;
+                text-align: center;
+                text-shadow: 0 1px 2px #000;
+            }
+            #experience .line {
+                position: absolute;
+                inset: 6px 0 auto;
+                height: 2px;
+                border-radius: 1px;
+                background: #2a2835;
+                mask: linear-gradient(
+                    90deg,
+                    #000 calc(50% - 14px),
+                    #0000 0 calc(50% + 14px),
+                    #000 0
+                );
             }
             #experience .fill {
                 height: 100%;
-                border-radius: 3px;
-                background: linear-gradient(90deg, #9a7428, #ffe08a);
-                transform-origin: left;
-                transition: transform 0.3s;
-            }
-            #experience .level {
-                position: absolute;
-                right: calc(100% + 10px);
-                bottom: 11px;
-                display: grid;
-                place-items: center;
-                box-sizing: border-box;
-                width: 42px;
-                height: 54px;
-                line-height: 1.1;
-                text-shadow: 0 1px 3px #000;
-            }
-            #experience .level b {
-                font-size: 25px;
+                border-radius: 1px;
+                background: linear-gradient(90deg, #5f4b27, #ffe0a0);
+                transition: width 0.3s;
             }
             /* One of several ways to use something, right above its prompt, see `choiceBox.ts`. */
             #choice {
                 position: fixed;
                 left: 50%;
-                bottom: calc(max(22%, 150px) + 44px);
+                bottom: calc(max(22%, 176px) + 44px);
                 z-index: var(--layer-hud-front);
                 display: grid;
                 gap: 6px;
@@ -651,44 +652,47 @@
                 color: #b9c0e0;
                 font-size: 12px;
             }
-            .slot .shade {
-                position: absolute;
-                inset: 0;
-                border-radius: 9px;
-                background: conic-gradient(
-                    transparent calc((1 - var(--left, 0)) * 360deg),
-                    rgb(4 3 12 / 72%) 0
-                );
-                pointer-events: none;
-            }
-            .slot[data-state='ready'] .shade,
-            .slot[data-state='locked'] .shade,
-            .slot:not([data-skill]) .shade {
-                display: none;
-            }
             .slot .seconds {
                 position: absolute;
                 inset: 0;
                 display: grid;
                 place-items: center;
-                font-size: 19px;
-                text-shadow: 0 1px 4px #000;
+                font-size: 17px;
+                font-weight: 700;
+                text-shadow:
+                    0 1px 2px #000,
+                    0 0 7px #000;
                 pointer-events: none;
             }
             .slot .key {
                 position: absolute;
-                right: 4px;
-                bottom: 2px;
-                font-size: 11px;
-                opacity: 0.85;
-                text-shadow: 0 1px 2px #000;
+                left: 50%;
+                top: calc(100% + 1px);
+                transform: translateX(-50%);
+                color: #a3a1b8;
+                font: 650 10px/13px system-ui;
+                letter-spacing: 0.02em;
+                text-shadow:
+                    0 1px 2px #000,
+                    0 0 5px #000;
+            }
+            .slot .key svg {
+                display: block;
+                width: 9px;
+                height: 13px;
+                fill: #c9c7da;
+            }
+            /* The picture says it. */
+            .slot .key[data-mouse] span {
+                position: absolute;
+                opacity: 0;
             }
             .slot .charges {
                 position: absolute;
-                top: 1px;
-                left: 5px;
+                top: 3px;
+                right: 7px;
                 color: var(--hot);
-                font-size: 13px;
+                font-size: 12px;
                 text-shadow: 0 1px 3px #000;
             }
             .slot .tooltip,
@@ -720,10 +724,6 @@
                 position: absolute;
                 inset: 100% 0 auto;
                 height: 14px;
-            }
-            /* A tooltip shows over the prompt, as the skill bar's do. */
-            #buff-rows:hover {
-                z-index: var(--layer-hud-front);
             }
             /* From their left end, which is near the edge of the screen. */
             #buffs .tooltip {
@@ -858,55 +858,63 @@
             #keyword-stack .explanation[data-peeking] {
                 pointer-events: none;
             }
-            .slot[data-state='lacking'] svg {
-                opacity: 0.4;
-                filter: none;
-            }
-            /* Its tooltips cover the buffs, but not the menu. */
-            #skill-bar {
-                z-index: var(--layer-hud-front);
-            }
             #menu {
                 z-index: var(--layer-menu);
             }
-            /*
-             * What the class spends, in the middle above the skill bar, and the buffs that come and
-             * go over its left end, growing to the right and then upwards, so that they never move
-             * what the class spends. Columns of one grid as wide as the skill bar, so that the buffs
-             * wrap before they reach the middle and never cover it, whatever the window's size.
-             * Centred like the skill bar rather than placed on it, which some browsers do without
-             * its transform.
-             */
-            #buff-rows {
-                position: fixed;
-                z-index: var(--layer-hud);
-                left: 50%;
-                bottom: 88px;
-                display: grid;
-                grid-template-columns: minmax(36px, 1fr) auto minmax(36px, 1fr);
-                column-gap: 16px;
-                align-items: end;
-                /* The skill bar's width, where it can't be measured. */
-                width: 622px;
-                width: anchor-size(--skill-bar width);
-                max-width: calc(100vw - 16px);
-                transform: translateX(-50%);
-                color: #eef2ff;
-                font: 600 12px system-ui;
-                pointer-events: none;
-            }
-            #buff-bar {
-                grid-column: 2;
+            /* What comes and goes, over the buttons: buffs, and above them our resistances. */
+            #vessel-bar .above {
+                position: absolute;
+                left: calc(var(--orb) - 6px);
+                right: calc(var(--orb) - 6px);
+                bottom: 116px;
                 display: flex;
-                gap: 6px;
-                align-items: flex-end;
+                flex-direction: column-reverse;
+                gap: 8px;
+                font-size: 12px;
             }
             #buffs {
-                grid-column: 1;
                 display: flex;
                 flex-wrap: wrap-reverse;
                 gap: 6px;
                 align-items: flex-end;
+            }
+            /*
+             * What the class spends, as tiles over what is drawn in its orb, which only say what it is. Cards lie
+             * where those of the hand are drawn.
+             */
+            #buff-bar {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 12px;
+            }
+            #buff-bar .buff.card,
+            #buff-bar .buff.gauge {
+                border: none;
+                background: none;
+            }
+            #buff-bar .buff.card {
+                width: 26.5px;
+                height: 42px;
+            }
+            #buff-bar .buff.gauge {
+                width: 74%;
+                height: 74%;
+                border-radius: 50%;
+            }
+            #buff-bar .buff.card > :not(.tooltip),
+            #buff-bar .buff.gauge > :not(.tooltip) {
+                display: none;
+            }
+            /* Over the orb, near the edge of the screen. */
+            #buff-bar .tooltip {
+                bottom: calc(100% + 50px);
+            }
+            #buff-bar .buff.gauge .tooltip,
+            #buff-bar .buff.nextCard .tooltip {
+                bottom: calc(100% + 12px);
             }
             .buff {
                 position: relative;
@@ -922,41 +930,24 @@
                 inset: 4px;
                 fill: var(--hot);
             }
-            .buff.card,
+            /* Beside the hand, and not in it yet. */
             .buff.nextCard {
-                width: 32px;
-                height: 46px;
+                position: absolute;
+                left: 6px;
+                top: 14px;
+                width: 23px;
+                height: 34px;
+                border-style: dashed;
                 background: linear-gradient(
                     160deg,
                     color-mix(in srgb, var(--main) 45%, #0c0a1a),
                     #0c0a1a 80%
                 );
-                box-shadow: 0 0 10px color-mix(in srgb, var(--main) 45%, transparent);
+                opacity: 0.75;
             }
-            .buff.card svg,
             .buff.nextCard svg {
-                inset: 12px 4px;
+                inset: 7px 2px;
                 filter: drop-shadow(0 0 4px var(--main));
-            }
-            /* Not in the hand yet. */
-            .buff.nextCard {
-                margin-left: 8px;
-                border-style: dashed;
-                opacity: 0.6;
-                transform: scale(0.88);
-                transform-origin: bottom;
-            }
-            .buff.gauge {
-                align-self: center;
-                width: 190px;
-                height: 16px;
-                border-radius: 8px;
-                background: linear-gradient(
-                    90deg,
-                    color-mix(in srgb, var(--main) 55%, #0c0a1a),
-                    var(--main) var(--part),
-                    rgb(12 10 26 / 75%) 0
-                );
             }
             /* A tile that fills up from the bottom, for what builds up to something. */
             .buff.meter {
@@ -968,11 +959,6 @@
             }
             .buff.meter svg {
                 filter: drop-shadow(0 1px 2px #000);
-            }
-            .buff.gauge .stacks {
-                inset: 0;
-                text-align: center;
-                line-height: 15px;
             }
             .buff .stacks,
             .buff .time {
@@ -2296,13 +2282,9 @@
 
             /* Our resistances while they wear down, above the buffs. */
             #resistances {
-                position: fixed;
-                z-index: var(--layer-hud);
-                left: 50%;
-                bottom: 134px;
                 display: flex;
                 gap: 10px;
-                transform: translateX(-50%);
+                justify-content: center;
                 color: #eef2ff;
                 font: 600 12px system-ui;
                 pointer-events: none;

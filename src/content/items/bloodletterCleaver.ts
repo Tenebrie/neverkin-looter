@@ -25,6 +25,7 @@ export const bloodletterCleaver = defineItem({
         seed: 30,
         size: 512,
     },
+    wornModel: { name: 'cleaver', color: 0x8a7f80, trim: 0x232024 },
     weapon: {
         ...{ kind: 'axe', fights: 'melee', power: 'attack' },
         damage: { min: 9, max: 12 },

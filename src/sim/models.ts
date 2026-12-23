@@ -167,7 +167,15 @@ export type GarmentName =
     | 'caparison';
 
 /** Weapons that can be seen in the hands of whoever holds them. */
-export const WEAPON_NAMES = ['sword', 'spear', 'handgun', 'staff'] as const;
+export const WEAPON_NAMES = [
+    'sword',
+    'axe',
+    'cleaver',
+    'knife',
+    'spear',
+    'handgun',
+    'staff',
+] as const;
 export type WeaponName = (typeof WEAPON_NAMES)[number];
 
 /**

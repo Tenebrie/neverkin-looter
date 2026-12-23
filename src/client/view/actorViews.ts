@@ -5,7 +5,8 @@ import { getMaxHealth, getSize, isSpared } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef } from '../../sim/content.ts';
-import { getRecoveryProgress, getWindupProgress } from '../../sim/skills.ts';
+import { getRecoveryProgress, getTurn, getWindupProgress } from '../../sim/skills.ts';
+import { getSlotInTurn } from '../../sim/stats.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter } from '../buffMeters.ts';
@@ -100,7 +101,12 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
     const name = getSkillVfx(content, actor.action.skill, actor.kind).pose;
     const windup = getWindupProgress(actor, content);
     const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
-    return name && progress !== undefined ? { name, progress } : undefined;
+    if (!name || progress === undefined) return undefined;
+    const turn = getTurn(actor);
+    const slot = getSlotInTurn(content, actor, actor.action.skill, turn);
+    // Fists take turns as well.
+    const isLeft = slot === undefined ? turn % 2 === 1 : slot === 'offHand';
+    return { name, progress, ...(isLeft && { isLeft }) };
 }
 
 /** The colour of the ghosts that the skill in use leaves behind, if it does. */

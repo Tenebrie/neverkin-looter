@@ -18,6 +18,9 @@ const LOOP = { move: 1.6, rest: 0.5 };
 /** The colours that weapons are shown in. */
 const COLORS: Readonly<Record<WeaponName, number>> = {
     sword: 0xb8bcc4,
+    axe: 0xa8adb4,
+    cleaver: 0x8f8a88,
+    knife: 0xc4c8ce,
     spear: 0x6fca4f,
     handgun: 0xe0703a,
     staff: 0x5a4632,
@@ -52,7 +55,7 @@ export const createShownPose = () => {
                           },
                       ]
                     : worn,
-                ...(move && now !== undefined && { pose: { name: move, progress: now } }),
+                ...(move && now !== undefined && { pose: { name: move, progress: now, isLeft } }),
             };
         },
     };

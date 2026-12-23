@@ -8,6 +8,7 @@ import type { SimEvent } from '../sim/events.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import type { ItemDef, SlotDef } from '../sim/items.ts';
 import { createSimulation } from '../sim/simulation.ts';
+import { getTurn } from '../sim/skills.ts';
 import type { WeaponDef } from '../sim/weapons.ts';
 import type { Actor, ActorInput } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -141,3 +142,23 @@ it.each([
         expect(predicted).toEqual(served);
     },
 );
+
+it('tells other players whose turn it is, before a strike and after it', () => {
+    const world = createWorld(1);
+    const actor = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const own = spawnActor(world, content, 'hero', { x: 5, y: 0 });
+    const [encode, decode] = [createSnapshotEncoder(content, own.id), createSnapshotDecoder()];
+    let tick = 0;
+    for (const swings of [0, 1, 2, 3, 4])
+        for (const executed of [false, true]) {
+            actor.swings = swings + (executed ? 1 : 0);
+            actor.action = { skill: 'strike', executed, elapsed: 0, aim: { x: 1, y: 0 } };
+            const actors = [structuredClone(actor), structuredClone(own)];
+            const sent = { tick: ++tick, paused: false, ack: 0, actors };
+            const seen = decode(
+                encode({ ...sent, plainEntities: [], drops: [], ties: [], events: [] }),
+            );
+            const other = seen.actors.find(({ id }) => id === actor.id);
+            expect(other && getTurn(other) % 2, `${swings} ${executed}`).toBe(swings % 2);
+        }
+});

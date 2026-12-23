@@ -37,6 +37,9 @@ export interface Reach {
 }
 const PERSON: Reach = { shoulder: JOINTS.shoulder, arm: JOINTS.arm * 2 };
 
+/** What bare hands do, as if they were a weapon. */
+const FIST: Held = { grip: 'fist', second: [0, 0, 0] };
+
 /** How quickly weapons go back to rest, per second. */
 const SETTLING = 14;
 
@@ -83,16 +86,22 @@ export function createWeaponHands(chest: THREE.Object3D, reach: Reach = PERSON) 
         },
         /** Where hands and weapons are now. `pose` may be one that weapons have no part in. */
         update(pose: ActorView['pose'], step: number): WeaponStance {
-            const [moveMain, moveOff] = [held.main, held.off].map(
-                (weapon) => weapon && pose && getHold(weapon.grip, pose.name, pose.progress),
-            );
+            const isBare = !held.main && !held.off;
+            const use = (weapon: Held | undefined) =>
+                weapon && pose && getHold(weapon.grip, pose.name, pose.progress);
+            const [canMain, canOff] = isBare
+                ? [use(FIST), use(FIST)]
+                : [use(held.main), use(held.off)];
+            // One hand at a time: the one whose turn it is, unless only the other one can do it.
+            const isOff = canOff !== undefined && (canMain === undefined || pose?.isLeft === true);
+            const moveMain = isOff ? undefined : canMain;
+            const own = isOff ? mirror(canOff) : undefined;
             const settle = 1 - Math.exp(-step * SETTLING);
             const follow = (now: Hold | undefined, to: Hold) =>
                 now ? mixHolds(now, to, settle) : to;
-            main = held.main && (moveMain ?? follow(main, getRest(held.main.grip)));
-            // The other hand only does what the first one can't.
-            const own = moveMain ? undefined : moveOff && mirror(moveOff);
-            off = held.off && (own ?? follow(off, mirror(getRest(held.off.grip))));
+            // Fists are only up while they are used.
+            main = moveMain ?? (held.main && follow(main, getRest(held.main.grip)));
+            off = own ?? (held.off && follow(off, mirror(getRest(held.off.grip))));
             const turn = (main?.turn ?? 0) + (off?.turn ?? 0);
             if (main) point(places.mainHand, main, turn);
             if (off) point(places.offHand, off, turn);

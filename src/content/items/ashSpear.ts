@@ -14,6 +14,7 @@ export const ashSpear = defineItem({
         seed: 30,
         size: 512,
     },
+    wornModel: { name: 'spear', color: 0x6fca4f },
     weapon: {
         ...{ kind: 'spear', fights: 'melee', power: 'attack' },
         damage: { min: 9, max: 12 },

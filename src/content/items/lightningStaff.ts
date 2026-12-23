@@ -15,6 +15,7 @@ export const lightningStaff = defineItem({
         'M11 26 L13 26 L13 94 L11 94 Z M7 20 L17 20 L16 26 L8 26 Z ' +
         'M11 20 L11 14 Q4 12 5 2 L7 2 Q7 10 12 11 Q17 10 17 2 L19 2 Q20 12 13 14 L13 20 Z ' +
         'M13 2 L10 6 L12 6 L11 9 L14.5 5 L12.5 5 Z',
+    wornModel: { name: 'staff', color: 0x5a4632, trim: 0xa05a34 },
     weapon: {
         ...{ kind: 'staff', fights: 'ranged', power: 'spell' },
         damage: { min: 3, max: 4 },

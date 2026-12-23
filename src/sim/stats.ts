@@ -442,8 +442,8 @@ export function getNextHitStats(
 /** An item that is a weapon. */
 export type WeaponItemDef = ItemDef & { weapon: WeaponDef };
 
-/** The weapons it holds, as they are at their level, in the order of its body's slots: the main hand first. */
-export function getWeapons(content: Content, actor: Wielder): WeaponItemDef[] {
+/** The weapons it holds and in which slot, in the order of its body's slots: the main hand first. */
+function getHeldWeapons(content: Content, actor: Wielder) {
     const slots = getActorDef(content, actor).body?.slots ?? [];
     const placeOf = (item: Item) =>
         slots.findIndex(({ name }) => actor.inventory?.worn[name]?.id === item.id);
@@ -451,7 +451,23 @@ export function getWeapons(content: Content, actor: Wielder): WeaponItemDef[] {
         .map((item) => ({ def: getGrownDef(content, item), place: placeOf(item) }))
         .filter((one): one is { def: WeaponItemDef; place: number } => !!one.def.weapon)
         .sort((a, b) => a.place - b.place)
-        .map(({ def }) => def);
+        .map(({ def, place }) => ({ def, weapon: def.weapon, slot: slots[place]?.name }));
+}
+
+/** The weapons it holds, as they are at their level, the main hand first. */
+export const getWeapons = (content: Content, actor: Wielder): WeaponItemDef[] =>
+    getHeldWeapons(content, actor).map(({ def }) => def);
+
+/** The slot of the weapon whose turn it is with a skill. Undefined for bare hands. */
+export function getSlotInTurn(
+    content: Content,
+    actor: Wielder,
+    skill: string,
+    turn: number,
+): string | undefined {
+    const { needs } = content.skills[skill] ?? {};
+    const weapons = pickWeapons(getHeldWeapons(content, actor), needs) ?? [];
+    return weapons[turn % Math.max(1, weapons.length)]?.slot;
 }
 
 /**

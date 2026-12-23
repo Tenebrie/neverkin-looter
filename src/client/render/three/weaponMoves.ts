@@ -6,7 +6,7 @@ import type { Pose } from '../renderer.ts';
  */
 
 /** How a weapon is held. Weapons that are held alike move alike. */
-export type Grip = 'blade' | 'pole' | 'handgun' | 'staff';
+export type Grip = 'blade' | 'pole' | 'handgun' | 'staff' | 'fist';
 
 /** Where a weapon is at one moment, and what the rest of the body does along with it. */
 export interface Hold {
@@ -48,6 +48,11 @@ const RESTS: Readonly<Record<Grip, Hold>> = {
     // Upright beside them, as one leans on it.
     staff: {
         ...{ hand: [0.28, 0.2, 0.32], yaw: 0, pitch: 1.42, roll: 0 },
+        ...{ turn: 0, lean: 0, both: 0 },
+    },
+    // An empty hand, hanging at the side.
+    fist: {
+        ...{ hand: [0.05, -0.04, 0.29], yaw: 0, pitch: 0, roll: 0 },
         ...{ turn: 0, lean: 0, both: 0 },
     },
 };
@@ -226,11 +231,42 @@ const STAFF: Moves = {
     ],
 };
 
+/** Punches, for whoever has nothing better in their hands. */
+const FIST: Moves = {
+    thrust: [
+        { at: -0.35, hand: [0.08, 0.36, 0.26], turn: -0.4 },
+        { at: 0, hand: [0.54, 0.46, 0.08], turn: 0.4, lean: 0.12 },
+        { at: 0.12, hand: [0.58, 0.47, 0.06], turn: 0.48, lean: 0.16 },
+        { at: 0.4, hand: [0.34, 0.36, 0.16], turn: 0.15, lean: 0.05 },
+    ],
+    // A hook, around from the side.
+    slash: [
+        { at: -0.35, hand: [0, 0.46, 0.46], turn: -0.6 },
+        { at: 0, hand: [0.48, 0.48, 0.12], turn: 0.25, lean: 0.08 },
+        { at: 0.16, hand: [0.38, 0.44, -0.2], turn: 0.65, lean: 0.1 },
+        { at: 0.45, hand: [0.26, 0.32, 0], turn: 0.35 },
+    ],
+    overhead: [
+        { at: -0.3, hand: [0, 0.94, 0.18], turn: -0.2, lean: -0.1 },
+        { at: 0, hand: [0.46, 0.5, 0.1], turn: 0.2, lean: 0.2 },
+        { at: 0.14, hand: [0.4, 0.14, 0.1], turn: 0.3, lean: 0.3 },
+        { at: 0.45, hand: [0.34, 0.12, 0.14], turn: 0.2, lean: 0.18 },
+    ],
+    // Up from below, with the whole body.
+    powerStrike: [
+        { at: -0.35, hand: [-0.12, 0, 0.36], turn: -0.75, lean: 0.12 },
+        { at: 0, hand: [0.44, 0.5, 0.08], turn: 0.45, lean: 0.1 },
+        { at: 0.14, hand: [0.38, 0.78, 0.04], turn: 0.7, lean: -0.08 },
+        { at: 0.45, hand: [0.3, 0.6, 0.12], turn: 0.4, lean: -0.02 },
+    ],
+};
+
 export const MOVES: Readonly<Record<Grip, Moves>> = {
     blade: BLADE,
     pole: POLE,
     handgun: HANDGUN,
     staff: STAFF,
+    fist: FIST,
 };
 
 /** Of the moves of its kind, the one that others without a move of their own are shown as. */

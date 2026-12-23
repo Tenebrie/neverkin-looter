@@ -685,7 +685,7 @@
                 top: 46%;
                 box-sizing: border-box;
                 width: 20em;
-                padding: 1.2em 1.4em;
+                padding: 1.2em 0;
                 transform: translateY(-50%);
                 pointer-events: auto;
             }
@@ -699,16 +699,22 @@
             body:has(#choice:not([hidden])) #prompt {
                 display: none;
             }
+            #choice .name {
+                margin: 0 0.5em 0.35em;
+                font: 700 1.6em/1.1 var(--names);
+            }
             #choice .entries {
                 display: grid;
-                gap: 0.4em;
             }
-            #choice button {
+            #choice .swipe {
                 display: grid;
                 grid-template-columns: auto 1fr;
                 column-gap: 0.7em;
                 align-items: baseline;
                 padding: 0.5em 0.8em;
+            }
+            #choice button {
+                padding: 0.2em 1.4em;
                 border: 0;
                 background: none;
                 color: inherit;

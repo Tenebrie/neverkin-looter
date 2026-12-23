@@ -164,6 +164,13 @@ test.describe('on a screen with twice the pixels', () => {
         await expect(box(page)).toBeVisible();
         await page.waitForTimeout(600);
         await page.screenshot({ path: testInfo.outputPath('dense.png'), scale: 'css' });
+        // Its entries lie edge to edge, so that a click between two is never lost.
+        const entries = await box(page).locator('button').all();
+        const areas = await Promise.all(entries.map((entry) => entry.boundingBox()));
+        areas.slice(1).forEach((area, index) => {
+            const above = areas[index];
+            expect(area?.y).toBeCloseTo((above?.y ?? 0) + (above?.height ?? 0), 0);
+        });
         const window = { x: 0, y: 0, width: 1728, height: 909 };
         expect(await box(page).locator('.paint').boundingBox()).toEqual(window);
         await page.keyboard.press('Escape');
@@ -171,4 +178,23 @@ test.describe('on a screen with twice the pixels', () => {
         await expect(page.locator('#menu')).toBeVisible();
         expect(await page.locator('#menu .paint').boundingBox()).toEqual(window);
     });
+});
+
+test('whoever is pointed at stays outlined in a report', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    const them = getPerson(game, 'tailor').position;
+    getPlayer(game).position = { x: them.x, y: them.y - 3 };
+    await page.waitForTimeout(500);
+    const me = getPlayer(game).position;
+    const [x, y] = [640 + (them.x - me.x) * 32, 360 + (them.y - me.y) * 32];
+    // Also a little beside them.
+    await page.mouse.move(x + 30, y);
+    await expect(page.locator('.overhead')).toHaveText('The tailor');
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report')).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.locator('.overhead')).toHaveText('The tailor');
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(300);
+    await expect(box(page)).toBeHidden();
 });

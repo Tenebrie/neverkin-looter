@@ -28,6 +28,7 @@ export function createChoiceBox(
     Object.assign(panel.dataset, { paint: '', quick: '', ui: '', calm: '' });
     markAsPanel(panel);
     const painter = createSurfacePainter(box);
+    const name = create('name', panel);
     const list = create('entries', panel);
     let menu: EntityMenu | undefined;
     let marked = 0;
@@ -46,8 +47,6 @@ export function createChoiceBox(
         if (!act) return;
         if (act.type === 'answer') {
             says = act.text;
-            // That was all, so the next press leaves.
-            mark((menu?.entries.length ?? 1) - 1);
             return;
         }
         close();
@@ -58,21 +57,26 @@ export function createChoiceBox(
         [...list.children].forEach((button, at) => {
             const element = button as HTMLElement;
             element.dataset.current = `${at === marked}`;
-            // As bright as if it was pointed at.
-            element.dataset.strength = at === marked ? '0.8' : '0.25';
+            // As bright as it gets, so that pointing at it changes nothing more.
+            const swipe = element.querySelector<HTMLElement>('.swipe');
+            if (swipe) swipe.dataset.strength = at === marked ? '1' : '0.25';
         });
     };
     const draw = ({ speaker, entries, usual }: EntityMenu) => {
         says = speaker?.says;
+        name.hidden = speaker === undefined;
+        name.textContent = speaker?.name ?? '';
         list.replaceChildren();
         entries.forEach(({ label, note }, index) => {
             const button = document.createElement('button');
-            button.dataset.spot = 'swipe';
             const key = document.createElement('kbd');
             key.textContent = `${index + 1}`;
-            button.append(key);
-            create('label', button, label);
-            if (note !== undefined) create('note', button, note);
+            // The button reaches further than its paint, up to the next one, so that none is missed.
+            const swipe = create('swipe', button);
+            swipe.dataset.spot = 'swipe';
+            swipe.append(key);
+            create('label', swipe, label);
+            if (note !== undefined) create('note', swipe, note);
             button.addEventListener('pointerenter', () => mark(index));
             button.addEventListener('click', () => pick(index));
             list.append(button);

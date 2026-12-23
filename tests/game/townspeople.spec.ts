@@ -52,6 +52,7 @@ for (const renderer of ['three', 'flat'])
         await expect(box).toBeVisible();
         // Nobody was attacked on the way.
         expect(player.action?.skill).toBe(skill);
+        await expect(box.locator('.name')).toHaveText('The bartender');
         const says = page.locator('.overhead .says');
         await expect(says).toHaveText('What’ll it be?');
         await page.waitForTimeout(600);
@@ -65,7 +66,9 @@ for (const renderer of ['three', 'flat'])
         expect(await box.locator('.panel').boundingBox()).toEqual(size);
         await page.waitForTimeout(400);
         await page.screenshot({ path: testInfo.outputPath('answered.png') });
-        await page.keyboard.press(INTERACT.code);
+        // Nor does it mark anything else.
+        await expect(box.locator('[data-current=true]')).toContainText('Buy & Sell');
+        await page.keyboard.press('Escape');
         await expect(box).toBeHidden();
         await expect(says).toHaveCount(0);
     });

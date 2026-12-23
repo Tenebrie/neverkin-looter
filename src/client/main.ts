@@ -51,7 +51,7 @@ import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createReportBox } from './reportBox.ts';
 import { captureScreen, describeInterface } from './reportCapture.ts';
-import { createTargetFrame, findPointedAt } from './targetFrame.ts';
+import { createTargetFrame, findPointedAt, listPickAreas } from './targetFrame.ts';
 import { createFixedStep } from './timing.ts';
 import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
 import { describeEntities } from './view/entityViews.ts';
@@ -67,7 +67,7 @@ import { createViewBuilder } from './view/viewBuilder.ts';
 import { createEditMode } from './editMode/editMode.ts';
 import { createWalkToGoal, getDropDestination, getEntityDestination } from './walkToGoal.ts';
 import { getEntityMenu } from './entityMenu.ts';
-import { findPersonUnder } from './personUnder.ts';
+import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
 
 declare global {
@@ -224,7 +224,7 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
 );
 const labels = createLabels(document.body);
 const countFps = createFpsCounter(document.body);
-const hitboxes = createHitboxOverlay(document.body, content, params.has('hitboxes'));
+const hitboxes = createHitboxOverlay(document.body, params.has('hitboxes'));
 const collisionOverlay = createCollisionOverlay(document.body);
 const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
@@ -411,13 +411,17 @@ function openMenu(id: number): boolean {
     const asks = session.player && getMenu(session.player, id);
     asking = asks && id;
     const entity = session.world.plainEntities.find((other) => other.id === id);
-    const isRight = entity && renderer.toScreen(entity.position, 0).x > window.innerWidth / 2;
+    const isRight =
+        entity && renderer.toScreen(entity.position, 0).x > window.innerWidth / 2 + AHEAD;
     // Across from whoever asks, so that both can be seen.
     choiceBox.open(asks, isRight ? 'left' : 'right');
     // One stays to talk, wherever one was going.
     if (asks) walkToGoal.cancel();
     return asks !== undefined;
 }
+
+/** How far to the side someone still counts as straight ahead, in pixels. */
+const AHEAD = 70;
 
 /** Where the words of someone go: above them, or if they can't be seen, where they still can be read. */
 function placeAbove(bounds: ScreenRect | undefined): Vec2 {
@@ -433,8 +437,7 @@ function placeAbove(bounds: ScreenRect | undefined): Vec2 {
 function findPerson(): Entity | undefined {
     const { player, world } = session;
     if (!player || player.health <= 0 || pointedAt || inventory.isOpen) return undefined;
-    if (menu.isOpen || terminal.isOpen || editMode.isOn || reportBox.isOpen || cardTable.isOpen)
-        return undefined;
+    if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen) return undefined;
     const person = findPersonUnder(content, world.plainEntities, input.pointer(), (id) =>
         renderer.getScreenBounds(id),
     );
@@ -444,7 +447,8 @@ function findPerson(): Entity | undefined {
 }
 /** Talks to the person who was clicked, and walks there first if needed. Returns whether there is one. */
 function approachPerson(): boolean {
-    const person = findPerson();
+    // A report still shows who is pointed at, but the game waits for it.
+    const person = reportBox.isOpen ? undefined : findPerson();
     if (!person) return false;
     if (!openMenu(person.id)) walkToGoal.start({ type: 'person', id: person.id });
     return true;
@@ -737,7 +741,14 @@ function frame(time: number) {
         const pointedAtId = editMode.keepPointedAt(kept?.id, time);
         pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
         const person = findPerson();
-        hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
+        hitboxes.show([
+            ...listPickAreas(content, player, shown.actors, toScreen, getBounds).map(
+                ({ actor, area }) => ({ area, isPicked: actor === pointedAt }),
+            ),
+            ...listPersonAreas(content, plainEntities, getBounds).map(({ entity, area }) => ({
+                ...{ area, isPicked: entity.id === person?.id },
+            })),
+        ]);
         collisionOverlay.show(
             { ground: session.ground, radius: getRadius(content, player), from: focus },
             walkToGoal.destination,
@@ -813,7 +824,8 @@ function frame(time: number) {
         labels.show([
             ...people.map(({ id, kind }) => ({
                 id,
-                text: getTalk(getEntityDef(content, kind))?.name ?? '',
+                // While they talk, it is in their menu.
+                text: id === talking ? '' : (getTalk(getEntityDef(content, kind))?.name ?? ''),
                 says: id === talking ? choiceBox.says : undefined,
                 at: placeAbove(renderer.getScreenBounds(id)),
             })),

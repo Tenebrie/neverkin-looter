@@ -38,6 +38,15 @@ export function isPickable(content: Content, player: Actor, actor: Actor): boole
     return actor.health > 0 && getActorDef(content, actor).team !== team;
 }
 
+/** What was drawn, and a little around it. */
+export const growBounds = ({ left, top, right, bottom }: ScreenRect, slack = SLACK): PickArea => ({
+    left: left - slack,
+    top: top - slack,
+    right: right + slack,
+    bottom: bottom + slack,
+    middle: { x: (left + right) / 2, y: (top + bottom) / 2 },
+});
+
 /**
  * An actor's `PickArea`, which `findPointedAt` uses, and so does the overlay that shows them. Around
  * its body as the renderer drew it, or without that, from its feet to its head and as wide as its
@@ -50,16 +59,7 @@ export function getPickArea(
     getBounds?: GetScreenBounds,
 ): PickArea {
     const drawn = getBounds?.(actor.id);
-    if (drawn) {
-        const { left, top, right, bottom } = drawn;
-        return {
-            left: left - SLACK,
-            top: top - SLACK,
-            right: right + SLACK,
-            bottom: bottom + SLACK,
-            middle: { x: (left + right) / 2, y: (top + bottom) / 2 },
-        };
-    }
+    if (drawn) return growBounds(drawn);
     const def = getActorDef(content, actor);
     const height = (def.model?.height ?? 1) * getSize(content, actor);
     const foot = toScreen(actor.position, 0);
@@ -75,6 +75,18 @@ export function getPickArea(
     };
 }
 
+/** The areas of all opponents, which is what clicks and the debug view go by. */
+export const listPickAreas = (
+    content: Content,
+    player: Actor,
+    actors: readonly Actor[],
+    toScreen: (ground: Vec2, height: number) => Vec2,
+    getBounds?: GetScreenBounds,
+): { actor: Actor; area: PickArea }[] =>
+    actors
+        .filter((actor) => isPickable(content, player, actor))
+        .map((actor) => ({ actor, area: getPickArea(content, actor, toScreen, getBounds) }));
+
 /** Who the pointer is on, if anyone: the closest opponent whose body it touches on screen. */
 export function findPointedAt(
     content: Content,
@@ -86,9 +98,7 @@ export function findPointedAt(
 ): Actor | undefined {
     let found: Actor | undefined;
     let closest = Infinity;
-    for (const actor of actors) {
-        if (!isPickable(content, player, actor)) continue;
-        const area = getPickArea(content, actor, toScreen, getBounds);
+    for (const { actor, area } of listPickAreas(content, player, actors, toScreen, getBounds)) {
         const { left, top, right, bottom, middle } = area;
         if (pointer.x < left || pointer.x > right || pointer.y < top || pointer.y > bottom)
             continue;

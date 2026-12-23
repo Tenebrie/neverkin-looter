@@ -1,22 +1,19 @@
-import type { Content } from '../../sim/content.ts';
-import type { Actor, Vec2 } from '../../sim/world.ts';
 import { HITBOXES } from '../bindings.ts';
 import { isTyping } from '../input.ts';
 import type { OverlayPen } from './overlayCanvas.ts';
 import { createOverlayCanvas } from './overlayCanvas.ts';
-import type { GetScreenBounds, PickArea } from '../targetFrame.ts';
-import { getPickArea, isPickable } from '../targetFrame.ts';
+import type { PickArea } from '../targetFrame.ts';
 
 const OUTLINE = 'rgb(120 220 255 / 75%)';
 const PICKED = '#ffd257';
 
 /**
- * A debug view of where the pointer is on each monster, as `findPointedAt` sees it: their
- * `PickArea` outlined, and the one the pointer is on filled. Turned on with `?hitboxes` in the
- * address, and on and off with `HITBOXES` or `debug hitbox`. On a canvas of its own, so that it shows the same with
- * every renderer.
+ * A debug view of where the pointer is on each opponent, and on everyone who can be talked to: their
+ * areas outlined, and the one the pointer is on filled. Turned on with `?hitboxes` in the address, and on
+ * and off with `HITBOXES` or `debug hitbox`. On a canvas of its own, so that it shows the same with every
+ * renderer.
  */
-export function createHitboxOverlay(host: HTMLElement, content: Content, isOn: boolean) {
+export function createHitboxOverlay(host: HTMLElement, isOn: boolean) {
     const overlay = createOverlayCanvas(host, 'hitboxes');
     const toggle = () => {
         isOn = !isOn;
@@ -52,28 +49,16 @@ export function createHitboxOverlay(host: HTMLElement, content: Content, isOn: b
     };
 
     return {
-        shows: 'the areas where a click picks each enemy, as F9 does',
+        shows: 'where a click picks each enemy and person, as F9 does',
         toggle,
         get isOn() {
             return isOn;
         },
-        /** Cheap to call every frame, and free while it is off. */
-        show(
-            player: Actor,
-            actors: readonly Actor[],
-            picked: Actor | undefined,
-            toScreen: (ground: Vec2, height: number) => Vec2,
-            getBounds?: GetScreenBounds,
-        ): void {
+        /** Cheap to call every frame. */
+        show(areas: readonly { area: PickArea; isPicked: boolean }[]): void {
             const pen = overlay.begin(isOn);
             if (!pen) return;
-            for (const actor of actors)
-                if (isPickable(content, player, actor))
-                    draw(
-                        pen,
-                        getPickArea(content, actor, toScreen, getBounds),
-                        actor.id === picked?.id,
-                    );
+            for (const { area, isPicked } of areas) draw(pen, area, isPicked);
         },
     };
 }

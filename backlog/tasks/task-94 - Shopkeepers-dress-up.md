@@ -3,7 +3,7 @@ id: TASK-94
 title: Shopkeepers dress up
 status: In Progress
 assignee: []
-created_date: '2026-12-24T02:10:00Z'
+created_date: '2026-12-24T01:10:00Z'
 labels: []
 dependencies:
   - TASK-93
@@ -12,9 +12,9 @@ milestone: m-1
 type: feature
 ordinal: 52300
 workflow_history:
-  - at: '2026-12-24T02:10:00Z'
+  - at: '2026-12-24T01:10:00Z'
     status: To Do
-  - at: '2026-12-24T02:10:00Z'
+  - at: '2026-12-24T01:10:00Z'
     status: In Progress
 ---
 

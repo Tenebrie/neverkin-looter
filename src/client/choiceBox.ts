@@ -1,6 +1,7 @@
-import type { EntityChoice } from '../sim/entities.ts';
 import { INTERACT } from './bindings.ts';
 import { create, markAsPanel } from './elements.ts';
+import { createSurfacePainter } from './paint/surfacePainter.ts';
+import type { EntityMenu, MenuAct } from './entityMenu.ts';
 import { isTyping } from './input.ts';
 
 /** Which choice a key goes to, from the one marked. Undefined if it is for something else. */
@@ -11,50 +12,82 @@ export function moveChoice(code: string, marked: number, count: number): number 
 }
 
 /**
- * Asks which of several ways to use something, such as the level of a rift. A click or the number of
- * one picks it at once. The arrows mark another one, and the key that opened it, or Enter, picks what
- * is marked, so pressing that key twice takes the usual one, which is the last. Escape or walking
+ * Shows what an entity asks, such as the level of a rift, or what someone in town says and offers. A
+ * click or the number of an entry picks it at once. The arrows mark another one, and the key that opened
+ * it, or Enter, picks what is marked, so pressing that key twice takes the usual one. Escape or walking
  * away closes it. The player can still move meanwhile.
  */
-export function createChoiceBox(host: HTMLElement, onChoose: (value: number) => void) {
+export function createChoiceBox(
+    host: HTMLElement,
+    onChoose: (act: Extract<MenuAct, { type: 'use' | 'open' }>) => void,
+) {
     const box = create('', host);
     box.id = 'choice';
-    box.dataset.ui = '';
-    markAsPanel(box);
     box.hidden = true;
-    let choices: readonly EntityChoice[] = [];
+    const panel = create('panel', box);
+    Object.assign(panel.dataset, { paint: '', quick: '', ui: '', calm: '' });
+    markAsPanel(panel);
+    const painter = createSurfacePainter(box);
+    const speaker = create('speaker', panel);
+    const name = create('name', speaker);
+    const words = create('words', speaker);
+    const list = create('entries', panel);
+    let menu: EntityMenu | undefined;
     let marked = 0;
     let shown = '';
 
     const close = () => {
         box.hidden = true;
+        menu = undefined;
+        shown = '';
     };
     const pick = (index: number) => {
-        const choice = choices[index];
-        if (!choice) return;
+        const act = menu?.entries[index]?.act;
+        if (!act) return;
+        if (act.type === 'answer') {
+            words.textContent = act.text;
+            // That was all, so the next press leaves.
+            mark((menu?.entries.length ?? 1) - 1);
+            return;
+        }
         close();
-        onChoose(choice.value);
+        if (act.type !== 'leave') onChoose(act);
     };
     const mark = (index: number) => {
         marked = index;
-        [...box.children].forEach((button, at) => {
-            (button as HTMLElement).dataset.current = `${at === marked}`;
+        [...list.children].forEach((button, at) => {
+            const element = button as HTMLElement;
+            element.dataset.current = `${at === marked}`;
+            // As bright as if it was pointed at.
+            element.dataset.strength = at === marked ? '0.8' : '0.25';
         });
     };
-    const draw = () => {
-        box.replaceChildren();
-        choices.forEach(({ label, note }, index) => {
+    const draw = ({ speaker: who, entries, usual }: EntityMenu) => {
+        speaker.hidden = who === undefined;
+        name.textContent = who?.name ?? '';
+        words.textContent = who?.says ?? '';
+        list.replaceChildren();
+        entries.forEach(({ label, note }, index) => {
             const button = document.createElement('button');
+            button.dataset.spot = 'swipe';
             const key = document.createElement('kbd');
             key.textContent = `${index + 1}`;
             button.append(key);
             create('label', button, label);
-            create('note', button, note);
+            if (note !== undefined) create('note', button, note);
             button.addEventListener('pointerenter', () => mark(index));
             button.addEventListener('click', () => pick(index));
-            box.append(button);
+            list.append(button);
         });
-        mark(choices.length - 1);
+        mark(usual);
+    };
+
+    const fill = (now: EntityMenu) => {
+        const state = JSON.stringify(now);
+        if (state === shown) return;
+        shown = state;
+        menu = now;
+        draw(now);
     };
 
     // Before anything else hears of it, so that no key here also uses a skill or opens the menu.
@@ -64,7 +97,7 @@ export function createChoiceBox(host: HTMLElement, onChoose: (value: number) => 
             if (box.hidden || event.repeat || isTyping(event)) return;
             if (event.metaKey || event.ctrlKey) return;
             const { code } = event;
-            const moved = moveChoice(code, marked, choices.length);
+            const moved = moveChoice(code, marked, menu?.entries.length ?? 0);
             const number = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
             if (code === 'Escape') close();
             else if (moved !== undefined) mark(moved);
@@ -81,20 +114,18 @@ export function createChoiceBox(host: HTMLElement, onChoose: (value: number) => 
         get isOpen() {
             return !box.hidden;
         },
-        /** Opens with what `show` was last given. */
-        open(): void {
-            if (choices.length === 0) return;
-            mark(choices.length - 1);
+        /** Shows this from its beginning, or closes without anything. */
+        open(now: EntityMenu | undefined): void {
+            close();
+            if (!now) return;
+            fill(now);
             box.hidden = false;
         },
-        /** What there is to choose from here, and closes if that is nothing. Cheap to call every frame. */
-        show(now: readonly EntityChoice[]): void {
-            if (now.length === 0 && !box.hidden) close();
-            const state = JSON.stringify(now);
-            if (state === shown) return;
-            shown = state;
-            choices = now;
-            draw();
+        /** What it asks by now, if it is still open. Cheap to call every frame. */
+        update(now: EntityMenu | undefined, time: number): void {
+            if (!now) return close();
+            fill(now);
+            painter.paint(time);
         },
     };
 }

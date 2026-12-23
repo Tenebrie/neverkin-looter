@@ -107,7 +107,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const drops = createDropModels(scene, glow);
     const bars = createActorBars(scene);
     const ghosts = createBodyGhosts(scene);
-    const outline = createBodyOutline();
+    /** Around opponents, and around people to talk to. */
+    const outline = createBodyOutline(0xff5040);
+    const friendlyOutline = createBodyOutline(0xffe2a8);
     /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
     const placeCamera = (focus: { x: number; y: number }, asked: ViewCamera | undefined) => {
         const view = window.gameConfig?.camera ?? asked;
@@ -123,6 +125,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const pointer = new THREE.Vector2();
     const hit = new THREE.Vector3();
+    const inPlace = new THREE.Matrix4();
     const corner = new THREE.Vector3();
 
     await renderer.init();
@@ -286,6 +289,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             bars.flush();
             samples.visible = isFirstFrame;
             outline.show(isFirstFrame ? sampleModels[0]?.body : outlined);
+            const pointedAt = entities.find((entity) => entity.isPointedAt);
+            friendlyOutline.show(pointedAt && places.find(pointedAt.id)?.object);
             isFirstFrame = false;
             ghosts.advance(clock);
             lightPool.show(lights, focus);
@@ -313,10 +318,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
         capture: () => frames.capture(),
 
         // The corners of the box around its body, where the body last stood.
-        getScreenBounds(actorId) {
-            const model = models.get(actorId);
-            if (!model || model.extent.isEmpty()) return undefined;
-            const { min, max } = model.extent;
+        getScreenBounds(entityId) {
+            const model = models.get(entityId);
+            const extent = model?.extent ?? places.find(entityId)?.extent;
+            if (!extent || extent.isEmpty()) return undefined;
+            const { min, max } = extent;
             const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
             for (let index = 0; index < 8; index++) {
                 corner
@@ -325,7 +331,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                         index & 2 ? max.y : min.y,
                         index & 4 ? max.z : min.z,
                     )
-                    .applyMatrix4(model.body.matrixWorld)
+                    // That of an entity is in the world already.
+                    .applyMatrix4(model?.body.matrixWorld ?? inPlace)
                     .project(camera);
                 const x = ((corner.x + 1) / 2) * window.innerWidth;
                 const y = ((1 - corner.y) / 2) * window.innerHeight;

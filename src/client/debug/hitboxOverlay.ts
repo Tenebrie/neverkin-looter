@@ -1,9 +1,11 @@
-import type { Content } from '../sim/content.ts';
-import type { Actor, Vec2 } from '../sim/world.ts';
-import { HITBOXES } from './bindings.ts';
-import { isTyping } from './input.ts';
-import type { GetScreenBounds, PickArea } from './targetFrame.ts';
-import { getPickArea, isPickable } from './targetFrame.ts';
+import type { Content } from '../../sim/content.ts';
+import type { Actor, Vec2 } from '../../sim/world.ts';
+import { HITBOXES } from '../bindings.ts';
+import { isTyping } from '../input.ts';
+import type { OverlayPen } from './overlayCanvas.ts';
+import { createOverlayCanvas } from './overlayCanvas.ts';
+import type { GetScreenBounds, PickArea } from '../targetFrame.ts';
+import { getPickArea, isPickable } from '../targetFrame.ts';
 
 const OUTLINE = 'rgb(120 220 255 / 75%)';
 const PICKED = '#ffd257';
@@ -15,27 +17,18 @@ const PICKED = '#ffd257';
  * every renderer.
  */
 export function createHitboxOverlay(host: HTMLElement, content: Content, isOn: boolean) {
-    const canvas = document.createElement('canvas');
-    canvas.id = 'hitboxes';
-    canvas.hidden = true;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('2D canvas is not available');
-    host.append(canvas);
-    let scale = 1;
-    const resize = () => {
-        scale = Math.min(window.devicePixelRatio, 2);
-        canvas.width = window.innerWidth * scale;
-        canvas.height = window.innerHeight * scale;
-    };
-    window.addEventListener('resize', resize);
-    resize();
+    const overlay = createOverlayCanvas(host, 'hitboxes');
     window.addEventListener('keydown', (event) => {
         if (event.code !== HITBOXES.code || event.repeat || isTyping(event)) return;
         isOn = !isOn;
         event.preventDefault();
     });
 
-    const draw = ({ left, top, right, bottom, middle }: PickArea, isPicked: boolean) => {
+    const draw = (
+        { context, scale }: OverlayPen,
+        { left, top, right, bottom, middle }: PickArea,
+        isPicked: boolean,
+    ) => {
         const [x, y] = [left * scale, top * scale];
         const [width, height] = [(right - left) * scale, (bottom - top) * scale];
         if (isPicked) {
@@ -67,12 +60,15 @@ export function createHitboxOverlay(host: HTMLElement, content: Content, isOn: b
             toScreen: (ground: Vec2, height: number) => Vec2,
             getBounds?: GetScreenBounds,
         ): void {
-            if (canvas.hidden !== !isOn) canvas.hidden = !isOn;
-            if (!isOn) return;
-            context.clearRect(0, 0, canvas.width, canvas.height);
+            const pen = overlay.begin(isOn);
+            if (!pen) return;
             for (const actor of actors)
                 if (isPickable(content, player, actor))
-                    draw(getPickArea(content, actor, toScreen, getBounds), actor.id === picked?.id);
+                    draw(
+                        pen,
+                        getPickArea(content, actor, toScreen, getBounds),
+                        actor.id === picked?.id,
+                    );
         },
     };
 }

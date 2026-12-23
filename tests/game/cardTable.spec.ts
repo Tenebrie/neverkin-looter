@@ -34,12 +34,19 @@ async function walkToBar(page: Page, game: Game) {
     const bartender = game.world.plainEntities.find(({ kind }) => kind === 'bartender');
     if (!bartender) throw new Error('No bartender');
     getPlayer(game).position = { x: bartender.position.x, y: bartender.position.y + 3.4 };
-    await expect(page.locator('#prompt')).toContainText('Fancy a round of Gwent?');
+    await expect(page.locator('#prompt')).toContainText('Talk');
 }
 
 const sitDown = async (page: Page, game: Game) => {
     await page.goto('/?renderer=flat');
     await walkToBar(page, game);
+    await askForCards(page);
+};
+
+/** The key opens what the bartender offers, and again takes the first of it. */
+const askForCards = async (page: Page) => {
+    await page.keyboard.press(INTERACT.code);
+    await expect(page.locator('#choice')).toBeVisible();
     await page.keyboard.press(INTERACT.code);
 };
 
@@ -77,7 +84,7 @@ test('the bartender deals a round, hears how it went, and lets the player go', a
     await serveCards(page);
     await page.goto('/');
     await walkToBar(page, game);
-    await page.keyboard.press(INTERACT.code);
+    await askForCards(page);
     const table = page.locator('#card-table');
     const cards = page.frameLocator('#card-table iframe');
     await cards.getByText('Lose').click();
@@ -86,7 +93,7 @@ test('the bartender deals a round, hears how it went, and lets the player go', a
     await expect(table).toBeHidden();
 
     // The keys are the game's again, and one can sit down once more.
-    await page.keyboard.press(INTERACT.code);
+    await askForCards(page);
     await expect(table).toBeVisible();
     await table.getByText('Leave the table').click();
     await expect(table).toBeHidden();
@@ -95,7 +102,7 @@ test('the bartender deals a round, hears how it went, and lets the player go', a
 test('without the card game, the bartender only looks for the cards', async ({ page, game }) => {
     await page.goto('/');
     await walkToBar(page, game);
-    await page.keyboard.press(INTERACT.code);
+    await askForCards(page);
     await expect(page.getByText('can’t find the cards')).toBeVisible();
     await expect(page.locator('#card-table')).toBeHidden();
 });
@@ -146,7 +153,7 @@ test('the bartender gives up on cards that never answer, and looks again later',
     await sitDown(page, game);
     await expect(page.getByText('can’t find the cards')).toBeVisible({ timeout: 8000 });
     await expect(table(page)).toBeHidden();
-    await page.keyboard.press(INTERACT.code);
+    await askForCards(page);
     await expect(page.locator('#card-table iframe')).toBeVisible();
 });
 
@@ -198,7 +205,7 @@ test('a key held on the way to the table and let go there does not move us after
     await page.goto('/?renderer=flat');
     await walkToBar(page, game);
     await page.keyboard.down('KeyS');
-    await page.keyboard.press(INTERACT.code);
+    await askForCards(page);
     await expect(table(page)).toBeVisible();
     await page.frameLocator('#card-table iframe').locator('#typed').click();
     await page.keyboard.up('KeyS');

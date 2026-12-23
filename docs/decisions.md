@@ -457,9 +457,15 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   shader, mist and movement, listed in `allLooks.ts`. A skill says how close it is to being
   affordable with `getReadiness`, and when it is a good moment for it with `shines`.
 - **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".
-- **Something in the world can open a screen for one player.** An entity's `interact` is either a function,
-  which changes the world, or `{ opens: … }`, which only the client of that player acts on. The world never
-  hears of it, so nobody else is held up. Shops and storage can go the same way.
+- **An entity either does something or talks.** `interact` is a function, which changes the world, or a
+  `Talk`: a name, a greeting and offers, each of which opens a screen or gets an answer. Only the client of
+  that player acts on it, so the world never hears of it and nobody else is held up. The interface adds
+  the goodbye. A shop, a storage or a workshop is another `ScreenName` and one offer.
+- **People are clicked, things are used with the key.** Whoever talks gets an outline and their name under
+  the pointer, and a click walks there. An opponent under the pointer goes first. The key uses a thing in
+  reach before it talks to anyone, so nobody who works beside the conduit is in its way.
+- **Clicks find their own way through town.** `Ground.route` only knows the decks. `townWays.ts` knows what
+  stands on them, for the client alone. The terminal's `ways` shows it.
 - **The bartender's card game is another game, beside this one.** It is the user's own `imbalance-game`, in
   a folder next to the main checkout, on its branch `revival`, with a server of its own that `dev` and
   `play` start. Its cards and pictures belong to others, so nothing of it is ever part of this

@@ -64,7 +64,8 @@ export interface Input {
     forget(): void;
 }
 
-export function createInput(): Input {
+/** `takesClick` is asked about every click on the world, and keeps those it says yes to from the skills. */
+export function createInput(takesClick: () => boolean = () => false): Input {
     /** Keys and buttons, by `Binding.code`. */
     const held = new Set<string>();
     const pressed = new Set<string>();
@@ -111,7 +112,8 @@ export function createInput(): Input {
     window.addEventListener('mousedown', (event) => {
         // Panels and labels on top of the game handle their own clicks.
         const isTaken = event.button === 0 ? isUi(event.target) : isPanelLike(event.target);
-        if (!isTaken) press(`Mouse${event.button}`);
+        if (isTaken || (event.button === 0 && takesClick())) return;
+        press(`Mouse${event.button}`);
     });
     window.addEventListener('mouseup', (event) => held.delete(`Mouse${event.button}`));
     // One let go where nothing heard of it, such as outside the window.

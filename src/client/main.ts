@@ -6,8 +6,9 @@ import { getRarity } from '../sim/affixes.ts';
 import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import type { EntityChoice, ScreenName } from '../sim/entities.ts';
-import { findEntityInReach } from '../sim/entities.ts';
+import type { Entity, ScreenName } from '../sim/entities.ts';
+import type { EntityMenu } from './entityMenu.ts';
+import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
@@ -31,7 +32,8 @@ import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
 import { createFriendBars, describeFriends } from './friendBars.ts';
-import { createHitboxOverlay } from './hitboxOverlay.ts';
+import { createHitboxOverlay } from './debug/hitboxOverlay.ts';
+import { createWayOverlay } from './debug/wayOverlay.ts';
 import { createHud, findBoss } from './hud.ts';
 import { identify, rememberWindow } from './identity.ts';
 import { createInput } from './input.ts';
@@ -62,7 +64,9 @@ import { shownPose } from './shownPose.ts';
 import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createEditMode } from './editMode/editMode.ts';
-import { createWalkToDrop } from './walkToDrop.ts';
+import { createWalkToGoal, getDropDestination, getEntityDestination } from './walkToGoal.ts';
+import { getEntityMenu } from './entityMenu.ts';
+import { findPersonUnder } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
 
 declare global {
@@ -117,7 +121,7 @@ const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : 
 const renderer = await createRenderer(document.body, { content, isWet: params.has('wet') });
 
 guardDoubleClicks();
-const input = createInput();
+const input = createInput(() => approachPerson());
 /** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
 const getAimOf = (
     { position: { x, y } }: Actor,
@@ -145,6 +149,7 @@ const terminal = createTerminal(document.body, content, {
     getAccess: () => session?.terminal,
     getEditMode: () => editMode,
     getSound: () => sound,
+    toggleWays: () => wayOverlay.toggle(),
     send(line, onAnswer) {
         const { x, y } = renderer.screenToGround(input.pointer());
         session.command(line, { x: x - focus.x, y: y - focus.y }, onAnswer);
@@ -219,10 +224,16 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
 const labels = createLabels(document.body);
 const countFps = createFpsCounter(document.body);
 const hitboxes = createHitboxOverlay(document.body, content, params.has('hitboxes'));
+const wayOverlay = createWayOverlay(document.body);
 const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
 let chosen: number | undefined;
-const choiceBox = createChoiceBox(document.body, (value) => (chosen = value));
+const choiceBox = createChoiceBox(document.body, (act) => {
+    if (act.type === 'use') chosen = act.choice;
+    else if (session.player) screens[act.screen](session.player);
+});
+/** The entity whose menu is open, by its id. */
+let asking: number | undefined;
 /** What entities can open for the player alone, by its name. */
 const screens: Record<ScreenName, (player: Actor) => void> = {
     cards: ({ name }) => cardTable.open(name ?? ''),
@@ -238,7 +249,17 @@ const itemActions: ItemAction[] = [];
 const inventory = createInventoryPanel(document.body, content, (action) =>
     itemActions.push(action),
 );
-const walkToDrop = createWalkToDrop();
+type Goal = { type: 'drop'; id: number; toHand: boolean } | { type: 'person'; id: number };
+/** Walks to what was clicked. */
+const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
+    const { drops, plainEntities } = session.world;
+    if (type === 'drop') {
+        const drop = drops.find((other) => other.id === id);
+        return drop && getDropDestination(drop);
+    }
+    const person = plainEntities.find((other) => other.id === id);
+    return person && getEntityDestination(person, getEntityDef(content, person.kind).reach ?? 0);
+});
 /** Picks something up if it can, walking there first if needed, or says why not. */
 const pickUp = (id: number, toHand = false) => {
     const { player, world } = session;
@@ -250,7 +271,7 @@ const pickUp = (id: number, toHand = false) => {
     const plan = !isFar && planItemAction(content, world, player, action);
     if (!canPickUp(drop, player, world.tick)) hud.say('It dropped for someone else');
     // Walks there first, and comes back here once it is close.
-    else if (isFar) walkToDrop.start(id, toHand);
+    else if (isFar) walkToGoal.start({ type: 'drop', id, toHand });
     else if (!plan) hud.say('No room in the bag, and your hand is full');
     else {
         itemActions.push(action);
@@ -335,7 +356,7 @@ function connect() {
         cardTable.close();
         if (inventory.isOpen) inventory.toggle();
         itemActions.length = 0;
-        walkToDrop.cancel();
+        walkToGoal.cancel();
         delete document.body.dataset.ready;
         connect();
     };
@@ -369,18 +390,45 @@ let worldPointer: Vec2 = input.pointer();
 const lockOnMark = createLockOnMark(content);
 const aimEase = createAimEase();
 
-/** What the interaction key would use now. */
-const findUsed = (player: Actor) =>
-    player.health <= 0
-        ? undefined
-        : findEntityInReach(content, session.world, player, (def) => def.interact !== undefined);
-
-/** What using the closest entity would ask the player to choose from. Nothing if it wouldn't ask. */
-function findChoices(player: Actor): readonly EntityChoice[] {
+/** What an entity asks now, for as long as the player can reach it. Undefined if it asks nothing. */
+function getMenu(player: Actor, id: number): EntityMenu | undefined {
     const { world } = session;
-    const choices =
-        findUsed(player)?.def.choices?.(world.rift, getOpenRiftLevel(content, world)) ?? [];
-    return choices.length > 1 ? choices : [];
+    const entity = world.plainEntities.find((other) => other.id === id);
+    if (!entity || player.health <= 0) return undefined;
+    const def = getEntityDef(content, entity.kind);
+    const { x, y } = entity.position;
+    if (Math.hypot(x - player.position.x, y - player.position.y) > (def.reach ?? 0))
+        return undefined;
+    const openRiftLevel = getOpenRiftLevel(content, world);
+    return getEntityMenu(def, { rift: world.rift, openRiftLevel });
+}
+/** Opens what an entity asks. Returns whether it asks anything. */
+function openMenu(id: number): boolean {
+    const asks = session.player && getMenu(session.player, id);
+    asking = asks && id;
+    choiceBox.open(asks);
+    return asks !== undefined;
+}
+
+/** The person under the pointer, if clicks are for the world. An opponent there goes first. */
+function findPerson(): Entity | undefined {
+    const { player, world } = session;
+    if (!player || player.health <= 0 || pointedAt || inventory.isOpen) return undefined;
+    if (menu.isOpen || terminal.isOpen || editMode.isOn || reportBox.isOpen || cardTable.isOpen)
+        return undefined;
+    const person = findPersonUnder(content, world.plainEntities, input.pointer(), (id) =>
+        renderer.getScreenBounds(id),
+    );
+    return person && !isPanelLike(document.elementFromPoint(input.pointer().x, input.pointer().y))
+        ? person
+        : undefined;
+}
+/** Talks to the person who was clicked, and walks there first if needed. Returns whether there is one. */
+function approachPerson(): boolean {
+    const person = findPerson();
+    if (!person) return false;
+    if (!openMenu(person.id)) walkToGoal.start({ type: 'person', id: person.id });
+    return true;
 }
 
 // The wheel looks closer. The inventory turns what is held with it.
@@ -400,13 +448,13 @@ const advance = createFixedStep(() => {
     if (!player) return;
     if (menu.isOpen || reportBox.isOpen || cardTable.isOpen) {
         itemActions.length = 0;
-        walkToDrop.cancel();
+        walkToGoal.cancel();
         // Stand still, and keep facing the same way by aiming at our own feet.
         session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position } });
         return;
     }
     if (terminal.isOpen || editMode.isOn) {
-        walkToDrop.cancel();
+        walkToGoal.cancel();
         // Stands still, as above. Commands are told where the pointer is, see `send`.
         const item = itemActions.shift();
         const aim = { ...player.position };
@@ -422,12 +470,15 @@ const advance = createFixedStep(() => {
         if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
         return hasNeeds(content, player, name);
     });
-    // Moving or attacking stops walking to an item.
+    // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
-    if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToDrop.cancel();
-    const { drops } = session.world;
-    const walk = walkToDrop.step(player, drops, session.ground, getRadius(content, player));
-    if (walk?.type === 'arrive') pickUp(walk.drop, walk.toHand);
+    if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
+    const walk = walkToGoal.step(player, session.ground, getRadius(content, player));
+    if (walk?.type === 'arrive') {
+        const { goal } = walk;
+        if (goal.type === 'drop') pickUp(goal.id, goal.toHand);
+        else openMenu(goal.id);
+    }
     if (walk?.type === 'giveUp') hud.say("Can't get there");
     const move = walk?.type === 'walk' ? walk.move : wanted;
     // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
@@ -450,15 +501,8 @@ const advance = createFixedStep(() => {
         pickUp(drop.id);
         interact = false;
     }
-    if (interact && findChoices(player).length > 0) {
-        choiceBox.open();
-        interact = false;
-    }
-    const used = interact ? findUsed(player)?.def.interact : undefined;
-    if (used && 'opens' in used) {
-        screens[used.opens](player);
-        interact = false;
-    }
+    const used = interact && player.health > 0 && findUsable(content, session.world, player);
+    if (used && openMenu(used.entity.id)) interact = false;
     const choice = chosen;
     chosen = undefined;
     const item = itemActions.shift();
@@ -643,7 +687,6 @@ function frame(time: number) {
         const { rift, plainEntities, drops, ties, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
         const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
-        const entities = describeEntities(content, plainEntities);
         const dropViews = describeDrops(drops, tick, view.time);
         const { events, actors, time: shownTime } = shown;
         const heard = { events, actors, drops: dropViews.drops, items: drops, time: shownTime };
@@ -667,7 +710,14 @@ function frame(time: number) {
         const kept = isKept ? pointedAt : isUnder;
         const pointedAtId = editMode.keepPointedAt(kept?.id, time);
         pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
+        const person = findPerson();
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
+        wayOverlay.show(
+            { ground: session.ground, radius: getRadius(content, player), from: focus },
+            walkToGoal.destination,
+            renderer.screenToGround(worldPointer),
+            toScreen,
+        );
         const isHeld = isLooking && !menu.isOpen && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
         const mark = lockOnMark.update(player, lockedOn, view.time);
@@ -682,7 +732,7 @@ function frame(time: number) {
                 .map((actor) =>
                     actor.id === player.id ? shownPose.apply(actor, view.time) : actor,
                 ),
-            entities,
+            entities: describeEntities(content, plainEntities, person?.id),
             drops: dropViews.drops.map((drop) =>
                 drop.id === dropLabels.pointedAt ? { ...drop, isPointedAt: true } : drop,
             ),
@@ -732,8 +782,22 @@ function frame(time: number) {
             },
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
-        labels.show(
-            shown.actors.flatMap((actor) => {
+        const named = person && getTalk(getEntityDef(content, person.kind));
+        const personBounds = person && renderer.getScreenBounds(person.id);
+        labels.show([
+            ...(named && personBounds
+                ? [
+                      {
+                          id: person.id,
+                          text: named.name,
+                          at: {
+                              x: (personBounds.left + personBounds.right) / 2,
+                              y: personBounds.top - 6,
+                          },
+                      },
+                  ]
+                : []),
+            ...shown.actors.flatMap((actor) => {
                 const { id, position, label } = actor;
                 // Those with a title have it at the top of the screen.
                 if (label === undefined || getTitle(content, actor) !== undefined) return [];
@@ -741,13 +805,18 @@ function frame(time: number) {
                     (getActorDef(content, actor).model?.height ?? 0) * getSize(content, actor);
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
-        );
+        ]);
         inventory.show(player);
         characterSheet.show(player, inventory.isOpen);
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
-        choiceBox.show(menu.isOpen || reportBox.isOpen ? [] : findChoices(player));
+        const isAsking = !menu.isOpen && !reportBox.isOpen;
+        if (choiceBox.isOpen)
+            choiceBox.update(
+                isAsking && asking !== undefined ? getMenu(player, asking) : undefined,
+                performance.now(),
+            );
         const boss = findBoss(content, player, shown.actors);
         const target = lockedOn ?? pointedAt;
         targetFrame.show(

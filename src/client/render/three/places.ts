@@ -342,9 +342,20 @@ export function createPlaces(
     scene.add(samples);
     let isFirstFrame = true;
 
+    /** Around where each entity was built, which is where it stays. */
+    const extents = new WeakMap<Group, THREE.Box3>();
+
     return {
         glow,
         createMaterial,
+        /** What was built for an entity, and the box around it in the world. */
+        find(id: number): { object: THREE.Object3D; extent: THREE.Box3 } | undefined {
+            const group = entities.get(id);
+            if (!group) return undefined;
+            const extent = extents.get(group) ?? new THREE.Box3().setFromObject(group.object);
+            extents.set(group, extent);
+            return { object: group.object, extent };
+        },
         show(
             {
                 rift: next,

@@ -1,0 +1,100 @@
+import type { Page } from '@playwright/test';
+import type { Game } from '../../src/server/game.ts';
+import { INTERACT } from '../../src/client/bindings.ts';
+import { expect, runCommand, test } from './fixtures.ts';
+
+test.use({ spawns: false });
+
+const getPlayer = (game: Game) => {
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (!player) throw new Error('No player');
+    return player;
+};
+const getPerson = (game: Game, wanted: string) => {
+    const person = game.world.plainEntities.find(({ kind }) => kind === wanted);
+    if (!person) throw new Error(`No ${wanted}`);
+    return person;
+};
+
+/** Puts our player this far south of someone, and the pointer on them. The camera is on our player. */
+async function pointAt(page: Page, game: Game, kind: string, away: number) {
+    const { x, y } = getPerson(game, kind).position;
+    getPlayer(game).position = { x, y: y + away };
+    const name = page.locator('.overhead');
+    await expect
+        .poll(async () => {
+            // Up the screen from the middle, until it says who that is.
+            for (let up = 40; up <= 420; up += 25) {
+                await page.mouse.move(640, 360 - up);
+                await page.waitForTimeout(60);
+                if ((await name.count()) > 0) return true;
+            }
+            return false;
+        })
+        .toBe(true);
+    return name;
+}
+
+for (const renderer of ['three', 'flat'])
+    test(`a click on someone walks there and talks with the ${renderer} renderer`, async ({
+        page,
+        game,
+    }, testInfo) => {
+        await page.goto(`/?renderer=${renderer}`);
+        const name = await pointAt(page, game, 'bartender', 6);
+        await expect(name).toHaveText('The bartender');
+        await page.screenshot({ path: testInfo.outputPath('pointedAt.png') });
+        const player = getPlayer(game);
+        const { skill } = player.action ?? {};
+        await page.mouse.down();
+        await page.mouse.up();
+        const box = page.locator('#choice');
+        await expect(box).toBeVisible();
+        // Nobody was attacked on the way.
+        expect(player.action?.skill).toBe(skill);
+        await expect(box.locator('.name')).toHaveText('The bartender');
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: testInfo.outputPath('talking.png') });
+
+        // An answer is said right there, and then the usual thing is to leave.
+        await box.getByText('Buy & Sell').click();
+        await expect(box.locator('.words')).toContainText('late');
+        await page.keyboard.press(INTERACT.code);
+        await expect(box).toBeHidden();
+    });
+
+test('walking away or saying goodbye ends it, and the menu never opens over it', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const box = page.locator('#choice');
+    const { x, y } = getPerson(game, 'tailor').position;
+    const player = getPlayer(game);
+    const talk = async () => {
+        player.position = { x, y: y + 2 };
+        await expect(page.locator('#prompt')).toContainText('Talk');
+        await page.keyboard.press(INTERACT.code);
+        await expect(box).toBeVisible();
+    };
+    await talk();
+    await box.getByText('Goodbye').click();
+    await expect(box).toBeHidden();
+    await talk();
+    await page.keyboard.press('Escape');
+    await expect(box).toBeHidden();
+    await expect(page.locator('#menu')).toBeHidden();
+    await talk();
+    player.position = { x: 0, y: 0 };
+    await expect(box).toBeHidden();
+});
+
+test('the ways through town can be shown', async ({ page }) => {
+    await page.goto('/?renderer=flat');
+    const overlay = page.locator('#ways');
+    await expect(overlay).toBeHidden();
+    await runCommand(page, 'ways');
+    await expect(overlay).toBeVisible();
+    await runCommand(page, 'ways');
+    await expect(overlay).toBeHidden();
+});

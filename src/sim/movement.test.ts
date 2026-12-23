@@ -204,6 +204,7 @@ describe('a move that is no number', () => {
                 ground.calls++;
                 if (ground.calls > 10_000) throw new Error('confine called more than 10 000 times');
             },
+            isTown: () => true,
             isOpen: () => true,
             findSpot: (position: Vec2) => position,
             route: () => undefined,

@@ -14,6 +14,7 @@ import { createHelpCommand } from './helpCommand.ts';
 import { createLineEditor } from './lineEditor.ts';
 import type { PageContext } from './pageCommand.ts';
 import type { SoundControls } from './soundCommands.ts';
+import { createWaysCommand } from './waysCommand.ts';
 import { createSoundCommand, createVolumeCommand } from './soundCommands.ts';
 import { poseCommand } from './poseCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
@@ -44,6 +45,7 @@ export function createTerminal(
         getAccess,
         getEditMode,
         getSound,
+        toggleWays,
         send,
         ...options
     }: {
@@ -51,6 +53,7 @@ export function createTerminal(
         getAccess: () => { builds?: readonly string[]; saves?: readonly string[] } | undefined;
         getEditMode: () => EditCommands;
         getSound: () => SoundControls;
+        toggleWays: () => boolean;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
         isAside: () => boolean;
@@ -70,6 +73,7 @@ export function createTerminal(
         createEditCommand(getEditMode),
         createVolumeCommand(getSound),
         createSoundCommand(getSound),
+        createWaysCommand(toggleWays),
         createHelpCommand(() => getAll()),
         clearCommand,
     ];

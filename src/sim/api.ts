@@ -29,9 +29,11 @@ export type {
     EntityChoice,
     EntityContext,
     EntityDef,
+    Offer,
     Placement,
     Prop,
     PropDef,
+    Talk,
 } from './entities.ts';
 export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
 export type { TownspersonName, WornModel } from './models.ts';

@@ -25,6 +25,8 @@ export interface Route {
 export interface Ground {
     /** Moves a body out of anything solid, and stops it from moving further in. */
     confine(body: { position: Vec2; velocity: Vec2 }, radius: number): void;
+    /** Whether this is in the town, rather than in the dungeon. */
+    isTown(position: Vec2): boolean;
     /** Whether there is something to stand on: a deck, the floor of the dungeon, or the open town. */
     isOpen(position: Vec2): boolean;
     /**
@@ -220,6 +222,8 @@ export function createGround(
                 velocity.y = 0;
             }
         },
+
+        isTown: (position) => !dungeon || !isInside(dungeon, position),
 
         isOpen(position) {
             if (dungeon && isInside(dungeon, position)) return isOpen(dungeon, position);

@@ -1,7 +1,7 @@
 ---
 id: TASK-87
 title: A round of Gwent at the bar
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T19:00:00Z'
 labels: []
@@ -11,7 +11,7 @@ type: feature
 ordinal: 52070
 workflow_history:
   - at: '2026-12-23T19:00:00Z'
-    status: In Progress
+    status: Done
 ---
 
 ## Description

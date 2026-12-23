@@ -45,10 +45,10 @@ export interface Renderer {
     /** The window position of a point this high above the ground, as of the last rendered view. */
     toScreen(ground: Vec2, height: number): Vec2;
     /**
-     * Where an actor's body is on screen, in window pixels, as of the last rendered view: a rectangle
+     * Where the body of an actor or another entity is on screen, in window pixels, as of the last rendered view: a rectangle
      * around all of it. Undefined if it wasn't drawn, or the renderer can't tell.
      */
-    getScreenBounds(actorId: number): ScreenRect | undefined;
+    getScreenBounds(entityId: number): ScreenRect | undefined;
     /** The next frame rendered, as a JPEG data URL. Without what the page draws on top. */
     capture(): Promise<string>;
 }
@@ -245,6 +245,8 @@ export interface EntityView {
     /** See `Prop.turn`. */
     turn?: number;
     model: StillModel;
+    /** The pointer is on it, so it has an outline. */
+    isPointedAt?: boolean;
 }
 
 /** From a glint now and then to the tallest light. */

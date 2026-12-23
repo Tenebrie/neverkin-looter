@@ -80,6 +80,8 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
     let focus = { x: 0, y: 0 };
     /** Where each actor's disc was last drawn, on the ground, and how large it was. */
     const discs = new Map<number, { position: Vec2; size: number }>();
+    /** The same for entities that aren't actors. */
+    const places = new Map<number, { position: Vec2; size: number }>();
     const toScreen = ({ x, y }: Vec2, height: number) => ({
         x: window.innerWidth / 2 + (x - focus.x) * PIXELS_PER_UNIT,
         y: window.innerHeight / 2 + (y - focus.y - height / 2) * PIXELS_PER_UNIT,
@@ -166,9 +168,11 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                     fillRectangle({ position: prop.position, width, depth, turn });
                 } else drawCircle(prop, model?.color, solid && solid * scale);
             }
+            places.clear();
             for (const entity of view.entities) {
                 const { solid, reach } = content.entities?.[entity.kind] ?? {};
                 drawCircle(entity, entity.model.color, solid, reach);
+                places.set(entity.id, { position: { ...entity.position }, size: solid ?? 0.4 });
             }
             context.globalAlpha = 1;
             // Items on the ground, as small diamonds that grow while they fly in.
@@ -275,8 +279,8 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
         toScreen,
 
         // The disc it draws.
-        getScreenBounds(actorId) {
-            const disc = discs.get(actorId);
+        getScreenBounds(entityId) {
+            const disc = discs.get(entityId) ?? places.get(entityId);
             if (!disc) return undefined;
             const { x, y } = toScreen(disc.position, 0);
             const reach = disc.size * PIXELS_PER_UNIT;

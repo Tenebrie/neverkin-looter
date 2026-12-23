@@ -418,8 +418,8 @@
             uniform float uTime, uLevel, uGhost, uTilt, uWave, uHit, uGain, uShell, uPoison, uLow, uSpin;
             uniform vec3 uMood; // the hue of her hand, always as rich and as light as any card's
             uniform vec2 uSize;
-            uniform vec4 uStirs[8]; // where skills stirred the mist, how long ago, and how strongly
-            uniform vec3 uStirHues[8];
+            uniform vec4 uGlows[8]; // buttons that were pressed: where, how long ago, and how strongly they glow
+            uniform vec3 uGlowHues[8];
             uniform float uStruck; // seconds since the last hit
             uniform float uSwish; // seconds since the last ultimate
             uniform vec3 uSwishHue;
@@ -700,14 +700,13 @@
               vec3 red = vec3(1., .20, .12), puff = vec3(0.);
               float ends = ramp(20., 90., fromLeft) * ramp(20., 90., fromRight);
               for (int i = 0; i < 8; i++) {
-                vec4 stir = uStirs[i]; if (stir.w <= 0.) continue;
-                vec2 d = p - stir.xy; float far = length(d), front = 16. + 58. * (1. - exp(-stir.z * 2.6)), on = stir.w * ramp(0., .08, stir.z) * ramp(1.6, .25, stir.z);
-                float ring = exp(-pow((far - front) / 20., 2.));
-                q -= d / max(far, 1.) * ring * 13. * on; q += vec2(-d.y, d.x) * exp(-far * far / 3400.) * .32 * on;
-                puff += uStirHues[i] * on * (exp(-far * far / 2600.) + ring * .25);
+                vec4 glow = uGlows[i]; if (glow.w <= 0.) continue;
+                // Light around a pressed button, which only comes and goes: the mist stays as it is.
+                float away = max(0., length(max(abs(p - glow.xy) - 17., 0.)) - 9.);
+                puff += uGlowHues[i] * glow.w * exp(-away / 11.) * ramp(0., .04, glow.z) * ramp(.6, .06, glow.z);
               }
               // Several at once stay a colour, and never turn white.
-              puff *= .30 / max(1., max(puff.r, max(puff.g, puff.b)) * .9); puff = max(vec3(0.), mix(vec3(dot(puff, vec3(.3, .55, .15))), puff, 1.35));
+              puff *= .55 / max(1., max(puff.r, max(puff.g, puff.b)) * .9); puff = max(vec3(0.), mix(vec3(dot(puff, vec3(.3, .55, .15))), puff, 1.35));
               // An ultimate sweeps the mist both ways, from the middle to the orbs.
               float side = abs(p.x - 429.), way = p.x < 429. ? -1. : 1., lead = 520. * (1. - exp(-uSwish * 1.6)), lasts = ramp(0., .07, uSwish) * ramp(1.9, .5, uSwish);
               float bow = side + 16. * pow((p.y - 62.) / 40., 2.) + 9. * sin(p.y * .07 + uSwish * 5.);
@@ -725,7 +724,7 @@
               if (uBreed == 2) own = uMood * (ramp(.25, .85, two) * .50 + veinTwo * .10) + vec3(1., .80, .38) * pollen(q, t) * 1.1;
               if (uBreed == 3) own = uMood * ramp(.3, .8, two) * .20 + sheets(q, t) * (.95 + 1.1 * two);
               vec3 light = red * (ramp(.3, .8, one) * .42 + veinOne * .40) * reachOne + own * reachTwo;
-              light += puff * (ramp(.25, .8, (one + two) * .5) * .55 + (veinOne + veinTwo) * .30) + red * blow * (.25 + veinOne) * .42;
+              light += puff * (.45 + .35 * (one + two) * .5) + red * blow * (.25 + veinOne) * .42;
               light += uSwishHue * (crest * (.22 + .55 * two + .5 * veinTwo) + trail * (.30 * two + .40 * veinOne));
               light *= rise * ends * (1. + uHit * .15);
               float shade = rise * ends * (.40 + .42 * ramp(.25, .7, (one + two) * .5));
@@ -848,8 +847,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     'uItems',
                     'uSpin',
                     'uMood',
-                    'uStirs',
-                    'uStirHues',
+                    'uGlows',
+                    'uGlowHues',
                     'uStruck',
                     'uBreed',
                     'uSwish',
@@ -1034,8 +1033,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             const [mistCanvas, overCanvas] = document.querySelectorAll('.between');
             const traits = document.body.dataset;
             let shown = 1;
-            // What has stirred the mist: where, in which colour, how long ago and how strongly.
-            const stirs = Array.from({ length: 8 }, () => ({
+            // Buttons that glow: where, in which colour, since when and how strongly.
+            const glows = Array.from({ length: 8 }, () => ({
                 x: 0,
                 y: 0,
                 age: 9,
@@ -1043,9 +1042,9 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 hue: [0, 0, 0],
             }));
             const swish = { age: 9, hue: [0, 0, 0] };
-            function stir(tile, power) {
+            function glow(tile, power) {
                 Object.assign(
-                    stirs.reduce((a, b) => (a.age > b.age ? a : b)),
+                    glows.reduce((a, b) => (a.age > b.age ? a : b)),
                     {
                         x: tile.x + tile.size / 2,
                         y: 196 - tile.y - tile.size / 2,
@@ -1081,8 +1080,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 gl.uniform1f(at.uSwish, reacts ? swish.age : 9);
                 gl.uniform3fv(at.uSwishHue, swish.hue);
                 gl.uniform4fv(
-                    at.uStirs,
-                    stirs.flatMap(({ x, y, age, power }) => [
+                    at.uGlows,
+                    glows.flatMap(({ x, y, age, power }) => [
                         x,
                         y,
                         age,
@@ -1090,8 +1089,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     ]),
                 );
                 gl.uniform3fv(
-                    at.uStirHues,
-                    stirs.flatMap(({ hue }) => hue),
+                    at.uGlowHues,
+                    glows.flatMap(({ hue }) => hue),
                 );
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
                 const flat = mistCanvas.getContext('2d');
@@ -1295,7 +1294,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 if (index === 1 && RESOURCE[chosen].count() < RESOURCE[chosen].needs) return false;
                 tile.left = tile.cooldown;
                 if (index === 4) Object.assign(swish, { age: 0, hue: tile.hue });
-                else stir(tile, [0.35, 0.8, 1, 0.8, 0, 0.7, 1][index]);
+                else glow(tile, [0.35, 0.8, 1, 0.8, 0, 0.7, 1][index]);
                 tile.slot.classList.remove('used');
                 void tile.slot.offsetWidth;
                 tile.slot.classList.add('used');
@@ -1326,7 +1325,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             });
             // Traits of the bar, which go together in any way.
             const TRAITS = {
-                reacts: { yes: 'Mist reacts: yes', no: 'Mist reacts: no' },
+                reacts: { yes: 'Reacts: yes', no: 'Reacts: no' },
                 rise: { yes: 'Buttons: in the mist', no: 'Buttons: on the mist' },
                 slots: { stones: 'Shape: stones', beads: 'Shape: beads', bare: 'Shape: bare' },
                 line: { straight: 'Line: straight', hanging: 'Line: hanging' },
@@ -1435,7 +1434,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 }
                 for (const v of Object.values(vessels)) move(v, dt);
                 health.struck += dt;
-                for (const one of [...stirs, swish]) one.age += dt;
+                for (const one of [...glows, swish]) one.age += dt;
                 for (const [index, tile] of tiles.entries()) {
                     const { count, needs, most } = RESOURCE[chosen];
                     tile.left = Math.max(0, tile.left - dt);
@@ -1453,7 +1452,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                         tile.slot.classList.remove('woke');
                         void tile.slot.offsetWidth;
                         tile.slot.classList.add('woke');
-                        if (index > 1) stir(tile, 0.35);
+                        if (index > 1) glow(tile, 0.35);
                     }
                     const wait =
                         tile.left > 0

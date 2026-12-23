@@ -31,26 +31,29 @@
                 pointer-events: none;
             }
 
-            /* The bar. */
+            /* The bar: one body of dark glass and metal, which holds both orbs. */
             #hud {
                 position: fixed;
                 left: 50%;
-                bottom: 10px;
+                bottom: 6px;
+                width: 858px;
+                height: 196px;
                 transform: translateX(-50%);
-                display: flex;
-                align-items: flex-end;
-                --hot: #f6e8ff;
-                --main: #b478ff;
             }
             body[data-view='close'] #hud {
                 visibility: hidden;
             }
             .vessel {
-                position: relative;
+                position: absolute;
+                top: 0;
+                left: 0;
                 width: 196px;
                 height: 196px;
-                margin: 0 -12px -12px;
                 z-index: 2;
+            }
+            #resource {
+                left: auto;
+                right: 0;
             }
             .vessel canvas {
                 width: 100%;
@@ -74,135 +77,196 @@
             .vessel:hover .amount {
                 opacity: 1;
             }
-            .plate {
-                position: relative;
-                padding: 11px 30px 17px;
-                margin-bottom: 13px;
-            }
-            .plate::before {
-                content: '';
+            .body {
                 position: absolute;
-                inset: 0 -20px;
-                background: linear-gradient(
-                    90deg,
-                    transparent,
-                    rgb(7 6 14 / 82%) 12%,
-                    rgb(7 6 14 / 82%) 88%,
-                    transparent
-                );
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                overflow: visible;
+                filter: drop-shadow(2px 5px 7px rgb(0 0 0 / 55%));
+            }
+            .body .own {
+                stop-color: var(--glow);
             }
             .slots {
-                position: relative;
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 106px;
+                height: 52px;
                 display: flex;
-                gap: 5px;
+                gap: 8px;
                 align-items: center;
+                justify-content: center;
             }
             .slot {
                 position: relative;
                 width: 52px;
                 height: 52px;
+                --round: 9px;
             }
             .slot.large {
-                width: 60px;
-                height: 60px;
+                width: 66px;
+                height: 66px;
+                margin: -18px 10px 0;
+                --round: 50%;
             }
-            .slot.apart {
-                margin-left: 13px;
-            }
+            /* Round metal, as the rings of the orbs: lit from the top left, and by what is inside. */
             .slot .rim {
                 position: absolute;
                 inset: 0;
-                border-radius: 7px;
+                border-radius: var(--round);
                 background: linear-gradient(
-                    color-mix(in srgb, var(--own) 55%, #2a2836),
-                    color-mix(in srgb, var(--own) 18%, #14121d) 60%
+                    155deg,
+                    #6f6b7a,
+                    #2d2a37 30%,
+                    #14121b 62%,
+                    color-mix(in srgb, var(--own) 42%, #1b1924)
                 );
-                transition: filter 0.2s;
+                box-shadow: 0 1px 4px rgb(0 0 0 / 70%);
+            }
+            .slot .face,
+            .slot .awake {
+                position: absolute;
+                inset: 1.5px;
+                border-radius: calc(var(--round) - 1.5px);
+                overflow: hidden;
+            }
+            .slot.large .face,
+            .slot.large .awake {
+                border-radius: 50%;
             }
             .slot .face {
-                position: absolute;
-                inset: 1px;
-                border-radius: 6px;
-                background: radial-gradient(
-                    circle at 50% 110%,
-                    color-mix(in srgb, var(--own) 52%, #0a0912),
-                    #0a0912 88%
-                );
+                background: #08070d;
+                box-shadow: inset 0 0 6px #000;
             }
             .slot svg {
                 position: absolute;
-                inset: 22%;
-                fill: var(--light);
-                filter: drop-shadow(0 0 4px color-mix(in srgb, var(--own) 60%, transparent))
-                    drop-shadow(0 1px 1px rgb(0 0 0 / 70%));
+                inset: 21%;
             }
-            .slot .shade {
-                position: absolute;
-                inset: 1px;
-                border-radius: 6px;
-                background: conic-gradient(
-                    transparent calc((1 - var(--left, 0)) * 360deg),
-                    rgb(4 3 12 / 78%) 0
+            .slot .face svg {
+                fill: color-mix(in srgb, var(--own) 30%, #1f1d28);
+            }
+            .slot .awake {
+                background: radial-gradient(
+                    75% 75% at 50% 54%,
+                    color-mix(in srgb, var(--own) 40%, #0a0911),
+                    color-mix(in srgb, var(--own) 12%, #0a0911) 75%,
+                    #0a0911
                 );
+                clip-path: inset(calc(var(--left, 0) * 100%) 0 0 0);
+            }
+            .slot .awake svg {
+                fill: var(--light);
+                filter: drop-shadow(0 0 5px color-mix(in srgb, var(--own) 75%, transparent));
+            }
+            /* The line up to which it is awake again. */
+            .slot .line {
+                position: absolute;
+                left: 3px;
+                right: 3px;
+                top: calc(1.5px + var(--left, 0) * (100% - 3px));
+                height: 1.5px;
+                margin-top: -1px;
+                background: linear-gradient(
+                    90deg,
+                    transparent,
+                    var(--light) 30%,
+                    var(--light) 70%,
+                    transparent
+                );
+                box-shadow: 0 0 6px 1px var(--own);
+                opacity: 0;
+            }
+            .slot.asleep .line {
+                opacity: 0.9;
+            }
+            .slot.large .line {
+                left: 12%;
+                right: 12%;
+            }
+            .slot .glass {
+                position: absolute;
+                inset: 1.5px;
+                border-radius: calc(var(--round) - 1.5px);
+                background: linear-gradient(rgb(255 255 255 / 7%), transparent 30%);
+            }
+            .slot.large .glass {
+                border-radius: 50%;
+            }
+            .slot .wait {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                font: 700 17px system-ui;
+                text-shadow:
+                    0 1px 2px #000,
+                    0 0 7px #000;
             }
             .slot .key {
                 position: absolute;
                 left: 50%;
-                bottom: -10px;
+                top: calc(100% + 1px);
                 transform: translateX(-50%);
-                min-width: 17px;
-                padding: 0 4px;
-                border-radius: 4px;
-                background: #0a0912;
-                color: #a5a5b8;
-                font: 700 10px/14px system-ui;
-                text-align: center;
+                color: #8f8da3;
+                font: 650 10px/13px system-ui;
+                letter-spacing: 0.02em;
+            }
+            .slot.large .key {
+                top: calc(100% + 2px);
+            }
+            .slot .key svg {
+                position: static;
+                display: block;
+                width: 9px;
+                height: 13px;
+                fill: #c9c7da;
+                stroke: #8f8da3;
+                stroke-width: 1;
             }
             .slot.ready .rim {
                 background: linear-gradient(
-                    color-mix(in srgb, var(--own) 80%, #fff),
-                    color-mix(in srgb, var(--own) 40%, #14121d)
+                    145deg,
+                    #fff,
+                    var(--own) 40%,
+                    color-mix(in srgb, var(--own) 55%, #17151f)
                 );
             }
             .slot.ready {
-                filter: drop-shadow(0 0 5px color-mix(in srgb, var(--own) 45%, transparent));
-            }
-            .slot.short svg {
-                opacity: 0.32;
-                filter: none;
+                filter: drop-shadow(0 0 5px color-mix(in srgb, var(--own) 50%, transparent));
             }
             .slot.used {
-                animation: used 0.32s ease-out;
+                animation: used 0.22s ease-out;
+            }
+            .slot.woke .glass {
+                animation: woke 0.5s ease-out;
             }
             @keyframes used {
                 0% {
-                    transform: scale(0.88);
-                    filter: brightness(2.4);
+                    transform: scale(0.92);
                 }
                 100% {
                     transform: none;
                 }
             }
-            .experience {
-                position: absolute;
-                left: 30px;
-                right: 30px;
-                bottom: 0;
-                height: 2px;
-                background: rgb(255 255 255 / 9%);
+            @keyframes woke {
+                0% {
+                    background-color: color-mix(in srgb, var(--light) 60%, transparent);
+                }
+                100% {
+                    background-color: transparent;
+                }
             }
-            .experience i {
-                display: block;
-                width: 62%;
-                height: 100%;
-                background: #c9a867;
-            }
-            .experience b {
+            .level {
                 position: absolute;
-                right: -16px;
-                top: -8px;
-                color: #c9a867;
-                font: 700 12px/18px system-ui;
+                left: 0;
+                right: 0;
+                top: 172px;
+                text-align: center;
+                color: #d8bd84;
+                font: 700 12px/14px system-ui;
+                text-shadow: 0 1px 2px #000;
             }
 
             /* Up close. */
@@ -274,12 +338,9 @@
                 <canvas></canvas>
                 <div class="amount"></div>
             </div>
-            <div class="plate">
-                <div class="slots"></div>
-                <div class="experience">
-                    <i></i><b><span>3</span></b>
-                </div>
-            </div>
+            <svg class="body" viewBox="0 0 858 196"></svg>
+            <div class="slots"></div>
+            <div class="level">3</div>
             <div class="vessel" id="resource">
                 <canvas></canvas>
                 <div class="amount"></div>
@@ -916,9 +977,43 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             // The bar.
             let chosen = 'hexdealer';
             const slots = document.querySelector('.slots');
+            // Attacks to the left, the ultimate in the middle, and what helps yourself to the right.
+            const PLACES = [1, 2, 3, 5, 4, 6, 7];
+            const mouse = (side) =>
+                `<svg viewBox="0 0 9 13"><rect x=".5" y=".5" width="8" height="12" rx="4" fill="none"/><path stroke="none" d="${side ? 'M5 1.2 A3.4 3.4 0 0 1 7.9 5.6 H5 Z' : 'M4 1.2 A3.4 3.4 0 0 0 1.1 5.6 H4 Z'}"/></svg>`;
+            {
+                // Its ends follow the orbs, a little apart from them, and it rises over the ultimate.
+                const [wide, orb, gap, top, bottom] = [858, 98, 90, 98, 185];
+                const reach = (y) => Math.sqrt(gap ** 2 - (y - orb) ** 2);
+                const [a, b, middle] = [orb + reach(top + 9), orb + reach(bottom - 5), wide / 2];
+                const edge = `M${a} ${top + 9} Q${a + 1} ${top} ${a + 12} ${top} H${middle - 92} C${middle - 58} ${top} ${middle - 52} 79 ${middle} 79 C${middle + 52} 79 ${middle + 58} ${top} ${middle + 92} ${top} H${wide - a - 12} Q${wide - a - 1} ${top} ${wide - a} ${top + 9}`;
+                const shape = `${edge} A${gap} ${gap} 0 0 0 ${wide - b} ${bottom - 5} Q${wide - b + 6} ${bottom} ${wide - b - 4} ${bottom} H${b + 4} Q${b - 6} ${bottom} ${b} ${bottom - 5} A${gap} ${gap} 0 0 0 ${a} ${top + 9} Z`;
+                const [from, to] = [b + 22, wide - b - 22],
+                    filled = from + (to - from) * 0.62;
+                const line = (x, end, fill) =>
+                    `<rect x="${x}" y="178.2" width="${end - x}" height="1.6" rx=".8" fill="${fill}"/>`;
+                document.querySelector('.body').innerHTML = `<defs>
+    <linearGradient id="dark" x2="0" y2="1"><stop stop-color="#1d1b27" stop-opacity=".80"/><stop offset=".5" stop-color="#100f17" stop-opacity=".86"/><stop offset="1" stop-color="#0a0910" stop-opacity=".92"/></linearGradient>
+    <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="180" x2="680"><stop stop-color="#5d5968"/><stop offset=".42" stop-color="#a29dae"/><stop offset="1" stop-color="#4a4756"/></linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="${from}" x2="${filled}"><stop stop-color="#5f4b27"/><stop offset="1" stop-color="#ffe0a0"/></linearGradient>
+    <radialGradient id="left" gradientUnits="userSpaceOnUse" cx="${orb}" cy="${orb}" r="185"><stop offset=".45" stop-color="#ff3b26"/><stop offset="1" stop-color="#ff3b26" stop-opacity="0"/></radialGradient>
+    <radialGradient id="right" gradientUnits="userSpaceOnUse" cx="${wide - orb}" cy="${orb}" r="185"><stop offset=".45" class="own"/><stop offset="1" class="own" stop-opacity="0"/></radialGradient>
+    <mask id="around"><rect width="858" height="196" fill="#fff"/><rect x="${middle - 14}" y="170" width="28" height="20" fill="#000"/></mask></defs>
+    <path d="${shape}" fill="url(#dark)" stroke="#08070c" stroke-width="2.5"/>
+    <g class="cast"><path d="${shape}" fill="url(#left)" stroke="url(#left)" id="fromLeft"/><path d="${shape}" fill="url(#right)" stroke="url(#right)" id="fromRight"/></g>
+    <path d="${edge}" fill="none" stroke="url(#metal)" stroke-width="1.1"/>
+    <g mask="url(#around)">${line(from, to, '#2a2835')}${line(from, filled, 'url(#gold)')}</g>
+    <circle cx="${filled}" cy="179" r="1.7" fill="#fff3cf" style="filter: drop-shadow(0 0 3px #ffcf6b)"/>`;
+            }
             let tiles = [];
             function choose(name) {
                 chosen = name;
+                document
+                    .getElementById('hud')
+                    .style.setProperty(
+                        '--glow',
+                        { hexdealer: '#7a3cff', briar: '#ffa21f', moire: '#8f78ff' }[name],
+                    );
                 slots.replaceChildren();
                 tiles = [];
                 const [first, second, third, utility, ultimate, dodge] = ICONS[name];
@@ -926,8 +1021,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 const [builder, spender, nuke] =
                     name === 'hexdealer' ? [first, second, third] : [first, third, second];
                 const all = [
-                    [builder, 'LMB', 0],
-                    [spender, 'RMB', 0],
+                    [builder, mouse(0), 0],
+                    [spender, mouse(1), 0],
                     [nuke, 'Q', 5],
                     [utility, 'E', 8],
                     [ultimate, 'R', 14],
@@ -936,10 +1031,12 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 ];
                 for (const [index, [{ icon, hot, main }, key, cooldown]] of all.entries()) {
                     const slot = document.createElement('div');
-                    slot.className = `slot${index === 4 ? ' large' : ''}${index === 5 ? ' apart' : ''}`;
+                    slot.className = `slot${index === 4 ? ' large' : ''}`;
+                    slot.style.order = PLACES[index];
                     slot.style.setProperty('--own', `#${main}`);
                     slot.style.setProperty('--light', `#${hot}`);
-                    slot.innerHTML = `<div class="rim"></div><div class="face"></div><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${icon}"/></svg><div class="shade"></div><div class="key">${key}</div>`;
+                    const picture = `<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${icon}"/></svg>`;
+                    slot.innerHTML = `<div class="rim"></div><div class="face">${picture}</div><div class="awake">${picture}</div><div class="line"></div><div class="glass"></div><div class="wait"></div><div class="key">${key}</div>`;
                     slots.append(slot);
                     tiles.push({ slot, cooldown, left: 0 });
                 }
@@ -1071,13 +1168,31 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 }
                 for (const v of Object.values(vessels)) move(v, dt);
                 for (const [index, tile] of tiles.entries()) {
-                    tile.left = Math.max(0, tile.left - dt);
-                    tile.slot.style.setProperty(
-                        '--left',
-                        tile.cooldown ? tile.left / tile.cooldown : 0,
-                    );
                     const { count, needs, most } = RESOURCE[chosen];
-                    tile.slot.classList.toggle('short', index === 1 && count() < needs);
+                    tile.left = Math.max(0, tile.left - dt);
+                    // A spender wakes as its resource comes in, and the others as their time runs out.
+                    const asleep =
+                        index === 1 && needs
+                            ? Math.max(0, 1 - count() / needs)
+                            : tile.cooldown
+                              ? tile.left / tile.cooldown
+                              : 0;
+                    tile.slot.style.setProperty('--left', asleep);
+                    const was = tile.slot.classList.contains('asleep');
+                    tile.slot.classList.toggle('asleep', asleep > 0);
+                    if (was && !asleep) {
+                        tile.slot.classList.remove('woke');
+                        void tile.slot.offsetWidth;
+                        tile.slot.classList.add('woke');
+                    }
+                    const wait =
+                        tile.left > 0
+                            ? tile.left < 3
+                                ? tile.left.toFixed(1)
+                                : Math.ceil(tile.left)
+                            : '';
+                    const text = tile.slot.querySelector('.wait');
+                    if (text.textContent !== String(wait)) text.textContent = wait;
                     tile.slot.classList.toggle(
                         'ready',
                         index === 1 &&
@@ -1093,6 +1208,12 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     draw(health, healthCanvas, clock);
                     draw(vessels[chosen], resourceCanvas, clock);
                 }
+                const power =
+                    chosen === 'briar'
+                        ? briar.level
+                        : RESOURCE[chosen].count() / RESOURCE[chosen].most;
+                fromLeft.style.opacity = 0.03 + 0.2 * health.level + health.hit * 0.25;
+                fromRight.style.opacity = 0.03 + 0.19 * power + vessels[chosen].gain * 0.1;
                 healthText.textContent = Math.round(health.target * 140);
                 resourceText.textContent = RESOURCE[chosen].count();
             }

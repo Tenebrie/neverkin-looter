@@ -27,7 +27,7 @@ export interface VesselBar {
     show(player: Actor, seconds: number): void;
 }
 
-/** What the orb of health shows, all as parts of the most health someone can have. */
+/** What the orb of health shows. */
 export function describeHealth(content: Content, player: Actor): Health {
     const most = getMaxHealth(content, player);
     const mostBarrier = getMaxBarrier(content, player);
@@ -37,8 +37,8 @@ export function describeHealth(content: Content, player: Actor): Health {
         0,
     );
     return {
-        level: Math.max(0, Math.min(1, player.health / most)),
-        barrier: isAlive && mostBarrier > 0 ? getBarrier(content, player) / mostBarrier : 0,
+        health: { now: player.health, most },
+        barrier: { now: isAlive ? getBarrier(content, player) : 0, most: mostBarrier },
         poison: isAlive ? claimed / most : 0,
     };
 }
@@ -68,8 +68,20 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
     const buffBar = createBuffBar(above, resourceOrb, content);
     const resistanceGauges = createResistanceGauges(above, content);
 
-    let painter = createBarPainter(canvas);
-    if (!painter) bar.dataset.plain = '';
+    /** Shows plain icons and numbers instead of pictures. */
+    let isPlain = false;
+    const setPlain = (plain: boolean) => {
+        isPlain = plain;
+        bar.toggleAttribute('data-plain', plain);
+    };
+    // The browser may take its graphics away, and bring them back, or not.
+    let painter = createBarPainter(canvas, (isLost) => setPlain(isLost));
+    if (!painter) setPlain(true);
+    // The shaders know its width, so in a narrow window all of it gets smaller.
+    const fit = () =>
+        bar.style.setProperty('--fit', `${Math.min(1, window.innerWidth / BAR.width)}`);
+    window.addEventListener('resize', fit);
+    fit();
     const draw = (picture: BarPicture, seconds: number) => {
         try {
             painter?.draw(picture, seconds);
@@ -78,11 +90,11 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
             console.error('The bar can not be drawn:', error);
             painter = undefined;
             canvas.remove();
-            bar.dataset.plain = '';
+            setPlain(true);
         }
     };
 
-    const buttons = createButtonMotion();
+    let buttons = createButtonMotion();
     let health = createHealthMotion();
     let resource: VesselMotion | undefined;
     let kind: string | undefined;
@@ -101,6 +113,8 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
             const look = vessel && LOOKS[vessel.style];
             if (kind !== player.kind) {
                 ({ kind } = player);
+                buttons = createButtonMotion();
+                light = 0;
                 health = createHealthMotion();
                 resource = look?.createMotion();
                 resourceOrb.hidden = !vessel;
@@ -113,7 +127,7 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
             buttons.move(states, seconds);
             health.move(describeHealth(content, player), seconds);
             const barrier = Math.round(getBarrier(content, player));
-            const most = Math.round(getMaxHealth(content, player));
+            const most = Math.ceil(getMaxHealth(content, player));
             setText(
                 healthText,
                 `${Math.max(0, Math.ceil(player.health))} / ${most}${barrier > 0 ? `\n+${barrier}` : ''}`,
@@ -129,7 +143,10 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
                     full: vessel.full,
                 };
                 resource.move(held, seconds);
-                setText(resourceText, look?.showsAmount ? `${amount} / ${vessel.full}` : '');
+                setText(
+                    resourceText,
+                    look?.showsAmount || isPlain ? `${amount} / ${vessel.full}` : '',
+                );
             }
             light = approach(light, resource?.power ?? 0, 5, seconds);
             draw(

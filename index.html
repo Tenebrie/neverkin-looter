@@ -487,7 +487,8 @@
                 z-index: var(--layer-hud-front);
                 left: 50%;
                 bottom: 6px;
-                transform: translateX(-50%);
+                transform: translateX(-50%) scale(var(--fit, 1));
+                transform-origin: bottom;
                 color: #eef2ff;
                 font: 600 13px system-ui;
                 pointer-events: none;

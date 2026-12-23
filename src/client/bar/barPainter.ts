@@ -16,6 +16,8 @@ const RATE = 60;
 const MOST_DENSE = 2;
 /** Mist has no fine lines, and the more pixels it has, the slower it is. */
 const MIST_DENSITY = 1;
+/** Most often its graphics are back sooner than this, in milliseconds. */
+const LOST_MS = 500;
 /** How far around a button its shadow and light reach, as a part of its size. */
 const BUTTON_REACH = 0.75;
 
@@ -40,8 +42,14 @@ export interface BarPainter {
     draw(picture: BarPicture, seconds: number): void;
 }
 
-/** Draws the orbs, the mist and the buttons. Nothing if the browser has no WebGL 2. */
-export function createBarPainter(canvas: HTMLCanvasElement): BarPainter | undefined {
+/**
+ * Draws the orbs, the mist and the buttons. Nothing if the browser has no WebGL 2. `onLost` hears when
+ * it can't draw for a while, as the browser took its graphics away, and when it can again.
+ */
+export function createBarPainter(
+    canvas: HTMLCanvasElement,
+    onLost: (isLost: boolean) => void,
+): BarPainter | undefined {
     const gl = canvas.getContext('webgl2', {
         antialias: false,
         depth: false,
@@ -66,8 +74,14 @@ export function createBarPainter(canvas: HTMLCanvasElement): BarPainter | undefi
     });
     let state = createState();
     const turns = createTurns(4, RATE);
-    canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    canvas.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        waiting = setTimeout(() => onLost(true), LOST_MS);
+    });
     canvas.addEventListener('webglcontextrestored', () => {
+        clearTimeout(waiting);
+        onLost(false);
         state = createState();
     });
 

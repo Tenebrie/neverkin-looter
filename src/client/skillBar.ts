@@ -3,6 +3,7 @@ import type { ActorDef, Content, SkillDef, SkillValues } from '../sim/content.ts
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import {
     getCharges,
+    getNextSkill,
     getReadiness,
     getSkillIn,
     hasNeeds,
@@ -259,7 +260,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
             const hasCharges = (def?.charges ?? 1) > 1;
             const count = hasCharges ? create('charges', slot) : undefined;
             const total = (def?.cooldown ?? 0) * TICK_RATE;
-            return { slot, skill, def, total, seconds, count };
+            return { position, slot, skill, def, total, seconds, count };
         });
 
     let tooltips: { tooltip: HTMLElement; name: string; skill: string; def: SkillDef }[] = [];
@@ -301,40 +302,53 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                     fillTooltip(tooltip, content, name, def, values, pace, opensAt);
                 }
             }
-            return slots.map(({ slot, skill, def, total, seconds, count }): ButtonState => {
-                const [hue, light] = [rgbOf(STEEL.main), rgbOf(STEEL.hot)];
-                const still = { isCooling: false, shines: false, isDown: false };
-                if (skill === undefined || !def)
-                    return { icon: undefined, hue, light, asleep: FAST_ASLEEP, ...still };
-                const charges = getCharges(content, player, skill);
-                // Until the next charge is back.
-                const all = cooldowns[skill] ?? 0;
-                const left = charges > 0 ? 0 : all % total || total;
-                if (count && count.textContent !== `${charges}`) count.textContent = `${charges}`;
-                const isUsable = hasNeeds(content, player, skill);
-                const usable = isUsable ? 'ready' : 'lacking';
-                const state = !isUnlocked(content, player, skill)
-                    ? 'locked'
-                    : left > 0
-                      ? 'cooling'
-                      : usable;
-                // Changing to ready plays an animation, see index.html.
-                if (slot.dataset.state !== state) slot.dataset.state = state;
-                const text = formatCountdown(left / TICK_RATE);
-                if (seconds.textContent !== text) seconds.textContent = text;
-                if (state === 'locked')
-                    return { icon: LOCK, hue, light, asleep: FAST_ASLEEP, ...still };
-                const theme = getThemeNow(def, player);
-                return {
-                    icon: def.icon,
-                    hue: rgbOf(theme.main),
-                    light: rgbOf(theme.hot),
-                    asleep: Math.max(left / (total || 1), 1 - getReadiness(content, player, skill)),
-                    isCooling: left > 0,
-                    shines: left <= 0 && isWorthUsing(content, player, skill),
-                    isDown: health > 0 && !!def.channel && isInUse(content, player, skill),
-                };
-            });
+            return slots.map(
+                ({ position, slot, skill, def, total, seconds, count }): ButtonState => {
+                    const [hue, light] = [rgbOf(STEEL.main), rgbOf(STEEL.hot)];
+                    const still = { isCooling: false, shines: false, isDown: false };
+                    if (skill === undefined || !def)
+                        return { icon: undefined, hue, light, asleep: FAST_ASLEEP, ...still };
+                    // What a press would use, which may be ready while the skill itself is not.
+                    const next = getNextSkill(content, player, position) ?? skill;
+                    const isFollowUp = next !== skill;
+                    const charges = getCharges(content, player, skill);
+                    // Until the next charge is back.
+                    const all = cooldowns[skill] ?? 0;
+                    const left = isFollowUp
+                        ? (cooldowns[next] ?? 0)
+                        : charges > 0
+                          ? 0
+                          : all % total || total;
+                    if (count && count.textContent !== `${charges}`)
+                        count.textContent = `${charges}`;
+                    const isUsable = hasNeeds(content, player, next);
+                    const usable = isUsable ? 'ready' : 'lacking';
+                    const state = !isUnlocked(content, player, skill)
+                        ? 'locked'
+                        : left > 0
+                          ? 'cooling'
+                          : usable;
+                    // Changing to ready plays an animation, see index.html.
+                    if (slot.dataset.state !== state) slot.dataset.state = state;
+                    const text = formatCountdown(left / TICK_RATE);
+                    if (seconds.textContent !== text) seconds.textContent = text;
+                    if (state === 'locked')
+                        return { icon: LOCK, hue, light, asleep: FAST_ASLEEP, ...still };
+                    const theme = getThemeNow(def, player);
+                    return {
+                        icon: def.icon,
+                        hue: rgbOf(theme.main),
+                        light: rgbOf(theme.hot),
+                        asleep: Math.max(
+                            left / (total || 1),
+                            1 - getReadiness(content, player, next),
+                        ),
+                        isCooling: left > 0,
+                        shines: left <= 0 && isWorthUsing(content, player, next),
+                        isDown: health > 0 && !!def.channel && isInUse(content, player, skill),
+                    };
+                },
+            );
         },
     };
 }

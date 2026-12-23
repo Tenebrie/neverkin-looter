@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { DEER_RINGS } from './deerSurface.ts';
+import { reshapePart } from './dryadClothes.ts';
+import type { DryadLook } from './dryadLooks.ts';
 import type { Paint } from './loftShapes.ts';
 import {
-    createBlade,
     createKnob,
     createLoft,
     createUpright,
@@ -82,25 +83,28 @@ const furDark = mute(0xa8683a, 0.8, 0.62);
 const paint = new THREE.Color();
 
 /**
- * Briar's shapes, built once for each colour, since building them takes a while. Each body gets
+ * Briar's shapes, built once for each look and colour, since building them takes a while. Each body gets
  * copies, so it can let go of them as it likes.
  */
-const built = new Map<number, DryadShapes<Spot>>();
-export function getDryadShapes<Leg extends Spot>(frame: DryadFrame<Leg>): DryadShapes<Leg> {
+const built = new Map<DryadLook, Map<number, DryadShapes<Spot>>>();
+export function getDryadShapes<Leg extends Spot>(
+    look: DryadLook,
+    frame: DryadFrame<Leg>,
+): DryadShapes<Leg> {
+    const known = built.get(look) ?? new Map<number, DryadShapes<Spot>>();
+    built.set(look, known);
     const shapes =
-        (built.get(frame.leaf) as DryadShapes<Leg> | undefined) ?? createDryadShapes(frame);
-    built.set(frame.leaf, shapes);
+        (known.get(frame.leaf) as DryadShapes<Leg> | undefined) ?? createDryadShapes(look, frame);
+    known.set(frame.leaf, shapes);
     return shapes;
 }
 
-function createDryadShapes<Leg extends Spot>({
-    leaf: leafColor,
-    legs,
-    waist,
-    limb,
-}: DryadFrame<Leg>): DryadShapes<Leg> {
+function createDryadShapes<Leg extends Spot>(
+    look: DryadLook,
+    { leaf: leafColor, legs, waist, limb }: DryadFrame<Leg>,
+): DryadShapes<Leg> {
     const leaf = mute(leafColor, 0.6, 0.8);
-    const leafDark = mute(leafColor, 0.6, 0.55);
+    const foliage = { leaf, leafDark: mute(leafColor, 0.6, 0.55), bark, tip, cream };
     const top = new THREE.Vector3(waist.x, 1.34, 0);
 
     // The deer, in one loft whose rings make its masses: from above, a rounded haunch, a waist
@@ -338,106 +342,17 @@ function createDryadShapes<Leg extends Spot>({
         if (isEye) shade -= 0.2;
         return paint.multiplyScalar(shade);
     };
-    const cap = createUpright(
-        [
-            [-0.14, -0.11, 0.04, 0.08, 0.12],
-            [-0.05, -0.07, 0.07, 0.13, 0.165],
-            [0.04, -0.035, 0.19, 0.165, 0.18],
-            [0.12, -0.03, 0.165, 0.16, 0.165],
-            [0.19, -0.03, 0.1, 0.11, 0.11],
-        ],
-        10,
-        { start: 0.01, end: 0.035 },
-    );
-    const paintLeaves: Paint = (corner, normal) =>
-        paint
-            .copy(leafDark)
-            .lerp(leaf, ramp(normal.y, -0.6, 0.6))
-            // Darker than her hair, so her face and the antlers stand out under her light.
-            .multiplyScalar(0.7 - 0.2 * ramp(corner.y, -0.02, -0.14));
-    const antlers = [-1, 1].map((side) => {
-        const branches = [
-            [[0, 0, 0], [0.012, 0.2, 0], [0, 0.4, 0], 0.03],
-            [[0.01, 0.15, 0], [0.08, 0.22, 0], [0.15, 0.27, 0], 0.018],
-            [[0, 0.29, 0], [-0.05, 0.34, 0], [-0.09, 0.4, 0], 0.015],
-        ] as const;
-        const twigs = branches.flatMap(([from, through, to, thick]) => {
-            const end = new THREE.Vector3(...to);
-            const ahead = end
-                .clone()
-                .sub(new THREE.Vector3(...through))
-                .normalize();
-            const bud = end.clone().addScaledVector(ahead, 0.07);
-            const twig = createLoft(
-                [
-                    { at: from, size: [thick, thick] },
-                    { at: through, size: [thick * 0.8, thick * 0.8] },
-                    { at: to, size: [thick * 0.55, thick * 0.55] },
-                ],
-                { up: [0, 0, 1], sides: 4, start: 0, end: 0.01 },
-            );
-            const leafy = createBlade(to, bud.toArray(), 0.03, [0, 0, 1]);
-            return [
-                paintShape(twig, (_corner, normal) =>
-                    paint.copy(bark).multiplyScalar(0.85 + 0.25 * normal.y),
-                ),
-                paintShape(leafy, (_corner, normal) =>
-                    paint.copy(tip).multiplyScalar(0.85 + 0.25 * normal.y),
-                ),
-            ];
-        });
-        return placeShape(mergeShapes(twigs), [-0.02, 0.16, side * 0.08], [side * 0.45, 0, 0.25]);
-    });
     const head = mergeShapes([
         paintShape(face, paintFace),
-        paintShape(cap, paintLeaves, 0.08),
         ...ears.map((ear) =>
             paintShape(ear, (_corner, normal) =>
                 paint.copy(fur).lerp(cream, ramp(normal.x, 0.3, 0.8) * 0.6),
             ),
         ),
-        ...antlers,
+        ...look.crown(foliage),
     ]);
 
-    // Her hair: tapered locks, swept back from where it grows, and flicking up at the ends.
-    const swept = new THREE.Vector3(-0.746, -0.666, 0);
-    const curl = new THREE.Vector3(-0.08, 0.1, 0);
-    const locks = (
-        [
-            [0, 0.62],
-            [-0.09, 0.54],
-            [0.09, 0.54],
-            [-0.16, 0.42],
-            [0.16, 0.42],
-        ] as const
-    ).map(([z, length]) => {
-        const root = new THREE.Vector3(0.05, -0.01 + Math.abs(z) * 0.2, z);
-        const along = (part: number) =>
-            root
-                .clone()
-                .addScaledVector(swept, length * part)
-                .addScaledVector(curl, part ** 3 * length)
-                .add(new THREE.Vector3(0, 0, z * part * 0.6))
-                .toArray();
-        return createLoft(
-            [
-                { at: along(0), size: [0.035, 0.075] },
-                { at: along(0.3), size: [0.04, 0.08] },
-                { at: along(0.65), size: [0.03, 0.055] },
-            ],
-            { up: [-0.6, 0.8, 0], sides: 4, start: 0, end: length * 0.35 },
-        );
-    });
-    const hair = paintShape(
-        mergeShapes(locks),
-        (corner, normal) =>
-            paint
-                .copy(leafDark)
-                .lerp(leaf, ramp(normal.y, -0.5, 0.7))
-                .lerp(tip, ramp(corner.x, -0.25, -0.5) * 0.25)
-                .multiplyScalar(1 - 0.3 * ramp(corner.x, -0.05, 0.05)),
-        0.08,
-    );
+    const hair = mergeShapes(look.hair(foliage));
 
     // A shaft of wood bound with leaves under a leaf-shaped point.
     const spear = mergeShapes([
@@ -543,8 +458,8 @@ function createDryadShapes<Leg extends Spot>({
             thighShape: thigh(leg.x < 0, Math.sign(leg.z)),
             shinShape: shin(Math.sign(leg.z), leg.x < 0),
         })),
-        waist: waistShape,
-        chest,
+        waist: reshapePart('hips', waistShape, look.build),
+        chest: reshapePart('chest', chest, look.build),
         head,
         hair,
         spear,

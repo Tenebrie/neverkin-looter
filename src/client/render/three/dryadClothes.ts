@@ -1,7 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { ClothSpec } from './cloth.ts';
 import { placeAroundWaist } from './deerSurface.ts';
+import { createFit, fitGarment } from './fitGarment.ts';
 import { mergeShapes } from './loftShapes.ts';
+import type { PersonBuild } from './personBuild.ts';
 import type { Cover, Garment, GarmentSlot, PersonPart } from './personShapes.ts';
 
 /** From the bottom layer to the top one. She has no legs to dress, but hooves and a back. */
@@ -66,6 +68,23 @@ function fitShape(shape: THREE.BufferGeometry, fit: Fit | undefined): THREE.Buff
     return fitted;
 }
 
+/**
+ * One of her bare parts on someone of another build. Their garments move out as much as their body does,
+ * so whatever fits her fits them.
+ */
+export function reshapePart(
+    part: 'chest' | 'hips',
+    shape: THREE.BufferGeometry,
+    build: PersonBuild,
+): THREE.BufferGeometry {
+    const [there, back] = FITS[part] ?? [];
+    const fit = createFit(build);
+    if (!there || !back) return shape;
+    const reshaped = fitShape(shape, (point) => there(fit(back(point))));
+    // Both halves of a quad keep the same one, so that it still reads as one flat face.
+    return reshaped.setAttribute('normal', shape.getAttribute('normal').clone());
+}
+
 /** Paints what garments cover over her own colours, face by face. */
 function coverShape(
     own: THREE.BufferGeometry,
@@ -111,11 +130,14 @@ export function dressPart(
     part: PersonPart,
     own: THREE.BufferGeometry | undefined,
     garments: readonly Garment[],
+    build: PersonBuild,
     place?: string,
 ): DressedPart | undefined {
-    const layers = place
+    const worn = place
         ? garments.filter((garment) => garment.place === place)
         : LAYERS.flatMap((slot) => garments.filter((garment) => garment.slot === slot));
+    const layers =
+        part === 'chest' || part === 'hips' ? worn.map((one) => fitGarment(one, build)) : worn;
     const [there, back] = FITS[part] ?? [];
     const covers = layers.flatMap(({ cover }) => cover?.[part] ?? []).reverse();
     const fitAll = (shapes: readonly THREE.BufferGeometry[]) =>

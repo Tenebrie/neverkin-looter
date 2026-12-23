@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { createDancer } from './dancerModel.ts';
+import { tuckUnderPetals } from './dancerDress.ts';
 import { getGarment } from './garments/allGarments.ts';
 
 const STEP = 1 / 60;
@@ -81,5 +82,18 @@ describe('the dancer', () => {
         expect(getColor()).not.toBe(own);
         wear?.([]);
         expect(getColor()).toBe(own);
+    });
+
+    it('keeps the tails of a coat under her petals', () => {
+        const [tails] = getGarment('longCoat', 0x802020).cloth ?? [];
+        if (!tails) throw new Error('A coat without tails');
+        const tucked = tuckUnderPetals(tails);
+        // The petals start this far to the side of her hips.
+        expect(tucked.rows[0]?.side).toBeLessThan(0.155);
+        tucked.rows.forEach((row, index) => {
+            const before = tails.rows[index];
+            expect(row.y).toBe(before?.y);
+            expect(row.side).toBeLessThanOrEqual(before?.side ?? 0);
+        });
     });
 });

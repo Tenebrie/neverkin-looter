@@ -1,12 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { getGarment } from './garments/allGarments.ts';
-import { createWitch } from './witchModel.ts';
+import { createWitch, createWitchEnby, createWitchMan } from './witchModel.ts';
 
 const STEP = 1 / 60;
 const createMaterial = (color: number) => new THREE.MeshStandardNodeMaterial({ color });
-const createOne = () => {
-    const witch = createWitch({ name: 'witch', color: 0xffffff, height: 2 }, 0.5, createMaterial);
+const createOne = (create = createWitch) => {
+    const witch = create({ name: 'witch', color: 0xffffff, height: 2 }, 0.5, createMaterial);
     return { ...witch, sway: witch.sway!, wear: witch.wear! };
 };
 const getBox = (body: THREE.Object3D) => {
@@ -28,8 +28,12 @@ const isSound = (body: THREE.Object3D) =>
     getPositions(body).every(({ array }) => array.every((value) => Number.isFinite(value)));
 
 describe('a person', () => {
-    it('stands on the ground, about as tall as a person', () => {
-        const { body, sway } = createOne();
+    it.each([
+        ['hers', createWitch],
+        ['his', createWitchMan],
+        ['theirs', createWitchEnby],
+    ])('stands on the ground, about as tall as a person: %s', (_name, create) => {
+        const { body, sway } = createOne(create);
         for (let frame = 0; frame < 90; frame++) sway(frame * STEP, STEP, 0, undefined);
         const { min, max } = getBox(body);
         expect(Math.abs(min.y)).toBeLessThan(0.05);

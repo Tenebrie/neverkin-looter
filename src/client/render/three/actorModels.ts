@@ -2,8 +2,8 @@ import * as THREE from 'three/webgpu';
 import { shadeBody } from './shadows.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
-import { createDancer } from './dancerModel.ts';
-import { createDryad } from './dryadModel.ts';
+import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
+import { createDryad, createDryadEnby, createDryadMan } from './dryadModel.ts';
 import { createBrute } from './monsters/bruteModel.ts';
 import { createDockworker } from './monsters/dockworkerModel.ts';
 import { createMender } from './monsters/menderModel.ts';
@@ -11,7 +11,7 @@ import { createRimeling } from './monsters/rimelingModel.ts';
 import { createSpitter } from './monsters/spitterModel.ts';
 import { createUnhugged } from './monsters/unhuggedModel.ts';
 import { createRat } from './ratModel.ts';
-import { createWitch, createWitchMan } from './witchModel.ts';
+import { createWitch, createWitchEnby, createWitchMan } from './witchModel.ts';
 import type { Garment } from './personShapes.ts';
 import type { Anchor } from './wornModels.ts';
 
@@ -150,8 +150,13 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     dummy: createDummy,
     witch: createWitch,
     witchMan: createWitchMan,
+    witchEnby: createWitchEnby,
     dancer: createDancer,
+    dancerMan: createDancerMan,
+    dancerEnby: createDancerEnby,
     dryad: createDryad,
+    dryadMan: createDryadMan,
+    dryadEnby: createDryadEnby,
     spitter: createSpitter,
     brute: createBrute,
     mender: createMender,

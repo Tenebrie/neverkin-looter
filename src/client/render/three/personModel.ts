@@ -16,7 +16,7 @@ const RUNNING = 7.5;
 /** Turned further than this, one walks backwards instead. */
 const SIDEWAYS = 1.75;
 /** Where hair grows from, on the head. */
-const HAIR_ROOT = [-0.1, 0.03, 0] as const;
+export const HAIR_ROOT = [-0.1, 0.03, 0] as const;
 /** Hats are made for a larger head. */
 const HAT = { at: [-0.02, 0.115, 0], turn: 0.08, size: 0.6 } as const;
 

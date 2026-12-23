@@ -15,6 +15,7 @@ import { createLineEditor } from './lineEditor.ts';
 import type { PageContext } from './pageCommand.ts';
 import type { SoundControls } from './soundCommands.ts';
 import { createSoundCommand, createVolumeCommand } from './soundCommands.ts';
+import { poseCommand } from './poseCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
 import { tuneCommand } from './tuneCommand.ts';
@@ -65,6 +66,7 @@ export function createTerminal(
     });
     const pageCommands: readonly Command<PageContext>[] = [
         tuneCommand,
+        poseCommand,
         createEditCommand(getEditMode),
         createVolumeCommand(getSound),
         createSoundCommand(getSound),

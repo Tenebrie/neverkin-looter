@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content, SkillDef } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
-import type { BodyDef } from '../../sim/items.ts';
+import type { BodyDef, ItemDef } from '../../sim/items.ts';
 import type { RatModel } from '../../sim/models.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
@@ -20,6 +20,10 @@ const createBody = (takes: string): BodyDef => ({
     slots: [{ name: takes, label: '', takes, at: { x: 0, y: 0 }, size: { width: 2, height: 2 } }],
     size: { width: 2, height: 2 },
 });
+const createWeapon = (kind: string): ItemDef => ({
+    ...{ name: kind, icon: '', wornOn: 'weapon', shape: ['#'] },
+    weapon: { kind, fights: 'ranged', power: 'attack', damage: { min: 1, max: 1 } },
+});
 const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
 const ratModel = { name: 'rat', color: 0, height: 1, length: 1 } as RatModel;
 const content: Content = {
@@ -27,15 +31,22 @@ const content: Content = {
     actors: {
         hero: { ...stats, team: 'players', body: createBody('feet') },
         deer: { ...stats, team: 'players', body: createBody('hooves') },
+        gunner: { ...stats, team: 'players', body: createBody('weapon') },
         wolf: { ...stats, team: 'monsters' },
         rat: { ...stats, team: 'monsters', model: ratModel },
     },
     skills: {
         cut: skill({ cast: 'slash' }),
+        shoot: skill({ cast: 'thorn' }),
         shine: skill({ cast: 'nova' }),
         roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
         smash: skill({ windup: 'area', cast: 'slam' }, { windup: 1 }),
         scratch: skill({ windup: 'area', cast: 'claw' }, { windup: 0.4 }),
+    },
+    items: {
+        pistol: createWeapon('handgun'),
+        rod: createWeapon('staff'),
+        sling: createWeapon('sling'),
     },
 };
 
@@ -104,6 +115,17 @@ it('hears skills swing, dodge, or be silent', () => {
     expect(hearEvents(use(wolf, 'cut'))).toEqual(['swing rest']);
     expect(hearEvents(use(friend, 'roll'))).toEqual(['dodge friend']);
     expect(hearEvents(use(self, 'shine'))).toEqual([]);
+});
+
+it('hears shots by the weapon that they come from', () => {
+    const gunner = spawn('gunner', { x: 0, y: 0 });
+    const shootWith = (kind: string) => {
+        gunner.inventory = { bag: [], worn: { weapon: { id: 900, kind } } };
+        return hearEvents(use(gunner, 'shoot'));
+    };
+    expect(shootWith('pistol')).toEqual(['shot friend']);
+    expect(shootWith('rod')).toEqual(['zap friend']);
+    expect(shootWith('sling')).toEqual(['swing friend']);
 });
 
 it('hears only rats squeak as they die', () => {

@@ -44,6 +44,7 @@ const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> => ({
     drag: { velocity: { x: 1, y: 0 }, ticksLeft: 4 },
     leftover: 0.5,
     luck: 77,
+    swings: 3,
     asleep: true,
     summoned: true,
     unit: { id: 8, size: 2 },

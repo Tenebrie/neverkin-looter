@@ -2,7 +2,8 @@ import type { Content } from '../../sim/content.ts';
 import { findActorDefOfKind, getActorDef, getSkillDef } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { ItemDrop } from '../../sim/loot.ts';
-import { getWindupProgress } from '../../sim/skills.ts';
+import { getTurn, getWindupProgress } from '../../sim/skills.ts';
+import { getWeaponsFor } from '../../sim/stats.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import type { DropView } from '../render/renderer.ts';
@@ -11,10 +12,10 @@ import { getSkillVfx } from '../view/skillVfx.ts';
 import type { CueName, Importance } from './cues.ts';
 import { createFootfalls } from './footfalls.ts';
 
-/**
- * What the casts of skills sound like. Those without one are silent, or heard by what they hit. One
- * with a muzzle flash would be a `shot`.
- */
+/** What weapons sound like when they shoot, by their kind. Any other one swishes. */
+const SHOT_CUES: Readonly<Partial<Record<string, CueName>>> = { handgun: 'shot', staff: 'zap' };
+
+/** What the casts of skills sound like. Those without one are silent, or heard by what they hit. */
 const CAST_CUES: Readonly<Partial<Record<NonNullable<SkillVfx['cast']>, CueName>>> = {
     slash: 'swing',
     claw: 'swing',
@@ -91,14 +92,22 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
         onCue(critical ? 'critical' : 'hit', importance, position);
     };
 
-    const hearSkill = ({ actor, kind, skill, position }: EventOf<'skill'>, self: number) => {
+    const hearSkill = (
+        { actor, kind, skill, position }: EventOf<'skill'>,
+        self: number,
+        find: (id: number) => Actor | undefined,
+    ) => {
         const importance = getImportance(actor, kind, self);
         if (getSkillDef(content, skill).evades !== undefined) {
             onCue('dodge', importance, position);
             return;
         }
         const { cast } = getSkillVfx(content, skill, kind);
-        const cue = cast && CAST_CUES[cast];
+        const user = find(actor);
+        const weapons = (user && getWeaponsFor(content, user, skill)) ?? [];
+        const inTurn = user && weapons[getTurn(user) % Math.max(1, weapons.length)]?.weapon.kind;
+        const cue =
+            cast === 'thorn' ? (SHOT_CUES[inTurn ?? ''] ?? 'swing') : cast && CAST_CUES[cast];
         if (cue) onCue(cue, importance, position);
     };
 
@@ -117,7 +126,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
         find: (id: number) => Actor | undefined,
     ) => {
         if (event.type === 'hit') hearHit(event, self, find);
-        else if (event.type === 'skill') hearSkill(event, self);
+        else if (event.type === 'skill') hearSkill(event, self, find);
         else if (event.type === 'death') {
             const { model } = findActorDefOfKind(content, event.kind) ?? {};
             // Nobody knows whose it was, and in a small group it is worth hearing.

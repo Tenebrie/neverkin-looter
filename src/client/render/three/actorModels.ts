@@ -13,6 +13,7 @@ import { createUnhugged } from './monsters/unhuggedModel.ts';
 import { createRat } from './ratModel.ts';
 import { createWitch, createWitchEnby, createWitchMan } from './witchModel.ts';
 import type { Garment } from './personShapes.ts';
+import type { HeldWeapons } from './weaponHands.ts';
 import type { Anchor } from './wornModels.ts';
 
 /** An actor as it stands in the scene. */
@@ -24,6 +25,8 @@ export interface BuiltActor {
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
     /** Puts on garments, on those whose clothes can change. */
     wear?: (garments: readonly Garment[]) => void;
+    /** Takes weapons in hand, on those who have hands for them. */
+    hold?: (weapons: HeldWeapons) => void;
     /**
      * Moves parts of the body, if they can. `step` is the time since the last call, and `health` what
      * is left of it, from 0 to 1. `dress` is `ActorView.dress`.
@@ -41,7 +44,7 @@ export interface BuiltActor {
     light: ModelLight | undefined;
 }
 
-type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'wear' | 'anchors'>;
+type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'wear' | 'hold' | 'anchors'>;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
 export type CreateShape<Model extends ActorModel = ActorModel> = (
     model: Model,

@@ -1,12 +1,14 @@
 import { TICK_RATE } from './config.ts';
 import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
-import type { ActorDef, Content, SkillDef } from './content.ts';
+import type { Content, SkillArea, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo } from './movement.ts';
-import { getStats } from './stats.ts';
-import type { Actor, ActorIdentity, ActorInput, SkillSlot, Vec2, World } from './world.ts';
+import type { Wielder } from './stats.ts';
+import { getReach, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
+import { pickWeapons } from './weapons.ts';
+import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 
 /** A skill in use. */
 export interface Action {
@@ -39,35 +41,131 @@ function canReturn(content: Content, { buffs, position }: Actor, skill: string):
     return !!from && Math.hypot(from.x - position.x, from.y - position.y) <= RETURN_WITHIN;
 }
 
-/** The skill in a slot, if there is one. It may have a follow-up, see `getNextSkill`. */
-export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =>
-    typeof slot === 'number' ? def.skills[slot] : def[slot];
+/** The skill that a class lists for a slot, which may have variations, see `getSkillIn`. */
+function getListedSkill(content: Content, actor: Wielder, slot: SkillSlot): string | undefined {
+    const def = getActorDef(content, actor);
+    return typeof slot === 'number' ? def.skills[slot] : def[slot];
+}
 
-/** Whether an actor has reached the level at which a skill of its kind opens. */
+/** A skill and those that can take its place, see `SkillDef.variations`. */
+export const getVariations = (content: Content, skill: string): readonly string[] => [
+    skill,
+    ...(getSkillDef(content, skill).variations ?? []),
+];
+
+/**
+ * The skill in a slot, if there is one: of those listed for it and its variations, the first that fits
+ * the main hand, or else the off hand. If none fits, it is the listed one, which can't be used. It may
+ * have a follow-up, see `getNextSkill`.
+ */
+export function getSkillIn(content: Content, actor: Wielder, slot: SkillSlot): string | undefined {
+    const listed = getListedSkill(content, actor, slot);
+    if (listed === undefined) return undefined;
+    const variations = getVariations(content, listed);
+    if (variations.length === 1) return listed;
+    const weapons = getWeapons(content, actor);
+    const hands = weapons.length > 0 ? weapons.map((weapon) => [weapon]) : [[]];
+    for (const hand of hands) {
+        const fitting = variations.find((skill) =>
+            pickWeapons(hand, getSkillDef(content, skill).needs),
+        );
+        if (fitting !== undefined) return fitting;
+    }
+    return listed;
+}
+
+/** Whether its user holds a weapon that a skill can use, or it needs none. */
+export const hasWeapon = (content: Content, actor: Wielder, skill: string): boolean =>
+    getWeaponsFor(content, actor, skill) !== undefined;
+
+const listedBy = new WeakMap<Content['skills'], Map<string, string>>();
+
+/** The skill whose variation this is, or itself. */
+function getListedOf({ skills }: Content, skill: string): string {
+    const known =
+        listedBy.get(skills) ??
+        new Map(
+            Object.entries(skills).flatMap(([listed, { variations = [] }]) =>
+                variations.map((variation) => [variation, listed] as const),
+            ),
+        );
+    listedBy.set(skills, known);
+    return known.get(skill) ?? skill;
+}
+
+/** Whether a skill is its user's dodge, in any variation. */
+export const isDodge = (content: Content, actor: Wielder, skill: string): boolean =>
+    getListedOf(content, skill) === getActorDef(content, actor).dodge;
+
+/** Ticks until a skill has all its charges back. Its variations share them. */
+export const getCooldown = (
+    content: Content,
+    { cooldowns }: Pick<Actor, 'cooldowns'>,
+    skill: string,
+): number => cooldowns[getListedOf(content, skill)] ?? 0;
+
+export function setCooldown(content: Content, actor: Actor, skill: string, ticks: number): void {
+    actor.cooldowns[getListedOf(content, skill)] = ticks;
+}
+
+/**
+ * Whose turn it is of two weapons that a skill uses: that of the skill in use, or else of the next one.
+ * Told of a use, it is the turn of that one.
+ */
+export const getTurn = (
+    { swings = 0, action: current }: Pick<Actor, 'swings' | 'action'>,
+    action: Pick<Action, 'executed'> | null = current,
+): number => Math.max(0, swings - (action?.executed ? 1 : 0));
+
+/** The area of a skill as far as its user's weapon makes it reach. */
+export function getArea(content: Content, actor: Actor, skill: string): SkillArea {
+    const { area } = getSkillDef(content, skill);
+    return { ...area, range: area.range * getReach(content, actor, skill, getTurn(actor)) };
+}
+
+/** The level at which the skill in a slot opens, whichever variation is in it. */
+export function getSlotLevel(content: Content, actor: Wielder, slot: SkillSlot): number {
+    const listed = getListedSkill(content, actor, slot);
+    return listed === undefined ? 1 : getOpeningLevel(getActorDef(content, actor), listed);
+}
+
+/** Whether an actor has reached that level. */
 export const isUnlocked = (
     content: Content,
-    actor: ActorIdentity & Pick<Actor, 'experience'>,
-    skill: string,
-): boolean => getLevel(content, actor) >= getOpeningLevel(getActorDef(content, actor), skill);
+    actor: Wielder & Pick<Actor, 'experience'>,
+    slot: SkillSlot,
+): boolean => getLevel(content, actor) >= getSlotLevel(content, actor, slot);
 
 /**
  * What a slot would use right now, which is the follow-up of its skill if that is due. Nothing while
  * the skill is locked, which client and server go by alike.
  */
 export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): string | undefined {
-    const skill = getSkillIn(getActorDef(content, actor), slot);
-    if (skill === undefined || !isUnlocked(content, actor, skill)) return undefined;
+    const skill = getSkillIn(content, actor, slot);
+    if (skill === undefined || !isUnlocked(content, actor, slot)) return undefined;
     const { followUp } = getSkillDef(content, skill);
     if (!followUp) return skill;
     const { stacks = 0 } = actor.buffs[followUp.buff] ?? {};
-    const isDue = stacks >= followUp.stacks && canReturn(content, actor, followUp.skill);
+    const isDue =
+        stacks >= followUp.stacks &&
+        canReturn(content, actor, followUp.skill) &&
+        hasWeapon(content, actor, followUp.skill);
     return isDue ? followUp.skill : skill;
 }
 
-/** Whether a skill, or else its follow-up, is the one in use. */
-export const isInUse = (content: Content, { action }: Actor, skill: string): boolean =>
-    action !== null &&
-    (action.skill === skill || action.skill === getSkillDef(content, skill).followUp?.skill);
+/**
+ * Whether the skill in a slot, or else its follow-up, is the one in use, in any variation, as its user
+ * may have changed weapons since it began.
+ */
+export function isInUse(content: Content, actor: Actor, slot: SkillSlot): boolean {
+    const { action } = actor;
+    const listed = getListedSkill(content, actor, slot);
+    if (!action || listed === undefined) return false;
+    return getVariations(content, listed).some(
+        (skill) =>
+            action.skill === skill || action.skill === getSkillDef(content, skill).followUp?.skill,
+    );
+}
 
 /**
  * How many more times a skill can be used right now. Its cooldown counts until all charges are back,
@@ -80,7 +178,7 @@ export function getCharges(
     tolerance = TINY,
 ): number {
     const { charges = 1, cooldown = 0 } = getSkillDef(content, skill);
-    const left = (actor.cooldowns[skill] ?? 0) - tolerance;
+    const left = getCooldown(content, actor, skill) - tolerance;
     return left <= 0 ? charges : Math.max(0, charges - Math.ceil(left / (cooldown * TICK_RATE)));
 }
 
@@ -88,23 +186,26 @@ export function getCharges(
 export const isReady = (content: Content, actor: Actor, skill: string): boolean =>
     getCharges(content, actor, skill) > 0;
 
-/** Whether a skill's user has what it takes, whatever its cooldown. */
+/** Whether a skill's user has what it takes, such as the weapon, whatever its cooldown. */
 export function hasNeeds(content: Content, actor: Actor, skill: string): boolean {
     const def = getSkillDef(content, skill);
+    if (!hasWeapon(content, actor, skill)) return false;
     return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
 }
 
 /** How close a skill's user is to having what it takes, from 0 to 1. */
 export function getReadiness(content: Content, actor: Actor, skill: string): number {
     const def = getSkillDef(content, skill);
-    if (!def.getReadiness) return hasNeeds(content, actor, skill) ? 1 : 0;
+    if (!def.getReadiness || !hasWeapon(content, actor, skill))
+        return hasNeeds(content, actor, skill) ? 1 : 0;
     return def.getReadiness(createSelfContext(content, actor));
 }
 
 /** Whether now is a good moment for a skill, whatever its cooldown. */
 export function isWorthUsing(content: Content, actor: Actor, skill: string): boolean {
     const def = getSkillDef(content, skill);
-    return def.shines?.(createSelfContext(content, actor)) ?? false;
+    if (!def.shines || !hasWeapon(content, actor, skill)) return false;
+    return def.shines(createSelfContext(content, actor));
 }
 
 /** Whether a skill whose time is up goes on, because its user holds on to it and can pay for it. */
@@ -115,9 +216,8 @@ function isSustained(
     { ticksOver, pace }: { ticksOver: number; pace: number },
     slot: SkillSlot | undefined,
 ): boolean {
-    if (!channel || slot === undefined) return false;
-    const held = getSkillIn(getActorDef(content, actor), slot);
-    if (held === undefined || !isInUse(content, actor, held)) return false;
+    if (!channel || slot === undefined || !isInUse(content, actor, slot)) return false;
+    if (actor.action && !hasWeapon(content, actor, actor.action.skill)) return false;
     const payments = (ticks: number) => Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
     if (payments(ticksOver) === payments(ticksOver - pace)) return true;
     return channel.pay(createSelfContext(content, actor));
@@ -199,6 +299,11 @@ export function updateAction(
     actor.leftover = 0;
     const { action } = actor;
     if (!action) return;
+    // Its weapon was put away before it took effect.
+    if (!action.executed && !hasWeapon(content, actor, action.skill)) {
+        actor.action = null;
+        return;
+    }
 
     const def = getSkillDef(content, action.skill);
     const windup = def.windup * TICK_RATE;
@@ -214,15 +319,17 @@ export function updateAction(
     if (!action.executed && action.elapsed >= windup - TINY) {
         action.executed = true;
         actor.luck = (actor.luck + 1) | 0;
+        if (actor.inventory && usesWeapons(content, action.skill))
+            actor.swings = (actor.swings ?? 0) + 1;
         const ticksLate = Math.max(0, action.elapsed - windup) / pace;
         if (def.cooldown) {
             // Only a full set of charges starts to come back now. Otherwise one already does.
-            const before = actor.cooldowns[action.skill];
+            const before = getCooldown(content, actor, action.skill);
             const now = def.cooldown * TICK_RATE;
-            actor.cooldowns[action.skill] = before === undefined ? now - ticksLate : before + now;
+            const left = before > 0 ? before + now : now - ticksLate;
+            setCooldown(content, actor, action.skill, left);
         }
-        if (actor.inventory && action.skill === getActorDef(content, actor).dodge)
-            actor.sinceDodge = 0;
+        if (actor.inventory && isDodge(content, actor, action.skill)) actor.sinceDodge = 0;
         onExecute(action, ticksLate);
         // Afterwards, so that its code still sees what it uses up.
         if (def.changeSelf) def.changeSelf(createSelfContext(content, actor));

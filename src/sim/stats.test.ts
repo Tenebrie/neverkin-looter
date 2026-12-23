@@ -103,8 +103,11 @@ const content: Content = {
             wornOn: 'weapon',
             fills: 2,
             shape: ['#'],
-            damage: { min: 4, max: 8 },
-            speed: 0.8,
+            weapon: {
+                ...{ kind: 'any', fights: 'melee', power: 'attack' },
+                damage: { min: 4, max: 8 },
+                speed: 0.8,
+            },
             stats: { spellPower: 3 },
         },
         knife: {
@@ -112,8 +115,11 @@ const content: Content = {
             icon: '',
             wornOn: 'weapon',
             shape: ['#'],
-            damage: { min: 2, max: 2 },
-            speed: 1.5,
+            weapon: {
+                ...{ kind: 'any', fights: 'melee', power: 'attack' },
+                damage: { min: 2, max: 2 },
+                speed: 1.5,
+            },
             weakType: 'physical',
         },
         pistol: {
@@ -121,8 +127,11 @@ const content: Content = {
             icon: '',
             wornOn: 'weapon',
             shape: ['#'],
-            damage: { min: 10, max: 10 },
-            speed: 0.5,
+            weapon: {
+                ...{ kind: 'any', fights: 'melee', power: 'attack' },
+                damage: { min: 10, max: 10 },
+                speed: 0.5,
+            },
             types: { fire: 0.3 },
             weakType: 'kinetic',
         },
@@ -196,7 +205,10 @@ describe('stats', () => {
                     icon: '',
                     shape: ['#'],
                     wornOn: 'weapon',
-                    damage: { min: 4, max: 8 },
+                    weapon: {
+                        ...{ kind: 'any', fights: 'melee', power: 'attack' },
+                        damage: { min: 4, max: 8 },
+                    },
                     stats: { armor: 3, health: 10, precision: 0.1, coldResistance: 20 },
                 },
             },

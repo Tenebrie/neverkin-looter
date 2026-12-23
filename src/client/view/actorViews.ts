@@ -1,11 +1,13 @@
 import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
 import type { Inventory } from '../../sim/inventory.ts';
+import type { BodyDef } from '../../sim/items.ts';
 import { getItemDef } from '../../sim/items.ts';
 import { getMaxHealth, getSize, isSpared } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef } from '../../sim/content.ts';
-import { getRecoveryProgress, getWindupProgress } from '../../sim/skills.ts';
+import { getRecoveryProgress, getTurn, getWindupProgress } from '../../sim/skills.ts';
+import { getSlotInTurn } from '../../sim/stats.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter } from '../buffMeters.ts';
@@ -21,9 +23,16 @@ const LIFT = { height: 2.2, fallPerSecond: 9 };
 /** For actors that don't have their own. */
 const PLAIN_MODEL: ActorModel = { name: 'capsule', color: 0xffffff, height: 1.8 };
 
-/** What to draw of what someone wears, and in which slot. What fills several counts for the first. */
-function getWornModels(content: Content, { worn }: Pick<Inventory, 'worn'>): WornView[] {
-    const slots = Object.keys(worn);
+/**
+ * What to draw of what someone wears, and in which slot. What fills several counts for the first one of
+ * the body, whichever it was put in.
+ */
+function getWornModels(
+    content: Content,
+    body: BodyDef | undefined,
+    { worn }: Pick<Inventory, 'worn'>,
+): WornView[] {
+    const slots = (body?.slots ?? []).map(({ name }) => name);
     return Object.entries(worn).flatMap(([slot, { id, kind }]) => {
         const { wornModel } = getItemDef(content, kind);
         const isFirst = slots.find((other) => worn[other]?.id === id) === slot;
@@ -38,7 +47,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
 
     const describeActor = (actor: Actor, time: number): ActorView => {
         const { id, kind, position, facing } = actor;
-        const { radius, model = PLAIN_MODEL } = getActorDef(content, actor);
+        const { radius, model = PLAIN_MODEL, body } = getActorDef(content, actor);
         const health = actor.health / getMaxHealth(content, actor);
         const maxBarrier = getMaxBarrier(content, actor);
         const pose = getPose(content, actor);
@@ -52,7 +61,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         );
         const ghost = getGhost(content, actor);
         const dress = getDress(content, actor);
-        const worn = actor.inventory ? getWornModels(content, actor.inventory) : [];
+        const worn = actor.inventory ? getWornModels(content, body, actor.inventory) : [];
         return {
             id,
             kind,
@@ -100,7 +109,12 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
     const name = getSkillVfx(content, actor.action.skill, actor.kind).pose;
     const windup = getWindupProgress(actor, content);
     const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
-    return name && progress !== undefined ? { name, progress } : undefined;
+    if (!name || progress === undefined) return undefined;
+    const turn = getTurn(actor);
+    const slot = getSlotInTurn(content, actor, actor.action.skill, turn);
+    // Fists take turns as well.
+    const isLeft = slot === undefined ? turn % 2 === 1 : slot === 'offHand';
+    return { name, progress, ...(isLeft && { isLeft }) };
 }
 
 /** The colour of the ghosts that the skill in use leaves behind, if it does. */

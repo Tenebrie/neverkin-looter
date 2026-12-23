@@ -57,7 +57,7 @@ export const CUES = defineCues({
         candidates: ['bodyHard612', 'punchSub4'],
         ...{ loudness: 0, pitch: 1, variation: 1, voices: 4, isSudden: true },
     },
-    /** For firearms, which no skill has yet. */
+    /** For firearms. */
     shot: {
         candidates: ['pistol57236', 'revolverClose3'],
         ...{ loudness: 1, pitch: 0.7, variation: 1, voices: 3, isSudden: true },

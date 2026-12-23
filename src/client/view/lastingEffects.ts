@@ -1,7 +1,7 @@
 import { getRadius, getSize } from '../../sim/actorStats.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
-import { getWindupProgress } from '../../sim/skills.ts';
+import { getArea, getWindupProgress } from '../../sim/skills.ts';
 import type { Tie } from '../../sim/ties.ts';
 import { getEndPosition, getTieDef } from '../../sim/ties.ts';
 import type { Actor } from '../../sim/world.ts';
@@ -111,7 +111,7 @@ function findCharging(content: Content, actor: Actor): Cause[] {
     if (!action || progress === undefined) return [];
     const { charge: style, theme } = getSkillVfx(content, action.skill, kind, '', actor);
     if (!style) return [];
-    const { range: radius, arc } = getSkillDef(content, action.skill).area;
+    const { range: radius, arc } = getArea(content, actor, action.skill);
     return [{ name: 'charge', effect: { style, theme, position, facing, radius, arc, progress } }];
 }
 

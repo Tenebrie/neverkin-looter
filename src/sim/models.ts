@@ -166,12 +166,24 @@ export type GarmentName =
     | 'barding'
     | 'caparison';
 
+/** Weapons that can be seen in the hands of whoever holds them. */
+export const WEAPON_NAMES = [
+    'sword',
+    'axe',
+    'cleaver',
+    'knife',
+    'spear',
+    'handgun',
+    'staff',
+] as const;
+export type WeaponName = (typeof WEAPON_NAMES)[number];
+
 /**
  * Something worn, drawn on its wearer. Where it goes depends on the name. A body without a way to
  * wear it shows nothing.
  */
 export interface WornModel extends Model {
-    name: 'pointedHat' | 'headband' | 'crown' | 'saddlebags' | GarmentName;
+    name: 'pointedHat' | 'headband' | 'crown' | 'saddlebags' | GarmentName | WeaponName;
     /** For hems, cuffs and patches. A darker `color` unless told. */
     trim?: number;
 }

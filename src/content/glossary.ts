@@ -82,7 +82,7 @@ export const glossary = {
     attackSpeed: {
         name: 'Attack Speed',
         description:
-            'How fast weapons swing. Attacks are that much faster to use, and two weapons are faster than one.',
+            'How fast weapons are. Attacks and other skills that use them are that much faster, and two weapons are faster than one.',
         icon: ATTACK_SPEED_ICON,
         iconColor: 0xaab2d6,
     },

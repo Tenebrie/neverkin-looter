@@ -3,6 +3,21 @@
 
 import type { Theme } from './theme.ts';
 
+/**
+ * What weapons do, each kind in a way of its own, see `weaponMoves.ts`: every melee weapon the first
+ * four, and every ranged one the rest.
+ */
+export const WEAPON_MOVES = [
+    'thrust',
+    'slash',
+    'overhead',
+    'powerStrike',
+    'quickShot',
+    'wideShot',
+    'powerShot',
+] as const;
+export type WeaponMove = (typeof WEAPON_MOVES)[number];
+
 export type Pose =
     | 'roll'
     | 'swipe'
@@ -36,7 +51,8 @@ export type Pose =
     /** An arm held out to a partner. */
     | 'invite'
     /** Along the ground on one foot, the other one far behind. */
-    | 'glide';
+    | 'glide'
+    | WeaponMove;
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 
@@ -55,6 +71,7 @@ export interface SkillVfx {
         | 'thrust'
         | 'lunge'
         | 'spear'
+        | 'thorn'
         | 'kick'
         | 'quills'
         | 'quillShot'
@@ -64,6 +81,8 @@ export interface SkillVfx {
         | 'needle'
         | 'pirouette'
         | 'glissade';
+    /** Its cast flies to the end of the skill's range, and ends early in the first one it hits. */
+    castLands?: boolean;
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */

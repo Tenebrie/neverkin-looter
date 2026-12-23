@@ -23,7 +23,7 @@ The mockups are in `docs/designSystem.html`. The user chose brushed paint for pa
 
 Being tried, on the game's real tooltips:
 
-- One surface: rarity, slots and the grid are painted into the panel. The user's idea: strokes under items and slots at an angle, which now follows the shape of what lies there.
+- One surface: rarity, slots and the grid are painted into the panel.
 - Grenze for names and headings, Source Sans 3 for everything that is read, both under the Open Font License.
 - Strokes under items, slots and choices all lie at about 20 degrees.
 - Choices and buttons are strokes painted into the panel, not metal. The character screen on the branch `characters` is the first built this way, in `src/client/paint`.

@@ -14,8 +14,14 @@ partner. The second is the lead developer's proposal, which is not decided. Noth
 - **Skills adopt what the weapon does.** The same skill could be a strike, a swipe or a projectile. How
   is still open.
 - **A class is its skills and talents.** Skills have roles: builder, spender, nuke, defense, utility,
-  ultimate. The first target is two per role and class. Players combine them freely, and one of each is
-  what we expect. Talents change how skills work and how mechanics interact.
+  ultimate, and perhaps dodge, with a few themed ones. The first target is two per role and class.
+  Players combine them freely, and one of each is what we expect. Talents change how skills work and how
+  mechanics interact.
+- **Defense isn't the dodge.** It is a button with a cooldown for when things go south, such as a shield
+  block or a tank's invulnerability, and not something to use all the time.
+- **Attack damage and spell power both stay.** Skills scale with one or the other, so a witch with a
+  hatchet uses what scales with attack damage.
+- **Nukes have cooldowns, and spenders don't.** Any "always" here means "unless stated otherwise".
 - **A general resource such as mana** probably doesn't hurt. What each class has now could stay as its
   own resource, with interesting effects.
 
@@ -26,12 +32,14 @@ partner. The second is the lead developer's proposal, which is not decided. Noth
 - **Two kinds of skill.** A weapon skill takes its shape from the form, and only says what its hits do.
   A class skill has its own shape, and takes the weapon's power, damage types and affixes. Of a class's
   two builders, one could be of each kind.
-- **One power, from the weapon,** in place of attack damage and spell power. Otherwise a witch with a
-  hatchet is a trap.
-- **Mana runs the builders and spenders, and replaces most cooldowns.** Defense and ultimates keep
-  theirs. Cards, sap and ribbons stop being a price and become what makes a class play differently.
-- **Six roles on six keys:** builder LMB, spender RMB, nuke Q, utility E, ultimate R, defense Space,
-  which makes each class's dodge its defense.
+- **Weapon skills scale with the power that the weapon has:** attack damage with a hatchet, spell power
+  with a staff. Class skills have a scaling of their own. Each class needs some of both, or half of the
+  weapons are wrong for it.
+- **No mana, but one resource per class, as in Diablo 3.** Builders fill it and spenders spend it. All
+  three classes nearly work like this already, with cards, sap and ribbons. Items that suit every class
+  speak of roles, such as "your spenders …", rather than of a resource.
+- **Seven roles on seven keys:** builder LMB, spender RMB, nuke Q, utility E, ultimate R, dodge Space,
+  defense 1.
 - **Animation goes by gesture and grip.** A skill names one of about eight gestures, such as thrust,
   throw or spin. A weapon says how it is held. Each body knows how to do each gesture.
 - **A class has a visible mark on any body,** such as cards in the air, sap and vines, or ribbons.

@@ -386,7 +386,9 @@ export function createGame(
         const isFree =
             last !== undefined &&
             simulation.world.lockers?.[last] !== undefined &&
-            ![...lockers.values()].includes(last);
+            // Two players can't both save one. Where nothing is saved, windows can share it, as characters
+            // in a reported world did.
+            (!record || ![...lockers.values()].includes(last));
         // What is saved always counts, or it would be lost.
         if (isFree && saved.length === 0) {
             if (owner !== undefined) lockers.set(owner, last);

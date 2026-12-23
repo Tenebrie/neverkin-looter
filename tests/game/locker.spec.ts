@@ -45,6 +45,8 @@ test('the clerk opens the locker beside the bag, and things go both ways', async
     const locker = page.locator('#inventory .locker');
     await expect(locker).toBeVisible();
     await expect(page.locator('#choice')).toBeHidden();
+    // There is no room for both in every window.
+    await expect(page.locator('#character')).toBeHidden();
 
     // A right click sends something across, and it is there at once.
     await page.mouse.click(...(await findCell(page, 'bag', 0, 0)), { button: 'right' });
@@ -90,4 +92,20 @@ test('the clerk opens the locker beside the bag, and things go both ways', async
     // Opened by its key, the bag comes alone.
     player.position = { x: clerk.position.x, y: clerk.position.y + 2.5 };
     await expect(locker).toBeHidden();
+});
+
+test('what is in hand is put away each time the panel closes', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    await expect.poll(() => game.world.actors.some(({ kind }) => kind === 'player')).toBe(true);
+    const player = getPlayer(game);
+    const item = { id: game.world.nextId++, kind: 'hatchet' };
+    player.inventory = { worn: {}, bag: [{ item, x: 0, y: 0, turns: 0 }] };
+    for (let time = 1; time <= 3; time++) {
+        await page.keyboard.press('KeyI');
+        await expect(page.locator('#inventory .bag .item')).toHaveCount(1);
+        await page.mouse.click(...(await findCell(page, 'bag', 0, 0)));
+        await expect.poll(() => player.inventory?.held?.kind).toBe('hatchet');
+        await page.keyboard.press('Escape');
+        await expect.poll(() => player.inventory?.held).toBeUndefined();
+    }
 });

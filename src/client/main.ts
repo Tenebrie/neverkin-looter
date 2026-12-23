@@ -844,7 +844,7 @@ function frame(time: number) {
             }),
         ]);
         inventory.show(player, getLockerInReach(content, session.world, player));
-        characterSheet.show(player, inventory.isOpen);
+        characterSheet.show(player, inventory.isOpen && !inventory.isLockerOpen);
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);

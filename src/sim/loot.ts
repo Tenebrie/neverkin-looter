@@ -106,6 +106,10 @@ export function planItemAction(
     const { inventory } = actor;
     const { body } = getActorDef(content, actor);
     if (!inventory || !body || actor.health <= 0) return undefined;
+    const useLocker = () => {
+        const locker = getLockerInReach(content, world, actor);
+        return locker && changeLocker(content, { inventory, locker }, action);
+    };
     if (action.type === 'pickUp') {
         const drop = drops.find(({ id }) => id === action.drop);
         if (!drop || !canPickUp(drop, actor, tick)) return undefined;
@@ -130,10 +134,10 @@ export function planItemAction(
         const { held, ...rest } = inventory;
         if (!held) return undefined;
         const stowed = action.type === 'stow' && addToBag(content, rest, held);
-        return stowed ? { inventory: stowed } : { inventory: rest, dropped: held };
+        if (stowed) return { inventory: stowed };
+        return (action.type === 'stow' && useLocker()) || { inventory: rest, dropped: held };
     }
-    const locker = getLockerInReach(content, world, actor);
-    const both = locker && changeLocker(content, { inventory, locker }, action);
+    const both = useLocker();
     if (both) return both;
     if (action.type === 'move') return undefined;
     const changed = changeInventory(content, body, inventory, action);

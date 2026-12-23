@@ -142,6 +142,43 @@ it('is one for all characters of a player, even at the same time, and nobody els
     expect(wren.getLocker()).toEqual([]);
 });
 
+it('takes what is in hand when the bag is full, rather than the ground', async () => {
+    const game = start();
+    const wren = play(game, 'me');
+    const fill = () => {
+        const bag = Array.from({ length: 36 }, (_, index) => ({
+            item: { id: game.world.nextId++, kind: 'cap' },
+            ...{ x: (index % 6) * 2, y: Math.floor(index / 6), turns: 0 as const },
+        }));
+        const held = { id: game.world.nextId++, kind: 'crown' };
+        wren.getActor().inventory = { worn: {}, bag, held };
+    };
+    fill();
+    await wren.act({ type: 'stow' });
+    expect(wren.getActor().inventory?.held).toBeUndefined();
+    expect(wren.getLocker()).toEqual(['crown']);
+    expect(game.world.drops).toEqual([]);
+    // Away from the clerk, there is only the ground.
+    fill();
+    wren.getActor().position = { x: 0, y: 15 };
+    await wren.act({ type: 'stow' });
+    expect(wren.getLocker()).toEqual(['crown']);
+    expect(game.world.drops.map(({ item }) => item.kind)).toEqual(['crown']);
+});
+
+it('is still shared in a reported world, where every window is a player of its own', () => {
+    const game = start();
+    const [wren, second] = [play(game, 'me'), play(game, 'me')];
+    wren.give('cap');
+    const world = structuredClone(game.world);
+    const cap = { id: world.nextId++, kind: 'cap' };
+    world.lockers = { [wren.getActor().locker ?? -1]: [{ item: cap, x: 0, y: 0, turns: 0 }] };
+    expect(second.getActor().locker).toBe(wren.getActor().locker);
+    const replayed = createGame(content, 'mage', () => 5, strictHost, undefined, world);
+    expect(play(replayed, 'me').getLocker()).toEqual(['cap']);
+    expect(play(replayed, 'me').getLocker()).toEqual(['cap']);
+});
+
 it('only opens at the clerk', async () => {
     const game = start();
     const wren = play(game, 'me');

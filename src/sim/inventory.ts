@@ -50,7 +50,7 @@ export type ItemAction =
     | { type: 'unequip'; slot: string }
     /** Puts what is held on the ground. */
     | { type: 'drop' }
-    /** Puts what is held in the bag where there is room, or else on the ground. */
+    /** Puts what is held where there is room: in the bag, or else in the locker, or else on the ground. */
     | { type: 'stow' };
 
 export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
@@ -333,6 +333,14 @@ export function changeLocker(
     action: ItemAction,
 ): Belongings | undefined {
     const { held } = inventory;
+    if (action.type === 'stow') {
+        const spot = held && findRoom(content, 'locker', locker, held);
+        if (!spot) return undefined;
+        return {
+            inventory: withoutHeld(inventory),
+            locker: [...locker, { item: held, ...spot }],
+        };
+    }
     if (action.type === 'put') {
         if (!held || action.into !== 'locker') return undefined;
         const inTheWay = findInTheWay(content, 'locker', locker, held, action.spot);

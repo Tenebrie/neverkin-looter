@@ -21,6 +21,8 @@ const TURN_MS = 160;
 
 export interface InventoryPanel {
     readonly isOpen: boolean;
+    /** Whether the locker is there too, which leaves no room for other panels. */
+    readonly isLockerOpen: boolean;
     toggle(): void;
     open(): void;
     /** Opens it with the player's locker beside the bag, which stays until it is out of reach. */
@@ -364,6 +366,9 @@ export function createInventoryPanel(
         get isOpen() {
             return isOpen;
         },
+        get isLockerOpen() {
+            return isLockerOpen;
+        },
         toggle: () => setOpen(!isOpen),
         open: () => setOpen(true),
         openLocker() {
@@ -379,7 +384,8 @@ export function createInventoryPanel(
                 grip = held && { id: held.id, turns: nextTurns.get(held.id) ?? 0 };
                 nextTurns.clear();
             }
-            // Nothing stays in hand with the panel closed.
+            // Nothing stays in hand with the panel closed. Asked once each time, as the answer takes a while.
+            if (!held || isOpen) stowAsked = undefined;
             if (!isOpen && held && stowAsked !== held.id) {
                 stowAsked = held.id;
                 act({ type: 'stow' });

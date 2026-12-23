@@ -876,7 +876,9 @@ function frame(time: number) {
         inventory.show(player, scrap, (screen) =>
             getAccountInReach(content, session.world, player, screen),
         );
-        characterSheet.show(player, inventory.isOpen && !inventory.isBesideOpen);
+        // There is no room for it next to what else is open.
+        const isAlone = !inventory.isBesideOpen && !choiceBox.isOpen;
+        characterSheet.show(player, inventory.isOpen && isAlone);
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);

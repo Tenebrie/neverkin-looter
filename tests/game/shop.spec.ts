@@ -295,6 +295,7 @@ test('a right click still wears things while a shop is open, and one can go on t
     await page.mouse.up();
     const offer = page.locator('#choice').getByText('Feeling lucky?');
     await expect(offer).toBeVisible();
+    await expect(page.locator('#character')).toBeHidden();
     await page.waitForTimeout(500);
     await page.screenshot({ path: testInfo.outputPath('talking.png') });
     await offer.click();

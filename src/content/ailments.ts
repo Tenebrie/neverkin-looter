@@ -207,7 +207,7 @@ export function defineStatic(numbers: StaticNumbers) {
         name: 'Static Buildup',
         icon: 'M13 2 L5 14 L11 14 L10 22 L19 9 L13 9 Z',
         description:
-            `Every static hit adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]] of whoever deals it, and everyone's hits add up. ` +
+            `A fully static hit adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]] of whoever deals it, and one that is 30% static adds 30% of that. Everyone's hits add up. ` +
             'When it fills, whoever has it is Shocked, and if they already were, lightning strikes. ' +
             `Bosses build it up ${describeRate(titledRate)}. It fades ${fresh} s after the last static hit, and a dodge sheds it.`,
         theme: STATIC,
@@ -274,6 +274,10 @@ const POISON = 10;
 const IMMUNITY = 0.02;
 /** As far as a player is weakened, in percent of their health that is poison. */
 const PLAYER_WEAKNESS = 75;
+/** Health lost every second, as a share of the poison. */
+const POISON_WEAR = 0.1;
+/** Damage taken and dealt, for every percent of the health left that is poison. */
+const WEAKNESS = { taken: 1.005, dealt: 0.995 };
 
 /** Kept up to date by the poison, and gone soon after it. */
 export const weakened: BuffDef = {
@@ -281,8 +285,8 @@ export const weakened: BuffDef = {
     vfx: { glows: true, full: 100 },
     seconds: 0.5,
     maxStacks: 100,
-    damageTaken: 1.005,
-    damageDealt: 0.995,
+    damageTaken: WEAKNESS.taken,
+    damageDealt: WEAKNESS.dealt,
 };
 
 export const poisoned: BuffDef = {
@@ -290,11 +294,13 @@ export const poisoned: BuffDef = {
     name: 'Poisoned',
     icon: 'M14 3 A5 5 0 1 1 13.99 3 Z M7 13 A3.5 3.5 0 1 1 6.99 13 Z M16 16 A2.5 2.5 0 1 1 15.99 16 Z',
     description:
-        'Weaker the more poison there is for the health left. As much poison as health kills.',
+        `Loses health every second, ${share(POISON_WEAR)} of the poison. Nature damage adds as much poison as it deals, and it fades by ${share(IMMUNITY)} of maximum health per second.\n` +
+        `The closer the poison gets to the health left, the weaker its victim: up to ${share(1 - WEAKNESS.dealt ** 100)} less damage dealt and ${share(WEAKNESS.taken ** 100 - 1)} more taken. ` +
+        'Monsters with as much poison as health die.',
     theme: NATURE,
     vfx: { mark: 'wisps' },
     maxStacks: 1e7,
-    wear: 0.01,
+    wear: POISON_WEAR / POISON,
     update(ctx) {
         const { self, maxHealth, step } = ctx;
         ctx.take('poisoned', Math.max(1, Math.round(maxHealth * IMMUNITY * POISON * step)));

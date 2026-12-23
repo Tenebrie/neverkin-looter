@@ -1,0 +1,122 @@
+# How sounds get chosen
+
+A plan to discuss, from 2026-12-23. Nothing is built, nothing is connected, and no credit is spent. The
+question isn't how to play sounds, but how the lead developer, who can't hear, chooses them without the
+user picking every file.
+
+## What it comes down to
+
+Choosing a sound is four jobs, and only one of them needs ears:
+
+1. **Saying what is needed.** "A short, dry snap, 150 ms, bright, no tail, because it plays three times a
+   second." This is design, and most of the result is decided here.
+2. **Finding candidates.** Search, with words.
+3. **Throwing out the wrong ones.** Too long, starts late, clips, too loud, has a tail, wrong pitch, two
+   sounds in one file. All of this can be measured, and more exactly than by ear.
+4. **Taste.** Whether it is satisfying, cheap or annoying after the hundredth time. Nothing here replaces
+   the user.
+
+So the user should only ever do the fourth, on a shortlist, and preferably without noticing.
+
+## The ideas
+
+### 1. Survival of the fittest, in the game (recommended)
+
+Every sound starts with **three candidates, and the game plays all three in turn**. Games want variants
+anyway, so nobody hears a test, only variety. When something grates, one key means _not that one_, and
+the last sound heard is out. Another means _more like that_. The votes go into a log, as F8 reports do. A
+sound that lost its candidates gets new ones, searched near those that were liked.
+
+- **For:** no listening sessions. Sounds are judged in the noise of a real fight, which is the only place
+  where the verdict is right. It fits how we already work.
+- **Against:** the first hour sounds uneven. "The last sound heard" is a guess in a crowd, so the key has
+  to show the last three by name.
+
+### 2. The audition board
+
+A local page: one row per sound, a few candidates, a play button, a heart and a cross, and a fight to
+play them over. About five seconds per candidate.
+
+- **For:** exact and quick to make. Good for what is heard rarely but matters, such as a boss's death.
+- **Against:** it is homework, and sounds chosen in silence are often too big for the game.
+
+### 3. Borrowed ears
+
+A model that listens. There are two kinds, and they are good at different things.
+
+- **Matching** (CLAP, open licence): scores how well a sound fits a description, or resembles another
+  sound. It is useful for sorting, and for "more like the ones that were liked".
+- **Describing** (such as MiDashengLM, open licence, about 7 billion parameters): says in words what it
+  hears. It is useful as an alarm: if "silk whip" comes back as "a door closes", the file is out.
+
+Neither knows whether something is _good_. No study we found tested clips as short as ours, and the best
+model in one benchmark, a paid one, got 6 out of 10. Whether they run well on this Mac is untested. So
+they may sort and warn, never decide.
+
+### 4. Sounds as formulas
+
+Made in code, as the icons and the ribbons are: noise, resonance, envelopes. Measurable, tunable, free,
+with endless variants and no licence.
+
+- **For:** magic, light, interface, shimmer, anything that doesn't exist. It can follow the game: a pitch
+  that rises with each ribbon that is out.
+- **Against:** poor at wood, cloth, flesh and hooves. It sounds like a toy if it has to do everything.
+
+### 5. Recipes
+
+A sound isn't a file but two or three **layers**: the snap, the body and the tail. A lash is a cloth snap
+(bought), air (bought) and a glassy ring (a formula). A small library of about 80 good parts then gives
+hundreds of sounds that belong together. This is how to spend few credits and still sound like one game.
+
+## Where they come from
+
+| Source                  | Good for                         | What to know                                                                                |
+| ----------------------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Splice**              | Impacts, risers, textures, music | Has an official server for assistants (beta): search in plain words, find similar, download |
+| **Sonniss GDC bundles** | Cloth, wood, creatures, places   | Free and large, made for games. Not for training models                                     |
+| **Freesound, CC0 only** | Odd real things                  | Uneven quality                                                                              |
+| **Formulas**            | Magic, light, interface          | Ours                                                                                        |
+
+What we know about Splice:
+
+- Searching is free, a new sound costs one credit, and downloading it again is free. At most 100 a day.
+- Results come with name, tags, length, key and tempo, but the pages mention **no way to fetch a preview**.
+  So a candidate can only be measured after paying one credit for it. With many credits to spare this is
+  fine, and three candidates per sound is then the real price.
+- The catalogue is described in musical terms, and whether its sound effects are good enough is **unknown**.
+  Ten free searches would tell.
+- The licence allows sounds in games, also as plain sound effects, and keeps what was bought after
+  cancelling. It forbids passing on the raw files. So they **stay out of git**, and a list of what was
+  bought goes in instead. It also forbids training models on them. It doesn't say whether a local model
+  may listen to them, which is worth asking Splice before idea 3.
+
+## Rules that make it work blind
+
+- **A palette per character, written first,** as `artDirection.md` is for looks. Briar: wood, hooves, sap.
+  The Hexdealer: card snaps, dying screens. Moiré: silk, glass, breath, and never metal. The Bloom: wet
+  felt, and a music box that remembers the tune slightly wrong.
+- **Everything with a pitch is in one key.** Pitch can be measured exactly. Forty hits at once then sound
+  like a chord instead of an accident.
+- **Loudness by importance, not by file:** what can kill you, then your own hits, then friends, then the
+  rest. Few voices at once, and small hits merge into one bigger one.
+- **A mix test without ears:** play a recorded fight into a file, and measure what drowns out what. "The
+  boss's warning is 9 dB under the rats" is a bug that a test can find.
+
+## Proposal
+
+**5 as the form, 4 for magic, Splice and Sonniss for the rest, measured by scripts, and 1 to choose.** The
+board (2) is for the few big moments, and the borrowed ears (3) come later, if sorting turns out to be the
+slow part.
+
+**First, a small trial that can fail cheaply:** the twelve sounds of one fight, such as steps, a lash, a
+hit, a critical hit, a rat's bite and death, a warning, a dodge, loot falling, a rare falling, a level up
+and the portal. With three candidates each, that is at most 36 credits. After one evening of play we know
+whether the method works, before there is any system to regret.
+
+## To decide
+
+1. May the lead developer spend Splice credits, and how many a day without asking? The project's rule is
+   to keep all work local, with Meshy as the one exception, so this needs a second one. Connecting takes
+   the user's own login.
+2. Judge while playing (1), on a page (2), or both?
+3. How should it sound as a whole: soft and toy-like as the shapes are, or heavier than it looks?

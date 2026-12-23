@@ -4,7 +4,7 @@ import { getItemName } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { markAsAbout, PANEL_SELECTOR } from './elements.ts';
+import { markAsAbout, ONLY_CLICKS, PANEL_SELECTOR } from './elements.ts';
 import type { ItemTooltip } from './itemTooltip.ts';
 
 export interface DropLabel {
@@ -140,7 +140,7 @@ export function createDropLabels(
                 if (!element) {
                     element = document.createElement('button');
                     element.className = 'drop-label';
-                    element.dataset.ui = '';
+                    element.dataset.ui = ONLY_CLICKS;
                     element.addEventListener('pointerdown', (event) => {
                         if (event.button === 0) onClick(pointedAt ?? id);
                     });

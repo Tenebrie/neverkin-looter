@@ -16,6 +16,7 @@ import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../si
 import { getItemDef } from '../sim/items.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES } from './bindings.ts';
+import { isPanelLike } from './elements.ts';
 import { createBuffBar } from './buffBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { createChoiceBox } from './choiceBox.ts';
@@ -307,8 +308,8 @@ function findChoices(player: Actor): readonly EntityChoice[] {
 window.addEventListener(
     'wheel',
     ({ target, deltaY, ctrlKey }) => {
-        const isOnGame = !(target instanceof Element && target.closest('[data-ui]'));
-        if (ctrlKey || !isOnGame || inventory.isOpen || menu.isOpen || terminal.isOpen) return;
+        if (ctrlKey || isPanelLike(target) || inventory.isOpen || menu.isOpen || terminal.isOpen)
+            return;
         // Mice send large steps, and trackpads many small ones.
         renderer.zoom?.(Math.max(-0.2, Math.min(0.2, -deltaY / 500)));
     },

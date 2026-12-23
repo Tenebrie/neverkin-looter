@@ -181,3 +181,33 @@ test('Z hides the names of items on the ground, and Alt shows them while it is h
     await expect.poll(() => game.world.drops.length).toBe(0);
     await page.keyboard.press('KeyZ');
 });
+
+test('skills still reach the game with the pointer on an item', async ({ page, game }) => {
+    const player = await killInRift(page, game);
+    const label = page.locator('.drop-label');
+    await label.hover();
+    await expect(label).toHaveClass(/pointed-at/);
+    const { x, y } = player.position;
+    await page.keyboard.press('Space');
+    await expect
+        .poll(() => Math.hypot(player.position.x - x, player.position.y - y))
+        .toBeGreaterThan(1);
+    expect(game.world.drops).toHaveLength(1);
+});
+
+test('the wheel looks closer with the pointer on an item', async ({ page, game }) => {
+    await page.goto('/?renderer=three');
+    await expect.poll(() => game.world.actors.some(({ kind }) => kind === 'player')).toBe(true);
+    const { x, y } = game.world.actors.find(({ kind }) => kind === 'player')!.position;
+    const position = { x: x + 3, y };
+    const item = { id: 9001, kind: 'galaHeels', level: 1 };
+    game.world.drops = [{ id: 9001, item, position, from: position, droppedAt: 0 }];
+    const label = page.locator('.drop-label');
+    await label.hover();
+    await expect(label).toHaveClass(/pointed-at/);
+    const readLeft = async () => (await label.boundingBox())?.x ?? 0;
+    const before = await readLeft();
+    await page.mouse.wheel(0, -400);
+    // Closer, so it is further from the middle of the screen.
+    await expect.poll(readLeft).toBeGreaterThan(before + 3);
+});

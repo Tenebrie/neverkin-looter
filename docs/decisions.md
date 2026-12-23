@@ -128,10 +128,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   in the `glossary` of content. Tooltips find them by name, so texts need no markup, except
   `[[word]]` for those with an everyday meaning, which say `onlyWhereMarked`. Clicking one opens its
   explanation beside, and so on deeper, as in Paradox games. See `keywordStack.ts`. Tooltips let the
-  pointer through, and only take clicks once pinned, so that they never get in the way of a fight. See `tooltipPin.ts`. A keyword can also be an icon alone, as
-  in the monster's frame, see `createKeywordTile`: that one explains itself as soon as the pointer is
-  on it, with a line about what it is on, such as how much this monster resists. So do the base stats
-  in an item's tooltip, with `explainOnHover`.
+  pointer through, and only take clicks once pinned, so that they never get in the way of a fight.
+  See `tooltipPin.ts`. A keyword can also be an icon alone, as in the monster's frame, see
+  `createKeywordTile`: that one explains itself as soon as the pointer is on it, with a line about
+  what it is on, such as how much this monster resists. So do the base stats in an item's tooltip,
+  with `explainOnHover`.
 - **A base item can only have stats with an icon.** `BaseStat` in `glossary.ts` is worked out from the
   entries that have one, so an item with any other stat doesn't compile. Resistances have the icon of
   their damage type.

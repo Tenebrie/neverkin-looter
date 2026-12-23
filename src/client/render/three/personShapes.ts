@@ -70,6 +70,8 @@ export interface Garment {
     place?: string;
     /** What lies closely on the body, painted on it. */
     cover?: ByPart<Cover>;
+    /** Where it shows skin, so that nothing is worn underneath. */
+    bares?: readonly PersonPart[];
     /** What else belongs to each part, painted. */
     add?: ByPart<readonly THREE.BufferGeometry[]>;
     /** The same for what shines by itself. */
@@ -314,7 +316,11 @@ export function dressPerson(look: PersonLook, garments: readonly Garment[]): Dre
     const parts: DressedShapes['parts'] = {};
     const shine: DressedShapes['shine'] = {};
     for (const part of PARTS) {
-        const covers = [under[part], ...layers.map(({ cover }) => cover?.[part])].reverse();
+        const isBare = layers.some(({ bares }) => bares?.includes(part));
+        const covers = [
+            isBare ? undefined : under[part],
+            ...layers.map(({ cover }) => cover?.[part]),
+        ].reverse();
         const base = body[part];
         const shapes = [
             ...(part === 'head' ? [createHead(skin)] : []),

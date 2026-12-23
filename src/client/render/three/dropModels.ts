@@ -245,6 +245,8 @@ export function createDropModels(scene: THREE.Scene, glow: THREE.Node<'vec3'>) {
     pools.mesh.renderOrder = 4;
     shafts.mesh.renderOrder = 5;
 
+    /** How many it showed last, so that the last one goes away too. */
+    let shown = 0;
     const holder = new THREE.Object3D();
     const paint = new THREE.Color();
     return {
@@ -295,12 +297,13 @@ export function createDropModels(scene: THREE.Scene, glow: THREE.Node<'vec3'>) {
             }
             for (const mesh of [cloths, ribbons]) {
                 if (count === 0) mesh.setMatrixAt(0, NOWHERE);
-                if (count > 0 || mesh.count > 1) {
+                if (count > 0 || shown > 0) {
                     mesh.instanceMatrix.needsUpdate = true;
                     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
                 }
                 mesh.count = Math.max(1, count);
             }
+            shown = count;
             shafts.flush();
             pools.flush();
         },

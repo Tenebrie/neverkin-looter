@@ -116,7 +116,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   1, 12 for a magic one, 40 for a rare and 120 for a legendary. A shop asks for 4 times that, and the curio
   dealer for 8 times.
 - **Starting gear sells for nothing,** to be rid of it. It is what is common and has no item level.
-- **Every player has their own shelves,** which change after each rift: weapons at the parts dealer, clothes
+- **Every player has their own shelves,** which change when a boss dies: weapons at the parts dealer, clothes
   at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys. Items are of
   the level of the highest open rift, and never uniques.
 - **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
@@ -127,7 +127,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **The gambler takes bets** on a kind of weapon, or on a place where clothes go. One pays 40 times what a
   common item is worth, as much as a rare costs in a shop, and gets one that is magic (75%), rare (21%) or
   legendary (4%), or in one of 300 a unique. There are no refunds. It is a sink for scrap.
-- **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
+- **What was sold can be bought back** in the same shop for what it paid, until the next boss dies or the shelf needs the room.
 - **What was bought can be given back** for what it cost, to any shop, until it or any of the player's
   characters leaves town, or the server restarts.
 - **Shopkeepers wear what they were sold,** the last thing for each place on their body, until it is bought

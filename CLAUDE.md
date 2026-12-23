@@ -106,7 +106,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   sounds. Splice credits may be spent freely.
 - Keep earlier features and content working in `main`. Feature branches may break things
   temporarily, until they are merged.
-- Get `npm run check` to pass before calling a piece of work done. This holds for subagents too.
+- Get `npm run check` to pass before calling a piece of work done. This holds for subagents too, apart
+  from the `breaker`'s own failing tests.
 - Get `npm run verify` to pass before a large feature counts as finished and is merged into `main`.
 - Only the lead developer runs `npm run verify` or all game tests at once. Subagents never do.
 - Change the tests of a feature the user has accepted only when its design or the game changes, never

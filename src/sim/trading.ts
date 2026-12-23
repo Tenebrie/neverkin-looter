@@ -14,7 +14,7 @@ import type { Actor, World } from './world.ts';
 // Buying and selling. Clients run the same rules to see the result at once. What shops stock is rolled
 // on the server, see `shopStock.ts`, and the numbers live in content.
 
-/** What a shop puts on its shelf after each rift. Never uniques. */
+/** What a shop puts on its shelf when a boss dies. Never uniques. */
 export interface ShopStock {
     /** Whether it deals in this kind of item. Of those, only what also drops is ever there. */
     sells: (def: ItemDef) => boolean;

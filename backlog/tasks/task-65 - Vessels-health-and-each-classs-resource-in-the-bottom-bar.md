@@ -17,5 +17,5 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Design as a live page: docs/vessels.html, waiting for the user's opinion (2026-12-23). Second version, after the user's feedback: the material fills the whole glass and leads, one thin dark ring for all, hardly any sloshing, cards that always face the player, and Moiré's own silk in six lengths. Not in the game yet. The slots already follow the seven roles of docs/weaponsAndClasses.md.
+Design as a live page: docs/vessels.html, waiting for the user's opinion (2026-12-23). Third version, after the user's feedback: the material leads, a thin ring mirrors it, the liquid has a glowing surface that moves gently, the smoke behind the cards blends their hues at a fixed lightness and chroma over about a second, and Moiré has a ball of silk that unwinds as ribbons go out. Not in the game yet. The slots already follow the seven roles of docs/weaponsAndClasses.md.
 <!-- SECTION:DESCRIPTION:END -->

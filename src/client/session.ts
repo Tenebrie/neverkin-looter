@@ -13,7 +13,7 @@ import type { SimEvent } from '../sim/events.ts';
 import type { Ground } from '../sim/ground.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import { getRiftBase } from '../sim/rift.ts';
-import { setLocker } from '../sim/lockers.ts';
+import { setAccount } from '../sim/accounts.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import { isEvading } from '../sim/skills.ts';
@@ -52,7 +52,7 @@ export interface Session {
         | 'ties'
         | 'rift'
         | 'openRiftLevel'
-        | 'lockers'
+        | 'accounts'
     >;
     readonly playerId: number | undefined;
     /** Undefined until we have joined. */
@@ -204,7 +204,7 @@ export function createSession(
         const plan = input.item && planItemAction(content, world, actor, input.item);
         if (!plan) return;
         actor.inventory = plan.inventory;
-        if (plan.locker) setLocker(world, actor, plan.locker);
+        if (plan.account) setAccount(world, actor, plan.account);
         const { pickedUp } = plan;
         if (pickedUp !== undefined) world.drops = world.drops.filter(({ id }) => id !== pickedUp);
     };
@@ -254,7 +254,7 @@ export function createSession(
         world.plainEntities = snapshot.plainEntities;
         world.drops = snapshot.drops;
         world.ties = snapshot.ties ?? [];
-        world.lockers = snapshot.lockers ?? {};
+        world.accounts = snapshot.accounts ?? {};
         paused = snapshot.paused;
         silence = 0;
 

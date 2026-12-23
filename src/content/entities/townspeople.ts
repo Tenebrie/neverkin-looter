@@ -1,7 +1,8 @@
 import type { EntityDef, Offer, Talk, TownspersonName } from '../../sim/api.ts';
 import { TOWN_SCALE } from '../townScale.ts';
+import type { ShopName } from '../tradeTable.ts';
 
-/** Someone who works in the town, and can be talked to. What they do comes with TASK-52. */
+/** Someone who works in the town, and can be talked to. What some of them do comes with TASK-52. */
 const defineTownsperson = (
     who: TownspersonName,
     name: string,
@@ -16,11 +17,7 @@ const defineTownsperson = (
         interact: { name, greeting, offers } satisfies Talk,
     }) satisfies EntityDef;
 
-/** There are no shops yet. Here is where all of them open once there are. */
-const trade: Offer = {
-    label: 'Buy & Sell',
-    answers: 'I would, but the boat with the stock is late. It’s always late.',
-};
+const trade = (shop: ShopName): Offer => ({ label: 'Buy & Sell', opens: 'shop', shop });
 
 /** The people of Slackwater Row, whose places are in `docs/slackwaterRow.md`. */
 export const townspeople = {
@@ -39,26 +36,26 @@ export const townspeople = {
     ),
     /** Runs the food stall in the market. */
     cook: defineTownsperson('cook', 'The cook', 'Soup’s on. Don’t ask it any questions.'),
-    /** Sells salvaged parts in the market. */
+    /** Sells salvaged parts in the market, for hitting things with. */
     partsDealer: defineTownsperson(
         'partsDealer',
         'The parts dealer',
         'Everything here fell off something. Nobody’s come back for it.',
-        [trade],
+        [trade('partsDealer')],
     ),
-    /** Sells greens in the market. */
+    /** Sells greens in the market, and clothes to grow them in. */
     gardener: defineTownsperson(
         'gardener',
         'The gardener',
         'They only bite if you’re rude to them.',
-        [trade],
+        [trade('gardener')],
     ),
     /** Deals in small odd things, in the corner of the yard. */
     curioDealer: defineTownsperson(
         'curioDealer',
         'The curio dealer',
         'Don’t touch that one. Or that one. This one’s fine. Probably.',
-        [trade],
+        [trade('curioDealer')],
     ),
     /** Works on the free deck of the barge in the south. */
     tailor: defineTownsperson(
@@ -69,7 +66,7 @@ export const townspeople = {
     /** Runs Innsmouth, and would rather play cards. */
     bartender: defineTownsperson('bartender', 'The bartender', 'What’ll it be?', [
         { label: 'Fancy a round of Gwent?', opens: 'cards' },
-        trade,
+        trade('bartender'),
     ]),
     /** Looks after the conduit. */
     technician: defineTownsperson(

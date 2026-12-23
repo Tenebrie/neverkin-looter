@@ -5,11 +5,18 @@ import { fitsSlot, getCells, getItemDef } from './items.ts';
 /** The size of every bag, in cells. */
 export const BAG = { width: 12, height: 6 };
 
-/** Where items lie in cells, and how many cells there are. A locker is in the town, see `lockers.ts`. */
-export const STORAGES = { bag: BAG, locker: { width: 12, height: 12 } } as const;
+/**
+ * Where items lie in cells, and how many cells there are. Lockers and the shelves of shops are in the town,
+ * see `accounts.ts`.
+ */
+export const STORAGES = {
+    bag: BAG,
+    locker: { width: 12, height: 12 },
+    shelf: { width: 12, height: 12 },
+} as const;
 export type Storage = keyof typeof STORAGES;
 
-/** Where an item lies in a bag or a locker: the top left of its box, after it is turned. */
+/** Where an item lies in a bag, in a locker or on a shelf: the top left of its box, after it is turned. */
 export interface BagSpot {
     x: number;
     y: number;
@@ -39,7 +46,7 @@ export type ItemAction =
     /** Picks up something from the bag, the body or the locker, by its id. */
     | { type: 'take'; item: number }
     /** Puts what is held there. If one item is in the way, that is held instead. */
-    | { type: 'put'; into: Storage; spot: BagSpot }
+    | { type: 'put'; into: Exclude<Storage, 'shelf'>; spot: BagSpot }
     /** Moves something from the bag to the locker or back, to wherever there is room. */
     | { type: 'move'; item: number }
     /** Wears what is held. Whatever was in the way is held instead. */
@@ -51,7 +58,11 @@ export type ItemAction =
     /** Puts what is held on the ground. */
     | { type: 'drop' }
     /** Puts what is held where there is room: in the bag, or else in the locker, or else on the ground. */
-    | { type: 'stow' };
+    | { type: 'stow' }
+    /** Sells something from the bag or the hand to a shop, a key of `TradeTable.shops`. */
+    | { type: 'sell'; item: number; shop: string }
+    /** Buys something from the shelf of a shop, or back. It goes in the bag. */
+    | { type: 'buy'; item: number; shop: string };
 
 export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
 
@@ -241,14 +252,14 @@ export function wearIfFree(
 
 /**
  * The inventory after an action that stays within it, or undefined if the action isn't possible.
- * Picking up and dropping also involve the ground, see `createLoot`, and others the locker, see
- * `changeLocker`.
+ * Picking up and dropping also involve the ground, see `createLoot`, others the locker, see
+ * `changeLocker`, and buying and selling a shop, see `trade`.
  */
 export function changeInventory(
     content: Content,
     body: BodyDef,
     inventory: Inventory,
-    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' | 'move' }>,
+    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' | 'move' | 'sell' | 'buy' }>,
 ): Inventory | undefined {
     const { held } = inventory;
     if (action.type === 'take') {

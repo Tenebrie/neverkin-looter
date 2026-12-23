@@ -1,15 +1,17 @@
+import type { Account } from './accounts.ts';
+import { getAccountInReach, setAccount } from './accounts.ts';
 import { isUnique } from './affixes.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { Ground } from './ground.ts';
-import type { BagItem, Inventory, ItemAction } from './inventory.ts';
+import type { Inventory, ItemAction } from './inventory.ts';
 import { addToBag, changeInventory, changeLocker, findRoomFor, wearIfFree } from './inventory.ts';
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
-import { getLockerInReach, setLocker } from './lockers.ts';
 import { slide } from './movement.ts';
+import { planTrade } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 /** An item on the ground. Its id is the item's, which is never used for anything else. */
@@ -88,8 +90,8 @@ export interface ItemPlan {
     pickedUp?: number;
     /** What goes on the ground. */
     dropped?: Item;
-    /** What is in their locker then, if that changes. */
-    locker?: readonly BagItem[];
+    /** What they have in the town then, if that changes. */
+    account?: Account;
 }
 
 /**
@@ -98,7 +100,7 @@ export interface ItemPlan {
  */
 export function planItemAction(
     content: Content,
-    world: Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'lockers'>,
+    world: Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'accounts'>,
     actor: Actor,
     action: ItemAction,
 ): ItemPlan | undefined {
@@ -107,9 +109,15 @@ export function planItemAction(
     const { body } = getActorDef(content, actor);
     if (!inventory || !body || actor.health <= 0) return undefined;
     const useLocker = () => {
-        const locker = getLockerInReach(content, world, actor);
-        return locker && changeLocker(content, { inventory, locker }, action);
+        const account = getAccountInReach(content, world, actor, { opens: 'locker' });
+        const both =
+            account && changeLocker(content, { inventory, locker: account.locker }, action);
+        return both && { inventory: both.inventory, account: { ...account, locker: both.locker } };
     };
+    if (action.type === 'sell' || action.type === 'buy') {
+        const traded = planTrade(content, world, actor, action);
+        return typeof traded === 'string' ? undefined : traded;
+    }
     if (action.type === 'pickUp') {
         const drop = drops.find(({ id }) => id === action.drop);
         if (!drop || !canPickUp(drop, actor, tick)) return undefined;
@@ -247,7 +255,7 @@ export function createLoot(
             const plan = planItemAction(content, world, actor, action);
             if (!plan) return;
             actor.inventory = plan.inventory;
-            if (plan.locker) setLocker(world, actor, plan.locker);
+            if (plan.account) setAccount(world, actor, plan.account);
             const picked = world.drops.find(({ id }) => id === plan.pickedUp);
             if (picked) {
                 world.drops = world.drops.filter((drop) => drop !== picked);

@@ -15,6 +15,7 @@ import type {
 import type { Deck } from './decks.ts';
 import type { Ground } from './ground.ts';
 import type { LootTable } from './monsterDrops.ts';
+import type { TradeTable } from './trading.ts';
 import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
@@ -67,6 +68,8 @@ export interface Content {
     unitRanks?: Readonly<Record<string, UnitRankDef>>;
     /** What monsters in the rift drop. Nothing, if missing. */
     loot?: LootTable;
+    /** What items are worth, and who deals in them. Nobody, if missing. */
+    trade?: TradeTable;
     /** How players level up. They don't, if missing. */
     levels?: LevelTable;
 }

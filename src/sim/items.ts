@@ -8,15 +8,18 @@ import type { WeaponDef } from './weapons.ts';
 import type { Vec2 } from './world.ts';
 
 /**
- * One item. Plain data, always in exactly one place: on the ground, in a bag, worn, or held while it
- * is being moved.
+ * One item. Plain data, always in exactly one place: on the ground, in a bag, worn, held while it is being
+ * moved, or in the town in a locker or on a shelf.
  */
 export interface Item {
     /** Never used for another item, and kept wherever it goes. */
     readonly id: number;
     /** Key into `Content.items`. */
     readonly kind: string;
-    /** What its affixes roll from, see `AffixDef.tiers`. Missing on items that never rolled. */
+    /**
+     * What its affixes roll from, see `AffixDef.tiers`. Missing on items that never rolled, which are what
+     * players start with. No shop pays for those.
+     */
     readonly level?: number;
     /** What it rolled, kept as rolled, so that changing an affix's numbers changes no owned item. */
     readonly affixes?: readonly RolledAffix[];

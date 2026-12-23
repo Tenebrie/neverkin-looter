@@ -106,6 +106,21 @@ boss sometimes a unique.
   finder and "Discovered: <name>" on every player's screen, and what else of the kind lies on the
   ground or drops later comes identified. Discovery belongs to the world and is saved with it.
 
+## Scrap and shops
+
+Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.ts`.
+
+- **Scrap is the currency.** It belongs to the player, like the locker, and all of their characters spend it.
+  For now it only comes from selling.
+- **Worth** goes by rarity and item level, along the curve of `progression.md`: 4 for a common item of level
+  1, 12 for a magic one, 40 for a rare and 120 for a legendary. A shop asks for 4 times that, and the curio
+  dealer for 8 times.
+- **Starting gear is worth nothing.** It is what has no item level, since everything else rolled at one.
+- **Every player has their own shelves,** which change after each rift: weapons at the parts dealer, clothes
+  at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys. Items are of
+  the level of the highest open rift, and never uniques.
+- **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
+
 ## Crafting
 
 Gambling should be 5–10% of crafting, not nearly all of it as in Path of Exile 2, while keeping the

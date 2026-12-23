@@ -374,14 +374,20 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   actor. Each character has an id among those of its key, and one window at a time plays it. A tab
   remembers its character and asks for it again, so a reload goes straight back in. Leaving for the list
   is a new connection, which needs no message of its own.
-- **A locker belongs to a player, and is in the world once.** Two characters of one player can be in the
-  game at the same time, so neither has a copy: `World.lockers` holds what is in each, and
-  `Actor.locker` says which one is theirs. Every action between the bag and a locker gives both back at
-  once, see `changeLocker`, so that nothing is lost or there twice. It only works near someone who offers
-  the `locker` screen, on the server too. A client only hears about its own. In the save it is an
-  optional part of the player, so older versions keep it without knowing it.
-- **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen. The bag and
-  the locker are the first two. What a shop has on its shelf can be the next.
+- **A locker, scrap and shelves belong to a player, and are in the world once.** Two characters of one
+  player can be in the game at the same time, so neither has a copy: `World.accounts` holds what each player
+  has, and `Actor.account` says which one is theirs. Every action between the bag and an account gives both
+  back at once, see `changeLocker` and `trade`, so that nothing is lost or there twice. It only works near
+  someone who offers that screen, on the server too. A client only hears about its own. In the save, the
+  locker and the scrap are optional parts of the player, so older versions keep them without knowing them.
+- **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen: the bag, the
+  locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold, so that no action can
+  swap what is held for something that costs scrap.
+- **What shops have is rolled on the server and never saved.** `shopStock.ts` rolls it when a player's account
+  is made, and again for everyone when a boss dies, but not when a rift opens, which would be a way to
+  reroll. Prices are on the shelf with the item, so what was sold costs what was paid for it. A full shelf
+  lets go of what was sold first. Clients predict trades with the same rules, in `trading.ts`. What things
+  are worth and which shops there are is content, in `tradeTable.ts`.
 - **A deleted character is only in the copy** that the server keeps of the save right before, as for
   `reset` and `load`. Without that copy, nothing is deleted. Entries that this version can't use are
   never deleted, as nobody sees them in the list.

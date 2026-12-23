@@ -63,7 +63,10 @@ export function isGridUnder(
 
 export type ItemGrid = ReturnType<typeof createItemGrid>;
 
-/** Shows the cells of a bag or a locker with the items in them. Whoever owns it handles the clicks. */
+/** Adds something to an item in a grid, such as its price. */
+type Decorate<Placed extends BagItem> = (element: HTMLElement, one: Placed) => void;
+
+/** Shows the cells of a bag, a locker or a shelf with the items in them. Whoever owns it handles the clicks. */
 export function createItemGrid(panel: HTMLElement, content: Content, storage: Storage) {
     const { width, height } = STORAGES[storage];
     const element = create(`grid ${storage}`, panel);
@@ -109,11 +112,15 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
             return { spot, inTheWay: findInTheWay(content, storage, placed, held, spot) };
         },
         /** `body` is that of whoever looks, to mark what they can't wear. */
-        draw(now: readonly BagItem[], body: BodyDef | undefined): void {
+        draw<Placed extends BagItem>(
+            now: readonly Placed[],
+            body: BodyDef | undefined,
+            decorate?: Decorate<Placed>,
+        ): void {
             placed = now;
             for (const old of [...element.querySelectorAll('.item')]) old.remove();
             occupants.clear();
-            for (const one of placed) {
+            for (const one of now) {
                 const def = getItemDef(content, one.item.kind);
                 const item = create('item', element);
                 item.dataset.rarity = getRarity(one.item);
@@ -125,6 +132,7 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
                 item.style.setProperty('--w', `${turned.width}`);
                 item.style.setProperty('--h', `${turned.height}`);
                 item.append(createItemIcon(content, one.item.kind, one.turns, getCellSize()));
+                decorate?.(item, one);
                 for (const [x, y] of getCoveredCells(content, one.item, one))
                     occupants.set(y * width + x, one);
             }

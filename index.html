@@ -2013,6 +2013,81 @@
                 font-size: min(calc(var(--cell) * 0.32), 14px);
                 text-align: center;
             }
+            #inventory .card[hidden] {
+                display: none;
+            }
+            /* As tall as the locker's title, so that both cards have the same size. */
+            #inventory .shop-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                margin-bottom: calc(var(--cell) * 0.25);
+                font: 600 min(calc(var(--cell) * 0.5), 22px) system-ui;
+                letter-spacing: 0.08em;
+                white-space: nowrap;
+            }
+            #inventory .scrap {
+                color: #ffd9a0;
+                font-variant-numeric: tabular-nums;
+                letter-spacing: 0.02em;
+            }
+            #inventory .scrap svg {
+                width: 0.8em;
+                height: 0.8em;
+                margin-right: 0.35em;
+                fill: currentcolor;
+            }
+            #inventory .scrap .unit {
+                margin-left: 0.35em;
+                color: #8f97bd;
+                font-size: 0.7em;
+                font-weight: 500;
+            }
+            #inventory .shop .hint {
+                overflow: hidden;
+                white-space: nowrap;
+            }
+            /* What is held would be sold there, or not. */
+            #inventory .shop[data-drop='free'] .grid {
+                outline-color: #7dffb0;
+            }
+            #inventory .shop[data-drop='free'] .hint {
+                color: #a5f0c4;
+            }
+            #inventory .shop[data-drop='blocked'] .grid {
+                outline-color: #ff7d7d;
+            }
+            #inventory .shop[data-drop='blocked'] .hint {
+                color: #ff9a9a;
+            }
+            /* A price tag. The mark of what can't be worn makes room for it. */
+            #inventory .item .price {
+                position: absolute;
+                right: 2px;
+                bottom: 2px;
+                padding: 0 3px;
+                border-radius: 4px;
+                background: rgb(8 6 18 / 88%);
+                color: #ffd9a0;
+                font: 700 clamp(11px, calc(var(--cell) * 0.36), 15px) / 1.3 system-ui;
+                font-variant-numeric: tabular-nums;
+                letter-spacing: -0.02em;
+                white-space: nowrap;
+            }
+            /* What the player sold themselves, for as much as they got. */
+            #inventory .item .price[data-from='player'] {
+                color: #a5f0c4;
+            }
+            #inventory .item[data-dear] svg {
+                opacity: 0.45;
+            }
+            #inventory .item[data-dear] .price {
+                color: #ff8a8a;
+            }
+            #inventory .shelf .item[data-unfit]::after {
+                top: 3px;
+                bottom: auto;
+            }
             /* Narrower than the bag, in the middle above it. */
             #inventory .doll {
                 margin: 0 auto calc(var(--cell) * 0.35);
@@ -2603,6 +2678,16 @@
             .item-tooltip:not([data-pinned], [data-held]) :is(.affixes, .details) .keyword {
                 color: inherit;
                 text-decoration: none;
+            }
+            .item-tooltip .price {
+                margin-top: 8px;
+                padding-top: 6px;
+                border-top: 1px solid rgb(160 170 220 / 18%);
+                color: #ffd9a0;
+                font-weight: 600;
+            }
+            .item-tooltip .price[data-deal='false'] {
+                color: #ff8a8a;
             }
             .item-tooltip .hint {
                 margin-top: 6px;

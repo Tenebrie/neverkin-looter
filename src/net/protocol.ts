@@ -287,6 +287,10 @@ function toItemAction(value: unknown): ItemAction | undefined {
     if (type === 'wear' || type === 'unequip')
         return isName(value.slot) ? { type, slot: value.slot } : undefined;
     if (type === 'drop' || type === 'stow') return { type };
+    if (type === 'sell' || type === 'buy')
+        return isCount(value.item) && isName(value.shop)
+            ? { type, item: value.item, shop: value.shop }
+            : undefined;
     if (type !== 'put' || !isRecord(value.spot)) return undefined;
     const { into } = value;
     if (into !== 'bag' && into !== 'locker') return undefined;

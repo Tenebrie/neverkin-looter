@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { Content } from '../sim/content.ts';
-import type { BagItem } from '../sim/inventory.ts';
-import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from '../sim/savedGame.ts';
+import type { Account } from '../sim/accounts.ts';
+import type {
+    SavedAccount,
+    SavedCharacter,
+    SavedDrop,
+    SavedItem,
+    SavedWorld,
+} from '../sim/savedGame.ts';
 import {
     getExtra,
     isKnownCharacter,
@@ -13,7 +19,14 @@ import {
 import type { World } from '../sim/world.ts';
 import type { Json, JsonRecord } from './migrations/allMigrations.ts';
 import type { SaveData } from './saveFormat.ts';
-import { isRecord, readCharacter, readClass, readLocker, readWorld } from './saveFormat.ts';
+import {
+    isRecord,
+    isScrap,
+    readCharacter,
+    readClass,
+    readLocker,
+    readWorld,
+} from './saveFormat.ts';
 
 interface Person {
     /**
@@ -27,12 +40,13 @@ interface Person {
     locker: Json[];
     /** The part of it that isn't in the game, but stays in the file. */
     waiting: Json[];
+    scrap: number;
     /** What else the file says about the player. */
     extra?: JsonRecord;
 }
 
 const createPerson = (characters: Json[] = []): Person => ({
-    ...{ characters, unknown: new Map(), locker: [], waiting: [] },
+    ...{ characters, unknown: new Map(), locker: [], waiting: [], scrap: 0 },
 });
 
 export type GameRecord = ReturnType<typeof createGameRecord>;
@@ -82,14 +96,16 @@ export function createGameRecord(
         if (!isUsable) unreadPlayers.push(player);
         else {
             const characters = [...(player.characters as Json[])];
-            const parts = { key: true, characters: true, locker: true } as const;
+            const parts = { key: true, characters: true, locker: true, scrap: true } as const;
             const extra = toJson(getExtra(player, parts));
-            const { locker = [] } = player;
+            const { locker = [], scrap = 0 } = player;
             if (!Array.isArray(locker)) leftOver.push({ key: player.key as string, locker });
+            if (!isScrap(scrap)) leftOver.push({ key: player.key as string, scrap });
             identify(characters, createId);
             people.set(player.key as string, {
                 ...createPerson(characters),
                 ...(Array.isArray(locker) && { locker }),
+                ...(isScrap(scrap) && { scrap }),
                 extra,
             });
         }
@@ -180,22 +196,23 @@ export function createGameRecord(
                 if (unknown) person.unknown.set(id, unknown);
             };
         },
-        /** What is saved of someone's locker. Empty for someone new. */
-        findLocker(key: string): SavedItem[] {
+        /** What is saved that someone has in the town. Nothing for someone new. */
+        findAccount(key: string): SavedAccount {
             const person = people.get(key);
-            if (!person) return [];
+            if (!person) return { locker: [], scrap: 0 };
             const { read, unread } = readLocker(person.locker);
             person.waiting = unread;
-            return read;
+            return { locker: read, scrap: person.scrap };
         },
-        /** Call with what `addLocker` returns for the locker that was found. */
+        /** Call with what `addAccount` returns for the locker that was found. */
         keepWaiting(key: string, waiting: readonly SavedItem[]): void {
             people.get(key)?.waiting.push(...waiting.map(toJson));
         },
-        recordLocker(key: string, placed: readonly BagItem[]): void {
+        recordAccount(key: string, { locker, scrap }: Pick<Account, 'locker' | 'scrap'>): void {
             const person = people.get(key) ?? createPerson();
             people.set(key, person);
-            person.locker = [...recordPlaced(content, placed).map(toJson), ...person.waiting];
+            person.locker = [...recordPlaced(content, locker).map(toJson), ...person.waiting];
+            person.scrap = scrap;
         },
         recordWorld(from: World): void {
             world = recordWorld(content, from);
@@ -210,10 +227,11 @@ export function createGameRecord(
                     drops: [...[...drops, ...unknownDrops].map(toJson), ...unreadDrops],
                 },
                 players: [
-                    ...[...people].map(([key, { characters, locker, extra }]) => ({
+                    ...[...people].map(([key, { characters, locker, scrap, extra }]) => ({
                         key,
                         characters,
                         ...(locker.length > 0 && { locker }),
+                        ...(scrap > 0 && { scrap }),
                         ...extra,
                     })),
                     ...unreadPlayers,

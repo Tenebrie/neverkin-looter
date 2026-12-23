@@ -13,7 +13,7 @@ const getPlayer = (game: Game) => {
 };
 const listKinds = (placed: readonly { item: { kind: string } }[] | undefined) =>
     (placed ?? []).map(({ item }) => item.kind).sort();
-const getLocker = (game: Game) => game.world.lockers?.[getPlayer(game).locker ?? -1];
+const getLocker = (game: Game) => game.world.accounts?.[getPlayer(game).account ?? -1]?.locker;
 
 /** Where the middle of a cell is on screen. */
 async function findCell(page: Page, storage: 'bag' | 'locker', x: number, y: number) {

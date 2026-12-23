@@ -461,10 +461,13 @@ export function forgetTakenOff(
  */
 export function forgetTransientStates(
     content: Content,
-    world: Pick<World, 'actors' | 'drops' | 'lockers'>,
+    world: Pick<World, 'actors' | 'drops' | 'accounts'>,
 ) {
-    for (const { item } of [...world.drops, ...Object.values(world.lockers ?? {}).flat()])
-        forgetTransientState(content, item);
+    const inTown = Object.values(world.accounts ?? {}).flatMap(({ locker, shelves }) => [
+        ...locker,
+        ...Object.values(shelves).flat(),
+    ]);
+    for (const { item } of [...world.drops, ...inTown]) forgetTransientState(content, item);
     for (const { inventory } of world.actors) {
         if (!inventory) continue;
         const { bag, worn, held } = inventory;

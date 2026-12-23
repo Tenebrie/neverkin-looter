@@ -58,16 +58,46 @@ for (const renderer of ['three', 'flat'])
         await page.waitForTimeout(600);
         await page.screenshot({ path: testInfo.outputPath('talking.png') });
 
+        // What opens a screen takes the place of the menu.
+        await box.getByText('Buy & Sell').click();
+        await expect(box).toBeHidden();
+        await expect(says).toHaveCount(0);
+        await expect(page.locator('#inventory .shelf')).toBeVisible();
+    });
+
+for (const renderer of ['three', 'flat'])
+    test(`an answer leaves the menu as it is with the ${renderer} renderer`, async ({
+        page,
+        game,
+    }, testInfo) => {
+        await page.goto(`/?renderer=${renderer}`);
+        // Menus are up to the client, whatever the server knows of them.
+        await page.evaluate(() => {
+            const def = window.game?.content.entities?.bartender;
+            if (typeof def?.interact !== 'object') throw new Error('Nobody to talk to');
+            const { offers } = def.interact;
+            const rumour = { label: 'Heard any rumours?', answers: 'The boat is late again.' };
+            def.interact = { ...def.interact, offers: [...offers, rumour] };
+        });
+        const { x, y } = getPerson(game, 'bartender').position;
+        getPlayer(game).position = { x, y: y + 2.5 };
+        await expect(page.locator('#prompt')).toContainText('Talk');
+        await page.keyboard.press(INTERACT.code);
+        const box = page.locator('#choice');
+        await expect(box).toBeVisible();
+        const says = page.locator('.overhead .says');
+        await expect(says).toHaveText('What’ll it be?');
+
         // An answer is said right there, and then the usual thing is to leave.
         // It leaves the menu as it is.
         const size = await box.locator('.panel').boundingBox();
-        await box.getByText('Buy & Sell').click();
+        await box.getByText('Heard any rumours?').click();
         await expect(says).toContainText('late');
         expect(await box.locator('.panel').boundingBox()).toEqual(size);
         await page.waitForTimeout(400);
         await page.screenshot({ path: testInfo.outputPath('answered.png') });
         // Nor does it mark anything else.
-        await expect(box.locator('[data-current=true]')).toContainText('Buy & Sell');
+        await expect(box.locator('[data-current=true]')).toContainText('Heard any rumours?');
         await page.keyboard.press('Escape');
         await expect(box).toBeHidden();
         await expect(says).toHaveCount(0);

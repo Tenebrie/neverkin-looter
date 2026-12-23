@@ -129,6 +129,8 @@ export function createRifts(
     loot: Pick<Loot, 'drop'>,
     drops: Pick<MonsterDrops, 'give'>,
     groundFor: (world: World) => Ground,
+    /** Called once each time a boss has died, when the next level is open. */
+    onCompleted: () => void,
 ) {
     /** What each player is standing in, by id, so a portal only takes those who walk into it. */
     const touching = new Map<number, number>();
@@ -346,6 +348,7 @@ export function createRifts(
                     // Also gets the dead back up, so that nobody misses the end.
                     actor.health = getMaxHealth(content, actor);
                 }
+                onCompleted();
             }
             if (rift.closesAt === undefined) return;
             if (world.tick >= rift.closesAt || insiders().length === 0) collapse();

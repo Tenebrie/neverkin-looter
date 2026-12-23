@@ -124,16 +124,15 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   differ, and `getSkillValues` is the one place where stats change them. A value that it `scales` reads
   as what it comes to now, then its share of a power with that power's icon, such as `12 (110% ⚔)`.
 - **Keywords explain themselves where they are defined.** Named buffs by their `description`, damage
-  types by theirs and what they leave, and what no one file owns, such as stats and critical hits,
-  in the `glossary` of content. Tooltips find them by name, so texts need no markup, except
-  `[[word]]` for those with an everyday meaning, which say `onlyWhereMarked`. Clicking one opens its
-  explanation beside, and so on deeper, as in Paradox games. See `keywordStack.ts`. Tooltips let the
-  pointer through, and only take clicks once pinned with a key or the middle button, never by themselves, so that they
-  don't get in the way.
-  See `tooltipPin.ts`. A keyword can also be an icon alone, as in the monster's frame, see
-  `createKeywordTile`: that one explains itself as soon as the pointer is on it, with a line about
-  what it is on, such as how much this monster resists. So do the base stats in an item's tooltip,
-  with `explainOnHover`.
+  types by theirs and what they leave, and what no one file owns, such as stats and critical hits, in
+  the `glossary` of content. Tooltips find them by name, so texts need no markup, except `[[word]]` for
+  those with an everyday meaning, which say `onlyWhereMarked`. Clicking one opens its explanation
+  beside, and so on deeper, as in Paradox games. See `keywordStack.ts`. Tooltips let the pointer
+  through, and only take clicks once pinned with a key or the middle button, never by themselves, so
+  that they don't get in the way. See `tooltipPin.ts`. A keyword can also be an icon alone, as in the
+  monster's frame, see `createKeywordTile`: that one explains itself as soon as the pointer is on it,
+  with a line about what it is on, such as how much this monster resists. So do the base stats in an
+  item's tooltip, with `explainOnHover`.
 - **A base item can only have stats with an icon.** `BaseStat` in `glossary.ts` is worked out from the
   entries that have one, so an item with any other stat doesn't compile. Resistances have the icon of
   their damage type.
@@ -384,11 +383,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold. What is carried off a
   shelf stays the shop's until it is put down: only the player's own client knows of it, and `buy` pays and
   puts it in its place in one step. So nothing unpaid is ever carried away or lost.
-- **What shops have is rolled on the server and never saved.** `shopStock.ts` rolls it when a player's account
-  is made, and again for everyone when a boss dies, but not when a rift opens, which would be a way to
-  reroll. Prices are on the shelf with the item, so what was sold costs what was paid for it. A full shelf
-  lets go of what was sold first. Clients predict trades with the same rules, in `trading.ts`. What things
-  are worth and which shops there are is content, in `tradeTable.ts`.
+- **What shops have is rolled on the server and never saved.** `shopStock.ts` rolls it when a player's
+  account is made, and again for everyone when a boss dies, but not when a rift opens, which would be a
+  way to reroll. Prices are on the shelf with the item, so what was sold costs what was paid for it. What
+  a player paid is in `Account.paid`, which isn't saved either. `endRefunds` clears it when they leave
+  town, and for whatever anyone carries out for them. A full shelf lets go of what was sold first.
+  Clients predict trades with the same rules, in `trading.ts`. What things are worth and which shops
+  there are is content, in `tradeTable.ts`.
 - **A deleted character is only in the copy** that the server keeps of the save right before, as for
   `reset` and `load`. Without that copy, nothing is deleted. Entries that this version can't use are
   never deleted, as nobody sees them in the list.
@@ -475,7 +476,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **An entity either does something or talks.** `interact` is a function, which changes the world, or a
   `Talk`: a name, a greeting and offers, each of which opens a screen or gets an answer. Only the client of
   that player acts on it, so the world never hears of it and nobody else is held up. The interface adds
-  the goodbye. A shop, a storage or a workshop is another `ScreenName` and one offer.
+  the goodbye. A shop, a storage or a workshop is another `Screen` and one offer.
 - **People are clicked, things are used with the key.** Whoever talks gets an outline and their name under
   the pointer, and a click walks there. An opponent under the pointer goes first. The key uses a thing in
   reach before it talks to anyone, so nobody who works beside the conduit is in its way.

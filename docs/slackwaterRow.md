@@ -61,15 +61,15 @@ storage. One can talk to all of them. The clerk opens one's locker, and the part
 the curio dealer and the bartender trade. The gambler takes bets. The bartender also plays cards. What the others do is still to
 come: TASK-52.
 
-| What         | Where                                  | Who stands there                                 |
-| ------------ | -------------------------------------- | ------------------------------------------------ |
-| **Storage**  | the left-luggage office, on the square | a clerk behind the counter                       |
-| **Shops**    | the market, and the curio stall        | a keeper behind each stall, and the curio dealer |
-| **Crafting** | the workshop, in the yard              | the mechanic, at the workbench                   |
-| Outfits      | the tailor's barge                     | the tailor, on the free deck at its east end     |
-| Rumours      | Innsmouth                              | the bartender, and guests on the terrace         |
-| Gambling     | a table on Innsmouth's terrace         | the gambler                                      |
-| Rifts        | the conduit, and the gate beside it    | one of the team, at the control desk             |
+| What         | Where                                  | Who stands there                                    |
+| ------------ | -------------------------------------- | --------------------------------------------------- |
+| **Storage**  | the left-luggage office, on the square | a clerk behind the counter                          |
+| **Shops**    | the market, and the curio stall        | the parts dealer, the gardener and the curio dealer |
+| **Crafting** | the workshop, in the yard              | the mechanic, at the workbench                      |
+| Outfits      | the tailor's barge                     | the tailor, on the free deck at its east end        |
+| Rumours      | Innsmouth                              | the bartender, and guests on the terrace            |
+| Gambling     | a table on Innsmouth's terrace         | the gambler                                         |
+| Rifts        | the conduit, and the gate beside it    | one of the team, at the control desk                |
 
 **The left-luggage office** has a counter with a wall of mismatched lockers from a drowned railway
 station, around (-4, -5.9), west of the way from the start to the conduit. Everyone passes it before

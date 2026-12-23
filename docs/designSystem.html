@@ -839,7 +839,13 @@ void main(){
                             .split(' ')
                             .map(Number);
                         const pad =
-                            made === 'brush' || made === 'ink' ? 130 : made === 'slab' ? 90 : 34;
+                            made === 'brush'
+                                ? 260
+                                : made === 'ink'
+                                  ? 150
+                                  : made === 'slab'
+                                    ? 90
+                                    : 34;
                         const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
                         gl.scissor(
                             Math.floor((box.x - pad) * scale),

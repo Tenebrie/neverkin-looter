@@ -409,8 +409,3 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Loose cloth is faked.** Each corner of a skirt or coat tail springs back to where it hangs, and
   legs push it out. Corners know only the one above them, which is enough from the game's camera.
 - **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".
-
-## MVP
-
-Two connected players, and simple shapes. They start in the town, open a rift, fight through a random
-dungeon to its boss, and return. Skills are on the left mouse button, Q, E, R and 1-4. Monsters attack with skills, not contact damage. Loot and stats came after it.

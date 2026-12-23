@@ -40,8 +40,15 @@ it('uses the conduit rather than talking to whoever works at it', () => {
     expect(used?.entity.id).toBe(conduit?.id);
 });
 
-it('finds a way to everyone from wherever one can walk to in town', () => {
-    const plainEntities = (content.room.entities ?? []).map((one, id) => ({ ...one, id }));
+const portal = content.rift?.portal;
+if (!portal) throw new Error('No portal');
+it.each([
+    { town: 'with no rift', added: [] },
+    { town: 'around the portal of an open rift', added: [portal] },
+])('finds a way to everyone from wherever one can walk to in town, $town', ({ added }) => {
+    const plainEntities = [...(content.room.entities ?? []), ...added].map((one, id) => ({
+        ...{ ...one, id },
+    }));
     const ground = createGround(content, { rift: null, plainEntities });
     const { width, height } = content.room;
     const stuck: string[] = [];
@@ -61,6 +68,8 @@ it('finds a way to everyone from wherever one can walk to in town', () => {
                 const start = { position: { x: 0, y: 0 }, reach: 1 };
                 const ways = getTownWays(ground, def.radius);
                 if (ways.trace(player.position, start).length === 0) continue;
+                // Whoever stands in the portal has been through it already.
+                if (ground.isTouching(player.position, 0)) continue;
                 count++;
                 const walk = createWalkToGoal(() => destination);
                 walk.start('there');
@@ -69,6 +78,7 @@ it('finds a way to everyone from wherever one can walk to in town', () => {
                     last = walk.step(player, ground, def.radius);
                     if (last?.type !== 'walk') break;
                     moveActor(player, last.move, def, ground);
+                    if (ground.isTouching(player.position, 0)) break;
                 }
                 if (last?.type !== 'arrive') stuck.push(`${kind} from ${x}, ${y}`);
             }

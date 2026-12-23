@@ -361,6 +361,7 @@ function connect() {
         connect();
     };
     connection.onClose(() => {
+        walkToGoal.cancel();
         if (hasLeft) return;
         // The server comes back as another build, which needs its own page.
         if (opened.isRestarting) window.location.reload();
@@ -399,6 +400,8 @@ function getMenu(player: Actor, id: number): EntityMenu | undefined {
     const { x, y } = entity.position;
     if (Math.hypot(x - player.position.x, y - player.position.y) > (def.reach ?? 0))
         return undefined;
+    // What is chosen goes to the thing that the key would use, so nothing else may ask.
+    if (!getTalk(def) && findUsable(content, world, player)?.entity.id !== id) return undefined;
     const openRiftLevel = getOpenRiftLevel(content, world);
     return getEntityMenu(def, { rift: world.rift, openRiftLevel });
 }
@@ -407,6 +410,8 @@ function openMenu(id: number): boolean {
     const asks = session.player && getMenu(session.player, id);
     asking = asks && id;
     choiceBox.open(asks);
+    // One stays to talk, wherever one was going.
+    if (asks) walkToGoal.cancel();
     return asks !== undefined;
 }
 
@@ -666,6 +671,13 @@ function frame(time: number) {
         hud.say(shownSaveProblem ?? 'The game is saved again', SAVE_PROBLEM_SECONDS);
     }
 
+    // Also without a player, as a lost connection ends every talk.
+    if (choiceBox.isOpen) {
+        const canAsk = player && !menu.isOpen && !reportBox.isOpen;
+        const asks = canAsk && asking !== undefined ? getMenu(player, asking) : undefined;
+        choiceBox.update(asks, performance.now());
+    }
+
     // What is done in the terminal shows right away, such as another light, and so do the tooltips
     // that are to be edited.
     const pointer = input.pointer();
@@ -811,12 +823,6 @@ function frame(time: number) {
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
-        const isAsking = !menu.isOpen && !reportBox.isOpen;
-        if (choiceBox.isOpen)
-            choiceBox.update(
-                isAsking && asking !== undefined ? getMenu(player, asking) : undefined,
-                performance.now(),
-            );
         const boss = findBoss(content, player, shown.actors);
         const target = lockedOn ?? pointedAt;
         targetFrame.show(

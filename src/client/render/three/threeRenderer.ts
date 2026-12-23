@@ -317,7 +317,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
 
         capture: () => frames.capture(),
 
-        // The corners of the box around its body, where the body last stood.
+        // The corners of the box around its body, where the body last stood. Those behind the camera would
+        // come out mirrored, so they don't count, and without any others it is nowhere on the screen.
         getScreenBounds(entityId) {
             const model = models.get(entityId);
             const extent = model?.extent ?? places.find(entityId)?.extent;
@@ -333,7 +334,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     )
                     // That of an entity is in the world already.
                     .applyMatrix4(model?.body.matrixWorld ?? inPlace)
-                    .project(camera);
+                    .applyMatrix4(camera.matrixWorldInverse);
+                if (corner.z > -camera.near) continue;
+                corner.applyMatrix4(camera.projectionMatrix);
                 const x = ((corner.x + 1) / 2) * window.innerWidth;
                 const y = ((1 - corner.y) / 2) * window.innerHeight;
                 bounds.left = Math.min(bounds.left, x);

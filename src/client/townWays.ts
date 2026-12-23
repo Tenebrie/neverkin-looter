@@ -8,6 +8,8 @@ import type { Vec2 } from '../sim/world.ts';
 const STEP = 0.25;
 /** Room to spare beside a body, so that it doesn't rub along everything. */
 const SPARE = 0.05;
+/** How far to stay away from what takes a player elsewhere, such as a portal. */
+const BERTH = 0.25;
 /** The most spots to look at, for a goal that can't be reached. */
 const MOST_SPOTS = 60_000;
 /** How much rather one walks a metre than stays a metre further from the goal. */
@@ -50,6 +52,7 @@ export interface TownWays {
 function createTownWays(ground: Ground, radius: number): TownWays {
     const free = new Map<number, boolean>();
     const hasRoom = (position: Vec2, size: number) => {
+        if (ground.isTouching(position, BERTH)) return false;
         const body = { position: { ...position }, velocity: { x: 0, y: 0 } };
         ground.confine(body, size);
         return Math.hypot(body.position.x - position.x, body.position.y - position.y) < 0.01;

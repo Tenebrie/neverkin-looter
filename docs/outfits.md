@@ -5,7 +5,7 @@ gear a player makes or finds early on matches instead of looking like a clown. T
 wearing several pieces gives nothing extra. Uniques and curios are where single items get a story.
 
 Later, crafting makes outfit pieces, and gear is improved rather than thrown away: moving affixes,
-adding them, raising the item level within its base's limits. See `docs/open-work.md`.
+adding them, raising the item level within its base's limits. See TASK-10 on the board.
 
 ## Slots by level
 

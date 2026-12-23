@@ -180,7 +180,9 @@ test('holds what it picks up by its middle, and puts it down by it, also turned'
     const bag = await page.locator('#inventory .bag').boundingBox();
     if (!bag) throw new Error('No bag');
     const cell = bag.width / BAG.width;
-    const at = (x: number, y: number) => [bag.x + x * cell, bag.y + y * cell] as const;
+    // Whole pixels, as Firefox tells of no others.
+    const at = (x: number, y: number) =>
+        [Math.round(bag.x + x * cell), Math.round(bag.y + y * cell)] as const;
 
     // Taken by its corner, two cells wide and three tall, it hangs from its middle.
     await page.mouse.click(...at(0.2, 0.2));

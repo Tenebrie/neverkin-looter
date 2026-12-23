@@ -37,7 +37,11 @@ test('the item tooltip follows the pointer and lets it through, until the pointe
     const bag = await page.locator('#inventory .bag').boundingBox();
     if (!bag) throw new Error('No bag');
     const cell = bag.width / BAG.width;
-    const at = (x: number, y: number) => [bag.x + (x + 0.5) * cell, bag.y + (y + 0.5) * cell];
+    // Whole pixels, as Firefox tells of no others.
+    const at = (x: number, y: number) => [
+        Math.round(bag.x + (x + 0.5) * cell),
+        Math.round(bag.y + (y + 0.5) * cell),
+    ];
     const tooltip = page.locator('#item-tooltip');
 
     // It follows the pointer over the item, and the pointer goes through it to the next one.

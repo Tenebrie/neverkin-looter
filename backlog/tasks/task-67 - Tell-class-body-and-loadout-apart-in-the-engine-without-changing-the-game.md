@@ -1,0 +1,22 @@
+---
+id: TASK-67
+title: Tell class, body and loadout apart in the engine, without changing the game
+status: To Do
+assignee: []
+created_date: '2026-12-23T04:32:06Z'
+labels:
+  - tech
+dependencies: []
+priority: high
+type: chore
+ordinal: 37040
+workflow_history:
+  - at: '2026-12-23T04:32:06Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Actor.kind means class, body, model, base stats and skills, and is read in about 21 files of the sim. First narrow readers (getBody, getLoadout, getClass), then what is behind them. getSkillIn must take the actor rather than its definition, and dodge should be a role on the skill. First step of the weapon and class rework.
+<!-- SECTION:DESCRIPTION:END -->

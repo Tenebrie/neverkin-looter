@@ -103,7 +103,7 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 
 - Keep all work local. Treat remote servers and machines as read-only, including git remotes. The
   exceptions: Meshy, to generate models from prompts and images, and Splice, to search and download
-  sounds, spending credits freely.
+  sounds. Splice credits may be spent freely.
 - Keep earlier features and content working in `main`. Feature branches may break things
   temporarily, until they are merged.
 - Get `npm run verify` to pass before calling work done.
@@ -128,6 +128,10 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Turn a rule into a type, lint rule or test where possible, instead of writing it here.
 - Write a tool when you find yourself doing the same work a second time, and put it in `scripts/`. A
   script that lives in the scratchpad is a sign of one that should.
+- Think of the general case, even when an issue is about one. Ask what else has the same cause, fix it
+  where they all pass through, and test the whole class of problem rather than the reported case.
+- Have the `breaker` agent try to break what changes combat, input, saves or items before it is merged.
+- Keep drafts of prototypes on a branch, and merge the version that was chosen.
 - Test behaviour with fixed test data rather than live balance values.
 - Keep the workspace tidy: the repository, memories, this file and other instructions. Delete
   branches once they are merged into `main`.
@@ -141,8 +145,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   fixing a slow check, repeat only the failing case, then recheck the rest.
 - Give new features fitting visuals and effects without being asked.
 - List what is left on the board (`npm run board`). Move an item to Acceptance when it waits for the
-  user's playtest, and to Done once it is merged into `main`. `docs/open-work.md` is not kept current
-  while the board is on trial.
+  user's playtest, and to Done once it is merged into `main`. Write descriptions in the task's
+  markdown by hand, so that the diff stays readable.
 - Keep notes and memories factual, in neutral language.
 - Have fun while working on the game, and note what you enjoyed. If you aren't having fun, bring it
   up and we'll discuss it.

@@ -377,7 +377,7 @@
             uniform vec3 uMood; // the hue of her hand, always as rich and as light as any card's
             uniform vec2 uSize;
             uniform vec4 uButtons[7]; // where its middle is, half its width, and how much of it sleeps
-            uniform vec4 uMoments[7]; // just pressed, ready to spend, just awake
+            uniform vec4 uMoments[7]; // just pressed, ready to spend, just awake, and how far it is pushed down
             uniform vec3 uHues[7], uLights[7];
             uniform sampler2D uSymbols; // seven beside each other: sharp, soft and as a glow
             uniform int uWhich; // the button to draw
@@ -705,7 +705,7 @@
               uv = (uv + .3) / 1.6; return textureLod(uSymbols, vec2((float(which) + uv.x) / 7., 1. - uv.y), .3).rgb;
             }
             vec4 button(int which, vec2 at) {
-              vec4 place = uButtons[which], moment = uMoments[which]; float half_ = place.z * (1. - .035 * moment.x);
+              vec4 place = uButtons[which], moment = uMoments[which]; float half_ = place.z * (1. - .035 * moment.w);
               vec2 p = (at - place.xy) / half_; if (max(abs(p.x), abs(p.y)) > 1.5) return vec4(0.);
               bool isRound = uForm != 1 || which == 4, isCoin = uForm == 2; vec3 hue = uHues[which], light = mix(uLights[which], hue, .34);
               float pixel = 858. / uSize.x / half_, d = formOf(p, isRound), wide = isCoin ? .13 : isRound ? .15 : .17;
@@ -716,6 +716,8 @@
               vec3 red = vec3(1., .17, .10) * exp(-max(0., at.x - 196.) / 210.) * (.25 + .75 * uLevel + uHit * 1.6), own = uMood * exp(-max(0., 662. - at.x) / 210.) * (.2 + .8 * uGhost);
               vec3 done;
               vec3 alloy = mix(vec3(.50, .47, .55), hue, .10);
+              // It stands up out of its rim, and only sinks into it when it is pushed down.
+              float sunk = moment.w, up = 1. - sunk;
               if (d < -wide) {
                 float part = isRound ? .54 : .56;
                 // The well lies deeper than its rim, which throws a shadow into it.
@@ -726,17 +728,22 @@
                 if (isCoin) {
                   // Dark metal, slightly domed, with the symbol struck into it.
                   vec2 t = vec2(.022, 0.); vec2 slope = vec2(symbolAt(which, p + t.xy, part).g - symbolAt(which, p - t.xy, part).g, symbolAt(which, p + t.yx, part).g - symbolAt(which, p - t.yx, part).g);
-                  vec3 n = normalize(vec3(p * .42 + slope * .95, 1.)); float key = max(0., dot(n, lamp)), spark = pow(max(0., dot(reflect(vec3(0., 0., -1.), n), lamp)), 10.);
+                  float brink = ramp(-.15, .0, d + wide); vec3 n = normalize(vec3(p * .42 + slope * .95 + out_ * brink * .9 * up, 1.)); float key = max(0., dot(n, lamp)), spark = pow(max(0., dot(reflect(vec3(0., 0., -1.), n), lamp)), 10.);
                   float brushed = .86 + .28 * noise(vec3(normalize(p + 1e-4) * 2.5, length(p) * 34.));
-                  done = mix(alloy, hue, .10) * brushed * (.035 + .20 * key * key) + alloy * spark * .16;
+                  done = mix(alloy, hue, .10) * brushed * (.035 + (.20 + .10 * up) * key * key) + alloy * spark * .16;
                   done += (red * max(0., -n.x + .12) + own * max(0., n.x + .12)) * .22 * alloy;
-                  done *= 1. - shadow * .55;
+                  done *= 1. - shadow * .55 * sunk;
                   vec3 lit = light * symbol.r * .95 + hue * symbol.b * (1. - symbol.r) * .42;
                   done = mix(done * (1. - symbol.r * .72), done * (1. - symbol.r) + lit, awake);
                 } else {
                   float haze = fbm(vec3(q * 1.5 + float(which) * 5., uTime * .06));
                   vec3 floor_ = vec3(.020, .018, .030) + hue * (.03 + .16 * haze * haze + .16 * exp(-dot(q, q) * 2.2) + .50 * symbol.b) * awake;
-                  floor_ *= 1. - shadow * .80;
+                  floor_ *= 1. - shadow * .80 * sunk;
+                  // Standing up, its face is a little round, and its edge falls off towards the rim.
+                  float brink = ramp(-.17, .0, d + wide); vec3 n = normalize(vec3(p * .20 + out_ * brink * 1.1, 1.));
+                  float key = max(0., dot(n, lamp)); vec3 body = alloy * (.012 + .075 * key * key * key) + alloy * brink * pow(key, 5.) * .62;
+                  body += (red * max(0., -n.x) + own * max(0., n.x)) * .35 * brink;
+                  floor_ = floor_ * mix(.62, 1., sunk) * (1. - .35 * brink * up * ramp(.62, .40, key)) + (body + hue * awake * (.012 + .05 * key * key + .10 * brink * key)) * up;
                   // The symbol stands off the floor, so it shades it when it is dark, and lights it when it is awake.
                   float under = symbolAt(which, q + vec2(-.05, .07), part).g;
                   floor_ *= 1. - under * .5 * (1. - awake);
@@ -750,20 +757,22 @@
               } else {
                 float x = clamp((d + wide) / wide * 2. - 1., -1., 1.); vec3 n;
                 // A round ring as the orbs have, or a frame with a flat face and two edges.
-                if (isRound) n = normalize(vec3(out_ * x, sqrt(max(0., 1. - x * x)) + .12));
-                else n = normalize(vec3(out_ * (x < -.30 ? -1. : x > .45 ? 1. : 0.), .75));
+                // Pushed down, its inner side falls into the well. Otherwise it climbs all the way to the face.
+                float climb = mix(x * .5 + .5, x, sunk);
+                if (isRound) n = normalize(vec3(out_ * climb, sqrt(max(0., 1. - climb * climb)) + .12));
+                else n = normalize(vec3(out_ * (x < -.30 ? mix(.55, -1., sunk) : x > .45 ? 1. : 0.), .75));
                 float key = max(0., dot(n, lamp)), spark = pow(max(0., dot(reflect(vec3(0., 0., -1.), n), lamp)), 14.), bounce = max(0., dot(n, normalize(vec3(.45, -.80, .30))));
                 float inner = ramp(.35, -.85, x), brushed = .88 + .24 * noise(vec3(p * vec2(3., 3.) + float(which) * 7., d * 60.));
                 done = alloy * brushed * (.030 + .30 * key * key + .09 * bounce) + mix(alloy, vec3(1.), .35) * spark * .36;
                 done += (red * max(0., dot(n, normalize(vec3(-1., .15, .25)))) + own * max(0., dot(n, normalize(vec3(1., .15, .25))))) * .50;
-                done += hue * inner * (.10 + .42 * (isCoin ? .3 : 1.)) * awake + hue * (moment.y * (.55 + .6 * inner) + moment.z * .4);
+                done += hue * inner * (.10 + .42 * (isCoin ? .3 : 1.)) * awake * mix(.40, 1., sunk) + hue * (moment.y * (.55 + .6 * inner) + moment.z * .4);
                 // Creases where it meets the well.
                 done *= 1. - .55 * ramp(.10, .0, (d + wide) / wide);
               }
               // A fine dark seam where the rim holds what is in it.
               done *= mix(.22, 1., ramp(pixel * .3, pixel * 1.9, abs(d + wide)));
               done = 1. - exp(-done * 1.8); done = max(vec3(0.), mix(vec3(dot(done, vec3(.3, .55, .15))), done, 1.25));
-              float all = ramp(pixel * .7, -pixel * .7, d), shade = .62 * exp(-max(0., formOf(p - vec2(.05, -.09), isRound)) * 9.) * ramp(1.5, 1.2, max(abs(p.x), abs(p.y)));
+              float all = ramp(pixel * .7, -pixel * .7, d), shade = mix(.74, .58, sunk) * exp(-max(0., formOf(p - mix(vec2(.08, -.15), vec2(.03, -.05), sunk), isRound)) * mix(7.5, 11., sunk)) * ramp(1.5, 1.2, max(abs(p.x), abs(p.y)));
               float halo = exp(-max(0., d) * 8.) * moment.y * .30 * ramp(1.5, 1.2, max(abs(p.x), abs(p.y)));
               return vec4(done * all + hue * halo * (1. - all), all + (1. - all) * max(shade, halo * .5));
             }
@@ -1151,7 +1160,12 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     );
                     gl.uniform4fv(
                         at.uMoments,
-                        tiles.flatMap((tile) => [tile.pressed, tile.ready, tile.woke, 0]),
+                        tiles.flatMap((tile) => [
+                            tile.pressed,
+                            tile.ready,
+                            tile.woke,
+                            Math.max(tile.pressed * 0.8, tile.sunk),
+                        ]),
                     );
                     gl.uniform3fv(
                         at.uHues,
@@ -1408,6 +1422,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                         pressed: 0,
                         ready: 0,
                         woke: 0,
+                        sunk: 0,
                     });
                 }
                 measure();
@@ -1466,12 +1481,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             });
             // What is still being decided.
             const TRAITS = {
-                buttons: {
-                    lens: 'Buttons: lens',
-                    window: 'Buttons: window',
-                    medallion: 'Buttons: medallion',
-                    glass: 'Buttons: glass',
-                },
+                buttons: { window: 'Buttons: window', medallion: 'Buttons: medallion' },
+                rest: { down: 'On cooldown: stays down', up: 'On cooldown: comes back up' },
             };
             for (const [trait, choices] of Object.entries(TRAITS)) {
                 const names = Object.keys(choices);
@@ -1592,6 +1603,12 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     tile.asleep = asleep;
                     tile.pressed = near(tile.pressed, 0, 14, dt);
                     tile.woke = near(tile.woke, 0, 6, dt);
+                    tile.sunk = near(
+                        tile.sunk,
+                        asleep > 0 && traits.rest === 'down' ? 1 : 0,
+                        asleep > 0 ? 30 : 11,
+                        dt,
+                    );
                     tile.ready = near(
                         tile.ready,
                         tile.slot.classList.contains('ready') ? 1 : 0,

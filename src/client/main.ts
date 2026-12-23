@@ -673,7 +673,7 @@ function frame(time: number) {
 
     // Also without a player, as a lost connection ends every talk.
     if (choiceBox.isOpen) {
-        const canAsk = player && !menu.isOpen && !reportBox.isOpen;
+        const canAsk = player && !menu.isOpen;
         const asks = canAsk && asking !== undefined ? getMenu(player, asking) : undefined;
         choiceBox.update(asks, performance.now());
     }

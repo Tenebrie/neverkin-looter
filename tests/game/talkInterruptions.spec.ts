@@ -131,3 +131,44 @@ test('a lost connection takes the menu with it', async ({ page, game }) => {
     await expect(page.getByText('Connecting...')).toBeVisible();
     await expect(box(page)).toBeHidden({ timeout: 3000 });
 });
+
+test('a report on the menu shows it, and leaves it open', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    const { x, y } = getPerson(game, 'tailor').position;
+    getPlayer(game).position = { x, y: y - 3 };
+    await expect(page.locator('#prompt')).toContainText('Talk');
+    await page.keyboard.press(INTERACT.code);
+    await expect(box(page)).toBeVisible();
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report')).toBeVisible();
+    // What is typed is for the note alone, also what would pick something.
+    await page.keyboard.type('1 f');
+    await page.waitForTimeout(300);
+    await expect(box(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#report')).toBeHidden();
+    await expect(box(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(box(page)).toBeHidden();
+});
+
+test.describe('on a screen with twice the pixels', () => {
+    test.use({ viewport: { width: 1728, height: 909 }, deviceScaleFactor: 2 });
+
+    test('what is painted fits the window', async ({ page, game }, testInfo) => {
+        await page.goto('/?renderer=three');
+        const { x, y } = getPerson(game, 'bartender').position;
+        getPlayer(game).position = { x, y: y + 3 };
+        await expect(page.locator('#prompt')).toContainText('Talk');
+        await page.keyboard.press(INTERACT.code);
+        await expect(box(page)).toBeVisible();
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: testInfo.outputPath('dense.png'), scale: 'css' });
+        const window = { x: 0, y: 0, width: 1728, height: 909 };
+        expect(await box(page).locator('.paint').boundingBox()).toEqual(window);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#menu')).toBeVisible();
+        expect(await page.locator('#menu .paint').boundingBox()).toEqual(window);
+    });
+});

@@ -419,8 +419,3 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   shader, mist and movement, listed in `allLooks.ts`. A skill says how close it is to being
   affordable with `getReadiness`, and when it is a good moment for it with `shines`.
 - **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".
-
-## MVP
-
-Two connected players, and simple shapes. They start in the town, open a rift, fight through a random
-dungeon to its boss, and return. Skills are on the left mouse button, Q, E, R and 1-4. Monsters attack with skills, not contact damage. Loot and stats came after it.

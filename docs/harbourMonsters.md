@@ -1,6 +1,6 @@
 # The monsters of the drowned harbour
 
-Working brief for whoever models them. The user has seen these designs and loves them (2026-12-22), so
+The designs, and what holds for any new monster. The user has seen these designs and loves them (2026-12-22), so
 keep each idea as it is, and decide the rest.
 
 | Kind          | Model file           | What it is                                                                                                                                                            | What its attack shows                                                                          |

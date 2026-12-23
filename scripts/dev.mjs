@@ -5,8 +5,11 @@
 //
 // The game is saved in `saves/dev.json` of the main checkout, or in the file given with --save, and
 // goes on from there. A report that is loaded neither reads nor changes it.
+//
+// Bought sounds are made ready first, see `soundFolder.ts`. New ones need a restart.
 import { spawn } from 'node:child_process';
 import { getSaveFile } from './saveFolder.ts';
+import { prepareGameSounds } from './soundFolder.ts';
 
 const args = process.argv.slice(2);
 // Only the server knows what to do with these, and each takes the value after it.
@@ -16,6 +19,8 @@ const clientArgs = args.filter(
 );
 const keepsOwn = args.includes('--save') || args.includes('--load');
 const saveArgs = keepsOwn ? [] : ['--save', getSaveFile('dev')];
+// Before the client is built, which has to know which sounds there are.
+prepareGameSounds();
 const children = [
     spawn(
         process.execPath,

@@ -1,4 +1,5 @@
 import { defineConfig } from '@rsbuild/core';
+import { listSounds } from './scripts/soundFolder.ts';
 
 /**
  * Set by tools whose pages must go on as they are, such as the game tests. Someone else may change
@@ -7,7 +8,11 @@ import { defineConfig } from '@rsbuild/core';
 const isSteady = process.env.STEADY_PAGES === '1';
 
 export default defineConfig(({ command }) => ({
-    source: { entry: { index: './src/client/main.ts' } },
+    source: {
+        entry: { index: './src/client/main.ts' },
+        // Known in advance, so that a game without sounds asks for none.
+        define: { SOUND_FILES: JSON.stringify(listSounds()) },
+    },
     html: { template: './index.html' },
     server: { host: 'localhost' },
     dev: isSteady ? { hmr: false, liveReload: false } : {},

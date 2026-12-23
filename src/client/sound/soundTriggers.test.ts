@@ -1,0 +1,203 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { TICK_RATE } from '../../sim/config.ts';
+import type { Content, SkillDef } from '../../sim/content.ts';
+import type { EventOf, SimEvent } from '../../sim/events.ts';
+import type { BodyDef } from '../../sim/items.ts';
+import type { RatModel } from '../../sim/models.ts';
+import type { SkillVfx } from '../../sim/vfx.ts';
+import type { Actor, Vec2 } from '../../sim/world.ts';
+import { createWorld, spawnActor } from '../../sim/world.ts';
+import type { DropView } from '../render/renderer.ts';
+import type { HeardFrame } from './soundTriggers.ts';
+import { createSoundTriggers } from './soundTriggers.ts';
+
+const skill = (vfx: SkillVfx, more: Partial<SkillDef> = {}): SkillDef => ({
+    ...{ vfx, windup: 0.1, recovery: 0.5, moveFactor: 1, area: { range: 3, arc: 1 } },
+    execute() {},
+    ...more,
+});
+const createBody = (takes: string): BodyDef => ({
+    slots: [{ name: takes, label: '', takes, at: { x: 0, y: 0 }, size: { width: 2, height: 2 } }],
+    size: { width: 2, height: 2 },
+});
+const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
+const ratModel = { name: 'rat', color: 0, height: 1, length: 1 } as RatModel;
+const content: Content = {
+    room: { width: 90, height: 90 },
+    actors: {
+        hero: { ...stats, team: 'players', body: createBody('feet') },
+        deer: { ...stats, team: 'players', body: createBody('hooves') },
+        wolf: { ...stats, team: 'monsters' },
+        rat: { ...stats, team: 'monsters', model: ratModel },
+    },
+    skills: {
+        cut: skill({ cast: 'slash' }),
+        shine: skill({ cast: 'nova' }),
+        roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
+        smash: skill({ windup: 'area', cast: 'slam' }, { windup: 1 }),
+        scratch: skill({ windup: 'area', cast: 'claw' }, { windup: 0.4 }),
+    },
+};
+
+const heard: string[] = [];
+let triggers: ReturnType<typeof createSoundTriggers>;
+let world: ReturnType<typeof createWorld>;
+let self: Actor;
+let friend: Actor;
+let wolf: Actor;
+
+const spawn = (kind: string, position: Vec2) => spawnActor(world, content, kind, position);
+
+beforeEach(() => {
+    world = createWorld();
+    self = spawn('hero', { x: 0, y: 0 });
+    friend = spawn('hero', { x: 4, y: 0 });
+    wolf = spawn('wolf', { x: 2, y: 0 });
+    triggers = createSoundTriggers(content, (cue, importance) =>
+        heard.push(`${cue} ${importance}`),
+    );
+});
+
+/** What is heard in one frame. */
+function hear(frame: Partial<HeardFrame>): string[] {
+    heard.length = 0;
+    const nothing = { events: [], drops: [], items: [], time: 0 };
+    triggers.update({ ...nothing, actors: world.actors, self: self.id, ...frame });
+    return [...heard];
+}
+const hearEvents = (...events: SimEvent[]) => hear({ events });
+
+const hit = (source: Actor, target: Actor, more: Partial<EventOf<'hit'>> = {}): SimEvent => ({
+    ...{ type: 'hit', source: source.id, target: target.id, amount: 3, damageType: 'physical' },
+    ...more,
+});
+const use = ({ id, kind, position }: Actor, name: string): SimEvent => ({
+    ...{ type: 'skill', actor: id, kind, skill: name, position, facing: 0 },
+});
+
+describe('hits', () => {
+    it('matter by who deals and who takes them', () => {
+        expect(hearEvents(hit(self, wolf))).toEqual(['hit own']);
+        expect(hearEvents(hit(friend, wolf))).toEqual(['hit friend']);
+        expect(hearEvents(hit(wolf, friend))).toEqual(['hit rest']);
+        expect(hearEvents(hit(wolf, self))).toEqual(['hit danger']);
+    });
+
+    it('crunch when critical, and crackle with static', () => {
+        expect(hearEvents(hit(self, wolf, { critical: true }))).toEqual(['critical own']);
+        const damageType = 'static';
+        expect(hearEvents(hit(self, wolf, { damageType }))).toEqual(['zap own', 'hit own']);
+        const strike = hit(self, wolf, { damageType, cause: 'strike' });
+        expect(hearEvents(strike)).toEqual(['zap own']);
+    });
+
+    it('are heard on someone who has just gone', () => {
+        hear({});
+        world.actors = world.actors.filter((actor) => actor !== wolf);
+        expect(hearEvents(hit(self, wolf))).toEqual(['hit own']);
+        expect(hearEvents(hit(self, wolf))).toEqual([]);
+    });
+});
+
+it('hears skills swing, dodge, or be silent', () => {
+    expect(hearEvents(use(self, 'cut'))).toEqual(['swing own']);
+    expect(hearEvents(use(wolf, 'cut'))).toEqual(['swing rest']);
+    expect(hearEvents(use(friend, 'roll'))).toEqual(['dodge friend']);
+    expect(hearEvents(use(self, 'shine'))).toEqual([]);
+});
+
+it('hears only rats squeak as they die', () => {
+    const position = { x: 0, y: 0 };
+    const die = (kind: string): SimEvent => ({ type: 'death', actor: 99, kind, position });
+    expect(hearEvents(die('rat'), die('wolf'))).toEqual(['ratDeath friend']);
+});
+
+it('hears levels and travels', () => {
+    const from = { x: 0, y: 0 };
+    const to = { x: 500, y: 0 };
+    const events: SimEvent[] = [
+        { type: 'levelUp', actor: self.id, from: 1, level: 2, position: from },
+        { type: 'travel', actor: friend.id, from, to },
+        { type: 'travel', actor: self.id, from, to },
+    ];
+    expect(hearEvents(...events)).toEqual(['levelUp own', 'portal friend', 'portal own']);
+});
+
+describe('warnings', () => {
+    const telegraph = (kind: string, x: number, seconds = 1): SimEvent => ({
+        ...{ type: 'telegraph', source: 9, kind, ability: 1, position: { x, y: 0 } },
+        ...{ radius: 2, seconds },
+    });
+
+    it('are for areas of monsters, and matter most if they are close to us', () => {
+        expect(hearEvents(telegraph('wolf', 3))).toEqual(['warning danger']);
+        expect(hearEvents(telegraph('wolf', 20))).toEqual(['warning rest']);
+        expect(hearEvents(telegraph('hero', 3), telegraph('wolf', 3, 0.3))).toEqual([]);
+    });
+
+    const windUp = (name: string, elapsed: number) => {
+        wolf.action = { skill: name, elapsed, executed: false, aim: { x: 0, y: 0 } };
+        return hear({});
+    };
+
+    it('come once for each long wind-up', () => {
+        expect(windUp('smash', 1)).toEqual(['warning danger']);
+        expect(windUp('smash', 30)).toEqual([]);
+        // Time may go back a little.
+        expect(windUp('smash', 28)).toEqual([]);
+        expect(windUp('smash', 80)).toEqual([]);
+        expect(windUp('smash', 0)).toEqual(['warning danger']);
+        expect(windUp('scratch', 0)).toEqual([]);
+    });
+});
+
+describe('footfalls', () => {
+    /** Walks for some seconds at 60 frames per second. */
+    const walk = (actor: Actor, speed: number, seconds: number, start = 0) => {
+        const all: string[] = [];
+        for (let frame = 0; frame <= seconds * 60; frame++) {
+            actor.position = { x: actor.position.x + speed / 60, y: 0 };
+            all.push(...hear({ time: start + (frame / 60) * TICK_RATE }));
+        }
+        return all;
+    };
+
+    it('go by the distance, and by what feet they are', () => {
+        const slow = walk(self, 3.5, 3);
+        const fast = walk(self, 7, 3, 1000);
+        expect(new Set([...slow, ...fast])).toEqual(new Set(['step own']));
+        expect(fast).toHaveLength(10);
+        expect(slow).toHaveLength(5);
+        const deer = spawn('deer', { x: 0, y: 0 });
+        expect(new Set(walk(deer, 7, 1, 2000))).toEqual(new Set(['hoof friend']));
+    });
+
+    it('are not heard of those who stand, dodge or jump far away, nor of monsters', () => {
+        expect(walk(self, 0.3, 3)).toEqual([]);
+        expect(walk(wolf, 7, 1, 1000)).toEqual([]);
+        self.action = { skill: 'roll', elapsed: 1, executed: true, aim: { x: 0, y: 0 } };
+        expect(walk(self, 14, 0.3, 2000)).toEqual([]);
+        self.action = null;
+        self.position = { x: 500, y: 0 };
+        expect(hear({ time: 2019 })).toEqual([]);
+    });
+});
+
+describe('drops', () => {
+    const drop = (id: number, age: number, shine: DropView['shine'] = 0): DropView => {
+        const position = { x: 1, y: 0 };
+        return { id, position, from: position, age, color: 0, shine };
+    };
+
+    it('are heard as they land, once, and rare ones differently', () => {
+        expect(hear({ drops: [drop(1, 0.1), drop(2, 0.1, 2)] })).toEqual([]);
+        expect(hear({ drops: [drop(1, 0.6), drop(2, 0.6, 2)] })).toEqual(['loot own', 'rare own']);
+        expect(hear({ drops: [drop(1, 0.7), drop(2, 0.7, 2)] })).toEqual([]);
+    });
+
+    it('are silent if they lay there before, or were picked up in the air', () => {
+        expect(hear({ drops: [drop(1, 30), drop(2, 0.1)] })).toEqual([]);
+        expect(hear({ drops: [] })).toEqual([]);
+        expect(hear({ drops: [drop(2, 1)] })).toEqual([]);
+    });
+});

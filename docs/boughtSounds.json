@@ -1,4 +1,10 @@
 {
+    "critical-boneSnap2": {
+        "file": "ESM_TDG_FX_hit_one_shot_crunch_break_crack_bone_snap_crackle_creak_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/bbba0cf36b44707b7e0411eac9b77d0ebb320ef1e61bafd5bfa093e4d50e5008/esm-tdg-fx-hit-one-shot-crunch-break-crack-bone-snap-crackle-creak-02-wav",
+        "id": "302cf6cd-a1fe-4285-920f-89eb59119271"
+    },
     "critical-crackBlood1": {
         "file": "ESM_SG_fx_gore_melee_hit_impact_crack_blood_01.wav",
         "maker": "Epic Stock Media",
@@ -15,7 +21,8 @@
         "file": "ESM_Fighting_Game_One_Shot_Designed_Attack_Neck_Hit_Big_Crunchy_Bone_Break_Smack.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/acde53c24e15e235b5110ed6d61c59626228197f5847e6b98324dd5e804409d5/esm-fighting-game-one-shot-designed-attack-neck-hit-big-crunchy-bone-break-smack-wav",
-        "id": "bee62ce5-7025-4412-9302-cdde978db633"
+        "id": "bee62ce5-7025-4412-9302-cdde978db633",
+        "rejected": "Clipped, so it sounds like an old arcade game"
     },
     "dodge-clothJump5": {
         "file": "ESM_MU_FX_foley_cloth_whoosh_dash_medium_movement_rustling_jump_05.wav",

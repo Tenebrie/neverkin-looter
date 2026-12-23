@@ -52,6 +52,9 @@ import { createFixedStep } from './timing.ts';
 import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
 import { describeEntities } from './view/entityViews.ts';
 import { createTerminal } from './terminal/terminal.ts';
+import type { GameSound } from './sound/gameSound.ts';
+import { createGameSound } from './sound/gameSound.ts';
+import { createVoteList } from './sound/voteList.ts';
 import type { Terminal } from './terminal/terminal.ts';
 import { describeTuned } from './terminal/tuneCommand.ts';
 import { tuning } from './tuning.ts';
@@ -76,7 +79,8 @@ declare global {
          * Lets tests and the console inspect the running game, and run lines in its terminal.
          * Development only.
          */
-        game?: Pick<Session, 'world' | 'playerId' | 'paused'> & Pick<Terminal, 'run'>;
+        game?: Pick<Session, 'world' | 'playerId' | 'paused'> &
+            Pick<Terminal, 'run'> & { sound: Pick<GameSound, 'counts' | 'listHeard'> };
     }
 }
 
@@ -127,10 +131,16 @@ function updateMenu() {
     session.setMenu(menu.isOpen || reportBox.isOpen || terminal.isOpen || editMode.isOn);
 }
 
+const sound = createGameSound(content, {
+    getPan: (position) => (renderer.toScreen(position, 1).x / window.innerWidth) * 2 - 1,
+    onVote: (name, verdict) => session.voteOnSound(name, verdict),
+});
+
 // Before everything else that listens to keys, so that nothing typed into it reaches them.
 const terminal = createTerminal(document.body, content, {
     getAccess: () => session?.terminal,
     getEditMode: () => editMode,
+    getSound: () => sound,
     send(line, onAnswer) {
         const { x, y } = renderer.screenToGround(input.pointer());
         session.command(line, { x: x - focus.x, y: y - focus.y }, onAnswer);
@@ -160,6 +170,8 @@ const editMode = createEditMode(document.body, {
         itemActions.length = 0;
     },
 });
+// Before the skills and the choices, whose numbers it takes while it is open.
+createVoteList(document.body, sound);
 // Before everything it covers, so that Escape closes it first.
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, content);
@@ -290,7 +302,8 @@ function connect() {
     isConnected = true;
     updateMenu();
     viewBuilder = createViewBuilder(content);
-    if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run });
+    sound.startOver();
+    if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run, sound });
     hasAsked = false;
     isGoingBack = false;
     playedCharacter = undefined;
@@ -605,6 +618,9 @@ function frame(time: number) {
         const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
         const entities = describeEntities(content, plainEntities);
         const dropViews = describeDrops(drops, tick, view.time);
+        const { events, actors, time: shownTime } = shown;
+        const heard = { events, actors, drops: dropViews.drops, items: drops, time: shownTime };
+        sound.hear({ ...heard, self: player.id }, focus);
         // Before drawing, so that the mark is under whoever was just locked on to.
         const isLooking = !inventory.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);

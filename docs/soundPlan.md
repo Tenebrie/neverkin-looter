@@ -1,6 +1,6 @@
 # How sounds get chosen
 
-A plan to discuss, from 2026-12-23. Nothing is built yet, and the first 34 sounds are bought. The
+A plan to discuss, from 2026-12-23. The first 34 sounds are bought, and the small trial below is built. The
 question isn't how to play sounds, but how the lead developer, who can't hear, chooses them without the
 user picking every file.
 
@@ -113,6 +113,17 @@ hit, a critical hit, a rat's bite and death, a warning, a dodge, loot falling, a
 and the portal. With three candidates each, that is at most 36 credits. After one evening of play we know
 whether the method works, before there is any system to regret.
 
+## The trial, as built
+
+- `npm run dev` and `npm run play` make the raw files ready first (`scripts/soundFolder.ts`): trimmed,
+  at 48 kHz, equally loud by their loudest 50 ms, and without clipped ones. After adding or removing raw
+  files, start `dev` again.
+- `src/client/sound/cues.ts` says what there is to hear and how loud, `soundTriggers.ts` what sets it off,
+  `voices.ts` what is heard of it, and `mixGraph.ts` how it is mixed. Music has a way in, and nothing in it.
+- F7 votes on the last three sounds heard, into `logs/soundVotes.jsonl`, where the last line about a sound
+  counts. `volume` and `sound` in the terminal set the loudness and play a cue.
+- Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
+
 ## To decide
 
 1. Judge while playing (1), on a page (2), or both?
@@ -133,3 +144,6 @@ whether the method works, before there is any system to regret.
   with few plain words and tags works better than long descriptions.
 - Bought files aren't ready to play. Many start 30 to 70 ms late, and their loudness differs by 20 dB, so
   each needs trimming and levelling.
+- A clipped sound, whose peaks are cut off flat, seems compressed to the user, "like it's from an old
+  arcade game". That is far from real, so clipped files are left out. It can be measured: several samples
+  in a row at the maximum.

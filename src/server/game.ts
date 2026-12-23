@@ -7,6 +7,7 @@ import type {
     NewCharacter,
     Refusal,
     ServerMessage,
+    SoundVerdict,
 } from '../net/protocol.ts';
 import {
     MAX_CHARACTERS,
@@ -116,6 +117,15 @@ export interface Monitor {
      * this, reports are not kept.
      */
     saveReport?(report: IssueReport): string | undefined;
+    /** Keeps what a player thinks of a sound. Without this, votes are not kept. */
+    saveSoundVote?(vote: SoundVote): void;
+}
+
+/** What a player thinks of a sound, by the name of its file. */
+export interface SoundVote {
+    player: number;
+    sound: string;
+    verdict: SoundVerdict;
 }
 
 /** A problem that a player reported, with what is needed to reproduce it. */
@@ -987,6 +997,9 @@ export function createGame(
                         });
                         sendJson(reporter, { type: 'reportSaved', name: name ?? null });
                     });
+                } else if (message.type === 'soundVote') {
+                    const { sound, verdict } = message;
+                    monitor.saveSoundVote?.({ player: player.id, sound, verdict });
                 } else {
                     monitor.report(player.id, message.stats);
                 }

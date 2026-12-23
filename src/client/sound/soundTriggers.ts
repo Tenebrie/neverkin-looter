@@ -1,0 +1,197 @@
+import type { Content } from '../../sim/content.ts';
+import { findActorDefOfKind, getActorDef, getSkillDef } from '../../sim/content.ts';
+import type { EventOf, SimEvent } from '../../sim/events.ts';
+import type { ItemDrop } from '../../sim/loot.ts';
+import { getWindupProgress } from '../../sim/skills.ts';
+import type { SkillVfx } from '../../sim/vfx.ts';
+import type { Actor, Vec2 } from '../../sim/world.ts';
+import type { DropView } from '../render/renderer.ts';
+import { DROP_SECONDS } from '../render/renderer.ts';
+import { getSkillVfx } from '../view/skillVfx.ts';
+import type { CueName, Importance } from './cues.ts';
+import { createFootfalls } from './footfalls.ts';
+
+/**
+ * What the casts of skills sound like. Those without one are silent, or heard by what they hit. One
+ * with a muzzle flash would be a `shot`.
+ */
+const CAST_CUES: Readonly<Partial<Record<NonNullable<SkillVfx['cast']>, CueName>>> = {
+    slash: 'swing',
+    claw: 'swing',
+    throw: 'swing',
+    slam: 'swing',
+    flourish: 'swing',
+    thrust: 'swing',
+    lunge: 'swing',
+    spear: 'swing',
+    kick: 'swing',
+    lash: 'swing',
+    wideLash: 'swing',
+    needle: 'swing',
+    pirouette: 'swing',
+};
+
+/** Shorter warnings than this come too often to be heard, as the claws of a crowd do. */
+const SHORTEST_WARNING = 0.6;
+/** A warning this close to its area is meant for us, in world units. */
+const DANGER_MARGIN = 2.5;
+/** What is shown may go back by this much when the connection is uneven, without anything new. */
+const JITTER_TICKS = 6;
+/** From this shine on, a drop is worth looking up for: rares, legendaries and uniques. */
+const RARE_SHINE = 2;
+
+/** Everything that was shown in a frame, as the renderer gets it. */
+export interface HeardFrame {
+    events: readonly SimEvent[];
+    actors: readonly Actor[];
+    drops: readonly DropView[];
+    items: readonly ItemDrop[];
+    /** Of the view, in ticks. */
+    time: number;
+    /** Our own player. */
+    self: number;
+}
+
+/** Told what can be heard, how much it matters to us, and where it is. */
+export type OnCue = (cue: CueName, importance: Importance, position: Vec2) => void;
+
+/**
+ * Finds what can be heard in what is shown, so that sound and picture come together. The simulation and
+ * the content know nothing of it.
+ */
+export function createSoundTriggers(content: Content, onCue: OnCue) {
+    const footfalls = createFootfalls(content);
+    /** As last shown. Events about someone may come after they are gone. */
+    let before: readonly Actor[] = [];
+    /** Drops that are still in the air. */
+    const flying = new Set<number>();
+    /** How far monsters were with their skills when last seen, to tell when one begins. */
+    const windups = new Map<number, { skill: string; elapsed: number }>();
+
+    const isMonster = (kind: string) => findActorDefOfKind(content, kind)?.team === 'monsters';
+
+    /** How much it matters what someone does. */
+    const getImportance = (actor: number, kind: string | undefined, self: number): Importance => {
+        if (actor === self) return 'own';
+        return kind !== undefined && !isMonster(kind) ? 'friend' : 'rest';
+    };
+
+    const hearHit = (
+        { source, target, critical, damageType, cause }: EventOf<'hit'>,
+        self: number,
+        find: (id: number) => Actor | undefined,
+    ) => {
+        const position = find(target)?.position;
+        if (!position) return;
+        const importance =
+            target === self ? 'danger' : getImportance(source, find(source)?.kind, self);
+        if (damageType === 'static') onCue('zap', importance, position);
+        // Lightning that strikes by itself is all there is to hear.
+        if (cause === 'strike') return;
+        onCue(critical ? 'critical' : 'hit', importance, position);
+    };
+
+    const hearSkill = ({ actor, kind, skill, position }: EventOf<'skill'>, self: number) => {
+        const importance = getImportance(actor, kind, self);
+        if (getSkillDef(content, skill).evades !== undefined) {
+            onCue('dodge', importance, position);
+            return;
+        }
+        const { cast } = getSkillVfx(content, skill, kind);
+        const cue = cast && CAST_CUES[cast];
+        if (cue) onCue(cue, importance, position);
+    };
+
+    const warn = (position: Vec2, radius: number, player: Actor | undefined) => {
+        const isNear =
+            player !== undefined &&
+            Math.hypot(position.x - player.position.x, position.y - player.position.y) <=
+                radius + DANGER_MARGIN;
+        onCue('warning', isNear ? 'danger' : 'rest', position);
+    };
+
+    const hearEvent = (
+        event: SimEvent,
+        self: number,
+        player: Actor | undefined,
+        find: (id: number) => Actor | undefined,
+    ) => {
+        if (event.type === 'hit') hearHit(event, self, find);
+        else if (event.type === 'skill') hearSkill(event, self);
+        else if (event.type === 'death') {
+            const { model } = findActorDefOfKind(content, event.kind) ?? {};
+            // Nobody knows whose it was, and in a small group it is worth hearing.
+            if (model?.name === 'rat') onCue('ratDeath', 'friend', event.position);
+        } else if (event.type === 'telegraph') {
+            if (isMonster(event.kind) && event.seconds >= SHORTEST_WARNING)
+                warn(event.position, event.radius, player);
+        } else if (event.type === 'travel') {
+            // We hear ourselves arrive, and others wherever is closer to us.
+            const at = player?.position ?? event.to;
+            const distanceTo = ({ x, y }: Vec2) => Math.hypot(x - at.x, y - at.y);
+            const isOwn = event.actor === self;
+            const isLeaving = !isOwn && distanceTo(event.from) < distanceTo(event.to);
+            onCue('portal', isOwn ? 'own' : 'friend', isLeaving ? event.from : event.to);
+        } else if (event.type === 'levelUp') {
+            const { actor, position } = event;
+            onCue('levelUp', actor === self ? 'own' : 'friend', find(actor)?.position ?? position);
+        }
+    };
+
+    /** The area on the ground that a monster is about to hit, see `createWarnings`. */
+    const hearWindup = (actor: Actor, player: Actor | undefined) => {
+        const { id, action, kind, position } = actor;
+        if (!action) {
+            windups.delete(id);
+            return;
+        }
+        const { skill, elapsed } = action;
+        const last = windups.get(id);
+        const isNew = last?.skill !== skill || elapsed < last.elapsed - JITTER_TICKS;
+        if (last) {
+            last.skill = skill;
+            last.elapsed = elapsed;
+        } else windups.set(id, { skill, elapsed });
+        if (!isNew || getWindupProgress(actor, content) === undefined) return;
+        const { windup, area } = getSkillDef(content, skill);
+        if (windup < SHORTEST_WARNING || !getSkillVfx(content, skill, kind).windup) return;
+        warn(position, area.range, player);
+    };
+
+    const hearLanding = (drops: readonly DropView[], items: readonly ItemDrop[], self: number) => {
+        // Those picked up in the air never land.
+        if (flying.size > drops.length) {
+            const there = new Set(drops.map(({ id }) => id));
+            for (const id of flying) if (!there.has(id)) flying.delete(id);
+        }
+        for (const { id, age, shine, position } of drops) {
+            if (age < DROP_SECONDS) flying.add(id);
+            else if (flying.size > 0 && flying.delete(id)) {
+                const owner = items.find((item) => item.id === id)?.owner;
+                const isOurs = owner === undefined || owner === self;
+                onCue(shine >= RARE_SHINE ? 'rare' : 'loot', isOurs ? 'own' : 'friend', position);
+            }
+        }
+    };
+
+    return {
+        /** Call once for every frame that is shown. */
+        update({ events, actors, drops, items, time, self }: HeardFrame): void {
+            const player = actors.find(({ id }) => id === self);
+            const find = (id: number) =>
+                actors.find((actor) => actor.id === id) ?? before.find((actor) => actor.id === id);
+            for (const event of events) hearEvent(event, self, player, find);
+            for (const actor of actors) {
+                if (getActorDef(content, actor).team === 'monsters') hearWindup(actor, player);
+                else
+                    footfalls.update(actor, time, (cue, { id, kind, position }) =>
+                        onCue(cue, getImportance(id, kind, self), position),
+                    );
+            }
+            if (windups.size > actors.length)
+                for (const id of windups.keys()) if (!find(id)) windups.delete(id);
+            hearLanding(drops, items, self);
+            before = actors;
+        },
+    };
+}

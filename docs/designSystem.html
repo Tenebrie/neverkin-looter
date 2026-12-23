@@ -263,18 +263,64 @@
                 color: #dfe3f4;
                 font-variant-numeric: tabular-nums;
             }
-            #bag .panel {
-                right: 2.5rem;
+            #bag .bag {
+                right: 1.25rem;
                 top: 50%;
                 transform: translateY(-50%);
-                width: 27.5rem;
-                padding: 1.75rem;
+                width: 27rem;
+                padding: 1.5rem;
+            }
+            .who {
+                display: flex;
+                align-items: center;
+                gap: 0.875rem;
+                margin-bottom: 1.25rem;
+            }
+            .who [data-made] {
+                width: 3rem;
+                height: 3rem;
+                display: grid;
+                place-items: center;
+            }
+            .who svg {
+                width: 1.375rem;
+                fill: var(--ink);
+            }
+            .who h1 {
+                font-size: 1.25rem;
+            }
+            .worn {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 1.25rem;
+            }
+            .sums {
+                width: 7.75rem;
+                display: grid;
+                align-content: space-between;
+            }
+            .sum b {
+                display: block;
+                font-size: 1.375rem;
+                line-height: 1.1;
+                font-weight: 650;
+                color: #fff;
+                font-variant-numeric: tabular-nums;
+            }
+            .sum span {
+                font-size: 0.8125rem;
+                color: #a9b0d0;
+            }
+            .lies {
+                position: absolute;
+                inset: 0.1875rem;
+                display: grid;
+                place-items: center;
             }
             .doll {
                 position: relative;
                 height: 19.5rem;
                 width: 15rem;
-                margin: 0 auto 1.5rem;
             }
             .doll > div,
             .cell {
@@ -285,11 +331,11 @@
             .doll img,
             .cell img {
                 position: absolute;
-                inset: 6%;
-                width: 88%;
-                height: 88%;
+                inset: 5%;
+                width: 90%;
+                height: 90%;
                 object-fit: contain;
-                filter: drop-shadow(0 3px 5px #000a);
+                filter: drop-shadow(0 0 1px rgb(228 232 255/0.55)) drop-shadow(0 3px 3px #000b);
             }
             .grid {
                 position: relative;
@@ -300,37 +346,50 @@
                 background-size: 2rem 2rem;
             }
             #bag .tip {
-                right: 31.5rem;
+                right: 32.25rem;
                 top: 50%;
-                transform: none;
-                width: 22rem;
-                padding: 1.5rem 1.625rem;
+                transform: translateY(-8%);
+                width: 23rem;
+                padding: 1.125rem 1.25rem;
             }
             .tip h1 {
+                text-shadow: 0 1px 3px #000;
                 font-size: 1.1875rem;
                 color: #ffe066;
             }
             .tip .top {
+                position: relative;
                 display: flex;
-                gap: 1.125rem;
-                margin-bottom: 1rem;
+                gap: 1rem;
+                align-items: center;
+                padding: 0.75rem;
+                margin-bottom: 0.75rem;
             }
-            .tip .top > div:first-child {
-                width: 6.5rem;
-                height: 6.5rem;
+            .tip .top > .lies {
+                inset: 0;
+            }
+            .tip .pic {
+                position: relative;
+                width: 6rem;
+                height: 6rem;
                 flex: none;
-                display: grid;
-                place-items: center;
             }
-            .tip .top > div:first-child {
+            .tip .top > div {
                 position: relative;
             }
-            .tip img {
+            .tip .top > .lies {
                 position: absolute;
-                inset: 8%;
-                width: 84%;
-                height: 84%;
+            }
+            .tip .pic img {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
                 object-fit: contain;
+                filter: drop-shadow(0 0 1px rgb(255 248 220/0.7)) drop-shadow(0 4px 5px #000c);
+            }
+            .tip .quiet {
+                color: #e2dcc6;
             }
             .big {
                 font-size: 1.625rem;
@@ -339,17 +398,26 @@
                 line-height: 1.2;
                 margin-top: 0.375rem;
             }
-            .tip li {
-                list-style: none;
-                margin-top: 0.3125rem;
-                color: #cdd3ee;
-            }
             .tip ul {
                 padding: 0;
+                display: grid;
+                gap: 0.375rem;
+            }
+            .tip li {
+                list-style: none;
+                padding: 0.4375rem 0.875rem;
+                color: #eef0fb;
+                text-shadow: 0 1px 2px #000c;
             }
             .tip em {
                 font-style: normal;
-                color: #ffe066;
+                font-weight: 700;
+                font-size: 1.0625rem;
+                color: var(--word);
+            }
+            .tip .hint {
+                padding: 0 0.875rem;
+                color: #a4abcd;
             }
             .friends {
                 position: absolute;
@@ -434,11 +502,11 @@
             }
             #look {
                 position: fixed;
-                left: 50%;
-                top: 3.6rem;
-                transform: translateX(-50%);
-                display: flex;
-                gap: 1.25rem;
+                left: 0.75rem;
+                bottom: 0.75rem;
+                display: grid;
+                grid-template-columns: auto auto;
+                gap: 0.4rem 1.25rem;
                 padding: 0.4rem 1rem;
                 border-radius: 0.5rem;
                 background: #05060dcc;
@@ -465,13 +533,13 @@
         <div id="shade"></div>
         <canvas id="surfaces"></canvas>
         <section class="screen" id="create">
-            <div class="panel left" data-runs="left" data-made="panel">
+            <div class="panel left" data-runs="left" data-made="panel" data-reach=".6">
                 <h1>Who are you?</h1>
                 <div class="classes"></div>
                 <p class="about"></p>
                 <div class="skills"></div>
             </div>
-            <div class="panel right" data-runs="right" data-made="panel">
+            <div class="panel right" data-runs="right" data-made="panel" data-reach=".6">
                 <div class="field">
                     <h2>Body</h2>
                     <div class="row bodies">
@@ -501,7 +569,7 @@
             </div>
         </section>
         <section class="screen" id="list">
-            <div class="panel left" data-runs="left" data-made="panel">
+            <div class="panel left" data-runs="left" data-made="panel" data-reach=".6">
                 <h1>Welcome back</h1>
                 <div class="people"></div>
                 <button
@@ -528,9 +596,10 @@
                     <div data-made="bar" data-fill=".37"></div>
                 </div>
             </div>
-            <div class="panel tip" data-made="panel" style="--hue: 1 0.8 0.3">
-                <div class="top">
-                    <div data-made="well"><img data-item="firefightersCoat" /></div>
+            <div class="panel tip" data-made="panel" data-reach=".3" style="--hue: 0.42 0.4 0.62">
+                <div class="top" data-calm style="--hue: 1 0.56 0.13">
+                    <div class="lies" data-made="dab" data-dry></div>
+                    <div class="pic"><img data-item="firefightersCoat" /></div>
                     <div>
                         <h1>Last Orders, the Unburnt</h1>
                         <div class="quiet">Firefighter's Coat</div>
@@ -542,24 +611,38 @@
                         </div>
                     </div>
                 </div>
-                <ul>
-                    <li><em>+30%</em> Fire Alignment</li>
-                    <li>Gain <em>+25%</em> Ferocity against enemies with a Status.</li>
-                    <li>Restore <em>4</em> life on kill.</li>
+                <ul data-calm>
+                    <li data-made="dab" data-dry style="--hue: 1 0.36 0.12; --word: #ffb088">
+                        <em>+30%</em> Fire Alignment
+                    </li>
+                    <li data-made="dab" data-dry style="--hue: 0.95 0.5 0.12; --word: #ffdf8a">
+                        Gain <em>+25%</em> Ferocity against enemies with a Status.
+                    </li>
+                    <li data-made="dab" data-dry style="--hue: 0.95 0.16 0.3; --word: #ffa3b1">
+                        Restore <em>4</em> life on kill.
+                    </li>
                 </ul>
-                <div class="hint" style="margin-top: 0.875rem">
-                    Shift: compare with what you wear
-                </div>
+                <div class="hint" data-calm>Shift: compare with what you wear</div>
             </div>
-            <div class="panel" data-runs="right" data-made="panel">
-                <div class="doll"></div>
+            <div class="panel bag" data-runs="right" data-made="panel" data-reach=".34">
+                <div class="who">
+                    <div data-made="orb" data-held></div>
+                    <div data-calm>
+                        <h1>Ash</h1>
+                        <div class="quiet">Hexdealer, level 12</div>
+                    </div>
+                </div>
+                <div class="worn">
+                    <div class="doll"></div>
+                    <div class="sums" data-calm></div>
+                </div>
                 <div data-made="well" data-cut="10" style="padding: 0">
                     <div class="grid"></div>
                 </div>
             </div>
         </section>
         <section class="screen" id="parts">
-            <div class="panel" data-made="panel">
+            <div class="panel" data-made="panel" data-reach=".5">
                 <div>
                     <h2>Button</h2>
                     <button data-made="button" style="width: 100%">Raised</button>
@@ -629,8 +712,8 @@
                 ><button data-screen="bag">Inventory</button
                 ><button data-screen="parts">Parts</button></span
             ><span id="panels"
-                ><button data-panel="brush">1 Brush</button><button data-panel="ink">2 Ink</button
-                ><button data-panel="slab">3 Slab</button></span
+                ><button data-panel="brush">1 Brush</button
+                ><button data-panel="slab">2 Slab</button></span
             ><span>H hides this</span>
         </div>
         <div id="look"></div>
@@ -675,7 +758,7 @@
 void main(){ gl_Position = vec4(vec2((gl_VertexID<<1)&2, gl_VertexID&2)*2.-1.,0.,1.); }`;
             const FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 uAt, uHalf, uPixel, uHand; uniform float uGlow, uMetal, uGlitter, uFade, uShift, uScaleUp; uniform float uScale, uCut, uRim, uKind, uHeld, uLit, uFill, uTime, uSeed, uAge; uniform vec3 uHue;
+uniform vec2 uAt, uHalf, uPixel, uHand; uniform float uGlow, uMetal, uGlitter, uFade, uShift, uScaleUp; uniform float uScale, uCut, uRim, uKind, uHeld, uLit, uFill, uTime, uSeed, uAge; uniform vec3 uHue; uniform float uReach, uTone, uDry; uniform vec4 uCalm[24]; uniform int uCalmCount;
 out vec4 color;
 float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -693,39 +776,28 @@ void main(){
   float grain=.90+.2*noise(vec3(p*vec2(.05,.9)+uSeed*9.,1.));
   // The pointer is a lamp too, a hand's breadth above the page.
   vec3 toHand=vec3(uHand-p,150.); float handFar=length(toHand.xy); vec3 HAND=normalize(toHand); float hand=uGlow/(1.+pow(handFar/230.,2.));
-  if(uKind>7.5){ // ink like liquid metal: black where it lies flat, and full of its surroundings where it bends
-    float t=uTime*.03, grow=1.-pow(1.-clamp(uAge/1.2,0.,1.),3.);
-    vec2 g=p*vec2(.0042,.0085), w=vec2(fbm(vec3(g+uSeed,t)),fbm(vec3(g+uSeed+31.,t)))-.5, q=p+w*vec2(150.,84.);
-    q+=(vec2(fbm(vec3(q*vec2(.018,.034),t+3.)),fbm(vec3(q*vec2(.018,.034)+17.,t)))-.5)*vec2(34.,17.);
-    vec2 bb=b+vec2(34.,24.), k=abs(q)-bb+vec2(90.); float ink=length(max(k,0.))+min(max(k.x,k.y),0.)-90.; ink+=(1.-grow)*min(b.x,b.y)*1.4;
-    float lost=ramp(.60,.80,noise(vec3(p*.0075+uSeed*3.,t+7.)))*uFade*1.3; lost=min(lost,1.);
-    float hair=(fbm(vec3(q*vec2(.05,.11),5.))-.5)*mix(3.,46.,lost), soft=mix(1.1,44.,lost), edge=ink+hair*.6, core=ramp(soft*.5,-soft,edge);
-    float wash=ink+hair-22.-50.*pow(noise(vec3(p*.009+uSeed*9.,t+1.)),1.6)*grow, pale=ramp(mix(1.2,30.,1.-lost),-mix(2.,34.,1.-lost),wash)*(1.-core), grain=fbm(vec3(p*.16,2.));
-    // Its surface: slow folds, calm in the middle, and a rounded lip where it ends.
-    vec2 u=(p+w*vec2(230.,170.)); const float E=3.; float s=.0062*uScaleUp;
-    float h0=fbm(vec3(u*s,t*1.5+9.)), hx=fbm(vec3((u+vec2(E,0.))*s,t*1.5+9.)), hy=fbm(vec3((u+vec2(0.,E))*s,t*1.5+9.));
-    float calm=mix(.13,1.,ramp(-min(b.x*.55,115.),-14.,ink)); vec2 slope=vec2(hx-h0,hy-h0)/E*105.*calm*(.4+uMetal);
-    float lip=ramp(-17.,-1.,edge)*(1.-lost); vec3 n=normalize(vec3(-slope+out_*lip*2.1*(.35+uMetal)+w*lip*1.5,1.));
-    vec3 r=reflect(vec3(0.,0.,-1.),n); float bend=1.-n.z;
-    // What there is to reflect: a night sky, a long pale window, a warm lamp far off, and the class's light from below.
-    vec3 world=mix(vec3(.010,.010,.026),vec3(.075,.085,.15),ramp(-.2,1.,r.y))*ramp(0.,.35,length(r.xy));
-    world+=vec3(.80,.86,1.)*exp(-pow((r.y*.8-r.x*.5-.52)*6.5,2.))*.85+vec3(1.,.62,.30)*pow(max(0.,dot(r,normalize(vec3(.75,.12,.62)))),22.)*.75+uHue*exp(-pow((r.y+.55)*3.4,2.))*.75;
-    vec3 film=.5+.5*cos(6.2832*(h0*2.6+bend*1.7+vec3(0.,.33,.62))); world*=mix(vec3(1.),film*1.7,uShift*.75); world+=film*uHue*bend*uShift*.5;
-    float spark=pow(max(0.,dot(r,LAMP)),50.)*1.3, near=pow(max(0.,dot(r,HAND)),mix(60.,26.,calm))*2.2*hand*mix(.22,1.,calm), sheen=pow(max(0.,dot(r,HAND)),4.)*.07*hand;
-    vec3 metal=vec3(.007,.006,.012)+world*(.10+.62*uMetal)*(.35+1.1*bend)+(vec3(1.,.97,.93)*(spark*.5+near)+mix(vec3(1.),uHue,.6)*sheen)*(.15+uMetal);
-    float drops=0.; vec3 dropN=n; for(int i=0;i<10;i++){ float f=float(i)+uSeed*13., side=hash(vec3(f,1.,2.))<.5?-1.:1.; vec2 at=vec2(side*(b.x+30.+80.*hash(vec3(f,7.,1.))),(hash(vec3(f,5.,3.))*2.-1.)*b.y); float size=.9+6.5*pow(hash(vec3(f,3.,9.)),3.); vec2 e3=(p-at)/size; float on=ramp(1.08,.9,length(e3))*step(.4+.06*float(i),grow); if(on>drops){drops=on; vec3 m=normalize(vec3(e3,.6)); vec3 mr=reflect(vec3(0.,0.,-1.),m); metal=mix(metal,vec3(.01)+uHue*.10*ramp(.0,-1.,mr.y)+vec3(.9)*pow(max(0.,dot(mr,LAMP)),12.)*uMetal+vec3(1.)*pow(max(0.,dot(mr,HAND)),16.)*hand*2.,step(core,.5)*on);} }
-    vec3 tint=mix(vec3(.34,.35,.42),uHue,.55); c=metal*max(core,drops)+tint*pale*(.06+.11*grain)*(1.+hand);
-    a=max(max(core*.975,pale*(.36+.34*grain)*grow),drops*.95); c=1.-exp(-c*1.9); color=vec4(c,a); return; }
+  if(uKind>8.5){
+    float n=clamp(floor(b.y*2./30.+.5),1.,6.), pitch=2.*b.y/n, cover=0., tone=0., ridge=0.;
+    for(int i=0;i<6;i++){ if(float(i)>n-.5) break; float f=float(i), s=uSeed*11.+f*5.3, way=uDry>.5||mod(f,2.)<.5?1.:-1., x=p.x*way;
+      float cy=b.y-pitch*(f+.5)+(hash(vec3(s,4.,4.))-.5)*pitch*.12, v=(p.y-cy-x*(hash(vec3(s,8.,2.))-.5)*.05)/(pitch*.60); if(abs(v)>1.25) continue;
+      float clump=noise(vec3(v*4.+s*3.,x*.010,s)), fine=noise(vec3(v*8.+s*7.,x*.013,s+5.)), tooth=.5+.8*(noise(vec3(p*vec2(.17,.30),7.))-.5);
+      float end=b.x+(clump-.5)*14.+(hash(vec3(s,1.,1.))-.5)*5., len=uDry>.5?b.x*1.75:13., sweep=mix(-b.x*1.2,b.x*2.4,clamp((uAge-.35)*2.4-f*.12,0.,1.)); end=min(end,sweep);
+      float load=ramp(-b.x-5.,-b.x+9.,x+(fine-.5)*13.)*(1.-ramp(end-len,end+4.,x))*(1.-ramp(.72,1.12,abs(v)+.22*(noise(vec3(x*.03,s,2.))-.5)));
+      float on=ramp(.0,.42,load*1.25-(tooth*.35+fine*.25+clump*.15)*.62)*ramp(0.,.2,load); cover=max(cover,on); tone=mix(tone,.35+.75*clump+.35*fine,on);
+      float up=noise(vec3((v+.06)*8.+s*7.,x*.013,s+5.)); ridge=mix(ridge,(up-fine)*1.15,on); }
+    vec3 N=normalize(vec3(0.,-ridge,1.)); float key=max(0.,dot(N,LAMP)); vec2 q=p/b;
+    vec3 body=mix(vec3(dot(uHue,vec3(.3,.55,.15))),uHue,.80); c=body*(.075+.115*tone)*(.55+1.45*key*key)*(.86+.28*noise(vec3(p*.045+uSeed*3.,2.)))*(1.+.65*uLit+1.0*uHeld)+body*.10*exp(-dot(q,q)*1.8)*(1.-uDry);
+    a=cover*mix(.95,.74*ramp(1.25,-.75,q.x),uDry); c=(1.-exp(-c*1.9))*a; color=vec4(c,a); return; }
   if(uKind>6.5){ // paint with flakes in it, on canvas: strokes that wear out through the weave rather than stop
     float n=max(2.,floor(b.y*2./165.+.5)), pitch=2.*b.y/n, cover=0., under=0., tone=0., streak=0.; vec2 slope=vec2(0.), slopeUnder=vec2(0.);
-    float weave=.5+.25*sin(p.x*1.55+noise(vec3(p*.05,1.))*5.)*sin(p.y*1.55+noise(vec3(p*.05,4.))*5.)+.5*(noise(vec3(p*.33,7.))-.5), blot=noise(vec3(p*.021+uSeed,3.));
+    float weave=.5+.75*(noise(vec3(p*vec2(.17,.30),7.))-.5)+.55*(noise(vec3(p*vec2(.42,.62),4.))-.5), blot=noise(vec3(p*.021+uSeed,3.));
     for(int layer=0;layer<2;layer++) for(int i=0;i<6;i++){ if(float(i)>n-.5) break; float f=float(i), L=float(layer), s=uSeed*7.+f*3.7+L*19., way=mod(f+L,2.)<.5?1.:-1.;
-      float reach=b.x+78.+60.*hash(vec3(s,1.,1.))+(1.-L)*44., x=p.x*way, along=x/reach, lean=(hash(vec3(s,8.,2.))-.5)*.10, arc=(hash(vec3(s,2.,1.))-.5)*44.;
+      float reach=b.x+(78.+60.*hash(vec3(s,1.,1.))+(1.-L)*44.)*uReach, x=p.x*way, along=x/reach, lean=(hash(vec3(s,8.,2.))-.5)*.10, arc=(hash(vec3(s,2.,1.))-.5)*44.;
       float cy=b.y-pitch*(f+.5)+arc*(along*along-.35)+(hash(vec3(s,4.,4.))-.5)*14.+(1.-L)*(hash(vec3(s,6.,1.))-.5)*30., v=(p.y-cy-x*way*lean)/(pitch*.74); if(abs(v)>1.3) continue;
       float broad=noise(vec3(v*3.2+s*5.,x*.0022,s)), clump=noise(vec3(v*6.+s*3.,x*.0028,s+5.)), fine=noise(vec3(v*24.+s*11.,x*.004,s));
       // How much paint is left on the brush here: it takes hold slowly, and wears out slowly.
-      float long_=mix(30.,250.,uFade), sweep=mix(-reach*1.2,reach*1.7,clamp((uAge-L*.16)*1.9-f*.26,0.,1.)), last=min(reach+70.*(broad-.5)+110.*(clump-.5),sweep);
-      float load=min(ramp(-reach-30.,-reach+long_*.55,x+50.*(clump-.5)),1.-ramp(last-long_,last+20.,x)), sides=1.-ramp(mix(.96,.62,uFade*.6),1.16,abs(v)+.16*(noise(vec3(x*.010,s,2.))-.5)); load*=sides;
+      float long_=mix(30.,250.,uFade)*uReach, sweep=mix(-reach*1.2,reach*1.7,clamp((uAge-L*.16)*1.9-f*.26,0.,1.)), last=min(reach+(70.*(broad-.5)+110.*(clump-.5))*uReach,sweep);
+      float load=min(ramp(-reach-30.*uReach,-reach+long_*.55,x+50.*uReach*(clump-.5)),1.-ramp(last-long_,last+20.,x)), sides=1.-ramp(mix(.96,.62,uFade*.6),1.16,abs(v)+.16*(noise(vec3(x*.010,s,2.))-.5)); load*=sides;
       // It stays in the grain of the canvas last, and on the bristles that held the most.
       float tooth=weave*.42+fine*.26+clump*.20+blot*.12, on=ramp(tooth-.16,tooth+.20,load*1.22-.10)*ramp(0.,.30,load); if(on<=.002) continue;
       const float e2=.02; float c2=noise(vec3((v+e2)*6.+s*3.,x*.0028,s+5.)), h2=noise(vec3((v+e2)*24.+s*11.,x*.004,s)), dv=((c2-clump)*1.1+(h2-fine)*.42)/e2*.085, lively=mix(.20,1.,1.-ramp(.35,1.,load));
@@ -734,14 +806,15 @@ void main(){
     vec3 N=normalize(vec3(mix(slopeUnder,slope,cover),1.)), r=reflect(vec3(0.,0.,-1.),N); float lampOn=max(0.,dot(N,LAMP)), handOn=max(0.,dot(N,HAND))*hand;
     // Badly mixed: some of it dried matt, some stayed glossy, and streaks of the class's pigment never got stirred in.
     float gloss=ramp(.35,.75,blot), wet=(pow(max(0.,dot(r,LAMP)),9.)*.05+pow(max(0.,dot(r,HAND)),14.)*hand*.35)*mix(.25,1.7,gloss)*(.4+uMetal*1.2);
-    vec3 top=mix(vec3(.013,.012,.024),uHue*.05,.2+.45*tone)+uHue*streak*.050*uShift*1.6; top*=.45+1.2*lampOn*lampOn+handOn*2.2;
+    vec3 top=mix(vec3(.013,.012,.024),uHue*.05,.2+.45*tone)+uHue*streak*.050*uShift*1.6; top+=mix(vec3(.050,.050,.085),uHue*.10,.45)*uTone*(.72+.55*tone); top*=.45+1.2*lampOn*lampOn+handOn*2.2;
     vec3 low=mix(vec3(.10,.10,.14),uHue,.62)*.13*(.4+1.6*lampOn*lampOn+handOn*2.4);
     // Flakes, each lying at an angle of its own, so that they light up one by one. They gather in drifts, as stars do.
+    float clear_=1.; for(int i=0;i<24;i++){ if(i>=uCalmCount) break; vec2 far=abs(p-uCalm[i].xy)-uCalm[i].zw; clear_=min(clear_,ramp(3.,16.,max(far.x,far.y))); }
     vec3 stars=vec3(0.); float drift=ramp(.42,.80,fbm(vec3(p*vec2(.0055,.011)+uSeed*5.,2.))+.10*(noise(vec3(p*.03,5.))-.5)), sway=sin(uTime*.23)*.05; 
     for(int l=0;l<3;l++){ float size=l==0?2.6:l==1?5.5:17., f=float(l)*7.+uSeed; vec2 cell=floor(p/size); float pick=hash(vec3(cell+200.,f)); float often=(l==2?.03+.13*drift*drift:.07+.55*drift*drift)*uGlitter; if(pick>often) continue;
       vec2 at=(cell+.25+.5*vec2(hash(vec3(cell+50.,f+1.)),hash(vec3(cell+90.,f+2.))))*size; float a1=hash(vec3(cell+10.,f+3.))*6.2832, tilt=.55*sqrt(hash(vec3(cell+70.,f+4.))); vec3 fn=normalize(vec3(cos(a1)*tilt+sway,sin(a1)*tilt,1.)+vec3(N.xy*.35,0.));
       float body=ramp(l==2?1.25:l==1?.95:.8,.15,length(p-at)), lit=pow(max(0.,dot(reflect(vec3(0.,0.,-1.),fn),LAMP)),12.)*1.9+pow(max(0.,dot(reflect(vec3(0.,0.,-1.),fn),HAND)),14.)*hand*4.5+.10;
-      float kind=hash(vec3(cell+30.,f+5.)); vec3 own=kind<.55?mix(vec3(1.),uHue,.30):kind<.88?mix(vec3(.9),uHue,.85):vec3(1.,.80,.52); stars+=own*body*lit*(l==2?2.6:l==1?1.3:.75);
+      float kind=hash(vec3(cell+30.,f+5.)); vec3 own=kind<.55?mix(vec3(1.),uHue,.30):kind<.88?mix(vec3(.9),uHue,.85):vec3(1.,.80,.52); float pace=mix(.32,.75,hash(vec3(cell+130.,f+6.))), blink=.5+.5*sin(uTime*pace+hash(vec3(cell+170.,f+8.))*6.2832); lit*=mix(.12,1.35,blink*blink)*clear_; stars+=own*body*lit*(l==2?2.6:l==1?1.3:.75);
       if(l==2){ vec2 ray=abs(p-at); stars+=own*lit*.55*exp(-min(ray.x,ray.y)*2.4)*exp(-max(ray.x,ray.y)*.38); } }
     stars+=mix(vec3(.5,.5,.8),uHue,.6)*drift*drift*.045*(.5+uGlitter); float all=max(cover,under*.90); c=mix(low*under,top,cover)+vec3(.55,.53,.66)*wet*all+stars*all;
     float around=form(p-vec2(5.,-9.),b-vec2(30.)), sh=exp(-max(0.,around)/26.)*ramp(110.,20.,around)*.22*min(1.,uAge*2.); a=max(max(cover*.965,under*.86),sh); c=1.-exp(-c*1.9); color=vec4(c,a); return; }
@@ -784,7 +857,7 @@ void main(){
 }`;
             const KINDS = {
                 brush: 7,
-                ink: 8,
+                dab: 9,
                 slab: 1,
                 frame: 2,
                 well: 3,
@@ -837,6 +910,11 @@ void main(){
                             'Fade',
                             'Shift',
                             'ScaleUp',
+                            'Reach',
+                            'Tone',
+                            'Dry',
+                            'Calm',
+                            'CalmCount',
                         ].map((n) => [n, at('u' + n)]),
                     );
                 gl.enable(gl.BLEND);
@@ -866,8 +944,7 @@ void main(){
                         if (made === 'panel') made = style;
                         let box = one.getBoundingClientRect();
                         if (!box.width) continue;
-                        const runs =
-                            made === 'brush' || made === 'ink' ? one.dataset.runs : undefined;
+                        const runs = made === 'brush' ? one.dataset.runs : undefined;
                         if (runs)
                             box = new DOMRect(
                                 box.x - (runs === 'left' ? 190 : 0),
@@ -894,10 +971,10 @@ void main(){
                         const pad =
                             made === 'brush'
                                 ? 260
-                                : made === 'ink'
-                                  ? 150
-                                  : made === 'slab'
-                                    ? 90
+                                : made === 'slab'
+                                  ? 90
+                                  : made === 'dab'
+                                    ? 14
                                     : 34;
                         const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
                         gl.scissor(
@@ -940,6 +1017,28 @@ void main(){
                         gl.uniform1f(u.Seed, seed);
                         gl.uniform1f(u.Age, time - was.since);
                         gl.uniform3f(u.Hue, ...hue);
+                        gl.uniform1f(u.Reach, Number(one.dataset.reach ?? 1));
+                        gl.uniform1f(u.Tone, look.tone);
+                        gl.uniform1f(u.Dry, one.hasAttribute('data-dry') ? 1 : 0);
+                        if (made === 'brush') {
+                            const calm = [
+                                ...one.querySelectorAll('[data-calm],h1,h2,p,button,[data-made]'),
+                            ]
+                                .filter((it) => !it.parentElement.closest('[data-calm]'))
+                                .slice(0, 24)
+                                .map((it) => it.getBoundingClientRect());
+                            gl.uniform1i(u.CalmCount, calm.length);
+                            if (calm.length)
+                                gl.uniform4fv(
+                                    u.Calm,
+                                    calm.flatMap((it) => [
+                                        it.x + it.width / 2 - cx,
+                                        cy - it.y - it.height / 2,
+                                        it.width / 2,
+                                        it.height / 2,
+                                    ]),
+                                );
+                        }
                         gl.drawArrays(gl.TRIANGLES, 0, 3);
                     }
                 };
@@ -1023,38 +1122,55 @@ void main(){
                 ([name, id, level]) =>
                     `<button class="person" data-made="button" data-id="${id}" data-name="${name}" style="--hue:${CLASSES[id].hue};--own:${CLASSES[id].own}">${orb(id)}<span><b>${name}</b><small>${CLASSES[id].name}</small></span><span class="level">${level}</span></button>`,
             ).join('');
-            const U = 1.857,
-                place = (x, y, w, h, item) =>
-                    `<div data-made="well" style="left:${x * 2}rem;top:${y * 2}rem;width:${w * 2}rem;height:${h * 2}rem">${item ? `<img data-item="${item}">` : ''}</div>`;
+            const RARITY = {
+                common: '.62 .62 .76',
+                magic: '.28 .46 1',
+                rare: '1 .56 .13',
+                unique: '.22 .88 .60',
+            };
+            const lies = (item, rarity, held) =>
+                `<div class="lies" data-made="dab" ${held ? 'data-held' : ''} style="--hue:${RARITY[rarity]}"></div><img data-item="${item}">`;
+            const place = (x, y, w, h, item, rarity) =>
+                `<div data-made="well" style="left:${x * 2}rem;top:${y * 2}rem;width:${w * 2}rem;height:${h * 2}rem">${item ? lies(item, rarity) : ''}</div>`;
             $('.doll').innerHTML = [
-                [2.75, 0, 2, 2, 'pointedHat'],
-                [2.75, 2.25, 2, 3, 'galaGown'],
-                [2.25, 5.5, 3, 1, 'ropeBelt'],
+                [2.75, 0, 2, 2, 'pointedHat', 'magic'],
+                [2.75, 2.25, 2, 3, 'galaGown', 'rare'],
+                [2.25, 5.5, 3, 1, 'ropeBelt', 'common'],
                 [2.75, 6.75, 2, 3],
-                [0, 2.75, 2, 4, 'tarotDeck'],
-                [5.5, 2.75, 2, 4, 'hatchet'],
-                [0, 7.75, 2, 2, 'galaGloves'],
-                [5.5, 7.75, 2, 2, 'galaHeels'],
+                [0, 2.75, 2, 4, 'tarotDeck', 'rare'],
+                [5.5, 2.75, 2, 4, 'hatchet', 'magic'],
+                [0, 7.75, 2, 2, 'galaGloves', 'magic'],
+                [5.5, 7.75, 2, 2, 'galaHeels', 'unique'],
             ]
-                .map(([x, y, w, h, i]) => place(x, y, w, h, i))
+                .map((one) => place(...one))
                 .join('');
             $('.grid').innerHTML = [
-                [0, 0, 2, 3, 'firefightersCoat'],
-                [2, 0, 2, 2, 'staticSneakers'],
-                [4, 0, 1, 2, 'thermos'],
-                [5, 0, 2, 2, 'frostMittens'],
-                [2, 2, 2, 2, 'sporeCrown'],
-                [4, 3, 3, 1, 'emitterBelt'],
-                [7, 0, 2, 4, 'ashSpear'],
+                [0, 0, 2, 3, 'firefightersCoat', 'rare', 1],
+                [2, 0, 2, 2, 'staticSneakers', 'common'],
+                [4, 0, 1, 2, 'thermos', 'unique'],
+                [5, 0, 2, 2, 'frostMittens', 'magic'],
+                [2, 2, 2, 2, 'sporeCrown', 'rare'],
+                [4, 3, 3, 1, 'emitterBelt', 'magic'],
+                [7, 0, 2, 4, 'ashSpear', 'common'],
             ]
                 .map(
-                    ([x, y, w, h, i]) =>
-                        `<div class="cell" style="left:${x * 2}rem;top:${y * 2}rem;width:${w * 2}rem;height:${h * 2}rem"><img data-item="${i}"></div>`,
+                    ([x, y, w, h, ...item]) =>
+                        `<div class="cell" style="left:${x * 2}rem;top:${y * 2}rem;width:${w * 2}rem;height:${h * 2}rem">${lies(...item)}</div>`,
                 )
+                .join('');
+            $('.sums').innerHTML = [
+                ['214', 'Life'],
+                ['38', 'Barrier'],
+                ['+42%', 'Ferocity'],
+                ['+30%', 'Fire Alignment'],
+                ['+12%', 'Move Speed'],
+            ]
+                .map(([n, name]) => `<div class="sum"><b>${n}</b><span>${name}</span></div>`)
                 .join('');
             for (const one of $$('[data-item]')) one.src = PICTURES[one.dataset.item];
             function show() {
                 const c = CLASSES[data.class];
+                $('.who [data-made]').innerHTML = icon(CLASSES.hexdealer.mark);
                 $('#back').style.backgroundImage =
                     `url(${PICTURES[data.screen === 'bag' || data.screen === 'parts' ? 'town' : data.class]})`;
                 for (const b of $$('.class')) {
@@ -1096,7 +1212,7 @@ void main(){
             addEventListener('keydown', (e) => {
                 if (e.target.matches('input:not([type=range])')) return;
                 if (e.key === 'h') document.body.toggleAttribute('data-bare');
-                const p = ['brush', 'ink', 'slab'][e.key - 1];
+                const p = ['brush', 'slab'][e.key - 1];
                 if (p) {
                     data.panel = p;
                     show();
@@ -1105,12 +1221,12 @@ void main(){
             for (const [k, v] of new URLSearchParams(location.search)) data[k] = v;
             // What the materials are made of, to push around.
             const LOOK = {
-                    metal: ['Metal', 0.6, 0, 1.5],
-                    glitter: ['Glitter', 0.5, 0, 1],
-                    fade: ['Fade', 0.6, 0, 1],
-                    colour: ['Odd colours', 0.4, 0, 1],
-                    folds: ['Size of folds', 1, 0.4, 2.5],
-                    light: ['Light at the cursor', 0.7, 0, 2],
+                    tone: ['Lightness of the paint', 0.5, 0, 1.5],
+                    metal: ['Metal', 0.69, 0, 1.5],
+                    glitter: ['Glitter', 0.2, 0, 1],
+                    fade: ['Fade', 0.56, 0, 1],
+                    colour: ['Odd colours', 0.26, 0, 1],
+                    light: ['Light at the cursor', 0.3, 0, 2],
                 },
                 look = {};
             for (const [key, [name, value, min, max]] of Object.entries(LOOK)) {
@@ -1141,11 +1257,11 @@ void main(){
             });
             show();
             const paint = createPainter($('#surfaces'));
-            window.paintNow = (t) => paint(t, data.panel, look, eased);
+            window.paintNow = (t) => paint(t, data.panel, { ...look, folds: 1 }, eased);
             requestAnimationFrame(function draw(t) {
                 eased.x += (hand.x - eased.x) * 0.15;
                 eased.y += (hand.y - eased.y) * 0.15;
-                paint(t / 1000, data.panel, look, eased);
+                paint(t / 1000, data.panel, { ...look, folds: 1 }, eased);
                 requestAnimationFrame(draw);
             });
         </script>

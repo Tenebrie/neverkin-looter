@@ -1,6 +1,7 @@
 import { createAbilities } from './abilities.ts';
 import { forgetTakenOff } from './affixes.ts';
 import { createActorHooks } from './actorHooks.ts';
+import { createAttempt } from './attempt.ts';
 import { createAilments } from './ailments.ts';
 import type { Interventions } from './interventions.ts';
 import { createInterventions } from './interventions.ts';
@@ -30,7 +31,7 @@ import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from './savedGa
 import { getDropExtra, isKnownItem, restoreInventory, restoreItem } from './savedGame.ts';
 import { updateSpawner } from './spawner.ts';
 import { passName } from './units.ts';
-import type { Actor, Inputs, World } from './world.ts';
+import type { Actor, ActorInput, Inputs, World } from './world.ts';
 import { spawnActor } from './world.ts';
 
 /** What the simulation needs from whatever runs it. */
@@ -40,7 +41,10 @@ export interface Host {
      * loop. The world must not be changed from outside in the meantime.
      */
     settle: () => Promise<unknown>;
-    /** Skill code threw. That use of the skill ends, and the game goes on. */
+    /**
+     * Something threw, such as code in content. What it was about to do is lost, such as that use of a
+     * skill, one reaction of an item or an actor's turn, and the game goes on.
+     */
     onError: (error: unknown) => void;
     onDisagreement: (disagreement: Disagreement) => void;
 }
@@ -82,7 +86,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     let events: SimEvent[] = [];
     let stepping = false;
     const emit = (event: SimEvent) => events.push(event);
-    const hooks = createActorHooks(content, world);
+    const attempt = createAttempt(host.onError);
+    const hooks = createActorHooks(content, world, attempt);
     const combat = createCombat(content, world, {
         emit,
         onHit(actor, hit) {
@@ -114,14 +119,16 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         world,
         () => combat,
         (user, skill, had, options) => abilities.cast(user, skill, had, options),
+        attempt,
     );
-    const ailments = createAilments(content, world, () => combat, emit);
+    const ailments = createAilments(content, world, () => combat, emit, attempt);
     const items = createItemReactions(
         content,
         world,
         () => combat,
         emit,
         (actor, source, parts) => ailments.hit(actor, source, parts),
+        attempt,
     );
     const removeActor = (id: number) => {
         combat.remove(id);
@@ -150,61 +157,80 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         host.settle,
     );
 
+    /** What happens to an actor before its turn. Returns whether it gets one. */
+    const prepare = (actor: Actor): boolean => {
+        if (actor.health <= 0) {
+            const { respawnTime } = getActorDef(content, actor.kind);
+            if (respawnTime !== undefined && --actor.respawnIn <= 0) {
+                actor.health = getMaxHealth(content, actor);
+                actor.position = rifts.respawnPoint(actor);
+            }
+            return false;
+        }
+
+        hooks.update(actor);
+        // Before buffs, which may shed what items react to.
+        items.update(actor);
+        buffs.update(actor);
+        combat.regainStamina(actor);
+        if (recover(content, world, actor)) items.barrier(actor, 'refilled');
+        const { regeneration } = getStats(content, actor);
+        if (regeneration > 0) combat.heal(actor, regeneration / TICK_RATE);
+        if (actor.asleep) return false;
+        if (!isStunned(content, actor)) buffs.cast(actor);
+        return true;
+    };
+
+    /** What a player does with their items and with entities, after they have moved. */
+    const handle = (actor: Actor, { item, interact, choice }: Partial<ActorInput>) => {
+        if (item) {
+            const before = actor.inventory;
+            loot.act(actor, item);
+            forgetTakenOff(content, before, actor.inventory);
+            // Taking off what gave health takes it away.
+            actor.health = Math.min(actor.health, getMaxHealth(content, actor));
+        }
+        if (interact) rifts.interact(actor, choice);
+        rifts.touch(actor);
+    };
+
+    // Hooks that only the server runs are attempted one by one where they are called. Everything else,
+    // such as what clients replay and the stats of affixes, may throw anywhere in these pieces.
     const runTick = async (inputs: Inputs) => {
         world.tick++;
-        updateSpawner(world, content, groundFor(world));
-        wakeMonsters(world, content, groundFor(world));
+        attempt(() => updateSpawner(world, content, groundFor(world)));
+        attempt(() => wakeMonsters(world, content, groundFor(world)));
 
         for (const actor of [...world.actors]) {
-            const def = getActorDef(content, actor.kind);
-            if (actor.health <= 0) {
-                if (def.respawnTime !== undefined && --actor.respawnIn <= 0) {
-                    actor.health = getMaxHealth(content, actor);
-                    actor.position = rifts.respawnPoint(actor);
-                }
-                continue;
-            }
-
-            hooks.update(actor);
-            // Before buffs, which may shed what items react to.
-            items.update(actor);
-            buffs.update(actor);
-            combat.regainStamina(actor);
-            if (recover(content, world, actor)) items.barrier(actor, 'refilled');
-            const { regeneration } = getStats(content, actor);
-            if (regeneration > 0) combat.heal(actor, regeneration / TICK_RATE);
-            if (actor.asleep) continue;
-            if (!isStunned(content, actor)) buffs.cast(actor);
+            if (!attempt(() => prepare(actor))) continue;
             const ground = groundFor(world);
             const input =
                 inputs.get(actor.id) ??
-                (isStunned(content, actor) ? undefined : decide(world, content, actor, ground));
+                attempt(() =>
+                    isStunned(content, actor) ? undefined : decide(world, content, actor, ground),
+                );
             const turns = input === undefined || 'move' in input ? [input] : input;
             for (const turn of turns) {
                 if (actor.health <= 0) break;
                 if (turn?.saw !== undefined) combat.see(actor.id, turn.saw);
-                controlActor(actor, turn, content, ground, (action, ticksLate) =>
-                    abilities.start(actor, action, ticksLate),
+                attempt(() =>
+                    controlActor(actor, turn, content, ground, (action, ticksLate) =>
+                        abilities.start(actor, action, ticksLate),
+                    ),
                 );
                 await abilities.finishTurn();
-                for (const verdict of turn?.verdicts ?? []) combat.judge(actor, verdict);
-                if (actor.health <= 0 || def.team !== 'players') continue;
-                if (turn?.item) {
-                    const before = actor.inventory;
-                    loot.act(actor, turn.item);
-                    forgetTakenOff(content, before, actor.inventory);
-                    // Taking off what gave health takes it away.
-                    actor.health = Math.min(actor.health, getMaxHealth(content, actor));
-                }
-                if (turn?.interact) rifts.interact(actor, turn.choice);
-                rifts.touch(actor);
+                for (const verdict of turn?.verdicts ?? [])
+                    attempt(() => combat.judge(actor, verdict));
+                if (actor.health <= 0 || getActorDef(content, actor.kind).team !== 'players')
+                    continue;
+                attempt(() => handle(actor, turn ?? {}));
             }
         }
 
-        combat.expire();
-        await abilities.resume();
-        spreadActors(world, content, groundFor(world));
-        rifts.update();
+        attempt(() => combat.expire());
+        await abilities.resume().catch(host.onError);
+        attempt(() => spreadActors(world, content, groundFor(world)));
+        attempt(() => rifts.update());
         world.actors = world.actors.filter(
             ({ kind, health }) =>
                 health > 0 || getActorDef(content, kind).respawnTime !== undefined,
@@ -259,7 +285,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             // Without room in the bag, it stays in their hand, as what lies in a rift may be gone.
             const { held, ...rest } = actor.inventory ?? EMPTY_INVENTORY;
             if (held) actor.inventory = addToBag(content, rest, held) ?? { ...rest, held };
-            const absence = recordAbsence(content, world, actor, rifts);
+            const absence = recordAbsence(world, actor, rifts);
             rifts.forget(actor);
             removeActor(id);
             return absence;

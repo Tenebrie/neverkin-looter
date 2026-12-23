@@ -183,6 +183,19 @@ describe('death', () => {
     });
 });
 
+it('brings players back with a full barrier and whole resistances', async () => {
+    const { player, add, run } = setup();
+    player.barrier = { left: 0, since: 0 };
+    player.ablation = { cold: { lost: 15, since: 0 } };
+    player.health = 5;
+    add('biter', 1, 0);
+    while (player.health > 0) await run(1);
+    await run(TICK_RATE);
+    expect(player.health).toBeGreaterThan(0);
+    expect(player.barrier).toBeUndefined();
+    expect(player.ablation).toBeUndefined();
+});
+
 describe('spawner', () => {
     const withSpawner: Content = {
         ...content,

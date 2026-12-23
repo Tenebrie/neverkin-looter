@@ -145,11 +145,13 @@ export function recover(content: Content, world: World, actor: Actor): boolean {
     if (actor.barrier) {
         const max = getMaxBarrier(content, actor);
         const { left, since } = actor.barrier;
-        if (left >= max) delete actor.barrier;
-        else if (world.tick - since >= getBarrierPause(content, actor) * TICK_RATE) {
+        // Once there is less room than what is left, or none as its item is off, it stays as it is:
+        // forgotten, it would come back full with the item.
+        if (left < max && world.tick - since >= getBarrierPause(content, actor) * TICK_RATE) {
             const next = left + max / (BARRIER_REFILL * TICK_RATE);
-            actor.barrier = { left: Math.min(max, next), since };
             refilled = next >= max;
+            if (refilled) delete actor.barrier;
+            else actor.barrier = { left: next, since };
         }
     }
     if (actor.ablation) {

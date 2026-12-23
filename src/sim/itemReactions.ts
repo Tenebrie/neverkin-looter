@@ -1,5 +1,6 @@
 import type { AffixContext } from './affixes.ts';
 import { changeAffixState, findAffixDef } from './affixes.ts';
+import type { Attempt } from './attempt.ts';
 import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
@@ -111,6 +112,7 @@ export function createItemReactions(
     combat: () => Combat,
     emit: (event: SimEvent) => void,
     afflict: (target: Actor, source: number, parts: Partial<Record<DamageType, TypePart>>) => void,
+    attempt: Attempt,
 ) {
     const contextOf = (wearer: Actor, item: string): ItemContext => {
         const { team } = getActorDef(content, wearer.kind);
@@ -197,7 +199,7 @@ export function createItemReactions(
             const reactions = getItemDef(content, item.kind).react;
             const reaction = reactions?.[name] as
                 ((ctx: ItemContext, ...rest: typeof args) => void) | undefined;
-            reaction?.call(reactions, contextOf(wearer, item.kind), ...args);
+            attempt(() => reaction?.call(reactions, contextOf(wearer, item.kind), ...args));
             for (const { id: affix, value } of item.affixes ?? []) {
                 const def = findAffixDef(content, affix);
                 const affixReaction = def?.react?.[name] as
@@ -205,7 +207,7 @@ export function createItemReactions(
                 if (!def || !affixReaction) continue;
                 changeAffixState(def, item, affix, (state) => {
                     const ctx = { ...contextOf(wearer, item.kind), value, state };
-                    affixReaction.call(def.react, ctx, ...args);
+                    attempt(() => affixReaction.call(def.react, ctx, ...args));
                 });
             }
         }

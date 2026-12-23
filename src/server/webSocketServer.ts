@@ -5,6 +5,7 @@ import type { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import type { Connection } from '../net/connection.ts';
 import { MAX_PLAYERS, PAGE_PARAM, PLAYER_PARAM, WINDOW_PARAM } from '../net/protocol.ts';
+import { createErrorLog } from './errorLog.ts';
 import type { Game, Monitor } from './game.ts';
 import { createPace } from './tickPace.ts';
 
@@ -49,7 +50,8 @@ export async function serve(
         }
     }, heartbeatMs);
     server.on('connection', (socket, { url = '/' }) => {
-        const { searchParams } = new URL(url, 'ws://localhost');
+        // Not as a whole URL, as anyone can ask for one that is malformed.
+        const searchParams = new URLSearchParams(url.split(/\?(.*)/s)[1]);
         const key = searchParams.get(PLAYER_PARAM);
         const window = Number(searchParams.get(WINDOW_PARAM));
         const isWindow = Number.isInteger(window) && window >= 1 && window <= MAX_PLAYERS;
@@ -63,15 +65,23 @@ export async function serve(
     });
     await once(server, 'listening');
 
+    const logError = createErrorLog();
     const pace = createPace();
     let busy = false;
     const runDueTicks = async () => {
         busy = true;
-        monitor?.record('ticksDue', pace.due);
+        // With nobody there, there is nothing to learn, and the log would grow all night.
+        const watcher = server.clients.size > 0 ? monitor : undefined;
+        watcher?.record('ticksDue', pace.due);
         while (pace.take()) {
             const start = performance.now();
-            await game.tick(pace.due);
-            monitor?.record('tickMs', performance.now() - start);
+            try {
+                await game.tick(pace.due);
+            } catch (error) {
+                // The game reports what goes wrong in it, so this is what even that couldn't handle.
+                logError('A tick failed:', error);
+            }
+            watcher?.record('tickMs', performance.now() - start);
             // Let waiting inputs in, so that each tick can use its own.
             if (pace.due > 0) await setImmediate();
         }

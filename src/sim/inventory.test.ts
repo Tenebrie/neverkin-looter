@@ -262,6 +262,17 @@ describe('wearing', () => {
     });
 });
 
+describe('a slot that nobody has', () => {
+    // What every object has, whatever it holds.
+    it.each(['constructor', 'toString', '__proto__'])(
+        'holds nothing, also by the name %s',
+        (slot) => {
+            expect(change(EMPTY_INVENTORY, { type: 'unequip', slot })).toBeUndefined();
+            expect(change(holding(make('cap')), { type: 'wear', slot })).toBeUndefined();
+        },
+    );
+});
+
 describe('another body', () => {
     it('keeps what it can wear, and packs or leaves the rest', () => {
         const [cap, front, hind, pike, held] = ['cap', 'boot', 'boot', 'pike', 'dagger'].map(

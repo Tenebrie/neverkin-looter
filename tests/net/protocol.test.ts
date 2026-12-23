@@ -20,6 +20,33 @@ describe('input', () => {
     });
 });
 
+describe('names', () => {
+    const still = { x: 0, y: 0 };
+    const unequip = (slot: unknown) =>
+        JSON.stringify({
+            type: 'input',
+            seq: 1,
+            input: { move: still, aim: still, item: { type: 'unequip', slot } },
+        });
+
+    it('can be those of slots and classes', () => {
+        expect(parseClientMessage(unequip('waist'))).toMatchObject({
+            input: { item: { type: 'unequip', slot: 'waist' } },
+        });
+        const chosen = { type: 'class', kind: 'hero' };
+        expect(parseClientMessage(JSON.stringify(chosen))).toEqual(chosen);
+    });
+
+    it.each(['constructor', 'toString', '__proto__', 'x'.repeat(65), 3])(
+        'cannot be %s, which no content has',
+        (name) => {
+            expect(parseClientMessage(unequip(name))).toBeUndefined();
+            const chosen = { type: 'class', kind: name };
+            expect(parseClientMessage(JSON.stringify(chosen))).toBeUndefined();
+        },
+    );
+});
+
 describe('reports', () => {
     it('accepts a note, a JPEG and what the client says about itself', () => {
         expect(parseClientMessage(JSON.stringify(report))).toEqual(report);

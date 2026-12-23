@@ -3,11 +3,11 @@ import { createIcon } from './elements.ts';
 /** What a shopkeeper thinks of wearing something: that they would put it on, or would love to. */
 const LIKES = {
     wears: {
-        icon: 'M12 3a3 3 0 0 0-3 3h2a1 1 0 1 1 1.6.8c-.9.6-1.6 1.3-1.6 2.6L2.6 15.600C1.400 16.500 2 18.500 3.500 18.500h17c1.500 0 2.100-2 .9-2.900L13 9.400c0-.4.300-.6.800-1A3 3 0 0 0 12 3zM12 11.200l7 5.300H5z',
+        icon: 'M12 4.25a3 3 0 0 0-3 3h2a1 1 0 1 1 1.6.8c-.9.6-1.6 1.3-1.6 2.6L2.6 16.85C1.4 17.75 2 19.75 3.5 19.75h17c1.5 0 2.1-2 .9-2.9L13 10.65c0-.4.3-.6.8-1A3 3 0 0 0 12 4.25zM12 12.45l7 5.3H5z',
         text: 'They’d wear this',
     },
     loves: {
-        icon: 'M12 21C5 15.500 2 12.300 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 3.800-3 7-10 12.500z',
+        icon: 'M12 21C5 15.5 2 12.3 2 8.5A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 10 2.5c0 3.8-3 7-10 12.5z',
         text: 'They’d love to wear this',
     },
 } as const;

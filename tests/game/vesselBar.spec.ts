@@ -46,8 +46,10 @@ test('shows icons while the browser has taken its graphics away, and pictures on
     );
     await loss.evaluate((one) => one?.loseContext());
     await expect(icon(page)).toBeVisible();
+    await expect(canvas).toBeHidden();
     await loss.evaluate((one) => one?.restoreContext());
     await expect(icon(page)).toBeHidden();
+    await expect(canvas).toBeVisible();
 });
 
 test('fits into a narrow window, also when it becomes one', async ({ page }) => {

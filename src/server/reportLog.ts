@@ -14,19 +14,21 @@ const NON_FINITE = '$number';
 /**
  * Keeps each report in a folder of its own, named after its time and note: `screenshot.jpg`,
  * `report.json` with what is known about it, and `world.json` to load with `loadReportedWorld`.
+ * `commit` is what the server runs, which tells a report on something since fixed from a new one.
  * `mark` is told the name and note of each, so that measurements around it can be found.
  */
 export function createReportLog(
     folder: string,
     mark: (entry: object) => void = () => {},
     now = () => new Date(),
+    commit?: string,
 ): Required<Pick<Monitor, 'saveReport'>> {
     return {
         saveReport({ note, image, client, ui, player, tick, events, commands, world }) {
             // At once, as the world goes on.
             const files = {
                 'report.json': stringifyData(
-                    { note, player, tick, client, ui, commands, events },
+                    { note, commit, player, tick, client, ui, commands, events },
                     2,
                 ),
                 'world.json': stringifyData(world),

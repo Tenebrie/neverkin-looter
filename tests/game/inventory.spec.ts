@@ -247,3 +247,22 @@ test('shows where what is held goes only while the pointer is where a click puts
     await expect(page.locator('#inventory .slot[data-drop]')).toHaveCount(0);
     await expect(previews).toHaveCount(0);
 });
+
+test('skills work as soon as the bag closes under a pointer that rests', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    const hero = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(hero).toBeDefined();
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory')).toBeVisible();
+    const panel = await page.locator('#inventory').boundingBox();
+    if (!panel) throw new Error('No inventory');
+    await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height / 2);
+    // Over the bag, keys are for what is in it.
+    await page.keyboard.press('KeyQ');
+    await page.waitForTimeout(300);
+    expect(hero()?.cooldowns).toEqual({});
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory')).toBeHidden();
+    await page.keyboard.press('KeyQ');
+    await expect.poll(() => Object.keys(hero()?.cooldowns ?? {})).not.toEqual([]);
+});

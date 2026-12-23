@@ -1,6 +1,14 @@
+import { createHash } from 'node:crypto';
 import { defineConfig } from '@playwright/test';
 
-const port = 5317;
+// Each worktree has a port of its own, so that several can run their tests at once.
+const port =
+    5400 +
+    (createHash('md5')
+        .update(import.meta.dirname)
+        .digest()
+        .readUInt16BE() %
+        500);
 
 export default defineConfig({
     testDir: 'tests/game',

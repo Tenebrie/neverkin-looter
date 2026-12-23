@@ -25,5 +25,5 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-If the user agrees. Players can't choose it, but most game tests and npm run perf's default still use it.
+If the user agrees. Players can't choose it, but most game tests still use it. A class that only tests know could take its place there.
 <!-- SECTION:DESCRIPTION:END -->

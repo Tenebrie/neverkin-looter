@@ -160,6 +160,7 @@ export function createSession(
     /** Reports the server hasn't answered yet, in the order they were sent. */
     const reporting: ((name: string | null) => void)[] = [];
     let terminal: Session['terminal'];
+    let isClosed = false;
     let isRestarting = false;
     let isReplaced = false;
     let window: number | undefined;
@@ -323,6 +324,8 @@ export function createSession(
         const lines = ['The connection was lost before it was done'];
         for (const onAnswer of commands.values()) onAnswer({ lines, failed: true, done: true });
         commands.clear();
+        isClosed = true;
+        for (const onSaved of reporting.splice(0)) onSaved(null);
     });
 
     return {
@@ -376,6 +379,7 @@ export function createSession(
         chooseClass: (kind) => send({ type: 'class', kind }),
 
         report(report) {
+            if (isClosed) return Promise.resolve(null);
             send({ type: 'report', ...report });
             return new Promise((resolve) => reporting.push(resolve));
         },

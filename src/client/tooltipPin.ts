@@ -31,23 +31,48 @@ export function onPinButton(
     options?: AddEventListenerOptions,
 ): void {
     if (PINS_BY_REST) return;
+    // Not a pointer event, as those tell only of the first of several buttons that go down.
     host.addEventListener(
-        'pointerdown',
+        'mousedown',
         (event) => {
-            if ((event as PointerEvent).button === PIN_BUTTON && take())
-                event.stopImmediatePropagation();
+            if ((event as MouseEvent).button !== PIN_BUTTON) return;
+            // Browsers would scroll with it.
+            event.preventDefault();
+            if (take()) event.stopImmediatePropagation();
         },
         options,
     );
-    // Browsers would scroll with it.
-    host.addEventListener('mousedown', (event) => {
-        if ((event as MouseEvent).button === PIN_BUTTON) event.preventDefault();
-    });
 }
 
 /** Calls these when the key that keeps tooltips in place goes down and up again. */
 export const onPinKey = (onPress: () => void, onRelease: () => void) =>
     watchKeys(PEEK_ITEM_NAMES.codes, { onPress, onRelease });
+
+/** The tooltip of whatever has been made pinnable, for as long as that is on the page. */
+const tooltips = new WeakMap<Element, HTMLElement>();
+let isWatchingPinKey = false;
+
+/** Keeps the tooltip under the pointer while the key is held. One watcher does for all of them. */
+function watchPinKey(): void {
+    if (isWatchingPinKey) return;
+    isWatchingPinKey = true;
+    let locked: HTMLElement[] = [];
+    onPinKey(
+        () => {
+            locked = [...document.querySelectorAll('[data-pinnable]:hover')].flatMap(
+                (owner) => tooltips.get(owner) ?? [],
+            );
+            for (const { dataset } of locked) dataset.locked = dataset.pinned = '';
+        },
+        () => {
+            for (const { dataset } of locked) {
+                delete dataset.locked;
+                delete dataset.pinned;
+            }
+            locked = [];
+        },
+    );
+}
 
 /**
  * Pins a tooltip that shows while the pointer is on `owner`: with the middle button, or on a Mac once
@@ -74,18 +99,9 @@ export function makePinnable(owner: HTMLElement, tooltip: HTMLElement): void {
         return true;
     });
     // While the key is held, it stays wherever the pointer goes.
-    onPinKey(
-        () => {
-            if (!owner.matches(':hover')) return;
-            tooltip.dataset.locked = '';
-            tooltip.dataset.pinned = '';
-        },
-        () => {
-            if (tooltip.dataset.locked === undefined) return;
-            delete tooltip.dataset.locked;
-            delete tooltip.dataset.pinned;
-        },
-    );
+    owner.dataset.pinnable = '';
+    tooltips.set(owner, tooltip);
+    watchPinKey();
     // The tooltip is inside its owner, so moving onto it once it is pinned never counts as leaving.
     owner.addEventListener('pointerleave', () => {
         clearTimeout(timer);

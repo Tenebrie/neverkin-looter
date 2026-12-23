@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { shadeBody } from './shadows.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
 import { createDancer } from './dancerModel.ts';
@@ -173,11 +174,7 @@ export function createActorModel(
     // Each kind is built from a model of its own kind.
     const create = MODELS[model.name] as CreateShape<ActorModel>;
     const shape = create(model, radius, createMaterial);
-    // Parts too thin to cast a shadow worth drawing say so, see `ratModel.ts`.
-    shape.body.traverse((child) => {
-        child.castShadow = child.userData.castsShadow !== false;
-        child.receiveShadow = true;
-    });
+    shadeBody(shape.body);
 
     const { height, color, light } = model;
     return {

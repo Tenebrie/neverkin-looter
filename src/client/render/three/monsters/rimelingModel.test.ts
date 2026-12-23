@@ -1,10 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
-import { steadyBreath } from '../../../../../tests/support/steadyBreath.ts';
 import type { PlainActorModel } from '../../renderer.ts';
 import { createRimeling } from './rimelingModel.ts';
-
-steadyBreath();
 
 const MODEL: PlainActorModel = { name: 'rimeling', color: 0x8fd8ff, height: 1.3 };
 

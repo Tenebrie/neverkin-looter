@@ -40,8 +40,7 @@ The scope the user set. The game becomes a looter: what drops is worth looking a
   opened.
 - **Finding the way** by lamp colour is a first try. See how it plays.
 - **Retire the prototype class,** if the user agrees. Players can't choose it any more, but most
-  game tests and the default of `npm run perf` still use it, and so does everyone who hasn't
-  chosen a class yet.
+  game tests still use it, and so does everyone who hasn't chosen a class yet.
 - **Reversed cards** are an idea for the Hexdealer: a critical draw gives a card with a twist.
 - **Not started:** sound, Electron, WebRTC.
 

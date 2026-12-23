@@ -250,6 +250,8 @@ export function createCombat(
         actor.buffs = {};
         delete actor.drag;
         delete actor.stamina;
+        delete actor.barrier;
+        delete actor.ablation;
         actor.velocity = { x: 0, y: 0 };
         actor.respawnIn = toTicks(getActorDef(content, kind).respawnTime ?? 0);
         emit({ type: 'death', actor: id, kind, position: { ...position } });

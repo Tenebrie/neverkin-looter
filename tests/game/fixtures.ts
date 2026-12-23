@@ -21,6 +21,9 @@ const calmContent = {
     spawner: { kind: 'grunt', interval: 1.5, limit: 8, minDistance: 8 },
 };
 
+/** What the world of every test begins with. Another one, such as `SEED=7`, rolls other loot and rifts. */
+const SEED = Number(process.env.SEED ?? 1);
+
 interface Fixtures {
     /** Simulated round trip in milliseconds. */
     lag: number;
@@ -93,7 +96,10 @@ export const test = base.extend<Fixtures>({
         const monitor = { record() {}, report() {}, ...reports };
         const played = { ...(spawns ? calmContent : content), ...changes };
         const terminal = {};
-        await use(createGame(played, 'player', Date.now, host, monitor, undefined, terminal));
+        // The same in every run, so that nothing passes or fails by chance.
+        let seed = SEED;
+        const newSeed = () => seed++;
+        await use(createGame(played, 'player', newSeed, host, monitor, undefined, terminal));
         expect(problems, 'skill errors, or disagreements between client and server').toEqual([]);
     },
     serverUrl: async ({ game }, use) => {

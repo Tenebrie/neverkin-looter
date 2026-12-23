@@ -459,6 +459,8 @@ function startReport() {
 }
 
 function frame(time: number) {
+    // First, so that an error in one frame doesn't stop the game, which could then not be reported.
+    requestAnimationFrame(frame);
     const { paused, player } = session;
     countFps(time);
     if (session.window !== undefined) rememberWindow(session.window);
@@ -643,6 +645,5 @@ function frame(time: number) {
         meter.record('drawMs', performance.now() - drawStart);
         document.body.dataset.ready = 'true';
     }
-    requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -24,6 +24,10 @@ export interface Rift extends RiftStatus {
     readonly level?: number;
     /** How it looks, as a key into `Content.tilesets`. The first of them if missing. */
     readonly tileset?: string;
+    /** Its boss by id, and where that lives. Filled in for worlds saved before it was kept. */
+    readonly boss?: { readonly id: number; readonly home: Readonly<Vec2> };
+    /** The id of the portal to it in the town. Filled in like `boss`. */
+    readonly portal?: number;
 }
 
 /** The parts of a rift that stay the same for as long as it exists. */
@@ -32,11 +36,15 @@ export const getRiftBase = ({
     props,
     level,
     tileset,
+    boss,
+    portal,
 }: Rift): Omit<Rift, keyof RiftStatus> => ({
     dungeon,
     props,
     ...(level !== undefined && { level }),
     ...(tileset !== undefined && { tileset }),
+    ...(boss && { boss }),
+    ...(portal !== undefined && { portal }),
 });
 
 /** How far along a rift is. */
@@ -121,8 +129,6 @@ export function createRifts(
     drops: Pick<MonsterDrops, 'give'>,
     groundFor: (world: World) => Ground,
 ) {
-    let boss: { actor: Actor; home: Vec2 } | undefined;
-    let portalId: number | undefined;
     /** What each player is standing in, by id, so a portal only takes those who walk into it. */
     const touching = new Map<number, number>();
 
@@ -130,6 +136,20 @@ export function createRifts(
     const isInRift = ({ position }: Actor) =>
         world.rift !== null && isInside(world.rift.dungeon, position);
     const insiders = () => world.actors.filter((actor) => isPlayer(actor) && isInRift(actor));
+
+    /** Finds the boss and the portal of a rift that was saved before it knew them. */
+    const completeRift = (rift: Rift): Rift => {
+        const isBoss = (actor: Actor) =>
+            isInRift(actor) && getActorDef(content, actor.kind).title !== undefined;
+        const boss = world.actors.find(isBoss);
+        const portal = world.plainEntities.find(({ kind }) => kind === content.rift?.portal.kind);
+        return {
+            ...(boss && { boss: { id: boss.id, home: { ...boss.position } } }),
+            ...(portal && { portal: portal.id }),
+            ...rift,
+        };
+    };
+    if (world.rift) world.rift = completeRift(world.rift);
 
     const findTouched = (actor: Actor) =>
         findEntityInReach(content, world, actor, ({ touch }) => touch !== undefined);
@@ -170,12 +190,11 @@ export function createRifts(
             return actor;
         };
         plan.monsters.forEach(place);
-        const actor = place(plan.boss);
-        boss = { actor, home: { ...plan.boss.position } };
+        const boss = { id: place(plan.boss).id, home: { ...plan.boss.position } };
         for (const entity of plan.entities ?? []) spawnEntity(world, entity);
-        portalId = spawnEntity(world, portal).id;
         world.rift = {
             ...{ dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick },
+            ...{ boss, portal: spawnEntity(world, portal).id },
             ...(plan.tileset !== undefined && { tileset: plan.tileset }),
         };
         // Large ones, or those next to a wall, may not quite fit where they were put.
@@ -193,12 +212,11 @@ export function createRifts(
         }
         removeEntities(
             world,
-            ({ id, position }) => id === portalId || isInside(rift.dungeon, position),
+            ({ id, position }) => id === rift.portal || isInside(rift.dungeon, position),
         );
         world.drops = world.drops.filter(({ position }) => !isInside(rift.dungeon, position));
         world.rift = null;
         world.returnTo = {};
-        boss = undefined;
     };
 
     const keep = () => {
@@ -275,15 +293,7 @@ export function createRifts(
         },
 
         /** Where the boss of the open rift lives, or lived. */
-        getBossHome(): Vec2 | undefined {
-            // A world that was loaded only has the boss itself.
-            const titled = () =>
-                world.actors.find(
-                    (actor) =>
-                        isInRift(actor) && getActorDef(content, actor.kind).title !== undefined,
-                );
-            return world.rift ? (boss?.home ?? titled()?.position) : undefined;
-        },
+        getBossHome: (): Vec2 | undefined => world.rift?.boss?.home,
 
         /** Uses the closest entity in reach, in the way the player chose if there are several. */
         interact(actor: Actor, choice?: number): void {
@@ -319,9 +329,12 @@ export function createRifts(
         update(): void {
             const { rift } = world;
             if (!rift) return;
-            if (rift.completedAt === undefined && boss && boss.actor.health <= 0) {
+            const { boss } = rift;
+            const isBossDead = () =>
+                world.actors.some(({ id, health }) => id === boss?.id && health <= 0);
+            if (rift.completedAt === undefined && boss && isBossDead()) {
                 if (content.rift)
-                    spawnEntity(world, { kind: content.rift.exit, position: boss.home });
+                    spawnEntity(world, { kind: content.rift.exit, position: { ...boss.home } });
                 world.rift = { ...rift, completedAt: world.tick };
                 const openLevel = getOpenRiftLevel(content, world);
                 // More may have been open in a version of the game with more levels.

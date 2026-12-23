@@ -115,11 +115,8 @@ whether the method works, before there is any system to regret.
 
 ## To decide
 
-1. May the lead developer spend Splice credits, and how many a day without asking? The project's rule is
-   to keep all work local, with Meshy as the one exception, so this needs a second one. Connecting takes
-   the user's own login.
-2. Judge while playing (1), on a page (2), or both?
-3. How should it sound as a whole: soft and toy-like as the shapes are, or heavier than it looks?
+1. Judge while playing (1), on a page (2), or both?
+2. How should it sound as a whole: soft and toy-like as the shapes are, or heavier than it looks?
 
 ## Decided
 

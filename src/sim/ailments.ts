@@ -1,4 +1,5 @@
 import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
+import type { Attempt } from './attempt.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
@@ -53,6 +54,7 @@ export function createAilments(
     world: World,
     combat: () => Combat,
     emit: (event: SimEvent) => void,
+    attempt: Attempt,
 ) {
     const strike = (
         target: Actor,
@@ -122,22 +124,20 @@ export function createAilments(
                 };
                 const own = hitter ? getStats(content, hitter)[`${type}BuildUp`] : 0;
                 const buildUp = Math.max(0, 1 + own + more);
-                typeDef.onHit(
-                    {
-                        target,
-                        maxHealth: getMaxHealth(content, target),
-                        isPlayer: def.team === 'players',
-                        isTitled: getTitle(content, target) !== undefined,
-                        share,
-                        buildUp,
-                        power,
-                        stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
-                        give: (buff, stacks) => giveBuff(content, target, buff, source, { stacks }),
-                        take: (buff, stacks) => takeBuff(target, buff, stacks),
-                        strike: (radius, all) => strike(target, source, type, radius, all),
-                    },
-                    amount,
-                );
+                const ctx: AilmentContext = {
+                    target,
+                    maxHealth: getMaxHealth(content, target),
+                    isPlayer: def.team === 'players',
+                    isTitled: getTitle(content, target) !== undefined,
+                    share,
+                    buildUp,
+                    power,
+                    stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
+                    give: (buff, stacks) => giveBuff(content, target, buff, source, { stacks }),
+                    take: (buff, stacks) => takeBuff(target, buff, stacks),
+                    strike: (radius, all) => strike(target, source, type, radius, all),
+                };
+                attempt(() => typeDef.onHit?.(ctx, amount));
             }
         },
     };

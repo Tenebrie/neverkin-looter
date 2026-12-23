@@ -54,7 +54,7 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }));
 describe('saving', () => {
     it('writes the picture, what is known and the world, and marks the stats', async () => {
         const statsLog = createStatsLog(join(folder, 'stats.jsonl'));
-        const log = createReportLog(join(folder, 'reports'), statsLog.note, () => AT);
+        const log = createReportLog(join(folder, 'reports'), statsLog.note, () => AT, 'abc1234');
         const report = createReport();
         const name = log.saveReport(report);
 
@@ -64,6 +64,7 @@ describe('saving', () => {
         const about = JSON.parse(readFileSync(join(saved, 'report.json'), 'utf8')) as unknown;
         expect(about).toEqual({
             note: report.note,
+            commit: 'abc1234',
             player: report.player,
             tick: 900,
             client: report.client,

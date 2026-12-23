@@ -6,7 +6,8 @@ measured against two numbers of the player, so that monsters follow when players
 ## The two numbers
 
 - **P, the player's damage per second** against one target, with their main attack and the gear they
-  start with. Today it is about 38 for Briar and 32 for the Hexdealer: a grunt of 42 health falls in
+  start with. On 2026-12-21, before levels and the changes to skills and weapons that followed, it was
+  about 38 for Briar and 32 for the Hexdealer, so measure anew before relying on it: a grunt of 42 health falls in
   1.1 and 1.3 seconds. Bleeding and other effects count, because they are part of the damage.
 - **E, the player's health,** with barrier and what armor takes from a typical hit. Briar has 140, the
   Hexdealer 100.

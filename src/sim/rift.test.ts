@@ -39,7 +39,15 @@ const content: Content = {
             skills: ['hit'],
             think: chase,
         },
-        boss: { ...body, team: 'monsters', radius: 1, moveSpeed: 0, skills: [], wakeDistance: 3 },
+        boss: {
+            ...body,
+            team: 'monsters',
+            title: 'The Boss',
+            radius: 1,
+            moveSpeed: 0,
+            skills: [],
+            wakeDistance: 3,
+        },
     },
     skills: {
         hit: {
@@ -450,6 +458,52 @@ describe('a rift', () => {
         mob.health = 0;
         await run(1);
         expect(hero).toMatchObject({ health: 50, position: entrance });
+    });
+});
+
+describe('a copy of a world with an open rift', () => {
+    /** Goes on from a copy of an open rift, kept as a file keeps it, and kills its boss. */
+    async function finish(change: (rift: Record<string, unknown>) => void = () => {}) {
+        const { world, hero, use, put, find } = setup();
+        await use();
+        const den = { ...find('boss').position };
+        const copy = JSON.parse(JSON.stringify(world)) as typeof world;
+        change(copy.rift as unknown as Record<string, unknown>);
+        // Such as after it has followed someone.
+        const simulation = createSimulation(content, copy, strictHost);
+        const boss = copy.actors.find(({ kind }) => kind === 'boss');
+        const user = copy.actors.find(({ id }) => id === hero.id);
+        if (!boss || !user) throw new Error('Lost on the way');
+        put(boss, { x: den.x + 1, y: den.y });
+        boss.health = 0;
+        const step = (interact = false) =>
+            simulation.step(new Map([[user.id, { move: still, aim: ahead, interact }]]));
+        await step();
+        return { copy, den, step };
+    }
+
+    it('can be finished, and closed with everything that belongs to it', async () => {
+        const { copy, den, step } = await finish();
+        expect(copy.rift?.completedAt).toBeDefined();
+        expect(copy.openRiftLevel).toBe(2);
+        expect(copy.plainEntities).toContainEqual(
+            expect.objectContaining({ kind: 'exit', position: den }),
+        );
+        await step(true);
+        expect(copy.rift).toBeNull();
+        expect(copy.plainEntities.map(({ kind }) => kind)).toEqual(['stone']);
+    });
+
+    it('can be, too, if it was saved before rifts knew their boss and portal', async () => {
+        const { copy, step } = await finish((rift) => {
+            delete rift.boss;
+            delete rift.portal;
+        });
+        expect(copy.rift?.completedAt).toBeDefined();
+        expect(copy.plainEntities.map(({ kind }) => kind)).toContain('exit');
+        await step(true);
+        expect(copy.rift).toBeNull();
+        expect(copy.plainEntities.map(({ kind }) => kind)).toEqual(['stone']);
     });
 });
 

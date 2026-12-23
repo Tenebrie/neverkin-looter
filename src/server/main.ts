@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { content } from '../content/gameContent.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { forgetTransientStates } from '../sim/affixes.ts';
@@ -58,8 +59,22 @@ const played = {
     levels: { ...content.levels, start: playerLevel },
 };
 
+/** What this runs, with a plus if files have changed since. Unknown outside of a repository. */
+function getCommit(): string | undefined {
+    const git = (...args: string[]) =>
+        execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    try {
+        return git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain', '-uno') && '+');
+    } catch {
+        return undefined;
+    }
+}
+
 const stats = createStatsLog('logs/stats.jsonl');
-const monitor = { ...stats, ...createReportLog('logs/reports', stats.note) };
+const monitor = {
+    ...stats,
+    ...createReportLog('logs/reports', stats.note, undefined, getCommit()),
+};
 // Lets players use commands, which `npm run dev` and `npm run play` do. Off by default.
 const takesCommands = process.argv.includes('--terminal');
 // `npm run play` can also switch to other commits when it is asked to.

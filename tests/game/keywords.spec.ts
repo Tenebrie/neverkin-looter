@@ -118,3 +118,26 @@ test('explanations stay until a click elsewhere, which closes the last and does 
     expect(await isBusy()).toBe(false);
     await expect(page.locator('#inventory')).toBeVisible();
 });
+
+test('a skill tooltip stays when its explanation closes, until a click elsewhere', async ({
+    page,
+}) => {
+    await page.goto('/?renderer=flat');
+    const slot = page.locator('#skill-bar .slot[data-skill]').first();
+    const tooltip = slot.locator('.tooltip');
+    await slot.hover();
+    await page.keyboard.down('Alt');
+    const word = tooltip.locator('.keyword').first();
+    await expect(tooltip).toHaveAttribute('data-pinned');
+    await word.click();
+    await page.keyboard.up('Alt');
+    const explanations = page.locator('#keyword-stack .explanation');
+    await expect(explanations).toHaveCount(1);
+
+    await page.mouse.click(5, 300);
+    await expect(explanations).toHaveCount(0);
+    await page.waitForTimeout(300);
+    await expect(tooltip).toBeVisible();
+    await page.mouse.click(5, 300);
+    await expect(tooltip).toBeHidden();
+});

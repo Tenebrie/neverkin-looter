@@ -1,12 +1,13 @@
 ---
 id: TASK-66
 title: Decide per field what an actor keeps through death, class change and leaving
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23T04:32:05Z'
-updated_date: '2026-12-23T12:06:57Z'
+updated_date: '2026-12-23T12:42:58Z'
 field_updated_at:
   content: '2026-12-23T12:06:57.681Z'
+  status: '2026-12-23T12:42:58.449Z'
 labels:
   - tech
 milestone: m-1
@@ -17,6 +18,9 @@ ordinal: 36040
 workflow_history:
   - at: '2026-12-23T04:32:06Z'
     status: To Do
+  - at: '2026-12-23T12:42:58Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

@@ -1,9 +1,12 @@
 ---
 id: TASK-76
 title: A playtester agent that plays the game
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-23T12:25:15Z'
+updated_date: '2026-12-23T12:42:59Z'
+field_updated_at:
+  status: '2026-12-23T12:42:59.094Z'
 labels: []
 dependencies: []
 priority: medium
@@ -12,6 +15,9 @@ ordinal: 46040
 workflow_history:
   - at: '2026-12-23T12:25:15Z'
     status: In Progress
+  - at: '2026-12-23T12:42:59Z'
+    from: In Progress
+    status: Acceptance
 ---
 
 ## Description

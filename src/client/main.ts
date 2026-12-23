@@ -160,9 +160,7 @@ const terminal = createTerminal(document.body, content, {
     onReport: () => {
         if (session.player && !reportBox.isOpen) startReport();
     },
-    onToggle(open) {
-        // Open from before a reload, it is here first, and gets it all on joining.
-        if (open && isConnected) session.refreshTerminal();
+    onToggle() {
         updateMenu();
         input.forget();
     },

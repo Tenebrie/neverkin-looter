@@ -585,7 +585,10 @@ export function createGame(
             const { world } = simulation;
             const actor = world.actors.find((other) => other.id === player.id);
             if (!actor) throw new CommandError('You have no character');
-            const { builds } = terminal;
+            const builds = terminal.builds && {
+                ...terminal.builds,
+                list: () => listBuilds(player, terminal.builds),
+            };
             const pointed = { x: actor.position.x + aim.x, y: actor.position.y + aim.y };
             const said = runLine(
                 line,
@@ -618,12 +621,16 @@ export function createGame(
         if (!terminal) return;
         sendJson(player, { type: 'terminal' });
         offerSaves(player);
-        terminal.builds
-            ?.list()
-            .then((builds) => {
-                if (players.has(player)) sendJson(player, { type: 'terminal', builds });
-            })
-            .catch((error: unknown) => console.warn('Could not list what to play:', error));
+        listBuilds(player, terminal.builds).catch((error: unknown) =>
+            console.warn('Could not list what to play:', error),
+        );
+    };
+
+    /** What the game can be switched to by now, which the player's terminal suggests from then on. */
+    const listBuilds = async (player: Player, from: BuildSwitch | undefined) => {
+        const builds = await from?.list();
+        if (builds && players.has(player)) sendJson(player, { type: 'terminal', builds });
+        return builds ?? [];
     };
 
     /**
@@ -1014,8 +1021,6 @@ export function createGame(
                     const sender = player;
                     const { id, line, aim } = message;
                     betweenTicks(() => runCommand(sender, id, line, aim));
-                } else if (message.type === 'terminalOpened') {
-                    offerTerminal(player);
                 } else if (message.type === 'ping') {
                     sendJson(player, { type: 'pong', at: message.at });
                 } else if (message.type === 'report') {

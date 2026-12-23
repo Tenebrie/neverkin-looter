@@ -78,8 +78,6 @@ export type ClientMessage =
      * for tests. Elsewhere, a class is for good.
      */
     | { type: 'class'; kind: string }
-    /** Answered with what the terminal can do by now, as there may be new branches. */
-    | { type: 'terminalOpened' }
     /** Answered with a `pong` right away. `at` is in the client's own time. */
     | { type: 'ping'; at: number }
     /** Measurements for the server's log. Development only. */
@@ -192,7 +190,6 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         const { id, line, aim } = message;
         return { type: 'command', id, line, aim: { x: aim.x, y: aim.y } };
     }
-    if (message.type === 'terminalOpened') return { type: 'terminalOpened' };
     if (message.type === 'ping' && typeof message.at === 'number') {
         return { type: 'ping', at: message.at };
     }

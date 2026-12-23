@@ -394,10 +394,8 @@ describe('branch', () => {
         const { game, client } = start({ builds });
         const last = () => client.told.at(-1);
         await vi.waitFor(() => expect(last()).toEqual({ type: 'terminal', builds: all }));
-        // Opening the terminal asks again, so that a branch from a moment ago is there.
+        // Asking for the list also brings the suggestions up to date.
         all.unshift({ name: 'newest', committedAt: 2000 });
-        client.send({ type: 'terminalOpened' });
-        await vi.waitFor(() => expect(last()).toEqual({ type: 'terminal', builds: all }));
         client.type('branch');
         await vi.waitFor(() =>
             expect(last()).toMatchObject({
@@ -409,6 +407,7 @@ describe('branch', () => {
                 ],
             }),
         );
+        expect(client.told).toContainEqual({ type: 'terminal', builds: all });
         const [first] = client.type('branch main');
         expect(first?.lines[0]).toContain('Building main');
         expect(first?.done).toBeUndefined();

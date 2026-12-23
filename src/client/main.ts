@@ -738,7 +738,14 @@ function frame(time: number) {
         const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
         const dropViews = describeDrops(drops, tick, view.time);
         const { events, actors, time: shownTime } = shown;
-        const heard = { events, actors, drops: dropViews.drops, items: drops, time: shownTime };
+        const heard = {
+            events,
+            actors,
+            drops: dropViews.drops,
+            items: drops,
+            rift,
+            time: shownTime,
+        };
         sound.hear({ ...heard, self: player.id }, focus);
         // Before drawing, so that the mark is under whoever was just locked on to.
         const isLooking = !inventory.isOpen;

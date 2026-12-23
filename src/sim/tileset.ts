@@ -1,6 +1,8 @@
 // How a dungeon looks. Plain data, which the simulation ignores: the renderer turns it into walls and
 // ground, so a new place needs only a definition and its model files.
 
+import type { Surface } from './surfaces.ts';
+
 /** A kind of wall, made elsewhere like a `FileModel`, with its front at z = 0 facing +z. */
 export interface WallPieceDef {
     /** In `public/models`, without `.glb`. */
@@ -49,6 +51,8 @@ interface Scattered {
 }
 
 export interface GroundDef {
+    /** What steps on it sound like. */
+    surface: Surface;
     slabs: Paving;
     /** Smaller stones, in place of some of the slabs. */
     cobbles?: Paving & Pick<Scattered, 'share'>;

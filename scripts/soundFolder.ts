@@ -13,6 +13,8 @@ import type { CueDef } from '../src/client/sound/cues.ts';
 import { CUES } from '../src/client/sound/cues.ts';
 import { getMainCheckout } from './mainCheckout.ts';
 import { makeGameReady, readWav, writeWav } from './soundFile.ts';
+import type { SoundPart } from './soundRecipes.ts';
+import { mixParts, RECIPES } from './soundRecipes.ts';
 
 // The bought sounds, whose licence forbids passing them on, so git ignores both folders: the raw files
 // in the main checkout, and what the game plays in each worktree.
@@ -40,7 +42,10 @@ const isSudden = (name: string): boolean => {
 };
 
 /** What goes into a file besides the raw one: the code that makes it. */
-const readRecipe = () => readFileSync(join(import.meta.dirname, 'soundFile.ts'));
+const readCode = () =>
+    ['soundFile.ts', 'soundRecipes.ts'].map((file) =>
+        readFileSync(join(import.meta.dirname, file)),
+    );
 
 function readStamps(folder: string): Record<string, string> {
     try {
@@ -66,30 +71,44 @@ export interface Preparation {
 }
 
 /** Brings `folder` up to date with the raw files, which stay as they are. */
-export function prepareSounds(raw: string, folder: string): Preparation {
-    const names = listSounds(raw);
+export function prepareSounds(
+    raw: string,
+    folder: string,
+    recipes: Readonly<Record<string, readonly SoundPart[]>> = RECIPES,
+): Preparation {
+    const getPath = (name: string) => join(raw, `${name}.wav`);
+    // Without all of its parts, a sound can't be made.
+    const mixed = Object.keys(recipes).filter((name) =>
+        recipes[name]?.every((part) => existsSync(getPath(part.raw))),
+    );
+    const names = [...new Set([...listSounds(raw), ...mixed])].sort();
     const before = listSounds(folder);
     const done: Preparation = { made: [], kept: [], removed: [], failed: [] };
     if (names.length === 0 && before.length === 0) return done;
     mkdirSync(folder, { recursive: true });
     const old = readStamps(folder);
     const stamps: Record<string, string> = {};
-    const recipe = readRecipe();
+    const code = readCode();
     for (const name of names) {
-        const bytes = readFileSync(join(raw, `${name}.wav`));
+        const parts = recipes[name];
+        const files = new Map(
+            (parts?.map((part) => part.raw) ?? [name]).map((file) => [
+                file,
+                readFileSync(getPath(file)),
+            ]),
+        );
         const sudden = isSudden(name);
-        const stamp = createHash('sha256')
-            .update(recipe)
-            .update(`${sudden}`)
-            .update(bytes)
-            .digest('hex');
+        const hash = createHash('sha256').update(`${sudden} ${JSON.stringify(parts)}`);
+        for (const bytes of [...code, ...files.values()]) hash.update(bytes);
+        const stamp = hash.digest('hex');
         if (old[name] === stamp && before.includes(name)) {
             stamps[name] = stamp;
             done.kept.push(name);
             continue;
         }
         try {
-            const ready = makeGameReady(readWav(bytes), sudden);
+            const read = (file: string) => readWav(files.get(file) ?? Buffer.alloc(0));
+            const ready = makeGameReady(parts ? mixParts(parts, read) : read(name), sudden);
             replaceFile(join(folder, `${name}.wav`), writeWav(ready));
             stamps[name] = stamp;
             done.made.push(name);

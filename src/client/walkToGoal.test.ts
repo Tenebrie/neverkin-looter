@@ -112,11 +112,11 @@ describe('walking to an item', () => {
 
     it('goes on over a gangplank, however long that leads away from the item', () => {
         // Two long decks side by side, joined only at their far end.
-        const deck = { width: 30, depth: 4 };
+        const deck = { width: 30, depth: 4, surface: 'wood' } as const;
         const decks = [
             { position: { x: 0, y: 0 }, ...deck },
             { position: { x: 0, y: 6 }, ...deck },
-            { position: { x: -14, y: 3 }, width: 1.4, depth: 4.4 },
+            { position: { x: -14, y: 3 }, ...deck, width: 1.4, depth: 4.4 },
         ];
         const room = { ...content.room, decks };
         const ground = createGround({ ...content, room }, { rift: null, plainEntities: [] });

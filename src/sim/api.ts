@@ -37,6 +37,7 @@ export type {
 } from './entities.ts';
 export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
 export type { TownspersonName, WornModel } from './models.ts';
+export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';
 export type { PlacedMonster, RiftDef } from './rift.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';

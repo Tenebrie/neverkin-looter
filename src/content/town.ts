@@ -22,6 +22,7 @@ type Plan = DeckPlan<keyof typeof props, keyof typeof entities, keyof typeof act
 const square: Plan = {
     at: [0, -3],
     size: [12, 18],
+    surface: 'metal',
     entities: [
         ['riftstone', 0, -5],
         ['clerk', -4, -2.84, 3],
@@ -48,6 +49,7 @@ const ferry: Plan = {
     at: [-13.1, -4],
     size: [13, 12],
     turn: -1,
+    surface: 'metal',
     entities: [['bartender', -1, -2.35]],
     props: [
         ['ferryDeck', 0, 0],
@@ -72,6 +74,7 @@ const ferry: Plan = {
 const yard: Plan = {
     at: [12.6, -4],
     size: [12, 12],
+    surface: 'wood',
     turn: 1,
     // Beside the workshop, out of the way.
     actors: [['targetDummy', -4.2, -3.6, 30]],
@@ -97,6 +100,7 @@ const yard: Plan = {
 const market: Plan = {
     at: [12.9, 6.7],
     size: [12, 8],
+    surface: 'wood',
     turn: -1.5,
     entities: [
         ['cook', -2.45, 2.35, -70],
@@ -117,6 +121,7 @@ const market: Plan = {
 const home: Plan = {
     at: [-12.6, 7.2],
     size: [12, 9],
+    surface: 'wood',
     turn: 1.5,
     entities: [['hugStatue', 4.3, 2.9]],
     props: [
@@ -141,6 +146,7 @@ const seam = (kind: keyof typeof SEAMS, x: number, y: number, turn = 0): Plan =>
     at: [x, y],
     // Wider than it looks, so that it reaches well onto both decks.
     size: [3, SEAMS[kind]],
+    surface: 'metal',
     turn,
     props: [[kind, 0, 0]],
 });
@@ -161,6 +167,7 @@ const seams = [
 const tailor: Plan = {
     at: [4, 6.7],
     size: [2.2, 3.4],
+    surface: 'wood',
     entities: [['tailor', -0.1, 0.8]],
     props: [['tailorBarge', -4, 0.8]],
 };
@@ -215,5 +222,6 @@ export const town = {
     // Everything one can walk on has to be within this.
     width: 60,
     height: 40,
+    // The seams come last, so that a step sounds like the deck wherever there is one.
     ...layDecks([square, ferry, yard, market, home, tailor, ...seams], city, TOWN_SCALE),
 } satisfies RoomDef;

@@ -1,4 +1,4 @@
-import type { Deck, Placement, Prop as PlacedProp, RoomDef } from '../sim/api.ts';
+import type { Deck, Placement, Prop as PlacedProp, RoomDef, Surface } from '../sim/api.ts';
 import { turnBy } from '../sim/api.ts';
 
 /**
@@ -22,6 +22,8 @@ export interface DeckPlan<Prop extends string, Entity extends string, Actor exte
     size: readonly [width: number, depth: number];
     /** In degrees, as in `Spot`. */
     turn?: number;
+    /** What steps on it sound like. */
+    surface: Surface;
     props?: readonly Spot<Prop>[];
     entities?: readonly Spot<Entity>[];
     /** At a turn of 0 they face south, as everything does. */
@@ -66,7 +68,8 @@ export function layDecks<Prop extends string, Entity extends string, Actor exten
         ...placeOn(around, around.props),
     ];
     return {
-        decks: plans.map(({ at: [x, y], size: [width, depth], turn = 0 }): Deck => ({
+        decks: plans.map(({ at: [x, y], size: [width, depth], turn = 0, surface }): Deck => ({
+            surface,
             position: { x: x * scale, y: y * scale },
             ...{ width: width * scale, depth: depth * scale, turn: toRadians(turn) },
         })),

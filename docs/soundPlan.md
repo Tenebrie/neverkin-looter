@@ -124,6 +124,10 @@ whether the method works, before there is any system to regret.
   counts. `volume` and `sound` in the terminal set the loudness and play a cue.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
 
+- `scripts/soundRecipes.ts` puts sounds together from pieces of raw files, such as a hoof and a plate for
+  hooves on metal. Raw files that only recipes use have names without a dash.
+- Steps go by what is under them: each deck of the town and the ground of each tileset says its `surface`.
+
 ## To decide
 
 1. Judge while playing (1), on a page (2), or both?

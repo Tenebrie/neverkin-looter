@@ -31,11 +31,12 @@ What each is for. Its options are in the comment at the top of its script, which
 
 ### Checking
 
-- `npm run check`: every fast check. Work with this one.
-- `npm run verify`: `check` plus the game tests in `tests/game`.
+- `npm run check`: every fast check: lint, types, unit tests, formatting and the build.
+- `npm run verify`: `check` plus all the game tests in `tests/game`. Only before a merge, see the rules.
+- `npx playwright test tests/game/<name>.spec.ts`: single game tests.
 - `npm run check:times`: how long checks take, and which tests failed by chance.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. It loads the
-  whole game and drains the battery, so run it when needed, not every turn.
+  whole game and drains the battery. The rules say when to run it.
 - `npm run fights -- [commit]`: whether random fights still play out exactly as in that commit. Run it
   after changing code without meaning to change the game.
 - `npm run format`: fixes the formatting.
@@ -103,7 +104,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   sounds. Splice credits may be spent freely.
 - Keep earlier features and content working in `main`. Feature branches may break things
   temporarily, until they are merged.
-- Get `npm run verify` to pass before calling work done.
+- Get `npm run check` to pass before calling a piece of work done. This holds for subagents too.
+- Get `npm run verify` to pass before a large feature counts as finished and is merged into `main`.
+- Only the lead developer runs `npm run verify` or all game tests at once. Subagents never do.
 - Change the tests of a feature the user has accepted only when its design or the game changes, never
   to make a wrong result pass. The user doesn't need to confirm such changes, but tell them.
 
@@ -121,8 +124,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   anyway. Fields that only make sense together are one field, choices that exclude each other are one
   union rather than several flags, and leaving something out never hides a decision.
 - Reach at least 80% of the screen's refresh rate at native resolution, as a rule of thumb.
-  Performance test what is merged into `main`. Feature branches can be more relaxed, and so can
-  extreme moments, such as 80 monsters exploding at once.
+  Feature branches can be more relaxed, and so can extreme moments, such as 80 monsters exploding at
+  once.
 - Name files so that they can be found by name: unique, in camelCase, and saying what is inside, also
   next to their neighbours. A file in `skills` is a skill, and helpers go elsewhere. No `index` files.
 - Start function names with a verb, such as `defineActor` or `getSkillDef`. Shader helpers and models
@@ -142,9 +145,12 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   that change a rule to the user. Keep that pass light.
 - Ask for time for refactoring and code health when tech debt piles up: when it slows you down,
   makes bugs come back again and again, or just annoys you.
-- Be mindful of how long checks take. Work with `npm run check` and single test files, as often as
-  needed. Run `npm run verify` once before handing work over, and once more after a fix. While
-  fixing a slow check, repeat only the failing case, then recheck the rest.
+- Run `npm run check` as often as needed. Run single game tests sparingly, and only those about the code
+  that changed. After a failed `npm run verify`, repeat only the failing test until it is fixed, then
+  run `verify` once more.
+- Run `npm run perf` when the work is critical for performance: new visual systems, new graphics or
+  changes to rendering. Skip it otherwise. Also run it at least once per milestone, close to its
+  release, when all its features are in.
 - Give new features fitting visuals and effects without being asked.
 - Keep the board (`npm run board`) up to date as part of the work, as the user plans by it. Move an item
   to In Progress when you start it, to Acceptance when it waits for the user's playtest, and to Done
@@ -159,7 +165,7 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 ### May
 
 - Offer your own ideas about the game, its visuals and anything else.
-- Merge a feature branch into `main` without asking, once `npm run verify` and `npm run perf` pass
+- Merge a feature branch into `main` without asking, once the checks that the rules ask for pass
   and the user has accepted the feature in play or not asked for corrections. Raise any doubts
   about it before merging.
 - Try things, make mistakes, or say that a task is too difficult. Explain, and suggest ways forward.

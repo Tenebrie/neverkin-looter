@@ -7,7 +7,7 @@ import { expect, runCommand, test, untilFree } from './fixtures.ts';
 test.use({ spawns: false });
 
 /** How often a cue was set off so far. No sound is ever played here. */
-const countOf = (page: Page, cue: 'hit' | 'critical' | 'swing' | 'step') =>
+const countOf = (page: Page, cue: 'hit' | 'critical' | 'swing') =>
     page.evaluate((name) => window.game?.sound.counts[name] ?? 0, cue);
 
 /** Puts our player in front of the target dummy, which takes any hit, and points at it. */

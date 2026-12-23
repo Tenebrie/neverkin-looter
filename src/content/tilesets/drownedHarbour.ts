@@ -61,6 +61,7 @@ export const drownedHarbour = {
         shade: 0x2e3d4e,
     },
     ground: {
+        surface: 'stone',
         slabs: { width: 2.8, depth: 2, colors: [0x626d77, 0x6f7a83] },
         cobbles: { width: 0.44, depth: 0.32, colors: [0x59646e, 0x6c767f], share: 0.22 },
         tracks: { color: 0x8a949c, gauge: 1.45, share: 0.3 },

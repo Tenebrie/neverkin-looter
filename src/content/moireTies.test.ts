@@ -192,7 +192,7 @@ it('The Devil leaves nobody Stitched for good', async () => {
     await run(0.3);
     const dealer = spawnActor(world, content, 'hexdealer', { x: 0, y: 2 });
     dealer.experience = getExperienceAt(content.levels, 10);
-    const slot = content.actors.hexdealer.skills.indexOf('theDevil');
+    const slot = content.classes.hexdealer.skills.indexOf('theDevil');
     const card = { move: STILL, aim: { x: 4, y: 0.5 } };
     await run(1 / 60, {}, [[dealer.id, { ...card, skill: slot }]]);
     await run(1, {}, [[dealer.id, card]]);

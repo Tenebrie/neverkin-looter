@@ -50,7 +50,7 @@ export function createRecentDamage(content: Content) {
                 ...(color !== undefined && { color }),
                 kind: isOurs ? 'taken' : event.source === self ? 'own' : 'friend',
                 position: { ...target.position },
-                height: getActorDef(content, target.kind).model?.height ?? 1,
+                height: getActorDef(content, target).model?.height ?? 1,
                 startedAt: time,
             });
         },

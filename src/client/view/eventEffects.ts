@@ -2,7 +2,7 @@ import { getRadius } from '../../sim/actorStats.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getItemDef } from '../../sim/items.ts';
-import { getSkillDef } from '../../sim/content.ts';
+import { findActorDefOfKind, getSkillDef } from '../../sim/content.ts';
 import { getEntityDef } from '../../sim/entities.ts';
 import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
@@ -162,8 +162,8 @@ function describeDeath(
         theme: createPlainTheme(getActorColor(content, kind)),
         position,
         facing: hits.directionOf(actor),
-        radius: getRadius(content, { kind, buffs: actors.get(actor)?.buffs ?? {} }),
+        radius: getRadius(content, actors.get(actor) ?? { kind, buffs: {} }),
     };
-    const special = content.actors[kind]?.vfx?.death;
+    const special = findActorDefOfKind(content, kind)?.vfx?.death;
     return special ? [{ ...special, position }, falling] : [falling];
 }

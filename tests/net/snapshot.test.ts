@@ -387,6 +387,43 @@ describe('snapshots', () => {
         expect(third.actors[1]).not.toHaveProperty('inventory');
     });
 
+    it('say who players are, and only when that changes', () => {
+        const world = createWorld(1);
+        const who = { name: 'Wren \u{1f98a}', body: 'tall', gender: 'nonbinary' } as const;
+        const hero = Object.assign(spawnActor(world, content, 'hero', { x: 0, y: 0 }), who);
+        const other = Object.assign(spawnActor(world, content, 'hero', { x: 2, y: 0 }), who);
+        const plain = spawnActor(world, content, 'hero', { x: 4, y: 0 });
+        const encode = createSnapshotEncoder(content, hero.id);
+        const decode = createSnapshotDecoder();
+        const receive = () => {
+            const { tick, actors } = world;
+            const its = { actors, plainEntities: [], drops: [], events: [] };
+            const bytes = encode({ tick, paused: false, ack: 0, ...its });
+            return { bytes: bytes.length, actors: decode(bytes).actors };
+        };
+        const first = receive();
+        expect(first.actors[0]).toMatchObject(who);
+        expect(first.actors[1]).toMatchObject(who);
+        for (const part of ['name', 'body', 'gender'])
+            expect(first.actors[2]).not.toHaveProperty(part);
+        const quiet = receive();
+        expect(quiet.actors).toEqual(first.actors);
+
+        const next = { name: 'Ash', body: 'small', gender: 'male' } as const;
+        for (const one of [hero, other, plain]) Object.assign(one, next);
+        const changed = receive();
+        for (const actor of changed.actors) expect(actor).toMatchObject(next);
+        expect(changed.bytes).toBeGreaterThan(quiet.bytes);
+        for (const one of [hero, other] as { body?: string; gender?: string }[]) {
+            delete one.body;
+            delete one.gender;
+        }
+        for (const actor of receive().actors.slice(0, 2)) {
+            expect(actor.name).toBe('Ash');
+            expect(actor).not.toHaveProperty('body');
+        }
+    });
+
     it('carry what items rolled, and what their affixes remember when it changes', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });

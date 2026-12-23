@@ -38,7 +38,7 @@ it('gives elites, titled monsters and the boss ranks of their own', () => {
 });
 
 it.each(['briar', 'hexdealer'] as const)('gives a %s only what they can wear for sure', (kind) => {
-    const canWear = (def: ItemDef) => canEverWear(content, kind, def);
+    const canWear = (def: ItemDef) => canEverWear(content, { kind }, def);
     const { boss, sideChest } = dropTable.ranks;
     const rng = createRng(4);
     for (const rank of [boss, sideChest]) {

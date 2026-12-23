@@ -275,7 +275,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                 ({ kind } = player);
                 bar.replaceChildren();
                 tooltips = [];
-                slots = createSlots(getActorDef(content, kind));
+                slots = createSlots(getActorDef(content, player));
                 shownFor = '';
             }
             // What they say depends on what the player wears, on buffs that change stats, and on what
@@ -297,7 +297,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                     };
                     const values = getShownValues(content, player, skill, def);
                     const opensAt = locked.includes(one)
-                        ? getOpeningLevel(getActorDef(content, player.kind), skill)
+                        ? getOpeningLevel(getActorDef(content, player), skill)
                         : undefined;
                     fillTooltip(tooltip, content, name, def, values, pace, opensAt);
                 }

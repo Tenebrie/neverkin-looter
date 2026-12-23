@@ -159,7 +159,7 @@ export function createTies(
 
     /** Sets the buffs that count them, which also brings back any that got lost. */
     const count = (actor: Actor) => {
-        const { ties: supply } = getActorDef(content, actor.kind);
+        const { ties: supply } = getActorDef(content, actor);
         if (!supply) return;
         const out = Math.min(supply.count, ofOwner(actor.id).length);
         for (const [buff, wanted] of [
@@ -180,7 +180,7 @@ export function createTies(
             const { seconds, gives, circles } = getTieDef(content, kind);
             const place = (end: TieEnd): TieEnd =>
                 circles && 'spot' in end ? { spot: findSpot(end.spot, circles.radius) } : end;
-            const { ties: supply } = getActorDef(content, owner.kind);
+            const { ties: supply } = getActorDef(content, owner);
             // Tying the same two together again starts it over.
             const pair = [from, to].flatMap((end) => ('actor' in end ? [end.actor] : []));
             if (gives !== undefined)
@@ -247,7 +247,7 @@ export function createTies(
             for (const { partner, def } of findPartners(target)) {
                 if (!def.dragsAlong || isHeavy(content, partner)) continue;
                 if (partner.drag && !partner.drag.along) continue;
-                if (getActorDef(content, partner.kind).fixed) continue;
+                if (getActorDef(content, partner).fixed) continue;
                 const ticks = toTicks(seconds);
                 const pace = TICK_RATE / ticks;
                 const velocity = { x: by.x * pace, y: by.y * pace };

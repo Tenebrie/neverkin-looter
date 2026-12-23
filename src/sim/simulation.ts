@@ -16,7 +16,7 @@ import { recover } from './defences.ts';
 import { getStats } from './stats.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
-import { getActorDef } from './content.ts';
+import { getActorDef, getActorDefOfKind } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createExperience } from './experience.ts';
@@ -34,7 +34,7 @@ import { updateSpawner } from './spawner.ts';
 import { createTies } from './ties.ts';
 import { passName } from './units.ts';
 import type { Actor, ActorInput, Inputs, World } from './world.ts';
-import { spawnActor } from './world.ts';
+import { createIdentity, spawnActor } from './world.ts';
 
 /** What the simulation needs from whatever runs it. */
 export interface Host {
@@ -163,7 +163,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         {
             goHome: (user) => rifts.goHome(user),
             summon: (kind, position, traits) => {
-                const { radius } = getActorDef(content, kind);
+                const { radius } = getActorDefOfKind(content, kind);
                 const spot = groundFor(world).findSpot(position, radius);
                 spawnActor(world, content, kind, spot, traits).summoned = true;
             },
@@ -176,7 +176,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     /** What happens to an actor before its turn. Returns whether it gets one. */
     const prepare = (actor: Actor): boolean => {
         if (actor.health <= 0) {
-            const { respawnTime } = getActorDef(content, actor.kind);
+            const { respawnTime } = getActorDef(content, actor);
             if (respawnTime !== undefined && --actor.respawnIn <= 0) {
                 actor.health = getMaxHealth(content, actor);
                 actor.position = rifts.respawnPoint(actor);
@@ -237,8 +237,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 await abilities.finishTurn();
                 for (const verdict of turn?.verdicts ?? [])
                     attempt(() => combat.judge(actor, verdict));
-                if (actor.health <= 0 || getActorDef(content, actor.kind).team !== 'players')
-                    continue;
+                if (actor.health <= 0 || getActorDef(content, actor).team !== 'players') continue;
                 attempt(() => handle(actor, turn ?? {}));
             }
         }
@@ -249,8 +248,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => rifts.update());
         attempt(() => ties.update());
         world.actors = world.actors.filter(
-            ({ kind, health }) =>
-                health > 0 || getActorDef(content, kind).respawnTime !== undefined,
+            (actor) => actor.health > 0 || getActorDef(content, actor).respawnTime !== undefined,
         );
         combat.endTick();
     };
@@ -276,7 +274,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             if (!anywhere && rifts.isInside(actor)) return;
             abilities.cancel(id);
             ties.forget(id);
-            const { body, wears = [] } = getActorDef(content, kind);
+            const { body: last, gender } = actor;
+            const canKeep = last !== undefined && content.classes?.[kind]?.bodies.includes(last);
+            const identity = createIdentity(content, kind, {
+                ...(canKeep && { body: last }),
+                ...(gender && { gender }),
+            });
+            const { body, wears = [] } = getActorDef(content, identity);
             if (actor.inventory && body) {
                 const before = actor.inventory;
                 const fitted = fitToBody(content, body, actor.inventory);
@@ -286,7 +290,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 forgetTakenOff(content, before, actor.inventory);
             }
             refresh(actor, 'classChange');
-            Object.assign(actor, { kind } satisfies Partial<Actor>);
+            delete actor.body;
+            Object.assign(actor, identity);
             actor.health = getMaxHealth(content, actor);
         },
         removeActor(id) {
@@ -306,13 +311,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             resumeAbsence(content, world, actor, absence);
             // The town may have changed since, and there may be no ground now where they left.
             if (!rifts.isInside(actor)) {
-                const { radius } = getActorDef(content, actor.kind);
+                const { radius } = getActorDef(content, actor);
                 actor.position = groundFor(world).findSpot(actor.position, radius);
             }
             rifts.arrive(actor);
         },
         restore(actor, { experience, items: saved }) {
-            const { body } = getActorDef(content, actor.kind);
+            const { body } = getActorDef(content, actor);
             const createId = () => world.nextId++;
             const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
             if (body) actor.inventory = inventory;

@@ -31,7 +31,7 @@ function arena(kind: 'briar' | 'hexdealer', spots: readonly (readonly [number, n
         }
     };
     const slotOf = (skill: string) =>
-        (content.actors[kind].skills as readonly string[]).indexOf(skill);
+        (content.classes[kind].skills as readonly string[]).indexOf(skill);
     const give = (target: Actor, buff: string, stacks = 1) =>
         giveBuff(content, target, buff, hero.id, { stacks });
     return { world, hero, enemies, events, run, slotOf, give };

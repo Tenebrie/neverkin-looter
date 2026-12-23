@@ -1,5 +1,5 @@
 import type { Content, SkillDef } from '../sim/content.ts';
-import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getActorDefOfKind, getSkillDef } from '../sim/content.ts';
 import { getOpeningLevel } from '../sim/levels.ts';
 import { getSkillIn } from '../sim/skills.ts';
 import { SLOTS } from './bindings.ts';
@@ -12,7 +12,7 @@ export function getOpenedSkills(
     from: number,
     level: number,
 ): { key: string; name: string; def: SkillDef }[] {
-    const actor = getActorDef(content, kind);
+    const actor = getActorDefOfKind(content, kind);
     return SLOTS.flatMap(({ slot, label }) => {
         const skill = getSkillIn(actor, slot);
         if (skill === undefined) return [];

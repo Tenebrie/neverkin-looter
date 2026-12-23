@@ -29,6 +29,9 @@ const content: Content = {
 const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> => ({
     position: { x: 3, y: 4 },
     turn: 1,
+    name: 'Wren',
+    body: 'tall',
+    gender: 'nonbinary',
     velocity: { x: 1, y: 2 },
     facing: 1,
     respawnIn: 5,

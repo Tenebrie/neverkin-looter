@@ -29,7 +29,7 @@ export const killCommand = defineWorldCommand({
             .filter(
                 (actor) =>
                     actor.health > 0 &&
-                    getActorDef(content, actor.kind).team === 'monsters' &&
+                    getActorDef(content, actor).team === 'monsters' &&
                     isMeant(actor),
             )
             .filter((actor) => interventions.kill(actor, player)).length;

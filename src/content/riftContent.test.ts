@@ -191,7 +191,7 @@ describe('the monsters of a rift', () => {
     });
 
     it('never take more than 40% of a full health bar with one hit, at any level of rift', () => {
-        const least = Math.min(...content.classes.map((kind) => content.actors[kind].maxHealth));
+        const least = Math.min(...Object.values(content.bodies).map(({ maxHealth }) => maxHealth));
         const world = createWorld();
         const cast = Object.values(content.buffs).flatMap((def) => {
             const { casts, castsOnDeath } = def as (typeof eliteBuffs)['rare'] & {

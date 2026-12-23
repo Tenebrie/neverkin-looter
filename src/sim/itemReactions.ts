@@ -115,7 +115,7 @@ export function createItemReactions(
     attempt: Attempt,
 ) {
     const contextOf = (wearer: Actor, item: string): ItemContext => {
-        const { team } = getActorDef(content, wearer.kind);
+        const { team } = getActorDef(content, wearer);
         const show = (center: Vec2, radius: number, types: DamageMix, style?: Explosion) =>
             emit({
                 type: 'explosion',
@@ -129,10 +129,7 @@ export function createItemReactions(
             });
         const near = (point: Vec2, radius: number, friends: boolean) =>
             world.actors.filter((actor) => {
-                if (
-                    actor.health <= 0 ||
-                    (getActorDef(content, actor.kind).team === team) !== friends
-                )
+                if (actor.health <= 0 || (getActorDef(content, actor).team === team) !== friends)
                     return false;
                 const [x, y] = [actor.position.x - point.x, actor.position.y - point.y];
                 return Math.hypot(x, y) <= radius + getRadius(content, actor);
@@ -161,7 +158,7 @@ export function createItemReactions(
             maxHealthOf: (actor) => getMaxHealth(content, actor),
             statsOf: (actor) => getStats(content, actor),
             canBeLockedDown: (actor) =>
-                getActorDef(content, actor.kind).team !== 'players' &&
+                getActorDef(content, actor).team !== 'players' &&
                 getTitle(content, actor) === undefined,
             isEvading: () => isEvading(content, wearer),
             stacksOf: (actor, buff) => actor.buffs[buff]?.stacks ?? 0,
@@ -222,7 +219,7 @@ export function createItemReactions(
         struck(actor: Actor, source: number, amount: number) {
             const by = world.actors.find(({ id }) => id === source);
             if (!actor.inventory || !by || by.health <= 0) return;
-            const team = (one: Actor) => getActorDef(content, one.kind).team;
+            const team = (one: Actor) => getActorDef(content, one).team;
             if (team(by) !== team(actor)) react(actor.id, 'struck', { by, amount });
         },
         barrier: (actor: Actor, change: 'broken' | 'refilled') => {

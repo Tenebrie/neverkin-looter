@@ -59,7 +59,7 @@ describe.each(samples)('%s', (name) => {
             .filter((player) => player.key === key)
             .flatMap(({ characters }) => characters);
         if (!saved || !raw) throw new Error('No character');
-        const actor = spawnActor(simulation.world, content, saved.class, { x: 0, y: 0 });
+        const actor = spawnActor(simulation.world, content, saved.class, { x: 0, y: 0 }, saved);
         const unknown = simulation.restore(actor, saved);
         expect(
             unknown.map(({ kind }) => kind).filter((kind) => !REMOVED.includes(kind)),
@@ -75,6 +75,10 @@ describe.each(samples)('%s', (name) => {
         expect({ class: kind, experience }).toEqual({
             class: raw.class,
             experience: raw.experience,
+        });
+        const { name, body, gender } = actor;
+        expect({ name, body, gender }).toEqual({
+            ...{ name: raw.name, body: raw.body, gender: raw.gender },
         });
         const { bag = [], worn = {} } = inventory ?? {};
         const owned = [...bag.map(({ item }) => item), ...new Set(Object.values(worn))];
@@ -97,7 +101,10 @@ const item: Complete<SavedItem> = {
 };
 const drop: Complete<SavedDrop> = { item, x: 1.5, y: 2, unidentified: true };
 const world: Complete<SavedWorld> = { openRiftLevel: 2, discovered: ['crown'], drops: [drop] };
-const character: Complete<SavedCharacter> = { class: 'hero', experience: 1.5, items: [item] };
+const character: Complete<SavedCharacter> = {
+    ...{ name: 'Wren', class: 'hero', body: 'human', gender: 'nonbinary' },
+    ...{ experience: 1.5, items: [item] },
+};
 
 type Shape = string | { [part: string]: Shape } | Shape[];
 
@@ -169,6 +176,7 @@ describe('the format', () => {
         });
         record.recordPlayer('me', {
             ...{ kind: 'hero', experience: 1.5 },
+            ...{ name: 'Wren', body: 'human', gender: 'nonbinary' },
             inventory: { worn: { head: cap(1) }, bag: [{ item: cap(2), x: 0, y: 0, turns: 0 }] },
         });
         const position = { x: 1, y: 1 };

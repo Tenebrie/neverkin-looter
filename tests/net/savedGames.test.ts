@@ -7,6 +7,7 @@ import type { ServerMessage } from '../../src/net/protocol.ts';
 import type { Game } from '../../src/server/game.ts';
 import { createGame } from '../../src/server/game.ts';
 import type { JsonRecord } from '../../src/server/migrations/allMigrations.ts';
+import { migrations } from '../../src/server/migrations/allMigrations.ts';
 import { createSaveFile } from '../../src/server/saveFile.ts';
 import type { Content } from '../../src/sim/content.ts';
 import type { Item } from '../../src/sim/items.ts';
@@ -45,7 +46,6 @@ const content = {
         fleeting: { ...affix, name: 'F', family: 'c', state: { count: 0 }, transient: true },
     },
     skills: {},
-    classes: ['hero', 'mage'],
     levels: { thresholds: [100, 300], worth: { ordinary: 1, ranks: {} } },
     rift: {
         portal: { kind: 'gate', position: { x: 8, y: 0 } },
@@ -147,8 +147,10 @@ interface Written {
 const readFile = () => JSON.parse(readFileSync(path, 'utf8')) as Written;
 const writeFile = (save: object) => writeFileSync(path, JSON.stringify(save));
 const emptyWorld: SavedWorld = { openRiftLevel: 1, discovered: [], drops: [] };
+/** Those that a save of the current format went through. */
+const done = migrations.map(({ name }) => name);
 const createSave = (items: readonly (SavedItem | JsonRecord)[], world: object = emptyWorld) => ({
-    ...{ migrations: [], world },
+    ...{ migrations: done, world },
     players: [{ key: 'me', characters: [{ class: 'hero', experience: 120, items }] }],
     leftOver: [],
 });
@@ -473,7 +475,7 @@ describe('another version of the game', () => {
     it('that lacks a class starts another character, and the first comes back', () => {
         writeFile(createSave([{ kind: 'cap' }]));
         const { novice, mage } = content.actors;
-        const game = start({ ...played, actors: { novice, mage }, classes: ['mage'] });
+        const game = start({ ...played, actors: { novice, mage } });
         const me = join(game, 'me');
         expect(me.welcome()).not.toHaveProperty('isBack');
         me.choose('mage');
@@ -636,7 +638,7 @@ describe('going back from a version with another format', () => {
     it('is possible with a copy, which the message names, and saving goes on', () => {
         writeFile(createSave([{ kind: 'cap', worn: ['head'] }]));
         const next = { name: 'to2Season', migrate: (save: JsonRecord) => ({ ...save, season: 1 }) };
-        const file = createSaveFile(path, { migrations: [next], log: () => {} });
+        const file = createSaveFile(path, { migrations: [...migrations, next], log: () => {} });
         const newer = createGame(
             played,
             'novice',
@@ -650,7 +652,7 @@ describe('going back from a version with another format', () => {
         const there = join(newer, 'me');
         there.actor().experience = 250;
         there.leave();
-        expect(readFile().migrations).toEqual(['to2Season']);
+        expect(readFile().migrations).toEqual([...done, 'to2Season']);
 
         const game = start();
         const me = join(game, 'me');
@@ -664,7 +666,7 @@ describe('going back from a version with another format', () => {
         expect(me.fail(`load ${aside}`)).toContain('another version');
         me.actor().experience = 130;
         me.leave();
-        expect(readFile()).toMatchObject({ migrations: [] });
+        expect(readFile()).toMatchObject({ migrations: done });
         expect(readFile().players[0]?.characters[0]?.experience).toBe(130);
     });
 });

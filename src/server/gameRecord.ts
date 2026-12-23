@@ -2,7 +2,7 @@ import type { Content } from '../sim/content.ts';
 import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from '../sim/savedGame.ts';
 import {
     getExtra,
-    isKnownClass,
+    isKnownCharacter,
     recordCharacter,
     recordWorld,
     WORLD_PARTS,
@@ -14,8 +14,8 @@ import { isRecord, readCharacter, readClass, readWorld } from './saveFormat.ts';
 
 interface Person {
     /**
-     * As they are in the file. The first whose class the game has is played. Any others wait for a
-     * version of the game that has theirs.
+     * As they are in the file. The first whose class and body the game has is played. Any others wait
+     * for a version of the game that has theirs.
      */
     characters: Json[];
     /** Which one is played. Undefined for a new one, until it is recorded. */
@@ -77,10 +77,12 @@ export function createGameRecord(content: Content, data?: SaveData) {
             const person = people.get(key);
             if (!person) return undefined;
             const { characters } = person;
-            const playing = characters.findIndex((character) => {
-                const kind = readClass(character);
-                return kind !== undefined && isKnownClass(content, kind);
-            });
+            const playing = characters.findIndex(
+                (character) =>
+                    readClass(character) !== undefined &&
+                    isRecord(character) &&
+                    isKnownCharacter(content, readCharacter(character).character),
+            );
             const found = characters[playing];
             if (!isRecord(found)) return undefined;
             const { character, unread, leftOver: odd } = readCharacter(found);

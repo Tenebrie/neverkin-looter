@@ -54,7 +54,6 @@ const content: Content = {
             execute() {},
         },
     },
-    classes: ['hero', 'ghost'],
 };
 
 /** A player's end of the game. */

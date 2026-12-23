@@ -11,6 +11,8 @@ export type { AffixContext, AffixDef, RareNames, Rarity, WearerState } from './a
 export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 export type {
     ActorDef,
+    ClassBodyDef,
+    ClassDef,
     Content,
     DamageTypeDef,
     GlossaryEntry,

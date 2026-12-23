@@ -4,7 +4,7 @@ import type { Buff } from './buffs.ts';
 import { giveBuff } from './buffs.ts';
 import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
-import { getActorDef } from './content.ts';
+import { getActorDef, getUsualBody } from './content.ts';
 import { getExperienceAt } from './levels.ts';
 import type { Entity } from './entities.ts';
 import { spawnEntity } from './entities.ts';
@@ -136,11 +136,23 @@ export interface Actor extends Entity {
      * off, see `ActorDef.dizzyFrom`. Clients don't hear about it.
      */
     spin?: number;
+    /** What the player called their character. Text from outside, so never put it in HTML. */
+    name?: string;
+    /** The body that a player of a class has, as a key into `Content.bodies`. */
+    body?: string;
+    /** That of a player of a class. */
+    gender?: Gender;
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;
     /** See `ActorDef.memory`. Clients don't hear about it. */
     memory?: object;
 }
+
+export const GENDERS = ['female', 'male', 'nonbinary'] as const;
+export type Gender = (typeof GENDERS)[number];
+
+/** What decides everything that an actor is by nature, see `getActorDef`. `kind` is a player's class. */
+export type ActorIdentity = Pick<Actor, 'kind' | 'body' | 'gender'>;
 
 /** A position in `ActorDef.skills`, or one of the skills with a place of their own. */
 export type SkillSlot = number | 'secondary' | 'dodge' | 'recall';
@@ -188,6 +200,19 @@ export interface Traits {
     id?: number;
     /** See `Actor.unit`. */
     unit?: { id: number; size: number };
+    name?: string | undefined;
+    /** Those of a player of a class. The usual body and female, if missing. */
+    body?: string | undefined;
+    gender?: Gender | undefined;
+}
+
+/** Only those of a class have a body and a gender to choose. */
+export function createIdentity(
+    content: Content,
+    kind: string,
+    { body = getUsualBody(content, kind), gender = 'female' }: Pick<Traits, 'body' | 'gender'> = {},
+): ActorIdentity {
+    return content.classes?.[kind] && body !== undefined ? { kind, body, gender } : { kind };
 }
 
 export function spawnActor(
@@ -195,13 +220,14 @@ export function spawnActor(
     content: Content,
     kind: string,
     position: Vec2,
-    { buffs = {}, label, unit, id }: Traits = {},
+    { buffs = {}, label, unit, id, name, ...traits }: Traits = {},
 ): Actor {
-    const { stats, body, team, wears = [] } = getActorDef(content, kind);
+    const identity = createIdentity(content, kind, traits);
+    const { stats, body, team, wears = [] } = getActorDef(content, identity);
     const { levels } = content;
     const actor: Actor = {
         id: id ?? world.nextId++,
-        kind,
+        ...identity,
         position: { ...position },
         facing: Math.PI / 2,
         health: 0,
@@ -211,6 +237,7 @@ export function spawnActor(
             body || stats?.precision !== undefined
                 ? Math.floor(getNextFloat(world.rng) * 2 ** 31)
                 : 0,
+        ...(name !== undefined && { name }),
         ...(label !== undefined && { label }),
         ...(unit && { unit }),
         ...(levels &&

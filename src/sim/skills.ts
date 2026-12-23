@@ -6,7 +6,7 @@ import { getActorDef, getSkillDef } from './content.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo } from './movement.ts';
 import { getStats } from './stats.ts';
-import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
+import type { Actor, ActorIdentity, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 
 /** A skill in use. */
 export interface Action {
@@ -46,16 +46,16 @@ export const getSkillIn = (def: ActorDef, slot: SkillSlot): string | undefined =
 /** Whether an actor has reached the level at which a skill of its kind opens. */
 export const isUnlocked = (
     content: Content,
-    actor: Pick<Actor, 'kind' | 'experience'>,
+    actor: ActorIdentity & Pick<Actor, 'experience'>,
     skill: string,
-): boolean => getLevel(content, actor) >= getOpeningLevel(getActorDef(content, actor.kind), skill);
+): boolean => getLevel(content, actor) >= getOpeningLevel(getActorDef(content, actor), skill);
 
 /**
  * What a slot would use right now, which is the follow-up of its skill if that is due. Nothing while
  * the skill is locked, which client and server go by alike.
  */
 export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): string | undefined {
-    const skill = getSkillIn(getActorDef(content, actor.kind), slot);
+    const skill = getSkillIn(getActorDef(content, actor), slot);
     if (skill === undefined || !isUnlocked(content, actor, skill)) return undefined;
     const { followUp } = getSkillDef(content, skill);
     if (!followUp) return skill;
@@ -116,7 +116,7 @@ function isSustained(
     slot: SkillSlot | undefined,
 ): boolean {
     if (!channel || slot === undefined) return false;
-    const held = getSkillIn(getActorDef(content, actor.kind), slot);
+    const held = getSkillIn(getActorDef(content, actor), slot);
     if (held === undefined || !isInUse(content, actor, held)) return false;
     const payments = (ticks: number) => Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
     if (payments(ticksOver) === payments(ticksOver - pace)) return true;
@@ -128,7 +128,7 @@ function coolDown(content: Content, actor: Actor): void {
     const cooling = Object.entries(actor.cooldowns);
     if (cooling.length === 0) return;
     const rate = getCooldownRate(content, actor);
-    const { dodge } = getActorDef(content, actor.kind);
+    const { dodge } = getActorDef(content, actor);
     const dodgeRate = rate + Math.max(0, getStats(content, actor).dodgeRecovery);
     actor.cooldowns = Object.fromEntries(
         cooling
@@ -174,7 +174,7 @@ function startSkill(content: Content, actor: Actor, skill: string, input: ActorI
         aimBy === 'movement' && isMoving
             ? { x: position.x + move.x, y: position.y + move.y }
             : { ...(place ?? input.aim) };
-    const isSlow = getActorDef(content, actor.kind).turnSpeed !== undefined;
+    const isSlow = getActorDef(content, actor).turnSpeed !== undefined;
     if (isSlow && !hitsAllAround && getTurnTo(actor, aim) > FACING_SLACK) return;
     if (!isSlow || !hitsAllAround) aimActor(actor, aim);
     actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
@@ -221,7 +221,7 @@ export function updateAction(
             const now = def.cooldown * TICK_RATE;
             actor.cooldowns[action.skill] = before === undefined ? now - ticksLate : before + now;
         }
-        if (actor.inventory && action.skill === getActorDef(content, actor.kind).dodge)
+        if (actor.inventory && action.skill === getActorDef(content, actor).dodge)
             actor.sinceDodge = 0;
         onExecute(action, ticksLate);
         // Afterwards, so that its code still sees what it uses up.
@@ -239,8 +239,8 @@ export function interrupt(content: Content, actor: Actor): void {
 
 /** Living actors on another team. */
 export function findOpponents(world: World, content: Content, actor: Actor): Actor[] {
-    const { team } = getActorDef(content, actor.kind);
+    const { team } = getActorDef(content, actor);
     return world.actors.filter(
-        (other) => other.health > 0 && getActorDef(content, other.kind).team !== team,
+        (other) => other.health > 0 && getActorDef(content, other).team !== team,
     );
 }

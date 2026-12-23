@@ -214,7 +214,6 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
             discs.clear();
             for (const {
                 id,
-                kind,
                 model,
                 position,
                 facing,
@@ -223,11 +222,12 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 flash = 0,
                 pose,
                 lift = 0,
+                radius: baseRadius = 0,
                 size: scale = 1,
                 tint,
                 meter,
             } of view.actors) {
-                const radius = (content.actors[kind]?.radius ?? 0) * scale;
+                const radius = baseRadius * scale;
                 const isDodging = pose?.name === 'roll' || pose?.name === 'leap';
                 context.globalAlpha = health <= 0 ? 0.3 : isDodging ? 0.6 : 1;
                 context.fillStyle = context.strokeStyle =

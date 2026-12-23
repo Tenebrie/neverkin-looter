@@ -22,9 +22,13 @@ export const congaCommand = defineWorldCommand({
         }
         if (dancing.length > 0) return 'The music stops. They remember why they came.';
 
-        const canJoin = ({ kind, health, position: { x, y } }: Actor) => {
-            const { team, think } = getActorDef(content, kind);
-            const distance = Math.hypot(x - player.position.x, y - player.position.y);
+        const canJoin = (actor: Actor) => {
+            const { health, position } = actor;
+            const { team, think } = getActorDef(content, actor);
+            const distance = Math.hypot(
+                position.x - player.position.x,
+                position.y - player.position.y,
+            );
             return health > 0 && team === 'monsters' && think && distance <= EARSHOT;
         };
         const guests = world.actors.filter(canJoin);

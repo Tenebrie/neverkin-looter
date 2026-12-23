@@ -1,13 +1,13 @@
 import { getPowerFactor } from './powerCurve.ts';
 import type { AffixDef, TargetState } from './affixes.ts';
 import { findAffixDef, getWearerState, readAffixState } from './affixes.ts';
-import type { Content } from './content.ts';
+import type { ActorDef, Content } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import type { Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
-import type { Actor } from './world.ts';
+import type { Actor, ActorIdentity } from './world.ts';
 
 // The numbers that classes, items and buffs add up, and what they come to.
 
@@ -143,7 +143,9 @@ export const MORE_STATS: ReadonlySet<StatName> = new Set(['moreDamage']);
 
 export const resistanceOf = (type: DamageType): ResistanceStat => `${type}Resistance`;
 
-type Wearer = Pick<Actor, 'kind' | 'buffs'> & Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>;
+type Wearer = ActorIdentity &
+    Pick<Actor, 'buffs'> &
+    Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>;
 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
@@ -230,9 +232,9 @@ const getLiveAffixes = (content: Content, worn: Inventory['worn']) => {
 };
 
 const NOTHING_WORN: Inventory['worn'] = {};
-type ByKind = Map<string, Stats>;
+type ByDef = Map<ActorDef, Stats>;
 /** Buffs and inventories are replaced, never changed, so the same ones add up to the same. */
-const cache = new WeakMap<Content, WeakMap<object, WeakMap<object, ByKind>>>();
+const cache = new WeakMap<Content, WeakMap<object, WeakMap<object, ByDef>>>();
 /** What the live affixes come to on top, by which of them hold and what they remember. */
 const liveSums = new WeakMap<Stats, Map<string, Stats>>();
 /** Old versions of what affixes remember never come back, so only the latest few are kept. */
@@ -240,25 +242,26 @@ const LIVE_SUMS_KEPT = 16;
 
 /** What the class, the items it wears, their affixes that always hold and its buffs add up to. */
 function getSteadyStats(content: Content, actor: Wearer): Stats {
-    const byBuffs = cache.get(content) ?? new WeakMap<object, WeakMap<object, ByKind>>();
+    const byBuffs = cache.get(content) ?? new WeakMap<object, WeakMap<object, ByDef>>();
     cache.set(content, byBuffs);
-    const byWorn = byBuffs.get(actor.buffs) ?? new WeakMap<object, ByKind>();
+    const byWorn = byBuffs.get(actor.buffs) ?? new WeakMap<object, ByDef>();
     byBuffs.set(actor.buffs, byWorn);
     const worn = actor.inventory?.worn ?? NOTHING_WORN;
-    const byKind = byWorn.get(worn) ?? new Map<string, Stats>();
-    byWorn.set(worn, byKind);
-    const known = byKind.get(actor.kind);
+    const def = getActorDef(content, actor);
+    const byDef = byWorn.get(worn) ?? new Map<ActorDef, Stats>();
+    byWorn.set(worn, byDef);
+    const known = byDef.get(def);
     if (known) return known;
 
     const sum: Record<string, number> = { ...ZERO };
-    addStats(sum, getActorDef(content, actor.kind).stats);
+    addStats(sum, def.stats);
     for (const item of getWorn(actor)) addStats(sum, getGrownDef(content, item).stats);
-    for (const [def, value] of getSteadyAffixes(content, worn))
-        addStats(sum, def.stats?.(value, {}));
+    for (const [affix, value] of getSteadyAffixes(content, worn))
+        addStats(sum, affix.stats?.(value, {}));
     for (const [name, { stacks }] of Object.entries(actor.buffs))
         addStats(sum, getBuffDef(content, name).stats, stacks);
     const stats = sum as Stats;
-    byKind.set(actor.kind, stats);
+    byDef.set(def, stats);
     return stats;
 }
 
@@ -267,7 +270,7 @@ function getSteadyStats(content: Content, actor: Wearer): Stats {
  * them; conditions go by it before they add their own, which they could otherwise depend on.
  */
 export function getMaxHealthFrom(content: Content, actor: Wearer, stats: Stats): number {
-    let maxHealth = getActorDef(content, actor.kind).maxHealth + stats.health;
+    let maxHealth = getActorDef(content, actor).maxHealth + stats.health;
     let factor = 1;
     for (const name in actor.buffs) {
         const def = getBuffDef(content, name);
@@ -292,7 +295,7 @@ export function listSources(
         const value = line?.[stat];
         if (value) for (let i = 0; i < times; i++) sources.push({ name, value });
     };
-    const def = getActorDef(content, actor.kind);
+    const def = getActorDef(content, actor);
     add(def.name ?? actor.kind, def.stats);
     for (const item of getWorn(actor)) {
         const itemDef = getGrownDef(content, item);
@@ -482,13 +485,13 @@ export interface Alignment {
 /** What someone's damage is made of without any items, if a buff or their kind says so. */
 export function getNaturalTypes(
     content: Content,
-    { kind, buffs }: Pick<Wearer, 'kind' | 'buffs'>,
+    wearer: ActorIdentity & Pick<Wearer, 'buffs'>,
 ): DamageMix | undefined {
-    for (const name in buffs) {
+    for (const name in wearer.buffs) {
         const { types } = getBuffDef(content, name);
         if (types) return types;
     }
-    return getActorDef(content, kind).types;
+    return getActorDef(content, wearer).types;
 }
 
 /**

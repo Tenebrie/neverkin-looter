@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { content } from '../../content/gameContent.ts';
-import { getActorDef } from '../../sim/content.ts';
+import { getActorDefOfKind } from '../../sim/content.ts';
 import { getSkillIn } from '../../sim/skills.ts';
 import { SLOTS } from '../bindings.ts';
 import { BIG_BUTTON, BUTTONS, ULTIMATE } from './barLayout.ts';
@@ -40,8 +40,8 @@ const start = () => {
 };
 
 it('has a button for every skill of every class', () => {
-    for (const kind of content.classes) {
-        const actor = getActorDef(content, kind);
+    for (const kind of Object.keys(content.classes)) {
+        const actor = getActorDefOfKind(content, kind);
         const missing = SLOTS.map(({ slot }) => slot)
             .filter((slot) => getSkillIn(actor, slot) !== undefined)
             .filter((slot) => !BUTTONS.some((place) => place.slot === slot));

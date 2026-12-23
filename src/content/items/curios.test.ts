@@ -7,7 +7,8 @@ import { fitsSlot, getItemDef } from '../../sim/items.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import type { SkillSlot } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
-import { briar } from '../actors/briar.ts';
+import { cervitaurBody } from '../bodies/cervitaurBody.ts';
+import { briar } from '../classes/briar.ts';
 import { content as gameContent } from '../gameContent.ts';
 
 // Each curio, set off once in a small fight. Briar wears it, and thrusts or leaps to the east.
@@ -31,7 +32,7 @@ async function fight(
     const simulation = createSimulation(content, world, strictHost);
     const player = spawnActor(world, content, 'briar', { x: 0, y: 0 });
     const def = getItemDef(content, curio);
-    const slotName = briar.body!.slots.find((slot) => fitsSlot(def, slot))!.name;
+    const slotName = cervitaurBody.slots.find((slot) => fitsSlot(def, slot))!.name;
     for (const [buff, stacks] of Object.entries(has))
         giveBuff(content, player, buff, player.id, { stacks });
     const { inventory } = player;
@@ -134,8 +135,8 @@ describe('Static Sneakers', () => {
 describe('Bloodletter Cleaver', () => {
     const certain: Content = {
         ...gameContent,
-        actors: {
-            ...gameContent.actors,
+        classes: {
+            ...gameContent.classes,
             briar: { ...briar, stats: { ...briar.stats, precision: 1 } },
         },
     };

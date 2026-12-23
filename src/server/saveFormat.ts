@@ -7,6 +7,7 @@ import type {
 } from '../sim/savedGame.ts';
 import { DROP_PARTS, getExtra, ITEM_PARTS } from '../sim/savedGame.ts';
 import type { AffixState } from '../sim/items.ts';
+import { GENDERS } from '../sim/world.ts';
 import type { Json, JsonRecord, Migration } from './migrations/allMigrations.ts';
 import { getFormat } from './migrations/allMigrations.ts';
 
@@ -188,18 +189,29 @@ export function readCharacter(value: JsonRecord): {
     unread: Json[];
     leftOver: Json[];
 } {
-    const { class: kind, experience, items } = value;
+    const { name, class: kind, body, gender, experience, items } = value;
     const { read, unread } = sortOut(Array.isArray(items) ? items : [], readItem);
     const isRight =
         typeof experience === 'number' && Number.isFinite(experience) && experience >= 0;
+    const known = GENDERS.find((one) => one === gender);
+    const isNamed = typeof name === 'string' && name.trim() !== '';
+    const odd = {
+        ...(!isRight && { experience: experience ?? null }),
+        ...(name !== undefined && !isNamed && { name }),
+        ...(body !== undefined && !isName(body) && { body }),
+        ...(gender !== undefined && !known && { gender }),
+    };
     return {
         character: {
+            ...(isNamed && { name }),
             class: isName(kind) ? kind : '',
+            ...(isName(body) && { body }),
+            ...(known && { gender: known }),
             experience: isRight ? experience : 0,
             items: read,
         },
         unread,
-        leftOver: isRight ? [] : [{ class: kind ?? null, experience: experience ?? null }],
+        leftOver: Object.keys(odd).length > 0 ? [{ class: kind ?? null, ...odd }] : [],
     };
 }
 

@@ -1,7 +1,7 @@
 import type { UnitRankDef } from '../../sim/units.ts';
 import { rollUnitSize } from '../../sim/units.ts';
 import { getRandomInt } from '../../sim/dungeon.ts';
-import { getActorDef } from '../../sim/content.ts';
+import { getActorDef, getActorDefOfKind } from '../../sim/content.ts';
 import type { Rng } from '../../sim/rng.ts';
 import { modifier, monster, number, unitRank } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
@@ -57,11 +57,11 @@ export const spawnCommand = defineWorldCommand({
             throw new CommandError(
                 `No rank has all of these at once: ${chosen.join(', ')}. Name one to have them all the same`,
             );
-        const def = getActorDef(content, kind);
+        const def = getActorDefOfKind(content, kind);
         const rift = interventions.isInRift(player) ? world.rift : null;
         const strength = level ?? rift?.level ?? 1;
         const players = world.actors.filter(
-            (actor) => getActorDef(content, actor.kind).team === 'players',
+            (actor) => getActorDef(content, actor).team === 'players',
         ).length;
         const crowd = content.rift?.getCrowdBuffs?.(players, strength) ?? {};
 

@@ -34,11 +34,11 @@ export function describeFriends(
 ): FriendState[] {
     const isInRift = ({ position }: Actor) => rift !== null && isInside(rift.dungeon, position);
     return actors
-        .filter(({ id, kind }) => id !== player.id && getActorDef(content, kind).team === 'players')
+        .filter((actor) => actor.id !== player.id && getActorDef(content, actor).team === 'players')
         .sort((a, b) => a.id - b.id)
         .map((friend) => {
             const { id, kind, position } = friend;
-            const { name = kind, model } = getActorDef(content, kind);
+            const { name = kind, model } = getActorDef(content, friend);
             const health = Math.max(0, friend.health) / getMaxHealth(content, friend);
             const isTogether = isInRift(friend) === isInRift(player);
             const place = isInRift(friend) ? 'In the rift' : 'In the town';

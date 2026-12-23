@@ -9,7 +9,7 @@ import type { Ground } from './ground.ts';
 import type { LootTable } from './monsterDrops.ts';
 import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
-import type { ActorModel } from './models.ts';
+import type { ActorModel, PlainActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
 import type { DamageMix, DamageType, Lane, StatLine } from './stats.ts';
 import type { Theme } from './theme.ts';
@@ -17,7 +17,7 @@ import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
 import type { ActorVfx, SkillVfx, VesselDef } from './vfx.ts';
-import type { Actor, ActorInput, World } from './world.ts';
+import type { Actor, ActorIdentity, ActorInput, Gender, World } from './world.ts';
 
 /**
  * The shapes of content the simulation needs. The values live in `src/content`. Definitions may
@@ -26,9 +26,12 @@ import type { Actor, ActorInput, World } from './world.ts';
 export interface Content {
     /** Where players start. */
     room: RoomDef;
+    /** All but the classes: whoever has one body, which is theirs alone. */
     actors: Readonly<Record<string, ActorDef>>;
-    /** The actors that players can choose to be. */
-    classes?: readonly string[];
+    /** What players choose from when they create a character. A name is never also one in `actors`. */
+    classes?: Readonly<Record<string, ClassDef>>;
+    /** The bodies that classes can have. */
+    bodies?: Readonly<Record<string, ClassBodyDef>>;
     skills: Readonly<Record<string, SkillDef>>;
     buffs?: Readonly<Record<string, BuffDef>>;
     spawner?: SpawnerDef;
@@ -204,6 +207,39 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     think?: Think;
 }
 
+/** What a body decides about whoever has it. */
+type BodyPart = 'radius' | 'moveSpeed' | 'acceleration' | 'maxHealth';
+
+/**
+ * What a player can be, whatever their body. Together with a body it makes an `ActorDef`, see
+ * `getActorDef`.
+ */
+export interface ClassDef<Memory extends object = object> extends Omit<
+    ActorDef<Memory>,
+    BodyPart | 'body' | 'model'
+> {
+    /** Keys into `Content.bodies`: those whose animations can carry its skills, the usual one first. */
+    bodies: readonly [usual: string, ...others: string[]];
+    /** The colours of its model, whichever that is. */
+    look?: Pick<ActorModel, 'color' | 'light'>;
+}
+
+/** A body that classes can have: what it can wear, and what it is like to be in. */
+export interface ClassBodyDef extends BodyDef, Pick<ActorDef, BodyPart> {
+    /** What players see when they choose one. */
+    name: string;
+    description?: string;
+    /** See `ActorModel.height`. */
+    height: number;
+    /** What each class looks like in it, by gender. One without a model is shown as the female one. */
+    models?: Readonly<Record<string, ClassModels>>;
+}
+
+export type ClassModels = Readonly<
+    { female: ClassModelName } & Partial<Record<Gender, ClassModelName>>
+>;
+type ClassModelName = PlainActorModel['name'];
+
 export type Think = (
     world: World,
     content: Content,
@@ -332,11 +368,74 @@ export interface SpawnerDef {
     minDistance: number;
 }
 
-export function getActorDef(content: Content, kind: string): ActorDef {
-    const def = content.actors[kind];
-    if (!def) throw new Error(`Unknown actor kind: ${kind}`);
+type ByGender = Partial<Record<Gender, ActorDef>>;
+/** What was put together from each class and body, which is asked for all the time. */
+const composed = new WeakMap<ClassDef, WeakMap<ClassBodyDef, ByGender>>();
+
+function composeActorDef(
+    kind: string,
+    classDef: ClassDef,
+    body: ClassBodyDef,
+    gender: Gender,
+): ActorDef {
+    const known = composed.get(classDef)?.get(body)?.[gender];
+    if (known) return known;
+    const { look = { color: 0xffffff } } = classDef;
+    const { radius, moveSpeed, acceleration, maxHealth, height, models } = body;
+    const model = models?.[kind]?.[gender] ?? models?.[kind]?.female;
+    const def: ActorDef = {
+        ...classDef,
+        ...{ body, radius, moveSpeed, acceleration, maxHealth },
+        ...(model !== undefined && { model: { ...look, name: model, height } }),
+    };
+    const byBody = composed.get(classDef) ?? new WeakMap<ClassBodyDef, ByGender>();
+    composed.set(classDef, byBody);
+    byBody.set(body, { ...byBody.get(body), [gender]: def });
     return def;
 }
+
+/** The body that those of a class have unless told otherwise. Undefined for any other kind. */
+export const getUsualBody = (content: Content, kind: string): string | undefined =>
+    content.classes?.[kind]?.bodies[0];
+
+/** The definition of an actor, or undefined if the game doesn't have its kind or its body. */
+function findActorDef(
+    content: Content,
+    { kind, body, gender = 'female' }: ActorIdentity,
+): ActorDef | undefined {
+    const own = content.actors[kind];
+    if (own) return own;
+    const classDef = content.classes?.[kind];
+    const bodyDef = classDef && content.bodies?.[body ?? classDef.bodies[0]];
+    return bodyDef && composeActorDef(kind, classDef, bodyDef, gender);
+}
+
+/** Everything about an actor: for a player, their class and their body in one. */
+export function getActorDef(content: Content, actor: ActorIdentity): ActorDef {
+    const def = findActorDef(content, actor);
+    if (!def)
+        throw new Error(
+            `Unknown actor kind: ${actor.kind}${actor.body === undefined ? '' : ` with the body ${actor.body}`}`,
+        );
+    return def;
+}
+
+/**
+ * For where there is no actor, such as before one is spawned. For a class, this has its usual body.
+ * Who is there may have another, see `getActorDef`.
+ */
+export const getActorDefOfKind = (content: Content, kind: string): ActorDef =>
+    getActorDef(content, { kind });
+
+/** The same, or undefined if the game doesn't have this kind. */
+export const findActorDefOfKind = (content: Content, kind: string): ActorDef | undefined =>
+    findActorDef(content, { kind });
+
+/** The kinds that players can be: every class, and actors of their team that aren't one. */
+export const listPlayerKinds = ({ classes = {}, actors }: Content): string[] => [
+    ...Object.keys(classes),
+    ...Object.keys(actors).filter((kind) => actors[kind]?.team === 'players'),
+];
 
 export function getBuffDef(content: Content, buff: string): BuffDef {
     const def = content.buffs?.[buff];

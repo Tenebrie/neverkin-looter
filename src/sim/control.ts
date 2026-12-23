@@ -36,7 +36,7 @@ const DIZZY_AT = 2.7 * Math.PI * 2;
 
 /** Adds up how far it turned, and makes it dizzy from too much of it. */
 function updateSpin(content: Content, actor: Actor, before: number): void {
-    const { dizzyFrom } = getActorDef(content, actor.kind);
+    const { dizzyFrom } = getActorDef(content, actor);
     if (dizzyFrom === undefined) return;
     const turned = Math.atan2(Math.sin(actor.facing - before), Math.cos(actor.facing - before));
     const spin = (actor.spin ?? 0) + turned;
@@ -62,7 +62,7 @@ function act(
     updateBuffs(content, actor);
     const input = isStunned(content, actor) ? undefined : wanted;
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
-    const def = getActorDef(content, actor.kind);
+    const def = getActorDef(content, actor);
     const current = actor.action && getSkillDef(content, actor.action.skill);
     const isWindingUp = actor.action !== null && !actor.action.executed;
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one

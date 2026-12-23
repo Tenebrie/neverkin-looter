@@ -147,7 +147,7 @@ try {
         /** Puts an item on the player, in the first slot of its body that takes it. */
         wear(itemKind) {
             const me = hero();
-            const { slots } = getActorDef(content, me.kind).body;
+            const { slots } = getActorDef(content, me).body;
             const slot = slots.find((one) => fitsSlot(content.items[itemKind], one)).name;
             me.inventory = {
                 ...me.inventory,

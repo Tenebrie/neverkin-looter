@@ -1,4 +1,4 @@
-import type { BodyDef, ItemDef, SlotDef } from '../sim/api.ts';
+import type { ClassBodyDef, ItemDef, SlotDef } from '../sim/api.ts';
 import type { BaseStatLine } from './glossary.ts';
 
 /** What can be worn, and so what a slot can take. */
@@ -17,6 +17,7 @@ type BaseItemDef = Omit<ItemDef, 'wornOn' | 'stats'> & {
 /** Defines a kind of item. */
 export const defineItem = (def: BaseItemDef) => def;
 
-/** Defines a body, and so what its owner can wear. */
-export const defineBody = (def: BodyDef & { slots: readonly (SlotDef & { takes: Wearable })[] }) =>
-    def;
+/** Defines a body: what its owner can wear, and what it is like to be in. */
+export const defineBody = (
+    def: ClassBodyDef & { slots: readonly (SlotDef & { takes: Wearable })[] },
+) => def;

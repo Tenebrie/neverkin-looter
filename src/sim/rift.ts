@@ -132,7 +132,7 @@ export function createRifts(
     /** What each player is standing in, by id, so a portal only takes those who walk into it. */
     const touching = new Map<number, number>();
 
-    const isPlayer = ({ kind }: Actor) => getActorDef(content, kind).team === 'players';
+    const isPlayer = (actor: Actor) => getActorDef(content, actor).team === 'players';
     const isInRift = ({ position }: Actor) =>
         world.rift !== null && isInside(world.rift.dungeon, position);
     const insiders = () => world.actors.filter((actor) => isPlayer(actor) && isInRift(actor));
@@ -140,7 +140,7 @@ export function createRifts(
     /** Finds the boss and the portal of a rift that was saved before it knew them. */
     const completeRift = (rift: Rift): Rift => {
         const isBoss = (actor: Actor) =>
-            isInRift(actor) && getActorDef(content, actor.kind).title !== undefined;
+            isInRift(actor) && getActorDef(content, actor).title !== undefined;
         const boss = world.actors.find(isBoss);
         const portal = world.plainEntities.find(({ kind }) => kind === content.rift?.portal.kind);
         return {

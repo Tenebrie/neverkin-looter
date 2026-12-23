@@ -1,7 +1,7 @@
 import { getRadius } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
-import type { Actor, Vec2 } from '../sim/world.ts';
+import type { Actor, ActorIdentity, Vec2 } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import type { LockOnView } from './render/renderer.ts';
 
@@ -52,11 +52,11 @@ export function createLockOn(): LockOn {
 /** The mark under whoever `self` is locked on to, in `self`'s colours. `age` is in seconds. */
 export function describeLockOn(
     content: Content,
-    self: Pick<Actor, 'kind'>,
-    locked: Pick<Actor, 'kind' | 'buffs' | 'position'>,
+    self: ActorIdentity,
+    locked: ActorIdentity & Pick<Actor, 'buffs' | 'position'>,
     age: number,
 ): LockOnView {
-    const model = getActorDef(content, self.kind).model;
+    const model = getActorDef(content, self).model;
     const color = model?.color ?? 0xffffff;
     return {
         position: { ...locked.position },
@@ -80,8 +80,8 @@ export function createLockOnMark(content: Content) {
     let last: { view: LockOnView; endedAt?: number } | undefined;
     return {
         update(
-            self: Pick<Actor, 'kind'>,
-            locked: Pick<Actor, 'id' | 'kind' | 'buffs' | 'position'> | undefined,
+            self: ActorIdentity,
+            locked: (ActorIdentity & Pick<Actor, 'id' | 'buffs' | 'position'>) | undefined,
             time: number,
         ): LockOnView | undefined {
             if (locked) {

@@ -5,6 +5,17 @@ import { defineBody, WEAPON_NAMES } from '../defineItem.ts';
  * hands to the sides, and gloves and feet below them.
  */
 export const humanBody = defineBody({
+    name: 'Human',
+    radius: 0.5,
+    moveSpeed: 7,
+    acceleration: 120,
+    maxHealth: 100,
+    height: 2,
+    // By class and gender. Where one is missing, the female one is shown.
+    models: {
+        hexdealer: { female: 'witch', male: 'witchMan' },
+        moire: { female: 'dancer' },
+    },
     size: { width: 7.5, height: 9.75 },
     slots: [
         {

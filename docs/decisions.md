@@ -177,8 +177,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   message of its own. What it costs goes through `SelfContext`, like any other resource.
 - **A cooldown counts until all charges are back.** One number is then enough for skills with charges.
 - **Lasting damage isn't a hit.** Nothing flashes, and nothing that reacts to hits does.
-- **A class is an actor that players can choose.** It can be changed in the town, which starts it over.
-  Each tab remembers its own.
+- **A player's definition is their class and their body in one.** `getActorDef` takes the actor and puts
+  the two together, so whatever reads it sees one definition, as monsters have. A class says what
+  someone can do, and a body in `src/content/bodies` what they can wear, their size, speed and health,
+  and which model each class has in it, by gender. A class lists the bodies that it can have.
+  `getActorDefOfKind` is for where there is no actor yet, and takes the usual body.
 - **A skill moves its user with `dash`,** a pure function of the time since it took effect. Clients
   replay it with their unconfirmed inputs, which they couldn't do with the code in `execute`.
 - **Whether someone evades an attack follows from the skill they are using.** The server knows that

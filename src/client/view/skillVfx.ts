@@ -1,13 +1,14 @@
 import type { Content } from '../../sim/content.ts';
+import { findActorDefOfKind } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
 import { getMainType, getNaturalTypes, getSkillMix } from '../../sim/stats.ts';
 import type { BuffVfx, SkillVfx } from '../../sim/vfx.ts';
-import type { Actor } from '../../sim/world.ts';
+import type { Actor, ActorIdentity } from '../../sim/world.ts';
 
 export const FULL_CIRCLE = Math.PI * 2;
 
 export const getActorColor = (content: Content, kind: string): number =>
-    content.actors[kind]?.model?.color ?? 0xffffff;
+    findActorDefOfKind(content, kind)?.model?.color ?? 0xffffff;
 
 /** For whatever doesn't have its own. */
 export const createPlainTheme = (color = 0xffffff): Theme => ({
@@ -32,7 +33,7 @@ export function getSkillVfx(
     skill: string | undefined,
     kind: string,
     variant = '',
-    user?: Pick<Actor, 'kind' | 'buffs' | 'inventory'>,
+    user?: ActorIdentity & Pick<Actor, 'buffs' | 'inventory'>,
 ): SkillVfx & { theme: Theme } {
     const def = content.skills[skill ?? ''];
     const { theme = createPlainTheme(getActorColor(content, kind)), vfx = PLAIN_VFX } = def ?? {};
@@ -40,9 +41,9 @@ export function getSkillVfx(
     const own = { theme, ...vfx, ...changed };
     // Parts with a theme of their own keep it. Only attacks and spells take a type, and the skills
     // of monsters that have one.
-    const buffs = user?.buffs ?? {};
     const takesType =
-        def?.lane !== undefined || getNaturalTypes(content, { kind, buffs }) !== undefined;
+        def?.lane !== undefined ||
+        getNaturalTypes(content, user ?? { kind, buffs: {} }) !== undefined;
     if (!takesType || def?.damageType || changed?.theme || !user || !skill) return own;
     const type = getMainType(getSkillMix(content, user, skill));
     const taken = type === 'physical' ? undefined : content.damageTypes?.[type].theme;

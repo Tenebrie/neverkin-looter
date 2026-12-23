@@ -44,7 +44,6 @@ const full: Content = {
     room: { width: 40, height: 40 },
     ...{ actors, items, affixes },
     skills: {},
-    classes: ['hero', 'mage'],
     // Nobody gets a level, so that experience can tell characters apart.
     levels: { thresholds: [1e9, 1e10], worth: { ordinary: 1, ranks: {} } },
     rift: {
@@ -67,7 +66,6 @@ const reduced: Content = {
     actors: { novice: actors.novice, mage: actors.mage, boss: actors.boss },
     items: { hat: items.hat, cap: items.cap },
     affixes: { sturdy: affixes.sturdy },
-    classes: ['mage'],
 };
 const isInRift = ({ x, y }: Vec2) => x >= 1000 && y >= 1000;
 

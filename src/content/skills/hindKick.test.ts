@@ -21,7 +21,7 @@ it('hits everyone in the circle that its effect shows, and nobody else', async (
     const outside = [add(range + 3, 0), add(0, range + 3)];
 
     const input = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 } };
-    const skill = content.actors.briar.skills.indexOf('hindKick');
+    const skill = content.classes.briar.skills.indexOf('hindKick');
     await simulation.step(new Map([[briar.id, { ...input, skill }]]));
     while (briar.action) await simulation.step(new Map([[briar.id, input]]));
 

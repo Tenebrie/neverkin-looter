@@ -64,8 +64,7 @@ it('tooltips show values worked out from one that grows as plain numbers', () =>
 
 const classSkills = [
     ...new Set(
-        (gameContent.classes ?? []).flatMap((kind) => {
-            const { skills: own, secondary, dodge } = gameContent.actors[kind];
+        Object.values(gameContent.classes).flatMap(({ skills: own, secondary, dodge }) => {
             return [...own, secondary, dodge].filter((name) => name !== undefined);
         }),
     ),

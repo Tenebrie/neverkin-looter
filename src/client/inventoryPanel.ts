@@ -584,7 +584,7 @@ export function createInventoryPanel(
         open: () => setOpen(true),
         show(shown) {
             player = shown;
-            body = getActorDef(content, player.kind).body;
+            body = getActorDef(content, player).body;
             inventory = player.inventory;
             const held = inventory?.held;
             if (held?.id !== grip?.id) {

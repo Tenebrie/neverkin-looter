@@ -1,5 +1,7 @@
 import type { Content } from '../sim/api.ts';
 import { actors } from './allActors.ts';
+import { bodies } from './allBodies.ts';
+import { classes } from './allClasses.ts';
 import { affixes } from './allAffixes.ts';
 import { buffs } from './allBuffs.ts';
 import { damageTypes } from './damageTypes.ts';
@@ -20,7 +22,8 @@ import { town } from './town.ts';
 export const content = {
     room: town,
     actors,
-    classes: ['hexdealer', 'briar', 'moire'] satisfies (keyof typeof actors)[],
+    classes,
+    bodies,
     skills,
     buffs,
     entities,

@@ -6,18 +6,18 @@ import type { SimEvent } from './events.ts';
 import type { LevelTable } from './levels.ts';
 import { getExperienceAt, getHighestLevel, getLevel } from './levels.ts';
 import { getUnitShare } from './units.ts';
-import type { Actor, World } from './world.ts';
+import type { Actor, ActorIdentity, World } from './world.ts';
 
 /** The experience that a monster gives with these buffs: its share of what its unit is worth. */
 export function getWorth(
     content: Content,
     { worth: { ordinary, ranks } }: LevelTable,
-    actor: Pick<Actor, 'kind' | 'unit' | 'summoned'>,
+    actor: ActorIdentity & Pick<Actor, 'unit' | 'summoned'>,
     buffs: Actor['buffs'],
 ): number {
     if (actor.summoned) return 0;
     const given = [
-        getActorDef(content, actor.kind).loot,
+        getActorDef(content, actor).loot,
         ...Object.keys(buffs).map((buff) => content.buffs?.[buff]?.loot),
     ];
     const known = given.flatMap((name) => (name === undefined ? [] : (ranks[name] ?? [])));
@@ -52,11 +52,11 @@ export function createExperience(content: Content, world: World, emit: (event: S
             const { levels } = content;
             const { rift } = world;
             if (!levels || !rift || !isInside(rift.dungeon, actor.position)) return;
-            if (getActorDef(content, actor.kind).team !== 'monsters') return;
+            if (getActorDef(content, actor).team !== 'monsters') return;
             const amount = getWorth(content, levels, actor, had);
             if (amount <= 0) return;
             for (const player of world.actors) {
-                if (getActorDef(content, player.kind).team !== 'players') continue;
+                if (getActorDef(content, player).team !== 'players') continue;
                 if (isInside(rift.dungeon, player.position)) gain(player, levels, amount);
             }
         },

@@ -1,4 +1,5 @@
 import type { Content } from './content.ts';
+import { findActorDefOfKind } from './content.ts';
 import type { Model, StillModel } from './models.ts';
 import type { NewItem } from './loot.ts';
 import type { Rift } from './rift.ts';
@@ -136,7 +137,7 @@ export const getTurn = (
 
 /** Works for actors as well. */
 export function getEntityDef(content: Content, kind: string): AnyEntityDef {
-    const def = content.entities?.[kind] ?? content.actors[kind];
+    const def = content.entities?.[kind] ?? findActorDefOfKind(content, kind);
     if (!def) throw new Error(`Unknown entity kind: ${kind}`);
     return def;
 }

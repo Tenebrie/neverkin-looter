@@ -34,8 +34,8 @@ export type GetScreenBounds = (actorId: number) => ScreenRect | undefined;
 
 /** Whether the pointer can be on this actor at all: an opponent of the player, alive. */
 export function isPickable(content: Content, player: Actor, actor: Actor): boolean {
-    const { team } = getActorDef(content, player.kind);
-    return actor.health > 0 && getActorDef(content, actor.kind).team !== team;
+    const { team } = getActorDef(content, player);
+    return actor.health > 0 && getActorDef(content, actor).team !== team;
 }
 
 /**
@@ -60,7 +60,7 @@ export function getPickArea(
             middle: { x: (left + right) / 2, y: (top + bottom) / 2 },
         };
     }
-    const def = getActorDef(content, actor.kind);
+    const def = getActorDef(content, actor);
     const height = (def.model?.height ?? 1) * getSize(content, actor);
     const foot = toScreen(actor.position, 0);
     const head = toScreen(actor.position, height);
@@ -107,7 +107,7 @@ function setFlag(element: HTMLElement, name: string, isOn: boolean): void {
 
 /** What a monster deals: the main type of each of its skills, also those its modifiers give it. */
 export function getDealtTypes(content: Content, actor: Actor): DamageType[] {
-    const skills = [...getActorDef(content, actor.kind).skills];
+    const skills = [...getActorDef(content, actor).skills];
     for (const name of Object.keys(actor.buffs)) {
         const { casts, castsOnDeath } = getBuffDef(content, name);
         if (casts) skills.push(casts.skill);
@@ -176,7 +176,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     let shown = '';
 
     const describe = (actor: Actor) => {
-        const def = getActorDef(content, actor.kind);
+        const def = getActorDef(content, actor);
         const stats = getStats(content, actor);
         // What weapons deal is what players expect.
         const types = getDealtTypes(content, actor).filter((type) => !WEAPON_TYPES.includes(type));

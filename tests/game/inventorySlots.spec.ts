@@ -1,5 +1,5 @@
 import { content } from '../../src/content/gameContent.ts';
-import { getActorDef } from '../../src/sim/content.ts';
+import { getActorDefOfKind } from '../../src/sim/content.ts';
 import { fitsSlot } from '../../src/sim/items.ts';
 import { BAG } from '../../src/sim/inventory.ts';
 import { expect, test } from './fixtures.ts';
@@ -15,7 +15,7 @@ test('what is held goes into any slot it is clicked on, also those just above th
     await page.getByRole('button', { name: 'Briar' }).click();
     const briar = () => game.world.actors.find(({ kind }) => kind === 'briar');
     await expect.poll(() => briar()?.inventory).toBeDefined();
-    const slots = getActorDef(content, 'briar').body?.slots;
+    const slots = getActorDefOfKind(content, 'briar').body?.slots;
     if (!slots) throw new Error('Briar has no body');
     await page.keyboard.press('KeyI');
 

@@ -38,6 +38,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
 
     const describeActor = (actor: Actor, time: number): ActorView => {
         const { id, kind, position, facing } = actor;
+        const { radius, model = PLAIN_MODEL } = getActorDef(content, actor);
         const health = actor.health / getMaxHealth(content, actor);
         const maxBarrier = getMaxBarrier(content, actor);
         const pose = getPose(content, actor);
@@ -55,7 +56,8 @@ export function createActorViews(content: Content, hits: RecentHits) {
         return {
             id,
             kind,
-            model: getActorDef(content, kind).model ?? PLAIN_MODEL,
+            radius,
+            model,
             position,
             facing,
             health,
@@ -118,8 +120,9 @@ function getTint(content: Content, { buffs }: Actor): number | undefined {
 }
 
 /** How much of its dress someone wears, if a buff counts that, see `BuffVfx.dresses`. */
-function getDress(content: Content, { kind, buffs }: Actor): number | undefined {
-    const kept = getActorDef(content, kind).ties?.kept;
+function getDress(content: Content, actor: Actor): number | undefined {
+    const { buffs } = actor;
+    const kept = getActorDef(content, actor).ties?.kept;
     if (kept === undefined) return undefined;
     const { vfx, maxStacks = 1 } = getBuffDef(content, kept);
     return vfx?.dresses ? (buffs[kept]?.stacks ?? 0) / maxStacks : undefined;

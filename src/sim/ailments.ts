@@ -64,11 +64,11 @@ export function createAilments(
         amount: number,
     ) => {
         const position = { ...target.position };
-        const { team } = getActorDef(content, target.kind);
+        const { team } = getActorDef(content, target);
         const kind = world.actors.find(({ id }) => id === source)?.kind ?? target.kind;
         emit({ type: 'explosion', source, kind, damageType: type, position, radius });
         const struck = world.actors.filter((friend) => {
-            if (friend.health <= 0 || getActorDef(content, friend.kind).team !== team) return false;
+            if (friend.health <= 0 || getActorDef(content, friend).team !== team) return false;
             const [x, y] = [friend.position.x - position.x, friend.position.y - position.y];
             return Math.hypot(x, y) <= radius + getRadius(content, friend);
         });
@@ -108,7 +108,7 @@ export function createAilments(
             parts: Partial<Record<DamageType, TypePart>>,
             more = 0,
         ): void {
-            const def = getActorDef(content, target.kind);
+            const def = getActorDef(content, target);
             const hitter = world.actors.find(({ id }) => id === source);
             for (const [type, { amount, share }] of Object.entries(parts) as [
                 DamageType,

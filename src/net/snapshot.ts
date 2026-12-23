@@ -60,6 +60,7 @@ const STAMINA = 128;
 const WORN = 256;
 const BARRIER = 512;
 const EXPERIENCE = 1024;
+const WHO = 2048;
 
 // What follows about the receiving player.
 const OWN = 1;
@@ -72,6 +73,19 @@ const OWN_ABLATION = 32;
 /** What the affixes of what it carries remember, where that changed. */
 const OWN_ITEM_STATES = 64;
 const TIES = 128;
+const OWN_WHO = 256;
+
+/** Who a player is, apart from their class, as text. Empty for everyone else. */
+function describeWho({ name, body, gender }: Actor): string {
+    const who: Who = {
+        ...(name !== undefined && { name }),
+        ...(body !== undefined && { body }),
+        ...(gender && { gender }),
+    };
+    return Object.keys(who).length > 0 ? JSON.stringify(who) : '';
+}
+type Who = Pick<Actor, 'name' | 'body' | 'gender'>;
+const readWho = (text: string): Who => (text === '' ? {} : (JSON.parse(text) as Who));
 
 /** What an item rolled, as text, and what it remembers if given. Empty for a plain item. */
 function describeRolls({ level, affixes, name }: Item, state?: ItemState): string {
@@ -136,6 +150,8 @@ const describeShown = (content: Content, state: ItemState | undefined): string =
 /** An actor in whole steps. `kind` and `skill` are positions in the list of names. */
 interface Rough {
     kind: number;
+    /** See `describeWho`. */
+    who: string;
     x: number;
     y: number;
     facing: number;
@@ -162,6 +178,7 @@ interface Rough {
 
 const UNKNOWN: Rough = {
     kind: -1,
+    who: '',
     x: 0,
     y: 0,
     facing: 0,
@@ -191,6 +208,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     let known = new Map<number, Rough>();
     let knownExact: number[] = [];
     let knownLabel = '';
+    let knownWho = '';
     let knownEntities: Snapshot['plainEntities'] = [];
     let knownDrops: Snapshot['drops'] = [];
     let knownTies: Snapshot['ties'];
@@ -233,22 +251,13 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         ];
     };
 
-    const toRough = ({
-        kind,
-        position,
-        facing,
-        health,
-        action,
-        buffs,
-        stamina,
-        label = '',
-        inventory,
-        barrier,
-        experience = -1,
-    }: Actor): Rough => {
+    const toRough = (actor: Actor): Rough => {
+        const { kind, position, facing, health, action, buffs, stamina } = actor;
+        const { label = '', inventory, barrier, experience = -1 } = actor;
         const turn = Math.round((facing / (Math.PI * 2)) * FACING_STEPS);
         return {
             kind: nameOf(kind),
+            who: describeWho(actor),
             x: Math.round(position.x * POSITION_STEPS),
             y: Math.round(position.y * POSITION_STEPS),
             facing: ((turn % FACING_STEPS) + FACING_STEPS) % FACING_STEPS,
@@ -306,6 +315,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             Object.is(value, knownExact[index]) ? [] : [{ value, index }],
         );
         const label = own?.label ?? '';
+        const who = own ? describeWho(own) : '';
         const inventory = own?.inventory;
         const ablation = own?.ablation;
         const carried = inventory ? getCarried(inventory) : [];
@@ -324,7 +334,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             if (now.shown === known?.shown) return [];
             return [{ id, state: getShownState(content, state) ?? { ...state, affixes: {} } }];
         });
-        writer.byte(
+        writer.uint(
             (own ? OWN : 0) |
                 (label !== knownLabel ? OWN_LABEL : 0) |
                 (plainEntities !== knownEntities ? ENTITIES : 0) |
@@ -332,7 +342,8 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (drops !== knownDrops ? DROPS : 0) |
                 (ablation !== knownAblation ? OWN_ABLATION : 0) |
                 (changedStates.length > 0 ? OWN_ITEM_STATES : 0) |
-                (ties !== knownTies ? TIES : 0),
+                (ties !== knownTies ? TIES : 0) |
+                (who !== knownWho ? OWN_WHO : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -397,6 +408,8 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         knownAblation = ablation;
         if (label !== knownLabel) writer.text(label);
         knownLabel = label;
+        if (who !== knownWho) writer.text(who);
+        knownWho = who;
         writer.uint(changes.reduce((mask, { index }) => mask | (1 << index), 0));
         for (const { value } of changes) writer.float(value);
         const cooling = Object.entries(own?.cooldowns ?? {});
@@ -427,6 +440,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             const before = afterTicks(known.get(id) ?? UNKNOWN, tick - lastTick);
             const parts =
                 (now.kind !== before.kind ? KIND : 0) |
+                (now.who !== before.who ? WHO : 0) |
                 (now.x !== before.x || now.y !== before.y ? POSITION : 0) |
                 (now.facing !== before.facing ? FACING : 0) |
                 (now.health !== before.health ? HEALTH : 0) |
@@ -450,6 +464,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             previousId = id;
             writer.uint(parts);
             if (parts & KIND) writer.uint(now.kind);
+            if (parts & WHO) writer.text(now.who);
             if (parts & POSITION) {
                 writer.int(now.x - before.x);
                 writer.int(now.y - before.y);
@@ -500,6 +515,7 @@ export function createSnapshotDecoder() {
     let cooldowns: Actor['cooldowns'] = {};
     let ownBuffs: Actor['buffs'] = {};
     let label = '';
+    let who: Who = {};
     let plainEntities: Snapshot['plainEntities'] = [];
     let drops: Snapshot['drops'] = [];
     let ties: readonly Tie[] = [];
@@ -515,6 +531,7 @@ export function createSnapshotDecoder() {
         return {
             id: at(0),
             kind: nameAt(at(1)),
+            ...who,
             position: { x: at(2), y: at(3) },
             velocity: { x: at(4), y: at(5) },
             facing: at(6),
@@ -568,6 +585,7 @@ export function createSnapshotDecoder() {
         return {
             id,
             kind: nameAt(rough.kind),
+            ...readWho(rough.who),
             position,
             velocity: { x: 0, y: 0 },
             facing: (rough.facing / FACING_STEPS) * Math.PI * 2,
@@ -603,7 +621,7 @@ export function createSnapshotDecoder() {
         const ack = reader.uint();
         for (let left = reader.uint(); left > 0; left--) names.push(reader.text());
 
-        const ownParts = reader.byte();
+        const ownParts = reader.uint();
         const hasOwn = (ownParts & OWN) !== 0;
         // Otherwise it stays the same list, like in the world.
         if (ownParts & ENTITIES) {
@@ -659,6 +677,7 @@ export function createSnapshotDecoder() {
             ablation = text ? (JSON.parse(text) as Actor['ablation']) : undefined;
         }
         if (ownParts & OWN_LABEL) label = reader.text();
+        if (ownParts & OWN_WHO) who = readWho(reader.text());
         const mask = reader.uint();
         if (!hasOwn) exact = [];
         for (let index = 0; mask >> index; index++) {
@@ -689,6 +708,7 @@ export function createSnapshotDecoder() {
             const parts = reader.uint();
             const rough = { ...(known.get(id) ?? UNKNOWN) };
             if (parts & KIND) rough.kind = reader.uint();
+            if (parts & WHO) rough.who = reader.text();
             if (parts & POSITION) {
                 rough.x += reader.int();
                 rough.y += reader.int();

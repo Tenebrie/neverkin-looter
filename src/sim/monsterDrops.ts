@@ -2,7 +2,7 @@ import type { Rarity } from './affixes.ts';
 import { isUnique, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
-import { getActorDef } from './content.ts';
+import { getActorDef, getActorDefOfKind } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { Item, ItemDef } from './items.ts';
 import { fitsSlot } from './items.ts';
@@ -11,7 +11,7 @@ import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import { getUnitShare, isLastOfUnit } from './units.ts';
-import type { Actor, Vec2, World } from './world.ts';
+import type { Actor, ActorIdentity, Vec2, World } from './world.ts';
 
 // What monsters and chests in the rift drop, and whom it is for. The numbers live in content.
 
@@ -74,7 +74,7 @@ export function getLootRank(
 ): LootRank {
     const names = Object.keys(table.ranks);
     const given = [
-        getActorDef(content, kind).loot,
+        getActorDefOfKind(content, kind).loot,
         ...Object.keys(buffs).map((buff) => content.buffs?.[buff]?.loot),
     ];
     const best = Math.max(
@@ -143,9 +143,9 @@ function planLoot(
 
 type CanWear = (def: ItemDef) => boolean;
 
-/** Whether someone of this kind has any slot that takes an item. */
-export function canEverWear(content: Content, kind: string, def: ItemDef): boolean {
-    return getActorDef(content, kind).body?.slots.some((slot) => fitsSlot(def, slot)) ?? false;
+/** Whether someone has any slot that takes an item. */
+export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef): boolean {
+    return getActorDef(content, who).body?.slots.some((slot) => fitsSlot(def, slot)) ?? false;
 }
 
 /**
@@ -232,7 +232,7 @@ export type MonsterDrops = ReturnType<typeof createMonsterDrops>;
  * each of them. Uniques of kinds that nobody has discovered drop unidentified.
  */
 export function createMonsterDrops(content: Content, world: World, loot: Pick<Loot, 'drop'>) {
-    const isPlayer = ({ kind }: Actor) => getActorDef(content, kind).team === 'players';
+    const isPlayer = (actor: Actor) => getActorDef(content, actor).team === 'players';
 
     const drop = (
         rank: LootRank,
@@ -250,7 +250,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
         const canWearOf = (id: number | undefined): CanWear => {
             const owner = players.find((player) => player.id === id);
             // For whoever comes by.
-            return owner ? (def) => canEverWear(content, owner.kind, def) : () => true;
+            return owner ? (def) => canEverWear(content, owner, def) : () => true;
         };
         const plan = () => planLoot(table, rank, rng, part);
         const land = (planned: readonly (PlannedItem & { owner: number | undefined })[]) => {
@@ -290,7 +290,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
         died(actor: Actor, had: Readonly<Record<string, Buff>>): void {
             const { loot: table } = content;
             if (!table || !world.rift || actor.summoned) return;
-            if (getActorDef(content, actor.kind).team !== 'monsters') return;
+            if (getActorDef(content, actor).team !== 'monsters') return;
             if (!isInside(world.rift.dungeon, actor.position)) return;
             drop(getLootRank(content, table, actor.kind, had), actor.position, {
                 share: getUnitShare(actor),

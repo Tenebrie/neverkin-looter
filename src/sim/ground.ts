@@ -1,5 +1,5 @@
 import type { Content } from './content.ts';
-import { getActorDef } from './content.ts';
+import { getActorDefOfKind } from './content.ts';
 import type { Deck, Decks } from './decks.ts';
 import { createDecks } from './decks.ts';
 import type { Dungeon } from './dungeon.ts';
@@ -146,7 +146,7 @@ export function createGround(
     const { room } = content;
     const decks = room.decks && decksOf(room.decks);
     const fixedActors = (room.actors ?? []).flatMap(({ kind, position }): Solid[] => {
-        const { fixed, radius } = getActorDef(content, kind);
+        const { fixed, radius } = getActorDefOfKind(content, kind);
         return fixed ? [{ position, radius }] : [];
     });
     // Those far away do no harm, so there is no need to tell which of the two places they are in.

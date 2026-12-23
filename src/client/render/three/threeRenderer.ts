@@ -180,7 +180,6 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             let outlined: THREE.Object3D | undefined;
             for (const {
                 id,
-                kind,
                 model: source,
                 position,
                 facing,
@@ -191,6 +190,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 flash = 0,
                 pose,
                 lift = 0,
+                radius = 0,
                 size = 1,
                 tint,
                 glow: shine,
@@ -201,7 +201,6 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 isPointedAt = false,
             } of actors) {
                 unused.delete(id);
-                const radius = content.actors[kind]?.radius ?? 0;
                 let model = models.get(id);
                 // Players can change their class.
                 if (model && model.source !== source) {

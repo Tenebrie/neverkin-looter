@@ -109,7 +109,7 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
         press: (slot) => buttons.press(slot),
         use: (slot) => buttons.use(slot),
         show(player, seconds) {
-            const { vessel } = getActorDef(content, player.kind);
+            const { vessel } = getActorDef(content, player);
             const look = vessel && LOOKS[vessel.style];
             if (kind !== player.kind) {
                 ({ kind } = player);

@@ -94,7 +94,7 @@ test('asks for a class the first time, and remembers it', async ({ page, game },
     });
     await page.goto('/?renderer=flat');
     await expect(page.getByText('Choose your class')).toBeVisible();
-    await expect(page.locator('#menu .class')).toHaveCount(content.classes.length);
+    await expect(page.locator('#menu .class')).toHaveCount(Object.keys(content.classes).length);
     await expect(page.getByText('Town portal')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('welcome.png') });
     await page.getByRole('button', { name: 'Hexdealer' }).click();

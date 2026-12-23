@@ -1,7 +1,7 @@
 import type { Actor } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
-import { getActorDef, getSkillDef } from '../../sim/content.ts';
+import { getActorDefOfKind, getSkillDef } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import { getWindupProgress } from '../../sim/skills.ts';
 import type { Vec2 } from '../../sim/world.ts';
@@ -34,7 +34,7 @@ export function createWarnings(content: Content, createEffectId: () => number) {
         progress: number,
         user: Actor | undefined,
     ): AreaView[] => {
-        const isDanger = getActorDef(content, kind).team === 'monsters';
+        const isDanger = getActorDefOfKind(content, kind).team === 'monsters';
         const { theme } = getSkillVfx(content, skill, kind, variant, user);
         const color = isDanger ? DANGER_COLOR : (theme.warning ?? theme.main);
         // Our own may overlap a lot, and matter less than what can hurt us.

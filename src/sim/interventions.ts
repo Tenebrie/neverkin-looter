@@ -129,7 +129,7 @@ export function createInterventions(
 
         /** Kills someone, as `killer`. Returns false for those who never lose health. */
         kill(actor: Actor, killer: Actor): boolean {
-            if (actor.invulnerable ?? getActorDef(content, actor.kind).invulnerable) return false;
+            if (actor.invulnerable ?? getActorDef(content, actor).invulnerable) return false;
             combat.wear(actor, actor.health, killer.id);
             return actor.health <= 0;
         },

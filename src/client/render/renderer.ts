@@ -261,6 +261,8 @@ export interface ActorView {
     id: number;
     kind: string;
     model: ActorModel;
+    /** Of the ground it covers, before `size`, in world units. 0 if missing. */
+    radius?: number;
     position: Vec2;
     facing: number;
     /** From 0 (dead) to 1. */

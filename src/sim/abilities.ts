@@ -342,12 +342,12 @@ export function createAbilities(
             targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
             friends(point, radius) {
                 if (!mayAct()) return [];
-                const { team } = getActorDef(content, user.kind);
+                const { team } = getActorDef(content, user);
                 const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
                 return world.actors.filter(
                     (actor) =>
                         actor.health > 0 &&
-                        getActorDef(content, actor.kind).team === team &&
+                        getActorDef(content, actor).team === team &&
                         touches(area, actor.position, getRadius(content, actor)),
                 );
             },
@@ -531,7 +531,7 @@ export function createAbilities(
             used,
             share,
         };
-        const isDodge = skill === getActorDef(content, user.kind).dodge;
+        const isDodge = skill === getActorDef(content, user).dodge;
         if (used && !isDodge && user.sinceDodge !== undefined)
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
         const placed = { ...area, position: { ...position }, facing };

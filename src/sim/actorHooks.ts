@@ -38,18 +38,18 @@ export function createActorHooks(content: Content, world: World, attempt: Attemp
     const contextOf = (self: Actor): ActorContext => ({
         self,
         now: world.tick / TICK_RATE,
-        memory: (self.memory ??= { ...getActorDef(content, self.kind).memory }),
+        memory: (self.memory ??= { ...getActorDef(content, self).memory }),
         setLabel(text) {
             if (text === undefined) delete self.label;
             else self.label = text;
         },
         watchEnemy(within, speed) {
-            const { team } = getActorDef(content, self.kind);
+            const { team } = getActorDef(content, self);
             const { x, y } = self.position;
             let nearest: Actor | undefined;
             let closest = within;
             for (const other of world.actors) {
-                if (other.health <= 0 || getActorDef(content, other.kind).team === team) continue;
+                if (other.health <= 0 || getActorDef(content, other).team === team) continue;
                 const distance = Math.hypot(other.position.x - x, other.position.y - y);
                 if (distance > closest || (nearest && distance === closest)) continue;
                 [nearest, closest] = [other, distance];
@@ -60,10 +60,10 @@ export function createActorHooks(content: Content, world: World, attempt: Attemp
     });
     return {
         hurt(actor: Actor, hit: TakenHit): void {
-            const def = getActorDef(content, actor.kind);
+            const def = getActorDef(content, actor);
             attempt(() => def.onHurt?.(contextOf(actor), hit));
             for (const friend of world.actors) {
-                const friendDef = getActorDef(content, friend.kind);
+                const friendDef = getActorDef(content, friend);
                 if (!friendDef.onFriendHurt || friendDef.team !== def.team) continue;
                 if (friend === actor || friend.health <= 0) continue;
                 const [x, y] = [
@@ -77,11 +77,11 @@ export function createActorHooks(content: Content, world: World, attempt: Attemp
         strike(hit: TakenHit): void {
             const actor = world.actors.find(({ id }) => id === hit.source);
             if (!actor || actor.health <= 0) return;
-            const def = getActorDef(content, actor.kind);
+            const def = getActorDef(content, actor);
             attempt(() => def.onStrike?.(contextOf(actor), hit));
         },
         update(actor: Actor): void {
-            const def = getActorDef(content, actor.kind);
+            const def = getActorDef(content, actor);
             attempt(() => def.update?.(contextOf(actor)));
         },
     };

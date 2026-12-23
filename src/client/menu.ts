@@ -1,5 +1,5 @@
 import type { Content } from '../sim/content.ts';
-import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getActorDefOfKind, getSkillDef } from '../sim/content.ts';
 import { getSkillIn } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import {
@@ -106,8 +106,8 @@ export function createMenu(
         onToggle(isOpen);
     };
 
-    const buttons = (content.classes ?? []).map((kind) => {
-        const def = getActorDef(content, kind);
+    const buttons = Object.keys(content.classes ?? {}).map((kind) => {
+        const def = getActorDefOfKind(content, kind);
         const button = document.createElement('button');
         button.className = 'class';
         markAsAbout(button, 'class', kind);

@@ -71,7 +71,6 @@ const content: Content = {
         },
     },
     skills: {},
-    classes: ['hero', 'ghost'],
 };
 
 function setup() {

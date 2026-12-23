@@ -4,7 +4,7 @@ import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getRadius, getSize, getTitle } from '../sim/actorStats.ts';
-import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getActorDef, getSkillDef, listPlayerKinds } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import type { EntityChoice } from '../sim/entities.ts';
 import { findEntityInReach } from '../sim/entities.ts';
@@ -330,7 +330,7 @@ const advance = createFixedStep(() => {
     }
     const skill = input.skill((slot) => {
         // It counts down before it is checked, so a tick or less is fine.
-        const own = getSkillIn(getActorDef(content, player.kind), slot);
+        const own = getSkillIn(getActorDef(content, player), slot);
         const isHeld = own !== undefined && isInUse(content, player, own);
         // Asking for it again is what keeps it going.
         if (isHeld && getSkillDef(content, own).channel) return true;
@@ -383,7 +383,7 @@ const advance = createFixedStep(() => {
     });
     const { action } = player;
     if (skill === undefined || action === before) return;
-    const used = getSkillIn(getActorDef(content, player.kind), skill);
+    const used = getSkillIn(getActorDef(content, player), skill);
     if (used !== undefined && isInUse(content, player, used)) {
         input.used(skill);
         vesselBar.use(skill);
@@ -467,7 +467,7 @@ function frame(time: number) {
     if (player && !askedForClass) {
         askedForClass = true;
         // One that was played before keeps its class, whatever was last chosen in this browser.
-        if (session.isBack && content.classes.some((kind) => kind === player.kind)) {
+        if (session.isBack && listPlayerKinds(content).includes(player.kind)) {
             wantedClass = player.kind;
             rememberClass(wantedClass);
         }
@@ -509,7 +509,7 @@ function frame(time: number) {
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
     // Alone, nobody has to be asked, so it says so before the server does.
     const isAlone = session.world.actors.every(
-        ({ id, kind }) => id === player?.id || getActorDef(content, kind).team !== 'players',
+        (actor) => actor.id === player?.id || getActorDef(content, actor).team !== 'players',
     );
     menu.show({
         connected: player !== undefined && !session.isWaiting && !session.isReplaced,
@@ -574,7 +574,7 @@ function frame(time: number) {
         /** Whose a drop is, by their class, as the friends' bars call them. */
         const getOwnerName = (id: number | undefined) => {
             const owner = shown.actors.find((actor) => actor.id === id);
-            return owner ? (getActorDef(content, owner.kind).name ?? owner.kind) : 'Another player';
+            return owner ? (getActorDef(content, owner).name ?? owner.kind) : 'Another player';
         };
         /** Where its bag is in the window. A little wider than it looks, as it is small. */
         const getBagSpot = (position: Vec2) => {
@@ -603,7 +603,7 @@ function frame(time: number) {
                       ]
                     : [],
             ),
-            getActorDef(content, player.kind).body,
+            getActorDef(content, player).body,
             player,
             {
                 isAiming: pointedAt !== undefined,
@@ -614,11 +614,11 @@ function frame(time: number) {
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         labels.show(
             shown.actors.flatMap((actor) => {
-                const { id, kind, position, label } = actor;
+                const { id, position, label } = actor;
                 // Those with a title have it at the top of the screen.
                 if (label === undefined || getTitle(content, actor) !== undefined) return [];
                 const height =
-                    (getActorDef(content, kind).model?.height ?? 0) * getSize(content, actor);
+                    (getActorDef(content, actor).model?.height ?? 0) * getSize(content, actor);
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
         );

@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { INTERACT, SLOTS } from '../src/client/bindings.ts';
 import { giveBuff } from '../src/sim/buffs.ts';
+import { getActorDefOfKind } from '../src/sim/content.ts';
 import { getHighestLevel } from '../src/sim/levels.ts';
 import { getSkillIn } from '../src/sim/skills.ts';
 import { spawnActor } from '../src/sim/world.ts';
@@ -145,7 +146,7 @@ try {
         `${backend}, ${isTown ? 'no' : MONSTERS} monsters. 95% of frames must take ${budget.toFixed(1)} ms.\n`,
     );
     const scenes = SLOTS.flatMap(({ slot, code }) => {
-        const name = getSkillIn(content.actors[values.class], slot);
+        const name = getSkillIn(getActorDefOfKind(content, values.class), slot);
         return name === undefined || slot === 'dodge' ? [] : [{ name, code }];
     });
     const hold = (code, down) => {

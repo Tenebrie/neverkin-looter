@@ -55,7 +55,6 @@ const content: Content = {
         ...{ magic: {}, rare: {}, fast: {}, hot: {}, huge: {}, grown: { maxStacks: 100 } },
     },
     skills: {},
-    classes: ['hero', 'ghost'],
     levels: { thresholds: [100, 300], worth: { ordinary: 1, ranks: {} } },
     unitRanks: {
         magic: { modifiers: ['fast', 'hot'], count: 1, fits: isAnyFit },

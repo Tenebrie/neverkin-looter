@@ -149,7 +149,7 @@ export function slide(
  */
 export function spreadActors(world: World, content: Content, ground: Ground): void {
     const crowd = world.actors
-        .filter(({ kind, health }) => health > 0 && getActorDef(content, kind).spreads)
+        .filter((actor) => actor.health > 0 && getActorDef(content, actor).spreads)
         .map((actor) => ({ actor, radius: getRadius(content, actor) }));
 
     const starts = crowd.map(({ actor }) => ({ ...actor.position }));

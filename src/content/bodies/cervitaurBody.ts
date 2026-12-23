@@ -7,6 +7,16 @@ import { defineBody, WEAPON_NAMES } from '../defineItem.ts';
  * below the off hand, and the hooves in a row at the bottom.
  */
 export const cervitaurBody = defineBody({
+    name: 'Cervitaur',
+    radius: 0.6,
+    moveSpeed: 7,
+    acceleration: 120,
+    maxHealth: 140,
+    height: 3.1,
+    // By class and gender. Where one is missing, the female one is shown.
+    models: {
+        briar: { female: 'dryad' },
+    },
     size: { width: 8.5, height: 9 },
     slots: [
         {

@@ -54,8 +54,8 @@ const findCauses = (content: Content, actor: Actor, time: number): Cause[] => [
 
 function findBuffs(content: Content, actor: Actor, time: number): Cause[] {
     if (actor.health <= 0) return [];
-    const { position, kind } = actor;
-    const tall = (getActorDef(content, kind).model?.height ?? 1) * getSize(content, actor);
+    const { position } = actor;
+    const tall = (getActorDef(content, actor).model?.height ?? 1) * getSize(content, actor);
     const height = tall + getHop(content, actor, time);
     const radius = getRadius(content, actor);
     return Object.entries(actor.buffs).flatMap(([buff, { stacks }]) => {

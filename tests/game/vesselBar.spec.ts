@@ -9,7 +9,7 @@ const play = (page: Page, kind: string) =>
     page.addInitScript((one) => localStorage.setItem('entailorment-class', one), kind);
 const icon = (page: Page) => page.locator('#skill-bar .slot[data-skill] > svg').first();
 
-for (const kind of content.classes)
+for (const kind of Object.keys(content.classes))
     test(`without WebGL 2, icons and numbers stand in for the pictures of ${kind}`, async ({
         page,
     }) => {

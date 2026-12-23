@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
-import { getActorDef } from '../../src/sim/content.ts';
+import { getActorDefOfKind } from '../../src/sim/content.ts';
 import { fitsSlot, getItemDef } from '../../src/sim/items.ts';
 import { BAG } from '../../src/sim/inventory.ts';
 import type { Actor } from '../../src/sim/world.ts';
@@ -39,7 +39,7 @@ for (const renderer of ['three', 'flat']) {
         const witch = () => game.world.actors.find(({ kind }) => kind === 'hexdealer');
         await expect.poll(() => witch()?.inventory?.worn.head?.kind).toBe('pointedHat');
         // With something in every slot already, what she picks up goes in the bag.
-        const { slots = [] } = getActorDef(content, 'hexdealer').body ?? {};
+        const { slots = [] } = getActorDefOfKind(content, 'hexdealer').body ?? {};
         const start = witch()?.inventory ?? { bag: [], worn: {} };
         const worn = { ...start.worn };
         for (const slot of slots) {

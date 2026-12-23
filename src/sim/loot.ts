@@ -100,7 +100,7 @@ export function planItemAction(
     action: ItemAction,
 ): ItemPlan | undefined {
     const { inventory } = actor;
-    const { body } = getActorDef(content, actor.kind);
+    const { body } = getActorDef(content, actor);
     if (!inventory || !body || actor.health <= 0) return undefined;
     if (action.type === 'pickUp') {
         const drop = drops.find(({ id }) => id === action.drop);

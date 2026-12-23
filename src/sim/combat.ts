@@ -169,8 +169,8 @@ export function createCombat(
     let nextHitId = 1;
 
     const radiusOf = (actor: Actor) => getRadius(content, actor);
-    const isInvulnerable = ({ kind, invulnerable }: Actor) =>
-        invulnerable ?? getActorDef(content, kind).invulnerable ?? false;
+    const isInvulnerable = (actor: Actor) =>
+        actor.invulnerable ?? getActorDef(content, actor).invulnerable ?? false;
 
     const apply = (attack: Attack, hitId?: number): Hit => {
         const {
@@ -246,7 +246,7 @@ export function createCombat(
     const die = (actor: Actor, killer: number) => {
         const { id, kind, position, buffs } = actor;
         refresh(actor, 'death');
-        actor.respawnIn = toTicks(getActorDef(content, kind).respawnTime ?? 0);
+        actor.respawnIn = toTicks(getActorDef(content, actor).respawnTime ?? 0);
         emit({ type: 'death', actor: id, kind, position: { ...position } });
         forget(id);
         onDeath?.(actor, buffs, killer);
@@ -299,7 +299,7 @@ export function createCombat(
         targetsIn(user: Actor, area: Area): Actor[] {
             return findOpponents(world, content, user).filter((target) => {
                 if (!judges.has(target.id)) return isTouching(area, target, user.id);
-                const { moveSpeed } = getActorDef(content, target.kind);
+                const { moveSpeed } = getActorDef(content, target);
                 const reach =
                     moveSpeed * Math.max(1, getMoveFactor(content, target)) * VERDICT_SECONDS;
                 const wide = { ...area, range: area.range + reach, arc: Math.PI * 2 };
@@ -337,10 +337,10 @@ export function createCombat(
          */
         push(target: Actor, by: Vec2, seconds: number, interrupts = true): boolean {
             if (target.health <= 0) return false;
-            if (getActorDef(content, target.kind).fixed) return false;
+            if (getActorDef(content, target).fixed) return false;
             const heavy = isHeavy(content, target);
             const ticks = toTicks(seconds);
-            const { pushedBy = HEAVY_PUSH } = getActorDef(content, target.kind);
+            const { pushedBy = HEAVY_PUSH } = getActorDef(content, target);
             const pace = ((heavy ? pushedBy : 1) * TICK_RATE) / ticks;
             target.drag = { velocity: { x: by.x * pace, y: by.y * pace }, ticksLeft: ticks };
             if (!heavy) {

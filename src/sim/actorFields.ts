@@ -28,6 +28,10 @@ export const ACTOR_FIELDS = {
     // Whoever comes back has the same id, which what they left in the world goes by.
     id: { death: kept, classChange: kept, leaving: set, restart: fresh, restoring: kept },
     kind: { death: kept, classChange: set, leaving: kept, restart: kept, restoring: kept },
+    name: { death: kept, classChange: kept, leaving: kept, restart: kept, restoring: kept },
+    // Not every class can have every body, and some kinds have neither to choose.
+    body: { death: kept, classChange: set, leaving: kept, restart: kept, restoring: kept },
+    gender: { death: kept, classChange: set, leaving: kept, restart: kept, restoring: kept },
     position: { death: kept, classChange: kept, leaving: set, restart: fresh, restoring: kept },
     // For entities that aren't actors, which have a `facing`.
     turn: { death: kept, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },

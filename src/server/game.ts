@@ -6,7 +6,7 @@ import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
 import { createAttempt } from '../sim/attempt.ts';
-import { getActorDef } from '../sim/content.ts';
+import { getActorDef, listPlayerKinds } from '../sim/content.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Absence } from '../sim/absence.ts';
 import type { SavedCharacter } from '../sim/savedGame.ts';
@@ -254,7 +254,7 @@ export function createGame(
         });
         if (saved) created.interventions.bringAshore();
         const saves = world.actors.filter(
-            ({ kind }) => getActorDef(content, kind).team === 'players',
+            (actor) => getActorDef(content, actor).team === 'players',
         );
         unclaimed = saves.flatMap(({ id }) => created.removeActor(id) ?? []);
         const before = record?.getWorld();
@@ -382,7 +382,9 @@ export function createGame(
                 character?.class ??
                 actors.find((actor) => actor.id === id)?.kind;
             const start = { x: index * 1.5, y: 0 };
-            const actor = spawnActor(world, content, kind ?? playerKind, start, { id });
+            const { name, body, gender } = absence?.kept ?? character ?? {};
+            const traits = { id, name, body, gender };
+            const actor = spawnActor(world, content, kind ?? playerKind, start, traits);
             if (absence) simulation.resume(actor, absence);
             else if (character) restore(actor, key, character);
             simulation.addJudge(id);
@@ -550,7 +552,9 @@ export function createGame(
         const character = absence ? undefined : findCharacter(key);
         const kind = absence?.kept.kind ?? character?.class ?? playerKind;
         // Whoever comes back is the same as before to the world, such as for what dropped for them.
+        const { name, body, gender } = absence?.kept ?? character ?? {};
         const actor = spawnActor(simulation.world, content, kind, start, {
+            ...{ name, body, gender },
             ...(absence && { id: absence.id }),
         });
         const { id } = actor;
@@ -699,7 +703,7 @@ export function createGame(
                 } else if (message.type === 'class') {
                     const { id } = player;
                     const { kind } = message;
-                    if (!content.classes?.includes(kind)) return;
+                    if (!listPlayerKinds(content).includes(kind)) return;
                     betweenTicks(() => {
                         simulation.changeKind(id, kind);
                         changed = true;

@@ -63,7 +63,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
 
     const draw = (player: Actor) => {
         sheet.replaceChildren();
-        const def = getActorDef(content, player.kind);
+        const def = getActorDef(content, player);
         create('title', sheet, def.name ?? player.kind);
         const stats = getStats(content, player);
         const section = (name: string) => {

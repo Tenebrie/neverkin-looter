@@ -38,13 +38,13 @@ const follow = ({ position: { x, y } }: Actor, { direction }: Route): ActorInput
 
 /** How far away its first skill, or the one given, should be used from. */
 const reachOf = (content: Content, actor: Actor, target: Actor, skill?: string): number => {
-    const name = skill ?? getActorDef(content, actor.kind).skills[0] ?? '';
+    const name = skill ?? getActorDef(content, actor).skills[0] ?? '';
     return (getSkillDef(content, name).area.range + getRadius(content, target)) * COMFORTABLE_RANGE;
 };
 
 /** The first of its skills that is ready and in range, or -1. So list short ones before long ones. */
 const findSkill = (content: Content, actor: Actor, target: Actor, distance: number): number =>
-    getActorDef(content, actor.kind).skills.findIndex(
+    getActorDef(content, actor).skills.findIndex(
         (name) =>
             isReady(content, actor, name) && distance <= reachOf(content, actor, target, name),
     );
@@ -159,11 +159,11 @@ const FRIEND_DISTANCE = 14;
 export const hideBehindFriends = (gap: number): Think => {
     const flee = keepDistance(FRIEND_DISTANCE);
     return (world, content, actor, ground) => {
-        const { team, skills } = getActorDef(content, actor.kind);
+        const { team, skills } = getActorDef(content, actor);
         let friend: Actor | undefined;
         for (const other of world.actors) {
             if (other.kind === actor.kind || other.asleep || other.health <= 0) continue;
-            if (getActorDef(content, other.kind).team !== team) continue;
+            if (getActorDef(content, other).team !== team) continue;
             const distance = between(actor, other);
             if (distance < (friend ? between(actor, friend) : FRIEND_DISTANCE)) friend = other;
         }
@@ -200,7 +200,7 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): vo
     const sleeping = world.actors.filter(({ asleep }) => asleep);
     if (sleeping.length === 0) return;
     const woken = sleeping.filter((actor) => {
-        const { wakeDistance = WAKE_DISTANCE } = getActorDef(content, actor.kind);
+        const { wakeDistance = WAKE_DISTANCE } = getActorDef(content, actor);
         const radius = getRadius(content, actor);
         if (actor.health < getMaxHealth(content, actor)) return true;
         return findOpponents(world, content, actor).some((other) => {

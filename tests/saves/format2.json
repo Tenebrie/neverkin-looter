@@ -1,0 +1,185 @@
+{
+    "migrations": ["to2NameBodyAndGender"],
+    "world": {
+        "openRiftLevel": 2,
+        "discovered": ["thermos"],
+        "drops": [
+            {
+                "item": {
+                    "kind": "quiltedVest",
+                    "level": 2
+                },
+                "x": 2.5,
+                "y": 3
+            },
+            {
+                "item": {
+                    "kind": "sporeCrown",
+                    "level": 1,
+                    "affixes": [
+                        {
+                            "id": "steadfast",
+                            "value": 6
+                        }
+                    ]
+                },
+                "x": -2,
+                "y": 4.25,
+                "unidentified": true
+            }
+        ]
+    },
+    "players": [
+        {
+            "key": "sample-browser",
+            "characters": [
+                {
+                    "name": "Wren",
+                    "body": "cervitaur",
+                    "gender": "female",
+                    "class": "briar",
+                    "experience": 320,
+                    "items": [
+                        {
+                            "kind": "ashSpear",
+                            "worn": ["mainHand", "offHand"]
+                        },
+                        {
+                            "kind": "saddlebags",
+                            "level": 1,
+                            "affixes": [
+                                {
+                                    "id": "retorting",
+                                    "value": 6
+                                },
+                                {
+                                    "id": "bracing",
+                                    "value": 15
+                                },
+                                {
+                                    "id": "insulated",
+                                    "value": 25
+                                },
+                                {
+                                    "id": "ofTheLifeline",
+                                    "value": 20
+                                },
+                                {
+                                    "id": "ofLastOrders",
+                                    "value": 3
+                                }
+                            ],
+                            "name": "Brine Load",
+                            "state": {
+                                "ofTheLifeline": {
+                                    "at": null,
+                                    "low": []
+                                }
+                            },
+                            "worn": ["back"]
+                        },
+                        {
+                            "kind": "thermos",
+                            "level": 1,
+                            "affixes": [
+                                {
+                                    "id": "steadfast",
+                                    "value": 6
+                                },
+                                {
+                                    "id": "quickcharge",
+                                    "value": 1
+                                },
+                                {
+                                    "id": "smouldering",
+                                    "value": 30
+                                },
+                                {
+                                    "id": "ofLastOrders",
+                                    "value": 3
+                                },
+                                {
+                                    "id": "ofTheLifeline",
+                                    "value": 20
+                                },
+                                {
+                                    "id": "ofNerve",
+                                    "value": 15
+                                }
+                            ],
+                            "state": {
+                                "ofTheLifeline": {
+                                    "at": null,
+                                    "low": []
+                                }
+                            },
+                            "worn": ["waist"]
+                        },
+                        {
+                            "kind": "firefightersCoat",
+                            "level": 1,
+                            "affixes": [
+                                {
+                                    "id": "steadfast",
+                                    "value": 6
+                                },
+                                {
+                                    "id": "scrubbed",
+                                    "value": 20
+                                },
+                                {
+                                    "id": "ofLastOrders",
+                                    "value": 3
+                                }
+                            ],
+                            "name": "Fog Bulwark",
+                            "worn": ["torso"]
+                        },
+                        {
+                            "kind": "softBoots",
+                            "level": 1,
+                            "affixes": [
+                                {
+                                    "id": "quick",
+                                    "value": 25
+                                },
+                                {
+                                    "id": "ofNerve",
+                                    "value": 15
+                                }
+                            ],
+                            "bag": {
+                                "x": 0,
+                                "y": 0,
+                                "turns": 0
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "sample-browser.2",
+            "characters": [
+                {
+                    "name": "Ash Ketterling",
+                    "body": "human",
+                    "gender": "nonbinary",
+                    "class": "hexdealer",
+                    "experience": 1120,
+                    "items": [
+                        {
+                            "kind": "ashSpear",
+                            "worn": ["mainHand", "offHand"]
+                        },
+                        {
+                            "kind": "pointedHat",
+                            "worn": ["head"]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "leftOver": []
+}

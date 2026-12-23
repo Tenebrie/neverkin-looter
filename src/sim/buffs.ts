@@ -177,7 +177,7 @@ export const decide: Think = (world, content, actor, ground) => {
         const input = getBuffDef(content, buff).think?.(world, content, actor, ground);
         if (input) return input;
     }
-    return getActorDef(content, actor.kind).think?.(world, content, actor, ground);
+    return getActorDef(content, actor).think?.(world, content, actor, ground);
 };
 
 /** Absorbs floating point error. */
@@ -262,7 +262,7 @@ export function updateBuffs(content: Content, actor: Actor): void {
             if (def.onEnd) def.onEnd(createSelfContext(content, actor));
         }
     }
-    const def = getActorDef(content, actor.kind);
+    const def = getActorDef(content, actor);
     if (def.updateSelf) def.updateSelf(createSelfContext(content, actor));
 }
 
@@ -300,7 +300,7 @@ export function createBuffEffects(
             self: actor,
             healthLeft: actor.health / maxHealth,
             maxHealth,
-            isPlayer: getActorDef(content, actor.kind).team === 'players',
+            isPlayer: getActorDef(content, actor).team === 'players',
             step: WEAR_TICKS / TICK_RATE,
             stacksOf: (buff) => actor.buffs[buff]?.stacks ?? 0,
             give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, { stacks }),

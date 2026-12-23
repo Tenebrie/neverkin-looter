@@ -2,9 +2,12 @@ import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { getMaxHealthFrom, getStats, getWeaponSpeed } from './stats.ts';
-import type { Actor } from './world.ts';
+import type { Actor, ActorIdentity } from './world.ts';
 
 // What an actor's numbers come to, with everything its buffs change.
+
+/** What its size and weight go by. */
+type Embodied = ActorIdentity & Pick<Actor, 'buffs'>;
 
 /** The part of a slow that works on someone heavy. */
 const HEAVY_SLOW = 0.4;
@@ -25,33 +28,30 @@ function multiply(
 
 export const getMaxHealth = (
     content: Content,
-    actor: Pick<Actor, 'kind' | 'buffs'> & Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>,
+    actor: Embodied & Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>,
 ): number => getMaxHealthFrom(content, actor, getStats(content, actor));
 
 /** How large it is, compared with others of its kind. */
 export const getSize = (content: Content, actor: Pick<Actor, 'buffs'>): number =>
     multiply(content, actor, (def) => def.size);
 
-export const getRadius = (content: Content, actor: Pick<Actor, 'kind' | 'buffs'>): number =>
-    getActorDef(content, actor.kind).radius * getSize(content, actor);
+export const getRadius = (content: Content, actor: Embodied): number =>
+    getActorDef(content, actor).radius * getSize(content, actor);
 
 /** Whether it resists being pushed, see `ActorDef.heavy`. */
-export function isHeavy(content: Content, actor: Pick<Actor, 'kind' | 'buffs'>): boolean {
-    if (getActorDef(content, actor.kind).heavy) return true;
+export function isHeavy(content: Content, actor: Embodied): boolean {
+    if (getActorDef(content, actor).heavy) return true;
     for (const name in actor.buffs) if (getBuffDef(content, name).heavy) return true;
     return false;
 }
 
 /** Whether it is too heavy for a buff to stun or lift it, see `BuffDef.sparesHeavy`. */
-export const isSpared = (
-    content: Content,
-    actor: Pick<Actor, 'kind' | 'buffs'>,
-    buff: string,
-): boolean => getBuffDef(content, buff).sparesHeavy === true && isHeavy(content, actor);
+export const isSpared = (content: Content, actor: Embodied, buff: string): boolean =>
+    getBuffDef(content, buff).sparesHeavy === true && isHeavy(content, actor);
 
 /** The largest there is, if several things give it stamina. */
 export function getStamina(content: Content, actor: Actor): StaminaDef | undefined {
-    let { stamina } = getActorDef(content, actor.kind);
+    let { stamina } = getActorDef(content, actor);
     for (const name in actor.buffs) {
         const other = getBuffDef(content, name).stamina;
         if (!other) continue;
@@ -93,8 +93,9 @@ export function isStunned(content: Content, actor: Actor): boolean {
 }
 
 /** The name of someone important enough to show it to everyone nearby. */
-export function getTitle(content: Content, { kind, buffs, label }: Actor): string | undefined {
-    const { title } = getActorDef(content, kind);
+export function getTitle(content: Content, actor: Actor): string | undefined {
+    const { buffs, label } = actor;
+    const { title } = getActorDef(content, actor);
     if (title !== undefined) return title;
     for (const name in buffs) if (getBuffDef(content, name).titled) return label;
     return undefined;

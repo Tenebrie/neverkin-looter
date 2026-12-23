@@ -1,4 +1,5 @@
 import type { Content } from '../sim/content.ts';
+import { getActorDefOfKind, listPlayerKinds } from '../sim/content.ts';
 import { RARITIES } from '../sim/affixes.ts';
 import type { Rarity } from '../sim/affixes.ts';
 import { CommandError } from './commandError.ts';
@@ -83,8 +84,8 @@ export const monster = oneOf(
 );
 
 export const playerClass = oneOf('class', ({ content }) =>
-    (content.classes ?? []).map((value) => {
-        const { name } = content.actors[value] ?? {};
+    listPlayerKinds(content).map((value) => {
+        const { name } = getActorDefOfKind(content, value);
         return { value, ...(name !== undefined && { note: name }) };
     }),
 );

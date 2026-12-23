@@ -1,11 +1,12 @@
 import type { Kept } from './actorFields.ts';
 import { findAffixDef } from './affixes.ts';
 import type { Content } from './content.ts';
+import { listPlayerKinds } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { BagSpot, Inventory } from './inventory.ts';
 import { addToBag, EMPTY_INVENTORY, findInTheWay, getSlotsFor, getWornItems } from './inventory.ts';
 import type { AffixState, BodyDef, Item, PlainValue, RolledAffix } from './items.ts';
-import type { World } from './world.ts';
+import type { Gender, World } from './world.ts';
 
 // What is worth saving of a game, as facts in types of their own, which are what the file holds.
 // They stay as they are when the types of the running game change: only the conversions here do.
@@ -31,7 +32,12 @@ export interface SavedItem {
 }
 
 export interface SavedCharacter {
+    /** What the player called it. One without is called by its class. */
+    name?: string;
     class: string;
+    /** Missing for those whose class has neither to choose. */
+    body?: string;
+    gender?: Gender;
     /** In total, which decides the level. */
     experience: number;
     items: SavedItem[];
@@ -131,10 +137,13 @@ type Recorded = Kept<'restart'>;
 export function recordCharacter(content: Content, player: Recorded): SavedCharacter {
     const parts: PartsOf<Recorded> = {
         kind: player.kind,
+        name: player.name,
+        body: player.body,
+        gender: player.gender,
         experience: player.experience,
         inventory: player.inventory,
     };
-    const { experience = 0, inventory = EMPTY_INVENTORY } = parts;
+    const { name, body, gender, experience = 0, inventory = EMPTY_INVENTORY } = parts;
     const { bag, worn, held }: PartsOf<Inventory> = {
         bag: inventory.bag,
         worn: inventory.worn,
@@ -143,7 +152,10 @@ export function recordCharacter(content: Content, player: Recorded): SavedCharac
     const slotsOf = ({ id }: Item) =>
         Object.entries(worn ?? {}).flatMap(([slot, other]) => (other.id === id ? [slot] : []));
     return {
+        ...(name !== undefined && { name }),
         class: player.kind,
+        ...(body !== undefined && { body }),
+        ...(gender && { gender }),
         experience,
         items: [
             ...getWornItems(inventory).map((item) => ({
@@ -181,9 +193,20 @@ export function recordWorld(content: Content, world: World): SavedWorld {
 export const isKnownItem = (content: Content, { kind }: Pick<SavedItem, 'kind'>): boolean =>
     Object.hasOwn(content.items ?? {}, kind);
 
-/** Whether the game has this class, or whatever else players start as. */
-export const isKnownClass = (content: Content, kind: string): boolean =>
-    Object.hasOwn(content.actors, kind) && content.actors[kind]?.team === 'players';
+/** Whether those of this kind can have this body. Always for a kind that has none to choose. */
+export function canHaveBody(content: Content, kind: string, body: string): boolean {
+    const { classes = {}, bodies = {} } = content;
+    if (!Object.hasOwn(classes, kind)) return true;
+    return Object.hasOwn(bodies, body) && classes[kind]?.bodies.includes(body) === true;
+}
+
+/** Whether the game has this class, or whatever else players start as, with this body. */
+export const isKnownCharacter = (
+    content: Content,
+    { class: kind, body }: Pick<SavedCharacter, 'class' | 'body'>,
+): boolean =>
+    listPlayerKinds(content).includes(kind) &&
+    (body === undefined || canHaveBody(content, kind, body));
 
 /**
  * What an affix remembered, on top of what it starts from now, for fields that were added since.

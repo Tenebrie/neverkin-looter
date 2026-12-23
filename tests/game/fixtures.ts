@@ -190,7 +190,7 @@ export async function killInRift(page: Page, game: Game) {
     await page.keyboard.up('KeyW');
 
     const monster = game.world.actors.find(
-        ({ kind, position }) => getActorDef(content, kind).team === 'monsters' && position.x > 900,
+        (actor) => getActorDef(content, actor).team === 'monsters' && actor.position.x > 900,
     );
     if (!monster) throw new Error('No monster');
     monster.position = { x: player.position.x + 1.5, y: player.position.y };

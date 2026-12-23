@@ -41,24 +41,11 @@ const getEnd = (error: unknown): string => {
         .join('\n');
 };
 
-/**
- * Builds the client of a checked out commit, with the sounds that its own script makes ready. Commits
- * from before there were sounds have none.
- */
-export async function buildClient(place: string, dist: string): Promise<void> {
-    const script = 'scripts/prepareSounds.mjs';
-    if (existsSync(join(place, script))) {
-        const { stdout, stderr } = await runFile(process.execPath, [script], { cwd: place });
-        const said = `${stdout}${stderr}`.trim();
-        if (said !== '') console.log(said);
-    }
-    await runFile('node_modules/.bin/rsbuild', ['build', '--dist-path', dist], { cwd: place });
-}
-
 export function createPlayBuilds({
     repo,
     place,
-    build = buildClient,
+    build = (cwd, dist) =>
+        runFile('node_modules/.bin/rsbuild', ['build', '--dist-path', dist], { cwd }),
 }: {
     /** Where the commits come from, and the packages, logs and reports. */
     repo: string;

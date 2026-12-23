@@ -1,11 +1,15 @@
 import { defineConfig } from '@rsbuild/core';
-import { listSounds } from './scripts/soundFolder.ts';
+import { listSounds, prepareGameSounds } from './scripts/soundFolder.ts';
 
 /**
  * Set by tools whose pages must go on as they are, such as the game tests. Someone else may change
  * the code meanwhile, and a reload would start each page's game over.
  */
 const isSteady = process.env.STEADY_PAGES === '1';
+
+// Here rather than in the tools that build, so that no build can be silent because one forgot. Older
+// versions of `npm run play` build newer commits too.
+prepareGameSounds();
 
 export default defineConfig(({ command }) => ({
     source: {

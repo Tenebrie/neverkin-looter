@@ -193,8 +193,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   someone can do, and a body in `src/content/bodies` what they can wear, their size, speed and health,
   and which model each class has in it, by gender. A class lists the bodies that it can have.
   `getActorDefOfKind` is for where there is no actor yet, and takes the usual body.
-- **A skill moves its user with `dash`,** a pure function of the time since it took effect. Clients
-  replay it with their unconfirmed inputs, which they couldn't do with the code in `execute`.
+- **A skill moves its user with `carries`,** whose speed is a pure function of the time since it took
+  effect. Clients replay it with their unconfirmed inputs, which they couldn't do with the code in
+  `execute`.
+- **Content refers to other content by name, and `contentNames.test.ts` checks every one,** also those in
+  code, such as `stacksOf('chilled')`, where a wrong one would only ever be 0.
 - **Whether someone evades an attack follows from the skill they are using.** The server knows that
   for every input, so players never have to claim it.
 - **Cooldowns start when a skill takes effect,** so an interrupted one costs nothing. They are plain

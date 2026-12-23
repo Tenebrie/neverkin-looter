@@ -4,6 +4,7 @@ import { getSkillDef } from '../sim/content.ts';
 import {
     getCharges,
     getCooldown,
+    getRecharge,
     getNextSkill,
     getReadiness,
     getSkillIn,
@@ -62,10 +63,12 @@ export interface SkillPace {
  * them.
  */
 export function getSkillStats(
-    { windup: baseWindup, recovery, moveFactor, cooldown, charges = 1 }: SkillDef,
+    def: SkillDef,
     { speed, cooldownRate }: SkillPace = { speed: 1, cooldownRate: 1 },
 ): [string, string][] {
-    const windup = baseWindup / speed;
+    const { recovery, moveFactor } = def;
+    const { seconds, charges } = getRecharge(def);
+    const windup = def.windup / speed;
     return [
         ['Cast time', inSeconds(windup + recovery / speed)],
         ...(windup >= NOTABLE_WINDUP
@@ -74,7 +77,9 @@ export function getSkillStats(
         ...(moveFactor !== 1
             ? [['Move speed during cast', `${Math.round(moveFactor * 100)}%`] as [string, string]]
             : []),
-        ...(cooldown ? [['Cooldown', inSeconds(cooldown / cooldownRate)] as [string, string]] : []),
+        ...(seconds > 0
+            ? [['Cooldown', inSeconds(seconds / cooldownRate)] as [string, string]]
+            : []),
         ...(charges > 1 ? [['Charges', `${charges}`] as [string, string]] : []),
     ];
 }
@@ -325,9 +330,10 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
         const seconds = create('seconds', slot);
         if (skill !== undefined)
             appendKey(slot, SLOTS.find((binding) => binding.slot === position)?.label ?? '');
-        const hasCharges = (def?.charges ?? 1) > 1;
+        const recharge = getRecharge(def ?? {});
+        const hasCharges = recharge.charges > 1;
         const count = hasCharges ? create('charges', slot) : undefined;
-        const total = (def?.cooldown ?? 0) * TICK_RATE;
+        const total = recharge.seconds * TICK_RATE;
         return { position, slot, skill, def, tooltip, total, seconds, count };
     };
 

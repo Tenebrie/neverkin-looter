@@ -35,9 +35,9 @@ const RETURN_WITHIN = 15;
 
 /** Whether a skill that brings its user back has somewhere to go. */
 function canReturn(content: Content, { buffs, position }: Actor, skill: string): boolean {
-    const { returnsTo } = getSkillDef(content, skill);
-    if (returnsTo === undefined) return true;
-    const from = buffs[returnsTo]?.from;
+    const { carries } = getSkillDef(content, skill);
+    if (carries?.by !== 'return') return true;
+    const from = buffs[carries.to]?.from;
     return !!from && Math.hypot(from.x - position.x, from.y - position.y) <= RETURN_WITHIN;
 }
 
@@ -96,6 +96,10 @@ function getListedOf({ skills }: Content, skill: string): string {
 /** Whether a skill is its user's dodge, in any variation. */
 export const isDodge = (content: Content, actor: Wielder, skill: string): boolean =>
     getListedOf(content, skill) === getActorDef(content, actor).dodge;
+
+/** How often a skill can be used before it cools down, and how long each time takes to come back. */
+export const getRecharge = ({ cooldown = 0 }: Pick<SkillDef, 'cooldown'>) =>
+    typeof cooldown === 'number' ? { seconds: cooldown, charges: 1 } : cooldown;
 
 /** Ticks until a skill has all its charges back. Its variations share them. */
 export const getCooldown = (
@@ -177,9 +181,9 @@ export function getCharges(
     skill: string,
     tolerance = TINY,
 ): number {
-    const { charges = 1, cooldown = 0 } = getSkillDef(content, skill);
+    const { charges, seconds } = getRecharge(getSkillDef(content, skill));
     const left = getCooldown(content, actor, skill) - tolerance;
-    return left <= 0 ? charges : Math.max(0, charges - Math.ceil(left / (cooldown * TICK_RATE)));
+    return left <= 0 ? charges : Math.max(0, charges - Math.ceil(left / (seconds * TICK_RATE)));
 }
 
 /** Whether a skill has cooled down. */
@@ -263,8 +267,8 @@ export function isEvading(content: Content, { action }: Actor): boolean {
 /** Starts a skill, if the actor can use it now. */
 function startSkill(content: Content, actor: Actor, skill: string, input: ActorInput): void {
     if (!isReady(content, actor, skill) || !hasNeeds(content, actor, skill)) return;
-    const { interrupts, aimBy, hitsAllAround, returnsTo } = getSkillDef(content, skill);
-    const place = returnsTo === undefined ? undefined : actor.buffs[returnsTo]?.from;
+    const { interrupts, aimBy, hitsAllAround, carries } = getSkillDef(content, skill);
+    const place = carries?.by === 'return' ? actor.buffs[carries.to]?.from : undefined;
     if (!canReturn(content, actor, skill)) return;
     if (actor.action && (!interrupts || actor.action.skill === skill)) return;
     const { position } = actor;
@@ -322,10 +326,11 @@ export function updateAction(
         if (actor.inventory && usesWeapons(content, action.skill))
             actor.swings = (actor.swings ?? 0) + 1;
         const ticksLate = Math.max(0, action.elapsed - windup) / pace;
-        if (def.cooldown) {
+        const { seconds } = getRecharge(def);
+        if (seconds > 0) {
             // Only a full set of charges starts to come back now. Otherwise one already does.
             const before = getCooldown(content, actor, action.skill);
-            const now = def.cooldown * TICK_RATE;
+            const now = seconds * TICK_RATE;
             const left = before > 0 ? before + now : now - ticksLate;
             setCooldown(content, actor, action.skill, left);
         }

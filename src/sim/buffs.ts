@@ -126,7 +126,7 @@ export interface BuffDef {
     think?: Think;
     /** Ends once its owner is this far from where they got it. */
     tether?: number;
-    /** Knows where its owner got it, so that a skill can bring them back, see `SkillDef.returnsTo`. */
+    /** Knows where its owner got it, so that a skill can bring them back, see `ReturnDef`. */
     remembersPlace?: boolean;
     /** Its time has run out. Clients replay this. */
     onEnd?(self: SelfContext): void;

@@ -259,6 +259,25 @@ export interface StaminaDef {
 /** The numbers of a skill, by name. */
 export type SkillValues = Readonly<Record<string, number>>;
 
+/** Forwards, for as long as the skill recovers. */
+export interface DashDef<Values extends SkillValues = SkillValues> {
+    by: 'dash';
+    /** In units per second. Clients replay it to predict movement, so go only by what is passed in. */
+    speed(seconds: number, values: Values): number;
+    /**
+     * What bends it: moving sideways, less at other angles and not at all straight back, or the aim, as
+     * quickly at any angle. In radians per second.
+     */
+    steering: { by: 'moving' | 'aim'; speed: number } | 'none';
+}
+
+/** Back to where the user got a buff that `remembersPlace`, evenly over the recovery. */
+export interface ReturnDef {
+    by: 'return';
+    /** Key into `Content.buffs`. */
+    to: string;
+}
+
 /** Everything about a skill, in one place. The simulation only uses the rules. */
 export interface SkillDef<Values extends SkillValues = SkillValues> {
     // What players see.
@@ -299,10 +318,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     followsAim?: boolean;
     /** Seconds after it takes effect before the user can act again. */
     recovery: number;
-    /** Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. */
-    cooldown?: number;
-    /** How often it can be used before it has to cool down. They come back one by one. */
-    charges?: number;
+    /**
+     * Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. With
+     * charges, it can be used that often first, and they come back one by one.
+     */
+    cooldown?: number | { seconds: number; charges: number };
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
@@ -313,23 +333,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     hitsAllAround?: boolean;
     /** Points it where the user is moving, unless they stand still. Otherwise it goes by their aim. */
     aimBy?: 'movement';
-    /**
-     * Carries the user forwards once it takes effect, instead of letting them walk and turn. Returns
-     * units per second. Clients replay it to predict movement, so go only by what is passed in.
-     */
-    dash?(seconds: number, values: Values): number;
-    /**
-     * How far the user can bend a dash by moving sideways, in radians per second. Less at other
-     * angles, and nothing straight back.
-     */
-    steering?: number;
-    /** Turns a dash towards the aim instead, as quickly at any angle. */
-    steerBy?: 'aim';
-    /**
-     * Carries the user back to where they got this buff, see `BuffDef.remembersPlace`, evenly over its
-     * recovery, instead of what `dash` says.
-     */
-    returnsTo?: string;
+    /** Carries the user along once it takes effect, instead of letting them walk and turn. */
+    carries?: DashDef<Values> | ReturnDef;
     /** Attacks on an area miss the user for this many seconds after it takes effect. */
     evades?: number;
     /**

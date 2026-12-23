@@ -4,6 +4,7 @@ import { giveBuff } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { createSimulation } from './simulation.ts';
+import { getCharges } from './skills.ts';
 import type { ActorInput } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
 
@@ -32,6 +33,7 @@ const content: Content = {
             skills: [
                 ...['poison', 'slow', 'hit', 'mark', 'pull', 'draw', 'spend'],
                 ...['shove', 'nudge', 'pin', 'mend', 'dart', 'jab', 'gallop', 'locked', 'follower'],
+                'cutShort',
             ],
             onHurt: (ctx) => ctx.give('pain'),
             onFriendHurt: (ctx) => ctx.give('worry', 2),
@@ -136,7 +138,12 @@ const content: Content = {
                     ctx.give(friend, 'mending', { healing: 20 });
             },
         },
-        dart: { ...basics, cooldown: 1, charges: 3 },
+        dart: { ...basics, cooldown: { seconds: 1, charges: 3 } },
+        cutShort: {
+            ...basics,
+            cooldown: { seconds: 1, charges: 3 },
+            execute: (ctx) => ctx.endUse(),
+        },
         jab: {
             ...basics,
             followUp: { skill: 'finisher', buff: 'beat', stacks: 2 },
@@ -144,9 +151,7 @@ const content: Content = {
         },
         gallop: {
             ...basics,
-            dash: () => 10,
-            steering: 100,
-            steerBy: 'aim',
+            carries: { by: 'dash', speed: () => 10, steering: { by: 'aim', speed: 100 } },
             channel: {
                 every: 0.1,
                 pay(self) {
@@ -512,4 +517,10 @@ it('actors notice when they or a friend are hurt', async () => {
     expect(hero.buffs.pain?.stacks).toBe(1);
     expect(hero.buffs).not.toHaveProperty('worry');
     expect(friend.buffs.worry?.stacks).toBe(2);
+});
+
+it('charges that are spent stay spent when a skill ends itself early', async () => {
+    const { hero, use } = setup();
+    for (let i = 0; i < 2; i++) await use('cutShort');
+    expect(getCharges(content, hero, 'cutShort')).toBe(1);
 });

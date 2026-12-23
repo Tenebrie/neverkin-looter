@@ -19,9 +19,12 @@ export const dodgeRoll = definePlayerSkill({
     area: { range: 0.8, arc: toRadians(360) },
     aimBy: 'movement',
     evades: EVADE_SECONDS,
-    steering: 2.5,
     interrupts: true,
     values: { distance: 5 },
-    dash: (seconds, { distance }) => (distance / SECONDS) * (1.5 - seconds / SECONDS),
+    carries: {
+        by: 'dash',
+        speed: (seconds, { distance }) => (distance / SECONDS) * (1.5 - seconds / SECONDS),
+        steering: { by: 'moving', speed: 2.5 },
+    },
     execute() {},
 });

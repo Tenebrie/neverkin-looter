@@ -20,9 +20,12 @@ export const leap = definePlayerSkill({
     area: { range: 0.8, arc: toRadians(360) },
     aimBy: 'movement',
     evades: EVADE_SECONDS,
-    steering: 1.5,
     interrupts: true,
     values: { distance: 6 },
-    dash: (seconds, { distance }) => (distance / SECONDS) * (1.3 - (0.6 * seconds) / SECONDS),
+    carries: {
+        by: 'dash',
+        speed: (seconds, { distance }) => (distance / SECONDS) * (1.3 - (0.6 * seconds) / SECONDS),
+        steering: { by: 'moving', speed: 1.5 },
+    },
     execute() {},
 });

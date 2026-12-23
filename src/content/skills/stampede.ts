@@ -33,10 +33,8 @@ export const stampede = definePlayerSkill({
     values: { damage: 2, crash: 3, width: 1.7, gap: 1.7, shove: 8, toss: 2.5 },
     ...costsSap(COST),
     channel: { every: UPKEEP.every, pay: paySap(UPKEEP.sap) },
-    dash: () => SPEED,
+    carries: { by: 'dash', speed: () => SPEED, steering: { by: 'aim', speed: 1.6 } },
     // Wide turns only. Once she runs, she mostly runs straight.
-    steering: 1.6,
-    steerBy: 'aim',
     async execute(ctx) {
         const { damage, crash, width, gap, shove, toss } = ctx.values;
         const { user } = ctx;

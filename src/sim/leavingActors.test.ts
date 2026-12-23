@@ -29,7 +29,7 @@ const content: Content = {
             recovery: 1,
             moveFactor: 1,
             area: { range: 1, arc: 1 },
-            dash: () => 15,
+            carries: { by: 'dash', speed: () => 15, steering: 'none' },
             execute() {},
         },
     },

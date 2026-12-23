@@ -21,7 +21,7 @@ import {
     getStats,
 } from './stats.ts';
 import type { Action } from './skills.ts';
-import { getTurn, isDodge, setCooldown } from './skills.ts';
+import { getCooldown, getRecharge, getTurn, isDodge, setCooldown } from './skills.ts';
 import type { TieEnd, TieInUse } from './ties.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 
@@ -493,8 +493,10 @@ export function createAbilities(
             endUse() {
                 if (!isInUse()) return;
                 user.action = null;
-                const { cooldown } = getSkillDef(content, skill);
-                if (cooldown) setCooldown(content, user, skill, toTicks(cooldown));
+                // Charges that were spent before are still on their way back.
+                const { seconds } = getRecharge(getSkillDef(content, skill));
+                const left = Math.max(getCooldown(content, user, skill), toTicks(seconds));
+                if (left > 0) setCooldown(content, user, skill, left);
             },
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
         };

@@ -408,6 +408,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   where that part of Briar is, and lays its cloth over the deer. Hooves and backs have garments of their own.
 - **Loose cloth is faked.** Each corner of a skirt or coat tail springs back to where it hangs, and
   legs push it out. Corners know only the one above them, which is enough from the game's camera.
+- **The bar is one WebGL 2 canvas under the page,** in `src/client/bar`, whichever renderer draws the
+  world. The page keeps what can be read or pointed at. Its parts take turns, so each is drawn 60 times
+  a second at any refresh rate. Without WebGL 2 the page shows plain icons.
+- **What a class spends is its `vessel`:** a style and the buffs in it. Each style has one file with its
+  shader, mist and movement, listed in `allLooks.ts`. A skill says how close it is to being
+  affordable with `getReadiness`, and when it is a good moment for it with `shines`.
 - **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".
 
 ## MVP

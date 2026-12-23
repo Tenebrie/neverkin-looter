@@ -1325,7 +1325,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             });
             // What is still being decided.
             const TRAITS = {
-                rest: { down: 'On cooldown: stays down', up: 'On cooldown: comes back up' },
+                rest: { up: 'On cooldown: comes back up', down: 'On cooldown: stays down' },
             };
             for (const [trait, choices] of Object.entries(TRAITS)) {
                 const names = Object.keys(choices);

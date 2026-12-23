@@ -302,7 +302,7 @@ export function createRifts(
                 content,
                 world,
                 actor,
-                ({ interact }) => interact !== undefined,
+                ({ interact: does }) => typeof does === 'function',
             );
             if (typeof found?.def.interact !== 'function') return;
             const { entity } = found;

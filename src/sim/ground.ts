@@ -25,6 +25,10 @@ export interface Route {
 export interface Ground {
     /** Moves a body out of anything solid, and stops it from moving further in. */
     confine(body: { position: Vec2; velocity: Vec2 }, radius: number): void;
+    /** Whether this is in the town, rather than in the dungeon. */
+    isTown(position: Vec2): boolean;
+    /** Whether something happens to a player who walks here, or this close to it, such as a portal. */
+    isTouching(position: Vec2, margin: number): boolean;
     /** Whether there is something to stand on: a deck, the floor of the dungeon, or the open town. */
     isOpen(position: Vec2): boolean;
     /**
@@ -129,6 +133,10 @@ export function createGround(
     maze = rift ? createMaze(rift.dungeon) : undefined,
 ): Ground {
     const dungeon = rift?.dungeon;
+    const touched = plainEntities.flatMap(({ kind, position }) => {
+        const { touch, reach } = content.entities?.[kind] ?? {};
+        return touch && reach !== undefined ? [{ position, reach }] : [];
+    });
     const solidsOf = (
         defs: Readonly<Record<string, EntityDef | PropDef>> = {},
         things: readonly Prop[] = [],
@@ -220,6 +228,14 @@ export function createGround(
                 velocity.y = 0;
             }
         },
+
+        isTouching: ({ x, y }, margin) =>
+            touched.some(
+                ({ position, reach }) =>
+                    Math.hypot(position.x - x, position.y - y) <= reach + margin,
+            ),
+
+        isTown: (position) => !dungeon || !isInside(dungeon, position),
 
         isOpen(position) {
             if (dungeon && isInside(dungeon, position)) return isOpen(dungeon, position);

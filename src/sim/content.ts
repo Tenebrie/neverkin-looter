@@ -4,7 +4,14 @@ import type { AffixDef, RareNames } from './affixes.ts';
 import type { AilmentContext } from './ailments.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
-import type { AnyEntityDef, EntityDef, Placement, Prop, PropDef } from './entities.ts';
+import type {
+    AnyEntityDef,
+    EntityContext,
+    EntityDef,
+    Placement,
+    Prop,
+    PropDef,
+} from './entities.ts';
 import type { Deck } from './decks.ts';
 import type { Ground } from './ground.ts';
 import type { LootTable } from './monsterDrops.ts';
@@ -123,6 +130,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     description?: string;
     model?: ActorModel;
     vfx?: ActorVfx;
+    /** Only what isn't an actor can be talked to so far. */
+    interact?: (ctx: EntityContext) => void;
     /** Shows what its skills cost. */
     vessel?: VesselDef;
 

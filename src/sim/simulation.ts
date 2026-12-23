@@ -25,11 +25,18 @@ import { spreadActors } from './movement.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
 import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
+import { setLocker } from './lockers.ts';
 import { createLoot } from './loot.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
 import { createRifts } from './rift.ts';
 import type { SavedCharacter, SavedDrop, SavedItem, SavedWorld } from './savedGame.ts';
-import { getDropExtra, isKnownItem, restoreInventory, restoreItem } from './savedGame.ts';
+import {
+    getDropExtra,
+    isKnownItem,
+    restoreInventory,
+    restoreItem,
+    restoreLocker,
+} from './savedGame.ts';
 import { updateSpawner } from './spawner.ts';
 import { createTies } from './ties.ts';
 import { passName } from './units.ts';
@@ -74,6 +81,11 @@ export interface Simulation {
      * that the game doesn't have.
      */
     restore(actor: Actor, saved: Pick<SavedCharacter, 'experience' | 'items'>): SavedItem[];
+    /**
+     * Adds a locker with what was saved about one, for `Actor.locker`. Returns which it is, and what has to
+     * stay in the file.
+     */
+    addLocker(saved: readonly SavedItem[]): { locker: number; waiting: SavedItem[] };
     /** Gives a new world what was saved about one. Returns the items that the game doesn't have. */
     restoreWorld(saved: SavedWorld): SavedDrop[];
     /** What can be done to the world from outside its rules, between two ticks. */
@@ -325,6 +337,12 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             loot.dropAt(left, actor);
             actor.health = getMaxHealth(content, actor);
             return unknown;
+        },
+        addLocker(saved) {
+            const locker = world.nextId++;
+            const { placed, waiting } = restoreLocker(content, saved, () => world.nextId++);
+            setLocker(world, { locker }, placed);
+            return { locker, waiting };
         },
         restoreWorld({ openRiftLevel, discovered, drops: saved }) {
             world.openRiftLevel = openRiftLevel;

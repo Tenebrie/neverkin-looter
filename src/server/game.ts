@@ -373,6 +373,35 @@ export function createGame(
         if (owner !== undefined) record?.keepItems(owner, character.id, unknown);
     };
 
+    /** Which of the world's lockers is whose, by the key of whoever has been here. */
+    const lockers = new Map<string, number>();
+    /**
+     * The locker of someone, the same for all their characters. `last` is the one that this character had
+     * when it left, or in a world that was loaded.
+     */
+    const findLocker = (owner: string | undefined, last: number | undefined): number => {
+        const known = owner === undefined ? undefined : lockers.get(owner);
+        if (known !== undefined) return known;
+        const saved = owner === undefined ? [] : (record?.findLocker(owner) ?? []);
+        const isFree =
+            last !== undefined &&
+            simulation.world.lockers?.[last] !== undefined &&
+            // Two players can't both save one. Where nothing is saved, windows can share it, as characters
+            // in a reported world did.
+            (!record || ![...lockers.values()].includes(last));
+        // What is saved always counts, or it would be lost.
+        if (isFree && saved.length === 0) {
+            if (owner !== undefined) lockers.set(owner, last);
+            return last;
+        }
+        const { locker, waiting } = simulation.addLocker(saved);
+        if (owner !== undefined) {
+            record?.keepWaiting(owner, waiting);
+            lockers.set(owner, locker);
+        }
+        return locker;
+    };
+
     /** Brings what is to be saved up to date, in memory. */
     const keepRecord = () => {
         if (!record) return;
@@ -381,6 +410,8 @@ export function createGame(
             const actor = world.actors.find((other) => other.id === id);
             if (actor && owner !== undefined) record.recordPlayer(owner, character, actor);
         }
+        for (const [owner, locker] of lockers)
+            record.recordLocker(owner, world.lockers?.[locker] ?? []);
         record.recordWorld(world);
     };
     const tellProblem = ({ connection }: Player | Visitor) => {
@@ -415,6 +446,7 @@ export function createGame(
     /** Forgets what belonged to the world before, once there is another one. */
     const startOver = (firstId?: number) => {
         simulation = newSimulation(firstId);
+        lockers.clear();
         events = [];
         for (const player of players) player.missed = 0;
         recentEvents = [];
@@ -496,6 +528,7 @@ export function createGame(
         });
         if (absence) simulation.resume(actor, absence);
         else if (character) restore(actor, seat.owner, character);
+        actor.locker = findLocker(seat.owner, actor.locker);
         simulation.addJudge(actor.id);
         return actor;
     };
@@ -552,7 +585,10 @@ export function createGame(
             const { world } = simulation;
             const actor = world.actors.find((other) => other.id === player.id);
             if (!actor) throw new CommandError('You have no character');
-            const { builds } = terminal;
+            const builds = terminal.builds && {
+                ...terminal.builds,
+                list: () => listBuilds(player, terminal.builds),
+            };
             const pointed = { x: actor.position.x + aim.x, y: actor.position.y + aim.y };
             const said = runLine(
                 line,
@@ -585,12 +621,16 @@ export function createGame(
         if (!terminal) return;
         sendJson(player, { type: 'terminal' });
         offerSaves(player);
-        terminal.builds
-            ?.getNames()
-            .then((builds) => {
-                if (players.has(player)) sendJson(player, { type: 'terminal', builds });
-            })
-            .catch((error: unknown) => console.warn('Could not list what to play:', error));
+        listBuilds(player, terminal.builds).catch((error: unknown) =>
+            console.warn('Could not list what to play:', error),
+        );
+    };
+
+    /** What the game can be switched to by now, which the player's terminal suggests from then on. */
+    const listBuilds = async (player: Player, from: BuildSwitch | undefined) => {
+        const builds = await from?.list();
+        if (builds && players.has(player)) sendJson(player, { type: 'terminal', builds });
+        return builds ?? [];
     };
 
     /**
@@ -884,7 +924,7 @@ export function createGame(
 
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
-        const { tick, rift, plainEntities, drops, ties } = world;
+        const { tick, rift, plainEntities, drops, ties, lockers: allLockers } = world;
         const openRiftLevel = getOpenRiftLevel(content, world);
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
@@ -927,6 +967,7 @@ export function createGame(
                     plainEntities,
                     drops,
                     ...(ties && { ties }),
+                    ...(allLockers && { lockers: allLockers }),
                     events: relevant,
                 }),
             );

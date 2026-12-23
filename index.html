@@ -92,8 +92,8 @@
             #damage-numbers[hidden] {
                 display: none;
             }
-            /* Over the game and under the panels, see hitboxOverlay.ts. */
-            #hitboxes {
+            /* Over the game and under the panels, see `src/client/debug`. */
+            .debug-overlay {
                 position: fixed;
                 z-index: var(--layer-labels);
                 inset: 0;
@@ -101,11 +101,12 @@
                 height: 100%;
                 pointer-events: none;
             }
-            #hitboxes[hidden] {
+            .debug-overlay[hidden] {
                 display: none;
             }
             .overhead {
                 position: fixed;
+                text-align: center;
                 z-index: var(--layer-labels);
                 left: 0;
                 top: 0;
@@ -118,6 +119,18 @@
                 pointer-events: none;
                 user-select: none;
                 white-space: nowrap;
+            }
+            .overhead .says {
+                width: max-content;
+                max-width: 19em;
+                margin: 4px auto 0;
+                padding: 8px 14px;
+                border-radius: 10px;
+                background: rgb(16 11 10 / 84%);
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                text-wrap: balance;
+                white-space: normal;
             }
             #prompt {
                 /* Above the buffs, also in a small window, and over the labels of items. */
@@ -653,57 +666,78 @@
             }
             #choice {
                 position: fixed;
-                left: 50%;
-                bottom: calc(max(22%, 176px) + 44px);
+                inset: 0;
                 z-index: var(--layer-hud-front);
-                display: grid;
-                gap: 6px;
-                width: 330px;
-                padding: 10px;
-                border: 1px solid rgb(160 170 220 / 25%);
-                border-radius: 12px;
-                background: rgb(12 10 26 / 92%);
-                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
-                font: 500 14px system-ui;
-                transform: translateX(-50%);
+                --hue: #b98a4e;
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                text-shadow: 0 1px 2px #04020c;
                 user-select: none;
+                pointer-events: none;
             }
-            #choice[hidden] {
+            #choice[hidden],
+            #choice [hidden] {
                 display: none;
             }
-            #choice button {
+            /* Beside our character, who stays in sight. */
+            #choice .panel {
+                position: absolute;
+                top: 46%;
+                box-sizing: border-box;
+                width: 20em;
+                padding: 1.2em 0;
+                transform: translateY(-50%);
+                pointer-events: auto;
+            }
+            #choice .panel[data-side='right'] {
+                left: calc(50% + 11em);
+            }
+            #choice .panel[data-side='left'] {
+                right: calc(50% + 11em);
+            }
+            /* It has been answered. */
+            body:has(#choice:not([hidden])) #prompt {
+                display: none;
+            }
+            #choice .name {
+                margin: 0 0.5em 0.35em;
+                font: 700 1.6em/1.1 var(--names);
+            }
+            #choice .entries {
+                display: grid;
+            }
+            #choice .swipe {
                 display: grid;
                 grid-template-columns: auto 1fr;
-                gap: 1px 10px;
-                align-items: center;
-                padding: 7px 10px;
-                border: 1px solid rgb(160 170 220 / 22%);
-                border-radius: 8px;
-                background: rgb(30 28 50 / 75%);
-                color: #dfe6ff;
+                column-gap: 0.7em;
+                align-items: baseline;
+                padding: 0.5em 0.8em;
+            }
+            #choice button {
+                padding: 0.2em 1.4em;
+                border: 0;
+                background: none;
+                color: inherit;
                 font: inherit;
+                font-weight: 700;
                 text-align: left;
+                text-shadow: inherit;
                 cursor: var(--cursor-hand);
             }
-            #choice button[data-current='true'] {
-                border-color: #b478ff;
-                background: rgb(110 60 190 / 38%);
-                box-shadow: 0 0 14px rgb(154 77 255 / 35%);
+            #choice[data-unpainted] .panel {
+                border-radius: 12px;
+                background: rgb(24 16 12 / 94%);
             }
             #choice kbd {
-                grid-row: 1 / 3;
-                padding: 2px 8px;
-                border: 1px solid rgb(160 170 220 / 45%);
-                border-radius: 5px;
-                background: rgb(0 0 0 / 45%);
-                font: 600 13px system-ui;
-            }
-            #choice .label {
-                font-weight: 700;
+                color: #c9a877;
+                font: inherit;
+                font-size: 0.85em;
             }
             #choice .note {
-                color: #b9c0e0;
-                font-size: 12px;
+                grid-column: 2;
+                color: #c4bccf;
+                font-size: 0.87em;
+                font-weight: 500;
             }
             .slot .seconds {
                 position: absolute;
@@ -1158,7 +1192,8 @@
             #menu[data-unpainted] .panel {
                 background: #17112aee;
             }
-            :is(#characters, #menu) .paint {
+            /* That of any screen, see surfacePainter.ts. By itself, it is as large as its pixels. */
+            .paint {
                 position: absolute;
                 inset: 0;
                 width: 100%;
@@ -1942,17 +1977,41 @@
             .item-tooltip[hidden] {
                 display: none;
             }
-            #inventory .title {
+            #inventory .title,
+            #inventory .locker-title {
                 margin-bottom: calc(var(--cell) * 0.25);
                 font: 600 min(calc(var(--cell) * 0.5), 22px) system-ui;
                 letter-spacing: 0.08em;
                 text-align: center;
             }
             #inventory .doll,
-            #inventory .bag {
+            #inventory .grid {
                 position: relative;
                 width: calc(var(--width) * var(--cell));
                 height: calc(var(--height) * var(--cell));
+            }
+            /* The locker, level with the bag. What is between them belongs to the panel. */
+            #inventory .beside {
+                position: absolute;
+                right: 100%;
+                bottom: -1px;
+                padding-right: 12px;
+            }
+            #inventory .beside[hidden] {
+                display: none;
+            }
+            #inventory .card {
+                padding: calc(var(--cell) * 0.35) calc(var(--cell) * 0.45);
+                border: 1px solid rgb(160 170 220 / 25%);
+                border-radius: calc(var(--cell) * 0.35);
+                background: rgb(12 10 26 / 92%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+            }
+            #inventory .hint {
+                margin-top: calc(var(--cell) * 0.25);
+                color: #8f97bd;
+                font-size: min(calc(var(--cell) * 0.32), 14px);
+                text-align: center;
             }
             /* Narrower than the bag, in the middle above it. */
             #inventory .doll {
@@ -2033,7 +2092,7 @@
                 border-color: #ff7d7d;
                 background: rgb(200 60 60 / 26%);
             }
-            #inventory .bag {
+            #inventory .grid {
                 border-radius: 4px;
                 outline: 1px solid rgb(160 170 220 / 30%);
                 background-color: rgb(30 28 50 / 75%);

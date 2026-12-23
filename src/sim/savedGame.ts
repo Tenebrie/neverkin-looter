@@ -3,8 +3,15 @@ import { findAffixDef } from './affixes.ts';
 import type { Content } from './content.ts';
 import { listPlayerKinds } from './content.ts';
 import { isInside } from './dungeon.ts';
-import type { BagSpot, Inventory } from './inventory.ts';
-import { addToBag, EMPTY_INVENTORY, findInTheWay, getSlotsFor, getWornItems } from './inventory.ts';
+import type { BagItem, BagSpot, Inventory, Storage } from './inventory.ts';
+import {
+    addToBag,
+    EMPTY_INVENTORY,
+    findInTheWay,
+    findRoom,
+    getSlotsFor,
+    getWornItems,
+} from './inventory.ts';
 import type { AffixState, BodyDef, Item, PlainValue, RolledAffix } from './items.ts';
 import type { Gender, World } from './world.ts';
 
@@ -27,7 +34,7 @@ export interface SavedItem {
     state?: Record<string, AffixState>;
     /** The slots it is worn in. */
     worn?: string[];
-    /** Where it lies in the bag. With neither, it goes wherever there is room. */
+    /** Where it lies in the bag, or in the locker. With neither, it goes wherever there is room. */
     bag?: { x: number; y: number; turns: number };
 }
 
@@ -132,6 +139,13 @@ function recordItem(content: Content, item: Item): SavedItem {
     };
 }
 
+/** What is worth saving of what lies in a bag or a locker. */
+export const recordPlaced = (content: Content, placed: readonly BagItem[]): SavedItem[] =>
+    placed.map(({ item, x, y, turns }) => ({
+        ...recordItem(content, item),
+        bag: { x, y, turns },
+    }));
+
 /** What is saved of a player, who may be here or have left. */
 type Recorded = Kept<'restart'>;
 
@@ -164,10 +178,7 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
                 ...recordItem(content, item),
                 worn: slotsOf(item),
             })),
-            ...(bag ?? []).map(({ item, x, y, turns }) => ({
-                ...recordItem(content, item),
-                bag: { x, y, turns },
-            })),
+            ...recordPlaced(content, bag ?? []),
             ...(held ? [recordItem(content, held)] : []),
         ],
     };
@@ -247,6 +258,48 @@ export function restoreItem(content: Content, saved: SavedItem, id: number): Ite
 /** What was saved about something on the ground that this version doesn't know. */
 export const getDropExtra = (saved: SavedDrop) => keepExtra(saved, DROP_PARTS);
 
+/** What was there with something back at its saved place, if that makes sense and is free. */
+function putBack(
+    content: Content,
+    storage: Storage,
+    placed: readonly BagItem[],
+    item: Item,
+    { x, y, turns }: NonNullable<SavedItem['bag']>,
+): readonly BagItem[] | undefined {
+    if (![x, y].every(Number.isInteger) || ![0, 1, 2, 3].includes(turns)) return undefined;
+    const spot = { x, y, turns: turns as BagSpot['turns'] };
+    if (findInTheWay(content, storage, placed, item, spot)?.length !== 0) return undefined;
+    return [...placed, { item, ...spot }];
+}
+
+/**
+ * Puts the saved items of a locker where they were, or else where there is room. `waiting` are those that
+ * the game doesn't have, and those without any room, which stay in the file.
+ */
+export function restoreLocker(
+    content: Content,
+    saved: readonly SavedItem[],
+    createId: () => number,
+): { placed: readonly BagItem[]; waiting: SavedItem[] } {
+    let placed: readonly BagItem[] = [];
+    const known = saved.filter((one) => isKnownItem(content, one));
+    const waiting = saved.filter((one) => !isKnownItem(content, one));
+    const displaced = known.filter((one) => {
+        const back =
+            one.bag &&
+            putBack(content, 'locker', placed, restoreItem(content, one, createId()), one.bag);
+        placed = back ?? placed;
+        return !back;
+    });
+    for (const one of displaced) {
+        const item = restoreItem(content, one, createId());
+        const spot = findRoom(content, 'locker', placed, item);
+        if (spot) placed = [...placed, { item, ...spot }];
+        else waiting.push(one);
+    }
+    return { placed, waiting };
+}
+
 /**
  * Puts saved items where they were. One whose slot or place is gone or taken goes where there is
  * room in the bag, and `left` is what has none. `unknown` are those that the game doesn't have.
@@ -270,12 +323,10 @@ export function restoreInventory(
         }
         return false;
     };
-    const put = (item: Item, { x, y, turns }: NonNullable<SavedItem['bag']>): boolean => {
-        if (![x, y].every(Number.isInteger) || ![0, 1, 2, 3].includes(turns)) return false;
-        const spot = { x, y, turns: turns as BagSpot['turns'] };
-        if (findInTheWay(content, inventory.bag, item, spot)?.length !== 0) return false;
-        inventory = { ...inventory, bag: [...inventory.bag, { item, ...spot }] };
-        return true;
+    const put = (item: Item, spot: NonNullable<SavedItem['bag']>): boolean => {
+        const bag = putBack(content, 'bag', inventory.bag, item, spot);
+        if (bag) inventory = { ...inventory, bag };
+        return bag !== undefined;
     };
     // First whatever still fits where it was, so that nothing else takes its place.
     const displaced = saved

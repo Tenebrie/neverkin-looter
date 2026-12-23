@@ -83,7 +83,20 @@ export interface EntityChoice {
 }
 
 /** A screen that something in the world can open. The client knows what is on it. */
-export type ScreenName = 'cards';
+export type ScreenName = 'cards' | 'locker';
+
+/** What someone has for the player who talks to them: a screen to open, or only an answer. */
+export type Offer = { readonly label: string } & (
+    { readonly opens: ScreenName } | { readonly answers: string }
+);
+
+/** Someone to talk to. The interface adds a way to say goodbye. */
+export interface Talk {
+    readonly name: string;
+    /** What they say first. */
+    readonly greeting: string;
+    readonly offers: readonly Offer[];
+}
 
 /** What any entity can have, whether it is an actor or not. */
 export interface AnyEntityDef {
@@ -99,10 +112,10 @@ export interface AnyEntityDef {
      */
     choices?: (rift: Rift | null, openRiftLevel: number) => readonly EntityChoice[];
     /**
-     * What pressing the interaction key next to it does: something in the world, or it opens a screen for
-     * that player alone, which the world never hears of.
+     * What pressing the interaction key next to it does: something in the world, or it talks to that player
+     * alone, which the world never hears of. Those who talk can be clicked, and need no `prompt`.
      */
-    interact?: ((ctx: EntityContext) => void) | { readonly opens: ScreenName };
+    interact?: ((ctx: EntityContext) => void) | Talk;
     /** A player walked into its reach. */
     touch?: (ctx: EntityContext) => void;
 }
@@ -140,6 +153,14 @@ export const getTurn = (
     { model }: Pick<PropDef, 'model'>,
     { turn = 0 }: Pick<Prop, 'turn'>,
 ): number => (model?.turn ?? 0) + turn;
+
+/** What someone says and offers, if this can be talked to. */
+export const getTalk = ({ interact }: AnyEntityDef): Talk | undefined =>
+    typeof interact === 'object' ? interact : undefined;
+
+/** What pressing the interaction key would do now, see `AnyEntityDef.prompt`. */
+export const getPrompt = (def: AnyEntityDef, rift: Rift | null): string | undefined =>
+    getTalk(def) ? 'Talk' : def.prompt?.(rift);
 
 /** Works for actors as well. */
 export function getEntityDef(content: Content, kind: string): AnyEntityDef {
@@ -182,4 +203,39 @@ export function findEntityInReach(
     plainEntities.forEach(consider);
     for (const actor of actors) if (actor.id !== id && actor.health > 0) consider(actor);
     return best;
+}
+
+/** Whether someone in reach offers this. */
+export const isOffered = (
+    content: Content,
+    world: Pick<World, 'plainEntities' | 'actors'>,
+    player: Pick<Actor, 'id' | 'position'>,
+    screen: ScreenName,
+): boolean =>
+    findEntityInReach(
+        content,
+        world,
+        player,
+        (def) =>
+            getTalk(def)?.offers.some((offer) => 'opens' in offer && offer.opens === screen) ===
+            true,
+    ) !== undefined;
+
+/**
+ * What the interaction key uses here: the closest thing that does something, or without one, the closest
+ * person to talk to. Someone who works next to a thing never gets in its way.
+ */
+export function findUsable(
+    content: Content,
+    world: Pick<World, 'plainEntities' | 'actors'>,
+    player: Pick<Actor, 'id' | 'position'>,
+): { entity: Entity; def: AnyEntityDef } | undefined {
+    return (
+        findEntityInReach(
+            content,
+            world,
+            player,
+            ({ interact }) => typeof interact === 'function',
+        ) ?? findEntityInReach(content, world, player, (def) => getTalk(def) !== undefined)
+    );
 }

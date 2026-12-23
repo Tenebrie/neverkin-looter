@@ -1,0 +1,149 @@
+import { getRarity } from '../sim/affixes.ts';
+import type { Content } from '../sim/content.ts';
+import type { BagItem, BagSpot, Storage } from '../sim/inventory.ts';
+import { findInTheWay, getCoveredCells, STORAGES } from '../sim/inventory.ts';
+import type { BodyDef, Item, Turns } from '../sim/items.ts';
+import { getCells, getItemDef, getSize } from '../sim/items.ts';
+import type { Vec2 } from '../sim/world.ts';
+import { create, markAsAbout } from './elements.ts';
+import { createItemIcon } from './itemIcon.ts';
+import { describeFit } from './itemTooltip.ts';
+
+/**
+ * Where something held by its middle goes in a grid: on the cells nearest to where it is drawn,
+ * which are those under its middle. `at` is the pointer, in cells from the grid's corner, and `size`
+ * the item's as turned. A little past an edge, it stays in the grid.
+ */
+export function getSpotUnder(
+    grid: { width: number; height: number },
+    at: Vec2,
+    size: { width: number; height: number },
+    turns: Turns,
+): BagSpot {
+    const fit = (middle: number, wide: number, room: number) =>
+        Math.max(0, Math.min(room - wide, Math.floor(middle - wide / 2 + 0.5)));
+    return {
+        x: fit(at.x, size.width, grid.width),
+        y: fit(at.y, size.height, grid.height),
+        turns,
+    };
+}
+
+/** A box on screen, as `getBoundingClientRect` gives it. */
+type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+
+/** How far past a grid's edges something held still goes into it, in cells. */
+const GRID_REACH = 2;
+
+export const isInside = (at: Vec2, box: Box) =>
+    at.x >= box.left && at.y >= box.top && at.x < box.right && at.y < box.bottom;
+
+/**
+ * Whether what is held under the pointer goes into a grid: over the grid, or a little past its edge
+ * as long as it is on its panel and not over a slot. Anywhere else a click puts it elsewhere, so the
+ * grid shows no place for it. `cell` is the size of a cell in pixels.
+ */
+export function isGridUnder(
+    pointer: Vec2,
+    grid: Box,
+    panel: Box,
+    cell: number,
+    isOverSlot: boolean,
+): boolean {
+    if (isInside(pointer, grid)) return true;
+    const reach = GRID_REACH * cell;
+    const near = {
+        left: grid.left - reach,
+        top: grid.top - reach,
+        right: grid.right + reach,
+        bottom: grid.bottom + reach,
+    };
+    return !isOverSlot && isInside(pointer, panel) && isInside(pointer, near);
+}
+
+export type ItemGrid = ReturnType<typeof createItemGrid>;
+
+/** Shows the cells of a bag or a locker with the items in them. Whoever owns it handles the clicks. */
+export function createItemGrid(panel: HTMLElement, content: Content, storage: Storage) {
+    const { width, height } = STORAGES[storage];
+    const element = create(`grid ${storage}`, panel);
+    element.style.setProperty('--width', `${width}`);
+    element.style.setProperty('--height', `${height}`);
+    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
+    let placed: readonly BagItem[] = [];
+    /** The items by the cells they cover, as `y * width + x`. */
+    const occupants = new Map<number, BagItem>();
+
+    /** Where the pointer is, in cells from the corner. */
+    const toCells = (pointer: Vec2): Vec2 => {
+        const { left, top } = element.getBoundingClientRect();
+        const size = getCellSize();
+        return { x: (pointer.x - left) / size, y: (pointer.y - top) / size };
+    };
+    /** In pixels. Only while it is shown. */
+    const getCellSize = () => element.getBoundingClientRect().width / width;
+
+    return {
+        storage,
+        getCellSize,
+        /** Whether a click there is for this grid, see `isGridUnder`. */
+        isUnder(pointer: Vec2, isHolding: boolean, isOverSlot: boolean): boolean {
+            const box = element.getBoundingClientRect();
+            if (!isHolding) return isInside(pointer, box);
+            return isGridUnder(
+                pointer,
+                box,
+                panel.getBoundingClientRect(),
+                getCellSize(),
+                isOverSlot,
+            );
+        },
+        getItemAt(pointer: Vec2): BagItem | undefined {
+            const { x, y } = toCells(pointer);
+            return occupants.get(Math.floor(y) * width + Math.floor(x));
+        },
+        /** Where something held by its middle would go, and what is in its way there. */
+        getSpotFor(pointer: Vec2, held: Item, turns: Turns) {
+            const size = getSize(getCells(getItemDef(content, held.kind).shape, turns));
+            const spot: BagSpot = getSpotUnder({ width, height }, toCells(pointer), size, turns);
+            return { spot, inTheWay: findInTheWay(content, storage, placed, held, spot) };
+        },
+        /** `body` is that of whoever looks, to mark what they can't wear. */
+        draw(now: readonly BagItem[], body: BodyDef | undefined): void {
+            placed = now;
+            for (const old of [...element.querySelectorAll('.item')]) old.remove();
+            occupants.clear();
+            for (const one of placed) {
+                const def = getItemDef(content, one.item.kind);
+                const item = create('item', element);
+                item.dataset.rarity = getRarity(one.item);
+                markAsAbout(item, 'item', one.item.kind);
+                if (body && !describeFit(def, body, bodies).fits) item.dataset.unfit = '';
+                const turned = getSize(getCells(def.shape, one.turns));
+                item.style.setProperty('--x', `${one.x}`);
+                item.style.setProperty('--y', `${one.y}`);
+                item.style.setProperty('--w', `${turned.width}`);
+                item.style.setProperty('--h', `${turned.height}`);
+                item.append(createItemIcon(content, one.item.kind, one.turns, getCellSize()));
+                for (const [x, y] of getCoveredCells(content, one.item, one))
+                    occupants.set(y * width + x, one);
+            }
+        },
+        clearPreview(): void {
+            for (const old of [...element.querySelectorAll('.preview')]) old.remove();
+        },
+        /** Marks the cells that something held would take. */
+        preview(pointer: Vec2, held: Item, turns: Turns): void {
+            const { spot, inTheWay } = this.getSpotFor(pointer, held, turns);
+            const states = ['free', 'swap'] as const;
+            const state = (inTheWay && states[inTheWay.length]) ?? 'blocked';
+            for (const [x, y] of getCoveredCells(content, held, spot)) {
+                if (x < 0 || y < 0 || x >= width || y >= height) continue;
+                const cell = create('preview', element);
+                cell.dataset.state = state;
+                cell.style.setProperty('--x', `${x}`);
+                cell.style.setProperty('--y', `${y}`);
+            }
+        },
+    };
+}

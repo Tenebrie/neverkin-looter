@@ -1,3 +1,4 @@
+import type { Branch } from './branches.ts';
 import type { Content } from '../sim/content.ts';
 import type { Simulation } from '../sim/simulation.ts';
 import type { Actor, Vec2, World } from '../sim/world.ts';
@@ -37,8 +38,8 @@ export interface SavedGames {
 
 /** Plays another commit in place of this one. */
 export interface BuildSwitch {
-    /** The names it can be asked for, such as those of branches. */
-    getNames(): Promise<readonly string[]>;
+    /** What it can be asked for, such as branches, the latest first. */
+    list(): Promise<readonly Branch[]>;
     /**
      * Gets a branch or commit ready, or the latest of what is being played if none is named, which takes a while, and then restarts the game with it.
      * Resolves just before that, with what it is called. Rejects with a `CommandError`, and the game

@@ -29,4 +29,6 @@ The user (2026-12-22): the hub needs a shop zone, a crafting/workshop zone and a
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22: all nine people stand at their places on branch people, for looks only, and wait for the user's playtest with TASK-53. What they do comes later, one system at a time, storage first. The user decided that storage is shared between characters.
+
+2026-12-23: the clerk's lockers are TASK-89. Shops come next. The user decided that scrap is the primary currency. If shops buy items, starting gear has to be worth nothing: a new character can leave it in the locker and be deleted, again and again.
 <!-- SECTION:NOTES:END -->

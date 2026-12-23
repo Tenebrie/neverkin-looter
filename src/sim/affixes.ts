@@ -459,8 +459,12 @@ export function forgetTakenOff(
  * Forgets what is remembered only while worn, everywhere in a world. A world that is loaded starts
  * its fights over.
  */
-export function forgetTransientStates(content: Content, world: Pick<World, 'actors' | 'drops'>) {
-    for (const { item } of world.drops) forgetTransientState(content, item);
+export function forgetTransientStates(
+    content: Content,
+    world: Pick<World, 'actors' | 'drops' | 'lockers'>,
+) {
+    for (const { item } of [...world.drops, ...Object.values(world.lockers ?? {}).flat()])
+        forgetTransientState(content, item);
     for (const { inventory } of world.actors) {
         if (!inventory) continue;
         const { bag, worn, held } = inventory;

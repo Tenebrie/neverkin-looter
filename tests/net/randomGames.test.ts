@@ -41,7 +41,7 @@ const affixes = {
 } satisfies Content['affixes'];
 
 const full: Content = {
-    room: { width: 40, height: 40 },
+    room: { width: 40, height: 40, entities: [{ kind: 'clerk', position: { x: 0, y: -8 } }] },
     ...{ actors, items, affixes },
     skills: {},
     // Nobody gets a level, so that experience can tell characters apart.
@@ -58,7 +58,17 @@ const full: Content = {
             boss: { kind: 'boss', position: { x: 1010, y: 1006 } },
         }),
     },
-    entities: { gate: { reach: 1 } },
+    entities: {
+        gate: { reach: 1 },
+        // Keeps the lockers, in reach from everywhere in the town.
+        clerk: {
+            reach: 100,
+            interact: {
+                ...{ name: 'Clerk', greeting: 'Yes?' },
+                offers: [{ label: 'Open', opens: 'locker' }],
+            },
+        },
+    },
 };
 /** Another version of the game, which lacks a class, a kind of item and an affix. */
 const reduced: Content = {
@@ -306,9 +316,16 @@ function createRandomGame(seed: number) {
             const actor = one.actor();
             const carried = pick(actor.inventory?.bag ?? [])?.item.id;
             const drop = pick(game.world.drops);
+            const stored = pick(game.world.lockers?.[actor.locker ?? -1] ?? [])?.item.id;
+            const spot = { x: roll(12), y: roll(12), turns: pick([0, 1, 2, 3] as const) ?? 0 };
             const action = pick<ItemAction | undefined>([
                 { type: 'stow' },
                 { type: 'drop' },
+                { type: 'put', into: 'locker', spot },
+                { type: 'put', into: 'bag', spot },
+                carried === undefined ? undefined : { type: 'move', item: carried },
+                stored === undefined ? undefined : { type: 'move', item: stored },
+                stored === undefined ? undefined : { type: 'take', item: stored },
                 carried === undefined ? undefined : { type: 'equip', item: carried },
                 carried === undefined ? undefined : { type: 'take', item: carried },
                 { type: 'wear', slot: pick(['head', 'left', 'right']) ?? 'head' },

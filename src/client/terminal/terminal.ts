@@ -1,3 +1,4 @@
+import type { Branch } from '../../terminal/branches.ts';
 import type { Content } from '../../sim/content.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import { worldCommands } from '../../terminal/allWorldCommands.ts';
@@ -14,6 +15,8 @@ import { createHelpCommand } from './helpCommand.ts';
 import { createLineEditor } from './lineEditor.ts';
 import type { PageContext } from './pageCommand.ts';
 import type { SoundControls } from './soundCommands.ts';
+import type { DebugViews } from './debugCommand.ts';
+import { createDebugCommand } from './debugCommand.ts';
 import { createSoundCommand, createVolumeCommand } from './soundCommands.ts';
 import { poseCommand } from './poseCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
@@ -44,13 +47,15 @@ export function createTerminal(
         getAccess,
         getEditMode,
         getSound,
+        getDebugViews,
         send,
         ...options
     }: {
         /** What the server allows. Without it, the terminal doesn't open. */
-        getAccess: () => { builds?: readonly string[]; saves?: readonly string[] } | undefined;
+        getAccess: () => { builds?: readonly Branch[]; saves?: readonly string[] } | undefined;
         getEditMode: () => EditCommands;
         getSound: () => SoundControls;
+        getDebugViews: () => DebugViews;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
         isAside: () => boolean;
@@ -70,6 +75,7 @@ export function createTerminal(
         createEditCommand(getEditMode),
         createVolumeCommand(getSound),
         createSoundCommand(getSound),
+        createDebugCommand(getDebugViews),
         createHelpCommand(() => getAll()),
         clearCommand,
     ];

@@ -8,8 +8,6 @@ import {
     vec4,
 } from 'three/tsl';
 
-/** Around whoever the pointer is on. */
-const COLOR = 0xff5040;
 /** How wide it is, in pixels of the page. */
 const WIDTH = 2.5;
 /** How far behind the body it is drawn, so that it only shows around it, in world units. */
@@ -21,12 +19,12 @@ const WAYS = 8;
  * An outline around one body: the body again in one colour, moved a little on screen in every
  * direction and drawn behind it. The copies hang on the parts that they copy, so they move with them.
  */
-export function createBodyOutline() {
+export function createBodyOutline(color: number) {
     /** The size of a pixel of the page, where the window is 2 wide and high. */
     const pixel = uniform(new THREE.Vector2());
     const materials = Array.from({ length: WAYS }, (_, index) => {
         const angle = (index / WAYS) * Math.PI * 2;
-        const material = new THREE.MeshBasicNodeMaterial({ color: COLOR });
+        const material = new THREE.MeshBasicNodeMaterial({ color });
         const seen = modelViewMatrix.mul(vec4(positionLocal, 1));
         const placed = cameraProjectionMatrix.mul(seen);
         // Only its depth, as moving it back would also move it on screen.

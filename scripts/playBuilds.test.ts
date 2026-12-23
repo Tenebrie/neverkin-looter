@@ -57,7 +57,9 @@ beforeAll(() => {
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 it('knows the branches, and what the server of each understands', async () => {
-    expect((await builds.getNames()).sort()).toEqual(['broken', 'main', 'newer']);
+    const listed = await builds.list();
+    expect(listed.map(({ name }) => name).sort()).toEqual(['broken', 'main', 'newer']);
+    for (const { committedAt = 0 } of listed) expect(committedAt).toBeGreaterThan(1e12);
     expect(await builds.find('main')).toMatchObject({
         knowsPort: false,
         knowsTerminal: false,

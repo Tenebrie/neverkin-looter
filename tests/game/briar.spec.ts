@@ -1,5 +1,6 @@
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
+import { TICK_RATE } from '../../src/sim/config.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, readPosition, runCommand, test, untilFree } from './fixtures.ts';
@@ -42,6 +43,8 @@ for (const renderer of ['three', 'flat']) {
         const { x: start } = grunt.position;
         await page.keyboard.press('KeyE');
         await expect.poll(() => 'airborne' in grunt.buffs, { intervals: [10] }).toBe(true);
+        // Up there until the spear comes, however slowly a busy browser gets to throw it.
+        Object.assign(grunt.buffs.airborne ?? {}, { ticksLeft: 60 * TICK_RATE });
         // Once the kick is over, so that the throw starts at once.
         await untilFree(page);
         await page.keyboard.press('KeyC');

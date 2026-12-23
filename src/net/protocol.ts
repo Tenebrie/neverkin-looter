@@ -137,10 +137,14 @@ export type ServerMessage =
     /** The name a report is kept under, or null if it wasn't kept. */
     | { type: 'reportSaved'; name: string | null }
     /**
-     * The server takes commands from the terminal. `builds` are the names that the game can be switched
+     * The server takes commands from the terminal. `builds` are the branches that the game can be switched
      * to, if it can, and `saves` those of saved games. Either comes when it is known or has changed.
      */
-    | { type: 'terminal'; builds?: readonly string[]; saves?: readonly string[] }
+    | {
+          type: 'terminal';
+          builds?: readonly { name: string; committedAt?: number }[];
+          saves?: readonly string[];
+      }
     /** Why nothing is saved at the moment, or null once it is again. */
     | { type: 'saveProblem'; text: string | null }
     /** What the command with this id says, perhaps in several parts. Unless `done`, more follows. */
@@ -278,16 +282,18 @@ function toItemAction(value: unknown): ItemAction | undefined {
         if (!isCount(value.drop)) return undefined;
         return { type, drop: value.drop, ...(value.toHand === true && { toHand: true }) };
     }
-    if (type === 'take' || type === 'equip')
+    if (type === 'take' || type === 'equip' || type === 'move')
         return isCount(value.item) ? { type, item: value.item } : undefined;
     if (type === 'wear' || type === 'unequip')
         return isName(value.slot) ? { type, slot: value.slot } : undefined;
     if (type === 'drop' || type === 'stow') return { type };
     if (type !== 'put' || !isRecord(value.spot)) return undefined;
+    const { into } = value;
+    if (into !== 'bag' && into !== 'locker') return undefined;
     const { x, y, turns } = value.spot;
     if (!Number.isInteger(x) || !Number.isInteger(y)) return undefined;
     if (turns !== 0 && turns !== 1 && turns !== 2 && turns !== 3) return undefined;
-    return { type, spot: { x: x as number, y: y as number, turns } };
+    return { type, into, spot: { x: x as number, y: y as number, turns } };
 }
 
 function isVerdicts(value: unknown): value is Verdict[] {

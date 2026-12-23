@@ -3,7 +3,7 @@ import { getMaxHealth, getStamina, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import { findEntityInReach } from '../sim/entities.ts';
+import { findUsable, getPrompt } from '../sim/entities.ts';
 import { findDropInReach } from '../sim/loot.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import type { Actor, World } from '../sim/world.ts';
@@ -134,12 +134,9 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             const { rift, tick } = world;
             const isAlive = player.health > 0;
             const drop = isAlive ? findDropInReach(world.drops, player, tick) : undefined;
-            const usable =
-                isAlive &&
-                !drop &&
-                findEntityInReach(content, world, player, ({ prompt }) => prompt !== undefined);
+            const usable = isAlive && !drop && findUsable(content, world, player);
             const pickUp = drop && `Pick up ${getDropName(content, drop)}`;
-            showPrompt(pickUp ?? (usable ? usable.def.prompt?.(rift) : undefined));
+            showPrompt(pickUp ?? (usable ? getPrompt(usable.def, rift) : undefined));
             const now = performance.now();
             if (message && now > message.until) message = undefined;
             showMessage(message?.text);

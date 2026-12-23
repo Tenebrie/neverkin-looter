@@ -3,12 +3,12 @@ import { getShownState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Entity } from '../sim/entities.ts';
 import type { SimEvent } from '../sim/events.ts';
-import type { Inventory } from '../sim/inventory.ts';
+import type { BagItem, Inventory } from '../sim/inventory.ts';
 import type { Item, ItemState } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { UNKNOWN_KIND } from '../sim/loot.ts';
 import type { Tie } from '../sim/ties.ts';
-import type { Actor } from '../sim/world.ts';
+import type { Actor, World } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
 
 export interface Snapshot {
@@ -31,6 +31,8 @@ export interface Snapshot {
     drops: readonly ItemDrop[];
     /** See `World.ties`. */
     ties?: readonly Tie[];
+    /** See `World.lockers`. Clients only get their own. */
+    lockers?: World['lockers'];
     /** Everything that happened since the previous snapshot. */
     events: TimedEvent[];
 }
@@ -75,6 +77,7 @@ const OWN_ABLATION = 32;
 const OWN_ITEM_STATES = 64;
 const TIES = 128;
 const OWN_WHO = 256;
+const OWN_LOCKER = 512;
 
 /** Who a player is, apart from their class, as text. Empty for everyone else. */
 function describeWho({ name, body, gender }: Actor): string {
@@ -136,8 +139,11 @@ function showItem(content: Content, item: Item): Item {
 }
 
 /** What someone carries, as they hear of it, see `showItem`. */
+const showPlaced = (content: Content, placed: readonly BagItem[]): BagItem[] =>
+    placed.map((one) => ({ ...one, item: showItem(content, one.item) }));
+
 const showInventory = (content: Content, { bag, worn, held }: Inventory): Inventory => ({
-    bag: bag.map((placed) => ({ ...placed, item: showItem(content, placed.item) })),
+    bag: showPlaced(content, bag),
     worn: Object.fromEntries(
         Object.entries(worn).map(([slot, item]) => [slot, showItem(content, item)]),
     ),
@@ -218,6 +224,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     let knownTies: Snapshot['ties'];
     let knownInventory: Inventory | undefined;
     let knownAblation: Actor['ablation'];
+    let knownLocker: readonly BagItem[] | undefined;
     /**
      * The version of what each item that the player carries remembers, as last looked at, and what
      * it showed then.
@@ -287,7 +294,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     };
 
     return (snapshot: Snapshot): Uint8Array<ArrayBuffer> => {
-        const { tick, paused, ack, actors, plainEntities, drops, ties, events } = snapshot;
+        const { tick, paused, ack, actors, plainEntities, drops, ties, lockers, events } = snapshot;
         const writer = createWriter();
         writer.uint(tick);
         writer.byte(paused ? 1 : 0);
@@ -324,6 +331,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         const who = own ? describeWho(own) : '';
         const inventory = own?.inventory;
         const ablation = own?.ablation;
+        const locker = own?.locker === undefined ? undefined : lockers?.[own.locker];
         const carried = inventory ? getCarried(inventory) : [];
         const look = (state: ItemState | undefined) => ({
             version: state?.version ?? 0,
@@ -349,7 +357,8 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (ablation !== knownAblation ? OWN_ABLATION : 0) |
                 (changedStates.length > 0 ? OWN_ITEM_STATES : 0) |
                 (ties !== knownTies ? TIES : 0) |
-                (who !== knownWho ? OWN_WHO : 0),
+                (who !== knownWho ? OWN_WHO : 0) |
+                (locker !== knownLocker ? OWN_LOCKER : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -401,6 +410,9 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         if (inventory !== knownInventory)
             writer.text(inventory ? JSON.stringify(showInventory(content, inventory)) : '');
         knownInventory = inventory;
+        if (locker !== knownLocker)
+            writer.text(locker ? JSON.stringify([own?.locker, showPlaced(content, locker)]) : '');
+        knownLocker = locker;
         // Changed in place, rarely, so only those that did.
         if (changedStates.length > 0) {
             writer.uint(changedStates.length);
@@ -528,6 +540,7 @@ export function createSnapshotDecoder() {
     let ties: readonly Tie[] = [];
     let inventory: Inventory | undefined;
     let ablation: Actor['ablation'];
+    let locker: readonly [id: number, placed: readonly BagItem[]] | undefined;
     let lastTick = 0;
 
     const nameAt = (index: number) => names[index] ?? '';
@@ -550,6 +563,7 @@ export function createSnapshotDecoder() {
             buffs: ownBuffs,
             ...(label && { label }),
             ...(inventory && { inventory }),
+            ...(locker && { locker: locker[0] }),
             ...(at(16) >= 0 && { barrier: { left: at(16), since: at(17) } }),
             ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19) } }),
             ...(at(20) >= 0 && { sinceDodge: at(20) }),
@@ -672,6 +686,10 @@ export function createSnapshotDecoder() {
             const text = reader.text();
             inventory = text ? (JSON.parse(text) as Inventory) : undefined;
         }
+        if (ownParts & OWN_LOCKER) {
+            const text = reader.text();
+            locker = text ? (JSON.parse(text) as typeof locker) : undefined;
+        }
         if (ownParts & OWN_ITEM_STATES) {
             const carried = new Map(
                 (inventory ? getCarried(inventory) : []).map((it) => [it.id, it]),
@@ -762,6 +780,7 @@ export function createSnapshotDecoder() {
             plainEntities,
             drops,
             ties,
+            ...(locker && { lockers: { [locker[0]]: locker[1] } }),
             events: events ? (JSON.parse(events) as TimedEvent[]) : [],
         };
     };

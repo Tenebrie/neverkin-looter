@@ -13,6 +13,7 @@ import type { SimEvent } from '../sim/events.ts';
 import type { Ground } from '../sim/ground.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import { getRiftBase } from '../sim/rift.ts';
+import { setLocker } from '../sim/lockers.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import { isEvading } from '../sim/skills.ts';
@@ -44,7 +45,14 @@ export interface Session {
     /** The latest known state, with our own player predicted ahead of it. */
     readonly world: Pick<
         World,
-        'tick' | 'actors' | 'plainEntities' | 'drops' | 'ties' | 'rift' | 'openRiftLevel'
+        | 'tick'
+        | 'actors'
+        | 'plainEntities'
+        | 'drops'
+        | 'ties'
+        | 'rift'
+        | 'openRiftLevel'
+        | 'lockers'
     >;
     readonly playerId: number | undefined;
     /** Undefined until we have joined. */
@@ -196,6 +204,7 @@ export function createSession(
         const plan = input.item && planItemAction(content, world, actor, input.item);
         if (!plan) return;
         actor.inventory = plan.inventory;
+        if (plan.locker) setLocker(world, actor, plan.locker);
         const { pickedUp } = plan;
         if (pickedUp !== undefined) world.drops = world.drops.filter(({ id }) => id !== pickedUp);
     };
@@ -245,6 +254,7 @@ export function createSession(
         world.plainEntities = snapshot.plainEntities;
         world.drops = snapshot.drops;
         world.ties = snapshot.ties ?? [];
+        world.lockers = snapshot.lockers ?? {};
         paused = snapshot.paused;
         silence = 0;
 

@@ -374,6 +374,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   actor. Each character has an id among those of its key, and one window at a time plays it. A tab
   remembers its character and asks for it again, so a reload goes straight back in. Leaving for the list
   is a new connection, which needs no message of its own.
+- **A locker belongs to a player, and is in the world once.** Two characters of one player can be in the
+  game at the same time, so neither has a copy: `World.lockers` holds what is in each, and
+  `Actor.locker` says which one is theirs. Every action between the bag and a locker gives both back at
+  once, see `changeLocker`, so that nothing is lost or there twice. It only works near someone who offers
+  the `locker` screen, on the server too. A client only hears about its own. In the save it is an
+  optional part of the player, so older versions keep it without knowing it.
+- **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen. The bag and
+  the locker are the first two. What a shop has on its shelf can be the next.
 - **A deleted character is only in the copy** that the server keeps of the save right before, as for
   `reset` and `load`. Without that copy, nothing is deleted. Entries that this version can't use are
   never deleted, as nobody sees them in the list.
@@ -457,9 +465,16 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   shader, mist and movement, listed in `allLooks.ts`. A skill says how close it is to being
   affordable with `getReadiness`, and when it is a good moment for it with `shines`.
 - **The town is called Slackwater Row.** Its Hug Statue recalls the hug zone, a typo for "hub zone".
-- **Something in the world can open a screen for one player.** An entity's `interact` is either a function,
-  which changes the world, or `{ opens: … }`, which only the client of that player acts on. The world never
-  hears of it, so nobody else is held up. Shops and storage can go the same way.
+- **An entity either does something or talks.** `interact` is a function, which changes the world, or a
+  `Talk`: a name, a greeting and offers, each of which opens a screen or gets an answer. Only the client of
+  that player acts on it, so the world never hears of it and nobody else is held up. The interface adds
+  the goodbye. A shop, a storage or a workshop is another `ScreenName` and one offer.
+- **People are clicked, things are used with the key.** Whoever talks gets an outline and their name under
+  the pointer, and a click walks there. An opponent under the pointer goes first. The key uses a thing in
+  reach before it talks to anyone, so nobody who works beside the conduit is in its way.
+- **Clicks find their own way through town.** `Ground.route` only knows the decks. `townWays.ts` knows what
+  stands on them, for the client alone. The terminal's `debug
+collision` shows it.
 - **The bartender's card game is another game, beside this one.** It is the user's own `imbalance-game`, in
   a folder next to the main checkout, on its branch `revival`, with a server of its own that `dev` and
   `play` start. Its cards and pictures belong to others, so nothing of it is ever part of this

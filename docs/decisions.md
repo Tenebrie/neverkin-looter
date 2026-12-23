@@ -390,6 +390,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   town, and for whatever anyone carries out for them. A full shelf lets go of what was sold first.
   Clients predict trades with the same rules, in `trading.ts`. What things are worth and which shops
   there are is content, in `tradeTable.ts`.
+- **What shopkeepers wear is worked out, never set.** `getGarments` in `merchantClothes.ts` picks the best of
+  what they kept (`Account.clothes`, which is saved) and what the player can still buy back, so buying it back
+  needs no other step. Clothes become theirs where a shelf loses them. The client only draws the result, which
+  is where another look for the same clothes would go.
 - **A deleted character is only in the copy** that the server keeps of the save right before, as for
   `reset` and `load`. Without that copy, nothing is deleted. Entries that this version can't use are
   never deleted, as nobody sees them in the list.

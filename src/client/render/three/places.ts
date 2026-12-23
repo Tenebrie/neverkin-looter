@@ -223,6 +223,9 @@ export function createPlaces(
     main.castShadow = true;
     main.shadow.mapSize.set(2048, 2048);
     main.shadow.camera.near = 1;
+    // Shadows are looked up a little above each surface, as thin things such as cloth, whose two sides
+    // are in the same place, would otherwise lie half in their own shadow, in stripes.
+    main.shadow.normalBias = 0.06;
     scene.add(main, main.target);
     /** Shines from one place towards another, `angle` to each side. */
     const aim = ([x, y, z]: Place, [atX, atY, atZ]: Place, angle: number) => {

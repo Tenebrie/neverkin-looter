@@ -4,8 +4,8 @@ A proposal by the lead developer (2026-12-21), which the user asked for without 
 `itemDesign.md` and `statDraft.md`: "toss ideas that are going to get pruned later". So this has more
 than the game needs, on purpose. What survives play gets numbers that a script checks; the rest goes.
 
-Numbers are for levels 1–10, next to a level-1 character: Briar has attack damage 8, spell power 6
-and 140 health, and a whole outfit gives about 3 attack damage, 6 spell power and 4 armor. They are
+Numbers are for levels 1–10, next to a level-1 character as of that day: Briar had attack damage 8,
+spell power 6 and 140 health, and a whole outfit gives about 3 attack damage, 6 spell power and 4 armor. They are
 for a magic item; a rare's affixes roll the same ranges, it only has more of them.
 
 ## The grammar

@@ -2136,6 +2136,12 @@
             #drop-labels[data-nameless] .bag {
                 visibility: visible;
             }
+            #drop-labels {
+                transition: opacity 0.25s;
+            }
+            #drop-labels[data-fighting] {
+                opacity: 0.55;
+            }
             #drop-labels[data-busy] :is(.drop-label, .bag, .between) {
                 pointer-events: none;
             }

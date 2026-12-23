@@ -1,6 +1,8 @@
+import { content } from '../../src/content/gameContent.ts';
 import { dropTable } from '../../src/content/dropTable.ts';
 import { getRarity } from '../../src/sim/affixes.ts';
-import { expect, killInRift, listCarried, test } from './fixtures.ts';
+import { getActorDef } from '../../src/sim/content.ts';
+import { expect, killInRift, listCarried, test, untilFree, untilUsed } from './fixtures.ts';
 
 // Every monster drops one rare, whatever its rank.
 const always = { sure: 1 };
@@ -113,6 +115,46 @@ test('an item on the ground leaves the mouse alone while it is held to attack', 
     await expect(label).not.toHaveClass(/pointed-at/);
     await page.mouse.up();
     await expect(label).toHaveClass(/pointed-at/);
+});
+
+test('in a fight a click on an item attacks, and with Alt it picks the item up', async ({
+    page,
+    game,
+}) => {
+    const player = await killInRift(page, game);
+    const label = page.locator('.drop-label');
+    await expect(label).toBeVisible();
+    await page.waitForTimeout(900);
+    // Someone who can take a lot, on the other side of the player.
+    const other = game.world.actors.find(
+        ({ kind }) => getActorDef(content, kind).team === 'monsters',
+    );
+    if (!other) throw new Error('No other monster');
+    other.position = { x: player.position.x - 1.5, y: player.position.y };
+    other.health = 1e6;
+    game.world.actors = [player, other];
+    player.health = 1e6;
+    const layer = page.locator('#drop-labels');
+    const box = await label.boundingBox();
+    if (!box) throw new Error('No label');
+    await expect(layer).not.toHaveAttribute('data-fighting');
+
+    await page.mouse.move(640 - 48, 360);
+    await page.mouse.down();
+    await expect(layer).toHaveAttribute('data-fighting');
+    await page.mouse.up();
+    await untilFree(page);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await untilUsed(page, 'strike');
+    await page.mouse.up();
+    expect(game.world.drops).toHaveLength(1);
+
+    await page.keyboard.down('Alt');
+    await expect(layer).not.toHaveAttribute('data-fighting');
+    await label.click();
+    await page.keyboard.up('Alt');
+    await expect.poll(() => game.world.drops.length).toBe(0);
 });
 
 test('an attack goes through where the tooltip of an item on the ground was a moment ago', async ({

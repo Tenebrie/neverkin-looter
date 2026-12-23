@@ -75,6 +75,8 @@ export interface DropLabelOptions {
     isAiming?: boolean;
     /** The mouse is busy, such as attacking, so nothing here takes it until it is let go. */
     isBusy?: boolean;
+    /** Clicks are meant for the fight, so nothing here takes them, and the names step back. */
+    isFighting?: boolean;
     /** Only the one that the pointer is on shows its name. */
     isNameless?: boolean;
 }
@@ -118,9 +120,12 @@ export function createDropLabels(
         get pointedAt() {
             return pointedAt;
         },
-        show(labels, body, wearer, { isAiming = false, isBusy = false, isNameless = false } = {}) {
+        show(labels, body, wearer, options = {}) {
+            const { isAiming = false, isFighting = false, isNameless = false } = options;
+            const isBusy = options.isBusy === true || isFighting;
             lastWearer = wearer;
             layer.toggleAttribute('data-busy', isBusy);
+            layer.toggleAttribute('data-fighting', isFighting);
             layer.toggleAttribute('data-nameless', isNameless);
             const unused = new Set(elements.keys());
             const placed: Box[] = [];

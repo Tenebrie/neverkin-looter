@@ -22,6 +22,7 @@ import { createCharacterSheet } from './characterSheet.ts';
 import { createChoiceBox } from './choiceBox.ts';
 import { getChosenClass, rememberClass } from './chosenClass.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
+import { createFight } from './fight.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -280,6 +281,7 @@ function connect() {
 connect();
 
 const lockOn = createLockOn();
+const fight = createFight(content);
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
 /** The opponent under the pointer, as last shown. */
@@ -534,6 +536,7 @@ function frame(time: number) {
         lastDraw = time;
         const shown = session.frame(elapsed, amount);
         viewBuilder.record(shown.events, shown.time, player.id);
+        const isFighting = fight.update(player, shown.actors, shown.events, shown.time);
         for (const event of shown.events)
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
@@ -585,6 +588,7 @@ function frame(time: number) {
             const top = renderer.toScreen(position, BAG_HEIGHT);
             return { ...middle, radius: Math.max(28, (middle.y - top.y) * 4.5) };
         };
+        const isPeeking = input.isHeld(PEEK_ITEM_NAMES.codes);
         dropLabels.show(
             drops.flatMap((drop) =>
                 isInSight(drop.position)
@@ -611,7 +615,8 @@ function frame(time: number) {
             {
                 isAiming: pointedAt !== undefined,
                 isBusy: isHeld || lockedOn !== undefined,
-                isNameless: !areItemsNamed && !input.isHeld(PEEK_ITEM_NAMES.codes),
+                isFighting: isFighting && !isPeeking,
+                isNameless: !areItemsNamed && !isPeeking,
             },
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));

@@ -8,6 +8,8 @@ import type { BagItem, Inventory, ItemAction } from './inventory.ts';
 import { addToBag, changeInventory, findRoom } from './inventory.ts';
 import type { BodyDef, Item, ItemDef } from './items.ts';
 import type { BetTable } from './gambling.ts';
+import type { Fashion } from './merchantClothes.ts';
+import { pickClothes } from './merchantClothes.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { Actor, World } from './world.ts';
 
@@ -23,11 +25,17 @@ export interface ShopStock {
     rarities: Readonly<Record<Rarity, number>>;
     /** How many times what an item is worth it asks for it. */
     markup: number;
+    /** The same with a shopkeeper in the best of clothes. Without it, they are only for show. */
+    dressedUp?: Pick<ShopStock, 'count' | 'rarities'>;
 }
 
 export type ShopDef = {
     /** Shown over its shelf. */
     name: string;
+    /** What the shopkeeper would like to wear, in their words, as a hint at what they love. */
+    wish?: string;
+    /** Whether they love to wear this kind of item, see `Fashion`. */
+    loves?: (def: ItemDef, kind: string) => boolean;
 } & (
     | {
           /** Null for one that only buys. */
@@ -42,16 +50,18 @@ export interface TradeTable {
     /** What every shop pays for an item of level 1, in scrap. */
     worth: Readonly<Record<Rarity, number>>;
     shops: Readonly<Record<string, ShopDef>>;
+    /** Without it, what shopkeepers wear changes nothing. */
+    fashion?: Fashion;
 }
 
 /** Something on a shelf, and what it costs. */
 export interface ShelfItem extends BagItem {
     readonly price: number;
     /**
-     * Who put it there. What the player sold or gave back costs what they got for it. A `bet` only stands
-     * for what one gets, and stays on the shelf.
+     * Who put it there. What the player sold costs what they got for it, and so does what they `returned`
+     * for what they had just paid. A `bet` only stands for what one gets, and stays on the shelf.
      */
-    readonly from: 'shop' | 'player' | 'bet';
+    readonly from: 'shop' | 'player' | 'returned' | 'bet';
 }
 
 /** What is on the shelf of each shop, by its key in `TradeTable.shops`. */
@@ -135,7 +145,7 @@ function makeRoom(content: Content, shelf: readonly ShelfItem[], item: Item) {
     for (;;) {
         const spot = findRoom(content, 'shelf', left, item);
         if (spot) return { left, spot };
-        const oldest = left.find(({ from }) => from === 'player');
+        const oldest = left.find(({ from }) => from === 'player' || from === 'returned');
         if (!oldest) return undefined;
         left = left.filter((one) => one !== oldest);
     }
@@ -194,13 +204,28 @@ export function trade(
     const isHeld = held?.id === action.item;
     const sold = isHeld ? held : rest.bag.find(({ item }) => item.id === action.item)?.item;
     if (!sold) return 'gone';
-    const { price } = getOffer(content, account, sold);
+    const { price, isRefund } = getOffer(content, account, sold);
     const room = makeRoom(content, shelf, sold);
     if (!room) return 'noRoomOnShelf';
     const paid = Object.fromEntries(
         Object.entries(account.paid).filter(([id]) => id !== `${sold.id}`),
     );
-    const added: ShelfItem = { item: sold, ...room.spot, price, from: 'player' };
+    const added: ShelfItem = {
+        item: sold,
+        ...room.spot,
+        price,
+        from: isRefund ? 'returned' : 'player',
+    };
+    // What makes way can't be bought back any more, but they may have it on.
+    const gone = shelf.filter((one) => one.from === 'player' && !room.left.includes(one));
+    const kept = [...(account.clothes[action.shop] ?? []), ...gone.map(({ item }) => item)];
+    const clothes =
+        gone.length === 0
+            ? account.clothes
+            : {
+                  ...account.clothes,
+                  [action.shop]: pickClothes(content, action.shop, kept).map(({ item }) => item),
+              };
     return {
         inventory: isHeld
             ? rest
@@ -209,6 +234,7 @@ export function trade(
             ...account,
             scrap: scrap + price,
             shelves: putOnShelf([...room.left, added]),
+            clothes,
             paid,
         },
     };

@@ -8,11 +8,12 @@ import { getSlotsFor } from '../sim/inventory.ts';
 import type { BodyDef, Item, SlotDef, Turns } from '../sim/items.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
+import { isLoved, wouldWear } from '../sim/merchantClothes.ts';
 import type { ShelfItem } from '../sim/trading.ts';
 import { getOffer } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { TURN } from './bindings.ts';
-import { markAsAbout, markAsPanel } from './elements.ts';
+import { createIcon, markAsAbout, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { createItemGrid, isInside } from './itemGrid.ts';
 import type { ItemGrid } from './itemGrid.ts';
@@ -26,6 +27,18 @@ import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeT
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
+
+/** Marks what a shopkeeper would put on, and what they would love to. */
+const LIKES = {
+    wears: {
+        icon: 'M12 3a3 3 0 0 0-3 3h2a1 1 0 1 1 1.6.8c-.9.6-1.6 1.3-1.6 2.6L2.6 15.600C1.400 16.500 2 18.500 3.500 18.500h17c1.500 0 2.100-2 .9-2.900L13 9.400c0-.4.300-.6.800-1A3 3 0 0 0 12 3zM12 11.200l7 5.300H5z',
+        text: 'They’d wear this',
+    },
+    loves: {
+        icon: 'M12 21C5 15.500 2 12.300 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 3.800-3 7-10 12.500z',
+        text: 'They’d love to wear this',
+    },
+} as const;
 
 const SHOP_HINT = 'Right click buys, Ctrl+click sells';
 
@@ -114,6 +127,7 @@ export function createInventoryPanel(
     create('div', 'hint', lockerPanel).textContent = 'Right click takes out, Ctrl+click puts away';
     const shopPanel = create('div', 'card shop', beside);
     const shopName = create('div', 'locker-title', shopPanel);
+    const shopWish = create('div', 'wish', shopPanel);
     const shelf = createItemGrid(shopPanel, content, 'shelf');
     const shopHint = create('div', 'hint', shopPanel);
     shopHint.textContent = SHOP_HINT;
@@ -191,6 +205,27 @@ export function createInventoryPanel(
         if (offered) return describePrice(offered, scrap);
         const isInBag = inventory?.bag.some((one) => one.item.id === item.id);
         return isInBag && account ? describeOffer(getOffer(content, account, item)) : undefined;
+    };
+
+    /** What the shopkeeper thinks of wearing something in the bag, if they would. */
+    const getLiking = (item: Item): keyof typeof LIKES | undefined => {
+        if (besideNow?.opens !== 'shop' || !account) return undefined;
+        const { shop } = besideNow;
+        const isInBag = inventory?.bag.some((one) => one.item.id === item.id);
+        // What is only given back goes on the shelf again.
+        if (!isInBag || getOffer(content, account, item).isRefund) return undefined;
+        if (!wouldWear(content, account, shop, item)) return undefined;
+        return isLoved(content, shop, item) ? 'loves' : 'wears';
+    };
+
+    const drawBag = () => {
+        bag.draw(inventory?.bag ?? [], body, (element, { item }) => {
+            const liking = getLiking(item);
+            if (!liking) return;
+            const mark = create('div', 'liking', element);
+            mark.dataset.liking = liking;
+            mark.append(createIcon(LIKES[liking].icon));
+        });
     };
 
     /** The grid that a click would be for. */
@@ -313,6 +348,7 @@ export function createInventoryPanel(
         }
         // What the pointer is on, when the hand is free.
         const hovered = held || !isOpen ? undefined : getItemUnder();
+        const liking = hovered && getLiking(hovered);
         // Taking something in hand lets go of what it explained.
         if (held) tooltip.unpin();
         tooltip.update(
@@ -327,6 +363,7 @@ export function createInventoryPanel(
                     getWearer: () => player,
                     price: getPrice(hovered),
                     bet: getBetName(hovered),
+                    wish: liking && LIKES[liking].text,
                 },
             pointer,
             !grid && !slot,
@@ -499,8 +536,11 @@ export function createInventoryPanel(
         beside.hidden = !what;
         lockerPanel.hidden = what?.opens !== 'locker';
         shopPanel.hidden = what?.opens !== 'shop';
-        if (what?.opens === 'shop')
-            shopName.textContent = content.trade?.shops[what.shop]?.name ?? '';
+        const shop = what?.opens === 'shop' ? content.trade?.shops[what.shop] : undefined;
+        shopName.textContent = shop?.name ?? '';
+        shopWish.textContent = shop?.wish ? `“${shop.wish}”` : '';
+        // The marks are about this shop.
+        shownInventory = undefined;
         account = shownAccount = undefined;
         offeredId = surprise = undefined;
         locker.draw([], body);
@@ -608,13 +648,16 @@ export function createInventoryPanel(
                 shownInventory = undefined;
                 shownAccount = undefined;
             }
-            if (account && account !== shownAccount) drawBeside(account);
+            if (account && account !== shownAccount) {
+                drawBeside(account);
+                drawBag();
+            }
             shelf.markLifted(offeredId);
             const amount = `${scrap}`;
             if (scrapCount.textContent !== amount) scrapCount.textContent = amount;
             if (inventory !== shownInventory) {
                 shownInventory = inventory;
-                bag.draw(inventory?.bag ?? [], body);
+                drawBag();
                 drawWorn();
                 // It may be about something that moved.
                 tooltip.markStale();

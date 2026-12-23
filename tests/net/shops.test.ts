@@ -26,7 +26,9 @@ const content: Content = {
             ...{ slots: [], size: { width: 1, height: 1 }, name: 'Small' },
         },
     },
-    items: { cap: { ...piece, name: 'Cap' } },
+    items: {
+        cap: { ...piece, name: 'Cap', wornModel: { name: 'crown', color: 1 } },
+    },
     skills: {},
     entities: {
         hatter: {
@@ -154,4 +156,34 @@ it.each([-5, 1.5, 'lots', null])('keeps scrap that makes no sense aside: %s', (s
     expect(play(game, 'me').getAccount().scrap).toBe(0);
     game.save();
     expect(readFile().leftOver).toEqual([{ key: 'me', scrap }]);
+});
+
+it('leaves shopkeepers in what they wear over a restart, and keeps what this version has no use for', async () => {
+    let game = start();
+    const wren = play(game, 'me');
+    const cap = wren.give('cap', { level: 3 });
+    await wren.act({ type: 'sell', item: cap, shop });
+    expect(wren.getSeen()).toEqual([wren.getAccount()]);
+    game.save();
+    interface Saved {
+        players: { clothes?: unknown[] }[];
+    }
+    const read = () => JSON.parse(readFileSync(path, 'utf8')) as Saved;
+    const worn = { shop, item: { kind: 'cap', level: 3 } };
+    expect(read().players[0]?.clothes).toEqual([worn]);
+
+    const odd = [{ shop: 'gone', item: { kind: 'cap' } }, { shop, item: { kind: 'gone' } }, 7];
+    const save = read();
+    save.players = save.players.map((player) => ({ ...player, clothes: [worn, ...odd] }));
+    writeFileSync(path, JSON.stringify(save));
+    game = start();
+    const again = play(game, 'me');
+    await again.act({ type: 'stow' });
+    expect(again.getAccount().clothes).toMatchObject({ [shop]: [{ kind: 'cap', level: 3 }] });
+    expect(again.getAccount().shelves[shop]?.filter(({ from }) => from === 'player')).toEqual([]);
+    expect(again.getSeen()).toEqual([again.getAccount()]);
+    game.save();
+    const saved = read().players[0]?.clothes;
+    expect(saved).toHaveLength(4);
+    expect(saved).toEqual(expect.arrayContaining([worn, ...odd]));
 });

@@ -43,18 +43,17 @@ const hatter = {
 } as const;
 
 let ids = 1;
-const put = (kind: string, from: ShelfItem['from']): ShelfItem => ({
-    ...{ item: { id: ids++, kind }, x: 0, y: 0, turns: 0, price: 1, from },
+const put = (kind: string, from: ShelfItem['from'], level = 1): ShelfItem => ({
+    ...{ item: { id: ids++, kind, level }, x: 0, y: 0, turns: 0, price: 1, from },
 });
 const listWorn = (shelf: readonly ShelfItem[], shop = 'hats') =>
-    getClothesSold(content, hatter, { shelves: { [shop]: shelf } }).map(({ name, slot }) => [
-        name,
-        slot,
-    ]);
+    getClothesSold(content, hatter, { clothes: {}, shelves: { [shop]: shelf } }).map(
+        ({ name, slot }) => [name, slot],
+    );
 
-it('puts on what the player sold them, the last for each place, and nothing of their own stock', () => {
-    const sold = [put('hat', 'player'), put('socks', 'player'), put('cap', 'player')];
-    expect(listWorn([...sold, put('hat', 'shop'), put('hat', 'bet')])).toEqual([
+it('puts on what the player sold them, one for each place, and nothing of their own stock', () => {
+    const sold = [put('hat', 'player'), put('socks', 'player'), put('cap', 'player', 2)];
+    expect(listWorn([...sold, put('hat', 'shop', 9), put('hat', 'bet', 9)])).toEqual([
         ['crown', 'head'],
         ['shoes', 'feet'],
     ]);
@@ -65,5 +64,7 @@ it('leaves what they have no place for, or was sold to someone else', () => {
     expect(listWorn(['ring', 'bags', 'axe'].map((kind) => put(kind, 'player')))).toEqual([]);
     expect(listWorn([put('hat', 'player')], 'shoes')).toEqual([]);
     expect(getClothesSold(content, hatter, undefined)).toEqual([]);
-    expect(getClothesSold(content, {}, { shelves: { hats: [put('hat', 'player')] } })).toEqual([]);
+    expect(
+        getClothesSold(content, {}, { clothes: {}, shelves: { hats: [put('hat', 'player')] } }),
+    ).toEqual([]);
 });

@@ -9,9 +9,14 @@ import { getOpenRiftLevel } from './rift.ts';
 import type { ShelfItem, Shelves, ShopDef, ShopStock } from './trading.ts';
 import { getBuyingPrice } from './trading.ts';
 import type { World } from './world.ts';
+import type { Account } from './accounts.ts';
+import { blend, blendRarities, getStyle, keepClothes } from './merchantClothes.ts';
 
-/** Rolls what a shop has. Something that there is no room for is left out. */
-function rollShelf(content: Content, world: World, stock: ShopStock): ShelfItem[] {
+/**
+ * Rolls what a shop has. Something that there is no room for is left out. `style` is how well dressed the
+ * shopkeeper is, see `getStyle`.
+ */
+function rollShelf(content: Content, world: World, stock: ShopStock, style: number): ShelfItem[] {
     const { trade, items = {} } = content;
     if (!trade) return [];
     const { rng } = world;
@@ -19,9 +24,14 @@ function rollShelf(content: Content, world: World, stock: ShopStock): ShelfItem[
     const kinds = Object.entries(items).flatMap(([kind, def]) =>
         !isUnique(def) && stock.sells(def) ? [[kind, def.drop ?? 0] as const] : [],
     );
-    const rarities = Object.entries(stock.rarities) as [Rarity, number][];
+    const { dressedUp = stock } = stock;
+    const rarities = Object.entries(blendRarities(stock.rarities, dressedUp.rarities, style)) as [
+        Rarity,
+        number,
+    ][];
+    const count = Math.round(blend(stock.count, dressedUp.count, style));
     const shelf: ShelfItem[] = [];
-    for (let left = stock.count; left > 0; left--) {
+    for (let left = count; left > 0; left--) {
         const [rarity, kind] = [pickByWeight(rng, rarities), pickByWeight(rng, kinds)];
         if (rarity === undefined || kind === undefined) continue;
         const item = { id: world.nextId++, ...rollItem(content, kind, level, rarity, rng) };
@@ -47,27 +57,35 @@ function layOutBets(content: Content, world: World, bets: BetTable): ShelfItem[]
     return shelf;
 }
 
-const fillShelf = (content: Content, world: World, shop: ShopDef): ShelfItem[] => {
+const fillShelf = (content: Content, world: World, shop: ShopDef, style: number): ShelfItem[] => {
     if ('bets' in shop) return layOutBets(content, world, shop.bets);
-    return shop.stock ? rollShelf(content, world, shop.stock) : [];
+    return shop.stock ? rollShelf(content, world, shop.stock, style) : [];
 };
 
-/** Rolls the shelves of every shop for one player, at the level of the highest open rift. */
-export const rollShelves = (content: Content, world: World): Shelves =>
+/**
+ * Rolls the shelves of every shop for one player, at the level of the highest open rift, and by what
+ * the shopkeepers have kept to wear.
+ */
+export const rollShelves = (content: Content, world: World, clothes: Account['clothes']): Shelves =>
     Object.fromEntries(
         Object.entries(content.trade?.shops ?? {}).map(([name, shop]) => [
             name,
-            fillShelf(content, world, shop),
+            fillShelf(
+                content,
+                world,
+                shop,
+                getStyle(content, world, { clothes, shelves: {} }, name),
+            ),
         ]),
     );
 
-/** Gives every player new shelves. What they sold is gone from them too. */
+/** Gives every player new shelves. What they sold is gone from them, but for what shopkeepers wear. */
 export function restockShops(content: Content, world: World): void {
     if (!world.accounts) return;
     world.accounts = Object.fromEntries(
-        Object.entries(world.accounts).map(([id, account]) => [
-            id,
-            { ...account, shelves: rollShelves(content, world) },
-        ]),
+        Object.entries(world.accounts).map(([id, account]) => {
+            const clothes = keepClothes(content, account);
+            return [id, { ...account, clothes, shelves: rollShelves(content, world, clothes) }];
+        }),
     );
 }

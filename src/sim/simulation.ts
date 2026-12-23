@@ -33,11 +33,13 @@ import type {
     SavedAccount,
     SavedCharacter,
     SavedDrop,
+    SavedGarment,
     SavedItem,
     SavedWorld,
 } from './savedGame.ts';
 import {
     getDropExtra,
+    restoreClothes,
     isKnownItem,
     restoreInventory,
     restoreItem,
@@ -92,7 +94,11 @@ export interface Simulation {
      * Adds what was saved that someone has in the town, for `Actor.account`, and stocks the shops for them.
      * Returns which it is, and what of the locker has to stay in the file.
      */
-    addAccount(saved: SavedAccount): { account: number; waiting: SavedItem[] };
+    addAccount(saved: SavedAccount): {
+        account: number;
+        waiting: SavedItem[];
+        waitingClothes: SavedGarment[];
+    };
     /** Gives a new world what was saved about one. Returns the items that the game doesn't have. */
     restoreWorld(saved: SavedWorld): SavedDrop[];
     /** What can be done to the world from outside its rules, between two ticks. */
@@ -355,12 +361,18 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             actor.health = getMaxHealth(content, actor);
             return unknown;
         },
-        addAccount({ locker, scrap }) {
+        addAccount({ locker, scrap, clothes: saved }) {
             const account = world.nextId++;
             const { placed, waiting } = restoreLocker(content, locker, () => world.nextId++);
-            const shelves = rollShelves(content, world);
-            setAccount(world, { account }, { locker: placed, scrap, shelves, paid: {} });
-            return { account, waiting };
+            const { clothes, waiting: waitingClothes } = restoreClothes(
+                content,
+                saved,
+                () => world.nextId++,
+            );
+            const shelves = rollShelves(content, world, clothes);
+            const has = { locker: placed, scrap, shelves, clothes, paid: {} };
+            setAccount(world, { account }, has);
+            return { account, waiting, waitingClothes };
         },
         restoreWorld({ openRiftLevel, discovered, drops: saved }) {
             world.openRiftLevel = openRiftLevel;

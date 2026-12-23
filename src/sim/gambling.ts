@@ -2,6 +2,7 @@ import type { Rarity } from './affixes.ts';
 import { isUnique, rollItem } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { Item, ItemDef } from './items.ts';
+import { blend, blendRarities } from './merchantClothes.ts';
 import { getItemDef } from './items.ts';
 import { pickByWeight } from './monsterDrops.ts';
 import type { Rng } from './rng.ts';
@@ -14,6 +15,8 @@ export interface BetTable {
     rarities: Readonly<Record<Rarity, number>>;
     /** How likely it is to be a unique instead, from 0 to 1. */
     unique: number;
+    /** The same for a gambler in the best of clothes. Without it, they are only for show. */
+    dressedUp?: Pick<BetTable, 'rarities' | 'unique'>;
     /** How many times what a common item is worth a bet costs. */
     markup: number;
     /** What bets on clothes are called, by where those are worn, such as `Boots`. Weapons have names. */
@@ -72,11 +75,20 @@ export function listBets({ items = {} }: Content): string[] {
     });
 }
 
+/** The odds with a gambler who is dressed this well, see `getStyle`. */
+export const getOdds = (bets: BetTable, style: number): Pick<BetTable, 'rarities' | 'unique'> => {
+    const { rarities, unique, dressedUp = bets } = bets;
+    return {
+        rarities: blendRarities(rarities, dressedUp.rarities, style),
+        unique: blend(unique, dressedUp.unique, style),
+    };
+};
+
 /** Rolls what a bet turns out to be. `on` is what stands for it, with its level. */
 export function rollBet(
     content: Content,
     rng: Rng,
-    { rarities, unique }: BetTable,
+    { rarities, unique }: Pick<BetTable, 'rarities' | 'unique'>,
     { kind, level = 1 }: Pick<Item, 'kind' | 'level'>,
 ): Omit<Item, 'id'> {
     const special = pickByWeight(rng, [

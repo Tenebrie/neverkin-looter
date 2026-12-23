@@ -314,6 +314,12 @@ test('a shopkeeper puts on what they were sold, until it is bought back', async 
     const says = page.locator('.overhead .says');
     const goodbye = page.locator('#choice').getByText('Goodbye');
     await openShop(page, game, 'gardener');
+    // They say what they would think of wearing it.
+    const likings = page.locator('#inventory .bag .liking');
+    await expect(likings).toHaveCount(2);
+    await page.mouse.move(...(await findCell(page, 'bag', 3, 0)));
+    await expect(page.locator('.item-tooltip .wish')).toHaveText('They’d love to wear this');
+    await page.screenshot({ path: testInfo.outputPath('likings.png') });
     for (const x of [0, 3]) await clickWithControl(page, await findCell(page, 'bag', x, 0));
     await expect.poll(() => listBag(game)).toEqual([]);
     await page.keyboard.press('Escape');

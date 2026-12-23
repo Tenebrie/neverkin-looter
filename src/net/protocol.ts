@@ -84,6 +84,8 @@ export type ServerMessage =
 
 /** Longer lines are not from anyone who types. */
 const MAX_LINE = 2000;
+/** Names in content are much shorter. */
+const MAX_NAME = 64;
 
 /** Returns undefined for anything malformed, so a broken client can't crash the server. */
 export function parseClientMessage(data: Message): ClientMessage | undefined {
@@ -99,7 +101,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     if (message.type === 'menu' && typeof message.open === 'boolean') {
         return { type: 'menu', open: message.open };
     }
-    if (message.type === 'class' && typeof message.kind === 'string') {
+    if (message.type === 'class' && isName(message.kind)) {
         return { type: 'class', kind: message.kind };
     }
     if (
@@ -160,6 +162,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
 }
 
+/**
+ * A name of something in content, such as a slot. Never one that every object has a property by, such
+ * as `constructor`, which would be found wherever it is looked up.
+ */
+function isName(value: unknown): value is string {
+    return typeof value === 'string' && value.length <= MAX_NAME && !(value in Object.prototype);
+}
+
 /** Counters are sent back as 32 bits. */
 function isCount(value: unknown): value is number {
     return Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 32;
@@ -185,7 +195,7 @@ function toItemAction(value: unknown): ItemAction | undefined {
     if (type === 'take' || type === 'equip')
         return isCount(value.item) ? { type, item: value.item } : undefined;
     if (type === 'wear' || type === 'unequip')
-        return typeof value.slot === 'string' ? { type, slot: value.slot } : undefined;
+        return isName(value.slot) ? { type, slot: value.slot } : undefined;
     if (type === 'drop' || type === 'stow') return { type };
     if (type !== 'put' || !isRecord(value.spot)) return undefined;
     const { x, y, turns } = value.spot;

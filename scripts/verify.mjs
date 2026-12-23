@@ -13,7 +13,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
     findSlowdowns,
+    getPlaywrightFailures,
     getPlaywrightTimes,
+    getVitestFailures,
     getVitestTimes,
     listSlowest,
     readHistory,
@@ -94,6 +96,11 @@ const thisRun = {
     steps: rounded(Object.fromEntries(results.map(({ name, seconds }) => [name, seconds]))),
     tests: rounded(vitest ? getVitestTimes(vitest, root) : {}),
     game: rounded(playwright ? getPlaywrightTimes(playwright, root) : {}),
+    failed: [
+        ...failures.map(({ name }) => name),
+        ...(vitest ? getVitestFailures(vitest, root) : []),
+        ...(playwright ? getPlaywrightFailures(playwright, root) : []),
+    ],
 };
 const history = existsSync(HISTORY) ? readHistory(readFileSync(HISTORY, 'utf8')) : [];
 mkdirSync(dirname(HISTORY), { recursive: true });

@@ -111,10 +111,7 @@ export function createPerson(
             mesh.geometry.dispose();
         }
         cloths = cloth.map((spec) => createCloth(spec, material));
-        for (const { mesh } of cloths) {
-            mesh.castShadow = mesh.receiveShadow = true;
-            pelvis.add(mesh);
-        }
+        for (const { mesh } of cloths) pelvis.add(mesh);
     };
 
     const spine = group(hips);

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import { getItemDef } from '../../src/sim/items.ts';
@@ -395,6 +395,12 @@ test('Alt keeps a tooltip where it is, and Ctrl+click throws an item on the grou
     expect(own()?.inventory?.held).toBeUndefined();
 });
 
+async function getMiddle(element: Locator): Promise<[number, number]> {
+    const box = await element.boundingBox();
+    if (!box) throw new Error('Not on the page');
+    return [box.x + box.width / 2, box.y + box.height / 2];
+}
+
 test.describe('without a trackpad', () => {
     test.use({
         userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0',
@@ -426,5 +432,39 @@ test.describe('without a trackpad', () => {
         await expect(slot.locator('.tooltip')).not.toHaveAttribute('data-pinned');
         await slot.click({ button: 'middle' });
         await expect(slot.locator('.tooltip')).toHaveAttribute('data-pinned');
+
+        // Browsers tell of a second button only through mouse events.
+        await page.mouse.down({ button: 'right' });
+        await page.mouse.click(...(await getMiddle(slot)), { button: 'middle' });
+        await expect(slot.locator('.tooltip')).not.toHaveAttribute('data-pinned');
+        await page.mouse.up({ button: 'right' });
     });
+});
+
+test('buffs that come and go leave nothing behind that listens to keys', async ({ page, game }) => {
+    await page.addInitScript(() => {
+        const add = window.addEventListener.bind(window);
+        const counted = window as Window & { keyListeners?: number };
+        counted.keyListeners = 0;
+        window.addEventListener = (type: string, ...rest: [EventListenerOrEventListenerObject]) => {
+            if (type === 'keydown') counted.keyListeners = (counted.keyListeners ?? 0) + 1;
+            add(type, ...rest);
+        };
+    });
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()).toBeDefined();
+    const player = own() as Actor;
+    const count = () =>
+        page.evaluate(() => (window as Window & { keyListeners?: number }).keyListeners);
+    const tile = page.locator('.buff[data-buff="shielded"]');
+    const before = await count();
+    expect(before).toBeGreaterThan(0);
+    for (let round = 0; round < 3; round++) {
+        giveBuff(content, player, 'shielded', player.id);
+        await expect(tile).toBeVisible();
+        player.buffs = {};
+        await expect(tile).toHaveCount(0);
+    }
+    expect(await count()).toBe(before);
 });

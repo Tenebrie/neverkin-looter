@@ -2,7 +2,9 @@ import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import type { Connection } from '../net/connection.ts';
+import type { Content } from '../sim/content.ts';
 import type { Game } from './game.ts';
+import { createGame } from './game.ts';
 import type { RunningServer } from './webSocketServer.ts';
 import { serve } from './webSocketServer.ts';
 
@@ -39,4 +41,55 @@ it('drops a connection that no longer answers, and keeps one that says nothing b
     expect(joined[0]?.alive).toHaveBeenCalled();
     expect(joined[1]?.alive).not.toHaveBeenCalled();
     expect(joined.map(({ from }) => from)).toEqual([{ page: 'one', window: 2 }, {}]);
+});
+
+it('goes on after a tick that throws, and says so', async () => {
+    const printed = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let ticks = 0;
+    const failing = {
+        skip() {},
+        tick: () => (++ticks <= 3 ? Promise.reject(new Error('broken')) : Promise.resolve()),
+    } as unknown as Game;
+    const other = await serve(failing, '127.0.0.1', 0);
+    try {
+        await vi.waitFor(() => expect(ticks).toBeGreaterThan(10));
+        // Once, however often it happens.
+        expect(printed).toHaveBeenCalledOnce();
+        expect(String(printed.mock.calls[0]?.[1])).toContain('broken');
+    } finally {
+        await other.close();
+        printed.mockRestore();
+    }
+});
+
+it('goes on after messages and addresses that nobody should send', async () => {
+    const slot = { at: { x: 0, y: 0 }, size: { width: 1, height: 1 }, label: '', takes: 'head' };
+    const content: Content = {
+        room: { width: 40, height: 40 },
+        actors: {
+            hero: {
+                ...{ team: 'players', radius: 0.5, moveSpeed: 5, acceleration: 50 },
+                ...{ maxHealth: 10, skills: [] },
+                body: { slots: [{ ...slot, name: 'head' }], size: { width: 1, height: 1 } },
+            },
+        },
+        skills: {},
+    };
+    const errors: unknown[] = [];
+    const host = { onError: (error: unknown) => errors.push(error) };
+    const game = createGame(content, 'hero', () => 1, host);
+    const other = await serve(game, '127.0.0.1', 0);
+    try {
+        const socket = new WebSocket(`ws://127.0.0.1:${other.port}//?player=me`);
+        await once(socket, 'open');
+        const still = { x: 0, y: 0 };
+        const item = { type: 'unequip', slot: 'constructor' };
+        const input = { move: still, aim: still, item };
+        socket.send(JSON.stringify({ type: 'input', seq: 1, input }));
+        const { tick } = game.world;
+        await vi.waitFor(() => expect(game.world.tick).toBeGreaterThan(tick + 10));
+        expect(errors).toEqual([]);
+    } finally {
+        await other.close();
+    }
 });

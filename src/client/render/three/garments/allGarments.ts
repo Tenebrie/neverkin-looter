@@ -119,6 +119,7 @@ const GARMENTS: Readonly<Record<GarmentName, (dyes: Dyes) => Garment>> = {
     caparison: createCaparison,
 };
 
+export const GARMENT_NAMES = Object.keys(GARMENTS) as GarmentName[];
 const isGarment = (name: string): name is GarmentName => Object.hasOwn(GARMENTS, name);
 
 /** Kept for the next one who wears the same in the same colours. */

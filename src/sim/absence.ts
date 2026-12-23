@@ -1,5 +1,5 @@
 import type { Content } from './content.ts';
-import { getActorDef } from './content.ts';
+import { getMaxHealth } from './actorStats.ts';
 import type { Dungeon } from './dungeon.ts';
 import type { Inventory } from './inventory.ts';
 import type { Rifts } from './rift.ts';
@@ -11,7 +11,10 @@ export interface Absence {
     kind: string;
     position: Vec2;
     facing: number;
-    health: number;
+    /** Missing if they were dead, who come back with all of it. */
+    health: number | undefined;
+    barrier: Actor['barrier'];
+    ablation: Actor['ablation'];
     cooldowns: Actor['cooldowns'];
     buffs: Actor['buffs'];
     /** The dungeon that was open, if any. Their places in it are lost once it is gone. */
@@ -27,7 +30,6 @@ export interface Absence {
 
 /** Call as a player leaves. The world forgets about them, apart from what this returns. */
 export function recordAbsence(
-    content: Content,
     world: World,
     actor: Actor,
     rifts: Pick<Rifts, 'isInside' | 'respawnPoint'>,
@@ -39,7 +41,9 @@ export function recordAbsence(
         kind: actor.kind,
         position: isDead ? rifts.respawnPoint(actor) : { ...actor.position },
         facing: actor.facing,
-        health: isDead ? getActorDef(content, actor.kind).maxHealth : actor.health,
+        health: isDead ? undefined : actor.health,
+        barrier: actor.barrier,
+        ablation: actor.ablation,
         cooldowns: { ...actor.cooldowns },
         buffs: actor.buffs,
         dungeon: world.rift?.dungeon,
@@ -64,9 +68,12 @@ export function resumeAbsence(
     // Without any, they start where new players do.
     if (experience !== undefined) actor.experience = experience;
     if (absence.invulnerable !== undefined) actor.invulnerable = absence.invulnerable;
-    actor.health = health;
+    if (absence.barrier) actor.barrier = absence.barrier;
+    if (absence.ablation) actor.ablation = absence.ablation;
     actor.cooldowns = { ...cooldowns };
     actor.buffs = buffs;
+    // Last, as what they wear, their level and their buffs add to it.
+    actor.health = health ?? getMaxHealth(content, actor);
     actor.facing = facing;
     const isLost = absence.isInside && !isSameRift;
     actor.position = { ...(isLost ? (content.rift?.arrival ?? HOME) : position) };

@@ -5,7 +5,7 @@
 //   node scripts/iconSheet.mjs 'M4 3 L10 3 Z' ... drafts, as SVG paths in a 24 by 24 box
 // The picture is written to logs/icons.png.
 import { mkdirSync } from 'node:fs';
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import { buffs } from '../src/content/allBuffs.ts';
 import { glossary } from '../src/content/glossary.ts';
 import { skills } from '../src/content/allSkills.ts';

@@ -17,13 +17,20 @@ const readOwn = (page: Page) =>
         return own && { kind: own.kind, experience: own.experience ?? 0 };
     });
 
+/** Nothing in these games may go wrong unseen. */
+const loud = {
+    onError(error: unknown) {
+        throw error;
+    },
+};
+
 test('windows go on with their own characters after they close and the server restarts', async ({
     browser,
 }, testInfo) => {
     const path = testInfo.outputPath('saves/play.json');
     const start = async (port: number) => {
         const file = createSaveFile(path);
-        const game = createGame(calm, 'player', Date.now, {}, undefined, undefined, {}, file);
+        const game = createGame(calm, 'player', Date.now, loud, undefined, undefined, {}, file);
         return { game, server: await serve(game, '127.0.0.1', port) };
     };
     let running = await start(0);
@@ -118,7 +125,7 @@ test('says that nothing is saved when the save is from another version', async (
     const path = testInfo.outputPath('play.json');
     writeFileSync(path, '{"migrations": ["to2Else"]}');
     const file = createSaveFile(path, { log: () => {} });
-    const game = createGame(calm, 'player', Date.now, {}, undefined, undefined, {}, file);
+    const game = createGame(calm, 'player', Date.now, loud, undefined, undefined, {}, file);
     const server = await serve(game, '127.0.0.1', 0);
     const page = await browser.newPage();
     await prepare(page, `ws://127.0.0.1:${server.port}`, 0);

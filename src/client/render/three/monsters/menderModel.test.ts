@@ -1,10 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
-import { steadyBreath } from '../../../../../tests/support/steadyBreath.ts';
 import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import { createMender } from './menderModel.ts';
-
-steadyBreath();
 
 const MODEL: PlainActorModel = { name: 'mender', color: 0x2f9c8c, height: 2.1 };
 const RADIUS = 0.45;

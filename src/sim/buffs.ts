@@ -1,3 +1,4 @@
+import type { Attempt } from './attempt.ts';
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import { getMaxHealth, isSpared } from './actorStats.ts';
@@ -280,6 +281,7 @@ export function createBuffEffects(
         buffs: Actor['buffs'],
         options?: { share?: number; at?: Vec2 },
     ) => void,
+    attempt: Attempt,
 ) {
     const findActor = (id: number) => world.actors.find((other) => other.id === id);
     /** What someone has just lost goes off, for whoever gave it to them. */
@@ -333,7 +335,7 @@ export function createBuffEffects(
         hit(actor: Actor, hit: { amount: number; source: number }): void {
             for (const name of Object.keys(actor.buffs)) {
                 const def = getBuffDef(content, name);
-                if (def.onHit) def.onHit(contextOf(actor), hit);
+                attempt(() => def.onHit?.(contextOf(actor), hit));
             }
         },
         /** Call once per tick. Not everyone loses or gains health on the same one. */
@@ -357,7 +359,7 @@ export function createBuffEffects(
             if ((world.tick + actor.id) % WEAR_TICKS !== 0) return;
             for (const name of Object.keys(actor.buffs)) {
                 const def = getBuffDef(content, name);
-                if (def.update && actor.health > 0) def.update(contextOf(actor));
+                if (actor.health > 0) attempt(() => def.update?.(contextOf(actor)));
             }
             for (const [name, buff] of Object.entries(actor.buffs)) {
                 const { stacks, source, healing = 0, ticksLeft } = buff;

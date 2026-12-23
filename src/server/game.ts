@@ -5,6 +5,7 @@ import { MAX_PLAYERS, parseClientMessage, SNAPSHOT_TICKS } from '../net/protocol
 import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
+import { createAttempt } from '../sim/attempt.ts';
 import { getActorDef } from '../sim/content.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Absence } from '../sim/absence.ts';
@@ -17,20 +18,24 @@ import { worldCommands } from '../terminal/allWorldCommands.ts';
 import { CommandError } from '../terminal/commandError.ts';
 import { runLine } from '../terminal/runCommand.ts';
 import type { BuildSwitch, SavedGames } from '../terminal/worldContext.ts';
+import { createErrorLog } from './errorLog.ts';
 import { createGameRecord } from './gameRecord.ts';
 import type { SaveFile } from './saveFile.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
 import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 
-const defaultHost: Host = {
-    settle: () => setImmediate(),
-    onError: (error) => console.error('A skill failed:', error),
-    // Client and server run the same code, so until we see real numbers, treat these as bugs.
-    onDisagreement: ({ tick, actor, distance }) =>
-        console.warn(
-            `Tick ${tick}: player ${actor} claims to be ${distance.toFixed(2)} units away`,
-        ),
-};
+function createDefaultHost(): Host {
+    const logError = createErrorLog();
+    return {
+        settle: () => setImmediate(),
+        onError: (error) => logError('Something in the game failed:', error),
+        // Client and server run the same code, so until we see real numbers, treat these as bugs.
+        onDisagreement: ({ tick, actor, distance }) =>
+            console.warn(
+                `Tick ${tick}: player ${actor} claims to be ${distance.toFixed(2)} units away`,
+            ),
+    };
+}
 
 /** Beyond this many waiting inputs, catch up at once rather than lag further behind. */
 const MAX_BACKLOG = 8;
@@ -214,12 +219,13 @@ export function createGame(
     content: Content,
     playerKind: string,
     newSeed: () => number = Date.now,
-    host: Partial<Host> = {},
+    givenHost: Partial<Host> = {},
     monitor: Monitor = silent,
     saved?: World,
     terminal?: TerminalAccess,
     file?: SaveFile,
 ): Game {
+    const host: Host = { ...createDefaultHost(), ...givenHost };
     const players = new Set<Player>();
     /** The players of the saved world, for those who join to take over. */
     let unclaimed: Absence[] = [];
@@ -238,11 +244,10 @@ export function createGame(
         // Saved before some kinds of entity were taken out of the game.
         world.plainEntities = world.plainEntities.filter(({ kind }) => content.entities?.[kind]);
         const created = createSimulation(content, world, {
-            ...defaultHost,
             ...host,
             onDisagreement(disagreement) {
                 monitor.record(`disagreement.${disagreement.actor}`, disagreement.distance);
-                (host.onDisagreement ?? defaultHost.onDisagreement)(disagreement);
+                host.onDisagreement(disagreement);
             },
         });
         if (saved) created.interventions.bringAshore();
@@ -264,10 +269,11 @@ export function createGame(
     let ticking = false;
     const postponed: (() => void)[] = [];
 
+    const attempt = createAttempt(host.onError);
     /** Messages can arrive while a tick waits for abilities, but the world may not change then. */
     const betweenTicks = (change: () => void) => {
         if (ticking) postponed.push(change);
-        else change();
+        else attempt(change);
     };
 
     /** When each attack that a player still has to judge landed. */
@@ -735,9 +741,11 @@ export function createGame(
             ticking = true;
             try {
                 await advance(stillDue);
+            } catch (error) {
+                host.onError(error);
             } finally {
                 ticking = false;
-                for (const change of postponed.splice(0)) change();
+                for (const change of postponed.splice(0)) attempt(change);
                 if (players.size > 0 && --ticksUntilSave <= 0) saveGame();
             }
         },

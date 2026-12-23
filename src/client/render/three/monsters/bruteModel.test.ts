@@ -1,10 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { steadyBreath } from '../../../../../tests/support/steadyBreath.ts';
 import type { PlainActorModel, Pose } from '../../renderer.ts';
 import { createBrute } from './bruteModel.ts';
-
-steadyBreath();
 
 const BALLAST: PlainActorModel = { name: 'brute', color: 0xb5503c, height: 2.4 };
 

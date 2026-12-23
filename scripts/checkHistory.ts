@@ -20,6 +20,8 @@ export type CheckRun = {
     steps: Record<string, number>;
     tests: Record<string, number>;
     game: Record<string, number>;
+    /** The steps and tests that failed. Runs from before this was kept have none. */
+    failed?: string[];
 };
 
 type Times = Record<string, number>;
@@ -149,8 +151,42 @@ export function summarizeTrend(history: CheckRun[], count = USUAL_RUNS): string[
     return lines.length > 0 ? lines : ['no passing runs yet'];
 }
 
+/**
+ * Tests that failed in a run and passed in another on the same commit without any changes, so by
+ * chance, the most frequent first.
+ */
+export function listFlaky(history: CheckRun[]): string[] {
+    const clean = history.filter((run) => run.commit !== null && run.dirty === false);
+    const counts = new Map<string, number>();
+    for (const run of clean) {
+        const hasPassed = clean.some(
+            (other) => other.ok && other.commit === run.commit && other.kind === run.kind,
+        );
+        if (!hasPassed) continue;
+        for (const name of run.failed ?? []) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return [...counts]
+        .sort(([, a], [, b]) => b - a)
+        .map(([name, count]) => `failed by chance ${count}x: ${name}`);
+}
+
 /** What Vitest's JSON reporter writes, as far as it is read here. */
-export type VitestReport = { testResults: { name: string; startTime: number; endTime: number }[] };
+export type VitestReport = {
+    testResults: {
+        name: string;
+        startTime: number;
+        endTime: number;
+        assertionResults?: { fullName: string; status: string }[];
+    }[];
+};
+
+/** The unit tests that failed, by file and name. */
+export const getVitestFailures = (report: VitestReport, root: string): string[] =>
+    report.testResults.flatMap(({ name, assertionResults = [] }) =>
+        assertionResults
+            .filter(({ status }) => status === 'failed')
+            .map(({ fullName }) => `${relative(root, name)}: ${fullName}`),
+    );
 
 /** Seconds of each unit test file, from Vitest's JSON report. */
 export function getVitestTimes(report: VitestReport, root: string): Times {
@@ -165,7 +201,7 @@ export function getVitestTimes(report: VitestReport, root: string): Times {
 type PlaywrightSuite = {
     file: string;
     suites?: PlaywrightSuite[];
-    specs: { tests: { results: { duration: number }[] }[] }[];
+    specs: { title?: string; ok?: boolean; tests: { results: { duration: number }[] }[] }[];
 };
 
 /** What Playwright's JSON reporter writes, as far as it is read here. */
@@ -187,4 +223,18 @@ export function getPlaywrightTimes(report: PlaywrightReport, root: string): Time
         times[file] = (times[file] ?? 0) + sumOf(suite) / 1000;
     }
     return times;
+}
+
+/** The game tests that failed, by file and name. */
+export function getPlaywrightFailures(report: PlaywrightReport, root: string): string[] {
+    const listIn = (suite: PlaywrightSuite): string[] => [
+        ...suite.specs
+            .filter(({ ok }) => ok === false)
+            .map(
+                ({ title }) =>
+                    `${relative(root, join(report.config.rootDir, suite.file))}: ${title}`,
+            ),
+        ...(suite.suites ?? []).flatMap(listIn),
+    ];
+    return report.suites.flatMap(listIn);
 }

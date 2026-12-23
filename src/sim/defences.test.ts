@@ -127,4 +127,29 @@ describe('barrier', () => {
         wait(2);
         expect(getBarrier(game, target)).toBeCloseTo(30);
     });
+
+    it('stays as empty as it was while there is none, and while it is smaller', () => {
+        const { world, target, hit } = setup({ barrier: 30 });
+        const [none, small, whole] = [
+            content({}),
+            content({ barrier: 5 }),
+            content({ barrier: 30 }),
+        ];
+        hit(20);
+        for (const other of [none, small]) {
+            for (let i = 0; i < 3; i++) {
+                world.tick++;
+                recover(other, world, target);
+            }
+            expect(getBarrier(other, target)).toBe(other === none ? 0 : 5);
+            expect(getBarrier(whole, target)).toBe(10);
+        }
+        // Then fills up as it always does.
+        for (let i = 0; i < 6 * TICK_RATE; i++) {
+            world.tick++;
+            recover(whole, world, target);
+        }
+        expect(getBarrier(whole, target)).toBe(30);
+        expect(target.barrier).toBeUndefined();
+    });
 });

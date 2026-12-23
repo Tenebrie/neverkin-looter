@@ -37,7 +37,7 @@ export const getDropName = (content: Content, { item, unidentified }: ItemDrop):
 /** The gap between labels that would cover each other. */
 const GAP = 2;
 
-type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+type Box = Record<'left' | 'right' | 'top' | 'bottom', number>;
 
 const isOverlapping = (a: Box, b: Box) =>
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -56,6 +56,18 @@ function getCorner(): Vec2 {
     const panel = document.querySelector('#inventory')?.getBoundingClientRect();
     const right = panel && panel.width > 0 ? panel.left - 8 : window.innerWidth - CORNER.right;
     return { x: right, y: window.innerHeight - CORNER.bottom };
+}
+
+/** Moves a box up until it covers none of the others. */
+export function moveAbove(box: Box, others: readonly Box[]): void {
+    const height = box.bottom - box.top;
+    // Above one, it may cover another that it didn't before.
+    for (;;) {
+        const covered = others.find((other) => isOverlapping(box, other));
+        if (!covered) return;
+        box.bottom = covered.top - GAP;
+        box.top = box.bottom - height;
+    }
 }
 
 export interface DropLabelOptions {
@@ -180,11 +192,7 @@ export function createDropLabels(
                     bottom: at.y,
                 };
                 box.top = box.bottom - height;
-                for (const other of placed) {
-                    if (!isOverlapping(box, other)) continue;
-                    box.bottom = other.top - GAP;
-                    box.top = box.bottom - height;
-                }
+                moveAbove(box, placed);
                 placed.push(box);
                 // Still placed, so that the others stay where they are when it shows again.
                 const visibility = panels.some((panel) => isOverlapping(box, panel))

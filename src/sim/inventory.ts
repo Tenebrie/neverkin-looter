@@ -290,7 +290,10 @@ export function changeInventory(
         return changed;
     }
     if (action.type === 'unequip') {
-        const worn = inventory.worn[action.slot];
+        // The name comes from a player, and every object has some properties that aren't slots.
+        const worn = Object.hasOwn(inventory.worn, action.slot)
+            ? inventory.worn[action.slot]
+            : undefined;
         return worn && addToBag(content, takeOff(inventory, worn.id), worn);
     }
     // Stowing: whatever can't go in the bag is for the caller to drop.

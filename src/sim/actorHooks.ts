@@ -1,3 +1,4 @@
+import type { Attempt } from './attempt.ts';
 import { giveBuff } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
@@ -33,7 +34,7 @@ export interface TakenHit {
 }
 
 /** Runs the code in actor definitions that reacts to what happens to them. */
-export function createActorHooks(content: Content, world: World) {
+export function createActorHooks(content: Content, world: World, attempt: Attempt) {
     const contextOf = (self: Actor): ActorContext => ({
         self,
         now: world.tick / TICK_RATE,
@@ -60,7 +61,7 @@ export function createActorHooks(content: Content, world: World) {
     return {
         hurt(actor: Actor, hit: TakenHit): void {
             const def = getActorDef(content, actor.kind);
-            if (def.onHurt) def.onHurt(contextOf(actor), hit);
+            attempt(() => def.onHurt?.(contextOf(actor), hit));
             for (const friend of world.actors) {
                 const friendDef = getActorDef(content, friend.kind);
                 if (!friendDef.onFriendHurt || friendDef.team !== def.team) continue;
@@ -70,18 +71,18 @@ export function createActorHooks(content: Content, world: World) {
                     friend.position.y - actor.position.y,
                 ];
                 if (Math.hypot(x, y) <= FRIEND_DISTANCE)
-                    friendDef.onFriendHurt(contextOf(friend), hit);
+                    attempt(() => friendDef.onFriendHurt?.(contextOf(friend), hit));
             }
         },
         strike(hit: TakenHit): void {
             const actor = world.actors.find(({ id }) => id === hit.source);
             if (!actor || actor.health <= 0) return;
             const def = getActorDef(content, actor.kind);
-            if (def.onStrike) def.onStrike(contextOf(actor), hit);
+            attempt(() => def.onStrike?.(contextOf(actor), hit));
         },
         update(actor: Actor): void {
             const def = getActorDef(content, actor.kind);
-            if (def.update) def.update(contextOf(actor));
+            attempt(() => def.update?.(contextOf(actor)));
         },
     };
 }

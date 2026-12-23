@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { shadeBody } from './shadows.ts';
 import type { GarmentName, WornModel, WornView } from '../renderer.ts';
 import { getGarments } from './garments/allGarments.ts';
 import {
@@ -277,6 +278,7 @@ const wornModels: Record<
 
 /** An actor that can be dressed: what it wears, and every material that lights up with it. */
 export interface Dressed {
+    body: THREE.Object3D;
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
     /** Puts on garments, and one's own clothes where those leave a place free. */
     wear?: (garments: readonly Garment[]) => void;
@@ -307,10 +309,10 @@ export function dressActor(
         const place = model.anchors?.[anchor];
         if (!place) return [];
         const built = build(wornModel, createMaterial);
-        built.object.traverse((child) => (child.castShadow = child.receiveShadow = true));
         place.add(built.object);
         return [built];
     });
     model.wear?.(getGarments(worn));
+    shadeBody(model.body);
     model.lit = [...model.materials, ...model.worn.flatMap(({ materials }) => materials)];
 }

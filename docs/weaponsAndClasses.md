@@ -35,7 +35,7 @@ partner. The second is the lead developer's proposal, which is not decided. Noth
 - **Weapon skills scale with the power that the weapon has:** attack damage with a hatchet, spell power
   with a staff. Class skills have a scaling of their own. Each class needs some of both, or half of the
   weapons are wrong for it.
-- **No mana, but one resource per class, as in Diablo 3.** Builders fill it and spenders spend it. All
+- **No mana, but one resource per class, as in Diablo 3** (agreed 2026-12-23, "one\*"). Builders fill it and spenders spend it. All
   three classes nearly work like this already, with cards, sap and ribbons. Items that suit every class
   speak of roles, such as "your spenders …", rather than of a resource.
 - **Seven roles on seven keys:** builder LMB, spender RMB, nuke Q, utility E, ultimate R, dodge Space,

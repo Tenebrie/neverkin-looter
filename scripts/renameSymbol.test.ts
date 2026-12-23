@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { openProject, planRename } from './renameSymbol.ts';
+import { findErrors, openProject, planRename } from './renameSymbol.ts';
 
 const FILES = {
     'tsconfig.json': '{ "compilerOptions": { "strict": true, "lib": ["ES2024"], "types": [] } }',
@@ -23,6 +23,10 @@ export const quick: Skill = { windup };
 export const time = getTime(smash) + smash.windup;
 `,
     'other.ts': 'export const getTime = () => 0;\n',
+    'loose.ts': `import type { Skill } from './skill';
+const basics = { windup: 1 };
+export const loose: Skill = { ...basics };
+`,
 };
 let folder = '';
 
@@ -41,11 +45,12 @@ const plan = (symbol: string, wanted: string, within?: string) => {
     );
     const read = (name: string) =>
         [...files].find(([path]) => path.endsWith(`/${name}`))?.[1].split('\n');
-    return { read, count, lines: mentions.map(({ line }) => line) };
+    const errors = findErrors(openProject(join(folder, 'tsconfig.json'), files));
+    return { read, count, lines: mentions.map(({ line }) => line), errors };
 };
 
 it('renames a field wherever it is that field, and nothing else of that name', () => {
-    const { read, lines } = plan('Skill.windup', 'windupTime');
+    const { read, lines, errors } = plan('Skill.windup', 'windupTime');
     expect(read('skill.ts')).toEqual([
         'export interface Skill {',
         '    /** Seconds. */',
@@ -66,6 +71,8 @@ it('renames a field wherever it is that field, and nothing else of that name', (
     ]);
     // The comment.
     expect(lines).toEqual([3]);
+    // What it can't know to be one, as it is only made part of one later.
+    expect(errors).toEqual([{ path: expect.stringMatching(/loose\.ts$/) as string, line: 3 }]);
 });
 
 it('asks which one is meant, and refuses what is not there or no name', () => {

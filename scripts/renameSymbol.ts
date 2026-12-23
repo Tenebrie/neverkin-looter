@@ -18,8 +18,11 @@ export interface RenamePlan {
     mentions: Place[];
 }
 
-/** Opens the project of a `tsconfig.json`. */
-export function openProject(config: string): ts.LanguageService {
+/** Opens the project of a `tsconfig.json`, with other texts for some of its files if given. */
+export function openProject(
+    config: string,
+    changed: ReadonlyMap<string, string> = new Map(),
+): ts.LanguageService {
     const { config: json, error } = ts.readConfigFile(config, (path) => ts.sys.readFile(path)) as {
         config: unknown;
         error?: ts.Diagnostic;
@@ -31,7 +34,7 @@ export function openProject(config: string): ts.LanguageService {
         getScriptFileNames: () => fileNames,
         getScriptVersion: () => '0',
         getScriptSnapshot: (path) => {
-            const text = ts.sys.readFile(path);
+            const text = changed.get(path) ?? ts.sys.readFile(path);
             return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
         },
         getCurrentDirectory: () => root,
@@ -127,6 +130,17 @@ export function planRename(
     });
     return { files, count: locations.length, mentions };
 }
+
+/**
+ * Where a project has errors in its types. After a rename, those are places that TypeScript didn't know
+ * to belong to it, such as in an object that only later becomes part of another.
+ */
+export const findErrors = (project: ts.LanguageService): Place[] =>
+    getOwnFiles(project).flatMap((file) =>
+        project
+            .getSemanticDiagnostics(file.fileName)
+            .map(({ start = 0 }) => ({ path: file.fileName, line: getLine(file, start) })),
+    );
 
 export const formatPlace = ({ path, line }: Place, root: string): string =>
     `${relative(root, path)}:${line}`;

@@ -130,6 +130,8 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **What was sold can be bought back** in the same shop for what it paid, until the next boss dies or the shelf needs the room.
 - **What was bought can be given back** for what it cost, to any shop, until it or any of the player's
   characters leaves town, or the server restarts.
+- **Shopkeepers wear what they were sold,** the last thing for each place on their body, until it is bought
+  back or the shelves change. Each player sees them in what they sold themselves, as with the shelves.
 
 ## Crafting
 

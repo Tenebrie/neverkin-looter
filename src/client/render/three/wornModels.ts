@@ -296,6 +296,10 @@ const isHung = (name: WornModel['name']): name is keyof typeof wornModels =>
 
 const isWeapon = (name: WornModel['name']): name is WeaponName => Object.hasOwn(weaponModels, name);
 
+/** Differs whenever someone has to be dressed anew. */
+export const getWornKey = (worn: readonly WornView[]): string =>
+    worn.map(({ name, color, trim, slot }) => `${name}:${color}:${trim}:${slot}`).join();
+
 /** Puts on what is worn, after taking off what was. */
 export function dressActor(
     model: Dressed,

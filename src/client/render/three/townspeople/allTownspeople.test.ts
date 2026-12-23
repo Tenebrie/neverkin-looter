@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import { townsperson } from '../models/townspersonModel.ts';
 import type { BuildContext } from '../modelParts.ts';
-import type { TownspersonName } from '../../renderer.ts';
+import type { TownspersonName, WornView } from '../../renderer.ts';
 import { townspeople } from './allTownspeople.ts';
 
 const context: BuildContext = {
@@ -38,5 +38,53 @@ it.each(Object.keys(townspeople) as TownspersonName[])(
                 last = places;
             }
         }
+    },
+);
+
+const dyes = { color: 0x123456, trim: 0x654321 };
+const CLOTHES: readonly WornView[] = [
+    { name: 'pointedHat', ...dyes, slot: 'head' },
+    { name: 'crown', ...dyes, slot: 'head' },
+    { name: 'longCoat', ...dyes, slot: 'torso' },
+    { name: 'gown', ...dyes, slot: 'torso' },
+    { name: 'ropeBelt', ...dyes, slot: 'waist' },
+    { name: 'gauntlets', ...dyes, slot: 'hands' },
+    { name: 'patchworkSkirt', ...dyes, slot: 'legs' },
+    { name: 'waders', ...dyes, slot: 'legs' },
+    { name: 'sneakers', ...dyes, slot: 'feet' },
+];
+
+it.each(Object.keys(townspeople) as TownspersonName[])(
+    'dresses the %s in anything, and gives them their own clothes back',
+    (who) => {
+        const { moving } = townsperson(
+            { name: 'townsperson', who, color: 0xffffff },
+            () => 0.5,
+            context,
+        );
+        if (!moving?.dress) throw new Error('They should take clothes');
+        const measure = () => {
+            let look = 0;
+            moving.object.traverse((part) => {
+                if (!(part instanceof THREE.Mesh)) return;
+                // Some of what is sold is cut like their own clothes, but dyed otherwise.
+                const { attributes } = part.geometry as THREE.BufferGeometry;
+                for (const value of attributes['color']?.array ?? []) look += 1 + value;
+            });
+            return look;
+        };
+        moving.update(1, { x: 1, y: 2 });
+        const before = measure();
+        const looks = new Set<number>();
+        for (const one of CLOTHES) {
+            moving.dress([one]);
+            looks.add(measure());
+            moving.update(1.1, { x: 1, y: 2 });
+        }
+        // Every one shows, and none stays on under the next.
+        expect(looks.size).toBe(CLOTHES.length);
+        expect(looks).not.toContain(before);
+        moving.dress([]);
+        expect(measure()).toBe(before);
     },
 );

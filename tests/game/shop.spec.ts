@@ -302,6 +302,41 @@ test('a right click still wears things while a shop is open, and one can go on t
     await expect(page.locator('#inventory .shelf .item[data-bet]').first()).toBeVisible();
 });
 
+test('a shopkeeper puts on what they were sold, until it is bought back', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/');
+    fillBag(game, [
+        { kind: 'pointedHat', level: 1 },
+        { kind: 'galaSkirt', level: 1 },
+    ]);
+    const says = page.locator('.overhead .says');
+    const goodbye = page.locator('#choice').getByText('Goodbye');
+    await openShop(page, game, 'gardener');
+    for (const x of [0, 3]) await clickWithControl(page, await findCell(page, 'bag', x, 0));
+    await expect.poll(() => listBag(game)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press(INTERACT.code);
+    await expect(says).toHaveText(content.entities.gardener.interact.showsOff ?? '');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: testInfo.outputPath('dressedUp.png') });
+    await goodbye.click();
+
+    const scrap = getAccount(game).shelves.gardener?.map(({ price }) => price) ?? [];
+    change(game, { scrap: scrap.reduce((sum, price) => sum + price) });
+    await openShop(page, game, 'gardener');
+    const shelf = getAccount(game).shelves.gardener ?? [];
+    await expect(page.locator('#inventory .shelf .item')).toHaveCount(shelf.length);
+    for (const { x, y, from } of shelf)
+        if (from === 'player')
+            await page.mouse.click(...(await findCell(page, 'shelf', x, y)), { button: 'right' });
+    await expect.poll(() => listBag(game)).toEqual(['galaSkirt', 'pointedHat']);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press(INTERACT.code);
+    await expect(says).toHaveText(content.entities.gardener.interact.greeting);
+});
+
 test('nothing is bought or thrown away by a click that was meant for something else', async ({
     page,
     game,

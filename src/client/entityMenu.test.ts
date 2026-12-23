@@ -23,6 +23,16 @@ it('lets everyone who talks also say goodbye', () => {
     expect(getEntityMenu({ interact: { ...interact, offers: [] } }, now)?.entries).toHaveLength(1);
 });
 
+it('has them show off what they were sold, if they have words for it', () => {
+    const ada = { name: 'Ada', greeting: 'Hello', offers: [] };
+    const getWords = (interact: typeof ada & { showsOff?: string }) =>
+        [false, true].map(
+            (isDressedUp) => getEntityMenu({ interact }, { ...now, isDressedUp })?.speaker?.says,
+        );
+    expect(getWords({ ...ada, showsOff: 'Nice, no?' })).toEqual(['Hello', 'Nice, no?']);
+    expect(getWords(ada)).toEqual(['Hello', 'Hello']);
+});
+
 it('opens the shop that someone offers', () => {
     const offers = [{ label: 'Hats?', opens: 'shop', shop: 'hatter' }] as const;
     const menu = getEntityMenu({ interact: { name: 'Ada', greeting: 'Hello', offers } }, now);

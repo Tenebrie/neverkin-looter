@@ -16,7 +16,7 @@ import { createPlaces } from './places.ts';
 import { createPost } from './postProcessing.ts';
 import { tunable } from '../../tuning.ts';
 import type { BuiltWorn } from './wornModels.ts';
-import { dressActor } from './wornModels.ts';
+import { dressActor, getWornKey } from './wornModels.ts';
 
 const cameraDistance = tunable('camera.distance', 23.854, {
     least: 5,
@@ -49,7 +49,13 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
 
     const scene = new THREE.Scene();
     useOnlyLitLights(renderer, scene);
-    const places = createPlaces(scene, content, await loadModelFiles(content), { isWet });
+    const places = createPlaces(
+        scene,
+        content,
+        await loadModelFiles(content),
+        { isWet },
+        (object) => friendlyOutline.forget(object),
+    );
     const lightPool = createLightPool(scene);
     const { glow, createMaterial } = places;
 
@@ -224,9 +230,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     models.set(id, model);
                     scene.add(model.body);
                 }
-                const wearing = worn
-                    .map(({ name, color, trim, slot }) => `${name}:${color}:${trim}:${slot}`)
-                    .join();
+                const wearing = getWornKey(worn);
                 if (wearing !== model.wearing || model.lit.length === 0) {
                     model.wearing = wearing;
                     outline.forget(model.body);

@@ -2108,13 +2108,13 @@
                 background: rgb(8 6 18 / 80%);
                 pointer-events: none;
             }
-            #inventory .item .liking svg {
+            .liking svg {
                 display: block;
                 width: 100%;
                 height: 100%;
                 fill: #cfc6ea;
             }
-            #inventory .item .liking[data-liking='loves'] svg {
+            .liking[data-liking='loves'] svg {
                 fill: #ff8fb8;
             }
             #inventory .shop .hint {
@@ -2737,8 +2737,16 @@
                 color: #ff8a8a;
             }
             .item-tooltip .wish {
-                color: #ff8fb8;
+                display: flex;
+                align-items: center;
+                gap: 0.4em;
+                margin-top: 3px;
+                color: #b9a9d6;
                 font-size: 0.9em;
+            }
+            .item-tooltip .liking {
+                width: 1.1em;
+                height: 1.1em;
             }
             .item-tooltip .hint {
                 margin-top: 6px;

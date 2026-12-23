@@ -13,13 +13,15 @@ import type { ShelfItem } from '../sim/trading.ts';
 import { getOffer } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { SEND, TURN } from './bindings.ts';
-import { createIcon, markAsAbout, markAsPanel } from './elements.ts';
+import { markAsAbout, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { createItemGrid, isInside } from './itemGrid.ts';
 import type { ItemGrid } from './itemGrid.ts';
 import { createItemIcon, createWornPicture } from './itemIcon.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
+import type { Liking } from './likingIcon.ts';
+import { createLikingIcon } from './likingIcon.ts';
 import { createPriceText, createScrapIcon } from './scrapIcon.ts';
 import type { PriceText } from './tradeText.ts';
 import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeText.ts';
@@ -27,18 +29,6 @@ import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeT
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
-
-/** Marks what a shopkeeper would put on, and what they would love to. */
-const LIKES = {
-    wears: {
-        icon: 'M12 3a3 3 0 0 0-3 3h2a1 1 0 1 1 1.6.8c-.9.6-1.6 1.3-1.6 2.6L2.6 15.600C1.400 16.500 2 18.500 3.500 18.500h17c1.500 0 2.100-2 .9-2.900L13 9.400c0-.4.300-.6.800-1A3 3 0 0 0 12 3zM12 11.200l7 5.300H5z',
-        text: 'They’d wear this',
-    },
-    loves: {
-        icon: 'M12 21C5 15.500 2 12.300 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500c0 3.800-3 7-10 12.500z',
-        text: 'They’d love to wear this',
-    },
-} as const;
 
 const SHOP_HINT = `Right click buys, ${SEND.label}+click sells`;
 
@@ -213,7 +203,7 @@ export function createInventoryPanel(
     };
 
     /** What the shopkeeper thinks of wearing something in the bag, if they would. */
-    const getLiking = (item: Item): keyof typeof LIKES | undefined => {
+    const getLiking = (item: Item): Liking | undefined => {
         if (besideNow?.opens !== 'shop' || !account) return undefined;
         const { shop } = besideNow;
         const isInBag = inventory?.bag.some((one) => one.item.id === item.id);
@@ -227,9 +217,7 @@ export function createInventoryPanel(
         bag.draw(inventory?.bag ?? [], body, (element, { item }) => {
             const liking = getLiking(item);
             if (!liking) return;
-            const mark = create('div', 'liking', element);
-            mark.dataset.liking = liking;
-            mark.append(createIcon(LIKES[liking].icon));
+            element.append(createLikingIcon(liking));
         });
     };
 
@@ -368,7 +356,7 @@ export function createInventoryPanel(
                     getWearer: () => player,
                     price: getPrice(hovered),
                     bet: getBetName(hovered),
-                    wish: liking && LIKES[liking].text,
+                    liking,
                 },
             pointer,
             !grid && !slot,

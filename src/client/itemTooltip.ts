@@ -10,6 +10,8 @@ import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
+import type { Liking } from './likingIcon.ts';
+import { createLikingText } from './likingIcon.ts';
 import { createPriceText } from './scrapIcon.ts';
 import type { PriceText } from './tradeText.ts';
 import { getPriceKey } from './tradeText.ts';
@@ -363,7 +365,7 @@ export interface ItemUnder {
     /** What it costs or sells for, while a shop is open. */
     price?: PriceText | undefined;
     /** What the shopkeeper thinks of wearing it, if they would. */
-    wish?: string | undefined;
+    liking?: Liking | undefined;
     /** Whether the tooltip goes above the pointer rather than below it. */
     isAbove?: boolean;
     /** Where its bottom right corner always is, rather than close to the pointer. */
@@ -565,13 +567,13 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 ? ''
                 : under.unidentified
                   ? 'unidentified'
-                  : `${getLiveKey(content, under.item, under.wearer)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.wish ?? ''}`;
+                  : `${getLiveKey(content, under.item, under.wearer)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.liking ?? ''}`;
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
                 [shownFor, shownBody, shownLive, shown] = [key, under?.body, live, under];
                 element.hidden = !under;
                 if (under) {
                     element.dataset.rarity = getRarity(under.item);
-                    const { body, item, wearer, unidentified, price, bet, wish } = under;
+                    const { body, item, wearer, unidentified, price, bet, liking } = under;
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
                     if (unidentified) delete element.dataset.item;
                     else markAsAbout(element, 'item', item.kind);
@@ -587,7 +589,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                         about.dataset.deal = `${price.isDeal}`;
                         about.append(...createPriceText(price));
                     }
-                    if (wish !== undefined) create('wish', element, wish);
+                    if (liking) create('wish', element).append(...createLikingText(liking));
                     if (canCompare) create('hint', element, `Hold ${COMPARE.label} to compare`);
                 }
             }

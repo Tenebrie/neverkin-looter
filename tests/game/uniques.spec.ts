@@ -46,15 +46,17 @@ test('a unique nobody has found drops unidentified, and picking it up reveals it
     expect(game.world.drops).toEqual([]);
     expect(game.world.discovered).toEqual([drop.item.kind]);
     expect(listCarried(player)).toContain(drop.item);
-    // Ours now, it is what it is on us or in the bag too.
+    // Ours now, it is what it is on us or in the bag too. Of what its affixes remember, clients only get
+    // what shows, and which ones it rolled is chance.
+    const { id, kind, level, affixes } = drop.item;
     await expect
         .poll(() =>
-            page.evaluate((id) => {
+            page.evaluate((own) => {
                 const { inventory } =
-                    window.game?.world.actors.find((actor) => actor.id === id) ?? {};
+                    window.game?.world.actors.find((actor) => actor.id === own) ?? {};
                 const inBag = inventory?.bag.map(({ item }) => item) ?? [];
                 return [...inBag, ...Object.values(inventory?.worn ?? {})];
             }, player.id),
         )
-        .toContainEqual(drop.item);
+        .toContainEqual(expect.objectContaining({ id, kind, level, affixes }));
 });

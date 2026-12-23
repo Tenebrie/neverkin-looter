@@ -141,9 +141,10 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   that change a rule to the user. Keep that pass light.
 - Ask for time for refactoring and code health when tech debt piles up: when it slows you down,
   makes bugs come back again and again, or just annoys you.
-- Be mindful of how long checks take. Work with `npm run check` and single test files, as often as
-  needed. Run `npm run verify` once before handing work over, and once more after a fix. While
-  fixing a slow check, repeat only the failing case, then recheck the rest.
+- Be mindful of how long checks take. Work with `npm run check` and the game tests of what you touched,
+  as often as needed, also before the user tries a branch. Run `npm run verify` once before merging
+  into `main`, and once more after a fix. While fixing a slow check, repeat only the failing case,
+  then recheck the rest.
 - Give new features fitting visuals and effects without being asked.
 - Keep the board (`npm run board`) up to date as part of the work, as the user plans by it. Move an item
   to In Progress when you start it, to Acceptance when it waits for the user's playtest, and to Done

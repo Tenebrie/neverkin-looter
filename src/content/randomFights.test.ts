@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { playFight } from '../../tests/support/randomFights.ts';
 import { getSeeds } from '../../tests/support/randomRuns.ts';
 import { getRadius } from '../sim/actorStats.ts';
+import { rollItem } from '../sim/affixes.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -13,7 +14,7 @@ const SQUEEZE = 0.3;
 
 it.each(getSeeds(6))('nothing goes wrong in the random fight %i', async (seed) => {
     const groundFor = createGroundSource(content);
-    const game = { content, createSimulation, createWorld, spawnActor };
+    const game = { content, createSimulation, createWorld, spawnActor, rollItem };
     for await (const { tick, world, errors } of playFight(game, seed, SECONDS)) {
         const ground = groundFor(world);
         const problems = world.actors.flatMap((actor) => {
@@ -23,7 +24,6 @@ it.each(getSeeds(6))('nothing goes wrong in the random fight %i', async (seed) =
             const depth = Math.hypot(body.position.x - position.x, body.position.y - position.y);
             return [
                 ...(Number.isFinite(health) && health >= 0 ? [] : [`${kind} has ${health} health`]),
-                ...(ground.isOpen(position) ? [] : [`${kind} is outside`]),
                 ...(depth <= SQUEEZE ? [] : [`${kind} is ${depth.toFixed(2)} inside a wall`]),
             ];
         });

@@ -1,3 +1,4 @@
+import type { BuffName } from './names.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import type { Attempt } from './attempt.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
@@ -36,11 +37,11 @@ export interface AilmentContext {
      * type, as for their skills. Nothing if they are gone.
      */
     power(power: Power): number;
-    stacksOf(buff: string): number;
+    stacksOf(buff: BuffName): number;
     /** Given by whoever dealt the hit, so that what it does counts as theirs. */
-    give(buff: string, stacks?: number): void;
+    give(buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
-    take(buff: string, stacks?: number): void;
+    take(buff: BuffName, stacks?: number): void;
     /**
      * Strikes the target and its friends around it with this type, for whoever dealt the hit. Leaves
      * no effects of its own, and everyone sees the type's explosion.

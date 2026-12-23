@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Content, SkillDef } from '../sim/content.ts';
+import { getSkillDef } from '../sim/content.ts';
 import { content as gameContent } from '../content/gameContent.ts';
 import { getVariations } from '../sim/skills.ts';
 import { describeNeeds, formatShare, getSkillStats, getSkillText } from './skillBar.ts';
@@ -91,7 +92,7 @@ const classSkills = [
 
 it('every skill of every class shows the scaling of each value it scales', () => {
     for (const name of classSkills) {
-        const def: SkillDef = gameContent.skills[name];
+        const def = getSkillDef(gameContent, name);
         if (!def.description || !def.scales) continue;
         const shown = getSkillText(def, def.values ?? {})
             .flatMap((part) => (typeof part === 'string' ? [] : [part.share]))
@@ -105,7 +106,7 @@ it('every skill of every class shows the scaling of each value it scales', () =>
 
 it('every skill of a class that always deals one type says so, as its tooltip has no line for that', () => {
     for (const name of classSkills) {
-        const def: SkillDef = gameContent.skills[name];
+        const def = getSkillDef(gameContent, name);
         if (!def.damageType) continue;
         const type = gameContent.damageTypes[def.damageType].name.toLowerCase();
         expect(def.description?.(def.values ?? {}).toLowerCase(), name).toContain(type);

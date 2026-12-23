@@ -4,7 +4,7 @@
 // Plays the same random fights in both, half of them in rifts, and compares the whole world and all
 // events of every tick. Where they part, it says at which tick and what differs first. It takes the
 // files as they are here, and neither draws, predicts nor sends anything, which the game tests do.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +16,8 @@ import { findDifference } from './findDifference.ts';
 
 const HERE = resolve(import.meta.dirname, '..');
 const SECONDS = 40;
+/** For each of the two games. */
+const PROCESSES = 3;
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -31,12 +33,14 @@ const { values, positionals } = parseArgs({
 
 async function loadGame(root: string): Promise<FightGame> {
     const load = (file: string) => import(join(root, 'src', file)) as Promise<FightGame>;
-    const [{ content }, { createSimulation }, { createWorld, spawnActor }] = await Promise.all([
-        load('content/gameContent.ts'),
-        load('sim/simulation.ts'),
-        load('sim/world.ts'),
-    ]);
-    return { content, createSimulation, createWorld, spawnActor };
+    const [{ content }, { createSimulation }, { createWorld, spawnActor }, { rollItem }] =
+        await Promise.all([
+            load('content/gameContent.ts'),
+            load('sim/simulation.ts'),
+            load('sim/world.ts'),
+            load('sim/affixes.ts'),
+        ]);
+    return { content, createSimulation, createWorld, spawnActor, rollItem };
 }
 
 async function play(root: string, seeds: readonly number[], shown: number | undefined) {
@@ -55,7 +59,7 @@ async function play(root: string, seeds: readonly number[], shown: number | unde
         }
 }
 
-/** Plays in a process of its own, as both games at once take half the time. */
+/** Plays in a process of its own, so that several can play at once. */
 const run = (root: string, seeds: readonly number[], shown?: number): Promise<string> =>
     new Promise((done, fail) => {
         const show = shown === undefined ? [] : ['--show', `${shown}`];
@@ -72,7 +76,23 @@ const run = (root: string, seeds: readonly number[], shown?: number): Promise<st
         });
     });
 
-async function compare(commit: string): Promise<boolean> {
+/** Whether there is anything to compare, as a game is always the same as itself. */
+function hasChanged(commit: string): boolean {
+    const { status } = spawnSync('git', ['diff', '--quiet', commit, '--', 'src'], { cwd: HERE });
+    return status !== 0;
+}
+
+/** Plays all fights of one game, divided over a few processes, and returns a line for every tick. */
+async function runAll(root: string, seeds: readonly number[]): Promise<string[]> {
+    const size = Math.ceil(seeds.length / PROCESSES);
+    const parts = Array.from({ length: PROCESSES }, (_, index) =>
+        seeds.slice(index * size, (index + 1) * size),
+    ).filter((part) => part.length > 0);
+    const outs = await Promise.all(parts.map((part) => run(root, part)));
+    return outs.flatMap((out) => out.trim().split('\n'));
+}
+
+async function compare(commit: string, fights: number): Promise<boolean> {
     const place = mkdtempSync(join(tmpdir(), 'entailorment-fights-'));
     try {
         const files = execFileSync('git', ['archive', commit, 'src'], {
@@ -81,11 +101,8 @@ async function compare(commit: string): Promise<boolean> {
         });
         execFileSync('tar', ['-x', '-C', place], { input: files });
         writeFileSync(join(place, 'package.json'), '{ "type": "module" }');
-        const seeds = Array.from({ length: Number(values.fights) }, (_, index) => index + 1);
-        const [before, after] = (await Promise.all([run(place, seeds), run(HERE, seeds)])).map(
-            (out) => out.trim().split('\n'),
-        );
-        if (!before || !after) return false;
+        const seeds = Array.from({ length: fights }, (_, index) => index + 1);
+        const [before, after] = await Promise.all([runAll(place, seeds), runAll(HERE, seeds)]);
         const parting = after.findIndex((line, index) => line !== before[index]);
         if (parting < 0 && before.length === after.length) {
             console.log(
@@ -111,4 +128,14 @@ async function compare(commit: string): Promise<boolean> {
 if (values.play !== undefined) {
     const shown = values.show === undefined ? undefined : Number(values.show);
     await play(values.play, values.seeds.split(',').map(Number), shown);
-} else process.exitCode = (await compare(positionals[0] ?? 'main')) ? 0 : 1;
+} else {
+    const [commit = 'main'] = positionals;
+    const fights = Number(values.fights);
+    if (!Number.isInteger(fights) || fights < 1) {
+        console.error(`--fights takes a whole number from 1, not ${values.fights}`);
+        process.exitCode = 1;
+    } else if (!hasChanged(commit)) {
+        console.error(`Nothing in src differs from ${commit}, so name the commit to compare with`);
+        process.exitCode = 1;
+    } else process.exitCode = (await compare(commit, fights)) ? 0 : 1;
+}

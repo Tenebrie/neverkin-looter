@@ -1,3 +1,4 @@
+import type { BuffName, SkillName } from './names.ts';
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
@@ -46,7 +47,7 @@ export function isHeavy(content: Content, actor: Embodied): boolean {
 }
 
 /** Whether it is too heavy for a buff to stun or lift it, see `BuffDef.sparesHeavy`. */
-export const isSpared = (content: Content, actor: Embodied, buff: string): boolean =>
+export const isSpared = (content: Content, actor: Embodied, buff: BuffName): boolean =>
     getBuffDef(content, buff).sparesHeavy === true && isHeavy(content, actor);
 
 /** The largest there is, if several things give it stamina. */
@@ -69,7 +70,7 @@ export function getMoveFactor(content: Content, actor: Actor): number {
 }
 
 /** How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`. */
-export function getSkillSpeed(content: Content, actor: Actor, skill?: string): number {
+export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName): number {
     const buffs = multiply(content, actor, (def) => def.skillSpeed);
     const haste = 1 + getStats(content, actor).haste;
     const isSwung = skill !== undefined && usesWeapons(content, skill);

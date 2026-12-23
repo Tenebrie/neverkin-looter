@@ -282,7 +282,7 @@ test('the target frame lets clicks through to monsters, except while locked on b
     await expect(keyword).toHaveCSS('pointer-events', 'none');
 });
 
-test('static buildup fills a line in the target frame, and its tile names its lane with an icon', async ({
+test('static buildup fills a line in the target frame, and its tile names its power with an icon', async ({
     page,
     game,
 }) => {

@@ -196,8 +196,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A skill moves its user with `carries`,** whose speed is a pure function of the time since it took
   effect. Clients replay it with their unconfirmed inputs, which they couldn't do with the code in
   `execute`.
-- **Content refers to other content by name, and `contentNames.test.ts` checks every one,** also those in
-  code, such as `stacksOf('chilled')`, where a wrong one would only ever be 0.
+- **Content refers to other content by name, and the types in `names.ts` say what each is a name of.** So a
+  skill can't be given where a buff belongs, and `contentNames.test.ts` finds every name written in
+  content by its type, also in code, such as `stacksOf('chilled')`, where a wrong one would only ever
+  be 0. Give a new field or method that takes a name one of these types, and it is checked too.
 - **Whether someone evades an attack follows from the skill they are using.** The server knows that
   for every input, so players never have to claim it.
 - **Cooldowns start when a skill takes effect,** so an interrupted one costs nothing. They are plain
@@ -298,7 +300,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   snapshot carries it.
 - **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
   theme, and called with what got past armor, resistances and barrier, the share of the hit that
-  was its type and reached the body, and what the hitter's lanes come to. So an effect can have two
+  was its type and reached the body, and what the hitter's powers come to. So an effect can have two
   halves, an attack one and a spell one, as static's buildup and Shock do. The effects are buffs in
   `ailments.ts`. Buffs can act four times a second through `update`, and `shedByEvading` lets a dodge
   shake one off. What an effect sets off, such as a strike, counts as the attacker's but is decided

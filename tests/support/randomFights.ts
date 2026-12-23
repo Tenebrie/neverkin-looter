@@ -1,5 +1,10 @@
 import type * as gameContent from '../../src/content/gameContent.ts';
+import type * as affixes from '../../src/sim/affixes.ts';
+import type { Rarity } from '../../src/sim/affixes.ts';
 import type { Content } from '../../src/sim/content.ts';
+import type { Item } from '../../src/sim/items.ts';
+import { fitsSlot } from '../../src/sim/items.ts';
+import { createRng } from '../../src/sim/rng.ts';
 import type { SimEvent } from '../../src/sim/events.ts';
 import type * as simulation from '../../src/sim/simulation.ts';
 import type * as worlds from '../../src/sim/world.ts';
@@ -11,7 +16,8 @@ import { strictHost } from './host.ts';
 /** What fights are made of, passed in so that those of another commit can be played as well. */
 export type FightGame = Pick<typeof gameContent, 'content'> &
     Pick<typeof simulation, 'createSimulation'> &
-    Pick<typeof worlds, 'createWorld' | 'spawnActor'>;
+    Pick<typeof worlds, 'createWorld' | 'spawnActor'> &
+    Pick<typeof affixes, 'rollItem'>;
 
 export interface FightTick {
     tick: number;
@@ -21,7 +27,8 @@ export interface FightTick {
     errors: readonly string[];
 }
 
-/** How often everyone is healed and gets other weapons, and more monsters come. In ticks. */
+const RARITIES: readonly Rarity[] = ['common', 'magic', 'rare', 'legendary'];
+/** How often everyone is healed and gets other items, and more monsters come. In ticks. */
 const ROUND = 240;
 const MOST_ACTORS = 40;
 /** More experience than anyone needs for every skill. */
@@ -35,36 +42,48 @@ interface Plan {
     skill: SkillSlot;
 }
 
-/** Puts any weapon into both hands of someone who has hands, or one into each. */
-function rearm(content: Content, player: Actor, dice: Dice): void {
-    if (!player.inventory || !content.bodies?.[player.body ?? '']) return;
-    const weapons = Object.entries(content.items ?? {}).filter(([, { weapon }]) => weapon);
-    const make = () => {
-        const [kind = '', def] = dice.pick(weapons) ?? [];
-        return { item: { id: 5000 + dice.roll(1e6), kind }, isLarge: def?.fills === 2 };
+/** Puts any items into every slot of someone, of any level and rarity. Now and then, a slot stays empty. */
+function dress({ content: game, rollItem }: FightGame, player: Actor, dice: Dice): void {
+    const content: Content = game;
+    const body = content.bodies?.[player.body ?? ''];
+    if (!player.inventory || !body) return;
+    const rng = createRng(dice.roll(1e9));
+    const make = (takes: string): Item | undefined => {
+        const fitting = Object.entries(content.items ?? {}).filter(([, def]) =>
+            fitsSlot(def, { takes }),
+        );
+        const [kind] = dice.pick(fitting) ?? [];
+        if (kind === undefined || dice.isOneIn(6)) return undefined;
+        const rarity = dice.pick(RARITIES) ?? 'common';
+        return {
+            id: 5000 + dice.roll(1e9),
+            ...rollItem(content, kind, 1 + dice.roll(10), rarity, rng),
+        };
     };
-    const worn = { ...player.inventory.worn };
-    delete worn.mainHand;
-    delete worn.offHand;
-    const isBare = dice.isOneIn(6);
-    const { item, isLarge } = make();
-    const other = isLarge ? item : dice.isOneIn(2) ? make().item : undefined;
-    player.inventory = {
-        ...player.inventory,
-        worn: isBare ? worn : { ...worn, mainHand: item, ...(other && { offHand: other }) },
-    };
+    const worn: Record<string, Item> = {};
+    for (const { name, takes } of body.slots) {
+        const item = make(takes);
+        if (item) worn[name] = item;
+    }
+    // What fills both hands is in both.
+    const large = [worn.mainHand, worn.offHand].find(
+        (item) => item && content.items?.[item.kind]?.fills === 2,
+    );
+    if (large) Object.assign(worn, { mainHand: large, offHand: large });
+    player.inventory = { ...player.inventory, worn };
 }
 
 /**
- * Plays a fight of every class against any monsters, with any weapons and buffs, where everyone does
+ * Plays a fight of every class against any monsters, with any items and buffs, where everyone does
  * something else every moment. The same seed always gives the same fight, in the town or in a rift.
  */
 export async function* playFight(
-    { content: game, createSimulation, createWorld, spawnActor }: FightGame,
+    game: FightGame,
     seed: number,
     seconds: number,
 ): AsyncGenerator<FightTick> {
-    const content: Content = game;
+    const { createSimulation, createWorld, spawnActor } = game;
+    const content: Content = game.content;
     const dice = createDice(seed * 7919);
     const world = createWorld(seed);
     const errors: string[] = [];
@@ -88,16 +107,18 @@ export async function* playFight(
             .filter((kind) => content.actors[kind]?.team === 'players')
             .map((kind) => spawnActor(world, content, kind, { x: -3, y: 2 })),
     ];
-    for (const player of players) {
-        player.experience = EXPERIENCE;
-        if (seed % 2 === 0) simulation.interventions.openRift(player, 1 + dice.roll(20));
+    for (const player of players) player.experience = EXPERIENCE;
+    const [first, ...others] = players;
+    if (first && seed % 2 === 0) {
+        simulation.interventions.openRift(first, 1 + dice.roll(20));
+        for (const player of others) simulation.interventions.send(player, first.position);
     }
     const ids = new Set(players.map(({ id }) => id));
     const plans = new Map<number, Plan>();
 
     const startRound = () => {
         for (const player of players) {
-            rearm(content, player, dice);
+            dress(game, player, dice);
             simulation.interventions.restore(player);
         }
         if (world.actors.length >= MOST_ACTORS) return;

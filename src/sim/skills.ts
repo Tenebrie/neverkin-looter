@@ -1,3 +1,4 @@
+import type { SkillName } from './names.ts';
 import { TICK_RATE } from './config.ts';
 import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
@@ -13,7 +14,7 @@ import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 /** A skill in use. */
 export interface Action {
     /** Key into `Content.skills`. */
-    skill: string;
+    skill: SkillName;
     /** Ticks since it began. Not always whole, see `Actor.leftover`. */
     elapsed: number;
     /** Whether the wind-up is over and it has taken effect. */
@@ -34,7 +35,7 @@ const FACING_SLACK = 0.3;
 const RETURN_WITHIN = 15;
 
 /** Whether a skill that brings its user back has somewhere to go. */
-function canReturn(content: Content, { buffs, position }: Actor, skill: string): boolean {
+function canReturn(content: Content, { buffs, position }: Actor, skill: SkillName): boolean {
     const { carries } = getSkillDef(content, skill);
     if (carries?.by !== 'return') return true;
     const from = buffs[carries.to]?.from;
@@ -48,7 +49,7 @@ function getListedSkill(content: Content, actor: Wielder, slot: SkillSlot): stri
 }
 
 /** A skill and those that can take its place, see `SkillDef.variations`. */
-export const getVariations = (content: Content, skill: string): readonly string[] => [
+export const getVariations = (content: Content, skill: SkillName): readonly string[] => [
     skill,
     ...(getSkillDef(content, skill).variations ?? []),
 ];
@@ -75,13 +76,13 @@ export function getSkillIn(content: Content, actor: Wielder, slot: SkillSlot): s
 }
 
 /** Whether its user holds a weapon that a skill can use, or it needs none. */
-export const hasWeapon = (content: Content, actor: Wielder, skill: string): boolean =>
+export const hasWeapon = (content: Content, actor: Wielder, skill: SkillName): boolean =>
     getWeaponsFor(content, actor, skill) !== undefined;
 
 const listedBy = new WeakMap<Content['skills'], Map<string, string>>();
 
 /** The skill whose variation this is, or itself. */
-function getListedOf({ skills }: Content, skill: string): string {
+function getListedOf({ skills }: Content, skill: SkillName): string {
     const known =
         listedBy.get(skills) ??
         new Map(
@@ -94,7 +95,7 @@ function getListedOf({ skills }: Content, skill: string): string {
 }
 
 /** Whether a skill is its user's dodge, in any variation. */
-export const isDodge = (content: Content, actor: Wielder, skill: string): boolean =>
+export const isDodge = (content: Content, actor: Wielder, skill: SkillName): boolean =>
     getListedOf(content, skill) === getActorDef(content, actor).dodge;
 
 /** How often a skill can be used before it cools down, and how long each time takes to come back. */
@@ -105,10 +106,10 @@ export const getRecharge = ({ cooldown = 0 }: Pick<SkillDef, 'cooldown'>) =>
 export const getCooldown = (
     content: Content,
     { cooldowns }: Pick<Actor, 'cooldowns'>,
-    skill: string,
+    skill: SkillName,
 ): number => cooldowns[getListedOf(content, skill)] ?? 0;
 
-export function setCooldown(content: Content, actor: Actor, skill: string, ticks: number): void {
+export function setCooldown(content: Content, actor: Actor, skill: SkillName, ticks: number): void {
     actor.cooldowns[getListedOf(content, skill)] = ticks;
 }
 
@@ -122,7 +123,7 @@ export const getTurn = (
 ): number => Math.max(0, swings - (action?.executed ? 1 : 0));
 
 /** The area of a skill as far as its user's weapon makes it reach. */
-export function getArea(content: Content, actor: Actor, skill: string): SkillArea {
+export function getArea(content: Content, actor: Actor, skill: SkillName): SkillArea {
     const { area } = getSkillDef(content, skill);
     return { ...area, range: area.range * getReach(content, actor, skill, getTurn(actor)) };
 }
@@ -178,7 +179,7 @@ export function isInUse(content: Content, actor: Actor, slot: SkillSlot): boolea
 export function getCharges(
     content: Content,
     actor: Actor,
-    skill: string,
+    skill: SkillName,
     tolerance = TINY,
 ): number {
     const { charges, seconds } = getRecharge(getSkillDef(content, skill));
@@ -187,18 +188,18 @@ export function getCharges(
 }
 
 /** Whether a skill has cooled down. */
-export const isReady = (content: Content, actor: Actor, skill: string): boolean =>
+export const isReady = (content: Content, actor: Actor, skill: SkillName): boolean =>
     getCharges(content, actor, skill) > 0;
 
 /** Whether a skill's user has what it takes, such as the weapon, whatever its cooldown. */
-export function hasNeeds(content: Content, actor: Actor, skill: string): boolean {
+export function hasNeeds(content: Content, actor: Actor, skill: SkillName): boolean {
     const def = getSkillDef(content, skill);
     if (!hasWeapon(content, actor, skill)) return false;
     return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
 }
 
 /** How close a skill's user is to having what it takes, from 0 to 1. */
-export function getReadiness(content: Content, actor: Actor, skill: string): number {
+export function getReadiness(content: Content, actor: Actor, skill: SkillName): number {
     const def = getSkillDef(content, skill);
     if (!def.getReadiness || !hasWeapon(content, actor, skill))
         return hasNeeds(content, actor, skill) ? 1 : 0;
@@ -206,7 +207,7 @@ export function getReadiness(content: Content, actor: Actor, skill: string): num
 }
 
 /** Whether now is a good moment for a skill, whatever its cooldown. */
-export function isWorthUsing(content: Content, actor: Actor, skill: string): boolean {
+export function isWorthUsing(content: Content, actor: Actor, skill: SkillName): boolean {
     const def = getSkillDef(content, skill);
     if (!def.shines || !hasWeapon(content, actor, skill)) return false;
     return def.shines(createSelfContext(content, actor));
@@ -265,7 +266,7 @@ export function isEvading(content: Content, { action }: Actor): boolean {
 }
 
 /** Starts a skill, if the actor can use it now. */
-function startSkill(content: Content, actor: Actor, skill: string, input: ActorInput): void {
+function startSkill(content: Content, actor: Actor, skill: SkillName, input: ActorInput): void {
     if (!isReady(content, actor, skill) || !hasNeeds(content, actor, skill)) return;
     const { interrupts, aimBy, hitsAllAround, carries } = getSkillDef(content, skill);
     const place = carries?.by === 'return' ? actor.buffs[carries.to]?.from : undefined;

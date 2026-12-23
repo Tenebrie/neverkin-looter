@@ -1,6 +1,7 @@
 // What skills, buffs and entities cause on screen, by name. The colours come from their theme. Only
 // the renderer knows what it looks like. The simulation ignores it. It is here so that one definition can describe everything.
 
+import type { BuffName } from './names.ts';
 import type { Theme } from './theme.ts';
 
 /**
@@ -121,7 +122,7 @@ export type VesselStyle = 'hand' | 'sap' | 'silk';
 export interface VesselDef {
     style: VesselStyle;
     /** The buffs that are in it. For a hand of cards, one for each kind the style draws, in its order. */
-    buffs: readonly string[];
+    buffs: readonly BuffName[];
     /** How many stacks of them fill it. */
     full: number;
 }

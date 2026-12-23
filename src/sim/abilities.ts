@@ -1,3 +1,4 @@
+import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius } from './actorStats.ts';
@@ -32,7 +33,7 @@ import type { Actor, Traits, Vec2, World } from './world.ts';
 export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly user: Readonly<Actor>;
     /** How many stacks of each buff the user had when the skill took effect, before using them up. */
-    readonly stacks: Readonly<Record<string, number>>;
+    readonly stacks: Readonly<Record<BuffName, number>>;
     /** The skill's numbers, see `SkillDef.values`. */
     readonly values: Values;
     /** The ground position aimed at, see `SkillDef.followsAim`. Can be any distance away. */
@@ -68,7 +69,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     ): PromiseLike<(Hit & { target: Actor })[]>;
     heal(target: Actor, amount: number): void;
     /** Adds an actor, who is awake right away. */
-    summon(kind: string, position: Vec2, traits?: Traits): void;
+    summon(kind: ActorKind, position: Vec2, traits?: Traits): void;
     /** From 0 to 1. Goes by what client and server agree on. */
     random(): number;
     /** Takes the user from the rift to the town. They can return to the same spot. */
@@ -93,14 +94,14 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * Gives someone a buff, or another stack of it. `healing` is given back over the time it lasts,
      * on top of what is still to come.
      */
-    give(target: Actor, buff: string, options?: { stacks?: number; healing?: number }): void;
-    takeFrom(target: Actor, buff: string): void;
+    give(target: Actor, buff: BuffName, options?: { stacks?: number; healing?: number }): void;
+    takeFrom(target: Actor, buff: BuffName): void;
     /** Whether a buff is a condition, see `BuffDef.condition`. */
-    readonly isCondition: (buff: string) => boolean;
+    readonly isCondition: (buff: BuffName) => boolean;
     /** Whether a buff is there only for as long as a tie is, so that it can't be passed on. */
-    readonly isFromTie: (buff: string) => boolean;
+    readonly isFromTie: (buff: BuffName) => boolean;
     /** Whether whoever has a buff can't do anything, see `BuffDef.stuns`. */
-    readonly isStun: (buff: string) => boolean;
+    readonly isStun: (buff: BuffName) => boolean;
     /** The most health someone can have. */
     maxHealthOf(target: Actor): number;
     /** Whether a buff holds them in place, see `BuffDef.holds`. */
@@ -121,14 +122,14 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * Ties two ends together, each someone or a spot on the ground, see `TieDef`. Someone who has
      * none left lets go of their oldest one for it.
      */
-    tie(kind: string, from: Actor | Vec2, to: Actor | Vec2): void;
+    tie(kind: TieName, from: Actor | Vec2, to: Actor | Vec2): void;
     /** Everything the user has tied, the oldest first. Nothing on clients. */
     ties(): TieInUse[];
     untie(tie: TieInUse): void;
     /** Whether the user is still in the middle of this use of the skill. */
     isInUse(): boolean;
     /**
-     * How squarely the user has run into something solid during this use's `dash`, from 0 for not at
+     * How squarely the user has run into something solid during this use's dash, from 0 for not at
      * all to 1 for head-on. Still known after the use has ended.
      */
     getImpact(): number;
@@ -141,7 +142,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
 /** One use of a skill, from taking effect until its code has finished. */
 interface Ability {
     id: number;
-    skill: string;
+    skill: SkillName;
     user: Actor;
     /** The exact time its code has reached, in ticks. Waiting counts from here. */
     now: number;
@@ -177,10 +178,10 @@ interface UsedAfterDodge {
 /** What skill code can do to the world, apart from combat. */
 interface Doors {
     goHome: (user: Actor) => void;
-    summon: (kind: string, position: Vec2, traits?: Traits) => void;
+    summon: (kind: ActorKind, position: Vec2, traits?: Traits) => void;
     ties: {
         of(user: Actor): TieInUse[];
-        tie(user: Actor, kind: string, from: TieEnd, to: TieEnd): void;
+        tie(user: Actor, kind: TieName, from: TieEnd, to: TieEnd): void;
         untie(user: Actor, id: number): void;
     };
 }
@@ -222,7 +223,7 @@ export function createAbilities(
     /** Skills set off by something else than their user, for as soon as it is safe to run them. */
     let queued: {
         user: Actor;
-        skill: string;
+        skill: SkillName;
         buffs: Actor['buffs'];
         share: number;
         at?: Vec2 | undefined;
@@ -577,7 +578,7 @@ export function createAbilities(
          */
         cast(
             user: Actor,
-            skill: string,
+            skill: SkillName,
             buffs: Actor['buffs'],
             { share = 1, at }: { share?: number; at?: Vec2 } = {},
         ): void {

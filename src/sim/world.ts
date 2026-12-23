@@ -1,3 +1,4 @@
+import type { BuffName, SkillName } from './names.ts';
 import { createFreshFields } from './actorFields.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Buff } from './buffs.ts';
@@ -75,9 +76,9 @@ export interface Actor extends Entity {
     /** The skill in use, if any. */
     action: Action | null;
     /** Ticks until skills can be used again, by key into `Content.skills`. Others are ready. */
-    cooldowns: Record<string, number>;
+    cooldowns: Record<SkillName, number>;
     /** By key into `Content.buffs`. Replaced, never changed. Others only hear about the stacks. */
-    buffs: Readonly<Record<string, Buff>>;
+    buffs: Readonly<Record<BuffName, Buff>>;
     /** How much further it can be pushed before it breaks, see `ActorDef.stamina`. Full if missing. */
     stamina?: number;
     /** What is left of its barrier, and the tick of the last hit on it. Full if missing. */
@@ -199,7 +200,7 @@ export function createWorld(seed = 0): World {
 /** What sets an actor apart from others of its kind. */
 export interface Traits {
     /** How many stacks of each buff it starts with. */
-    buffs?: Readonly<Record<string, number>>;
+    buffs?: Readonly<Record<BuffName, number>>;
     label?: string;
     /** That of someone who was in this world before, and goes on. A new one, if missing. */
     id?: number;

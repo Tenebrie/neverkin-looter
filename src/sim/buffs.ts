@@ -1,3 +1,4 @@
+import type { BuffName, SkillName } from './names.ts';
 import type { Attempt } from './attempt.ts';
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
@@ -62,7 +63,7 @@ export interface BuffDef {
      * A skill that whoever gave it uses where its owner is, once its time is up or its owner dies. It
      * knows the owner's buffs as its `stacks`, and needs `outlivesUser`.
      */
-    burstsInto?: string;
+    burstsInto?: SkillName;
     // These multiply something about whoever has it, once for every stack.
     moveFactor?: number;
     /** How fast they use skills. */
@@ -95,7 +96,7 @@ export interface BuffDef {
      * Buffs that come with it, and how many stacks of each a whole unit gets, which its members share.
      * At least one each. For amounts that would otherwise count once for every member.
      */
-    shared?: Readonly<Record<string, number>>;
+    shared?: Readonly<Record<BuffName, number>>;
     /** Shows their label and health to everyone nearby, like the title of a boss. */
     titled?: boolean;
     /** What they drop when they die, as a key into `LootTable.ranks`. */
@@ -104,12 +105,12 @@ export interface BuffDef {
      * Uses a skill every so many seconds, on top of what they are doing. Of a unit, only the one that
      * leads does.
      */
-    casts?: { skill: string; every: number };
+    casts?: { skill: SkillName; every: number };
     /**
      * A skill used when they die, with the buffs they had. It needs `outlivesUser`. Of what it deals
      * and heals, each member of a unit has its share.
      */
-    castsOnDeath?: string;
+    castsOnDeath?: SkillName;
     /** Whoever has it can't do anything, nor finish what they had only begun. */
     stuns?: boolean;
     /**
@@ -143,10 +144,10 @@ export interface BuffDef {
  * gets this must go only by what it offers.
  */
 export interface SelfContext {
-    stacksOf(buff: string): number;
-    give(buff: string, stacks?: number): void;
+    stacksOf(buff: BuffName): number;
+    give(buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
-    take(buff: string, stacks?: number): void;
+    take(buff: BuffName, stacks?: number): void;
     /** From 0 to 1. The same for client and server. */
     random(): number;
 }
@@ -161,14 +162,14 @@ export interface BuffContext {
     readonly isPlayer: boolean;
     /** Seconds since `update` was last called. */
     readonly step: number;
-    stacksOf(buff: string): number;
+    stacksOf(buff: BuffName): number;
     heal(actor: number, amount: number): void;
     /** Gives its owner a buff, or more stacks of one. */
-    give(buff: string, stacks?: number): void;
+    give(buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
-    take(buff: string, stacks?: number): void;
+    take(buff: BuffName, stacks?: number): void;
     /** Takes health from its owner without hitting, for whoever gave it this buff. Can kill. */
-    wear(amount: number, buff: string): void;
+    wear(amount: number, buff: BuffName): void;
 }
 
 /** What someone without input does: what a buff makes them do, or else what they want to. */
@@ -186,7 +187,7 @@ const TINY = 1e-6;
 export function giveBuff(
     content: Content,
     actor: Actor,
-    buff: string,
+    buff: BuffName,
     source: number,
     { stacks = 1, healing = 0 }: { stacks?: number | undefined; healing?: number } = {},
 ): void {
@@ -231,7 +232,7 @@ export function releaseActor(content: Content, actor: Actor): void {
         if (getBuffDef(content, name).holds) takeBuff(actor, name);
 }
 
-export function takeBuff(actor: Actor, buff: string, stacks = Infinity): void {
+export function takeBuff(actor: Actor, buff: BuffName, stacks = Infinity): void {
     const { [buff]: current, ...others } = actor.buffs;
     if (!current) return;
     const left = current.stacks - stacks;
@@ -280,7 +281,7 @@ export function createBuffEffects(
      */
     cast: (
         user: Actor,
-        skill: string,
+        skill: SkillName,
         buffs: Actor['buffs'],
         options?: { share?: number; at?: Vec2 },
     ) => void,

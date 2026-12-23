@@ -1,3 +1,4 @@
+import type { BuffName } from './names.ts';
 import type { AffixContext } from './affixes.ts';
 import { changeAffixState, findAffixDef } from './affixes.ts';
 import type { Attempt } from './attempt.ts';
@@ -34,11 +35,11 @@ export interface ItemContext {
     /** Players and bosses can't be locked down for long, so effects that would stop short. */
     canBeLockedDown(actor: Actor): boolean;
     isEvading(): boolean;
-    stacksOf(actor: Actor, buff: string): number;
+    stacksOf(actor: Actor, buff: BuffName): number;
     /** Given by the wearer. */
-    give(actor: Actor, buff: string, stacks?: number): void;
+    give(actor: Actor, buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
-    take(actor: Actor, buff: string, stacks?: number): void;
+    take(actor: Actor, buff: BuffName, stacks?: number): void;
     /** The wearer's opponents that touch a circle. */
     opponentsNear(point: Vec2, radius: number): Actor[];
     /** Those on the wearer's side that touch a circle, the wearer too. */

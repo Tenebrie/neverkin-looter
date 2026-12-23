@@ -1,3 +1,4 @@
+import type { BuffName, SkillName } from './names.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { AffixDef, TargetState } from './affixes.ts';
 import { findAffixDef, getWearerState, readAffixState } from './affixes.ts';
@@ -90,35 +91,37 @@ export type StatLine = Readonly<Partial<Record<StatName, number>>>;
 
 export type Stats = Readonly<Record<StatName, number>>;
 
-const ZERO = Object.fromEntries(
-    [
-        'attackDamage',
-        'spellPower',
-        'increased',
-        'moreDamage',
-        'attackIncreased',
-        'spellIncreased',
-        'precision',
-        'ferocity',
-        'haste',
-        'tempo',
-        'movementSpeed',
-        'dodgeRecovery',
-        'stealth',
-        'health',
-        'armor',
-        'barrier',
-        'barrierSooner',
-        'regeneration',
-        'fortitude',
-        'restoration',
-        ...DAMAGE_TYPES.flatMap((type) => [
-            `${type}Resistance`,
-            `${type}Increased`,
-            `${type}BuildUp`,
-        ]),
-    ].map((name) => [name, 0]),
-) as Stats;
+type TypeStat = ResistanceStat | IncreaseStat | BuildUpStat;
+
+/** Each by its name, so that a stat can't be missing here. */
+const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
+    attackDamage: 0,
+    spellPower: 0,
+    increased: 0,
+    moreDamage: 0,
+    precision: 0,
+    ferocity: 0,
+    haste: 0,
+    tempo: 0,
+    movementSpeed: 0,
+    dodgeRecovery: 0,
+    stealth: 0,
+    health: 0,
+    armor: 0,
+    barrier: 0,
+    barrierSooner: 0,
+    regeneration: 0,
+    fortitude: 0,
+    restoration: 0,
+};
+
+const zeroOfType = (type: DamageType) =>
+    ({ [`${type}Resistance`]: 0, [`${type}Increased`]: 0, [`${type}BuildUp`]: 0 }) as Record<
+        TypeStat,
+        0
+    >;
+
+const ZERO: Stats = Object.assign({}, ZERO_OF_ITS_OWN, ...DAMAGE_TYPES.map(zeroOfType)) as Stats;
 
 /** Stats that are counted as they are, rather than as shares. Resistances are in points too. */
 export const FLAT_STATS: ReadonlySet<StatName> = new Set([
@@ -424,7 +427,7 @@ export function getNextHitStats(
     content: Content,
     actor: Wearer,
     stats: Stats,
-    spend: (buff: string) => void,
+    spend: (buff: BuffName) => void,
 ): Stats | undefined {
     let sum: Record<string, number> | undefined;
     for (const name of Object.keys(actor.buffs)) {
@@ -460,7 +463,7 @@ export const getWeapons = (content: Content, actor: Wielder): WeaponItemDef[] =>
 export function getSlotInTurn(
     content: Content,
     actor: Wielder,
-    skill: string,
+    skill: SkillName,
     turn: number,
 ): string | undefined {
     const { needs } = content.skills[skill] ?? {};
@@ -475,12 +478,12 @@ export function getSlotInTurn(
 export const getWeaponsFor = (
     content: Content,
     actor: Wielder,
-    skill: string | undefined,
+    skill: SkillName | undefined,
 ): readonly WeaponItemDef[] | undefined =>
     pickWeapons(getWeapons(content, actor), content.skills[skill ?? '']?.needs);
 
 /** Whose turn it is of the weapons that a skill uses. Undefined for bare hands. */
-const getWeaponInTurn = (content: Content, actor: Wielder, skill: string, turn: number) => {
+const getWeaponInTurn = (content: Content, actor: Wielder, skill: SkillName, turn: number) => {
     const weapons = getWeaponsFor(content, actor, skill) ?? [];
     return weapons[turn % Math.max(1, weapons.length)]?.weapon;
 };
@@ -489,7 +492,7 @@ const getWeaponInTurn = (content: Content, actor: Wielder, skill: string, turn: 
 export const TWO_WEAPONS_SPEED = 1.3;
 
 /** How fast its weapons attack, compared with bare hands: all of them, or those that a skill uses. */
-export function getWeaponSpeed(content: Content, actor: Wielder, skill?: string): number {
+export function getWeaponSpeed(content: Content, actor: Wielder, skill?: SkillName): number {
     const weapons = getWeaponsFor(content, actor, skill) ?? [];
     if (weapons.length === 0) return 1;
     const mean = weapons.reduce((sum, { weapon }) => sum + (weapon.speed ?? 1), 0) / weapons.length;
@@ -534,7 +537,7 @@ export function getPower(
 export function getScales(
     content: Content,
     actor: Wielder,
-    skill: string,
+    skill: SkillName,
     turn = 0,
 ): Readonly<Record<string, Power>> {
     const scales = Object.entries(content.skills[skill]?.scales ?? {}) as [string, SkillPower][];
@@ -544,17 +547,17 @@ export function getScales(
     );
 }
 
-const scalesWith = (content: Content, skill: string, powers: readonly SkillPower[]): boolean =>
+const scalesWith = (content: Content, skill: SkillName, powers: readonly SkillPower[]): boolean =>
     Object.values(content.skills[skill]?.scales ?? {}).some(
         (power) => power && powers.includes(power),
     );
 
 /** Whether a skill goes by its user's weapons at all, and so is as fast and takes turns with them. */
-export const usesWeapons = (content: Content, skill: string): boolean =>
+export const usesWeapons = (content: Content, skill: SkillName): boolean =>
     scalesWith(content, skill, ['attack', 'weapon']);
 
 /** How much further its weapon makes a skill reach, see `WeaponDef.reach`. */
-export function getReach(content: Content, actor: Wielder, skill: string, turn = 0): number {
+export function getReach(content: Content, actor: Wielder, skill: SkillName, turn = 0): number {
     if (!scalesWith(content, skill, ['weapon'])) return 1;
     return getWeaponInTurn(content, actor, skill, turn)?.reach ?? 1;
 }
@@ -632,7 +635,7 @@ export function getMainType(mix: DamageMix): DamageType {
 }
 
 /** A skill's own type, if it has one, or else the user's mix. */
-export function getSkillMix(content: Content, actor: Wearer, skill: string): DamageMix {
+export function getSkillMix(content: Content, actor: Wearer, skill: SkillName): DamageMix {
     const own = content.skills[skill]?.damageType;
     return own ? { [own]: 1 } : getDamageMix(content, actor);
 }
@@ -644,7 +647,7 @@ export function getSkillMix(content: Content, actor: Wearer, skill: string): Dam
 export function getSkillValues(
     content: Content,
     actor: Wearer,
-    skill: string,
+    skill: SkillName,
     roll = 0.5,
     turn = 0,
 ): Readonly<Record<string, number>> {

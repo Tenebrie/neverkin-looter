@@ -1,8 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import ts from 'typescript';
+import { readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { ActorDef, Content } from '../sim/api.ts';
+import type { Content } from '../sim/api.ts';
+import { findNames } from '../../tests/support/findNames.ts';
 import { content as game } from './gameContent.ts';
 
 // Content refers to other content by name. A wrong one would rarely be an error: nobody ever has a buff
@@ -10,70 +10,61 @@ import { content as game } from './gameContent.ts';
 
 const content: Content = game;
 const { skills, buffs = {}, actors, classes = {}, ties = {} } = content;
-const isBuff = (name: string) => name in buffs;
-const isSkill = (name: string) => name in skills;
 
-describe('code', () => {
-    /** Methods that take a name, with or without someone before it, and what it is the name of. */
-    const NAMED: Readonly<Record<string, (name: string) => boolean>> = {
-        stacksOf: isBuff,
-        give: isBuff,
-        take: isBuff,
-        tie: (name) => name in ties,
-    };
+const CONFIG = resolve(import.meta.dirname, '../../tsconfig.json');
+const RECORDS: Readonly<Record<string, object>> = {
+    skills,
+    buffs,
+    ties,
+    actors: { ...actors, ...classes },
+};
 
-    interface Mention {
-        where: string;
-        method: string;
-        name: string;
-    }
+/** Names in content that nothing has, as `file: name`. */
+function findUnknown(changed?: ReadonlyMap<string, string>): string[] {
+    const isContent = (path: string) =>
+        path.startsWith(`${import.meta.dirname}/`) && !path.endsWith('.test.ts');
+    const names = findNames(CONFIG, isContent, changed);
+    // Or else this would pass by finding nothing.
+    expect(names.length).toBeGreaterThan(150);
+    return names
+        .filter(({ record, name }) => !Object.hasOwn(RECORDS[record] ?? {}, name))
+        .map(({ path, line, name }) => `${relative(import.meta.dirname, path)}:${line} ${name}`);
+}
 
-    /** Every name that a file passes to one of those methods as it is. */
-    function findMentions(path: string): Mention[] {
-        const source = ts.createSourceFile(
-            path,
-            readFileSync(path, 'utf8'),
-            ts.ScriptTarget.Latest,
-        );
-        const found: Mention[] = [];
-        const visit = (node: ts.Node): void => {
-            if (ts.isCallExpression(node)) {
-                const { expression, arguments: given } = node;
-                const method = ts.isPropertyAccessExpression(expression)
-                    ? expression.name.text
-                    : ts.isIdentifier(expression)
-                      ? expression.text
-                      : '';
-                const name = given.slice(0, 2).find(ts.isStringLiteral);
-                const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-                const where = `${relative(import.meta.dirname, path)}:${line + 1}`;
-                if (method in NAMED && name) found.push({ where, method, name: name.text });
-            }
-            ts.forEachChild(node, visit);
-        };
-        visit(source);
-        return found;
-    }
-
-    const files = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' })
-        .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
-        .map((file) => join(import.meta.dirname, file));
-    const mentions = files.flatMap(findMentions);
-
-    it('only names buffs and ties that there are', () => {
-        // Or else this would pass by finding nothing.
-        expect(mentions.length).toBeGreaterThan(100);
-        expect(mentions.filter(({ method, name }) => !NAMED[method]?.(name))).toEqual([]);
-    });
+it('names only what there is, anywhere in content', () => {
+    expect(findUnknown()).toEqual([]);
 });
 
-describe.each(Object.entries(skills))('the skill %s', (name, def) => {
-    it('only names what there is', () => {
-        const { followUp, variations = [], carries } = def;
-        expect([...variations, ...(followUp ? [followUp.skill] : [])].filter(isSkill)).toHaveLength(
-            variations.length + (followUp ? 1 : 0),
-        );
-        if (followUp) expect(buffs).toHaveProperty(followUp.buff);
+it('would notice a wrong name wherever one can be written', () => {
+    const MISSPELT: readonly (readonly [file: string, right: string, wrong: string])[] = [
+        ['classes/dancer.ts', "dizzyFrom: 'dizzy'", 'dizy'],
+        ['classes/dancer.ts', 'opensAt: { pasDeDeux', 'pasDeDeu'],
+        ['actors/brute.ts', "broken: 'broken'", 'brokn'],
+        ['damageTypes.ts', "ailment: 'dazed'", 'dazd'],
+        ['eliteModifiers.ts', 'ctx.self.buffs.frenzy', 'frenzi'],
+        ['ribbons.ts', "gives: 'stitched'", 'stiched'],
+        ['ribbons.ts', "skill: 'waltzCut'", 'waltzCu'],
+        ['skills/pinningSpear.ts', "takeFrom(target, 'airborne')", 'airborn'],
+        ['skills/pinningSpear.ts', "if ('airborne'", 'airbourne'],
+        ['skills/splitApart.ts', 'buffs: { splinter', 'splintr'],
+        ['skills/curtainCall.ts', "ctx.stacks['dressed']", 'dresed'],
+        ['skills/glissade.ts', "self.give('glided')", 'glidd'],
+        ['skills/glissade.ts', "ctx.tie('laid'", 'layd'],
+        ['skills/glissade.ts', "skill: 'glideBack'", 'glideBak'],
+    ];
+    const changed = new Map<string, string>();
+    for (const [file, right, wrong] of MISSPELT) {
+        const path = join(import.meta.dirname, file);
+        const text = changed.get(path) ?? readFileSync(path, 'utf8');
+        expect(text, file).toContain(right);
+        changed.set(path, text.replace(right, right.replace(/\w+(?=\W*$)/, wrong)));
+    }
+    const found = findUnknown(changed).map((place) => place.split(' ')[1]);
+    expect(found.sort()).toEqual(MISSPELT.map(([, , wrong]) => wrong).sort());
+});
+
+describe.each(Object.entries(skills))('the skill %s', (name, { carries }) => {
+    it('only returns to where a buff remembers', () => {
         if (carries?.by === 'return')
             expect(buffs[carries.to]).toMatchObject({ remembersPlace: true });
     });
@@ -86,22 +77,10 @@ describe.each(Object.entries(skills))('the skill %s', (name, def) => {
     });
 });
 
-describe.each(Object.entries(buffs))('the buff %s', (_name, def) => {
-    it('only names what there is, and casts what can go on without its user', () => {
-        const { burstsInto, castsOnDeath, casts, shared = {} } = def;
-        if (casts) expect(skills).toHaveProperty(casts.skill);
-        for (const last of [burstsInto, castsOnDeath])
+it.each(Object.entries(buffs))(
+    'the buff %s bursts into what can go on without its user',
+    (_, def) => {
+        for (const last of [def.burstsInto, def.castsOnDeath])
             if (last !== undefined) expect(skills[last]).toMatchObject({ outlivesUser: true });
-        expect(Object.keys(shared).filter((name) => !isBuff(name))).toEqual([]);
-    });
-});
-
-it.each(
-    Object.entries<Pick<ActorDef, 'skills' | 'secondary' | 'dodge' | 'recall'>>({
-        ...actors,
-        ...classes,
-    }),
-)('%s only has skills that there are', (_kind, { skills: listed, secondary, dodge, recall }) => {
-    const all = [...listed, secondary, dodge, recall].filter((name) => name !== undefined);
-    expect(all.filter((name) => !isSkill(name))).toEqual([]);
-});
+    },
+);

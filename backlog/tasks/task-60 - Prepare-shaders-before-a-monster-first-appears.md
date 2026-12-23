@@ -4,11 +4,12 @@ title: Prepare shaders before a monster first appears
 status: Done
 assignee: []
 created_date: '2026-12-22T21:02:00Z'
-updated_date: '2026-12-22T22:02:19Z'
+updated_date: '2026-12-23T12:06:52Z'
 field_updated_at:
   status: '2026-12-22T22:02:19.843Z'
-  content: '2026-12-22T22:02:19.843Z'
+  content: '2026-12-23T12:06:52.265Z'
 labels: []
+milestone: m-0
 dependencies: []
 priority: high
 ordinal: 30040

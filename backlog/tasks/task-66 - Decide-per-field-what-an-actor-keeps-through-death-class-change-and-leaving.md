@@ -4,8 +4,12 @@ title: Decide per field what an actor keeps through death, class change and leav
 status: To Do
 assignee: []
 created_date: '2026-12-23T04:32:05Z'
+updated_date: '2026-12-23T12:06:57Z'
+field_updated_at:
+  content: '2026-12-23T12:06:57.681Z'
 labels:
   - tech
+milestone: m-1
 dependencies: []
 priority: high
 type: chore

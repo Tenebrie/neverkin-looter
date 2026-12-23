@@ -4,9 +4,13 @@ title: Design crafting and resources
 status: To Do
 assignee: []
 created_date: '2026-12-21T21:51:08Z'
+updated_date: '2026-12-23T12:06:53Z'
+field_updated_at:
+  content: '2026-12-23T12:06:53.711Z'
 labels:
   - design
   - loot
+milestone: m-1
 dependencies: []
 priority: medium
 type: spike

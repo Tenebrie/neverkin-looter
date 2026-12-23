@@ -4,13 +4,14 @@ title: Placeholder monsters become drowned harbour folk
 status: Done
 assignee: []
 created_date: '2026-12-22T18:44:51Z'
-updated_date: '2026-12-22T19:50:16Z'
+updated_date: '2026-12-23T12:06:50Z'
 field_updated_at:
   status: '2026-12-22T19:50:16.511Z'
-  content: '2026-12-22T19:50:16.511Z'
+  content: '2026-12-23T12:06:50.861Z'
 labels:
   - content
   - enemies
+milestone: m-0
 dependencies: []
 type: enhancement
 ordinal: 24040

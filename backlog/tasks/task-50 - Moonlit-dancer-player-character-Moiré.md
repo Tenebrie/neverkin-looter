@@ -4,12 +4,13 @@ title: Moonlit dancer player character - Moiré
 status: Done
 assignee: []
 created_date: '2026-12-22T15:24:50Z'
-updated_date: '2026-12-22T22:31:53Z'
+updated_date: '2026-12-23T12:06:49Z'
 field_updated_at:
   status: '2026-12-22T22:31:53.048Z'
-  content: '2026-12-22T22:31:53.048Z'
+  content: '2026-12-23T12:06:49.872Z'
 labels:
   - content
+milestone: m-0
 dependencies: []
 priority: medium
 ordinal: 20040

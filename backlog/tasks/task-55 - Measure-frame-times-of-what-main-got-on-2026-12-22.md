@@ -4,11 +4,12 @@ title: Measure frame times of what main got on 2026-12-22
 status: Done
 assignee: []
 created_date: '2026-12-22T19:10:09Z'
-updated_date: '2026-12-22T22:02:20Z'
+updated_date: '2026-12-23T12:06:51Z'
 field_updated_at:
-  content: '2026-12-22T22:02:20.823Z'
   status: '2026-12-22T22:02:20.823Z'
+  content: '2026-12-23T12:06:51.325Z'
 labels: []
+milestone: m-0
 dependencies: []
 priority: high
 type: task

@@ -4,14 +4,15 @@ title: 'Slackwater Row: the hub as a town of barges'
 status: Done
 assignee: []
 created_date: '2026-12-21T21:51:07Z'
-updated_date: '2026-12-22T17:06:28Z'
+updated_date: '2026-12-23T12:06:46Z'
 field_updated_at:
   status: '2026-12-22T17:06:28.072Z'
-  content: '2026-12-22T15:30:14.429Z'
+  content: '2026-12-23T12:06:46.129Z'
 labels:
   - mvp-2
   - art
   - world
+milestone: m-0
 dependencies: []
 priority: medium
 type: feature

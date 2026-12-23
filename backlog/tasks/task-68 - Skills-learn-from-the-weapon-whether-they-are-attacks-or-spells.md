@@ -4,8 +4,12 @@ title: Skills learn from the weapon whether they are attacks or spells
 status: To Do
 assignee: []
 created_date: '2026-12-23T04:32:06Z'
+updated_date: '2026-12-23T12:06:58Z'
+field_updated_at:
+  content: '2026-12-23T12:06:58.667Z'
 labels:
   - tech
+milestone: m-1
 dependencies: []
 priority: high
 type: chore

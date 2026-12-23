@@ -4,7 +4,11 @@ title: 'Vessels: health and each class''s resource in the bottom bar'
 status: Done
 assignee: []
 created_date: '2026-12-23T02:12:52Z'
+updated_date: '2026-12-23T12:06:57Z'
+field_updated_at:
+  content: '2026-12-23T12:06:57.164Z'
 labels: []
+milestone: m-1
 dependencies: []
 priority: high
 type: feature

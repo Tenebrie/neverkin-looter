@@ -4,12 +4,13 @@ title: Player skills speak in shared mechanics
 status: Acceptance
 assignee: []
 created_date: '2026-12-22T15:00:52Z'
-updated_date: '2026-12-22T19:50:17Z'
+updated_date: '2026-12-23T12:06:55Z'
 field_updated_at:
   status: '2026-12-22T18:44:51.001Z'
-  content: '2026-12-22T19:50:17.055Z'
+  content: '2026-12-23T12:06:55.154Z'
 labels:
   - enhancement
+milestone: m-1
 dependencies: []
 priority: medium
 ordinal: 19040

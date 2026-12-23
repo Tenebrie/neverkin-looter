@@ -4,11 +4,12 @@ title: Hind Kick is slightly over the frame time target
 status: Done
 assignee: []
 created_date: '2026-12-22T13:44:28Z'
-updated_date: '2026-12-22T22:02:20Z'
+updated_date: '2026-12-23T12:06:49Z'
 field_updated_at:
   status: '2026-12-22T22:02:20.324Z'
-  content: '2026-12-22T22:02:20.324Z'
+  content: '2026-12-23T12:06:49.408Z'
 labels: []
+milestone: m-0
 dependencies: []
 ordinal: 17040
 workflow_history:

@@ -4,9 +4,13 @@ title: Move power from the classes into item bases
 status: To Do
 assignee: []
 created_date: '2026-12-22T12:18:46Z'
+updated_date: '2026-12-23T12:06:54Z'
+field_updated_at:
+  content: '2026-12-23T12:06:54.669Z'
 labels:
   - loot
   - progression
+milestone: m-1
 dependencies: []
 ordinal: 14040
 workflow_history:

@@ -4,12 +4,14 @@ title: A debug command line in the game
 status: Done
 assignee: []
 created_date: '2026-12-22T12:22:21Z'
-updated_date: '2026-12-22T13:26:51Z'
+updated_date: '2026-12-23T12:06:48Z'
 field_updated_at:
   status: '2026-12-22T13:26:51.386Z'
+  content: '2026-12-23T12:06:48.479Z'
 labels:
   - tech
   - tooling
+milestone: m-0
 dependencies: []
 ordinal: 15040
 workflow_history:

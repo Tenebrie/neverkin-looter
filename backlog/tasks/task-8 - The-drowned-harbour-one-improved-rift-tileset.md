@@ -4,14 +4,15 @@ title: 'The drowned harbour: one improved rift tileset'
 status: Done
 assignee: []
 created_date: '2026-12-21T21:51:07Z'
-updated_date: '2026-12-22T19:10:08Z'
+updated_date: '2026-12-23T12:06:46Z'
 field_updated_at:
-  content: '2026-12-22T19:10:08.647Z'
   status: '2026-12-22T19:10:08.647Z'
+  content: '2026-12-23T12:06:46.589Z'
 labels:
   - mvp-2
   - art
   - world
+milestone: m-0
 dependencies: []
 priority: medium
 type: feature

@@ -4,11 +4,12 @@ title: Nicer light for items on the ground
 status: Done
 assignee: []
 created_date: '2026-12-22T20:55:09Z'
-updated_date: '2026-12-22T22:02:19Z'
+updated_date: '2026-12-23T12:06:51Z'
 field_updated_at:
   status: '2026-12-22T22:02:19.319Z'
-  content: '2026-12-22T22:02:19.319Z'
+  content: '2026-12-23T12:06:51.797Z'
 labels: []
+milestone: m-0
 dependencies: []
 priority: medium
 ordinal: 28040

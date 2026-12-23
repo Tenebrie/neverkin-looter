@@ -4,13 +4,14 @@ title: Rarity and affixes in the engine
 status: Done
 assignee: []
 created_date: '2026-12-21T21:51:05Z'
-updated_date: '2026-12-22T02:18:40Z'
+updated_date: '2026-12-23T12:06:44Z'
 field_updated_at:
   status: '2026-12-22T02:18:40.191Z'
-  content: '2026-12-21T23:26:58.386Z'
+  content: '2026-12-23T12:06:44.257Z'
 labels:
   - mvp-2
   - loot
+milestone: m-0
 dependencies: []
 priority: high
 type: feature

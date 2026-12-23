@@ -1,13 +1,13 @@
 ---
 id: TASK-29
-title: Sound, Electron, WebRTC
+title: Electron and WebRTC
 status: Ideas
 assignee: []
 created_date: '2026-12-21T21:51:15Z'
-updated_date: '2026-12-23T01:53:59Z'
+updated_date: '2026-12-23T12:07:02Z'
 field_updated_at:
   status: '2026-12-21T21:51:23.469Z'
-  content: '2026-12-23T01:53:59.454Z'
+  content: '2026-12-23T12:07:02.633Z'
 labels:
   - idea
 dependencies: []

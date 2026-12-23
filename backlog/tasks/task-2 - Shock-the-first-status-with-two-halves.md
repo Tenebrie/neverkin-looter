@@ -4,12 +4,14 @@ title: 'Shock: the first status with two halves'
 status: Done
 assignee: []
 created_date: '2026-12-21T21:51:05Z'
-updated_date: '2026-12-22T02:18:39Z'
+updated_date: '2026-12-23T12:06:43Z'
 field_updated_at:
   status: '2026-12-22T02:18:39.713Z'
+  content: '2026-12-23T12:06:43.781Z'
 labels:
   - design-done
   - combat
+milestone: m-0
 dependencies: []
 priority: high
 type: feature

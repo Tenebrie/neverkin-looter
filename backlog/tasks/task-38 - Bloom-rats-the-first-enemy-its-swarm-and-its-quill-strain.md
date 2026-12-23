@@ -4,12 +4,14 @@ title: 'Bloom rats: the first enemy, its swarm and its quill strain'
 status: Done
 assignee: []
 created_date: '2026-12-22T01:50:44Z'
-updated_date: '2026-12-22T13:26:49Z'
+updated_date: '2026-12-23T12:06:47Z'
 field_updated_at:
   status: '2026-12-22T13:26:49.144Z'
+  content: '2026-12-23T12:06:47.053Z'
 labels:
   - content
   - enemies
+milestone: m-0
 dependencies: []
 ordinal: 8040
 workflow_history:

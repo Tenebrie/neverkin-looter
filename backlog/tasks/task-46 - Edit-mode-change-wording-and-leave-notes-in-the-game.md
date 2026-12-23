@@ -4,13 +4,15 @@ title: 'Edit mode: change wording and leave notes in the game'
 status: Done
 assignee: []
 created_date: '2026-12-22T12:45:08Z'
-updated_date: '2026-12-22T17:06:28Z'
+updated_date: '2026-12-23T12:06:48Z'
 field_updated_at:
   status: '2026-12-22T17:06:28.673Z'
+  content: '2026-12-23T12:06:48.935Z'
 labels:
   - tech
   - tooling
   - ui
+milestone: m-0
 dependencies: []
 ordinal: 16040
 workflow_history:

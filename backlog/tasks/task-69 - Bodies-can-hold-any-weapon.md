@@ -4,8 +4,12 @@ title: Bodies can hold any weapon
 status: To Do
 assignee: []
 created_date: '2026-12-23T04:32:07Z'
+updated_date: '2026-12-23T12:06:59Z'
+field_updated_at:
+  content: '2026-12-23T12:06:59.145Z'
 labels:
   - tech
+milestone: m-1
 dependencies: []
 priority: high
 type: enhancement

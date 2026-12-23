@@ -1,14 +1,15 @@
 ---
 id: TASK-61
 title: Find the frame drops in rifts
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-22T21:02:01Z'
-updated_date: '2026-12-23T01:28:23Z'
+updated_date: '2026-12-23T12:07:01Z'
 field_updated_at:
-  status: '2026-12-22T22:02:21.321Z'
-  content: '2026-12-23T01:28:23.278Z'
+  status: '2026-12-23T12:07:01.079Z'
+  content: '2026-12-23T12:06:52.753Z'
 labels: []
+milestone: m-0
 dependencies: []
 priority: high
 ordinal: 31040
@@ -18,6 +19,9 @@ workflow_history:
   - at: '2026-12-22T22:02:21Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-23T12:07:01Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description

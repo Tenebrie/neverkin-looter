@@ -1,4 +1,4 @@
-import { create } from '../elements.ts';
+import { create, markAsPrivate } from '../elements.ts';
 
 /** From what the note is about, and from the edges of the window, in pixels. */
 const GAP = 8;
@@ -13,9 +13,9 @@ export function openNoteBox(host: HTMLElement, note: string, beside: DOMRect): N
     const box = create('note-box', host);
     create('title', box, 'Note');
     const field = document.createElement('input');
+    markAsPrivate(field);
     field.type = 'text';
     field.placeholder = 'What should change?';
-    field.autocomplete = 'off';
     field.spellcheck = false;
     field.value = note;
     box.append(field);

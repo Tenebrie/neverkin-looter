@@ -21,7 +21,7 @@ uniform int uCalmCount, uSpotCount;
 const vec3 LAMP = vec3(-.459, .719, .519);
 const vec3 EYE = vec3(0., 0., -1.);
 const float SLANT = .35; // of the swipes, in radians
-const float METAL = .69, GLITTER = .2, FADE = .9, ODD = .26, TONE = .5, GLOW = .3;
+const float METAL = .69, GLITTER = .2, FADE = .9, ODD = .26, TONE = .5, GLOW = .16;
 
 /** Adds one layer of broad strokes: how much it covers, which way it leans, its lightness and streaks. */
 void addStrokes(vec2 p, float layer, float weave, float blot, inout float cover, inout vec2 slope, inout float tone, inout float streak) {
@@ -128,7 +128,7 @@ void main() {
   float lampOn = max(0., dot(N, LAMP)), handOn = max(0., dot(N, HAND)) * hand;
   // Badly mixed: some of it dried matt, some stayed glossy, and streaks of pigment never got stirred in.
   float gloss = ramp(.35, .75, blot);
-  float wet = (pow(max(0., dot(r, LAMP)), 9.) * .05 + pow(max(0., dot(r, HAND)), 14.) * hand * .35) * mix(.25, 1.7, gloss) * (.4 + METAL * 1.2);
+  float wet = (pow(max(0., dot(r, LAMP)), 9.) * .05 + pow(max(0., dot(r, HAND)), 14.) * hand * .35) * mix(.25, 1.7, gloss) * (.25 + METAL * .5);
   vec3 top = mix(vec3(.013, .012, .024), uHue * .05, .2 + .45 * tone) + uHue * streak * .080 * ODD;
   top += mix(vec3(.050, .050, .085), uHue * .10, .45) * TONE * (.72 + .55 * tone);
   top *= .45 + 1.2 * lampOn * lampOn + handOn * 2.2;

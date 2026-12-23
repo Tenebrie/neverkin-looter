@@ -162,7 +162,10 @@ const editMode = createEditMode(document.body, {
 const menu = createMenu(document.body, {
     onToggle(open) {
         updateMenu();
-        if (!open) input.forget();
+        if (open) return;
+        // What was clicked meanwhile was only read.
+        input.forget();
+        itemActions.length = 0;
     },
     onLeave() {
         rememberCharacter(undefined);
@@ -496,6 +499,10 @@ function startReport() {
     });
 }
 
+/** Where the pointer was in the last picture. */
+let readAt: Vec2 = { x: 0, y: 0 };
+const isOnPanel = ({ x, y }: Vec2) => isPanelLike(document.elementFromPoint(x, y));
+
 function frame(time: number) {
     // First, so that an error in one frame doesn't stop the game, which could then not be reported.
     requestAnimationFrame(frame);
@@ -570,9 +577,13 @@ function frame(time: number) {
 
     // What is done in the terminal shows right away, such as another light, and so do the tooltips
     // that are to be edited.
-    const isStill = paused && !terminal.isOpen && !editMode.isOn;
+    const pointer = input.pointer();
+    // Whoever is pointed at can be read about while paused.
+    const isReading = menu.isOpen && (pointer.x !== readAt.x || pointer.y !== readAt.y);
+    const isStill = paused && !terminal.isOpen && !editMode.isOn && !isReading;
     if (player && (!isStill || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
+        readAt = { ...pointer };
         const shown = session.frame(elapsed, amount);
         viewBuilder.record(shown.events, shown.time, player.id);
         for (const event of shown.events)
@@ -588,17 +599,19 @@ function frame(time: number) {
         const entities = describeEntities(content, plainEntities);
         const dropViews = describeDrops(drops, tick, view.time);
         // Before drawing, so that the mark is under whoever was just locked on to.
-        const isLooking = !inventory.isOpen && !menu.isOpen;
+        const isLooking = !inventory.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
         if (!terminal.isShading) worldPointer = input.pointer();
         const isUnder = isLooking
             ? findPointedAt(content, player, shown.actors, worldPointer, toScreen, getBounds)
             : undefined;
-        const pointedAtId = editMode.keepPointedAt(isUnder?.id, time);
+        // In the menu, the last one stays, so that the pointer can go to what it says about them.
+        const kept = menu.isOpen && (!isUnder || isOnPanel(pointer)) ? pointedAt : isUnder;
+        const pointedAtId = editMode.keepPointedAt(kept?.id, time);
         pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);
-        const isHeld = isLooking && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
+        const isHeld = isLooking && !menu.isOpen && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
         const mark = lockOnMark.update(player, lockedOn, view.time);
         renderer.render({
@@ -668,7 +681,7 @@ function frame(time: number) {
         );
         inventory.show(player);
         characterSheet.show(player, inventory.isOpen);
-        for (const slot of input.presses()) vesselBar.press(slot);
+        for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
         choiceBox.show(menu.isOpen || reportBox.isOpen ? [] : findChoices(player));
@@ -676,7 +689,7 @@ function frame(time: number) {
         const target = lockedOn ?? pointedAt;
         targetFrame.show(
             target,
-            lockedOn !== undefined,
+            lockedOn !== undefined || menu.isOpen,
             boss !== undefined && target?.id === boss.id,
         );
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));

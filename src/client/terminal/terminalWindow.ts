@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../sim/world.ts';
 import type { Completion } from '../../terminal/completion.ts';
 import { HITBOXES, REPORT } from '../bindings.ts';
-import { create, markAsPanel, markAsTool } from '../elements.ts';
+import { create, markAsPanel, markAsTool, markAsPrivate } from '../elements.ts';
 import type { EditorKey, LineEditor } from './lineEditor.ts';
 import { isTerminalKey } from './terminalKey.ts';
 
@@ -90,8 +90,8 @@ export function createTerminalWindow(
     const output = create('output', panel);
     const prompt = create('prompt', panel);
     const field = document.createElement('input');
+    markAsPrivate(field);
     field.type = 'text';
-    field.autocomplete = 'off';
     field.spellcheck = false;
     field.setAttribute('aria-label', 'Command');
     field.placeholder = 'help lists the commands';

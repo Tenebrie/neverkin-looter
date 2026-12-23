@@ -40,6 +40,14 @@ export function markAsTool(element: HTMLElement): void {
     element.dataset.tool = '';
 }
 
+/** Keeps password managers and the browser from offering names and passwords in a text field. */
+export function markAsPrivate(field: HTMLInputElement): void {
+    field.autocomplete = 'off';
+    // 1Password, Bitwarden, LastPass, Dashlane and Proton Pass, in this order.
+    for (const name of ['1pIgnore', 'bwignore', 'lpignore', 'formType', 'protonpassIgnore'])
+        field.dataset[name] = name === 'formType' ? 'other' : 'true';
+}
+
 /** What `markAsValue` marks. */
 export const VALUE_SELECTOR = '[data-value]';
 

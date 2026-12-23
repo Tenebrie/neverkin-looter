@@ -14,7 +14,7 @@ import {
     toNewCharacter,
 } from './characterChoice.ts';
 import { createControlsList } from './controlsList.ts';
-import { create, createIcon, css } from './elements.ts';
+import { create, createIcon, css, markAsPrivate } from './elements.ts';
 import type { Figure } from './characterStage.ts';
 import type { SurfacePainter } from './paint/surfacePainter.ts';
 import { createSurfacePainter } from './paint/surfacePainter.ts';
@@ -103,6 +103,16 @@ export function createCharacterScreen(
     another.style.setProperty('--hue', PLAIN);
     people.append(another);
     const full = addCalm('about', people);
+    const chosenPlate = addPanel(existing, '');
+    chosenPlate.classList.add('plate');
+    const chosenName = addText('h1', '', chosenPlate);
+    create('line', chosenPlate).dataset.spot = 'rule';
+    const join = document.createElement('button');
+    join.type = 'button';
+    join.className = 'join';
+    join.textContent = 'Step into town';
+    Object.assign(join.dataset, { spot: 'swipe', strength: '0.6' });
+    chosenPlate.append(join);
 
     const creator = document.createElement('form');
     creator.className = 'creator';
@@ -129,7 +139,7 @@ export function createCharacterScreen(
     plate.classList.add('plate');
     const name = document.createElement('input');
     name.type = 'text';
-    name.autocomplete = 'off';
+    markAsPrivate(name);
     name.spellcheck = false;
     name.placeholder = 'Name';
     name.setAttribute('aria-label', 'Name');
@@ -190,7 +200,7 @@ export function createCharacterScreen(
 
     /** Whether the player creates one, rather than choosing from those they have. */
     let isCreating = false;
-    /** The one in the list that is shown. */
+    /** The one chosen in the list, who is shown. */
     let lookedAt: string | undefined;
     let turn = 0;
     const lookAt = (id: string | undefined) => {
@@ -199,8 +209,15 @@ export function createCharacterScreen(
         for (const entry of list.querySelectorAll('li'))
             entry.toggleAttribute('data-held', entry.dataset.character === id);
         const seen = shown?.list.find((one) => one.id === id);
+        for (const entry of list.querySelectorAll('li .play'))
+            entry.setAttribute('aria-pressed', `${entry.closest('li')?.dataset.character === id}`);
+        chosenName.textContent = seen ? describeCharacter(content, seen).name : '';
+        join.disabled = !seen || seen.isPlayed === true;
         existing.style.setProperty('--hue', seen ? colorOf(seen.class) : PLAIN);
     };
+    join.addEventListener('click', () => {
+        if (lookedAt !== undefined) onPlay(lookedAt);
+    });
     const showPart = () => {
         existing.hidden = isCreating;
         creator.hidden = !isCreating;
@@ -225,11 +242,11 @@ export function createCharacterScreen(
     another.addEventListener('click', () => startCreating(true));
     back.addEventListener('click', () => startCreating(false));
 
-    // Dragging anywhere but on a panel turns whoever is shown.
+    // Dragging anywhere but on a panel turns whoever is being created.
     screen.addEventListener('pointerdown', (event) => {
         const { target, button, pointerId } = event;
         const isOnPanel = target instanceof Element && target.closest('.panel') !== null;
-        if (button === 0 && !isOnPanel) screen.setPointerCapture(pointerId);
+        if (button === 0 && isCreating && !isOnPanel) screen.setPointerCapture(pointerId);
     });
     screen.addEventListener('pointermove', ({ pointerId, movementX }) => {
         // To the right is against the angle, which grows from there towards the camera.
@@ -262,8 +279,6 @@ export function createCharacterScreen(
         entry.dataset.character = id;
         entry.dataset.spot = 'swipe';
         entry.style.setProperty('--hue', colorOf(character.class));
-        for (const type of ['pointerenter', 'focusin'])
-            entry.addEventListener(type, () => lookAt(id));
         if (id === asked) {
             const question = askToDelete(content, character);
             entry.setAttribute('role', 'alertdialog');
@@ -278,14 +293,18 @@ export function createCharacterScreen(
             addButton(entry, 'keep', 'Keep', () => ask(undefined));
             return entry;
         }
-        const play = addButton(entry, 'play', '', () => {
+        const play = addButton(entry, 'play', '', () => lookAt(id));
+        play.addEventListener('dblclick', () => {
             if (performance.now() - deletedAt > DOUBLE_CLICK_MS) onPlay(id);
         });
         const icon = classes.find(({ value }) => value === character.class)?.icon;
         if (icon !== undefined) play.append(createIcon(icon));
         addCalm('name', play).textContent = called;
         addCalm('note', play).textContent = note;
-        const remove = addButton(entry, 'delete', 'Delete', () => ask(id));
+        const remove = addButton(entry, 'delete', 'Delete', () => {
+            lookAt(id);
+            ask(id);
+        });
         play.disabled = remove.disabled = isPlayed;
         return entry;
     };
@@ -358,13 +377,13 @@ export function createCharacterScreen(
             if (isCreating) {
                 const chosen = { class: kind.value, body: body.value };
                 const chosenGender = GENDERS.find((one) => one === gender.value);
-                return { ...chosen, ...(chosenGender && { gender: chosenGender }) };
+                return { isNew: true, ...chosen, ...(chosenGender && { gender: chosenGender }) };
             }
             const seen = shown.list.find(({ id }) => id === lookedAt);
             if (!seen) return undefined;
             const { class: ofClass, body: ofBody, gender: ofGender, worn } = seen;
             return {
-                ...{ class: ofClass, worn },
+                ...{ isNew: false, class: ofClass, worn },
                 ...(ofBody !== undefined && { body: ofBody }),
                 ...(ofGender && { gender: ofGender }),
             };
@@ -390,7 +409,7 @@ export function createCharacterScreen(
                 return;
             }
             showList(choice);
-            if (wasHidden && isCreating) name.focus();
+            if (wasHidden) (isCreating ? name : join).focus();
         },
         clear() {
             name.value = '';

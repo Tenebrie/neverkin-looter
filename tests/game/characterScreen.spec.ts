@@ -41,7 +41,7 @@ for (const [where, press] of [
         // The first to enter starts the world, so the item can only be there after that.
         await create('Wren');
         await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: 'Leave to characters' }).click();
+        await page.getByRole('button', { name: 'To character select' }).click();
         await expect(page.locator('#characters')).toBeVisible();
         await expect.poll(() => game.world.actors.length).toBe(0);
         const [kind = ''] = Object.keys(content.items);
@@ -105,7 +105,7 @@ test('leaving with everything open for another class leaves nothing behind', asy
         Object.defineProperty(document, 'hidden', { value: false, configurable: true });
     });
     await page.keyboard.up('d');
-    await page.getByRole('button', { name: 'Leave to characters' }).click();
+    await page.getByRole('button', { name: 'To character select' }).click();
     await startCharacter(page, 'Ash', 'sentinel');
     await page.getByRole('button', { name: 'Step into town' }).click();
     await expect(isPlaying(page)).toBeAttached();

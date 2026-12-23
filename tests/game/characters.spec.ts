@@ -25,7 +25,7 @@ async function create(page: Page, name: string, kind: string, body: string, gend
 }
 async function leave(page: Page) {
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Leave to characters' }).click();
+    await page.getByRole('button', { name: 'To character select' }).click();
     await expect(screen(page)).toBeVisible();
 }
 
@@ -83,7 +83,7 @@ test('create a character, go back in after a reload, and leave for another', asy
     await page.screenshot({ path: testInfo.outputPath('list.png') });
     // Whoever left on purpose is asked again.
     await page.reload();
-    await listed(page).first().click();
+    await listed(page).first().dblclick();
     await expect(isPlaying(page)).toBeAttached();
     await expect.poll(who).toContainEqual(wren);
 
@@ -103,7 +103,7 @@ test('there is no way to the characters from a rift', async ({ context, game, se
     await expect.poll(() => (game.world.actors[0]?.position.x ?? 0) > 900).toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.getByText('Paused')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Leave to characters' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'To character select' })).toBeHidden();
 });
 
 test('delete a character, but only when that is what was meant', async ({
@@ -145,7 +145,7 @@ test('delete a character, but only when that is what was meant', async ({
     // The question goes with the character that it is about, and doesn't come back by itself.
     await remove.click();
     const other = await open();
-    await listed(other).filter({ hasText: 'Ash' }).click();
+    await listed(other).filter({ hasText: 'Ash' }).dblclick();
     await expect(isPlaying(other)).toBeAttached();
     await expect(question).toBeHidden();
     await expect(remove).toBeDisabled();
@@ -156,7 +156,7 @@ test('delete a character, but only when that is what was meant', async ({
     // It stays, along with the focus, when something else in the list changes.
     await remove.click();
     await expect(keep).toBeFocused();
-    await listed(other).filter({ hasText: 'Wren' }).click();
+    await listed(other).filter({ hasText: 'Wren' }).dblclick();
     await expect(isPlaying(other)).toBeAttached();
     await expect(listed(page).filter({ hasText: 'Wren' })).toBeDisabled();
     await expect(question).toBeVisible();
@@ -177,6 +177,6 @@ test('delete a character, but only when that is what was meant', async ({
     await expect(isPlaying(page)).not.toBeAttached();
     await page.reload();
     await expect(listed(page)).toBeEnabled();
-    await listed(page).click();
+    await listed(page).dblclick();
     await expect(isPlaying(page)).toBeAttached();
 });

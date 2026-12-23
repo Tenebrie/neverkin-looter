@@ -73,8 +73,8 @@ export interface View {
     time: number;
     /** The ground position the camera is centred on. */
     focus: Vec2;
-    /** Looks at whoever is there from nearby, at eye level, as while choosing a character. */
-    isPortrait?: boolean;
+    /** Looks at the focus from somewhere else than usual, as while choosing a character. */
+    camera?: ViewCamera;
     /** The map of the rift. Both parts stay the same objects until there is another one. */
     rift: Pick<Rift, 'dungeon' | 'props' | 'tileset'> | null;
     /** Whether the focus is in the rift rather than in the town. */
@@ -88,6 +88,13 @@ export interface View {
     effects: readonly EffectView[];
     /** The opponent our aim is locked on to, if any. */
     lockOn?: LockOnView;
+}
+
+export interface ViewCamera {
+    /** Where it is, from the focus, in world units. The second is its height. */
+    from: readonly [x: number, height: number, y: number];
+    /** How high above the focus it looks. */
+    height: number;
 }
 
 /** A mark on the ground under the opponent our aim is locked on to. */

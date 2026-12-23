@@ -4,7 +4,8 @@ import { MOST_CALM, MOST_SPOTS, PAINT_SHADER, SPOTS } from './paintShader.ts';
 
 // Paints what ordinary HTML lies on. An element says so with attributes:
 //   data-paint="left|right|"  a painted surface, which runs off that edge of the window, if any
-//   data-spot="swipe|rule"    painted into the surface it is in. Brighter while pointed at or chosen
+//   data-spot="swipe|rule"    painted into the surface it is in. Brighter while pointed at, and most if chosen
+//   data-strength             how bright it is by itself, from 0 to 1
 //   data-calm                 a text that no stars get in the way of
 //   data-scrolls              what is in it is only painted where it can be seen
 // `--hue` is the colour of either, as `#rrggbb`.
@@ -24,8 +25,10 @@ const DRY = 9;
 const UNSEEN = 500;
 /** Further than any window reaches. */
 const FAR = 99_999;
-/** What counts as chosen, or about to be. */
-const HELD = '[data-held], :hover, :has(:checked), :has(:focus-visible), :focus-visible';
+const CHOSEN = '[data-held], :has(:checked)';
+const POINTED_AT = ':enabled:hover, :not(button):hover, :has(:focus-visible), :focus-visible';
+/** How much brighter something gets while pointed at. */
+const HINT = 0.4;
 
 type Numbers = readonly number[];
 
@@ -99,7 +102,8 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
         const spots = find('[data-spot]', MOST_SPOTS);
         const calm = find('[data-calm]', MOST_CALM);
         const hues = spots.flatMap((spot) => {
-            const wanted = spot.matches(HELD) ? 1 : Number(spot.dataset.strength ?? 0);
+            const own = spot.matches(CHOSEN) ? 1 : Number(spot.dataset.strength ?? 0);
+            const wanted = Math.min(1, own + (spot.matches(POINTED_AT) ? HINT : 0));
             const before = lit.get(spot) ?? wanted;
             const now = before + (wanted - before) * (1 - 0.000002 ** seconds);
             lit.set(spot, now);

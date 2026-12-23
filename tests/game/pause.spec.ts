@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { content } from '../../src/content/gameContent.ts';
+import { spawnActor } from '../../src/sim/world.ts';
 import { expect, test } from './fixtures.ts';
 
 const tick = (page: Page) => page.evaluate(() => window.game?.world.tick ?? 0);
@@ -14,8 +16,8 @@ test('escape freezes the game and resumes where it left off', async ({ page }, t
     await expect(page.getByText('Paused')).toBeVisible();
     await untilPaused(page);
     const pausedAt = await tick(page);
-    // Beside the classes to choose from.
-    await page.mouse.click(60, 360);
+    // Beside the menu.
+    await page.mouse.click(900, 360);
     await page.waitForTimeout(600);
     expect(await tick(page)).toBe(pausedAt);
     await page.screenshot({ path: testInfo.outputPath('paused.png') });
@@ -112,4 +114,61 @@ test('escape closes the menu before the inventory under it', async ({ page }) =>
     await expect(page.locator('#menu')).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.locator('#menu')).toBeVisible();
+});
+
+test('what an enemy has can be read while the game is paused', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(own).toBeDefined();
+    const player = own();
+    if (!player) throw new Error('Nobody plays');
+    player.health = 1e6;
+    const { x, y } = player.position;
+    const brute = spawnActor(game.world, content, 'brute', { x: x + 4, y });
+    brute.health = 1e6;
+    const frame = page.locator('#target');
+    await expect
+        .poll(() => page.evaluate(() => window.game?.world.actors.length))
+        .toBe(game.world.actors.length);
+    await page.keyboard.press('Escape');
+    await untilPaused(page);
+    await expect(frame).toBeHidden();
+
+    // Straight above, 32 pixels to a unit, so the pointer is on its body.
+    const [right, down] = [brute.position.x - player.position.x, brute.position.y - y];
+    await page.mouse.move(640 + right * 32, 360 + down * 32 - 10);
+    await expect(frame).toBeVisible();
+    // It stays while the pointer goes to it, and explains itself there.
+    await frame.locator('.guard[data-keyword="Armor"]').hover();
+    await expect(page.locator('#keyword-stack .explanation')).toHaveAttribute(
+        'data-explains',
+        'Armor',
+    );
+    await expect(frame).toBeVisible();
+    // Clicks meanwhile do nothing, not even afterwards.
+    await page.mouse.click(640 + right * 32, 360 + down * 32 - 10);
+    const { luck } = player;
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect(page.locator('#menu')).toBeHidden();
+    const { tick } = game.world;
+    await expect.poll(() => game.world.tick).toBeGreaterThan(tick + 20);
+    expect(own()?.luck).toBe(luck);
+});
+
+test('the controls are behind a button of the menu', async ({ page }) => {
+    await page.goto('/?renderer=flat');
+    await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
+    await page.keyboard.press('Escape');
+    const controls = page.locator('#menu').getByText('Town portal');
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await expect(controls).toBeHidden();
+    await page.getByRole('button', { name: 'Controls' }).click();
+    await expect(controls).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeHidden();
+    // Escape goes back one step at a time.
+    await page.keyboard.press('Escape');
+    await expect(controls).toBeHidden();
+    await expect(page.locator('#menu')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#menu')).toBeHidden();
 });

@@ -1,5 +1,5 @@
 import { REPORT } from './bindings.ts';
-import { create, markAsTool } from './elements.ts';
+import { create, markAsTool, markAsPrivate } from './elements.ts';
 
 export interface ReportBox {
     readonly isOpen: boolean;
@@ -30,9 +30,9 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
     markAsTool(box);
     create('title', box, 'Report a problem');
     const field = document.createElement('input');
+    markAsPrivate(field);
     field.type = 'text';
     field.placeholder = 'What happened?';
-    field.autocomplete = 'off';
     field.spellcheck = false;
     box.append(field);
     const mentioned = create('mentioned', box);

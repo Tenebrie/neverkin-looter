@@ -10,7 +10,7 @@ const calm = { ...content, room: { ...content.room, actors: [] } };
 const isPlaying = (page: Page) => page.locator('body[data-ready="true"]');
 const leave = async (page: Page) => {
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Leave to characters' }).click();
+    await page.getByRole('button', { name: 'To character select' }).click();
     await expect(page.locator('#characters')).toBeVisible();
 };
 
@@ -46,7 +46,7 @@ for (const renderer of ['flat', 'three'])
         const before = await count();
         for (let round = 0; round < 8; round++) {
             expect(await hud()).toEqual([]);
-            await page.locator('#characters li .play').click();
+            await page.locator('#characters li .play').dblclick();
             await expect(isPlaying(page)).toBeAttached();
             await expect(page.locator('#characters')).toBeHidden();
             expect((await hud()).length).toBeGreaterThan(0);

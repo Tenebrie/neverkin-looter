@@ -43,7 +43,15 @@
                     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='%23ffd23f' stroke='%23170d2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")
                         4 3,
                     pointer;
+                --cursor-press:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L26 15 L16.5 17.5 L12 27 Z' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M4 3 L26 15 L16.5 17.5 L12 27 Z' fill='%23ffffff' stroke='%23170d2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")
+                        4 3,
+                    pointer;
                 cursor: var(--cursor);
+            }
+            /* Whatever can be clicked, while it is. */
+            :active {
+                --cursor-hand: var(--cursor-press);
             }
             button {
                 cursor: var(--cursor);
@@ -975,56 +983,84 @@
             #menu:not([hidden]) {
                 position: fixed;
                 inset: 0;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                gap: 28px;
-                background: rgb(0 0 0 / 55%);
-                color: #dfe6ff;
-                font: 500 15px/1.45 system-ui;
+                --hue: #8f88b4;
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                font-variant-numeric: lining-nums;
+                text-shadow: 0 1px 2px #04020c;
                 user-select: none;
+                /* Everything beside its panel can still be pointed at. */
+                pointer-events: none;
+            }
+            #menu[data-shaded] {
+                background: rgb(0 0 0 / 55%);
+                pointer-events: auto;
+            }
+            #menu .panel {
+                position: absolute;
+                top: 50%;
+                left: 2.4em;
+                box-sizing: border-box;
+                width: 19em;
+                max-height: 100%;
+                padding: 2em 2.1em;
+                overflow-y: auto;
+                transform: translateY(-50%);
+                pointer-events: auto;
+                scrollbar-width: none;
             }
             #menu .title {
-                font: 600 44px system-ui;
-                letter-spacing: 0.1em;
+                font: 700 2.3em/1.1 var(--names);
             }
-            #menu .note {
-                min-height: 1.5em;
-                color: #b9c0e0;
+            #menu .note:not(:empty) {
+                margin-top: 0.4em;
+                color: #c4bccf;
+            }
+            #menu .buttons {
+                display: grid;
+                gap: 0.6em;
+                margin-top: 1.1em;
             }
             #menu button {
-                padding: 10px 22px;
-                border: 1px solid rgb(160 170 220 / 40%);
-                border-radius: 10px;
-                background: rgb(40 36 72 / 90%);
-                color: #dfe6ff;
+                width: 100%;
+                height: 3em;
+                border: 0;
+                background: none;
+                color: inherit;
                 font: inherit;
+                font-weight: 700;
+                text-shadow: inherit;
                 cursor: var(--cursor-hand);
             }
-            #menu button:hover {
-                background: rgb(64 58 110 / 90%);
+            #menu button:focus-visible {
+                outline: 2px solid #fff9;
+                outline-offset: 2px;
             }
-            #menu .controls:not([hidden]) {
-                display: flex;
-                flex-wrap: wrap;
-                justify-content: center;
-                gap: 10px 22px;
-                max-width: 1080px;
-                color: #cdd3ee;
+            #menu .submenu {
+                margin-top: 1.1em;
             }
-            #menu .tip {
-                width: 100%;
-                color: #b9c0e0;
-                text-align: center;
+            #menu .submenu button {
+                margin-top: 1em;
             }
-            #menu kbd {
-                margin-right: 5px;
-                padding: 2px 7px;
-                border: 1px solid rgb(160 170 220 / 45%);
-                border-radius: 5px;
-                background: rgb(0 0 0 / 45%);
-                font: 600 13px system-ui;
+            #menu [hidden] {
+                display: none !important;
+            }
+            :is(#menu, #characters) .controls {
+                display: grid;
+                gap: 0.25em;
+                color: #c4bccf;
+                font-size: 0.93em;
+            }
+            #menu .controls .tip {
+                margin-top: 0.6em;
+            }
+            #characters .controls .tip {
+                display: none;
+            }
+            :is(#menu, #characters) kbd {
+                margin-right: 0.4em;
+                color: #fff;
+                font: 700 1em var(--words);
             }
 
             /*
@@ -1056,6 +1092,11 @@
             :root {
                 --names: Grenze, 'Source Sans 3', serif;
                 --words: 'Source Sans 3', system-ui, sans-serif;
+                /*
+                 * The size of text in it, close to the 14 px of tooltips. A little larger in tall
+                 * windows, and smaller where not everything would fit.
+                 */
+                --unit: clamp(9px, min(1.2vw, max(min(14px, 2.05vh), 1.45vh)), 18px);
             }
 
             /* Where players choose a character or create one. The renderer shows whoever it is. */
@@ -1063,23 +1104,21 @@
                 z-index: var(--layer-menu);
             }
             #characters:not([hidden]) {
-                /* Of the window's height, so that everything fits, whatever its size. */
-                --unit: clamp(9px, min(2.05vh, 1.2vw), 24px);
                 position: fixed;
                 inset: 0;
                 color: #efe8dc;
                 font: 500 var(--unit) / 1.35 var(--words);
                 font-variant-numeric: lining-nums;
                 text-shadow: 0 1px 2px #04020c;
-                cursor: grab;
-            }
-            #characters:active {
-                cursor: grabbing;
             }
             body[data-choosing] > :not(canvas, #characters, #menu, [data-tool]) {
                 visibility: hidden;
             }
-            #characters .paint {
+            #characters[data-unpainted] .panel,
+            #menu[data-unpainted] .panel {
+                background: #17112aee;
+            }
+            :is(#characters, #menu) .paint {
                 position: absolute;
                 inset: 0;
                 width: 100%;
@@ -1127,9 +1166,6 @@
                 width: 26em;
                 padding: 1.2em 1.6em;
                 transform: translateX(-50%);
-            }
-            #characters[data-unpainted] .panel {
-                background: #17112aee;
             }
             #characters[data-unpainted] [data-spot='swipe'] {
                 background: #ffffff18;
@@ -1302,20 +1338,6 @@
             #characters .first-time {
                 margin-top: 1.4em;
             }
-            #characters .controls {
-                display: grid;
-                gap: 0.25em;
-                color: #c4bccf;
-                font-size: 0.93em;
-            }
-            #characters .controls .tip {
-                display: none;
-            }
-            #characters kbd {
-                margin-right: 0.4em;
-                color: #fff;
-                font: 700 1em var(--words);
-            }
             #characters input[type='text'] {
                 box-sizing: border-box;
                 width: 100%;
@@ -1357,6 +1379,21 @@
                 top: 1em;
                 left: 50%;
                 transform: translateX(-50%);
+            }
+            #characters .plate h1 {
+                overflow: hidden;
+                text-align: center;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 2em;
+                line-height: 1.3;
+            }
+            #characters .join {
+                width: 100%;
+                height: 2.68em;
+                margin-top: 0.6em;
+                font-size: 1.12em;
+                font-weight: 700;
             }
             #characters [hidden] {
                 display: none !important;

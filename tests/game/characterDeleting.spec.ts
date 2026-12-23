@@ -37,7 +37,7 @@ const createAndLeave = async (page: Page, name: string, ...choices: string[]) =>
     await page.getByRole('button', { name: 'Step into town' }).click();
     await expect(isPlaying(page)).toBeAttached();
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Leave to characters' }).click();
+    await page.getByRole('button', { name: 'To character select' }).click();
     await expect(page.locator('#characters')).toBeVisible();
 };
 

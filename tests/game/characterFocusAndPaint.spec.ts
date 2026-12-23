@@ -143,10 +143,12 @@ test('Escape that ends the composing of a name stays in the creator', async ({ p
     await expect(nameField(page)).toBeVisible();
 });
 
-test('a new list keeps showing whom the player points at', async ({ page }) => {
+test('a new list keeps showing whom the player chose', async ({ page }) => {
     const server = await openWith(page, [make('1'), make('2'), make('3')]);
-    await entry(page, '1').locator('.play').focus();
-    await entry(page, '3').hover();
+    await entry(page, '3').locator('.play').click();
+    // Pointing at someone else chooses nobody.
+    await entry(page, '1').hover();
+    await expect(entry(page, '1')).not.toHaveAttribute('data-held');
     await expect(entry(page, '3')).toHaveAttribute('data-held', '');
     // Another window begins to play the second.
     server.tell([make('1'), make('2', { isPlayed: true }), make('3')]);
@@ -177,7 +179,7 @@ test('someone of an unknown class or body is listed without errors', async ({ pa
     page.on('pageerror', (error) => errors.push(error.message));
     await openWith(page, [make('1', { class: 'gone' }), make('2', { body: 'gone' }), make('3')]);
     for (const id of ['1', '2', '3', '1', '2']) {
-        await entry(page, id).hover();
+        await entry(page, id).locator('.play').click();
         await page.waitForTimeout(100);
     }
     expect(errors).toEqual([]);
@@ -205,7 +207,7 @@ test('long names stay inside of the panel, also in the question', async ({ page 
 });
 
 test('a drag that ends outside of the window ends', async ({ page }) => {
-    await openWith(page, [make('1')]);
+    await openWith(page, []);
     const screen = page.locator('#characters');
     await page.mouse.move(700, 300);
     await page.mouse.down();

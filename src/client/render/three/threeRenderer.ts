@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { ActorModel, CreateRenderer } from '../renderer.ts';
+import type { ActorModel, CreateRenderer, ViewCamera } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
 import type { BuiltActor } from './actorModels.ts';
 import { createActorModel, disposeActorModel, measureBody, placeBody } from './actorModels.ts';
@@ -35,11 +35,6 @@ const cameraFov = tunable('camera.fov', 40, {
 });
 /** The closest look at our character: from how far, how steeply, and at what height of them. */
 const CLOSE = { distance: 6, angle: 20, height: 1.15 };
-/**
- * How a portrait is taken, see `View.isPortrait`: from where and at what height of someone as tall as
- * `tall`. Taller ones, such as with antlers, are seen from further away, so that all of them shows.
- */
-const PORTRAIT = { tall: 2.3, back: 5.6, above: 1.75, height: 0.85 };
 /** The part of the way there that is left after a second. */
 const ZOOM_LEFT = 0.0005;
 /** The longest step effects take at once, if time jumps or the game was stalled. */
@@ -113,17 +108,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const bars = createActorBars(scene);
     const ghosts = createBodyGhosts(scene);
     const outline = createBodyOutline();
-    const getPortrait = (): NonNullable<NonNullable<typeof window.gameConfig>['camera']> => {
-        const tops = [...models.values()].map(({ extent }) =>
-            extent.isEmpty() ? 0 : extent.max.y,
-        );
-        const times = Math.max(1, ...tops.map((top) => top / PORTRAIT.tall));
-        const { back, above, height } = PORTRAIT;
-        return { from: [0, above * times, back * times], height: height * times };
-    };
     /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
-    const placeCamera = (focus: { x: number; y: number }, isPortrait: boolean) => {
-        const view = window.gameConfig?.camera ?? (isPortrait ? getPortrait() : undefined);
+    const placeCamera = (focus: { x: number; y: number }, asked: ViewCamera | undefined) => {
+        const view = window.gameConfig?.camera ?? asked;
         adjustCamera();
         const [x, z] = window.gameConfig?.camera?.at ?? [focus.x, focus.y];
         camera.position.set(x, 0, z).add(view ? from.set(...view.from) : cameraOffset);
@@ -177,7 +164,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             areas,
             effects: shown,
             lockOn,
-            isPortrait = false,
+            camera: askedCamera,
         }) {
             const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
             clock += step;
@@ -303,7 +290,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             ghosts.advance(clock);
             lightPool.show(lights, focus);
 
-            placeCamera(focus, isPortrait);
+            placeCamera(focus, askedCamera);
             const { shake, waves } = effects.show(clock, {
                 focus,
                 areas,
@@ -320,7 +307,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             camera.updateMatrixWorld();
             post.render(waves, shake);
             frames.take();
-            placeCamera(focus, isPortrait);
+            placeCamera(focus, askedCamera);
         },
 
         capture: () => frames.capture(),

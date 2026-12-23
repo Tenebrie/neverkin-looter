@@ -85,6 +85,21 @@
                 overflow: visible;
                 filter: drop-shadow(2px 5px 7px rgb(0 0 0 / 55%));
             }
+            /* What it is made of: smoked glass, nothing but light and shade, or metal. */
+            .pane {
+                position: absolute;
+                inset: 0;
+                backdrop-filter: blur(2.5px) saturate(1.2) brightness(0.62);
+            }
+            body:not([data-body='glass']) .pane,
+            body:not([data-body='glass']) .of-glass,
+            body:not([data-body='light']) .of-light,
+            body:not([data-body='metal']) .of-metal {
+                display: none;
+            }
+            body[data-body='light'] .body {
+                filter: none;
+            }
             .body .own {
                 stop-color: var(--glow);
             }
@@ -338,6 +353,7 @@
                 <canvas></canvas>
                 <div class="amount"></div>
             </div>
+            <div class="pane"></div>
             <svg class="body" viewBox="0 0 858 196"></svg>
             <div class="slots"></div>
             <div class="level">3</div>
@@ -992,19 +1008,38 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     filled = from + (to - from) * 0.62;
                 const line = (x, end, fill) =>
                     `<rect x="${x}" y="178.2" width="${end - x}" height="1.6" rx=".8" fill="${fill}"/>`;
+                document.querySelector('.pane').style.clipPath = `path('${shape}')`;
                 document.querySelector('.body').innerHTML = `<defs>
     <linearGradient id="dark" x2="0" y2="1"><stop stop-color="#1d1b27" stop-opacity=".80"/><stop offset=".5" stop-color="#100f17" stop-opacity=".86"/><stop offset="1" stop-color="#0a0910" stop-opacity=".92"/></linearGradient>
     <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="180" x2="680"><stop stop-color="#5d5968"/><stop offset=".42" stop-color="#a29dae"/><stop offset="1" stop-color="#4a4756"/></linearGradient>
     <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="${from}" x2="${filled}"><stop stop-color="#5f4b27"/><stop offset="1" stop-color="#ffe0a0"/></linearGradient>
     <radialGradient id="left" gradientUnits="userSpaceOnUse" cx="${orb}" cy="${orb}" r="185"><stop offset=".45" stop-color="#ff3b26"/><stop offset="1" stop-color="#ff3b26" stop-opacity="0"/></radialGradient>
     <radialGradient id="right" gradientUnits="userSpaceOnUse" cx="${wide - orb}" cy="${orb}" r="185"><stop offset=".45" class="own"/><stop offset="1" class="own" stop-opacity="0"/></radialGradient>
+    <linearGradient id="smoke" x2="0" y2="1"><stop stop-color="#0d0c16" stop-opacity=".22"/><stop offset="1" stop-color="#06050c" stop-opacity=".58"/></linearGradient>
+    <radialGradient id="leftFar" gradientUnits="userSpaceOnUse" cx="${orb}" cy="${orb}" r="400"><stop offset=".2" stop-color="#ff4a30"/><stop offset=".42" stop-color="#ff3322" stop-opacity=".42"/><stop offset="1" stop-color="#ff3322" stop-opacity="0"/></radialGradient>
+    <radialGradient id="rightFar" gradientUnits="userSpaceOnUse" cx="${wide - orb}" cy="${orb}" r="400"><stop offset=".2" class="own"/><stop offset=".42" class="own" stop-opacity=".42"/><stop offset="1" class="own" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="9"/></filter><filter id="haze"><feGaussianBlur stdDeviation="3.6"/></filter>
+    <clipPath id="within"><path d="${shape}"/></clipPath>
     <mask id="around"><rect width="858" height="196" fill="#fff"/><rect x="${middle - 14}" y="170" width="28" height="20" fill="#000"/></mask></defs>
-    <path d="${shape}" fill="url(#dark)" stroke="#08070c" stroke-width="2.5"/>
-    <g class="cast"><path d="${shape}" fill="url(#left)" stroke="url(#left)" id="fromLeft"/><path d="${shape}" fill="url(#right)" stroke="url(#right)" id="fromRight"/></g>
-    <path d="${edge}" fill="none" stroke="url(#metal)" stroke-width="1.1"/>
+    <g class="of-metal"><path d="${shape}" fill="url(#dark)" stroke="#08070c" stroke-width="2.5"/></g>
+    <g class="of-glass"><path d="${shape}" fill="url(#smoke)"/></g>
+    <g class="of-light" filter="url(#soft)"><path d="${shape}" fill="#05040a" opacity=".78"/></g>
+    ${['left', 'right']
+        .map(
+            (side) => `<g class="from-${side}">
+      <path class="of-metal" d="${shape}" fill="url(#${side})" stroke="url(#${side})"/>
+      <g class="of-glass"><path d="${shape}" fill="url(#${side}Far)" opacity=".20"/><g clip-path="url(#within)"><path d="${shape}" fill="none" stroke="url(#${side}Far)" stroke-width="10" opacity=".75" filter="url(#haze)"/></g><path d="${shape}" fill="none" stroke="url(#${side}Far)" stroke-width="1.4"/></g>
+      <path class="of-light" d="${shape}" fill="url(#${side}Far)" opacity=".55" filter="url(#soft)"/></g>`,
+        )
+        .join('')}
+    <path class="of-metal" d="${edge}" fill="none" stroke="url(#metal)" stroke-width="1.1"/>
+    <path class="of-glass" d="${edge}" fill="none" stroke="#e9e6ff" stroke-opacity=".20" stroke-width="1"/>
     <g mask="url(#around)">${line(from, to, '#2a2835')}${line(from, filled, 'url(#gold)')}</g>
     <circle cx="${filled}" cy="179" r="1.7" fill="#fff3cf" style="filter: drop-shadow(0 0 3px #ffcf6b)"/>`;
             }
+            const [fromLeft, fromRight] = ['.from-left', '.from-right'].map((name) =>
+                document.querySelector(name),
+            );
             let tiles = [];
             function choose(name) {
                 chosen = name;
@@ -1076,6 +1111,16 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 document.body.dataset.view = isClose ? 'game' : 'close';
                 look.setAttribute('aria-pressed', !isClose);
             });
+            const BODIES = { glass: 'Bar: glass', light: 'Bar: only light', metal: 'Bar: metal' };
+            const setBody = (name) => {
+                document.body.dataset.body = name;
+                made.textContent = BODIES[name];
+            };
+            const made = add('', () => {
+                const names = Object.keys(BODIES);
+                setBody(names[(names.indexOf(document.body.dataset.body) + 1) % names.length]);
+            });
+            setBody('glass');
             const numbers = add('Numbers', () => {
                 document.body.toggleAttribute('data-numbers');
                 numbers.setAttribute('aria-pressed', document.body.hasAttribute('data-numbers'));
@@ -1212,8 +1257,9 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     chosen === 'briar'
                         ? briar.level
                         : RESOURCE[chosen].count() / RESOURCE[chosen].most;
-                fromLeft.style.opacity = 0.03 + 0.2 * health.level + health.hit * 0.25;
-                fromRight.style.opacity = 0.03 + 0.19 * power + vessels[chosen].gain * 0.1;
+                const metal = document.body.dataset.body === 'metal' ? 0.25 : 1;
+                fromLeft.style.opacity = (0.1 + 0.66 * health.level + health.hit * 0.35) * metal;
+                fromRight.style.opacity = (0.1 + 0.62 * power + vessels[chosen].gain * 0.2) * metal;
                 healthText.textContent = Math.round(health.target * 140);
                 resourceText.textContent = RESOURCE[chosen].count();
             }

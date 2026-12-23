@@ -1257,7 +1257,7 @@ void main(){
             });
             show();
             const paint = createPainter($('#surfaces'));
-            window.paintNow = (t) => paint(t, data.panel, { ...look, folds: 1 }, eased);
+            window.paintNow = (t) => paint(t / 1000, data.panel, { ...look, folds: 1 }, eased);
             requestAnimationFrame(function draw(t) {
                 eased.x += (hand.x - eased.x) * 0.15;
                 eased.y += (hand.y - eased.y) * 0.15;

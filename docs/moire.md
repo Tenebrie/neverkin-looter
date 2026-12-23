@@ -3,7 +3,7 @@
 A class and a boss, from the user's wish for a moonlit dancer who fights with ribbons (2026-12-22).
 The user's: the theme, the ribbons as attacks, and that she is fought as a boss to unlock her. The
 rest is the lead developer's design, which the user left open. The class was built on 2026-12-23, and
-waits for the user's playtest. The boss isn't built.
+the user accepted it in play. It is one of the first in the class rework (TASK-64). The boss isn't built.
 
 Moiré is silk with a pattern like water, and the shimmer where two thin layers cross.
 

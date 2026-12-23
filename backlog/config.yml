@@ -13,7 +13,7 @@ remote_operations: false
 auto_commit: false
 filesystem_only: false
 bypass_git_hooks: false
-auto_assign_document_ids: true
+auto_assign_document_ids: false
 check_active_branches: true
 active_branch_days: 0
 task_prefix: "task"

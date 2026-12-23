@@ -23,7 +23,7 @@ vec4 button(vec2 at) {
   vec4 place = uButtons[uWhich], moment = uMoments[uWhich]; float half_ = place.z * (1. - .035 * moment.w);
   vec2 p = (at - place.xy) / half_; if (max(abs(p.x), abs(p.y)) > 1.5) return vec4(0.);
   bool isRound = uWhich == BIG; vec3 hue = uHues[uWhich], light = mix(uLights[uWhich], hue, .34);
-  float pixel = 858. / uSize.x / half_, d = formOf(p, isRound), wide = isRound ? .15 : .17;
+  float pixel = MIST.x / uSize.x / half_, d = formOf(p, isRound), wide = isRound ? .15 : .17;
   vec2 e = vec2(.004, 0.), out_ = normalize(vec2(formOf(p + e.xy, isRound) - formOf(p - e.xy, isRound), formOf(p + e.yx, isRound) - formOf(p - e.yx, isRound)) + 1e-5);
   vec3 lamp = normalize(vec3(-.46, .72, .52));
   float awake = ramp(-.02, .02, (1. - 2. * place.w) - p.y / (1. - wide)); if (place.w <= 0.) awake = 1.;
@@ -79,11 +79,11 @@ vec4 button(vec2 at) {
   float all = ramp(pixel * .7, -pixel * .7, d), shade = mix(.74, .58, sunk) * exp(-max(0., formOf(p - mix(vec2(.08, -.15), vec2(.03, -.05), sunk), isRound)) * mix(7.5, 11., sunk)) * ramp(1.5, 1.2, max(abs(p.x), abs(p.y)));
   float halo = exp(-max(0., d) * 8.) * moment.y * .30 * ramp(1.5, 1.2, max(abs(p.x), abs(p.y)));
   // The mist lies over its foot, and grows denser towards it.
-  if (all > 0. && p.y < 0.) { vec4 veil = texture(uMist, at / vec2(858., 150.)) * ramp(-.1, -1., p.y); done = veil.rgb + done * (1. - veil.a); }
+  if (all > 0. && p.y < 0.) { vec4 veil = texture(uMist, at / MIST) * ramp(-.1, -1., p.y); done = veil.rgb + done * (1. - veil.a); }
   return vec4(done * all + hue * halo * (1. - all), all + (1. - all) * max(shade, halo * .5));
 }
 
-void main() { color = button(gl_FragCoord.xy / uSize * vec2(858., 150.)); }`;
+void main() { color = button(gl_FragCoord.xy / uSize * MIST); }`;
 
 /** One of the buttons, standing in the mist. */
 export const BUTTON_SHADER = `${PRELUDE}${BUTTONS}${GLASS}${BUTTON}`;

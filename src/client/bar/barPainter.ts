@@ -71,9 +71,11 @@ export function createBarPainter(canvas: HTMLCanvasElement): BarPainter | undefi
         state = createState();
     });
 
-    const getPass = (fragment: string): Pass => {
-        let pass = state.passes.get(fragment);
-        if (!pass) state.passes.set(fragment, (pass = createPass(gl, fragment)));
+    /** `part` and `code` say which shader it is, and `write` its source, which is long. */
+    const getPass = (part: string, code: string, write: (code: string) => string): Pass => {
+        const key = part + code;
+        let pass = state.passes.get(key);
+        if (!pass) state.passes.set(key, (pass = createPass(gl, write(code))));
         return pass;
     };
     const bind = (unit: number, texture: WebGLTexture) => {
@@ -93,7 +95,11 @@ export function createBarPainter(canvas: HTMLCanvasElement): BarPainter | undefi
         target.begin();
         // Only health has these.
         const without = { uShell: 0, uPoison: 0, uLow: 0 };
-        getPass(createOrbShader(holds))({
+        getPass(
+            'orb',
+            holds,
+            createOrbShader,
+        )({
             ...without,
             ...uniforms,
             ...sizeOf(target),
@@ -105,7 +111,7 @@ export function createBarPainter(canvas: HTMLCanvasElement): BarPainter | undefi
     const drawButtons = (shared: Uniforms) => {
         const { buttons, mist } = state.targets;
         buttons.begin();
-        const pass = getPass(BUTTON_SHADER);
+        const pass = getPass('buttons', BUTTON_SHADER, String);
         bind(0, state.symbols);
         bind(1, mist.texture);
         const scale = state.density;
@@ -135,7 +141,7 @@ export function createBarPainter(canvas: HTMLCanvasElement): BarPainter | undefi
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.enable(gl.BLEND);
-        const copy = getPass(COPY);
+        const copy = getPass('copy', COPY, String);
         const put = ({ texture }: Target, left: number, width: number, height: number) => {
             const scale = state.density;
             const [x, w, h] = [left, width, height].map((side) => Math.round(side * scale));
@@ -186,7 +192,7 @@ export function createBarPainter(canvas: HTMLCanvasElement): BarPainter | undefi
                 () => {
                     targets.mist.begin();
                     const own = resource?.look.mist ?? NO_MIST;
-                    getPass(createMistShader(own))({ ...shared, ...sizeOf(targets.mist) });
+                    getPass('mist', own, createMistShader)({ ...shared, ...sizeOf(targets.mist) });
                 },
                 () => drawButtons(shared),
                 () => {

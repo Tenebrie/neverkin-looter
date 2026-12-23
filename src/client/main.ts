@@ -623,7 +623,8 @@ function frame(time: number) {
         inventory.show(player);
         characterSheet.show(player, inventory.isOpen);
         for (const slot of input.presses()) vesselBar.press(slot);
-        vesselBar.show(player, elapsed);
+        // What is done in the terminal shows in it at once, while the world waits.
+        vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
         choiceBox.show(menu.isOpen || reportBox.isOpen ? [] : findChoices(player));
         const boss = findBoss(content, player, shown.actors);
         const target = lockedOn ?? pointedAt;

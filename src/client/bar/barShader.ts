@@ -1,3 +1,5 @@
+import { BAR, MIST_HEIGHT, ORB_SIZE } from './barLayout.ts';
+
 /** Drawn in every pass: one triangle that covers all of it. */
 export const VERTEX = /* glsl */ `#version 300 es
 void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., 0., 1.); }`;
@@ -10,6 +12,8 @@ uniform vec2 uSize; // of the part that is drawn, in pixels
 uniform vec3 uMood; // the light of what the class spends
 out vec4 color;
 const float PI = 3.14159265;
+const vec2 MIST = vec2(${BAR.width}, ${MIST_HEIGHT});
+const float ORB = ${ORB_SIZE / 2}.; // from an end of the bar to the middle of the orb there
 
 float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float noise(vec3 p) {

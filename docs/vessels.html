@@ -421,7 +421,9 @@
             uniform vec4 uStirs[8]; // where skills stirred the mist, how long ago, and how strongly
             uniform vec3 uStirHues[8];
             uniform float uStruck; // seconds since the last hit
-            uniform int uBreed; // whose mist it is: 0 anyone's, 1 smoke, 2 pollen, 3 veils
+            uniform float uSwish; // seconds since the last ultimate
+            uniform vec3 uSwishHue;
+            uniform int uBreed; // whose mist it is: 1 smoke, 2 pollen, 3 veils
             uniform int uKind; // 0 health, 1 cards, 2 sap, 3 ribbons
             uniform vec4 uItems[6]; // how much of it is there, which kind it is, how far along it burns, where it goes
             out vec4 color;
@@ -549,7 +551,7 @@
               float r = length(p), total = 0.;
               vec3 mood = uMood;
               for (int i = 0; i < 5; i++) total += uItems[i].x;
-              // Smoke behind a dead screen, in the mood of the hand.
+              // Smoke, in the mood of the hand.
               float swirl = atan(p.y, p.x) + 2.2 / (r + .35) - uTime * .16;
               vec3 smoke = vec3(cos(swirl) * r * 2., sin(swirl) * r * 2., uTime * .12);
               float f = fbm(smoke + fbm(smoke * 1.4) * 1.3), wisp = pow(1. - abs(2. * f - 1.), 6.);
@@ -573,28 +575,22 @@
                 vec3 own = cardColor(item.y), hot = mix(own, vec3(1.), .72);
                 float dim = 1.;
                 float body = ramp(.012, -.008, edge) * stays;
-                float g = glyph(uv, item.y), lines = .82 + .18 * sin(uv.y * 150. - uTime * 9.);
+                float g = glyph(uv, item.y);
                 float flicker = 1. - .16 * step(.93, hash(vec3(floor(uTime * 14.), k, 3.)));
-                vec3 ink = own * (.13 + .2 * ramp(.35, -.3, length(uv))) * lines;
-                ink += mix(own, hot, .8) * ramp(.014, -.008, g) * lines * 1.05 * flicker * (.92 + .08 * sway) + own * exp(-max(g, 0.) * 17.) * .75;
+                vec3 ink = own * (.13 + .2 * ramp(.35, -.3, length(uv)));
+                ink += mix(own, hot, .8) * ramp(.014, -.008, g) * .95 * flicker * (.92 + .08 * sway) + own * exp(-max(g, 0.) * 17.) * .75;
                 ink += mix(own, hot, .5) * exp(-abs(edge + .012) * 120.) * .62;
                 ink += (mix(own, hot, .5) * exp(-abs(grain - gone) * 22.) * 1.5 + own * exp(-abs(grain - gone) * 7.) * .5) * step(.01, gone);
                 light = mix(light, ink * dim, body * .93);
                 light += own * exp(-max(edge, 0.) * 13.) * (1. - body) * .2 * dim * stays;
               }
-              // The screen it is behind.
-              float scan = sin((p.y + p.x * p.x * .12) * 105.);
-              light *= .93 + .07 * scan;
-              float bar = fract(p.y * .5 - uTime * .11);
-              light *= 1. + .16 * ramp(.06, 0., abs(bar - .5));
-              light += vec3(.5, .4, .9) * (hash(vec3(floor(p * 90.), floor(uTime * 20.))) - .5) * .035;
               return vec4(light, 1.);
             }
 
 
             // Six veils of her ribbon silk, one inside the other. The widest goes first, and the last is a small thing in the middle.
             // As her ribbons are, each lies between glowing and see-through: its light is added in full, and it hides half of what is behind.
-            vec3 veils(vec2 p, float pixel) {
+            vec3 veils(vec2 p) {
               float r = length(p), worn = 0.; for (int i = 0; i < 6; i++) worn += uItems[i].x / 6.;
               // What is always there: a faint aurora, deep in the glass.
               vec2 far = p * (1. - .25 * sqrt(max(0., 1. - r * r))) * turn(uTime * .03);
@@ -623,8 +619,7 @@
                 float warp = noise(vec3(w * 1.7 + k * 5., uTime * .09)) * 1.0 + .35 * noise(vec3(w * 4.1 + k, uTime * .11));
                 float one = w.y * 46. + loft * 2.2, two = one + w.x * 5. + warp * 17. - uTime * .35 + k;
                 float wave = .5 + .5 * cos(two - one), cross_ = .5 + .5 * cos((two - before) * .40);
-                float fine = sin(one * 3.) * sin(two * 3.) * ramp(1.9, .7, 138. * pixel);
-                    float water = pow(wave, 3.) * .80 + mix(.27, pow(cross_, 4.), beside) * (.55 + .16 * k) + fine * .20;
+                float water = pow(wave, 3.) * .80 + mix(.27, pow(cross_, 4.), beside) * (.55 + .16 * k);
                 // Blue and purple by turns, so that neighbours can be told apart. Each still shimmers within its own.
                 float turned = .5 + .5 * sin(loft * 1.7 + k * 1.15 + warp * 2.2 + uTime * .16);
                 vec3 silk = mod(k, 2.) < .5 ? mix(vec3(.13, .42, 1.), vec3(.40, .66, 1.), turned) : mix(vec3(.60, .30, 1.), vec3(1., .42, .80), turned);
@@ -706,15 +701,20 @@
               float ends = ramp(20., 90., fromLeft) * ramp(20., 90., fromRight);
               for (int i = 0; i < 8; i++) {
                 vec4 stir = uStirs[i]; if (stir.w <= 0.) continue;
-                vec2 d = p - stir.xy; float far = length(d), front = 18. + 100. * (1. - exp(-stir.z * 2.6)), on = stir.w * ramp(0., .08, stir.z) * ramp(1.6, .25, stir.z);
-                float ring = exp(-pow((far - front) / 24., 2.));
-                q -= d / max(far, 1.) * ring * 24. * on; q += vec2(-d.y, d.x) * exp(-far * far / 3400.) * .55 * on;
-                puff += uStirHues[i] * on * (exp(-far * far / 4200.) + ring * .45);
+                vec2 d = p - stir.xy; float far = length(d), front = 16. + 58. * (1. - exp(-stir.z * 2.6)), on = stir.w * ramp(0., .08, stir.z) * ramp(1.6, .25, stir.z);
+                float ring = exp(-pow((far - front) / 20., 2.));
+                q -= d / max(far, 1.) * ring * 13. * on; q += vec2(-d.y, d.x) * exp(-far * far / 3400.) * .32 * on;
+                puff += uStirHues[i] * on * (exp(-far * far / 2600.) + ring * .25);
               }
               // Several at once stay a colour, and never turn white.
-              puff *= .62 / max(1., max(puff.r, max(puff.g, puff.b)) * .9); puff = max(vec3(0.), mix(vec3(dot(puff, vec3(.3, .55, .15))), puff, 1.35));
+              puff *= .30 / max(1., max(puff.r, max(puff.g, puff.b)) * .9); puff = max(vec3(0.), mix(vec3(dot(puff, vec3(.3, .55, .15))), puff, 1.35));
+              // An ultimate sweeps the mist both ways, from the middle to the orbs.
+              float side = abs(p.x - 429.), way = p.x < 429. ? -1. : 1., lead = 520. * (1. - exp(-uSwish * 1.6)), lasts = ramp(0., .07, uSwish) * ramp(1.9, .5, uSwish);
+              float bow = side + 16. * pow((p.y - 62.) / 40., 2.) + 9. * sin(p.y * .07 + uSwish * 5.);
+              float crest = exp(-pow((bow - lead) / 30., 2.)) * lasts, trail = ramp(lead + 10., lead - 60., bow) * ramp(lead - 300., lead - 40., bow) * lasts;
+              q.x -= way * ramp(0., 40., side) * (crest * 46. + trail * 26.); q.y += way * crest * 10. * sin(side * .03);
               float blow = exp(-pow((fromLeft - 30. - uStruck * 640.) / 50., 2.)) * exp(-uStruck * 2.4) * ramp(0., .05, uStruck);
-              q.x -= blow * 34.;
+              q.x -= blow * 22.;
               float wander = (noise(vec3(q.x * .016, t * .12, 3.)) - .5) * 44., rise = ramp(136., 66., p.y + wander) * ramp(2., 34., p.y);
               vec3 a = vec3((q.x - t * 13.) * .011, q.y * .021 - t * .05, t * .07), b = vec3((q.x + t * 13.) * .011 + 9., q.y * .021 - t * .05, t * .07 + 5.);
               float one = fbm(a + 1.3 * noise(a * 1.4)), two = fbm(b + 1.3 * noise(b * 1.4));
@@ -725,8 +725,9 @@
               if (uBreed == 2) own = uMood * (ramp(.25, .85, two) * .50 + veinTwo * .10) + vec3(1., .80, .38) * pollen(q, t) * 1.1;
               if (uBreed == 3) own = uMood * ramp(.3, .8, two) * .20 + sheets(q, t) * (.95 + 1.1 * two);
               vec3 light = red * (ramp(.3, .8, one) * .42 + veinOne * .40) * reachOne + own * reachTwo;
-              light += puff * (ramp(.25, .8, (one + two) * .5) * .55 + (veinOne + veinTwo) * .30) + red * blow * (.25 + veinOne) * .9;
-              light *= rise * ends * (1. + uHit * .3);
+              light += puff * (ramp(.25, .8, (one + two) * .5) * .55 + (veinOne + veinTwo) * .30) + red * blow * (.25 + veinOne) * .42;
+              light += uSwishHue * (crest * (.22 + .55 * two + .5 * veinTwo) + trail * (.30 * two + .40 * veinOne));
+              light *= rise * ends * (1. + uHit * .15);
               float shade = rise * ends * (.40 + .42 * ramp(.25, .7, (one + two) * .5));
               return vec4(light, clamp(shade + dot(light, vec3(.3)), 0., 1.));
             }
@@ -754,7 +755,7 @@
                   vec3 at = onGlass(q); inside += vec3(1., .60, .40) * motes(q, .32, .09, .16) * ramp(.02, -.12, at.y - surfaceAt(at.xz, uLevel)) * .45;
                 } else if (uKind == 1) inside = cards(q, jitter).rgb;
                 else if (uKind == 2) inside = fill(q, Stuff(vec3(.20, .050, .004), vec3(.96, .42, .03), vec3(1., .84, .38), 1.35, .38, 1.9, 1.2, .25 * uLevel), jitter);
-                else inside = veils(q, pixel);
+                else inside = veils(q);
                 inside *= 1. + uGain * .22 + uHit * .45;
                 inside = frost(q, inside);
                 vec3 done = glass(q, inside, tint);
@@ -851,6 +852,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     'uStirHues',
                     'uStruck',
                     'uBreed',
+                    'uSwish',
+                    'uSwishHue',
                 ].map((n) => [n, gl.getUniformLocation(program, n)]),
             );
 
@@ -1039,6 +1042,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 power: 0,
                 hue: [0, 0, 0],
             }));
+            const swish = { age: 9, hue: [0, 0, 0] };
             function stir(tile, power) {
                 Object.assign(
                     stirs.reduce((a, b) => (a.age > b.age ? a : b)),
@@ -1058,25 +1062,24 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                     if (canvas.width !== wide) [canvas.width, canvas.height] = [wide, high];
                 if (Math.min(stage.width, stage.height) < wide) stage.width = stage.height = wide;
                 shown += (power - shown) * 0.08;
-                const reacts = traits.reacts === 'yes',
-                    own = traits.breed === 'own';
+                const reacts = traits.reacts === 'yes';
                 gl.viewport(0, 0, wide, high);
                 gl.clearColor(0, 0, 0, 0);
                 gl.clear(gl.COLOR_BUFFER_BIT);
                 gl.uniform1f(at.uTime, clock);
                 gl.uniform2f(at.uSize, wide, high);
                 gl.uniform1i(at.uKind, 4);
-                gl.uniform1i(at.uBreed, own ? BREED[chosen] : 0);
+                gl.uniform1i(at.uBreed, BREED[chosen]);
                 gl.uniform1f(at.uLevel, health.level);
                 gl.uniform1f(at.uGhost, shown);
                 gl.uniform1f(at.uHit, health.hit);
                 gl.uniform1f(at.uStruck, reacts ? health.struck : 9);
                 gl.uniform3fv(
                     at.uMood,
-                    own && chosen === 'hexdealer'
-                        ? colorOfHue(hexdealer.hue, 0.62, 0.2)
-                        : GLOW[chosen],
+                    chosen === 'hexdealer' ? colorOfHue(hexdealer.hue, 0.62, 0.2) : GLOW[chosen],
                 );
+                gl.uniform1f(at.uSwish, reacts ? swish.age : 9);
+                gl.uniform3fv(at.uSwishHue, swish.hue);
                 gl.uniform4fv(
                     at.uStirs,
                     stirs.flatMap(({ x, y, age, power }) => [
@@ -1291,7 +1294,8 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 if (tile.left > 0) return false;
                 if (index === 1 && RESOURCE[chosen].count() < RESOURCE[chosen].needs) return false;
                 tile.left = tile.cooldown;
-                stir(tile, [0.45, 0.9, 0.9, 0.8, 1.3, 0.8, 1][index]);
+                if (index === 4) Object.assign(swish, { age: 0, hue: tile.hue });
+                else stir(tile, [0.35, 0.8, 1, 0.8, 0, 0.7, 1][index]);
                 tile.slot.classList.remove('used');
                 void tile.slot.offsetWidth;
                 tile.slot.classList.add('used');
@@ -1323,7 +1327,6 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
             // Traits of the bar, which go together in any way.
             const TRAITS = {
                 reacts: { yes: 'Mist reacts: yes', no: 'Mist reacts: no' },
-                breed: { own: 'Mist: by class', same: 'Mist: same for all' },
                 rise: { yes: 'Buttons: in the mist', no: 'Buttons: on the mist' },
                 slots: { stones: 'Shape: stones', beads: 'Shape: beads', bare: 'Shape: bare' },
                 line: { straight: 'Line: straight', hanging: 'Line: hanging' },
@@ -1432,7 +1435,7 @@ void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) *
                 }
                 for (const v of Object.values(vessels)) move(v, dt);
                 health.struck += dt;
-                for (const one of stirs) one.age += dt;
+                for (const one of [...stirs, swish]) one.age += dt;
                 for (const [index, tile] of tiles.entries()) {
                     const { count, needs, most } = RESOURCE[chosen];
                     tile.left = Math.max(0, tile.left - dt);

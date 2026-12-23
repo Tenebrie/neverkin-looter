@@ -1,3 +1,4 @@
+import type { Branch } from '../../terminal/branches.ts';
 import type { Content } from '../../sim/content.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import { worldCommands } from '../../terminal/allWorldCommands.ts';
@@ -51,7 +52,7 @@ export function createTerminal(
         ...options
     }: {
         /** What the server allows. Without it, the terminal doesn't open. */
-        getAccess: () => { builds?: readonly string[]; saves?: readonly string[] } | undefined;
+        getAccess: () => { builds?: readonly Branch[]; saves?: readonly string[] } | undefined;
         getEditMode: () => EditCommands;
         getSound: () => SoundControls;
         getDebugViews: () => DebugViews;

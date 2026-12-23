@@ -619,7 +619,7 @@ export function createGame(
         sendJson(player, { type: 'terminal' });
         offerSaves(player);
         terminal.builds
-            ?.getNames()
+            ?.list()
             .then((builds) => {
                 if (players.has(player)) sendJson(player, { type: 'terminal', builds });
             })
@@ -1014,6 +1014,8 @@ export function createGame(
                     const sender = player;
                     const { id, line, aim } = message;
                     betweenTicks(() => runCommand(sender, id, line, aim));
+                } else if (message.type === 'terminalOpened') {
+                    offerTerminal(player);
                 } else if (message.type === 'ping') {
                     sendJson(player, { type: 'pong', at: message.at });
                 } else if (message.type === 'report') {

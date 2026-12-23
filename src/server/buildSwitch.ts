@@ -1,3 +1,4 @@
+import type { Branch } from '../terminal/branches.ts';
 import { CommandError } from '../terminal/commandError.ts';
 import type { BuildSwitch } from '../terminal/worldContext.ts';
 
@@ -14,7 +15,9 @@ export type SwitchRequest =
 
 /** What it answers, by the id of the request. */
 export type SwitchReply =
-    | { id: number; names: readonly string[] }
+    // `names` alone is from a `play` that was started before it knew about `builds`, and stays for
+    // servers from before that.
+    | { id: number; names: readonly string[]; builds?: readonly Branch[] }
     | { id: number; ready: string }
     | { id: number; failed: string };
 
@@ -44,9 +47,10 @@ export function createBuildSwitch(channel: Channel, announce: () => void): Build
         return reply;
     };
     return {
-        async getNames() {
+        async list() {
             const reply = await ask((id) => ({ type: 'listBuilds', id }));
-            return 'names' in reply ? reply.names : [];
+            if (!('names' in reply)) return [];
+            return reply.builds ?? reply.names.map((name) => ({ name }));
         },
         async switchTo(name, { anyway }) {
             const reply = await ask((id) => ({

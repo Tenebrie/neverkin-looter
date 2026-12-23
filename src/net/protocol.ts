@@ -78,6 +78,8 @@ export type ClientMessage =
      * for tests. Elsewhere, a class is for good.
      */
     | { type: 'class'; kind: string }
+    /** Answered with what the terminal can do by now, as there may be new branches. */
+    | { type: 'terminalOpened' }
     /** Answered with a `pong` right away. `at` is in the client's own time. */
     | { type: 'ping'; at: number }
     /** Measurements for the server's log. Development only. */
@@ -137,10 +139,14 @@ export type ServerMessage =
     /** The name a report is kept under, or null if it wasn't kept. */
     | { type: 'reportSaved'; name: string | null }
     /**
-     * The server takes commands from the terminal. `builds` are the names that the game can be switched
+     * The server takes commands from the terminal. `builds` are the branches that the game can be switched
      * to, if it can, and `saves` those of saved games. Either comes when it is known or has changed.
      */
-    | { type: 'terminal'; builds?: readonly string[]; saves?: readonly string[] }
+    | {
+          type: 'terminal';
+          builds?: readonly { name: string; committedAt?: number }[];
+          saves?: readonly string[];
+      }
     /** Why nothing is saved at the moment, or null once it is again. */
     | { type: 'saveProblem'; text: string | null }
     /** What the command with this id says, perhaps in several parts. Unless `done`, more follows. */
@@ -186,6 +192,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         const { id, line, aim } = message;
         return { type: 'command', id, line, aim: { x: aim.x, y: aim.y } };
     }
+    if (message.type === 'terminalOpened') return { type: 'terminalOpened' };
     if (message.type === 'ping' && typeof message.at === 'number') {
         return { type: 'ping', at: message.at };
     }

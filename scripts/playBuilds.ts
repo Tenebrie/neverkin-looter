@@ -1,3 +1,4 @@
+import type { Branch } from '../src/terminal/branches.ts';
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -78,15 +79,21 @@ export function createPlayBuilds({
 
     return {
         /** The branches, those with the latest commits first. */
-        async getNames(): Promise<string[]> {
-            const names = await git(
+        async list(): Promise<Branch[]> {
+            const lines = await git(
                 repo,
                 'for-each-ref',
                 '--sort=-committerdate',
-                '--format=%(refname:short)',
+                '--format=%(committerdate:unix) %(refname:short)',
                 'refs/heads',
             );
-            return names.split('\n').filter(Boolean);
+            return lines
+                .split('\n')
+                .filter(Boolean)
+                .map((line) => {
+                    const [seconds = '', name = ''] = line.split(' ');
+                    return { name, committedAt: Number(seconds) * 1000 };
+                });
         },
 
         /** The commit that a name stands for, and what its server understands. */

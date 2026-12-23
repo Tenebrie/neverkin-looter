@@ -160,7 +160,8 @@ const terminal = createTerminal(document.body, content, {
     onReport: () => {
         if (session.player && !reportBox.isOpen) startReport();
     },
-    onToggle() {
+    onToggle(open) {
+        if (open) session.refreshTerminal();
         updateMenu();
         input.forget();
     },

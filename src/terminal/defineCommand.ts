@@ -1,4 +1,5 @@
 import type { Content } from '../sim/content.ts';
+import type { Branch } from './branches.ts';
 import type { Suggestion } from './matching.ts';
 import type { WorldContext } from './worldContext.ts';
 
@@ -6,7 +7,7 @@ import type { WorldContext } from './worldContext.ts';
 export interface Vocabulary {
     content: Content;
     /** What `play` can switch to. Missing where it can't. */
-    builds?: readonly string[] | undefined;
+    builds?: readonly Branch[] | undefined;
     /** What `load` can go back to. */
     saves?: readonly string[] | undefined;
 }

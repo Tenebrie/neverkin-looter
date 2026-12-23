@@ -85,6 +85,8 @@ export interface Session {
     ): Promise<string | null>;
     /** Tells the server what we think of a sound, for its log. */
     voteOnSound(sound: string, verdict: SoundVerdict): void;
+    /** Asks what the terminal can do by now. */
+    refreshTerminal(): void;
     /** What the terminal can do here. Undefined if the server takes no commands. */
     readonly terminal:
         Pick<Extract<ServerMessage, { type: 'terminal' }>, 'builds' | 'saves'> | undefined;
@@ -418,6 +420,7 @@ export function createSession(
         deleteCharacter: (id) => send({ type: 'delete', id }),
         create: (wanted) => send({ type: 'create', character: wanted }),
         chooseClass: (kind) => send({ type: 'class', kind }),
+        refreshTerminal: () => send({ type: 'terminalOpened' }),
         voteOnSound: (sound, verdict) => send({ type: 'soundVote', sound, verdict }),
 
         report(report) {

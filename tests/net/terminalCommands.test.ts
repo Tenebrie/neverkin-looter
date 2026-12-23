@@ -389,11 +389,25 @@ describe('branch', () => {
                 ? Promise.resolve('abc123 A commit')
                 : Promise.reject(new CommandError("It doesn't build")),
         );
-        const builds = { getNames: () => Promise.resolve(['main', 'rats']), switchTo };
+        const all = [{ name: 'main', committedAt: 1000 }, { name: 'rats' }];
+        const builds = { list: () => Promise.resolve([...all]), switchTo };
         const { game, client } = start({ builds });
         const last = () => client.told.at(-1);
+        await vi.waitFor(() => expect(last()).toEqual({ type: 'terminal', builds: all }));
+        // Opening the terminal asks again, so that a branch from a moment ago is there.
+        all.unshift({ name: 'newest', committedAt: 2000 });
+        client.send({ type: 'terminalOpened' });
+        await vi.waitFor(() => expect(last()).toEqual({ type: 'terminal', builds: all }));
+        client.type('branch');
         await vi.waitFor(() =>
-            expect(last()).toEqual({ type: 'terminal', builds: ['main', 'rats'] }),
+            expect(last()).toMatchObject({
+                lines: [
+                    'Branches, the latest first:',
+                    expect.stringMatching(/^newest {2}.*d ago$/) as string,
+                    expect.stringMatching(/^main {4}/) as string,
+                    'rats    branch',
+                ],
+            }),
         );
         const [first] = client.type('branch main');
         expect(first?.lines[0]).toContain('Building main');

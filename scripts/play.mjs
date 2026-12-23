@@ -177,8 +177,11 @@ const answer = async (from, request) => {
     const { id } = request;
     const reply = (result) => from.connected && from.send({ id, ...result });
     try {
-        if (request.type === 'listBuilds') reply({ names: await builds.getNames() });
-        else
+        if (request.type === 'listBuilds') {
+            const list = await builds.list();
+            // The names on their own are for servers from before branches had a time.
+            reply({ names: list.map(({ name }) => name), builds: list });
+        } else
             reply({
                 ready: await prepare(request.name, request.anyway, request.name === undefined),
             });

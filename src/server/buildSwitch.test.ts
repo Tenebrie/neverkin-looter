@@ -19,7 +19,7 @@ function setup() {
 
 it('restarts once a build is ready and everyone knows', async () => {
     const { sent, announce, builds, reply } = setup();
-    const names = builds.getNames();
+    const list = builds.list();
     const switched = builds.switchTo('main', { anyway: false });
     expect(sent).toEqual([
         { type: 'listBuilds', id: 1 },
@@ -28,7 +28,12 @@ it('restarts once a build is ready and everyone knows', async () => {
     reply({ id: 2, ready: 'abc First' });
     reply({ id: 1, names: ['main'] });
     expect(await switched).toBe('abc First');
-    expect(await names).toEqual(['main']);
+    expect(await list).toEqual([{ name: 'main' }]);
+    const dated = [{ name: 'main', committedAt: 5 }];
+    const next = builds.list();
+    reply({ id: 3, names: ['main'], builds: dated });
+    expect(await next).toEqual(dated);
+    sent.pop();
     expect(announce).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(announce).toHaveBeenCalledOnce();

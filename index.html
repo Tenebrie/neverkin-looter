@@ -2688,9 +2688,8 @@
             .item-tooltip .unfit {
                 color: #ff5c5c;
             }
-            /* Keywords stand out once they can be clicked. Until then, it reads as plain text. */
+            /* Keywords keep their colours, and are only underlined once they can be clicked. */
             .item-tooltip:not([data-pinned], [data-held]) :is(.affixes, .details) .keyword {
-                color: inherit;
                 text-decoration: none;
             }
             .item-tooltip .price {

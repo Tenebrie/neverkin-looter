@@ -410,6 +410,35 @@ test('Alt keeps a tooltip where it is, and Ctrl+click throws an item on the grou
     expect(own()?.inventory?.held).toBeUndefined();
 });
 
+test('keywords of an item have their colours at once, and are underlined with Alt', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const own = await putKnives(page, game);
+    const player = own();
+    if (!player?.inventory) throw new Error('No player');
+    const item = { id: game.world.nextId++, kind: 'copperAntenna', level: 1 };
+    player.inventory = { ...player.inventory, bag: [{ item, x: 0, y: 0, turns: 0 }] };
+    await expect(page.locator('#inventory .item[data-item="copperAntenna"]')).toBeVisible();
+    await page.mouse.move(...(await getMiddle(page.locator('#inventory .bag .item'))));
+    const keyword = page.locator('#item-tooltip .details .keyword').first();
+    await expect(keyword).toBeVisible();
+    const readLook = () =>
+        keyword.evaluate((element) => {
+            const { color, textDecorationLine: line } = getComputedStyle(element);
+            const around = getComputedStyle(element.parentElement ?? element).color;
+            return { color, line, isPlain: color === around };
+        });
+    const before = await readLook();
+    expect(before).toMatchObject({ line: 'none', isPlain: false });
+    await page.screenshot({ path: testInfo.outputPath('colours.png') });
+    await page.keyboard.down('Alt');
+    await expect(page.locator('#item-tooltip')).toHaveAttribute('data-pinned', '');
+    expect(await readLook()).toEqual({ ...before, line: 'underline' });
+    await page.keyboard.up('Alt');
+});
+
 async function getMiddle(element: Locator): Promise<[number, number]> {
     const box = await element.boundingBox();
     if (!box) throw new Error('Not on the page');

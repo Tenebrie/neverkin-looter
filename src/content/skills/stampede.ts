@@ -23,7 +23,6 @@ export const stampede = definePlayerSkill({
     theme: SAP_THEME,
     vfx: { trail: 'hooves', variants: { crash: { explosion: 'slam' } } },
 
-    lane: 'attack',
     scales: { damage: 'attack', crash: 'attack' },
     windup: 0.08,
     // The shortest she can run.

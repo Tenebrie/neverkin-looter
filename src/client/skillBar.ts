@@ -16,7 +16,7 @@ import {
     isWorthUsing,
 } from '../sim/skills.ts';
 import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
-import type { Lane, SkillLane, StatName } from '../sim/stats.ts';
+import type { Power, SkillPower, StatName } from '../sim/stats.ts';
 import {
     getIncrease,
     getScales,
@@ -102,7 +102,7 @@ function getShownValues(
     content: Content,
     player: Actor,
     skill: string,
-    lanes: Readonly<Record<string, Lane>>,
+    scales: Readonly<Record<string, Power>>,
     turn: number,
 ) {
     const values = getSkillValues(content, player, skill, undefined, turn);
@@ -110,32 +110,32 @@ function getShownValues(
     const mix = getSkillMix(content, player, skill);
     return Object.fromEntries(
         Object.entries(values).map(([name, value]) => {
-            const lane = lanes[name];
-            return [name, lane ? Math.round(value * getIncrease(stats, lane, mix)) : value];
+            const power = scales[name];
+            return [name, power ? Math.round(value * getIncrease(stats, mix)) : value];
         }),
     );
 }
 
-/** A value in a skill's text that grows with a lane: what it comes to now, and its share. */
-export interface ScaledValue<Its extends SkillLane = Lane> {
+/** A value in a skill's text that grows with a power: what it comes to now, and its share. */
+export interface ScaledValue<Its extends SkillPower = Power> {
     value: number;
     share: number;
-    lane: Its;
+    power: Its;
 }
 
-export type SkillTextPart<Its extends SkillLane = Lane> = string | ScaledValue<Its>;
+export type SkillTextPart<Its extends SkillPower = Power> = string | ScaledValue<Its>;
 
-// Around the name of a value in text, where it grows with a lane. Private use, so never in text.
+// Around the name of a value in text, where it grows with a power. Private use, so never in text.
 const OPEN = '\uE000';
 const CLOSE = '\uE001';
 
 /**
  * A skill's description, with each value that it `scales` apart from the text around it. `shown`
  * are the values as they come to now. Values that the description works out from those, such as
- * twice one of them, read as plain numbers. For someone, `scales` says the lanes that they come to in
+ * twice one of them, read as plain numbers. For someone, `scales` says what they grow with in
  * their hands, see `getScales`.
  */
-export function getSkillText<Its extends SkillLane>(
+export function getSkillText<Its extends SkillPower>(
     def: Pick<SkillDef, 'description' | 'values'> & {
         scales?: Readonly<Partial<Record<string, Its>>>;
     },
@@ -157,21 +157,21 @@ export function getSkillText<Its extends SkillLane>(
         .flatMap((part, index): SkillTextPart<Its>[] => {
             // Every other part is a name.
             if (index % 2 === 0) return part === '' ? [] : [part];
-            const lane = scales[part];
-            return lane ? [{ value: shown[part] ?? 0, share: values[part] ?? 0, lane }] : [];
+            const power = scales[part];
+            return power ? [{ value: shown[part] ?? 0, share: values[part] ?? 0, power }] : [];
         });
 }
 
-/** A lane's share as it reads in brackets, such as `110%`. */
+/** A share as it reads in brackets, such as `110%`. */
 export const formatShare = (share: number): string => `${Math.round(share * 100)}%`;
 
-const LANE_STATS: Record<Lane, StatName> = { attack: 'attackDamage', spell: 'spellPower' };
+const POWER_STATS: Record<Power, StatName> = { attack: 'attackDamage', spell: 'spellPower' };
 
 /** What a skill comes to when it is the turn of one of its user's weapons. */
 interface SkillTurn {
     values: SkillValues;
-    /** The lanes of its values, see `getScales`. */
-    scales: Readonly<Record<string, Lane>>;
+    /** What its values grow with, see `getScales`. */
+    scales: Readonly<Record<string, Power>>;
 }
 
 /** A skill with each of the weapons that it uses, in their order. */
@@ -185,19 +185,19 @@ export function getSkillTurns(content: Content, player: Actor, skill: string): S
     });
 }
 
-/** A value that grows, then its share and the icon of its lane, such as `12 (110% ⚔)`. */
-function appendScaled(parent: HTMLElement, content: Content, { value, share, lane }: ScaledValue) {
+/** A value that grows, then its share and the icon of its power, such as `12 (110% ⚔)`. */
+function appendScaled(parent: HTMLElement, content: Content, { value, share, power }: ScaledValue) {
     const number = document.createElement('b');
     number.textContent = `${value}`;
     parent.append(number, ' ');
-    const entry = content.glossary?.[LANE_STATS[lane]];
+    const entry = content.glossary?.[POWER_STATS[power]];
     const keyword = entry && getKeyword(getKeywords(content), entry.name);
     const text = formatShare(share);
     const scaling = keyword
         ? createShareElement(keyword, text)
         : Object.assign(document.createElement('span'), { textContent: `(${text})` });
     scaling.classList.add('scaling');
-    scaling.dataset.lane = lane;
+    scaling.dataset.power = power;
     markAsValue(scaling);
     parent.append(scaling);
 }
@@ -227,7 +227,7 @@ function fillTooltip(
             for (const other of others) {
                 const its = other[place];
                 if (typeof its !== 'object') continue;
-                if (its.value === part.value && its.lane === part.lane) continue;
+                if (its.value === part.value && its.power === part.power) continue;
                 description.append(' or ');
                 appendScaled(description, content, its);
             }

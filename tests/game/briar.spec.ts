@@ -112,12 +112,12 @@ test('another weapon brings another builder, which grows with what the weapon do
         const item = { id: game.world.nextId++, kind };
         briar.inventory = { bag: [], worn: { mainHand: item, offHand: item } };
     };
-    const lane = builder.locator('.description .scaling').first();
-    await expect(lane).toHaveAttribute('data-lane', 'attack');
+    const power = builder.locator('.description .scaling').first();
+    await expect(power).toHaveAttribute('data-power', 'attack');
 
     hold('lightningStaff');
     await expect(builder).toHaveAttribute('data-skill', 'thornShot');
-    await expect(lane).toHaveAttribute('data-lane', 'spell');
+    await expect(power).toHaveAttribute('data-power', 'spell');
     await expect(builder.locator('.obstacle')).toHaveCount(0);
     await builder.hover();
     await page.screenshot({ path: testInfo.outputPath('staff.png') });
@@ -134,5 +134,5 @@ test('another weapon brings another builder, which grows with what the weapon do
 
     hold('harbourCutlass');
     await expect(builder).toHaveAttribute('data-skill', 'spearThrust');
-    await expect(lane).toHaveAttribute('data-lane', 'attack');
+    await expect(power).toHaveAttribute('data-power', 'attack');
 });

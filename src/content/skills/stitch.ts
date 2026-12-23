@@ -11,7 +11,6 @@ export const stitch = definePlayerSkill({
     theme: ROSE_THEME,
     vfx: { cast: 'needle', pose: 'stitch', explosion: 'snip' },
 
-    lane: 'attack',
     scales: { damage: 'attack' },
     windup: 0.1,
     recovery: 0.24,

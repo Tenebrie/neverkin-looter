@@ -20,7 +20,6 @@ export const hindKick = definePlayerSkill({
     theme: THEME,
     vfx: { cast: 'kick', pose: 'kick' },
 
-    lane: 'attack',
     scales: { damage: 'attack', tear: 'attack' },
     windup: 0.3,
     recovery: 0.32,

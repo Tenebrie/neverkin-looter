@@ -22,8 +22,8 @@ interface PieceDef {
     alt: string;
     /** What it looks like on whoever wears it, as in `ItemDef.wornModel`. */
     wornModel?: WornModel;
-    /** An SVG path, as in `ItemDef.icon`, if not the usual one for its slot. */
-    icon?: string;
+    /** If not the usual one for its slot. */
+    icon?: ItemDef['icon'];
     /** Its kept picture, as `npm run images -- --keep` prints it. */
     picture?: { style: string; seed: number; size?: number };
 }

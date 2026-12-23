@@ -122,7 +122,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   it needs.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
   differ, and stat modifiers will have one place to change them. A value that it `scales` reads as
-  what it comes to now, then its share of the lane with the lane's icon, such as `12 (110% ⚔)`.
+  what it comes to now, then its share of a power with that power's icon, such as `12 (110% ⚔)`.
 - **Keywords explain themselves where they are defined.** Named buffs by their `description`, damage
   types by theirs and what they leave, and what no one file owns, such as stats and critical hits,
   in the `glossary` of content. Tooltips find them by name, so texts need no markup, except
@@ -179,10 +179,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A skill for several weapons has variations,** which are ordinary skills listed on the first one, see
   `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. A slot's
   variations share the level at which it opens and its cooldown, so changing weapons is no way around it.
-- **With `lane: 'weapon'` the weapon decides what a skill grows with.** Whatever reads the lane of a
-  skill or of its values goes through `getLane` and `getScales` in `stats.ts`. Only the weapons that fit
-  the skill count, for damage, speed, reach and lane. Two that fit take turns by `Actor.swings`,
-  which counts the skills that go by weapons, is predicted, and isn't saved.
+- **Each value of a skill says what it grows with, and the skill as a whole doesn't.** `scales` names
+  `attack`, `spell` or `weapon`, which leaves it to the weapon in hand, see `getScales`. Whether a skill
+  goes by weapon speed and takes turns follows from it, see `usesWeapons`. Only the weapons that fit the
+  skill count. Two that fit take turns by `Actor.swings`, which counts the skills that go by weapons, is
+  predicted, and isn't saved.
 - **A channel is kept up by asking for the same skill again every tick,** so holding a key needs no
   message of its own. What it costs goes through `SelfContext`, like any other resource.
 - **A cooldown counts until all charges are back.** One number is then enough for skills with charges.

@@ -1,13 +1,7 @@
 import { content } from '../../src/content/gameContent.ts';
 import type { Game } from '../../src/server/game.ts';
 import { getSkillSpeed } from '../../src/sim/actorStats.ts';
-import {
-    getIncrease,
-    getLane,
-    getSkillMix,
-    getSkillValues,
-    getStats,
-} from '../../src/sim/stats.ts';
+import { getIncrease, getSkillMix, getSkillValues, getStats } from '../../src/sim/stats.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, runCommand, test } from './fixtures.ts';
 
@@ -39,10 +33,9 @@ test('the tooltip of a shot says what either of two different weapons deals', as
     const slot = page.locator('.slot[data-skill="thornShot"]');
     await expect(slot).toBeVisible();
     const amounts = [0, 1].map((turn) => {
-        const lane = getLane(content, own, 'thornShot', turn);
         const mix = getSkillMix(content, own, 'thornShot');
         const { damage = 0 } = getSkillValues(content, own, 'thornShot', 0.5, turn);
-        return Math.round(damage * getIncrease(getStats(content, own), lane, mix));
+        return Math.round(damage * getIncrease(getStats(content, own), mix));
     });
     expect(amounts[0]).not.toBe(amounts[1]);
     const text = (await slot.locator('.tooltip').textContent()) ?? '';

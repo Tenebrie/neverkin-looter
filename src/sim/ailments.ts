@@ -5,8 +5,8 @@ import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
-import type { DamageType, Lane } from './stats.ts';
-import { getIncrease, getLanePower, getStats } from './stats.ts';
+import type { DamageType, Power } from './stats.ts';
+import { getIncrease, getPower, getStats } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
 /**
@@ -32,10 +32,10 @@ export interface AilmentContext {
      */
     readonly buildUp: number;
     /**
-     * What one share of a lane comes to for whoever dealt the hit, with what increases a hit of this
+     * What one share of a power comes to for whoever dealt the hit, with what increases a hit of this
      * type, as for their skills. Nothing if they are gone.
      */
-    power(lane: Lane): number;
+    power(power: Power): number;
     stacksOf(buff: string): number;
     /** Given by whoever dealt the hit, so that what it does counts as theirs. */
     give(buff: string, stacks?: number): void;
@@ -116,11 +116,11 @@ export function createAilments(
             ][]) {
                 const typeDef = content.damageTypes?.[type];
                 if (!typeDef?.onHit || amount <= 0 || target.health <= 0) continue;
-                const power = (lane: Lane) => {
+                const power = (kind: Power) => {
                     if (!hitter) return 0;
-                    const increase = getIncrease(getStats(content, hitter), lane, { [type]: 1 });
+                    const increase = getIncrease(getStats(content, hitter), { [type]: 1 });
                     const dealt = getDamageDealt(content, hitter);
-                    return getLanePower(content, hitter, lane) * increase * dealt;
+                    return getPower(content, hitter, kind) * increase * dealt;
                 };
                 const own = hitter ? getStats(content, hitter)[`${type}BuildUp`] : 0;
                 const buildUp = Math.max(0, 1 + own + more);

@@ -18,7 +18,6 @@ export const curtainCall = definePlayerSkill({
         variants: { fall: { explosion: 'curtain' } },
     },
 
-    lane: 'attack',
     scales: { damage: 'attack' },
     windup: 0.2,
     recovery: 0.55,

@@ -1,3 +1,5 @@
+import type { IconPath } from '../../sim/iconPath.ts';
+
 /** Pixels for each symbol, with the margin that its glow needs. */
 const CELL = 160;
 /** How much of a cell is margin. The shader of the buttons knows it too. */
@@ -5,11 +7,11 @@ const MARGIN = 1.6;
 /** The shader wants each symbol sharp in red, soft in green and as a glow in blue. */
 const BLURS = [0, 2.4, 11];
 
-/** Paints icons, SVG paths in a square from 0 to 24, beside each other in a texture. */
+/** Paints icons beside each other in a texture. */
 export function paintSymbols(
     gl: WebGL2RenderingContext,
     texture: WebGLTexture,
-    icons: readonly (string | undefined)[],
+    icons: readonly (IconPath | undefined)[],
 ): void {
     const [width, height] = [CELL * icons.length, CELL];
     const pixels = new Uint8Array(width * height * 4);

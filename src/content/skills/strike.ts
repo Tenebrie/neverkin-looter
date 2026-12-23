@@ -7,7 +7,6 @@ export const strike = definePlayerSkill({
     theme: { hot: 0xe4fbff, main: 0x2fb4ff, deep: 0x1436b8 },
     vfx: { cast: 'slash' },
 
-    lane: 'attack',
     scales: { damage: 'attack' },
     windup: 0.08,
     recovery: 0.24,

@@ -14,7 +14,6 @@ export const jumpingGrenade = definePlayerSkill({
     theme: { hot: 0xffe9a0, main: 0xff7a14, deep: 0x8a1604, warning: 0xffdf8a },
     vfx: { cast: 'throw', flight: 'orb', explosion: 'fire' },
 
-    lane: 'spell',
     scales: { damage: 'spell' },
     windup: 0.15,
     recovery: 0.45,

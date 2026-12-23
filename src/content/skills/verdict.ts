@@ -9,7 +9,6 @@ export const verdict = defineMonsterSkill({
     theme: VERDICT_THEME,
     vfx: { explosion: 'burst' },
 
-    lane: 'spell',
     scales: { blast: 'spell' },
     windup: 0,
     recovery: 0,

@@ -12,8 +12,6 @@ const NAMES: Partial<Record<StatName, string>> = {
     spellPower: 'Spell Power',
     increased: 'Damage',
     moreDamage: 'More Damage',
-    attackIncreased: 'Attack Damage',
-    spellIncreased: 'Spell Damage',
     precision: 'Precision',
     ferocity: 'Ferocity',
     haste: 'Haste',

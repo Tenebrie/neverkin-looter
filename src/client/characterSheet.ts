@@ -32,8 +32,6 @@ const SAMPLE_HITS = [10, 40];
 
 // Stats that are worth a line only when something gives them.
 const MORE_OFFENCE: readonly StatName[] = [
-    'attackIncreased',
-    'spellIncreased',
     ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
     ...DAMAGE_TYPES.map((type) => `${type}BuildUp` as const),
     'haste',

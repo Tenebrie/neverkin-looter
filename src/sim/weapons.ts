@@ -1,4 +1,4 @@
-import type { Lane } from './stats.ts';
+import type { Power } from './stats.ts';
 
 // What weapons are, and which of them a skill uses. What they come to is in `stats.ts`.
 
@@ -8,13 +8,13 @@ export interface WeaponDef {
     kind: string;
     /** Which skills it can be used with, apart from those that need its kind. Mixed counts as both. */
     fights: 'melee' | 'ranged' | 'mixed';
-    /** What skills that use it grow with, if they leave that to the weapon, see `SkillLane`. */
-    power: Lane;
+    /** What skills that use it grow with, if they leave that to the weapon, see `SkillPower`. */
+    power: Power;
     /** What it deals to attacks, before attack damage is added. */
     damage: { min: number; max: number };
     /** How fast it attacks: 1.2 is a fifth faster than bare hands. */
     speed?: number;
-    /** Multiplies how far skills of the lane `weapon` reach. 1 if missing. */
+    /** Multiplies how far skills with a value that scales with `weapon` reach. 1 if missing. */
     reach?: number;
 }
 

@@ -14,7 +14,6 @@ import {
     getAfterDodgeStats,
     getAgainstStats,
     getIncrease,
-    getLane,
     getNextHitStats,
     getReach,
     getSkillMix,
@@ -261,10 +260,9 @@ export function createAbilities(
             return hashToFloat(ability.luck, target, count);
         };
 
-        const lane = getLane(content, user, skill, ability.turn);
         const stats = getStats(content, user);
         const types = getSkillMix(content, user, skill);
-        const increase = getIncrease(stats, lane, types);
+        const increase = getIncrease(stats, types);
 
         /**
          * What a dodge adds to a hit that lands soon enough after it. That is counted in the user's
@@ -293,8 +291,7 @@ export function createAbilities(
                 hit = getNextHitStats(content, user, hit, (buff) => takeBuff(user, buff)) ?? hit;
             }
             const critical = roll < hit.precision;
-            const more =
-                hit === stats || increase <= 0 ? 1 : getIncrease(hit, lane, types) / increase;
+            const more = hit === stats || increase <= 0 ? 1 : getIncrease(hit, types) / increase;
             return { factor: more * (critical ? 1 + hit.ferocity : 1), critical };
         };
 

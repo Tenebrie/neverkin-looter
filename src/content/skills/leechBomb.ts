@@ -31,7 +31,6 @@ export const leechBomb = definePlayerSkill({
     theme: { hot: 0xff9af0, main: 0xb41cff, deep: 0x4208a0 },
     vfx: { windup: 'area', charge: 'charge', cast: 'nova', link: 'leech', explosion: 'void' },
 
-    lane: 'spell',
     scales: { drained: 'spell', damage: 'spell' },
     windup: 0.4,
     recovery: 0.4,

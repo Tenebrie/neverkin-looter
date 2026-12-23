@@ -29,11 +29,11 @@ export type DamageType = (typeof DAMAGE_TYPES)[number];
 /** How much of each type something deals. As weights, which are shared out. */
 export type DamageMix = Readonly<Partial<Record<DamageType, number>>>;
 
-/** What a skill grows with: the weapon, or spell power. */
-export type Lane = 'attack' | 'spell';
+/** What the values of skills grow with: attack damage, which the weapon adds to, or spell power. */
+export type Power = 'attack' | 'spell';
 
-/** The same as a skill can say it: `weapon` leaves it to the weapon its user holds, see `getLane`. */
-export type SkillLane = Lane | 'weapon';
+/** The same as a skill can say it: `weapon` leaves it to the weapon its user holds, see `getScales`. */
+export type SkillPower = Power | 'weapon';
 
 /** Armor works against these. */
 export const WEAPON_TYPES: readonly DamageType[] = ['physical', 'kinetic'];
@@ -52,8 +52,6 @@ export type StatName =
     | 'increased'
     /** A share more damage, after increases, which multiplies with other sources of it. */
     | 'moreDamage'
-    | 'attackIncreased'
-    | 'spellIncreased'
     | IncreaseStat
     /** The chance of a critical hit. */
     | 'precision'
@@ -514,68 +512,50 @@ export function getAttackDamage(
     return min + (max - min) * roll + getStats(content, actor).attackDamage;
 }
 
-/** What one lane of a skill deals for each 1 of its share. The rest is as in `getAttackDamage`. */
-export function getLanePower(
+/** What a value of a skill comes to for each 1 of its share. The rest is as in `getAttackDamage`. */
+export function getPower(
     content: Content,
     actor: Wearer,
-    lane: Lane,
+    power: Power,
     roll = 0.5,
     turn = 0,
     skill = '',
 ): number {
-    return lane === 'attack'
+    return power === 'attack'
         ? getAttackDamage(content, actor, roll, turn, skill)
         : getStats(content, actor).spellPower;
 }
 
 /**
- * The lane that a skill's `weapon` stands for: that of the weapon whose turn it is, or attacks for
- * bare hands. Whatever reads the lane of a skill or of its values goes through this.
+ * What each of the values that a skill `scales` grows with in its user's hands. `weapon` stands for the
+ * power of the weapon whose turn it is, or attack damage for bare hands. `turn` is as in
+ * `getAttackDamage`.
  */
-function resolveLane(
-    content: Content,
-    actor: Wielder,
-    skill: string,
-    lane: SkillLane,
-    turn: number,
-): Lane {
-    if (lane !== 'weapon') return lane;
-    return getWeaponInTurn(content, actor, skill, turn)?.power ?? 'attack';
-}
-
-/** What a skill grows with in its user's hands. `turn` is as in `getAttackDamage`. */
-export function getLane(
-    content: Content,
-    actor: Wielder,
-    skill: string,
-    turn = 0,
-): Lane | undefined {
-    const lane = content.skills[skill]?.lane;
-    return lane && resolveLane(content, actor, skill, lane, turn);
-}
-
-/** The same for each of the values that the skill `scales`. */
 export function getScales(
     content: Content,
     actor: Wielder,
     skill: string,
     turn = 0,
-): Readonly<Record<string, Lane>> {
-    const scales = Object.entries(content.skills[skill]?.scales ?? {}) as [string, SkillLane][];
+): Readonly<Record<string, Power>> {
+    const scales = Object.entries(content.skills[skill]?.scales ?? {}) as [string, SkillPower][];
+    const ofWeapon = getWeaponInTurn(content, actor, skill, turn)?.power ?? 'attack';
     return Object.fromEntries(
-        scales.map(([name, lane]) => [name, resolveLane(content, actor, skill, lane, turn)]),
+        scales.map(([name, power]) => [name, power === 'weapon' ? ofWeapon : power]),
     );
 }
 
-/** Whether a skill goes by its user's weapons at all, and so takes turns with them. */
-export function usesWeapons(content: Content, skill: string): boolean {
-    const { lane, scales = {} } = content.skills[skill] ?? {};
-    return [lane, ...Object.values(scales)].some((one) => one === 'attack' || one === 'weapon');
-}
+const scalesWith = (content: Content, skill: string, powers: readonly SkillPower[]): boolean =>
+    Object.values(content.skills[skill]?.scales ?? {}).some(
+        (power) => power && powers.includes(power),
+    );
+
+/** Whether a skill goes by its user's weapons at all, and so is as fast and takes turns with them. */
+export const usesWeapons = (content: Content, skill: string): boolean =>
+    scalesWith(content, skill, ['attack', 'weapon']);
 
 /** How much further its weapon makes a skill reach, see `WeaponDef.reach`. */
 export function getReach(content: Content, actor: Wielder, skill: string, turn = 0): number {
-    if (content.skills[skill]?.lane !== 'weapon') return 1;
+    if (!scalesWith(content, skill, ['weapon'])) return 1;
     return getWeaponInTurn(content, actor, skill, turn)?.reach ?? 1;
 }
 
@@ -658,7 +638,7 @@ export function getSkillMix(content: Content, actor: Wearer, skill: string): Dam
 }
 
 /**
- * A skill's values as its user would use them: those it `scales` are what their share of a lane
+ * A skill's values as its user would use them: those it `scales` are what their share of a power
  * comes to. `roll` and `turn` are as in `getAttackDamage`.
  */
 export function getSkillValues(
@@ -671,16 +651,14 @@ export function getSkillValues(
     const { values = {}, scales } = content.skills[skill] ?? {};
     if (!scales) return values;
     const resolved: Record<string, number> = { ...values };
-    for (const [name, lane] of Object.entries(getScales(content, actor, skill, turn)))
-        resolved[name] =
-            (values[name] ?? 0) * getLanePower(content, actor, lane, roll, turn, skill);
+    for (const [name, power] of Object.entries(getScales(content, actor, skill, turn)))
+        resolved[name] = (values[name] ?? 0) * getPower(content, actor, power, roll, turn, skill);
     return resolved;
 }
 
 /** How much more damage a hit of this mix deals: what its user's stats increase, then what multiplies. */
-export function getIncrease(stats: Stats, lane: Lane | undefined, mix: DamageMix): number {
+export function getIncrease(stats: Stats, mix: DamageMix): number {
     let increase = 1 + stats.increased;
-    if (lane) increase += stats[`${lane}Increased`];
     for (const [type, share] of Object.entries(mix) as [DamageType, number][])
         increase += stats[`${type}Increased`] * share;
     return Math.max(0, increase) * Math.max(0, 1 + stats.moreDamage);

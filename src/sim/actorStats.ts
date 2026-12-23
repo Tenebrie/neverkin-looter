@@ -1,7 +1,7 @@
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
-import { getMaxHealthFrom, getStats, getWeaponSpeed } from './stats.ts';
+import { getMaxHealthFrom, getStats, getWeaponSpeed, usesWeapons } from './stats.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 
 // What an actor's numbers come to, with everything its buffs change.
@@ -68,15 +68,11 @@ export function getMoveFactor(content: Content, actor: Actor): number {
     return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
 }
 
-/**
- * How fast it uses a skill: attacks, and whatever leaves its lane to the weapon, also go by the speed
- * of the weapons that it uses.
- */
+/** How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`. */
 export function getSkillSpeed(content: Content, actor: Actor, skill?: string): number {
     const buffs = multiply(content, actor, (def) => def.skillSpeed);
     const haste = 1 + getStats(content, actor).haste;
-    const lane = content.skills[skill ?? '']?.lane;
-    const isSwung = lane === 'attack' || lane === 'weapon';
+    const isSwung = skill !== undefined && usesWeapons(content, skill);
     return buffs * Math.max(0.1, haste) * (isSwung ? getWeaponSpeed(content, actor, skill) : 1);
 }
 

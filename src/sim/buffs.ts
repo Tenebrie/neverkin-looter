@@ -5,9 +5,10 @@ import { getMaxHealth, isSpared } from './actorStats.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
-import type { DamageMix, Lane, StatLine } from './stats.ts';
-import { getLanePower } from './stats.ts';
+import type { DamageMix, Power, StatLine } from './stats.ts';
+import { getPower } from './stats.ts';
 import { getUnitShare, isLeading } from './units.ts';
+import type { IconPath } from './iconPath.ts';
 import type { Theme } from './theme.ts';
 import type { BuffVfx } from './vfx.ts';
 import { hashToFloat } from './rng.ts';
@@ -33,8 +34,7 @@ export interface BuffDef {
     description?: string;
     /** Its name is marked in tooltips only where text marks it, as in `GlossaryEntry`. */
     onlyWhereMarked?: boolean;
-    /** An SVG path in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     theme?: Theme;
     vfx?: BuffVfx;
     /**
@@ -51,8 +51,8 @@ export interface BuffDef {
     maxStacks?: number;
     /** Health lost per second, for every stack. */
     wear?: number;
-    /** The same, as a share of what whoever gave it has in this lane at the moment. */
-    wearBy?: { lane: Lane; share: number };
+    /** The same, as a share of this power that whoever gave it has at the moment. */
+    wearBy?: { power: Power; share: number };
     /**
      * Hampers or harms whoever has it, so it counts as a condition, for what goes by how many someone
      * has or passes them on.
@@ -374,7 +374,7 @@ export function createBuffEffects(
                 const { wear = 0, wearBy } = getBuffDef(content, name);
                 const giver = wearBy && findActor(source);
                 const grown =
-                    wearBy && giver ? wearBy.share * getLanePower(content, giver, wearBy.lane) : 0;
+                    wearBy && giver ? wearBy.share * getPower(content, giver, wearBy.power) : 0;
                 const lost = ((wear + grown) * stacks * WEAR_TICKS) / TICK_RATE;
                 if (lost > 0) combat().wear(actor, lost, source);
             }

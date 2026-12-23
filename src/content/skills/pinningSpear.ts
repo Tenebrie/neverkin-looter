@@ -34,7 +34,6 @@ export const pinningSpear = definePlayerSkill({
     theme: LEAF_THEME,
     vfx: { cast: 'spear', pose: 'toss' },
 
-    lane: 'spell',
     scales: { damage: 'spell' },
     windup: 0.34,
     recovery: 0.36,

@@ -20,7 +20,6 @@ export const spearThrust = definePlayerSkill({
 
     needs: 'melee',
     variations: ['thornShot'],
-    lane: 'weapon',
     scales: { damage: 'weapon', lunge: 'weapon' },
     windup: 0.05,
     recovery: 0.24,

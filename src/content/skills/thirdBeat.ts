@@ -11,7 +11,6 @@ export const thirdBeat = definePlayerSkill({
     theme: SILK_THEME,
     vfx: { cast: 'wideLash', castFollows: true, pose: 'wideLash', explosion: 'snip' },
 
-    lane: 'attack',
     scales: { damage: 'attack' },
     windup: 0.12,
     recovery: 0.36,

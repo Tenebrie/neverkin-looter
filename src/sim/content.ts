@@ -11,7 +11,8 @@ import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
-import type { DamageMix, DamageType, SkillLane, StatLine } from './stats.ts';
+import type { DamageMix, DamageType, SkillPower, StatLine } from './stats.ts';
+import type { IconPath } from './iconPath.ts';
 import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
@@ -70,8 +71,7 @@ export interface Content {
 export interface GlossaryEntry {
     name: string;
     description: string;
-    /** An SVG path in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     theme?: Theme;
     /** The colour of its icon where that stands for a stat, if not its theme's. Words keep theirs. */
     iconColor?: number;
@@ -85,8 +85,7 @@ export interface DamageTypeDef {
     name: string;
     /** What tooltips say about it, before what it leaves. */
     description?: string;
-    /** An SVG path in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     /** Taken by skills of another type that deal this one instead. */
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
@@ -266,18 +265,12 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     name?: string;
     /** Gets the same numbers as the rules, so the two can't differ. A new line starts a paragraph. */
     description?(values: Values): string;
-    /** An SVG path in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     /** Of its own type. When it takes another from the user's mix, it takes that type's theme. */
     theme?: Theme;
     vfx?: SkillVfx;
 
     // The rules.
-    /**
-     * Attacks grow with the weapon and are as fast as it is. Spells grow with spell power. `weapon`
-     * leaves it to the weapon that the user holds, see `getLane`, and is always as fast as that is.
-     */
-    lane?: SkillLane;
     /**
      * The tag of the weapon it takes: `melee`, `ranged` or a `WeaponDef.kind`. Bare hands count as
      * melee. It only uses the weapons that have the tag, and can't be used without any.
@@ -290,11 +283,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      */
     variations?: readonly string[];
     /**
-     * Values that are shares of a lane rather than numbers of their own: with `{ damage: 'attack' }`,
+     * Values that are shares of a power rather than numbers of their own: with `{ damage: 'attack' }`,
      * a damage of 1.2 deals 120% of attack damage. The code and the description see what they come
-     * to.
+     * to. With any that go by weapons, the skill is also as fast as those are, see `usesWeapons`.
      */
-    scales?: Readonly<Partial<Record<keyof Values & string, SkillLane>>>;
+    scales?: Readonly<Partial<Record<keyof Values & string, SkillPower>>>;
     /** A type of its own, rather than what the user's items make of it. */
     damageType?: DamageType;
     /**

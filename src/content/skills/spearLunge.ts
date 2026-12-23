@@ -15,7 +15,6 @@ export const spearLunge = definePlayerSkill({
     vfx: { cast: 'lunge', castFollows: true, pose: 'lunge' },
 
     needs: 'melee',
-    lane: 'weapon',
     scales: { damage: 'weapon' },
     windup: 0.14,
     recovery: 0.36,

@@ -14,7 +14,7 @@ import {
     isInUse,
     isUnlocked,
 } from './skills.ts';
-import { getLane, getScales, getSkillValues, TWO_WEAPONS_SPEED } from './stats.ts';
+import { getScales, getSkillValues, TWO_WEAPONS_SPEED } from './stats.ts';
 import type { WeaponDef } from './weapons.ts';
 import type { Actor, SkillSlot } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
@@ -47,8 +47,7 @@ const skill: Omit<SkillDef, 'execute'> = {
     moveFactor: 1,
     area: { range: 4, arc: Math.PI },
 };
-const hit: Pick<SkillDef, 'execute' | 'lane' | 'scales' | 'values'> = {
-    lane: 'weapon',
+const hit: Pick<SkillDef, 'execute' | 'scales' | 'values'> = {
     scales: { damage: 'weapon' },
     values: { damage: 1 },
     execute(ctx) {
@@ -77,7 +76,7 @@ const content: Content = {
         shot: { ...skill, ...hit, needs: 'ranged', cooldown: 5, area: { range: 9, arc: 0.2 } },
         heal: { ...skill, execute() {} },
         swordDance: { ...skill, ...hit, needs: 'sword' },
-        brew: { ...skill, ...hit, lane: 'attack', scales: { damage: 'attack' } },
+        brew: { ...skill, ...hit, scales: { damage: 'attack' } },
         cleave: { ...skill, ...hit, needs: 'melee', variations: ['volley'] },
         volley: { ...skill, ...hit, needs: 'ranged' },
         roll: { ...skill, execute() {} },
@@ -181,42 +180,20 @@ describe('the variation in a slot', () => {
     });
 });
 
-describe('a skill that leaves its lane to the weapon', () => {
+describe('a skill that leaves its power to the weapon', () => {
     it('grows with attack damage or spell power, and goes by weapon speed either way', () => {
         const { player: gunner } = setup('pistol');
-        expect(getLane(content, gunner, 'shot')).toBe('attack');
+        expect(getScales(content, gunner, 'shot')).toEqual({ damage: 'attack' });
         expect(getSkillValues(content, gunner, 'shot')).toEqual({ damage: 50 + 2 });
         expect(getSkillSpeed(content, gunner, 'shot')).toBeCloseTo(0.5);
 
         const { player: caster } = setup('staff', 'staff');
-        expect(getLane(content, caster, 'shot')).toBe('spell');
         expect(getScales(content, caster, 'shot')).toEqual({ damage: 'spell' });
         expect(getSkillValues(content, caster, 'shot')).toEqual({ damage: 10 + 5 });
         expect(getSkillSpeed(content, caster, 'shot')).toBeCloseTo(0.8);
         // One that is always an attack stays one.
-        expect(getLane(content, caster, 'brew')).toBe('attack');
+        expect(getScales(content, caster, 'brew')).toEqual({ damage: 'attack' });
         expect(getSkillValues(content, caster, 'brew')).toEqual({ damage: 1 + 2 });
-    });
-
-    it('is increased by what increases its lane', async () => {
-        const dealt = async (main: string, stat: 'attackIncreased' | 'spellIncreased') => {
-            const strong = { ...hero, stats: { ...hero.stats, [stat]: 1 } };
-            const changed = { ...content, actors: { ...content.actors, hero: strong } };
-            const world = createWorld(1);
-            const simulation = createSimulation(changed, world, strictHost);
-            const player = spawnActor(world, changed, 'hero', { x: 0, y: 0 });
-            spawnActor(world, changed, 'dummy', { x: 2, y: 0 });
-            player.inventory = { bag: [], worn: { main: { id: 901, kind: main } } };
-            const input = { move: { x: 0, y: 0 }, aim: { x: 2, y: 0 }, skill: STRIKE };
-            const events: SimEvent[] = [];
-            for (let tick = 0; tick < 6; tick++)
-                events.push(...(await simulation.step(new Map([[player.id, input]]))));
-            return events.find((event) => event.type === 'hit')?.amount;
-        };
-        expect(await dealt('pistol', 'attackIncreased')).toBeCloseTo(52 * 2);
-        expect(await dealt('pistol', 'spellIncreased')).toBeCloseTo(52);
-        expect(await dealt('staff', 'spellIncreased')).toBeCloseTo(15 * 2);
-        expect(await dealt('staff', 'attackIncreased')).toBeCloseTo(15);
     });
 
     it('reaches as far as the weapon makes it', () => {
@@ -230,7 +207,7 @@ describe('a skill that leaves its lane to the weapon', () => {
 
     it('is an attack without a weapon in bare hands', async () => {
         const { player, use } = setup();
-        expect(getLane(content, player, 'strike')).toBe('attack');
+        expect(getScales(content, player, 'strike')).toEqual({ damage: 'attack' });
         expect(getSkillSpeed(content, player, 'strike')).toBe(1);
         expect(await use(STRIKE)).toEqual([2]);
     });
@@ -266,8 +243,8 @@ describe('two weapons', () => {
 
     it('each bring their own power on their turn', () => {
         const { player } = setup('pistol', 'cards');
-        const lanes = [0, 1, 2].map((turn) => getLane(content, player, 'shot', turn));
-        expect(lanes).toEqual(['attack', 'spell', 'attack']);
+        const powers = [0, 1, 2].map((turn) => getScales(content, player, 'shot', turn).damage);
+        expect(powers).toEqual(['attack', 'spell', 'attack']);
     });
 });
 

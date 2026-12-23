@@ -3,6 +3,7 @@ import { MAX_CHARACTERS, MAX_PLAYERS } from '../net/protocol.ts';
 import { MAX_CHARACTER_NAME, toCharacterName } from '../net/characterName.ts';
 import type { Content } from '../sim/content.ts';
 import { findActorDefOfKind } from '../sim/content.ts';
+import type { IconPath } from '../sim/iconPath.ts';
 import type { Gender } from '../sim/world.ts';
 import { GENDERS } from '../sim/world.ts';
 import type { CharacterChoice } from './session.ts';
@@ -30,8 +31,7 @@ export interface Option<Value extends string = string> {
     value: Value;
     name: string;
     description: string;
-    /** An SVG path, in a square from 0 to 24. */
-    icon?: string;
+    icon?: IconPath;
     color?: number;
 }
 

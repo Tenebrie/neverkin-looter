@@ -18,7 +18,6 @@ export const thornShot = definePlayerSkill({
     vfx: { cast: 'thorn', castLands: true, pose: 'quickShot' },
 
     needs: 'ranged',
-    lane: 'weapon',
     scales: { damage: 'weapon' },
     windup: 0.1,
     recovery: 0.3,

@@ -34,7 +34,6 @@ export const theDevil = definePlayerSkill({
     theme: { hot: 0xffc8f4, main: 0xd83aff, deep: 0x4a0a70 },
     vfx: { cast: 'throw', pose: 'deal', flight: 'card', explosion: 'moonburst' },
 
-    lane: 'spell',
     scales: { damage: 'spell' },
     windup: 0.12,
     recovery: 0.3,

@@ -11,7 +11,6 @@ export const ribbonLash = definePlayerSkill({
     theme: SILK_THEME,
     vfx: { cast: 'lash', castFollows: true, pose: 'lash', explosion: 'snip' },
 
-    lane: 'attack',
     scales: { damage: 'attack', third: 'attack' },
     windup: 0.08,
     recovery: 0.26,

@@ -316,10 +316,7 @@ describe('stats', () => {
         const hero = wearing({ hands: make('gloves', fury), feet: make('boots', fury) });
         const stats = getStats(content, hero);
         expect(stats.moreDamage).toBeCloseTo(0.44, 10);
-        expect(getIncrease({ ...stats, increased: 0.5 }, undefined, {})).toBeCloseTo(
-            1.5 * 1.44,
-            10,
-        );
+        expect(getIncrease({ ...stats, increased: 0.5 }, {})).toBeCloseTo(1.5 * 1.44, 10);
     });
 });
 

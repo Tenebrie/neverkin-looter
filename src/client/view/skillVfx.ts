@@ -39,10 +39,10 @@ export function getSkillVfx(
     const { theme = createPlainTheme(getActorColor(content, kind)), vfx = PLAIN_VFX } = def ?? {};
     const changed = vfx.variants?.[variant];
     const own = { theme, ...vfx, ...changed };
-    // Parts with a theme of their own keep it. Only attacks and spells take a type, and the skills
+    // Parts with a theme of their own keep it. Only skills that scale take a type, and the skills
     // of monsters that have one.
     const takesType =
-        def?.lane !== undefined ||
+        def?.scales !== undefined ||
         getNaturalTypes(content, user ?? { kind, buffs: {} }) !== undefined;
     if (!takesType || def?.damageType || changed?.theme || !user || !skill) return own;
     const type = getMainType(getSkillMix(content, user, skill));

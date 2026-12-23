@@ -32,7 +32,6 @@ const hero: ActorDef = {
 const skill = { windup: 0, recovery: 0.05, moveFactor: 0, area: { range: 3, arc: Math.PI * 2 } };
 const hit: SkillDef = {
     ...skill,
-    lane: 'weapon',
     scales: { damage: 'weapon' },
     values: { damage: 1 },
     execute(ctx) {

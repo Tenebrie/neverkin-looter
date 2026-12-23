@@ -42,7 +42,7 @@ export const conditions = {
         theme: { hot: 0xe6ffb0, main: 0x7fd83a, deep: 0x1f4a12 },
         vfx: { mark: 'wisps' },
         seconds: 5,
-        wearBy: { lane: 'spell', share: WITHERING.share },
+        wearBy: { power: 'spell', share: WITHERING.share },
         onHit: (ctx, { source }) => ctx.heal(source, WITHERING.healing),
     }),
     airborne: defineCondition({

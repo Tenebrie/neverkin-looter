@@ -30,7 +30,7 @@ it('tooltips show times as fast as haste and tempo make them', () => {
     ]);
 });
 
-it('tooltips show each value that grows with what it comes to now and its share of the lane', () => {
+it('tooltips show each value that grows with what it comes to now and its share of the power', () => {
     const zap: SkillDef = {
         ...skill,
         description: ({ damage, burn, radius }) =>
@@ -40,9 +40,9 @@ it('tooltips show each value that grows with what it comes to now and its share 
     };
     expect(getSkillText(zap, { damage: 12, burn: 7, radius: 3 })).toEqual([
         'Zap for ',
-        { value: 12, share: 1.1, lane: 'attack' },
+        { value: 12, share: 1.1, power: 'attack' },
         ', then burn for ',
-        { value: 7, share: 0.8, lane: 'spell' },
+        { value: 7, share: 0.8, power: 'spell' },
         ' within 3 m.',
     ]);
     expect(formatShare(1.1)).toBe('110%');
@@ -58,7 +58,7 @@ it('tooltips show values worked out from one that grows as plain numbers', () =>
     };
     expect(getSkillText(twice, { damage: 6 })).toEqual([
         'Hit for ',
-        { value: 6, share: 0.5, lane: 'spell' },
+        { value: 6, share: 0.5, power: 'spell' },
         ', then 12.',
     ]);
 });

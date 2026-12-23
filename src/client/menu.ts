@@ -125,6 +125,8 @@ export function createMenu(
             const usual = paused ? 'Paused' : 'Menu';
             const missing = isReplaced ? 'The game goes on in another tab' : 'Connecting...';
             setText(title, connected ? usual : missing);
+            // What there is to do about it is among the buttons.
+            if (!connected && !controls.hidden) showControls(false);
             playHere.hidden = !isReplaced;
             resume.hidden = more.hidden = !connected;
             leave.hidden = !connected || !canLeave;

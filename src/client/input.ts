@@ -57,7 +57,10 @@ export interface Input {
     itemNames(): boolean;
     /** Whether the key for reporting a problem was just pressed. Call once per frame. */
     report(): boolean;
-    /** Drops anything remembered, for presses that were meant for a menu. */
+    /**
+     * Drops anything remembered or held, for presses that were meant for a menu. Only keys that move go
+     * on, so that players can run as soon as it closes.
+     */
     forget(): void;
 }
 
@@ -159,6 +162,7 @@ export function createInput(): Input {
         itemNames: () => pressed.delete(ITEM_NAMES.code),
         report: () => pressed.delete(REPORT.code),
         forget() {
+            for (const code of held) if (!(code in MOVE_KEYS)) held.delete(code);
             recent = [];
             newPresses = [];
             pressed.clear();

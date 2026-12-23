@@ -126,7 +126,7 @@ test('delete a character, but only when that is what was meant', async ({
     const remove = entry(page, 'Ash').getByRole('button', { name: 'Delete' });
     const keep = page.getByRole('button', { name: 'Keep' });
 
-    // Every way of keeping, of which a double click is one.
+    // Every way of keeping.
     await remove.click();
     await expect(question).toBeVisible();
     await expect(keep).toBeFocused();
@@ -138,7 +138,10 @@ test('delete a character, but only when that is what was meant', async ({
     await page.getByText('Welcome back').click();
     await page.keyboard.press('Escape');
     await expect(question).toBeHidden();
+    // The second click of a double click answers nothing.
     await remove.dblclick();
+    await expect(question).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(question).toBeHidden();
     await expect(listed(page)).toHaveCount(2);
 

@@ -32,12 +32,10 @@ export interface CharacterScreen {
     readonly figure: Figure | undefined;
     /** How far the player has turned them, in radians. */
     readonly turn: number;
-    /** Forgets what was typed, once it is used. */
-    clear(): void;
+    /** Forgets what was typed, once it is used. The list then starts from the one who is `played`. */
+    clear(played: string | undefined): void;
 }
 
-/** Within this long, a second click was meant for what the first one was on. */
-const DOUBLE_CLICK_MS = 500;
 /** How far a drag by one pixel turns whoever is shown, in radians. */
 const TURN_PER_PIXEL = 0.01;
 /** Of whatever isn't about a class. */
@@ -250,14 +248,12 @@ export function createCharacterScreen(
     });
     screen.addEventListener('pointermove', ({ pointerId, movementX }) => {
         // To the right is against the angle, which grows from there towards the camera.
-        if (screen.hasPointerCapture(pointerId)) turn -= movementX * TURN_PER_PIXEL;
+        if (isCreating && screen.hasPointerCapture(pointerId)) turn -= movementX * TURN_PER_PIXEL;
     });
 
     let shown: CharacterChoice | undefined;
     /** The character that the question is about, if it asks whether to delete one. */
     let asked: string | undefined;
-    /** When a character was last deleted, whose place the next one in the list takes. */
-    let deletedAt = -Infinity;
     const addButton = (
         entry: HTMLElement,
         className: string,
@@ -285,7 +281,6 @@ export function createCharacterScreen(
             entry.setAttribute('aria-label', question);
             create('question', entry, question);
             addButton(entry, 'confirm', 'Delete', () => {
-                deletedAt = performance.now();
                 ask(undefined);
                 onDelete(id);
             });
@@ -294,9 +289,7 @@ export function createCharacterScreen(
             return entry;
         }
         const play = addButton(entry, 'play', '', () => lookAt(id));
-        play.addEventListener('dblclick', () => {
-            if (performance.now() - deletedAt > DOUBLE_CLICK_MS) onPlay(id);
-        });
+        play.addEventListener('dblclick', () => onPlay(id));
         const icon = classes.find(({ value }) => value === character.class)?.icon;
         if (icon !== undefined) play.append(createIcon(icon));
         addCalm('name', play).textContent = called;
@@ -411,7 +404,8 @@ export function createCharacterScreen(
             showList(choice);
             if (wasHidden) (isCreating ? name : join).focus();
         },
-        clear() {
+        clear(played) {
+            lookedAt = played ?? lookedAt;
             name.value = '';
             missing.textContent = '';
             isCreating = false;

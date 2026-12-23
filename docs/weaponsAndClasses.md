@@ -48,32 +48,44 @@ The user's second part, also of 2026-12-23.
 - **MVP-3 builds a few weapons,** which the lead developer may choose, or invent.
 - Unsure: whether off-hand weapons take part in animations, and how.
 
+### Bodies and flourishes
+
+Also the user's, of 2026-12-23.
+
+- **Bodies share attack animations as far as possible.** Human and deer reuse most or all of them. A few
+  may differ, such as the deer rearing up.
+- **Animal forms may be weapons.** A completely different body, such as a griffon, dragon or wolf, can
+  bring its own animations for melee and ranged, as a weapon does. That is for later.
+- **Whether a class adds a flourish to weapons,** such as silk behind a dancer's sword, is for the lead
+  developer to decide. The petals of her dress may be enough.
+
 ## Proposal
 
-Where this differs from the user's second part, that part holds.
+Where this differs from the user's parts, those hold. The first four additions were proposed to the user
+on 2026-12-23, who then cleared the first weapons to be built.
 
-- **Weapons have tags and a form.** Tags only decide affixes. The form is how it hits: thrust, swipe,
-  shot or bolt. Systems never check for a tag.
-- **Two kinds of skill.** A weapon skill takes its shape from the form, and only says what its hits do.
-  A class skill has its own shape, and takes the weapon's power, damage types and affixes. Of a class's
-  two builders, one could be of each kind.
-- **Weapon skills scale with the power that the weapon has:** attack damage with a hatchet, spell power
-  with a staff. Class skills have a scaling of their own. Each class needs some of both, or half of the
-  weapons are wrong for it.
-- **No mana, but one resource per class, as in Diablo 3** (agreed 2026-12-23, "one\*"). Builders fill it and spenders spend it. All
-  three classes nearly work like this already, with cards, sap and ribbons. Items that suit every class
-  speak of roles, such as "your spenders …", rather than of a resource.
+- **The weapon decides the scaling** of skills that use it: attack damage for a pistol, spell power for a
+  staff. Skills that play a cast have a scaling of their own.
+- **With a mixed weapon the player picks the variation.** Both fit, which is what is special about it.
+- **An off-hand has no attack animations,** unless a skill asks for its tag, such as thread. Its tags
+  count, so a sword and a pistol allow both kinds of skills. If both variations fit, the main hand
+  decides. Two similar weapons may take turns.
+- **Any weapon gives a full bar.** Each class has a skill for melee and one for ranged in every role,
+  which a test checks. A skill that doesn't fit the weapon stays on the bar, greyed out, and says why.
+- **Animations go by grip.** Weapons that are held alike share them, and the arms are shared by all bodies
+  that have two.
+- **No mana, but one resource per class, as in Diablo 3** (agreed 2026-12-23, "one\*"). Builders fill it
+  and spenders spend it. All three classes nearly work like this already, with cards, sap and ribbons.
+  Items that suit every class speak of roles, such as "your spenders …", rather than of a resource.
 - **Seven roles on seven keys:** builder LMB, spender RMB, nuke Q, utility E, ultimate R, dodge Space,
   defense 1.
-- **Animation goes by gesture and grip.** A skill names one of about eight gestures, such as thrust,
-  throw or spin. A weapon says how it is held. Each body knows how to do each gesture.
-- **A class has a visible mark on any body,** such as cards in the air, sap and vines, or ribbons.
+- **Weapons for MVP-3:** sword, spear, handgun, staff, tarot deck, and needle with thread. The rifle can
+  wait.
 
-First slice, to find out whether it works: one weapon skill and one class skill, with a rapier, an axe
-and a pistol, on the human and the deer body.
+First slice, to find out whether it works: one builder in both variations, with sword, spear, handgun and
+staff, on the human and the deer body. On its own branch.
 
 ## Open
 
-- What the classes of Briar and Moiré are called, now that those are names of people.
 - Whether bodies differ in more than their slots, and how to keep the number of slots fair.
-- Whether a class can be changed freely.
+- Whether a skill may override how two weapons take turns (TASK-68).

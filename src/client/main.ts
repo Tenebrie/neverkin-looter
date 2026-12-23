@@ -24,6 +24,7 @@ import { findLastCharacter, getLastCharacter, rememberCharacter } from './charac
 import { createCharacterScreen } from './characterScreen.ts';
 import { createCharacterStage } from './characterStage.ts';
 import { getChosenClass } from './chosenClass.ts';
+import { guardDoubleClicks } from './clickGuard.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
@@ -109,6 +110,7 @@ const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
 const renderer = await createRenderer(document.body, { content, isWet: params.has('wet') });
 
+guardDoubleClicks();
 const input = createInput();
 /** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
 const getAimOf = (
@@ -159,6 +161,8 @@ const editMode = createEditMode(document.body, {
     },
 });
 // Before everything it covers, so that Escape closes it first.
+// Before the menu and the panels, so that Escape closes explanations before it closes those.
+createKeywordStack(document.body, content);
 const menu = createMenu(document.body, {
     onToggle(open) {
         updateMenu();
@@ -183,8 +187,6 @@ const characterScreen = createCharacterScreen(document.body, content, {
     },
     onCreate: (character) => session.create(character),
 });
-// Before the panels, so that Escape closes explanations before it closes those.
-createKeywordStack(document.body, content);
 const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
     renderer.toScreen(ground, height),
 );
@@ -237,7 +239,10 @@ const pickUp = (id: number, toHand = false) => {
 // gathering quickly, into the bag.
 const dropLabels = createDropLabels(
     document.body,
-    (id) => pickUp(id, inventory.isOpen),
+    (id) => {
+        // There they are only read about.
+        if (!menu.isOpen) pickUp(id, inventory.isOpen);
+    },
     createItemTooltip(document.body, content, GROUND_TOOLTIP),
 );
 const describeDrops = createDropViews(content);
@@ -272,6 +277,8 @@ let isGoingBack = false;
 let wasPlaying = false;
 /** The character that the server let us in with, once we have remembered it. */
 let playedCharacter: string | undefined;
+/** The opponent under the pointer, as last shown. */
+let pointedAt: Actor | undefined;
 /** Leaves the game, and connects again at once. */
 let leaveSession = () => {};
 let viewBuilder = createViewBuilder(content);
@@ -287,6 +294,8 @@ function connect() {
     hasAsked = false;
     isGoingBack = false;
     playedCharacter = undefined;
+    // Another world may have someone else by the same id.
+    pointedAt = undefined;
     const opened = session;
     let hasLeft = false;
     leaveSession = () => {
@@ -323,8 +332,6 @@ setInterval(goBack, 1000);
 const lockOn = createLockOn();
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
-/** The opponent under the pointer, as last shown. */
-let pointedAt: Actor | undefined;
 /** Where the pointer is for the world, which it leaves as it is while the terminal dims it. */
 let worldPointer: Vec2 = input.pointer();
 const lockOnMark = createLockOnMark(content);
@@ -515,7 +522,7 @@ function frame(time: number) {
     if (choice?.refused) isGoingBack = false;
     // What was pressed while choosing a character, or without a connection, isn't meant for the game.
     if (!player || !wasPlaying) input.forget();
-    if (player && !wasPlaying) characterScreen.clear();
+    if (player && !wasPlaying) characterScreen.clear(session.character);
     wasPlaying = player !== undefined;
     if (player && session.character !== playedCharacter) {
         playedCharacter = session.character;
@@ -603,11 +610,18 @@ function frame(time: number) {
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
         if (!terminal.isShading) worldPointer = input.pointer();
+        /** Not once we are elsewhere, such as back in town after dying. */
+        const isInWindow = (actor: Actor | undefined) => {
+            if (!actor) return false;
+            const { x, y } = toScreen(actor.position, 0);
+            return x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
+        };
         const isUnder = isLooking
             ? findPointedAt(content, player, shown.actors, worldPointer, toScreen, getBounds)
             : undefined;
         // In the menu, the last one stays, so that the pointer can go to what it says about them.
-        const kept = menu.isOpen && (!isUnder || isOnPanel(pointer)) ? pointedAt : isUnder;
+        const isKept = menu.isOpen && (!isUnder || isOnPanel(pointer)) && isInWindow(pointedAt);
+        const kept = isKept ? pointedAt : isUnder;
         const pointedAtId = editMode.keepPointedAt(kept?.id, time);
         pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
         hitboxes.show(player, shown.actors, pointedAt, toScreen, getBounds);

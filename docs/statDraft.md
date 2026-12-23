@@ -58,6 +58,9 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
   and spell power. The name tells which lane a drop is for.
 - **A family has bases of higher levels,** which are roughly upgrades: the main stats go up. They may
   have implicits that are sidegrades.
+  What an outfit or a family is known for goes for all of its bases, so that a shopkeeper who loves Gala
+  loves the higher ones too (the user, 2026-12-24). An outfit that has such bases lists them in its own
+  file, which is where shopkeepers' tastes look. Single items they love, such as hats, need a family first.
 - **Players improve and craft their own gear,** so that an item can feel made, not only found. Rarity
   may be something put into an item rather than something it drops with, and it may raise the base
   stats too. That is the rarity discussion.

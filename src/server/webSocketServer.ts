@@ -27,13 +27,17 @@ export interface RunningServer {
     close(): Promise<void>;
 }
 
-/** Runs a game in real time and lets players join over WebSockets. Port 0 picks a free one. */
+/**
+ * Runs a game in real time and lets players join over WebSockets. Port 0 picks a free one. With another
+ * clock than the computer's, in milliseconds, the game goes as fast as that one does, or stands still.
+ */
 export async function serve(
     game: Game,
     host: string,
     port: number,
     monitor?: Monitor,
     heartbeatMs = HEARTBEAT_MS,
+    readClock = () => performance.now(),
 ): Promise<RunningServer> {
     const server = new WebSocketServer({ host, port, maxPayload: MAX_MESSAGE_BYTES });
     /** How many questions in a row each client hasn't answered. */
@@ -87,9 +91,9 @@ export async function serve(
         }
         busy = false;
     };
-    let last = performance.now();
+    let last = readClock();
     const timer = setInterval(() => {
-        const now = performance.now();
+        const now = readClock();
         const skipped = pace.pass((now - last) / 1000);
         last = now;
         if (skipped > 0) {

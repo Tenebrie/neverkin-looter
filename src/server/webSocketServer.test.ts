@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import type { Connection } from '../net/connection.ts';
+import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
 import type { Game } from './game.ts';
 import { createGame } from './game.ts';
@@ -89,6 +90,29 @@ it('goes on after messages and addresses that nobody should send', async () => {
         const { tick } = game.world;
         await vi.waitFor(() => expect(game.world.tick).toBeGreaterThan(tick + 10));
         expect(errors).toEqual([]);
+    } finally {
+        await other.close();
+    }
+});
+
+it('goes by the clock it is given', async () => {
+    let now = 0;
+    let ticks = 0;
+    const counting = {
+        skip() {},
+        tick() {
+            ticks++;
+            return Promise.resolve();
+        },
+    } as unknown as Game;
+    const other = await serve(counting, '127.0.0.1', 0, undefined, HEARTBEAT_MS, () => now);
+    try {
+        await new Promise((done) => setTimeout(done, 60));
+        expect(ticks).toBe(0);
+        now = 505;
+        await vi.waitFor(() => expect(ticks).toBe(Math.floor(0.505 * TICK_RATE)));
+        await new Promise((done) => setTimeout(done, 60));
+        expect(ticks).toBe(Math.floor(0.505 * TICK_RATE));
     } finally {
         await other.close();
     }

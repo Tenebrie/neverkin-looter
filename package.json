@@ -23,6 +23,7 @@
     "perf": "node scripts/perf.mjs",
     "housekeep": "node scripts/housekeep.mjs",
     "photograph": "node scripts/photograph.mjs",
+    "playtest": "node scripts/playtest.mjs",
     "icons": "node scripts/iconSheet.mjs",
     "images": "node scripts/itemImages.mjs",
     "models:sheet": "node scripts/modelSheet.mjs",

@@ -7,7 +7,7 @@ import type { ClientMessage, ServerMessage } from '../../src/net/protocol.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createSaveFile } from '../../src/server/saveFile.ts';
 import type { Content } from '../../src/sim/content.ts';
-import type { Inventory, ItemAction } from '../../src/sim/inventory.ts';
+import type { ByHand, Inventory, ItemAction } from '../../src/sim/inventory.ts';
 import { addToBag, EMPTY_INVENTORY } from '../../src/sim/inventory.ts';
 import type { Item } from '../../src/sim/items.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
@@ -32,7 +32,7 @@ const actors = {
 } satisfies Content['actors'];
 const items = {
     hat: { icon: '', shape: ['#'], name: 'Hat', wornOn: 'head' },
-    cap: { icon: '', shape: ['##', '##'], name: 'Cap', wornOn: 'head' },
+    cap: { icon: '', shape: ['##', '##'], name: 'Cap', wornOn: 'head', drop: 1 },
     pike: { icon: '', shape: ['####', '####'], name: 'Pike', wornOn: 'hand', fills: 2 },
 } satisfies Content['items'];
 const affixes = {
@@ -40,9 +40,35 @@ const affixes = {
     counting: { ...affix, name: 'Counting', family: 'b', state: { count: 0, seen: [] } },
 } satisfies Content['affixes'];
 
+const shop = 'market';
+const trade = {
+    // Rarities differ, so that the wrong price is noticed.
+    worth: { common: 3, magic: 7, rare: 20, legendary: 50 },
+    shops: {
+        [shop]: {
+            name: 'Market',
+            stock: {
+                sells: () => true,
+                count: 4,
+                rarities: { common: 1, magic: 1, rare: 0, legendary: 0 },
+                markup: 2,
+            },
+        },
+    },
+} satisfies Content['trade'];
+/** What a shop pays, worked out here once more. */
+const getWorth = ({ level, affixes = [] }: Item) =>
+    // What someone starts with.
+    level === undefined
+        ? 0
+        : Math.round(([3, 7, 7][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10));
+
+const getStockPrice = ({ level = 1, affixes = [] }: Item) =>
+    Math.round(([3, 7, 7][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10) * 2);
+
 const full: Content = {
     room: { width: 40, height: 40, entities: [{ kind: 'clerk', position: { x: 0, y: -8 } }] },
-    ...{ actors, items, affixes },
+    ...{ actors, items, affixes, trade },
     skills: {},
     // Nobody gets a level, so that experience can tell characters apart.
     levels: { thresholds: [1e9, 1e10], worth: { ordinary: 1, ranks: {} } },
@@ -60,12 +86,15 @@ const full: Content = {
     },
     entities: {
         gate: { reach: 1 },
-        // Keeps the lockers, in reach from everywhere in the town.
+        // Keeps the lockers and a shop, in reach from everywhere in the town.
         clerk: {
             reach: 100,
             interact: {
                 ...{ name: 'Clerk', greeting: 'Yes?' },
-                offers: [{ label: 'Open', opens: 'locker' }],
+                offers: [
+                    { label: 'Open', opens: 'locker' },
+                    { label: 'Trade', opens: 'shop', shop },
+                ],
             },
         },
     },
@@ -106,6 +135,13 @@ function readItems(path: string, story: string): Map<string, string> {
     search(JSON.parse(readFileSync(path, 'utf8')));
     return found;
 }
+
+/** All the scrap in a file, of everyone together. */
+const readScrap = (path: string): number =>
+    (JSON.parse(readFileSync(path, 'utf8')) as { players: { scrap?: number }[] }).players.reduce(
+        (sum, { scrap = 0 }) => sum + scrap,
+        0,
+    );
 
 let folder: string;
 beforeEach(() => (folder = mkdtempSync(joinPath(tmpdir(), 'random-games-'))));
@@ -212,9 +248,47 @@ function createRandomGame(seed: number) {
         }
     };
 
+    /** How much scrap everyone has together. */
+    let scrap = 0;
+    /** What is or was on a shelf, by name: what it is, and what it takes to get it. */
+    let onShelves = new Map<string, { item: string; price: number }>();
+    /** What was last paid for each thing that was bought, by name. */
+    const paid = new Map<string, number>();
+    const listShelves = () =>
+        Object.values(game.world.accounts ?? {}).flatMap(({ shelves }) => shelves[shop] ?? []);
+
+    /** Follows what was bought and sold since the last time, by where things are now. */
+    const checkTrades = (saved: ReadonlyMap<string, string>) => {
+        const shelved = new Set<string>();
+        for (const { item, from, price } of listShelves()) {
+            const { name } = item;
+            if (name === undefined) continue;
+            const isTwice = saved.has(name) || shelved.has(name);
+            expect(isTwice, `${name} is there twice after ${getStory()}`).toBe(false);
+            shelved.add(name);
+            const known = expected.get(name);
+            if (from !== 'player' || known === undefined) continue;
+            // What it is worth, or what someone just paid for it.
+            expect([getWorth(item), paid.get(name)]).toContain(price);
+            scrap += price;
+            expected.delete(name);
+            atRisk.delete(name);
+            onShelves.set(name, { item: known, price });
+        }
+        for (const [name, { item, price }] of onShelves) {
+            if (!saved.has(name)) continue;
+            scrap -= price;
+            paid.set(name, price);
+            onShelves.delete(name);
+            expected.set(name, item);
+        }
+        expect(readScrap(path), `The scrap doesn't add up after ${getStory()}`).toBe(scrap);
+    };
+
     const checkItems = () => {
         game.save();
         const saved = readItems(path, getStory());
+        checkTrades(saved);
         const inRift = new Set(getNamesInRift());
         for (const [name, item] of expected) {
             if (inRift.has(name)) {
@@ -316,7 +390,7 @@ function createRandomGame(seed: number) {
             const actor = one.actor();
             const carried = pick(actor.inventory?.bag ?? [])?.item.id;
             const drop = pick(game.world.drops);
-            const stored = pick(game.world.lockers?.[actor.locker ?? -1] ?? [])?.item.id;
+            const stored = pick(game.world.accounts?.[actor.account ?? -1]?.locker ?? [])?.item.id;
             const spot = { x: roll(12), y: roll(12), turns: pick([0, 1, 2, 3] as const) ?? 0 };
             const action = pick<ItemAction | undefined>([
                 { type: 'stow' },
@@ -338,6 +412,59 @@ function createRandomGame(seed: number) {
             ticking = game.tick();
             if (isOneIn(5)) one.leave();
             if (isOneIn(4)) game.save();
+        },
+        async trade(one) {
+            await finishTick();
+            const actor = one.actor();
+            const { account = -1 } = actor;
+            // What the terminal gave gets a name, by which it can be followed.
+            const follow = (item: Item): Item => {
+                if (item.name !== undefined || item.level === undefined) return item;
+                const named = { ...item, name: `item ${++count}` };
+                expected.set(named.name, describeItem(named));
+                return named;
+            };
+            if (actor.inventory) {
+                const { bag, held } = actor.inventory;
+                actor.inventory = {
+                    ...actor.inventory,
+                    bag: bag.map((placed) => ({ ...placed, item: follow(placed.item) })),
+                    ...(held && { held: follow(held) }),
+                };
+            }
+            const { inventory } = actor;
+            const own = game.world.accounts?.[account];
+            if (!own) throw new Error(`Someone has no account after ${getStory()}`);
+            const carried = pick([
+                ...(inventory?.bag ?? []).map(({ item }) => item),
+                ...(inventory?.held ? [inventory.held] : []),
+            ]);
+            const wanted = pick(own.shelves[shop] ?? []);
+            if (carried && (isOneIn(2) || !wanted))
+                one.act({ type: 'sell', item: carried.id, shop });
+            else if (wanted) {
+                const { item, from, price } = wanted;
+                // Starting gear has no name, and costs nothing either way.
+                if (item.name === undefined && item.level !== undefined) {
+                    // The stock gets a name, by which it can be followed.
+                    const named = { ...item, name: `item ${++count}` };
+                    expect({ from, price }).toEqual({ from: 'shop', price: getStockPrice(item) });
+                    onShelves.set(named.name, { item: describeItem(named), price });
+                    const shelf = (own.shelves[shop] ?? []).map((other) =>
+                        other === wanted ? { ...other, item: named } : other,
+                    );
+                    const now = { ...own, shelves: { ...own.shelves, [shop]: shelf } };
+                    game.world.accounts = { ...game.world.accounts, [account]: now };
+                }
+                const byHand: ByHand[] = [
+                    { type: 'put', into: 'bag', spot: { x: roll(12), y: roll(6), turns: 0 } },
+                    { type: 'wear', slot: 'head' },
+                ];
+                const to = pick(['bag' as const, ...byHand]) ?? 'bag';
+                one.act({ type: 'buy', item: item.id, shop, to });
+            }
+            ticking = game.tick();
+            if (isOneIn(5)) one.leave();
         },
         async dieOrChangeClass(one) {
             await finishTick();
@@ -373,6 +500,8 @@ function createRandomGame(seed: number) {
             one.run('reset');
             expected = new Map();
             atRisk = new Set();
+            onShelves = new Map();
+            scrap = 0;
         },
         async save(one) {
             await finishTick();
@@ -393,8 +522,11 @@ function createRandomGame(seed: number) {
             const copy = pick(copies);
             if (!copy) return;
             const items = readItems(copy.at, getStory());
+            const kept = readScrap(copy.at);
             one.run(`load ${copy.file.replace('.json', '')}`);
             [expected, atRisk] = [items, new Set()];
+            onShelves = new Map();
+            scrap = kept;
         },
     };
     const join = () => {
@@ -406,7 +538,9 @@ function createRandomGame(seed: number) {
     const restart = async () => {
         await finishTick();
         windows = windows.filter((one) => one.isOpen());
-        game.save();
+        // What is on a shelf is gone then.
+        check();
+        onShelves = new Map();
         forgetRift();
         if (isOneIn(2)) for (const one of windows) one.leave();
         windows = [];
@@ -421,6 +555,7 @@ function createRandomGame(seed: number) {
     /** How often each of them happens, compared with the others. */
     const odds: Readonly<Record<string, number>> = {
         ...{ join: 6, restart: 2, wait: 2, leave: 2, takeOver: 6, find: 8, useItem: 10 },
+        ...{ trade: 10 },
         ...{ dieOrChangeClass: 2, travel: 4, holdWithFullBag: 2, reset: 1, save: 2, load: 2 },
     };
     const hat = Object.entries(odds).flatMap(([name, times]) => Array<string>(times).fill(name));

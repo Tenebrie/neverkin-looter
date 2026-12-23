@@ -355,6 +355,8 @@ export function createGame(
 
     /** Characters whose players left, see `nameSeat`. */
     const absent = new Map<string, Absence>();
+    /** Whether a character was deleted since the world began, whose owner can still come back as another. */
+    let hasDeleted = false;
 
     /** Names a character among those of everyone. Where nobody chooses, each owner plays only one. */
     const nameSeat = ({
@@ -373,33 +375,36 @@ export function createGame(
         if (owner !== undefined) record?.keepItems(owner, character.id, unknown);
     };
 
-    /** Which of the world's lockers is whose, by the key of whoever has been here. */
-    const lockers = new Map<string, number>();
+    /** Which of the world's accounts is whose, by the key of whoever has been here. */
+    const accountIds = new Map<string, number>();
     /**
-     * The locker of someone, the same for all their characters. `last` is the one that this character had
+     * The account of someone, the same for all their characters. `last` is the one that this character had
      * when it left, or in a world that was loaded.
      */
-    const findLocker = (owner: string | undefined, last: number | undefined): number => {
-        const known = owner === undefined ? undefined : lockers.get(owner);
+    const findAccount = (owner: string | undefined, last: number | undefined): number => {
+        const known = owner === undefined ? undefined : accountIds.get(owner);
         if (known !== undefined) return known;
-        const saved = owner === undefined ? [] : (record?.findLocker(owner) ?? []);
+        const saved = (owner === undefined ? undefined : record?.findAccount(owner)) ?? {
+            locker: [],
+            scrap: 0,
+        };
         const isFree =
             last !== undefined &&
-            simulation.world.lockers?.[last] !== undefined &&
+            simulation.world.accounts?.[last] !== undefined &&
             // Two players can't both save one. Where nothing is saved, windows can share it, as characters
             // in a reported world did.
-            (!record || ![...lockers.values()].includes(last));
+            (!record || ![...accountIds.values()].includes(last));
         // What is saved always counts, or it would be lost.
-        if (isFree && saved.length === 0) {
-            if (owner !== undefined) lockers.set(owner, last);
+        if (isFree && saved.locker.length === 0 && saved.scrap === 0) {
+            if (owner !== undefined) accountIds.set(owner, last);
             return last;
         }
-        const { locker, waiting } = simulation.addLocker(saved);
+        const { account, waiting } = simulation.addAccount(saved);
         if (owner !== undefined) {
             record?.keepWaiting(owner, waiting);
-            lockers.set(owner, locker);
+            accountIds.set(owner, account);
         }
-        return locker;
+        return account;
     };
 
     /** Brings what is to be saved up to date, in memory. */
@@ -410,8 +415,10 @@ export function createGame(
             const actor = world.actors.find((other) => other.id === id);
             if (actor && owner !== undefined) record.recordPlayer(owner, character, actor);
         }
-        for (const [owner, locker] of lockers)
-            record.recordLocker(owner, world.lockers?.[locker] ?? []);
+        for (const [owner, id] of accountIds) {
+            const account = world.accounts?.[id];
+            if (account) record.recordAccount(owner, account);
+        }
         record.recordWorld(world);
     };
     const tellProblem = ({ connection }: Player | Visitor) => {
@@ -446,13 +453,14 @@ export function createGame(
     /** Forgets what belonged to the world before, once there is another one. */
     const startOver = (firstId?: number) => {
         simulation = newSimulation(firstId);
-        lockers.clear();
+        accountIds.clear();
         events = [];
         for (const player of players) player.missed = 0;
         recentEvents = [];
         usedCommands = [];
         asked.clear();
         absent.clear();
+        hasDeleted = false;
     };
 
     /**
@@ -528,7 +536,7 @@ export function createGame(
         });
         if (absence) simulation.resume(actor, absence);
         else if (character) restore(actor, seat.owner, character);
-        actor.locker = findLocker(seat.owner, actor.locker);
+        actor.account = findAccount(seat.owner, actor.account);
         simulation.addJudge(actor.id);
         return actor;
     };
@@ -729,7 +737,7 @@ export function createGame(
     ): Player => {
         // Start over, unless someone who left can still come back to this world. A saved world is
         // there to be tried again, so it always starts over.
-        if (players.size === 0 && (absent.size === 0 || saved)) startOver();
+        if (players.size === 0 && ((absent.size === 0 && !hasDeleted) || saved)) startOver();
         const name = nameSeat(seat);
         const returning = name === undefined ? undefined : absent.get(name);
         const absence = returning ?? unclaimed.shift();
@@ -852,7 +860,7 @@ export function createGame(
             return refuse('notSaved');
         }
         const seat = nameSeat({ owner, character });
-        if (seat !== undefined) absent.delete(seat);
+        if (seat !== undefined && absent.delete(seat)) hasDeleted = true;
         tellCharacters(owner);
         for (const player of players) offerSaves(player);
     };
@@ -924,7 +932,7 @@ export function createGame(
 
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
-        const { tick, rift, plainEntities, drops, ties, lockers: allLockers } = world;
+        const { tick, rift, plainEntities, drops, ties, accounts } = world;
         const openRiftLevel = getOpenRiftLevel(content, world);
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
@@ -967,7 +975,7 @@ export function createGame(
                     plainEntities,
                     drops,
                     ...(ties && { ties }),
-                    ...(allLockers && { lockers: allLockers }),
+                    ...(accounts && { accounts }),
                     events: relevant,
                 }),
             );

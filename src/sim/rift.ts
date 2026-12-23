@@ -5,6 +5,7 @@ import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
+import { endRefunds } from './accounts.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
@@ -129,6 +130,8 @@ export function createRifts(
     loot: Pick<Loot, 'drop'>,
     drops: Pick<MonsterDrops, 'give'>,
     groundFor: (world: World) => Ground,
+    /** Called once each time a boss has died, when the next level is open. */
+    onCompleted: () => void,
 ) {
     /** What each player is standing in, by id, so a portal only takes those who walk into it. */
     const touching = new Map<number, number>();
@@ -168,6 +171,7 @@ export function createRifts(
         actor.position = { ...to };
         actor.velocity = { x: 0, y: 0 };
         getUsedTo(actor);
+        if (isInRift(actor)) endRefunds(world, actor);
         emit({ type: 'travel', actor: actor.id, from, to: { ...to } });
     };
 
@@ -346,6 +350,7 @@ export function createRifts(
                     // Also gets the dead back up, so that nobody misses the end.
                     actor.health = getMaxHealth(content, actor);
                 }
+                onCompleted();
             }
             if (rift.closesAt === undefined) return;
             if (world.tick >= rift.closesAt || insiders().length === 0) collapse();

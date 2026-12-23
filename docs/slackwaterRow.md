@@ -57,8 +57,9 @@ and the cook stands beside the awning to be seen.
 ## Who works here, and where
 
 The user's (2026-12-22): the town needs a place to shop, a place to craft, and a way to get at one's
-storage. One can talk to all of them. The clerk opens one's locker, and the bartender plays
-cards. What the others do is still to come: TASK-52.
+storage. One can talk to all of them. The clerk opens one's locker, and the parts dealer, the gardener,
+the curio dealer and the bartender trade. The gambler takes bets. The bartender also plays cards. What the others do is still to
+come: TASK-52.
 
 | What         | Where                                  | Who stands there                                 |
 | ------------ | -------------------------------------- | ------------------------------------------------ |
@@ -67,6 +68,7 @@ cards. What the others do is still to come: TASK-52.
 | **Crafting** | the workshop, in the yard              | the mechanic, at the workbench                   |
 | Outfits      | the tailor's barge                     | the tailor, on the free deck at its east end     |
 | Rumours      | Innsmouth                              | the bartender, and guests on the terrace         |
+| Gambling     | a table on Innsmouth's terrace         | the gambler                                      |
 | Rifts        | the conduit, and the gate beside it    | one of the team, at the control desk             |
 
 **The left-luggage office** has a counter with a wall of mismatched lockers from a drowned railway

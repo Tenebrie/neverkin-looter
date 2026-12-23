@@ -15,6 +15,7 @@ import type {
 import type { Deck } from './decks.ts';
 import type { Ground } from './ground.ts';
 import type { LootTable } from './monsterDrops.ts';
+import type { TradeTable } from './trading.ts';
 import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
@@ -67,6 +68,8 @@ export interface Content {
     unitRanks?: Readonly<Record<string, UnitRankDef>>;
     /** What monsters in the rift drop. Nothing, if missing. */
     loot?: LootTable;
+    /** What items are worth, and who deals in them. Nobody, if missing. */
+    trade?: TradeTable;
     /** How players level up. They don't, if missing. */
     levels?: LevelTable;
 }
@@ -417,6 +420,12 @@ function composeActorDef(
     byBody.set(body, { ...byBody.get(body), [gender]: def });
     return def;
 }
+
+/** Every body there is: those that classes can have, and those that belong to one kind of actor. */
+export const listAllBodies = ({ actors, bodies = {} }: Content): BodyDef[] => [
+    ...Object.values(bodies),
+    ...Object.values(actors).flatMap(({ body }) => body ?? []),
+];
 
 /** The body that those of a class have unless told otherwise. Undefined for any other kind. */
 export const getUsualBody = (content: Content, kind: string): string | undefined =>

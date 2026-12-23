@@ -50,7 +50,11 @@ const ferry: Plan = {
     size: [13, 12],
     turn: -1,
     surface: 'metal',
-    entities: [['bartender', -1, -2.35]],
+    entities: [
+        ['bartender', -1, -2.35],
+        // Behind a table, for whoever comes to lose.
+        ['gambler', -4.7, 2.95],
+    ],
     props: [
         ['ferryDeck', 0, 0],
         ['innsmouth', -0.8, -3.3],

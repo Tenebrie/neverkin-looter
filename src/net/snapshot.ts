@@ -1,3 +1,4 @@
+import type { Account } from '../sim/accounts.ts';
 import { getTurn } from '../sim/skills.ts';
 import { getShownState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
@@ -31,8 +32,8 @@ export interface Snapshot {
     drops: readonly ItemDrop[];
     /** See `World.ties`. */
     ties?: readonly Tie[];
-    /** See `World.lockers`. Clients only get their own. */
-    lockers?: World['lockers'];
+    /** See `World.accounts`. Clients only get their own. */
+    accounts?: World['accounts'];
     /** Everything that happened since the previous snapshot. */
     events: TimedEvent[];
 }
@@ -77,7 +78,7 @@ const OWN_ABLATION = 32;
 const OWN_ITEM_STATES = 64;
 const TIES = 128;
 const OWN_WHO = 256;
-const OWN_LOCKER = 512;
+const OWN_ACCOUNT = 512;
 
 /** Who a player is, apart from their class, as text. Empty for everyone else. */
 function describeWho({ name, body, gender }: Actor): string {
@@ -139,8 +140,10 @@ function showItem(content: Content, item: Item): Item {
 }
 
 /** What someone carries, as they hear of it, see `showItem`. */
-const showPlaced = (content: Content, placed: readonly BagItem[]): BagItem[] =>
-    placed.map((one) => ({ ...one, item: showItem(content, one.item) }));
+const showPlaced = <Placed extends BagItem>(
+    content: Content,
+    placed: readonly Placed[],
+): Placed[] => placed.map((one) => ({ ...one, item: showItem(content, one.item) }));
 
 const showInventory = (content: Content, { bag, worn, held }: Inventory): Inventory => ({
     bag: showPlaced(content, bag),
@@ -149,6 +152,32 @@ const showInventory = (content: Content, { bag, worn, held }: Inventory): Invent
     ),
     ...(held && { held: showItem(content, held) }),
 });
+
+/** What changed of what a player has in the town: all of it if `id` is another one than before. */
+interface AccountChange extends Partial<Account> {
+    id: number;
+}
+
+/** What to tell a player of what they have in the town. Every part is replaced, never changed. */
+function showAccount(
+    content: Content,
+    id: number,
+    { locker, scrap, shelves, paid }: Account,
+    known: Account | undefined,
+): AccountChange {
+    const changed = Object.entries(shelves).filter(([name, one]) => one !== known?.shelves[name]);
+    return {
+        id,
+        ...(locker !== known?.locker && { locker: showPlaced(content, locker) }),
+        ...(scrap !== known?.scrap && { scrap }),
+        ...(paid !== known?.paid && { paid }),
+        ...(changed.length > 0 && {
+            shelves: Object.fromEntries(
+                changed.map(([name, shelf]) => [name, showPlaced(content, shelf)]),
+            ),
+        }),
+    };
+}
 
 /** What the affixes of an item show of what they remember, as text, to tell when it changes. */
 const describeShown = (content: Content, state: ItemState | undefined): string =>
@@ -224,7 +253,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     let knownTies: Snapshot['ties'];
     let knownInventory: Inventory | undefined;
     let knownAblation: Actor['ablation'];
-    let knownLocker: readonly BagItem[] | undefined;
+    let knownAccount: { id: number; has: Account } | undefined;
     /**
      * The version of what each item that the player carries remembers, as last looked at, and what
      * it showed then.
@@ -294,7 +323,8 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     };
 
     return (snapshot: Snapshot): Uint8Array<ArrayBuffer> => {
-        const { tick, paused, ack, actors, plainEntities, drops, ties, lockers, events } = snapshot;
+        const { tick, paused, ack, actors, plainEntities, drops, ties, accounts, events } =
+            snapshot;
         const writer = createWriter();
         writer.uint(tick);
         writer.byte(paused ? 1 : 0);
@@ -331,7 +361,8 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         const who = own ? describeWho(own) : '';
         const inventory = own?.inventory;
         const ablation = own?.ablation;
-        const locker = own?.locker === undefined ? undefined : lockers?.[own.locker];
+        const accountId = own?.account ?? -1;
+        const account = accounts?.[accountId];
         const carried = inventory ? getCarried(inventory) : [];
         const look = (state: ItemState | undefined) => ({
             version: state?.version ?? 0,
@@ -358,7 +389,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (changedStates.length > 0 ? OWN_ITEM_STATES : 0) |
                 (ties !== knownTies ? TIES : 0) |
                 (who !== knownWho ? OWN_WHO : 0) |
-                (locker !== knownLocker ? OWN_LOCKER : 0),
+                (account !== knownAccount?.has ? OWN_ACCOUNT : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -410,9 +441,12 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         if (inventory !== knownInventory)
             writer.text(inventory ? JSON.stringify(showInventory(content, inventory)) : '');
         knownInventory = inventory;
-        if (locker !== knownLocker)
-            writer.text(locker ? JSON.stringify([own?.locker, showPlaced(content, locker)]) : '');
-        knownLocker = locker;
+        if (account !== knownAccount?.has) {
+            const known = knownAccount?.id === accountId ? knownAccount.has : undefined;
+            const change = account && showAccount(content, accountId, account, known);
+            writer.text(change ? JSON.stringify(change) : '');
+            knownAccount = account && { id: accountId, has: account };
+        }
         // Changed in place, rarely, so only those that did.
         if (changedStates.length > 0) {
             writer.uint(changedStates.length);
@@ -526,6 +560,15 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
 const roundNumbers = (_key: string, value: unknown): unknown =>
     typeof value === 'number' ? Math.round(value * EVENT_DECIMALS) / EVENT_DECIMALS : value;
 
+/** What a player has in the town after what `showAccount` told. */
+function changeAccount(
+    before: { id: number; has: Account } | undefined,
+    { id, shelves, ...change }: AccountChange,
+): { id: number; has: Account } {
+    const known = before?.id === id ? before.has : { locker: [], scrap: 0, shelves: {}, paid: {} };
+    return { id, has: { ...known, ...change, shelves: { ...known.shelves, ...shelves } } };
+}
+
 /** Decodes what one encoder produced, in the same order. */
 export function createSnapshotDecoder() {
     const names: string[] = [];
@@ -540,7 +583,7 @@ export function createSnapshotDecoder() {
     let ties: readonly Tie[] = [];
     let inventory: Inventory | undefined;
     let ablation: Actor['ablation'];
-    let locker: readonly [id: number, placed: readonly BagItem[]] | undefined;
+    let account: { id: number; has: Account } | undefined;
     let lastTick = 0;
 
     const nameAt = (index: number) => names[index] ?? '';
@@ -563,7 +606,7 @@ export function createSnapshotDecoder() {
             buffs: ownBuffs,
             ...(label && { label }),
             ...(inventory && { inventory }),
-            ...(locker && { locker: locker[0] }),
+            ...(account && { account: account.id }),
             ...(at(16) >= 0 && { barrier: { left: at(16), since: at(17) } }),
             ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19) } }),
             ...(at(20) >= 0 && { sinceDodge: at(20) }),
@@ -686,9 +729,9 @@ export function createSnapshotDecoder() {
             const text = reader.text();
             inventory = text ? (JSON.parse(text) as Inventory) : undefined;
         }
-        if (ownParts & OWN_LOCKER) {
+        if (ownParts & OWN_ACCOUNT) {
             const text = reader.text();
-            locker = text ? (JSON.parse(text) as typeof locker) : undefined;
+            account = text ? changeAccount(account, JSON.parse(text) as AccountChange) : undefined;
         }
         if (ownParts & OWN_ITEM_STATES) {
             const carried = new Map(
@@ -780,7 +823,7 @@ export function createSnapshotDecoder() {
             plainEntities,
             drops,
             ties,
-            ...(locker && { lockers: { [locker[0]]: locker[1] } }),
+            ...(account && { accounts: { [account.id]: account.has } }),
             events: events ? (JSON.parse(events) as TimedEvent[]) : [],
         };
     };

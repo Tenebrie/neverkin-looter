@@ -38,6 +38,12 @@ export interface SavedItem {
     bag?: { x: number; y: number; turns: number };
 }
 
+/** What a player has in the town. Shelves aren't saved: shops have something else after a restart. */
+export interface SavedAccount {
+    locker: SavedItem[];
+    scrap: number;
+}
+
 export interface SavedCharacter {
     /** Tells it from the player's others, whatever it is called. */
     id: string;

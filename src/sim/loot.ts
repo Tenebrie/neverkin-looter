@@ -1,15 +1,19 @@
-import { isUnique } from './affixes.ts';
+import type { Account } from './accounts.ts';
+import { getAccountInReach, setAccount } from './accounts.ts';
+import { getRarity, isUnique } from './affixes.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
+import { rollBet } from './gambling.ts';
 import type { Ground } from './ground.ts';
-import type { BagItem, Inventory, ItemAction } from './inventory.ts';
+import type { Inventory, ItemAction } from './inventory.ts';
 import { addToBag, changeInventory, changeLocker, findRoomFor, wearIfFree } from './inventory.ts';
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
-import { getLockerInReach, setLocker } from './lockers.ts';
 import { slide } from './movement.ts';
+import type { PaidBet } from './trading.ts';
+import { planTrade, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 /** An item on the ground. Its id is the item's, which is never used for anything else. */
@@ -88,8 +92,10 @@ export interface ItemPlan {
     pickedUp?: number;
     /** What goes on the ground. */
     dropped?: Item;
-    /** What is in their locker then, if that changes. */
-    locker?: readonly BagItem[];
+    /** What they have in the town then, if that changes. */
+    account?: Account;
+    /** What they paid for without knowing what it is. */
+    bet?: PaidBet;
 }
 
 /**
@@ -98,7 +104,7 @@ export interface ItemPlan {
  */
 export function planItemAction(
     content: Content,
-    world: Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'lockers'>,
+    world: Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'accounts'>,
     actor: Actor,
     action: ItemAction,
 ): ItemPlan | undefined {
@@ -107,9 +113,15 @@ export function planItemAction(
     const { body } = getActorDef(content, actor);
     if (!inventory || !body || actor.health <= 0) return undefined;
     const useLocker = () => {
-        const locker = getLockerInReach(content, world, actor);
-        return locker && changeLocker(content, { inventory, locker }, action);
+        const account = getAccountInReach(content, world, actor, { opens: 'locker' });
+        const both =
+            account && changeLocker(content, { inventory, locker: account.locker }, action);
+        return both && { inventory: both.inventory, account: { ...account, locker: both.locker } };
     };
+    if (action.type === 'sell' || action.type === 'buy') {
+        const traded = planTrade(content, world, actor, action);
+        return typeof traded === 'string' ? undefined : traded;
+    }
     if (action.type === 'pickUp') {
         const drop = drops.find(({ id }) => id === action.drop);
         if (!drop || !canPickUp(drop, actor, tick)) return undefined;
@@ -242,18 +254,37 @@ export function createLoot(
         emit({ type: 'discovery', actor: finder.id, kind, position: { ...finder.position } });
     };
 
+    /** Rolls what comes of a bet, and gives it to them: where they wanted it, or else wherever it fits. */
+    const settle = (actor: Actor, { shop, on, to }: PaidBet) => {
+        const { body } = getActorDef(content, actor);
+        const { inventory } = actor;
+        const def = content.trade?.shops[shop];
+        if (!body || !inventory || !def || !('bets' in def)) return;
+        const item = { id: world.nextId++, ...rollBet(content, world.rng, def.bets, on) };
+        const wanted = receive(content, body, inventory, item, to);
+        const received = typeof wanted === 'string' ? addToBag(content, inventory, item) : wanted;
+        if (received) actor.inventory = received;
+        else place([item], actor.position, actor.id);
+        discover(item, actor);
+        emit({
+            ...{ type: 'betWon', actor: actor.id, item: item.id, position: { ...actor.position } },
+            rarity: isUnique(getItemDef(content, item.kind)) ? 'unique' : getRarity(item),
+        });
+    };
+
     return {
         act(actor: Actor, action: ItemAction): void {
             const plan = planItemAction(content, world, actor, action);
             if (!plan) return;
             actor.inventory = plan.inventory;
-            if (plan.locker) setLocker(world, actor, plan.locker);
+            if (plan.account) setAccount(world, actor, plan.account);
             const picked = world.drops.find(({ id }) => id === plan.pickedUp);
             if (picked) {
                 world.drops = world.drops.filter((drop) => drop !== picked);
                 discover(picked.item, actor);
             }
             if (plan.dropped) place([plan.dropped], actor.position);
+            if (plan.bet) settle(actor, plan.bet);
         },
 
         /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. */

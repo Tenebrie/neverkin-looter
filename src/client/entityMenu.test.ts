@@ -23,6 +23,13 @@ it('lets everyone who talks also say goodbye', () => {
     expect(getEntityMenu({ interact: { ...interact, offers: [] } }, now)?.entries).toHaveLength(1);
 });
 
+it('opens the shop that someone offers', () => {
+    const offers = [{ label: 'Hats?', opens: 'shop', shop: 'hatter' }] as const;
+    const menu = getEntityMenu({ interact: { name: 'Ada', greeting: 'Hello', offers } }, now);
+    const act = { type: 'open', screen: 'shop', shop: 'hatter' };
+    expect(menu?.entries[0]).toEqual({ label: 'Hats?', act });
+});
+
 it('asks which of several choices, the usual one last, and nothing about a single one', () => {
     const choices = (_: unknown, count: number) =>
         Array.from({ length: count }, (__, value) => ({ value, label: `Level ${value}` }));

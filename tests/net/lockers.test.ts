@@ -2,17 +2,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import type { Connection } from '../../src/net/connection.ts';
-import type { ClientMessage, ServerMessage } from '../../src/net/protocol.ts';
-import type { Snapshot } from '../../src/net/snapshot.ts';
-import { createSnapshotDecoder } from '../../src/net/snapshot.ts';
-import type { Game } from '../../src/server/game.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createSaveFile } from '../../src/server/saveFile.ts';
 import type { Content } from '../../src/sim/content.ts';
-import type { ItemAction } from '../../src/sim/inventory.ts';
-import type { Actor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
+import { play } from '../support/playInGame.ts';
 
 const piece = { icon: '', shape: ['##'], wornOn: 'head' } as const;
 /** Fixed content, so that the live game can change without these tests. */
@@ -59,69 +53,6 @@ const start = (its = content) => {
     return createGame(its, undefined, () => 5, strictHost, undefined, undefined, {}, file);
 };
 
-/** Someone who plays a new character, or one that they have. */
-function play(game: Game, key: string, character?: string) {
-    let receive: (data: string) => void = () => {};
-    let onClose = () => {};
-    let playerId: number | undefined;
-    let id = '';
-    let seen: Snapshot | undefined;
-    const decode = createSnapshotDecoder();
-    const connection: Connection = {
-        send(data) {
-            if (typeof data !== 'string') {
-                seen = decode(data);
-                return;
-            }
-            const message = JSON.parse(data) as ServerMessage;
-            if (message.type === 'welcome') ({ playerId, character: id = '' } = message);
-        },
-        close: () => onClose(),
-        onMessage: (handler) => (receive = handler),
-        onClose: (handler) => (onClose = handler),
-    };
-    game.join(connection, key);
-    const send = (message: ClientMessage) => receive(JSON.stringify(message));
-    const fresh = { name: 'Wren', class: 'mage', body: 'small', gender: 'nonbinary' } as const;
-    send(
-        character === undefined
-            ? { type: 'create', character: fresh }
-            : { type: 'play', id: character },
-    );
-    const getActor = (): Actor => {
-        const actor = game.world.actors.find((other) => other.id === playerId);
-        if (!actor) throw new Error('No actor');
-        return actor;
-    };
-    let seq = 0;
-    return {
-        character: id,
-        getActor,
-        /** What the client was told about lockers. */
-        getSeen: () => seen?.lockers,
-        ask(item: ItemAction) {
-            const input = { move: { x: 0, y: 0 }, aim: { x: 1, y: 1 }, item };
-            send({ type: 'input', seq: ++seq, input });
-        },
-        async act(item: ItemAction) {
-            this.ask(item);
-            for (let ticks = 0; ticks < 4; ticks++) await game.tick();
-        },
-        /** Puts something new in the bag, and returns its id. */
-        give(kind: string): number {
-            const item = { id: game.world.nextId++, kind };
-            const { bag = [], worn = {} } = getActor().inventory ?? {};
-            const at = { x: 0, y: bag.length, turns: 0 } as const;
-            getActor().inventory = { worn, bag: [...bag, { item, ...at }] };
-            return item.id;
-        },
-        getBag: () => getActor().inventory?.bag.map(({ item }) => item.kind) ?? [],
-        getLocker: () =>
-            game.world.lockers?.[getActor().locker ?? -1]?.map(({ item }) => item.kind) ?? [],
-        leave: () => onClose(),
-    };
-}
-
 it('is one for all characters of a player, even at the same time, and nobody else sees it', async () => {
     const game = start();
     const [wren, second, friend] = [play(game, 'me'), play(game, 'me'), play(game, 'friend')];
@@ -130,8 +61,8 @@ it('is one for all characters of a player, even at the same time, and nobody els
     expect(wren.getBag()).toEqual([]);
     expect(second.getLocker()).toEqual(['cap']);
     expect(friend.getLocker()).toEqual([]);
-    expect(Object.values(second.getSeen() ?? {}).flat()).toHaveLength(1);
-    expect(Object.values(friend.getSeen() ?? {})).toEqual([[]]);
+    expect(second.getSeen().flatMap(({ locker }) => locker)).toHaveLength(1);
+    expect(friend.getSeen().map(({ locker }) => locker)).toEqual([[]]);
     await friend.act({ type: 'take', item: cap });
     expect(second.getLocker()).toEqual(['cap']);
 
@@ -172,8 +103,13 @@ it('is still shared in a reported world, where every window is a player of its o
     wren.give('cap');
     const world = structuredClone(game.world);
     const cap = { id: world.nextId++, kind: 'cap' };
-    world.lockers = { [wren.getActor().locker ?? -1]: [{ item: cap, x: 0, y: 0, turns: 0 }] };
-    expect(second.getActor().locker).toBe(wren.getActor().locker);
+    world.accounts = {
+        [wren.getActor().account ?? -1]: {
+            ...{ scrap: 0, shelves: {}, paid: {} },
+            locker: [{ item: cap, x: 0, y: 0, turns: 0 }],
+        },
+    };
+    expect(second.getActor().account).toBe(wren.getActor().account);
     const replayed = createGame(content, 'mage', () => 5, strictHost, undefined, world);
     expect(play(replayed, 'me').getLocker()).toEqual(['cap']);
     expect(play(replayed, 'me').getLocker()).toEqual(['cap']);

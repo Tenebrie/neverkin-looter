@@ -1,10 +1,15 @@
+import type { Account } from '../sim/accounts.ts';
 import type { Content } from '../sim/content.ts';
-import { getActorDef } from '../sim/content.ts';
-import type { BagItem, Inventory, ItemAction } from '../sim/inventory.ts';
+import { getActorDef, listAllBodies } from '../sim/content.ts';
+import type { Screen } from '../sim/entities.ts';
+import { nameBet } from '../sim/gambling.ts';
+import type { ByHand, Inventory, ItemAction } from '../sim/inventory.ts';
 import { getSlotsFor } from '../sim/inventory.ts';
-import type { BodyDef, SlotDef, Turns } from '../sim/items.ts';
+import type { BodyDef, Item, SlotDef, Turns } from '../sim/items.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
+import type { ShelfItem } from '../sim/trading.ts';
+import { getOffer } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { TURN } from './bindings.ts';
 import { markAsAbout, markAsPanel } from './elements.ts';
@@ -14,21 +19,39 @@ import type { ItemGrid } from './itemGrid.ts';
 import { createItemIcon, createWornPicture } from './itemIcon.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
+import { createPriceText, createScrapIcon } from './scrapIcon.ts';
+import type { PriceText } from './tradeText.ts';
+import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeText.ts';
 
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
 const TURN_MS = 160;
 
+const SHOP_HINT = 'Right click buys, Ctrl+click sells';
+
+/** Something that only just came under the pointer isn't what a click was meant for, in milliseconds. */
+const REACTION_MS = 400;
+
+/** What can be open beside the bag. */
+type Beside = { readonly opens: 'locker' } | Extract<Screen, { opens: 'shop' }>;
+
 export interface InventoryPanel {
     readonly isOpen: boolean;
-    /** Whether the locker is there too, which leaves no room for other panels. */
-    readonly isLockerOpen: boolean;
+    /** Whether a locker or a shop is there too, which leaves no room for other panels. */
+    readonly isBesideOpen: boolean;
     toggle(): void;
     open(): void;
-    /** Opens it with the player's locker beside the bag, which stays until it is out of reach. */
-    openLocker(): void;
-    /** `locker` is what is in theirs, if it is in reach. Cheap to call every frame. */
-    show(player: Actor, locker: readonly BagItem[] | undefined): void;
+    /** Opens it with the player's locker or a shop beside the bag, which stays until it is out of reach. */
+    openBeside(what: Beside): void;
+    /** Closes what is beside the bag, and lets go of what was lifted off a shelf. */
+    closeBeside(): void;
+    /** Makes something in the bag flash up, by its id, as a bet turns out to be of this rarity. */
+    flash(id: number, rarity: string): void;
+    /**
+     * `scrap` is how much they have, and `getAccount` says what else, where that is in reach. Cheap to call
+     * every frame.
+     */
+    show(player: Actor, scrap: number, getAccount: (what: Beside) => Account | undefined): void;
 }
 
 const turn = (turns: Turns, by: number) => ((turns + by) % 4) as Turns;
@@ -75,19 +98,27 @@ export function createInventoryPanel(
     title.textContent = 'Inventory';
     const doll = create('div', 'doll', panel);
     // As tall for every body, so that the panel and its cells keep their size between characters.
-    const dollHeight = Math.max(
-        0,
-        ...Object.values(content.actors).flatMap(({ body }) => (body ? [body.size.height] : [])),
-    );
+    const dollHeight = Math.max(0, ...listAllBodies(content).map(({ size }) => size.height));
     host.ownerDocument.documentElement.style.setProperty('--doll-height', `${dollHeight}`);
     const bag = createItemGrid(panel, content, 'bag');
+    const purse = create('div', 'purse', panel);
+    purse.append(createScrapIcon());
+    const scrapCount = create('span', 'amount', purse);
+    create('span', 'unit', purse).textContent = 'scrap';
     // Beside the bag. The space between them belongs to the panel, so that nothing drops there.
     const beside = create('div', 'beside', panel);
     beside.hidden = true;
     const lockerPanel = create('div', 'card', beside);
     create('div', 'locker-title', lockerPanel).textContent = 'My locker';
     const locker = createItemGrid(lockerPanel, content, 'locker');
-    create('div', 'hint', lockerPanel).textContent = 'Right click moves an item across';
+    create('div', 'hint', lockerPanel).textContent = 'Right click takes out, Ctrl+click puts away';
+    const shopPanel = create('div', 'card shop', beside);
+    const shopName = create('div', 'locker-title', shopPanel);
+    const shelf = createItemGrid(shopPanel, content, 'shelf');
+    const shopHint = create('div', 'hint', shopPanel);
+    shopHint.textContent = SHOP_HINT;
+    /** Which price it says, if any. */
+    let shownHint = '';
     const heldIcon = create('div', '', host);
     heldIcon.id = 'held-item';
     heldIcon.hidden = true;
@@ -102,17 +133,69 @@ export function createInventoryPanel(
     let grip: { id: number; turns: Turns } | undefined;
     /** How items about to be picked up are turned, by their ids. */
     const nextTurns = new Map<number, Turns>();
-    let isLockerOpen = false;
-    let shownLocker: readonly BagItem[] | undefined;
+    let besideNow: Beside | undefined;
+    /** What they have beside the bag now, and what is drawn of it. */
+    let account: Account | undefined;
+    let shownAccount: Account | undefined;
     const slotElements = new Map<string, HTMLElement>();
+    let scrap = 0;
+    /**
+     * What is carried off a shelf, by its id. It is only bought once it is put down, so until then it is
+     * the shop's, and letting go of it leaves it there.
+     */
+    let offeredId: number | undefined;
+    /** What came under the pointer by itself, by its id, and when. */
+    let surprise: { id: number; at: number } | undefined;
+    /** When what was beside the bag closed by itself. */
+    let closedAt = -Infinity;
+    /** Whether a bet was put down by hand, whose place only the server can clear. */
+    let awaitsSwap = false;
+    /** When what was in the way of a bet came into hand. */
+    let swappedAt = -Infinity;
     let shownBody: BodyDef | undefined;
     let shownInventory: Inventory | undefined;
     let shownHeld: string | undefined;
     let stowAsked: number | undefined;
 
+    const listGrids = (): ItemGrid[] => {
+        if (!besideNow) return [bag];
+        return [bag, besideNow.opens === 'shop' ? shelf : locker];
+    };
+
+    /** What is on the shelf of the open shop. */
+    const getShelf = (): readonly ShelfItem[] =>
+        (besideNow?.opens === 'shop' && account?.shelves[besideNow.shop]) || [];
+
+    /** What is carried off the shelf, for as long as it is there. */
+    const getOffered = (): ShelfItem | undefined =>
+        offeredId === undefined ? undefined : getShelf().find(({ item }) => item.id === offeredId);
+
+    const isBet = ({ id }: Item): boolean =>
+        getShelf().some(({ item, from }) => item.id === id && from === 'bet');
+
+    /** What the gambler calls something on the shelf. */
+    const getBetName = (item: Item): string | undefined => {
+        const def = besideNow?.opens === 'shop' && content.trade?.shops[besideNow.shop];
+        return def && 'bets' in def && isBet(item)
+            ? nameBet(content, def.bets, item.kind)
+            : undefined;
+    };
+
+    /** What is in hand: something of theirs, or something they have yet to pay for. */
+    const getInHand = (): Item | undefined => inventory?.held ?? getOffered()?.item;
+
+    /** What the shop asks for something on its shelf, or pays for something in the bag. */
+    const getPrice = (item: Item): PriceText | undefined => {
+        if (besideNow?.opens !== 'shop') return undefined;
+        const offered = getShelf().find((one) => one.item.id === item.id);
+        if (offered) return describePrice(offered, scrap);
+        const isInBag = inventory?.bag.some((one) => one.item.id === item.id);
+        return isInBag && account ? describeOffer(getOffer(content, account, item)) : undefined;
+    };
+
     /** The grid that a click would be for. */
     const getGridUnder = (): ItemGrid | undefined =>
-        (isLockerOpen ? [bag, locker] : [bag]).find((grid) =>
+        listGrids().find((grid) =>
             grid.isUnder(pointer, grip !== undefined, getSlotUnder() !== undefined),
         );
 
@@ -124,7 +207,7 @@ export function createInventoryPanel(
 
     /** The size of what is held, as turned. */
     const getHeldSize = () => {
-        const held = inventory?.held;
+        const held = getInHand();
         if (!held || !grip) return undefined;
         return getSize(getCells(getItemDef(content, held.kind).shape, grip.turns));
     };
@@ -192,8 +275,14 @@ export function createInventoryPanel(
     /** Shows where the held item would go, and what is under the pointer. */
     const drawHover = () => {
         for (const grid of [bag, locker]) grid.clearPreview();
+        delete shopPanel.dataset.drop;
+        delete shopPanel.dataset.hint;
+        let hint: PriceText | undefined;
         for (const element of slotElements.values()) delete element.dataset.drop;
-        const held = inventory?.held;
+        const held = getInHand();
+        const offered = held && !inventory?.held ? getOffered() : undefined;
+        const price = offered && describePrice(offered, scrap);
+        const isAllowed = price?.isDeal ?? true;
         const grid = isOpen ? getGridUnder() : undefined;
         const slot = isOpen ? getSlotUnder() : undefined;
         const size = getHeldSize();
@@ -202,12 +291,25 @@ export function createInventoryPanel(
             heldIcon.style.top = `${pointer.y - (size.height / 2) * bag.getCellSize()}px`;
             heldIcon.style.setProperty('--w', `${size.width}`);
             heldIcon.style.setProperty('--h', `${size.height}`);
-            if (grip) grid?.preview(pointer, held, grip.turns);
+            if (price) {
+                hint = price;
+                if (!price.isDeal) shopPanel.dataset.hint = 'blocked';
+            }
+            if (grid === shelf && !offered && account) {
+                // It is sold there, wherever on the shelf it is dropped.
+                shopPanel.dataset.drop = 'free';
+                hint = describeOffer(getOffer(content, account, held));
+            } else if (grip && grid !== shelf) grid?.preview(pointer, held, grip.turns, isAllowed);
             if (slot && body && inventory) {
-                const fits = getSlotsFor(content, body, inventory, held, slot.name);
+                const fits = isAllowed && getSlotsFor(content, body, inventory, held, slot.name);
                 const element = slotElements.get(slot.name);
                 if (element) element.dataset.drop = fits ? 'free' : 'blocked';
             }
+        }
+        const hintKey = hint ? getPriceKey(hint) : '';
+        if (hintKey !== shownHint) {
+            shownHint = hintKey;
+            shopHint.replaceChildren(...(hint ? createPriceText(hint) : [SHOP_HINT]));
         }
         // What the pointer is on, when the hand is free.
         const hovered = held || !isOpen ? undefined : getItemUnder();
@@ -223,6 +325,8 @@ export function createInventoryPanel(
                     isAbove: !slot,
                     ...(player && { wearer: player }),
                     getWearer: () => player,
+                    price: getPrice(hovered),
+                    bet: getBetName(hovered),
                 },
             pointer,
             !grid && !slot,
@@ -236,28 +340,74 @@ export function createInventoryPanel(
 
     // Around its middle, which stays under the pointer.
     const rotateOnce = () => {
-        if (!grip || !inventory?.held) return;
+        if (!grip || !getInHand()) return;
         grip = { ...grip, turns: turn(grip.turns, 1) };
         shownHeld = undefined;
     };
 
-    /** What the pointer is on, in the bag, in the locker or worn. */
+    /** What the pointer is on, in the bag, beside it or worn. */
     const getItemUnder = () => {
         const slot = getSlotUnder();
         return getGridUnder()?.getItemAt(pointer)?.item ?? (slot && inventory?.worn[slot.name]);
     };
 
+    const take = (item: number) => {
+        awaitsSwap = false;
+        act({ type: 'take', item });
+    };
+
     /**
      * `isQuick` is a right click, or a click with Shift for trackpads without one. `isToss` is one
-     * with Ctrl, which throws an item on the ground.
+     * with Ctrl, which gives an item away: to the shop or the locker that is open, or else to the ground.
      */
     const click = (isQuick: boolean, isToss: boolean) => {
         if (!inventory || !body) return;
-        const { held } = inventory;
+        // It was meant for an empty hand.
+        if (performance.now() - swappedAt < REACTION_MS) return;
+        const held = getInHand();
+        const offered = inventory.held ? undefined : getOffered();
+        const shop = besideNow?.opens === 'shop' ? besideNow.shop : undefined;
+        /** Does something with what is in hand, which buys it first if it is the shop's. */
+        const place = (how: ByHand) => {
+            if (!offered) act(how);
+            else if (shop !== undefined) {
+                act({ type: 'buy', item: offered.item.id, shop, to: how });
+                // A bet stays on the shelf, so nothing else says that it is made.
+                if (offered.from === 'bet' && offered.price <= scrap) {
+                    offeredId = undefined;
+                    awaitsSwap = true;
+                }
+            }
+        };
+        if (shop !== undefined && getGridUnder() === shelf && !(isQuick && held)) {
+            if (offered) offeredId = undefined;
+            else if (held) act({ type: 'sell', item: held.id, shop });
+            else if (!isToss) {
+                const wanted = shelf.getItemAt(pointer);
+                if (!wanted) return;
+                const { id } = wanted.item;
+                const isSurprise = surprise?.id === id;
+                if (isSurprise && performance.now() - (surprise?.at ?? 0) < REACTION_MS) return;
+                if (isQuick) act({ type: 'buy', item: id, shop, to: 'bag' });
+                else {
+                    offeredId = id;
+                    nextTurns.set(id, wanted.turns);
+                }
+            }
+            return;
+        }
         if (isToss && !held) {
+            if (besideNow) {
+                // What is worn has to be taken off first, so that nobody sells it by mistake.
+                const given = getGridUnder()?.getItemAt(pointer)?.item.id;
+                if (given === undefined) return;
+                if (shop !== undefined) act({ type: 'sell', item: given, shop });
+                else act({ type: 'move', item: given });
+                return;
+            }
             const item = getItemUnder();
             if (!item) return;
-            act({ type: 'take', item: item.id });
+            take(item.id);
             act({ type: 'drop' });
             return;
         }
@@ -267,34 +417,35 @@ export function createInventoryPanel(
         }
         const grid = getGridUnder();
         const slot = getSlotUnder();
-        if (grid) {
+        if (grid && grid.storage !== 'shelf') {
             if (held && grip) {
                 const { spot, inTheWay } = grid.getSpotFor(pointer, held, grip.turns);
                 if (!inTheWay || inTheWay.length > 1) return;
                 const [swapped] = inTheWay;
                 if (swapped) nextTurns.set(swapped.item.id, swapped.turns);
-                act({ type: 'put', into: grid.storage, spot });
+                place({ type: 'put', into: grid.storage, spot });
                 return;
             }
             const occupant = grid.getItemAt(pointer);
             if (!occupant) return;
             const { id } = occupant.item;
             if (isQuick) {
-                act({ type: isLockerOpen ? 'move' : 'equip', item: id });
+                act({ type: grid.storage === 'locker' ? 'move' : 'equip', item: id });
                 return;
             }
             nextTurns.set(id, occupant.turns);
-            act({ type: 'take', item: id });
+            take(id);
             return;
         }
         if (!slot) return;
         if (held) {
-            act({ type: 'wear', slot: slot.name });
+            place({ type: 'wear', slot: slot.name });
             return;
         }
         const worn = inventory.worn[slot.name];
         if (!worn) return;
-        act(isQuick ? { type: 'unequip', slot: slot.name } : { type: 'take', item: worn.id });
+        if (isQuick) act({ type: 'unequip', slot: slot.name });
+        else take(worn.id);
     };
 
     window.addEventListener('pointermove', (event) => {
@@ -308,7 +459,10 @@ export function createInventoryPanel(
     });
     catcher.addEventListener('pointerdown', (event) => {
         if (isQuick(event)) rotate();
-        else act({ type: 'drop' });
+        else if (!inventory?.held) offeredId = undefined;
+        // It was meant for what was there a moment ago, such as to sell something.
+        else if (performance.now() - Math.max(closedAt, swappedAt) >= REACTION_MS)
+            act({ type: 'drop' });
     });
     // Trackpads send many small steps, so it takes a few to turn once.
     let scrolled = 0;
@@ -316,7 +470,7 @@ export function createInventoryPanel(
     window.addEventListener(
         'wheel',
         (event) => {
-            if (!isOpen || !inventory?.held) return;
+            if (!isOpen || !getInHand()) return;
             scrolled += event.deltaY;
             if (Math.abs(scrolled) < WHEEL_STEP || event.timeStamp - lastTurn < TURN_MS) return;
             scrolled = 0;
@@ -329,7 +483,7 @@ export function createInventoryPanel(
     // The gap around pictures is in pixels, and cells change size with the window.
     window.addEventListener('resize', () => {
         shownInventory = undefined;
-        shownLocker = undefined;
+        shownAccount = undefined;
         shownHeld = undefined;
     });
 
@@ -338,13 +492,41 @@ export function createInventoryPanel(
         panel.hidden = !open;
         if (open) return;
         tooltip.hide();
-        setLockerOpen(false);
+        setBeside(undefined);
     };
-    const setLockerOpen = (open: boolean) => {
-        isLockerOpen = open;
-        beside.hidden = !open;
-        shownLocker = undefined;
-        if (!open) locker.draw([], body);
+    const setBeside = (what: Beside | undefined) => {
+        besideNow = what;
+        beside.hidden = !what;
+        lockerPanel.hidden = what?.opens !== 'locker';
+        shopPanel.hidden = what?.opens !== 'shop';
+        if (what?.opens === 'shop')
+            shopName.textContent = content.trade?.shops[what.shop]?.name ?? '';
+        account = shownAccount = undefined;
+        offeredId = surprise = undefined;
+        locker.draw([], body);
+        shelf.draw([], body);
+    };
+    const drawBeside = (account: Account) => {
+        // What was there from the start surprises nobody.
+        const isRedrawn = shownAccount !== undefined;
+        shownAccount = account;
+        const before = shelf.getItemAt(pointer)?.item.id;
+        if (besideNow?.opens === 'locker') locker.draw(account.locker, body);
+        else {
+            shelf.draw(getShelf(), body, (element, { price, from }) => {
+                const tag = create('div', 'price', element);
+                tag.textContent = describeTag(price);
+                tag.toggleAttribute('data-long', tag.textContent.length > 3);
+                tag.dataset.from = from;
+                if (from === 'bet') element.dataset.bet = '';
+                if (price > account.scrap) element.dataset.dear = '';
+            });
+            const now = shelf.getItemAt(pointer)?.item.id;
+            if (isRedrawn && now !== undefined && now !== before)
+                surprise = { id: now, at: performance.now() };
+        }
+        // It may be about something that moved, or its price.
+        tooltip.markStale();
     };
     // Escape closes the inventory before it opens the menu, and Q and E turn what is held rather
     // than using skills.
@@ -354,7 +536,7 @@ export function createInventoryPanel(
             if (!isOpen || isTyping(event)) return;
             const turning = TURN.find(({ code }) => code === event.code);
             if (event.code === 'Escape') setOpen(false);
-            else if (turning && inventory?.held) {
+            else if (turning && getInHand()) {
                 if (!event.repeat) rotate(turning.turns);
             } else return;
             event.stopImmediatePropagation();
@@ -366,28 +548,43 @@ export function createInventoryPanel(
         get isOpen() {
             return isOpen;
         },
-        get isLockerOpen() {
-            return isLockerOpen;
+        get isBesideOpen() {
+            return besideNow !== undefined;
         },
         toggle: () => setOpen(!isOpen),
         open: () => setOpen(true),
-        openLocker() {
+        closeBeside: () => setBeside(undefined),
+        flash: (id, rarity) => bag.flash(id, rarity),
+        openBeside(what) {
             setOpen(true);
-            setLockerOpen(true);
+            setBeside(what);
         },
-        show(shown, inLocker) {
+        show(shown, scrapNow, getAccount) {
             player = shown;
             body = getActorDef(content, player).body;
             inventory = player.inventory;
-            const held = inventory?.held;
+            scrap = scrapNow;
+            // Whoever walks away from it still has their bag open.
+            account = besideNow && getAccount(besideNow);
+            if (besideNow && !account) {
+                setBeside(undefined);
+                closedAt = performance.now();
+            }
+            const held = getInHand();
+            // Bought, or gone from the shelf.
+            if (!getOffered()) offeredId = undefined;
             if (held?.id !== grip?.id) {
+                if (awaitsSwap && inventory?.held) {
+                    awaitsSwap = false;
+                    swappedAt = performance.now();
+                }
                 grip = held && { id: held.id, turns: nextTurns.get(held.id) ?? 0 };
                 nextTurns.clear();
             }
             // Nothing stays in hand with the panel closed. Asked once each time, as the answer takes a while.
             if (!held || isOpen) stowAsked = undefined;
-            if (!isOpen && held && stowAsked !== held.id) {
-                stowAsked = held.id;
+            if (!isOpen && inventory?.held && stowAsked !== inventory.held.id) {
+                stowAsked = inventory.held.id;
                 act({ type: 'stow' });
             }
             catcher.hidden = !isOpen || !held;
@@ -397,6 +594,7 @@ export function createInventoryPanel(
             if (heldKey !== shownHeld) {
                 shownHeld = heldKey;
                 if (held) heldIcon.dataset.rarity = getRarity(held);
+                heldIcon.toggleAttribute('data-bet', held !== undefined && isBet(held));
                 heldIcon.replaceChildren(
                     ...(heldKey !== undefined && held && grip
                         ? [createItemIcon(content, held.kind, grip.turns, bag.getCellSize())]
@@ -408,15 +606,12 @@ export function createInventoryPanel(
                 shownBody = body;
                 drawDoll();
                 shownInventory = undefined;
-                shownLocker = undefined;
+                shownAccount = undefined;
             }
-            // Whoever walks away from it still has their bag open.
-            if (isLockerOpen && !inLocker) setLockerOpen(false);
-            if (isLockerOpen && inLocker && inLocker !== shownLocker) {
-                shownLocker = inLocker;
-                locker.draw(inLocker, body);
-                tooltip.markStale();
-            }
+            if (account && account !== shownAccount) drawBeside(account);
+            shelf.markLifted(offeredId);
+            const amount = `${scrap}`;
+            if (scrapCount.textContent !== amount) scrapCount.textContent = amount;
             if (inventory !== shownInventory) {
                 shownInventory = inventory;
                 bag.draw(inventory?.bag ?? [], body);

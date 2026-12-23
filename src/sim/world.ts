@@ -1,4 +1,5 @@
 import type { BuffName, SkillName } from './names.ts';
+import type { Account } from './accounts.ts';
 import { createFreshFields } from './actorFields.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Buff } from './buffs.ts';
@@ -9,7 +10,7 @@ import { getActorDef, getUsualBody } from './content.ts';
 import { getExperienceAt } from './levels.ts';
 import type { Entity } from './entities.ts';
 import { spawnEntity } from './entities.ts';
-import type { BagItem, Inventory, ItemAction } from './inventory.ts';
+import type { Inventory, ItemAction } from './inventory.ts';
 import { dress, EMPTY_INVENTORY } from './inventory.ts';
 import type { ItemDrop } from './loot.ts';
 import { getFacing } from './rectangles.ts';
@@ -63,10 +64,10 @@ export interface World {
      */
     openRiftLevel?: number;
     /**
-     * What is in each locker, see `Actor.locker`. Replaced, never changed. Clients only hear about their
-     * own. None yet, if missing.
+     * What each player has in the town, see `Actor.account`. Replaced, never changed. Clients only hear
+     * about their own. None yet, if missing.
      */
-    lockers?: Readonly<Record<number, readonly BagItem[]>>;
+    accounts?: Readonly<Record<number, Account>>;
 }
 
 /** An entity that moves, fights or has health: players, monsters and the target dummy. */
@@ -155,8 +156,8 @@ export interface Actor extends Entity {
     gender?: Gender;
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;
-    /** Which of `World.lockers` is theirs. Someone's characters share one. */
-    locker?: number;
+    /** Which of `World.accounts` is theirs. Someone's characters share one. */
+    account?: number;
     /** See `ActorDef.memory`. Clients don't hear about it. */
     memory?: object;
 }

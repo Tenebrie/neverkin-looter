@@ -106,6 +106,31 @@ boss sometimes a unique.
   finder and "Discovered: <name>" on every player's screen, and what else of the kind lies on the
   ground or drops later comes identified. Discovery belongs to the world and is saved with it.
 
+## Scrap and shops
+
+Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.ts`.
+
+- **Scrap is the currency.** It belongs to the player, like the locker, and all of their characters spend it.
+  For now it only comes from selling.
+- **Worth** goes by rarity and item level, along the curve of `progression.md`: 4 for a common item of level
+  1, 12 for a magic one, 40 for a rare and 120 for a legendary. A shop asks for 4 times that, and the curio
+  dealer for 8 times.
+- **Starting gear sells for nothing,** to be rid of it. It is what is common and has no item level.
+- **Every player has their own shelves,** which change after each rift: weapons at the parts dealer, clothes
+  at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys. Items are of
+  the level of the highest open rift, and never uniques.
+- **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
+  back when it is let go of anywhere else.
+- **Clicks:** a right click gets things to the player: it buys from a shelf, takes out of the locker, and
+  puts on what is in the bag. A click with Ctrl gives them away: to the shop or the locker that is open, or
+  else onto the ground. What is worn has to be taken off first to be sold.
+- **The gambler takes bets** on a kind of weapon, or on a place where clothes go. One pays 40 times what a
+  common item is worth, as much as a rare costs in a shop, and gets one that is magic (75%), rare (21%) or
+  legendary (4%), or in one of 300 a unique. There are no refunds. It is a sink for scrap.
+- **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
+- **What was bought can be given back** for what it cost, to any shop, until it or any of the player's
+  characters leaves town, or the server restarts.
+
 ## Crafting
 
 Gambling should be 5–10% of crafting, not nearly all of it as in Path of Exile 2, while keeping the

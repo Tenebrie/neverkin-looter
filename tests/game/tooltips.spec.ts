@@ -360,7 +360,7 @@ test('an item in the bag shows above the pointer, with what is worn instead besi
     if (!item) throw new Error('No item');
     const at = { x: item.x + 10, y: item.y + 10 };
     await page.mouse.move(at.x, at.y);
-    await expect(tooltip).toContainText('Shift: compare');
+    await expect(tooltip).toContainText('Shift to compare');
     await expect(compared).toHaveCount(0);
     await page.keyboard.down('Shift');
     await expect(compared).toHaveCount(1);
@@ -378,7 +378,7 @@ test('an item in the bag shows above the pointer, with what is worn instead besi
     // Let go, nothing is beside the one in the bag either.
     await page.keyboard.up('Shift');
     await page.mouse.move(at.x, at.y);
-    await expect(tooltip).toContainText('Shift: compare');
+    await expect(tooltip).toContainText('Shift to compare');
     await expect(compared).toHaveCount(0);
 });
 

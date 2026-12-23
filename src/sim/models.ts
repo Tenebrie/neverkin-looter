@@ -103,6 +103,7 @@ export type TownspersonName =
     | 'curioDealer'
     | 'tailor'
     | 'bartender'
+    | 'gambler'
     | 'technician';
 
 /** They look at whoever comes close, each player on their own screen. */

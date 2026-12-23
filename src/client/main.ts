@@ -1,21 +1,23 @@
 import { content } from '../content/gameContent.ts';
+import { getAccountInReach } from '../sim/accounts.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
+import type { Content } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import type { Entity, ScreenName } from '../sim/entities.ts';
+import type { Entity, Screen } from '../sim/entities.ts';
 import type { EntityMenu } from './entityMenu.ts';
 import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import { findRoomFor, getWornItems } from '../sim/inventory.ts';
-import { getLockerInReach } from '../sim/lockers.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import { getItemDef } from '../sim/items.ts';
+import { planTrade } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
@@ -66,6 +68,7 @@ import { shownPose } from './shownPose.ts';
 import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createEditMode } from './editMode/editMode.ts';
+import { describeProblem } from './tradeText.ts';
 import { createWalkToGoal, getDropDestination, getEntityDestination } from './walkToGoal.ts';
 import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
@@ -88,7 +91,11 @@ declare global {
          * Development only.
          */
         game?: Pick<Session, 'world' | 'playerId' | 'paused'> &
-            Pick<Terminal, 'run'> & { sound: Pick<GameSound, 'counts' | 'listHeard'> };
+            Pick<Terminal, 'run'> & {
+                sound: Pick<GameSound, 'counts' | 'listHeard'>;
+                /** What the client goes by, for tests that change something about it. */
+                content: Content;
+            };
     }
 }
 
@@ -232,14 +239,15 @@ const hud = createHud(document.body, content);
 let chosen: number | undefined;
 const choiceBox = createChoiceBox(document.body, (act) => {
     if (act.type === 'use') chosen = act.choice;
+    else if (act.screen === 'shop') inventory.openBeside({ opens: 'shop', shop: act.shop });
     else if (session.player) screens[act.screen](session.player);
 });
 /** The entity whose menu is open, by its id. */
 let asking: number | undefined;
-/** What entities can open for the player alone, by its name. */
-const screens: Record<ScreenName, (player: Actor) => void> = {
+/** What entities can open for the player alone, by its name. Shops are beside the bag as well. */
+const screens: Record<Exclude<Screen['opens'], 'shop'>, (player: Actor) => void> = {
     cards: ({ name }) => cardTable.open(name ?? ''),
-    locker: () => inventory.openLocker(),
+    locker: () => inventory.openBeside({ opens: 'locker' }),
 };
 const vesselBar = createVesselBar(document.body, content);
 const levelBanner = createLevelBanner(document.body, content);
@@ -253,6 +261,11 @@ const inventory = createInventoryPanel(document.body, content, (action) => {
     const { player, world } = session;
     if (action.type === 'move' && player && !planItemAction(content, world, player, action))
         hud.say('No room for it there');
+    if ((action.type === 'sell' || action.type === 'buy') && player) {
+        const problem = planTrade(content, world, player, action);
+        const text = typeof problem === 'string' && describeProblem(problem);
+        if (text) hud.say(text);
+    }
     itemActions.push(action);
 });
 type Goal = { type: 'drop'; id: number; toHand: boolean } | { type: 'person'; id: number };
@@ -348,7 +361,8 @@ function connect() {
     updateMenu();
     viewBuilder = createViewBuilder(content);
     sound.startOver();
-    if (import.meta.env.DEV) window.game = Object.assign(session, { run: terminal.run, sound });
+    if (import.meta.env.DEV)
+        window.game = Object.assign(session, { run: terminal.run, sound, content });
     hasAsked = false;
     isGoingBack = false;
     playedCharacter = undefined;
@@ -372,7 +386,13 @@ function connect() {
         // The server comes back as another build, which needs its own page.
         if (opened.isRestarting) window.location.reload();
         // Coming back by itself would throw the other tab out, which would do the same. The menu asks.
-        else if (!opened.isReplaced) setTimeout(connect, RECONNECT_MS);
+        else if (!opened.isReplaced)
+            setTimeout(() => {
+                // In another world, something else may have the id of what was in hand.
+                itemActions.length = 0;
+                inventory.closeBeside();
+                connect();
+            }, RECONNECT_MS);
     });
 }
 connect();
@@ -418,8 +438,9 @@ function openMenu(id: number): boolean {
     const entity = session.world.plainEntities.find((other) => other.id === id);
     const isRight =
         entity && renderer.toScreen(entity.position, 0).x > window.innerWidth / 2 + AHEAD;
-    // Across from whoever asks, so that both can be seen.
-    choiceBox.open(asks, isRight ? 'left' : 'right');
+    // Across from whoever asks, so that both can be seen. The bag is on the right.
+    choiceBox.open(asks, isRight || inventory.isOpen ? 'left' : 'right');
+    if (asks) inventory.closeBeside();
     // One stays to talk, wherever one was going.
     if (asks) walkToGoal.cancel();
     return asks !== undefined;
@@ -441,7 +462,7 @@ function placeAbove(bounds: ScreenRect | undefined): Vec2 {
 /** The person under the pointer, if clicks are for the world. An opponent there goes first. */
 function findPerson(): Entity | undefined {
     const { player, world } = session;
-    if (!player || player.health <= 0 || pointedAt || inventory.isOpen) return undefined;
+    if (!player || player.health <= 0 || pointedAt) return undefined;
     if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen) return undefined;
     const person = findPersonUnder(content, world.plainEntities, input.pointer(), (id) =>
         renderer.getScreenBounds(id),
@@ -715,6 +736,7 @@ function frame(time: number) {
         for (const event of shown.events)
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
+            else if (event.type === 'betWon') inventory.flash(event.item, event.rarity);
             else if (event.type === 'levelUp' && event.actor === player.id)
                 levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
@@ -850,8 +872,13 @@ function frame(time: number) {
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
         ]);
-        inventory.show(player, getLockerInReach(content, session.world, player));
-        characterSheet.show(player, inventory.isOpen && !inventory.isLockerOpen);
+        const scrap = session.world.accounts?.[player.account ?? -1]?.scrap ?? 0;
+        inventory.show(player, scrap, (screen) =>
+            getAccountInReach(content, session.world, player, screen),
+        );
+        // There is no room for it next to what else is open.
+        const isAlone = !inventory.isBesideOpen && !choiceBox.isOpen;
+        characterSheet.show(player, inventory.isOpen && isAlone);
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);

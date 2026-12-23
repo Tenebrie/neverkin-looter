@@ -82,13 +82,15 @@ export interface EntityChoice {
     note?: string;
 }
 
-/** A screen that something in the world can open. The client knows what is on it. */
-export type ScreenName = 'cards' | 'locker';
+/**
+ * A screen that something in the world can open. The client knows what is on it. `shop` is a key of
+ * `TradeTable.shops`.
+ */
+export type Screen =
+    { readonly opens: 'cards' | 'locker' } | { readonly opens: 'shop'; readonly shop: string };
 
 /** What someone has for the player who talks to them: a screen to open, or only an answer. */
-export type Offer = { readonly label: string } & (
-    { readonly opens: ScreenName } | { readonly answers: string }
-);
+export type Offer = { readonly label: string } & (Screen | { readonly answers: string });
 
 /** Someone to talk to. The interface adds a way to say goodbye. */
 export interface Talk {
@@ -205,20 +207,26 @@ export function findEntityInReach(
     return best;
 }
 
+const isSameScreen = (one: Screen, other: Screen): boolean =>
+    one.opens === 'shop'
+        ? other.opens === 'shop' && one.shop === other.shop
+        : one.opens === other.opens;
+
 /** Whether someone in reach offers this. */
 export const isOffered = (
     content: Content,
     world: Pick<World, 'plainEntities' | 'actors'>,
     player: Pick<Actor, 'id' | 'position'>,
-    screen: ScreenName,
+    screen: Screen,
 ): boolean =>
     findEntityInReach(
         content,
         world,
         player,
         (def) =>
-            getTalk(def)?.offers.some((offer) => 'opens' in offer && offer.opens === screen) ===
-            true,
+            getTalk(def)?.offers.some(
+                (offer) => 'opens' in offer && isSameScreen(offer, screen),
+            ) === true,
     ) !== undefined;
 
 /**

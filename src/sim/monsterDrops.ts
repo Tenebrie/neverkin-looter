@@ -100,7 +100,11 @@ export function getRarityWeights(table: LootTable, steps = 0): Record<Rarity, nu
     return weights;
 }
 
-function pickByWeight<T>(rng: Rng, choices: readonly (readonly [T, number])[]): T | undefined {
+/** One of these, by chance. Undefined if none has any weight. */
+export function pickByWeight<T>(
+    rng: Rng,
+    choices: readonly (readonly [T, number])[],
+): T | undefined {
     const total = choices.reduce((sum, [, weight]) => sum + Math.max(0, weight), 0);
     if (total <= 0) return undefined;
     let roll = getNextFloat(rng) * total;

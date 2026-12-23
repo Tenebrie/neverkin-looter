@@ -1,5 +1,6 @@
 import { getRarity } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
+import { listAllBodies } from '../sim/content.ts';
 import type { BagItem, BagSpot, Storage } from '../sim/inventory.ts';
 import { findInTheWay, getCoveredCells, STORAGES } from '../sim/inventory.ts';
 import type { BodyDef, Item, Turns } from '../sim/items.ts';
@@ -63,16 +64,21 @@ export function isGridUnder(
 
 export type ItemGrid = ReturnType<typeof createItemGrid>;
 
-/** Shows the cells of a bag or a locker with the items in them. Whoever owns it handles the clicks. */
+/** Adds something to an item in a grid, such as its price. */
+type Decorate<Placed extends BagItem> = (element: HTMLElement, one: Placed) => void;
+
+/** Shows the cells of a bag, a locker or a shelf with the items in them. Whoever owns it handles the clicks. */
 export function createItemGrid(panel: HTMLElement, content: Content, storage: Storage) {
     const { width, height } = STORAGES[storage];
     const element = create(`grid ${storage}`, panel);
     element.style.setProperty('--width', `${width}`);
     element.style.setProperty('--height', `${height}`);
-    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
+    const bodies = listAllBodies(content);
     let placed: readonly BagItem[] = [];
     /** The items by the cells they cover, as `y * width + x`. */
     const occupants = new Map<number, BagItem>();
+    /** What shows each item, by its id. */
+    const elements = new Map<number, HTMLElement>();
 
     /** Where the pointer is, in cells from the corner. */
     const toCells = (pointer: Vec2): Vec2 => {
@@ -100,6 +106,7 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
         },
         getItemAt(pointer: Vec2): BagItem | undefined {
             const { x, y } = toCells(pointer);
+            if (x < 0 || x >= width) return undefined;
             return occupants.get(Math.floor(y) * width + Math.floor(x));
         },
         /** Where something held by its middle would go, and what is in its way there. */
@@ -109,13 +116,19 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
             return { spot, inTheWay: findInTheWay(content, storage, placed, held, spot) };
         },
         /** `body` is that of whoever looks, to mark what they can't wear. */
-        draw(now: readonly BagItem[], body: BodyDef | undefined): void {
+        draw<Placed extends BagItem>(
+            now: readonly Placed[],
+            body: BodyDef | undefined,
+            decorate?: Decorate<Placed>,
+        ): void {
             placed = now;
             for (const old of [...element.querySelectorAll('.item')]) old.remove();
             occupants.clear();
-            for (const one of placed) {
+            elements.clear();
+            for (const one of now) {
                 const def = getItemDef(content, one.item.kind);
                 const item = create('item', element);
+                elements.set(one.item.id, item);
                 item.dataset.rarity = getRarity(one.item);
                 markAsAbout(item, 'item', one.item.kind);
                 if (body && !describeFit(def, body, bodies).fits) item.dataset.unfit = '';
@@ -125,6 +138,7 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
                 item.style.setProperty('--w', `${turned.width}`);
                 item.style.setProperty('--h', `${turned.height}`);
                 item.append(createItemIcon(content, one.item.kind, one.turns, getCellSize()));
+                decorate?.(item, one);
                 for (const [x, y] of getCoveredCells(content, one.item, one))
                     occupants.set(y * width + x, one);
             }
@@ -132,11 +146,23 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
         clearPreview(): void {
             for (const old of [...element.querySelectorAll('.preview')]) old.remove();
         },
-        /** Marks the cells that something held would take. */
-        preview(pointer: Vec2, held: Item, turns: Turns): void {
+        /** Fades an item that is in hand, but still belongs here. */
+        markLifted(id: number | undefined): void {
+            for (const [one, item] of elements) item.toggleAttribute('data-lifted', one === id);
+        },
+        /** Makes an item flash up, as it turns out to be of a rarity. Nothing if it isn't here. */
+        flash(id: number, rarity: string): void {
+            const item = elements.get(id);
+            if (!item) return;
+            const light = create('flash', item);
+            light.dataset.rarity = rarity;
+            light.addEventListener('animationend', () => light.remove());
+        },
+        /** Marks the cells that something held would take. `isAllowed` is whether it may go there at all. */
+        preview(pointer: Vec2, held: Item, turns: Turns, isAllowed: boolean): void {
             const { spot, inTheWay } = this.getSpotFor(pointer, held, turns);
             const states = ['free', 'swap'] as const;
-            const state = (inTheWay && states[inTheWay.length]) ?? 'blocked';
+            const state = (isAllowed && inTheWay && states[inTheWay.length]) || 'blocked';
             for (const [x, y] of getCoveredCells(content, held, spot)) {
                 if (x < 0 || y < 0 || x >= width || y >= height) continue;
                 const cell = create('preview', element);

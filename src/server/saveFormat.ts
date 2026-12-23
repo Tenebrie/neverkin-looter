@@ -179,6 +179,10 @@ function sortOut<Read>(
 /** What is in a player's locker, and what of it makes no sense. */
 export const readLocker = (values: readonly Json[]) => sortOut(values, readItem);
 
+/** Whether this can be how much scrap a player has. */
+export const isScrap = (value: unknown): value is number =>
+    Number.isSafeInteger(value) && Number(value) >= 0;
+
 /** The class of a character, or undefined if it can't be understood as one. */
 export const readClass = (value: Json | undefined): string | undefined =>
     isRecord(value) && isName(value.class) && Array.isArray(value.items) ? value.class : undefined;

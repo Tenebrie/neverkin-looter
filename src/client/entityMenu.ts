@@ -1,11 +1,12 @@
-import type { AnyEntityDef, Offer, ScreenName } from '../sim/entities.ts';
+import type { AnyEntityDef, Offer, Screen } from '../sim/entities.ts';
 import { getTalk } from '../sim/entities.ts';
 import type { Rift } from '../sim/rift.ts';
 
 /** What picking an entry does. The menu stays open for an answer. */
 export type MenuAct =
     | { type: 'use'; choice: number }
-    | { type: 'open'; screen: ScreenName }
+    | { type: 'open'; screen: Exclude<Screen['opens'], 'shop'> }
+    | { type: 'open'; screen: 'shop'; shop: string }
     | { type: 'answer'; text: string }
     | { type: 'leave' };
 
@@ -25,10 +26,12 @@ export interface EntityMenu {
     usual: number;
 }
 
-const toAct = (offer: Offer): MenuAct =>
-    'opens' in offer
-        ? { type: 'open', screen: offer.opens }
-        : { type: 'answer', text: offer.answers };
+function toAct(offer: Offer): MenuAct {
+    if (!('opens' in offer)) return { type: 'answer', text: offer.answers };
+    return offer.opens === 'shop'
+        ? { type: 'open', screen: 'shop', shop: offer.shop }
+        : { type: 'open', screen: offer.opens };
+}
 
 /** What to ask before this is used now. Undefined if using it needs no question. */
 export function getEntityMenu(

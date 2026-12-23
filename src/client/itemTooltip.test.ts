@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { SlotDef } from '../sim/items.ts';
+import { listAllBodies } from '../sim/content.ts';
 import { describeFit, placeCompared, placeItemTooltip } from './itemTooltip.ts';
 
 const slot = (
@@ -122,4 +123,13 @@ it('goes above the pointer for what is low on the screen', () => {
 it('compares to the left, or else to the right, and leaves out what has no room', () => {
     expect(placeCompared({ left: 700, right: 900 }, [300, 300], 1000)).toEqual([396, 92]);
     expect(placeCompared({ left: 200, right: 400 }, [300, 300], 1000)).toEqual([404, undefined]);
+});
+
+it('names a place that only a body of classes has, as that body does', () => {
+    const slots = [slot('back', 'Beast Back', 'back')];
+    const classBody = { slots, size: { width: 1, height: 1 }, name: 'Beast' };
+    const known = { actors: {}, skills: {}, room: { width: 1, height: 1 } };
+    const stats = { radius: 1, moveSpeed: 1, acceleration: 1, maxHealth: 1, height: 1 };
+    const all = listAllBodies({ ...known, bodies: { beast: { ...classBody, ...stats } } });
+    expect(describeFit({ wornOn: 'back' }, body, all)).toEqual({ text: 'Beast Back', fits: false });
 });

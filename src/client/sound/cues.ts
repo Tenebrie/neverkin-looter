@@ -93,6 +93,11 @@ export const CUES = defineCues({
         candidates: ['crystalGrab2', 'crystalShatter3', 'crystalUse'],
         ...{ loudness: 0, pitch: 0, variation: 0, voices: 2 },
     },
+    /** A bet at the gambler's table. */
+    dice: {
+        candidates: ['tableThrow4', 'hardRoll'],
+        ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
+    },
     warning: {
         candidates: ['bassDrum3', 'tenseDrum'],
         ...{ loudness: 1, pitch: 0.5, variation: 0, voices: 2 },

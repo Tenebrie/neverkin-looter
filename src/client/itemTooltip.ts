@@ -1,5 +1,6 @@
 import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
+import { listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
@@ -9,6 +10,9 @@ import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
+import { createPriceText } from './scrapIcon.ts';
+import type { PriceText } from './tradeText.ts';
+import { getPriceKey } from './tradeText.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import type { BaseStatText } from './statText.ts';
@@ -177,8 +181,7 @@ function describeItem(
     line(isUnique(def) ? 'name unique' : 'name', name, heading);
     if (isUnique(def)) line('kind unique', 'Unique', heading);
     if (kind !== undefined) line('kind', kind, heading);
-    const bodies = Object.values(content.actors).flatMap((actor) => actor.body ?? []);
-    const fit = describeFit(def, body, bodies);
+    const fit = describeFit(def, body, listAllBodies(content));
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
     appendBaseStats(heading, content, getGrownDef(content, item));
     const keywords = getKeywords(content);
@@ -210,6 +213,25 @@ function describeItem(
     if (def.effect)
         appendKeywordText(line('effect', '', details), def.effect, keywords, { asNamed: true });
     if (def.flavor) line('flavor', def.flavor, details);
+    return tooltip;
+}
+
+/** The tooltip of something to bet on: a kind of weapon, or a place where clothes go. */
+function describeBet(content: Content, body: BodyDef, item: Item, bet: string): HTMLElement {
+    const def = getItemDef(content, item.kind);
+    const fit = describeFit(def, body, listAllBodies(content));
+    const tooltip = document.createElement('div');
+    const lines = [
+        ['name', `Random ${bet}`],
+        [fit.fits ? 'fit' : 'fit unfit', fit.text],
+        ['hint', 'At least magic. No refunds.'],
+    ] as const;
+    for (const [className, text] of lines) {
+        const line = document.createElement('div');
+        line.className = className;
+        line.textContent = text;
+        tooltip.append(line);
+    }
     return tooltip;
 }
 
@@ -336,6 +358,10 @@ export interface ItemUnder {
     wearer?: Actor;
     /** The same as they are now, for a tooltip that stays pinned while they move. */
     getWearer?: () => Actor | undefined;
+    /** What one can bet on, such as `Boots`, if it only stands for that. */
+    bet?: string | undefined;
+    /** What it costs or sells for, while a shop is open. */
+    price?: PriceText | undefined;
     /** Whether the tooltip goes above the pointer rather than below it. */
     isAbove?: boolean;
     /** Where its bottom right corner always is, rather than close to the pointer. */
@@ -537,23 +563,29 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 ? ''
                 : under.unidentified
                   ? 'unidentified'
-                  : `${getLiveKey(content, under.item, under.wearer)}:${canCompare}`;
+                  : `${getLiveKey(content, under.item, under.wearer)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}`;
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
                 [shownFor, shownBody, shownLive, shown] = [key, under?.body, live, under];
                 element.hidden = !under;
                 if (under) {
                     element.dataset.rarity = getRarity(under.item);
-                    const { body, item, wearer, unidentified } = under;
+                    const { body, item, wearer, unidentified, price, bet } = under;
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
                     if (unidentified) delete element.dataset.item;
                     else markAsAbout(element, 'item', item.kind);
                     element.replaceChildren(
                         unidentified
                             ? describeUnidentified(unidentified.shape)
-                            : describeItem(content, body, item, wearer),
+                            : bet !== undefined
+                              ? describeBet(content, body, item, bet)
+                              : describeItem(content, body, item, wearer),
                     );
-                    if (canCompare)
-                        create('hint', element, `${COMPARE.label}: compare with what you wear`);
+                    if (price) {
+                        const about = create('price', element);
+                        about.dataset.deal = `${price.isDeal}`;
+                        about.append(...createPriceText(price));
+                    }
+                    if (canCompare) create('hint', element, `Hold ${COMPARE.label} to compare`);
                 }
             }
             if (isPinAsked && key !== undefined) {

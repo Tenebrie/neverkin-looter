@@ -18,6 +18,7 @@ import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
 import { tilesets } from './allTilesets.ts';
 import { town } from './town.ts';
+import { tradeTable } from './tradeTable.ts';
 import { weaponKinds } from './weaponKinds.ts';
 
 export const content = {
@@ -40,5 +41,6 @@ export const content = {
     unitRanks,
     ties: ribbonTies,
     loot: dropTable,
+    trade: tradeTable,
     levels: levelTable,
 } satisfies Content;

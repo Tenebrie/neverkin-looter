@@ -5,11 +5,18 @@ import { fitsSlot, getCells, getItemDef } from './items.ts';
 /** The size of every bag, in cells. */
 export const BAG = { width: 12, height: 6 };
 
-/** Where items lie in cells, and how many cells there are. A locker is in the town, see `lockers.ts`. */
-export const STORAGES = { bag: BAG, locker: { width: 12, height: 12 } } as const;
+/**
+ * Where items lie in cells, and how many cells there are. Lockers and the shelves of shops are in the town,
+ * see `accounts.ts`.
+ */
+export const STORAGES = {
+    bag: BAG,
+    locker: { width: 12, height: 12 },
+    shelf: { width: 12, height: 12 },
+} as const;
 export type Storage = keyof typeof STORAGES;
 
-/** Where an item lies in a bag or a locker: the top left of its box, after it is turned. */
+/** Where an item lies in a bag, in a locker or on a shelf: the top left of its box, after it is turned. */
 export interface BagSpot {
     x: number;
     y: number;
@@ -29,8 +36,16 @@ export interface Inventory {
     held?: Item;
 }
 
+/** What puts something held in its place. */
+export type ByHand =
+    /** Puts what is held there. If one item is in the way, that is held instead. */
+    | { type: 'put'; into: Exclude<Storage, 'shelf'>; spot: BagSpot }
+    /** Wears what is held. Whatever was in the way is held instead. */
+    | { type: 'wear'; slot: string };
+
 /** What a player does with their items. Done in the order given, one at a time. */
 export type ItemAction =
+    | ByHand
     /**
      * Picks up something from the ground: into the hand if asked to, or else into the bag. If the
      * bag is full, into the hand after all.
@@ -38,12 +53,8 @@ export type ItemAction =
     | { type: 'pickUp'; drop: number; toHand?: boolean }
     /** Picks up something from the bag, the body or the locker, by its id. */
     | { type: 'take'; item: number }
-    /** Puts what is held there. If one item is in the way, that is held instead. */
-    | { type: 'put'; into: Storage; spot: BagSpot }
     /** Moves something from the bag to the locker or back, to wherever there is room. */
     | { type: 'move'; item: number }
-    /** Wears what is held. Whatever was in the way is held instead. */
-    | { type: 'wear'; slot: string }
     /** Wears something from the bag, where it fits. What it replaces goes in the bag. */
     | { type: 'equip'; item: number }
     /** Puts something that is worn in the bag. */
@@ -51,7 +62,14 @@ export type ItemAction =
     /** Puts what is held on the ground. */
     | { type: 'drop' }
     /** Puts what is held where there is room: in the bag, or else in the locker, or else on the ground. */
-    | { type: 'stow' };
+    | { type: 'stow' }
+    /** Sells something from the bag or the hand to a shop, a key of `TradeTable.shops`. */
+    | { type: 'sell'; item: number; shop: string }
+    /**
+     * Buys something from the shelf of a shop, or back. It goes where there is room in the bag, or where
+     * the player puts it or wears it by hand.
+     */
+    | { type: 'buy'; item: number; shop: string; to: 'bag' | ByHand };
 
 export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
 
@@ -241,14 +259,14 @@ export function wearIfFree(
 
 /**
  * The inventory after an action that stays within it, or undefined if the action isn't possible.
- * Picking up and dropping also involve the ground, see `createLoot`, and others the locker, see
- * `changeLocker`.
+ * Picking up and dropping also involve the ground, see `createLoot`, others the locker, see
+ * `changeLocker`, and buying and selling a shop, see `trade`.
  */
 export function changeInventory(
     content: Content,
     body: BodyDef,
     inventory: Inventory,
-    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' | 'move' }>,
+    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' | 'move' | 'sell' | 'buy' }>,
 ): Inventory | undefined {
     const { held } = inventory;
     if (action.type === 'take') {

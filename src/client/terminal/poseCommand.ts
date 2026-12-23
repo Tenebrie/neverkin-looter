@@ -14,7 +14,7 @@ export const createPoseCommand = (shownPose: Pick<ReturnType<typeof createShownP
         help: 'Shows our character doing a move with a weapon, or holding still in it',
         details: [
             'Without a moment it goes on and on, slowly. -1 is where a move begins, 0 where it hits and 1 where it ends.',
-            'Only the picture changes, not what the character does or wears. --stop ends it.',
+            'Only the picture changes, not what the character does or wears. --left puts the weapon in the left hand, and --stop ends it.',
         ],
         examples: ['pose thrust sword', 'pose slash spear 0', 'pose rest staff', 'pose --stop'],
         args: {
@@ -24,15 +24,15 @@ export const createPoseCommand = (shownPose: Pick<ReturnType<typeof createShownP
             weapon: optional(oneOf('weapon', () => WEAPON_NAMES.map((value) => ({ value })))),
             moment: optional(number({ label: 'moment', least: -1, most: 1 })),
         },
-        flags: { stop: isSet },
-        run(_context, { move: wanted, weapon: held, moment, stop = false }) {
+        flags: { left: isSet, stop: isSet },
+        run(_context, { move: wanted, weapon: held, moment, left = false, stop = false }) {
             if (stop || wanted === undefined) {
                 shownPose.show(undefined);
                 return 'Shows what our character really does';
             }
             const move = WEAPON_MOVES.find((name) => name === wanted);
             const weapon = WEAPON_NAMES.find((name) => name === held);
-            shownPose.show({ move, weapon, progress: moment });
+            shownPose.show({ move, weapon, isLeft: left, progress: moment });
             return `Shows ${wanted}${weapon ? ` with a ${weapon}` : ''}`;
         },
     });

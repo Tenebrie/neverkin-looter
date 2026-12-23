@@ -7,6 +7,8 @@ export interface ShownPose {
     /** Only holding it, if missing. */
     move?: WeaponMove | undefined;
     weapon?: WeaponName | undefined;
+    /** In the left hand. */
+    isLeft?: boolean;
     /** From -1, as it begins, over 0, as it hits, to 1. Again and again, slowly, if missing. */
     progress?: number | undefined;
 }
@@ -31,7 +33,7 @@ export const createShownPose = () => {
         /** An actor as it is shown, at a time in seconds. */
         apply(view: ActorView, time: number): ActorView {
             if (!shown) return view;
-            const { move, weapon, progress } = shown;
+            const { move, weapon, isLeft = false, progress } = shown;
             const part = (time % (LOOP.move + LOOP.rest)) / LOOP.move;
             const looped = part < 1 ? part * 2 - 1 : undefined;
             const now = progress ?? looped;
@@ -41,7 +43,14 @@ export const createShownPose = () => {
             return {
                 ...rest,
                 worn: weapon
-                    ? [...others, { name: weapon, color: COLORS[weapon], slot: 'mainHand' }]
+                    ? [
+                          ...others,
+                          {
+                              name: weapon,
+                              color: COLORS[weapon],
+                              slot: isLeft ? 'offHand' : 'mainHand',
+                          },
+                      ]
                     : worn,
                 ...(move && now !== undefined && { pose: { name: move, progress: now } }),
             };

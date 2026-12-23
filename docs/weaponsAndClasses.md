@@ -44,8 +44,11 @@ The user's second part, also of 2026-12-23.
   weapon is shown. They may differ in what they do and deal. This is decided for each skill.
 - **Skills that don't use the weapon,** such as a summon or a dodge, play a general cast and need no
   variations.
-- **Basic skills, such as builders and spenders, should allow both.** Others may need one kind, or even
-  one weapon, where that is fun and fits. The requirement must not limit creativity.
+- **Two variations go to whichever skills they make sense for,** builders and spenders above all. Others
+  may need one kind, or even one weapon, where that is fun and fits. The requirement must not limit
+  creativity.
+- **Many skills need only one version for any weapon.** A skill that doesn't care about the weapon, such
+  as the dancer pulling her threads, plays the animation that corresponds to the one in hand.
 - **MVP-3 builds a few weapons,** which the lead developer may choose, or invent.
 - Unsure: whether off-hand weapons take part in animations, and how.
 
@@ -70,7 +73,7 @@ Where this differs from the user's parts, those hold. The user has seen the entr
 - **An off-hand has no attack animations,** unless a skill asks for its tag, such as thread. Its tags
   count, so a sword and a pistol allow both kinds of skills. If both variations fit, the main hand
   decides. Two similar weapons may take turns.
-- **Any weapon gives a working bar.** Each class has a builder and a spender for melee and for ranged, which a test checks. A skill that doesn't fit the weapon stays on the bar, greyed out, and says why.
+- **Any weapon gives a working bar.** Each class can build and spend with melee and with ranged, by two variations or by a skill that takes any weapon, which a test checks. A skill that doesn't fit the weapon stays on the bar, greyed out, and says why.
 - **Animations go by grip.** Weapons that are held alike share them, and the arms are shared by all bodies
   that have two.
 - **No mana, but one resource per class, as in Diablo 3** (agreed 2026-12-23, "one\*"). Builders fill it

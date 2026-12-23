@@ -1,7 +1,8 @@
 # Weapons and classes
 
 The main work of MVP-3. The first part is the user's design of 2026-12-23, with ideas from their
-partner. The second is the lead developer's proposal, which is not decided. Nothing is built.
+partner. The second is the lead developer's proposal, which is only decided where it says so. Of all
+this, only the separation of class and body is built, and each class still has one body.
 
 ## The user's design
 
@@ -61,8 +62,7 @@ Also the user's, of 2026-12-23.
 
 ## Proposal
 
-Where this differs from the user's parts, those hold. The first four additions were proposed to the user
-on 2026-12-23, who then cleared the first weapons to be built.
+Where this differs from the user's parts, those hold. The user has seen the entries on scaling, mixed weapons, off-hands and the full bar, and cleared the first weapons to be built, without deciding on each entry.
 
 - **The weapon decides the scaling** of skills that use it: attack damage for a pistol, spell power for a
   staff. Skills that play a cast have a scaling of their own.
@@ -70,8 +70,7 @@ on 2026-12-23, who then cleared the first weapons to be built.
 - **An off-hand has no attack animations,** unless a skill asks for its tag, such as thread. Its tags
   count, so a sword and a pistol allow both kinds of skills. If both variations fit, the main hand
   decides. Two similar weapons may take turns.
-- **Any weapon gives a full bar.** Each class has a skill for melee and one for ranged in every role,
-  which a test checks. A skill that doesn't fit the weapon stays on the bar, greyed out, and says why.
+- **Any weapon gives a working bar.** Each class has a builder and a spender for melee and for ranged, which a test checks. A skill that doesn't fit the weapon stays on the bar, greyed out, and says why.
 - **Animations go by grip.** Weapons that are held alike share them, and the arms are shared by all bodies
   that have two.
 - **No mana, but one resource per class, as in Diablo 3** (agreed 2026-12-23, "one\*"). Builders fill it

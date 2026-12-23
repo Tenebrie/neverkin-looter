@@ -108,7 +108,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   lies on the ground is identified, and a `discovery` event lets every client show it. A client
   can't put away an item it doesn't know, so it predicts such a pickup only as far as whether there
   is room, and the item shows in its bag with the next snapshot.
-- **A class wears what it starts with once.** Switching gives it only what the player doesn't
+- **A class wears what it starts with once.** Switching, which only the terminal and servers with a `playerKind` allow, gives it only what the player doesn't
   already carry.
 - **Events only report what happened.** They never create anything. The simulation does that, and then
   reports it.
@@ -155,9 +155,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Critical hits are rolled the same on client and server.** The roll depends only on the actor's
   `luck`, which changes with every skill use, the target, and how often this use has hit it. So what
   we show for our own hits is right at once, in whatever order they land.
-- **An actor is also one definition in one file,** with its model. What makes it special lives in its
-  hooks, such as `onHurt` and `update`, which keep what they remember in `memory`. It is plain data
-  on the actor. The target dummy is an example.
+- **An actor who isn't a player is also one definition in one file,** with its model. What makes it
+  special lives in its hooks, such as `onHurt` and `update`, which keep what they remember in
+  `memory`. It is plain data on the actor. The target dummy is an example.
 - **Buffs are plain data on any actor,** with one definition each. Resources are buffs too, such as the
   Hexdealer's hand of cards. What a buff or skill does to its own user goes through `SelfContext`,
   which clients replay. What it does to others runs only on the server.
@@ -351,7 +351,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.
 - **Characters and the world's progress are saved, and a fight is not.** While the server runs, the
   world waits when nobody is connected, and whoever comes back goes on where they were. After a
-  restart they stand in the town, with their class, experience and items.
+  restart they stand in the town, with their class, body, experience and items.
 - **Players choose a character before they are in the world.** The browser has a key, and the server
   sends whoever connects the characters of that key. Only once they play or create one do they have an
   actor. Each character has an id among those of its key, and one window at a time plays it. A tab
@@ -366,8 +366,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A lost connection doesn't take a character away.** Each page has an id, which a refresh keeps and
   a duplicated tab doesn't, and a new connection of the same page takes the place of the last one. The
   server asks every connection for a sign of life and drops it within ten seconds without one. Browsers
-  answer by themselves, so a page in the background stays. Where windows have
-  numbers, one only remembers its own once those with an earlier choice have given a sign, because one of them may be such a lost connection.
+  answer by themselves, so a page in the background stays. Where windows have numbers, one only
+  remembers its own once those with an earlier choice have given a sign, because one of them may be
+  such a lost connection.
   Two tabs can still share an id, when one is duplicated while it shows another site. So the one that
   is replaced hears why, and only takes the character back when the player asks for it.
 - **Saves are also tested with random games,** `tests/net/randomGames.test.ts` and
@@ -422,7 +423,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.
 - **Garments are cut for humans, and fitted to other bodies.** `dryadClothes.ts` moves each one to
-  where that part of a cervitaur is, and lays its cloth over the deer. Hooves and backs have garments of their own.
+  where that part of a cervitaur is, and lays its cloth over the deer. Hooves and backs have garments
+  of their own.
 - **Loose cloth is faked.** Each corner of a skirt or coat tail springs back to where it hangs, and
   legs push it out. Corners know only the one above them, which is enough from the game's camera.
 - **The bar is one WebGL 2 canvas under the page,** in `src/client/bar`, whichever renderer draws the

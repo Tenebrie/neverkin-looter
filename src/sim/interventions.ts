@@ -1,3 +1,4 @@
+import { refresh } from './actorFields.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
 import type { Content } from './content.ts';
@@ -135,10 +136,7 @@ export function createInterventions(
 
         /** Full health, stamina, resistances and barrier. The dead get up where they are. */
         restore(actor: Actor): void {
-            delete actor.barrier;
-            delete actor.ablation;
-            delete actor.stamina;
-            actor.respawnIn = 0;
+            refresh(actor, 'restoring');
             actor.health = getMaxHealth(content, actor);
         },
 

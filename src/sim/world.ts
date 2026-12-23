@@ -1,3 +1,4 @@
+import { createFreshFields } from './actorFields.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Buff } from './buffs.ts';
 import { giveBuff } from './buffs.ts';
@@ -183,6 +184,8 @@ export interface Traits {
     /** How many stacks of each buff it starts with. */
     buffs?: Readonly<Record<string, number>>;
     label?: string;
+    /** That of someone who was in this world before, and goes on. A new one, if missing. */
+    id?: number;
     /** See `Actor.unit`. */
     unit?: { id: number; size: number };
 }
@@ -192,22 +195,17 @@ export function spawnActor(
     content: Content,
     kind: string,
     position: Vec2,
-    { buffs = {}, label, unit }: Traits = {},
+    { buffs = {}, label, unit, id }: Traits = {},
 ): Actor {
     const { stats, body, team, wears = [] } = getActorDef(content, kind);
     const { levels } = content;
     const actor: Actor = {
-        id: world.nextId++,
+        id: id ?? world.nextId++,
         kind,
         position: { ...position },
-        velocity: { x: 0, y: 0 },
         facing: Math.PI / 2,
         health: 0,
-        respawnIn: 0,
-        action: null,
-        cooldowns: {},
-        buffs: {},
-        leftover: 0,
+        ...createFreshFields(),
         // Only those who can land critical hits need luck.
         luck:
             body || stats?.precision !== undefined

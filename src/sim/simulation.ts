@@ -7,6 +7,7 @@ import type { Interventions } from './interventions.ts';
 import { createInterventions } from './interventions.ts';
 import { createItemReactions } from './itemReactions.ts';
 import { wakeMonsters } from './ai.ts';
+import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
 import { createBuffEffects, decide } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
@@ -284,17 +285,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 actor.inventory = dress(content, body, fitted.inventory, wears, createId);
                 forgetTakenOff(content, before, actor.inventory);
             }
-            Object.assign(actor, {
-                ...{ kind, action: null, leftover: 0 },
-                ...{ cooldowns: {}, buffs: {} },
-            } satisfies Partial<Actor>);
+            refresh(actor, 'classChange');
+            Object.assign(actor, { kind } satisfies Partial<Actor>);
             actor.health = getMaxHealth(content, actor);
-            delete actor.memory;
-            delete actor.label;
-            delete actor.barrier;
-            delete actor.ablation;
-            delete actor.pace;
-            delete actor.sinceDodge;
         },
         removeActor(id) {
             const actor = world.actors.find((other) => other.id === id);
@@ -302,6 +295,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             // Without room in the bag, it stays in their hand, as what lies in a rift may be gone.
             const { held, ...rest } = actor.inventory ?? EMPTY_INVENTORY;
             if (held) actor.inventory = addToBag(content, rest, held) ?? { ...rest, held };
+            // Before what they keep is written down, which includes their buffs.
+            ties.forget(id);
             const absence = recordAbsence(world, actor, rifts);
             rifts.forget(actor);
             removeActor(id);

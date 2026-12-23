@@ -204,11 +204,11 @@ it('puts away what was held when someone leaves, and gives it all back when they
     const { world, simulation, hero, act } = setup();
     await act(hero, { item: { type: 'take', item: hero.inventory?.worn.head?.id ?? 0 } });
     const absence = simulation.removeActor(hero.id);
-    expect(absence?.inventory?.held).toBeUndefined();
-    expect(absence?.inventory?.bag.map(({ item }) => item.kind)).toEqual(['cap']);
+    expect(absence?.kept.inventory?.held).toBeUndefined();
+    expect(absence?.kept.inventory?.bag.map(({ item }) => item.kind)).toEqual(['cap']);
     const returned = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     if (absence) simulation.resume(returned, absence);
-    expect(returned.inventory).toEqual(absence?.inventory);
+    expect(returned.inventory).toEqual(absence?.kept.inventory);
 });
 
 it('packs or drops what a new body can’t wear, and gives what it starts with once', async () => {
@@ -263,7 +263,7 @@ it('leaves what is held in the hand of someone who leaves with a full bag', asyn
     if (hero.inventory)
         hero.inventory = { ...hero.inventory, bag: [{ item: crate, x: 0, y: 0, turns: 0 }] };
     const absence = simulation.removeActor(hero.id);
-    expect(absence?.inventory?.held).toEqual(cap);
+    expect(absence?.kept.inventory?.held).toEqual(cap);
     expect(world.drops).toEqual([]);
 });
 

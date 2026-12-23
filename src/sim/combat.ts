@@ -11,6 +11,7 @@ import {
 } from './actorStats.ts';
 import { giveBuff } from './buffs.ts';
 import { TICK_RATE, toTicks } from './config.ts';
+import { refresh } from './actorFields.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -244,15 +245,7 @@ export function createCombat(
 
     const die = (actor: Actor, killer: number) => {
         const { id, kind, position, buffs } = actor;
-        actor.action = null;
-        actor.leftover = 0;
-        actor.cooldowns = {};
-        actor.buffs = {};
-        delete actor.drag;
-        delete actor.stamina;
-        delete actor.barrier;
-        delete actor.ablation;
-        actor.velocity = { x: 0, y: 0 };
+        refresh(actor, 'death');
         actor.respawnIn = toTicks(getActorDef(content, kind).respawnTime ?? 0);
         emit({ type: 'death', actor: id, kind, position: { ...position } });
         forget(id);

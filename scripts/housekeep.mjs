@@ -25,7 +25,6 @@ const SCOPE = [
     'CLAUDE.md',
     '.claude/agents',
     'docs/decisions.md',
-    'docs/open-work.md',
     'docs/instructionPractices.md',
     'scripts',
     'package.json',

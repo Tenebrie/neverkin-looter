@@ -10,6 +10,9 @@ const port =
         .readUInt16BE() %
         500);
 
+/** Chrome, unless `BROWSER=firefox` is set, for problems that only Firefox may have. */
+const isFirefox = process.env.BROWSER === 'firefox';
+
 export default defineConfig({
     testDir: 'tests/game',
     // Every test has its own game server, so they can't affect each other.
@@ -20,7 +23,7 @@ export default defineConfig({
     timeout: 90_000,
     expect: { timeout: 15_000 },
     use: {
-        channel: 'chrome',
+        ...(isFirefox ? { browserName: 'firefox' } : { channel: 'chrome' }),
         baseURL: `http://localhost:${port}`,
         viewport: { width: 1280, height: 720 },
     },

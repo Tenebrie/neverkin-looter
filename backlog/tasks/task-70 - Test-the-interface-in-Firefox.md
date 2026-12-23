@@ -18,5 +18,5 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-All game tests run in Chrome, while the user plays in Firefox, where the report tool lost the interface three times. A few tests there: start, pin a tooltip, use the bag, send a report. logs/firefox.mjs in the vessels worktree drives the installed Firefox.
+Chrome stays the browser of all tests, as the user decided, because it is the most common and the fastest. `BROWSER=firefox npx playwright test <names>` runs them in Firefox when a problem may be about it.
 <!-- SECTION:DESCRIPTION:END -->

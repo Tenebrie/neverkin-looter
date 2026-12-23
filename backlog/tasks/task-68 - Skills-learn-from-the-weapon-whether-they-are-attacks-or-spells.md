@@ -18,5 +18,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-SkillDef.lane is fixed, and decides base damage, which increases count and whether weapon speed applies. Resolve it per user in one place. ItemDef needs an explicit weapon part instead of guessing from damage. Two weapons don't take turns either: the turn goes by luck, which every skill advances, so alternating Spear Thrust and Sapflow always uses the same one. Count attacks instead.
+SkillDef.lane is fixed, and decides base damage, which increases count and whether weapon speed applies. Resolve it per user in one place. ItemDef needs an explicit weapon part instead of guessing from damage.
+
+Two weapons don't take turns either: the turn goes by luck, which every skill advances, so alternating Spear Thrust and Sapflow always uses the same one. The user's idea: a weapon says how it behaves beside another, such as 'alternate', 'average' or 'sum'. Count weapon attacks for 'alternate'. Open: which one decides when the two weapons differ, and whether a skill may override it.
 <!-- SECTION:DESCRIPTION:END -->

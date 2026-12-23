@@ -1,6 +1,6 @@
 # Writing instructions for the models in this project
 
-What helps and what harms the text that instructs a model here: `CLAUDE.md`, agent files, memory, `docs/decisions.md`, `docs/open-work.md` and the briefs given to subagents. Not the game's code or its design notes. The housekeeper audits against this, and briefs follow it.
+What helps and what harms the text that instructs a model here: `CLAUDE.md`, agent files, memory, `docs/decisions.md`, the board's tasks and the briefs given to subagents. Not the game's code or its design notes. The housekeeper audits against this, and briefs follow it.
 
 The orchestrator and the agents are Claude 5 models. Sources: Anthropic's prompting guide and its Opus 5 and 5.5 pages (platform.claude.com, "prompt-engineering"), "Effective context engineering for AI agents" (anthropic.com/engineering), the skills best-practices page, and the Claude Code best-practices and memory pages (code.claude.com/docs).
 

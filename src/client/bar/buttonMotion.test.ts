@@ -83,3 +83,15 @@ it('lights up the mist for a skill, and sweeps it for the ultimate alone', () =>
     expect(swept.swish).toBeLessThan(0.1);
     expect(show(awake, 1).lit(Q)).toBe(0);
 });
+
+it('dips for every use of a held key, however quickly they follow each other', () => {
+    for (const seconds of [0.1, 0.2, 0.3, 0.5]) {
+        const { motion, show } = start();
+        motion.press(1);
+        for (let use = 0; use < 6; use++) {
+            motion.use(1);
+            expect(show(awake).pressed(Q)).toBe(1);
+            show(awake, seconds);
+        }
+    }
+});

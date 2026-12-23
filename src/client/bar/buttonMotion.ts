@@ -19,7 +19,7 @@ export interface ButtonState {
     isDown: boolean;
 }
 
-/** A skill that starts this soon after its key went down belongs to the same push. */
+/** The first skill that starts this soon after its key went down belongs to that push. */
 const SAME_PUSH_SECONDS = 0.35;
 /** How brightly a button lights the mist when its cooldown is over. */
 const AWAKE_LIGHT = 0.35;
@@ -32,6 +32,8 @@ const createButton = () => ({
     woke: 0,
     down: 0,
     sincePush: Infinity,
+    /** Its key went down, and no skill has answered that yet. */
+    isWaiting: false,
     wasAsleep: false,
     wasCooling: false,
     lit: { age: Infinity, power: 0 },
@@ -50,15 +52,19 @@ export function createButtonMotion() {
     return {
         /** Its key went down. It dips even if its skill can't be used. */
         press(slot: SkillSlot): void {
-            push(find(slot));
+            const index = find(slot);
+            push(index);
+            const button = buttons[index];
+            if (button) button.isWaiting = true;
         },
         /** Its skill has started, which lights up the mist. The ultimate stirs it instead. */
         use(slot: SkillSlot): void {
             const index = find(slot);
             const button = buttons[index];
             if (!button) return;
-            // Such as one of a held key.
-            if (button.sincePush > SAME_PUSH_SECONDS) push(index);
+            // Every other one is of a held key, however quickly they follow each other.
+            if (!button.isWaiting || button.sincePush > SAME_PUSH_SECONDS) push(index);
+            button.isWaiting = false;
             if (slot === ULTIMATE)
                 Object.assign(swish, { age: 0, hue: states[index]?.hue ?? [1, 1, 1] });
             else button.lit = { age: 0, power: BUTTONS[index]?.light ?? 0 };

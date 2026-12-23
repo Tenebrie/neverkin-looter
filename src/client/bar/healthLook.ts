@@ -1,4 +1,5 @@
-import { createLiquidMotion, THIN } from './liquidMotion.ts';
+import type { Amount } from './liquidMotion.ts';
+import { createLiquidMotion, getChange, getPart, THIN } from './liquidMotion.ts';
 import { createLiquidShader } from './liquidShader.ts';
 import type { Uniforms } from './glPass.ts';
 import { approach, clamp01 } from './motion.ts';
@@ -17,12 +18,10 @@ vec3 holds(vec2 p, float jitter, float pixel) {
     alloy: [0.62, 0.44, 0.42],
 } as const;
 
-/** All as parts of the most health one can have. */
 export interface Health {
-    level: number;
-    /** What is left of the barrier, as a part of a whole one. */
-    barrier: number;
-    /** Health that poison lays claim to. */
+    health: Amount;
+    barrier: Amount;
+    /** Health that poison lays claim to, as a part of the most one can have. */
     poison: number;
 }
 
@@ -33,19 +32,23 @@ const LOW = { from: 0.38, to: 0.18 };
 
 export function createHealthMotion() {
     const liquid = createLiquidMotion(THIN);
-    let [shell, poison, lastBarrier] = [0, 0, 0];
+    let [shell, poison] = [0, 0];
+    let lastBarrier: Amount = { now: 0, most: 0 };
+    let isAlive = true;
     /** Heartbeats so far. Added up, as the time times a pulse that changes would leap. */
     let beats = 0;
-    const getLow = () => clamp01((LOW.from - liquid.level) / (LOW.from - LOW.to));
+    /** There is nothing left to warn of once they are dead. */
+    const getLow = () => (isAlive ? clamp01((LOW.from - liquid.level) / (LOW.from - LOW.to)) : 0);
     return {
-        move(health: Health, seconds: number): void {
+        move({ health, barrier, poison: claimed }: Health, seconds: number): void {
+            isAlive = health.now > 0;
             // Frost that a hit breaks off.
-            if (health.barrier < lastBarrier - 0.01) liquid.flash(0.5);
-            lastBarrier = health.barrier;
-            liquid.move(health.level, seconds);
+            if (getChange(lastBarrier, barrier) < -0.01) liquid.flash(0.5);
+            lastBarrier = barrier;
+            liquid.move(health, seconds);
             beats = (beats + (PULSE.calm + (PULSE.low - PULSE.calm) * getLow()) * seconds) % 1;
-            shell = approach(shell, health.barrier, 7, seconds);
-            poison = approach(poison, clamp01(health.poison), 2.5, seconds);
+            shell = approach(shell, getPart(barrier), 7, seconds);
+            poison = approach(poison, clamp01(claimed), 2.5, seconds);
         },
         get level() {
             return liquid.level;

@@ -21,7 +21,7 @@ vec3 ownMist(vec2 p, float cloud, float vein) {
     createMotion() {
         const liquid = createLiquidMotion(THICK);
         return {
-            move: ({ amount, full }, seconds) => liquid.move(amount / full, seconds),
+            move: ({ amount, full }, seconds) => liquid.move({ now: amount, most: full }, seconds),
             describe: liquid.describe,
             get power() {
                 return liquid.level;

@@ -108,8 +108,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   lies on the ground is identified, and a `discovery` event lets every client show it. A client
   can't put away an item it doesn't know, so it predicts such a pickup only as far as whether there
   is room, and the item shows in its bag with the next snapshot.
-- **A class wears what it starts with once.** Switching, which only the terminal and servers with a `playerKind` allow, gives it only what the player doesn't
-  already carry.
+- **A class wears what it starts with once.** Switching, which only the terminal and servers with
+  a `playerKind` allow, gives it only what the player doesn't already carry.
 - **Events only report what happened.** They never create anything. The simulation does that, and then
   reports it.
 - **What something looks like has three names.** Its `model` is the 3D thing in the world, its `icon` the

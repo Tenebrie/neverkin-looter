@@ -33,6 +33,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run fights -- [commit]`: whether random fights still play out exactly as in that commit. Run it
   after changing code without meaning to change the game.
 - `npm run format`: fixes the formatting.
+- `npm run rename -- <name> <new name>`: renames a symbol or a field, such as `SkillDef.windup`, wherever
+  it is used, and lists the comments that name it. Use it rather than search and replace.
 - `npm run playtest -- start|do|stop <name>`: plays the game in steps, which waits in between. The
   `playtester` agent uses it to try the game as a player who doesn't know the code.
 - `npm run town:paths`: how far it is to walk between everything useful in town. Run it after moving or
@@ -107,6 +109,11 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Design features so that adding the next one doesn't mean returning to the same code. Items and
   abilities define their own behaviour, and systems are given what they need. A check for a
   specific item inside a system is a sign of trouble. Changing old code is fine when needed.
+- Design systems so that bugs can't happen, rather than catching them afterwards. Keep each fact in one
+  place and derive the rest, and give everything one path to go through instead of steps to remember.
+- Design types so that wrong combinations can't be written, in new code and in old code that you touch
+  anyway. Fields that only make sense together are one field, choices that exclude each other are one
+  union rather than several flags, and leaving something out never hides a decision.
 - Reach at least 80% of the screen's refresh rate at native resolution, as a rule of thumb.
   Performance test what is merged into `main`. Feature branches can be more relaxed, and so can
   extreme moments, such as 80 monsters exploding at once.

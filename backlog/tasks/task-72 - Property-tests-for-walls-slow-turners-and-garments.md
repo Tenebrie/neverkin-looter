@@ -19,4 +19,5 @@ workflow_history:
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Bugs that came back in new forms: someone inside a wall, monster skills that fail when it turns slowly, garments with faces inside out. Random games could assert that nobody is ever inside a solid, every monster skill could run with a slow turner, and every garment on every body could be checked for face direction.
+Walls are covered on the branch `code-health`: random fights in town and in rifts, where nobody may be inside a wall. Slow turners and garments are left.
 <!-- SECTION:DESCRIPTION:END -->

@@ -150,6 +150,14 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
         markLifted(id: number | undefined): void {
             for (const [one, item] of elements) item.toggleAttribute('data-lifted', one === id);
         },
+        /** Makes an item flash up, as it turns out to be of a rarity. Nothing if it isn't here. */
+        flash(id: number, rarity: string): void {
+            const item = elements.get(id);
+            if (!item) return;
+            const light = create('flash', item);
+            light.dataset.rarity = rarity;
+            light.addEventListener('animationend', () => light.remove());
+        },
         /** Marks the cells that something held would take. `isAllowed` is whether it may go there at all. */
         preview(pointer: Vec2, held: Item, turns: Turns, isAllowed: boolean): void {
             const { spot, inTheWay } = this.getSpotFor(pointer, held, turns);

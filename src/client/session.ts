@@ -238,6 +238,7 @@ export function createSession(
             event.type === 'travel' ||
             event.type === 'shatter' ||
             event.type === 'discovery' ||
+            event.type === 'betWon' ||
             event.type === 'levelUp'
         )
             return false;

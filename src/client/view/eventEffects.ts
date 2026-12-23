@@ -9,12 +9,14 @@ import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
 import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
-import { UNIQUE_THEME } from './dropViews.ts';
+import { getRarityTheme, UNIQUE_THEME } from './dropViews.ts';
 import type { RecentHits } from './recentHits.ts';
 import { createPlainTheme, getActorColor, getSkillVfx } from './skillVfx.ts';
 
 const HIT_THEME = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
 const LEVEL_THEME = { hot: 0xfffbe6, main: 0xffd878, deep: 0x8a5a10 };
+/** How far the burst goes when a bet turns out to be of a rarity. */
+const BET_RADIUS = { common: 0.6, magic: 0.8, rare: 1.2, legendary: 1.8, unique: 2.4 };
 const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that an event sets off. Without an arc it goes all around. */
@@ -65,6 +67,13 @@ export function describeEventEffects(
             const follow = { actor: event.actor, ticks: 60 };
             const at = actors.get(event.actor)?.position ?? event.position;
             return [{ style: 'reveal', theme: UNIQUE_THEME, position: at, radius: 1.6, follow }];
+        }
+        // The better it is, the larger, for everyone to see.
+        case 'betWon': {
+            const follow = { actor: event.actor, ticks: 60 };
+            const at = actors.get(event.actor)?.position ?? event.position;
+            const [theme, radius] = [getRarityTheme(event.rarity), BET_RADIUS[event.rarity]];
+            return [{ style: 'reveal', theme, position: at, radius, follow }];
         }
         case 'levelUp': {
             const follow = { actor: event.actor, ticks: toTicks(EFFECT_SECONDS.levelUp) };

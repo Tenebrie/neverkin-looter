@@ -24,6 +24,18 @@
         "id": "bee62ce5-7025-4412-9302-cdde978db633",
         "rejected": "Clipped, so it sounds like an old arcade game"
     },
+    "dice-hardRoll": {
+        "file": "FF_IG_foley_dice_roll_hard.wav",
+        "maker": "Field & Foley",
+        "page": "https://splice.com/sounds/sample/14ff98aa3a543479fa30644754d8f5c6f2514e6ab779c5f4d0620bf4a7f14fb1/ff-ig-foley-dice-roll-hard-wav",
+        "id": "7586835e-6195-4e46-9832-a29be6f4dd0e"
+    },
+    "dice-tableThrow4": {
+        "file": "ESM_Explainer_Video_One_Shot_Foley_Dice_Shake_Throw_On_Wood_Table_4_Short.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/48c38d2d49e6df03d7596ea329e02a5bae4c31ced3a3236d4db4a767ccb82cd5/esm-explainer-video-one-shot-foley-dice-shake-throw-on-wood-table-4-short-wav",
+        "id": "ccda4268-f711-418b-92b8-18a9381ed382"
+    },
     "dodge-clothJump5": {
         "file": "ESM_MU_FX_foley_cloth_whoosh_dash_medium_movement_rustling_jump_05.wav",
         "maker": "Epic Stock Media",

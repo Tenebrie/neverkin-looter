@@ -43,6 +43,11 @@ const JITTER_TICKS = 6;
 /** From this shine on, a drop is worth looking up for: rares, legendaries and uniques. */
 const RARE_SHINE = 2;
 
+/** What is heard along with the dice when a bet turns out well. */
+const BET_CUES: Readonly<Partial<Record<EventOf<'betWon'>['rarity'], CueName>>> = {
+    ...{ rare: 'rare', legendary: 'levelUp', unique: 'levelUp' },
+};
+
 /** Everything that was shown in a frame, as the renderer gets it. */
 export interface HeardFrame {
     events: readonly SimEvent[];
@@ -146,6 +151,11 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
             const isOwn = event.actor === self;
             const isLeaving = !isOwn && distanceTo(event.from) < distanceTo(event.to);
             onCue('portal', isOwn ? 'own' : 'friend', isLeaving ? event.from : event.to);
+        } else if (event.type === 'betWon') {
+            const importance = event.actor === self ? 'own' : 'friend';
+            onCue('dice', importance, event.position);
+            const cue = BET_CUES[event.rarity];
+            if (cue) onCue(cue, importance, event.position);
         } else if (event.type === 'levelUp') {
             const { actor, position } = event;
             onCue('levelUp', actor === self ? 'own' : 'friend', find(actor)?.position ?? position);

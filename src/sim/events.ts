@@ -1,4 +1,5 @@
 import type { SkillName } from './names.ts';
+import type { Rarity } from './affixes.ts';
 import type { Area } from './area.ts';
 import type { DamageType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
@@ -99,6 +100,15 @@ export type SimEvent =
     | { type: 'cancel'; source: number; ability: number }
     /** A player picked up a unique of a kind that nobody had found before, see `World.discovered`. */
     | { type: 'discovery'; actor: number; kind: string; position: Vec2 }
+    /** What a player bet on turned out to be this, see `gambling.ts`. */
+    | {
+          type: 'betWon';
+          actor: number;
+          /** By its id, wherever it went. */
+          item: number;
+          rarity: Rarity | 'unique';
+          position: Vec2;
+      }
     /** A player's experience reached the next level, or more than one at once. */
     | { type: 'levelUp'; actor: number; from: number; level: number; position: Vec2 }
     | { type: 'death'; actor: number; kind: string; position: Vec2 };

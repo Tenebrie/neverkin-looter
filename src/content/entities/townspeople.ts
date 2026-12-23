@@ -68,6 +68,13 @@ export const townspeople = {
         { label: 'Fancy a round of Gwent?', opens: 'cards' },
         trade('bartender'),
     ]),
+    /** Has a table outside Innsmouth, and has never once lost, or so they say. */
+    gambler: defineTownsperson(
+        'gambler',
+        'The gambler',
+        'Fair dice, honest table, and I never bluff. Two out of three, anyway.',
+        [{ label: 'Feeling lucky?', opens: 'shop', shop: 'gambler' }],
+    ),
     /** Looks after the conduit. */
     technician: defineTownsperson(
         'technician',

@@ -729,6 +729,7 @@ function frame(time: number) {
         for (const event of shown.events)
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
+            else if (event.type === 'betWon') inventory.flash(event.item, event.rarity);
             else if (event.type === 'levelUp' && event.actor === player.id)
                 levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;

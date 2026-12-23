@@ -3,6 +3,7 @@ import { bartender } from './bartender.ts';
 import { clerk } from './clerk.ts';
 import { cook } from './cook.ts';
 import { curioDealer } from './curioDealer.ts';
+import { gambler } from './gambler.ts';
 import { gardener } from './gardener.ts';
 import { mechanic } from './mechanic.ts';
 import { partsDealer } from './partsDealer.ts';
@@ -20,5 +21,6 @@ export const townspeople: Readonly<Record<TownspersonName, Townsperson>> = {
     curioDealer,
     tailor,
     bartender,
+    gambler,
     technician,
 };

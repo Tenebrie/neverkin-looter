@@ -121,6 +121,9 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   the level of the highest open rift, and never uniques.
 - **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
   back when it is let go of anywhere else. A right click buys it straight into the bag.
+- **The gambler takes bets** on a kind of weapon, or on a place where clothes go. One pays 40 times what a
+  common item is worth, as much as a rare costs in a shop, and gets one that is magic (75%), rare (21%) or
+  legendary (4%), or in one of 300 a unique. There are no refunds. It is a sink for scrap.
 - **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
 - **What was bought can be given back** for what it cost, to any shop, until any of the player's characters
   leaves town.

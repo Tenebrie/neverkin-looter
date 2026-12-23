@@ -21,6 +21,15 @@ export const UNIQUE_COLOR = 0x6fe0b4;
 /** What a unique landing or being discovered looks like. */
 export const UNIQUE_THEME: Theme = { hot: 0xe0fff2, main: UNIQUE_COLOR, deep: 0x0e5a46 };
 
+/** The colours of a burst for something of a rarity, or for a unique. */
+export function getRarityTheme(rarity: Rarity | 'unique'): Theme {
+    if (rarity === 'unique') return UNIQUE_THEME;
+    if (rarity === 'legendary') return WINDFALL;
+    const main = RARITY_COLORS[rarity];
+    // Half as bright, channel by channel.
+    return { hot: 0xffffff, main, deep: (main >> 1) & 0x7f7f7f };
+}
+
 /** The better something is, the more light stands over it, so that it is seen from afar. */
 const SHINES: Readonly<Record<Rarity, DropShine>> = { common: 0, magic: 1, rare: 2, legendary: 3 };
 

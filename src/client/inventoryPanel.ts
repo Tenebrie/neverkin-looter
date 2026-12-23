@@ -42,6 +42,8 @@ export interface InventoryPanel {
     open(): void;
     /** Opens it with the player's locker or a shop beside the bag, which stays until it is out of reach. */
     openBeside(what: Beside): void;
+    /** Makes something in the bag flash up, by its id, as a bet turns out to be of this rarity. */
+    flash(id: number, rarity: string): void;
     /**
      * `scrap` is how much they have, and `getAccount` says what else, where that is in reach. Cheap to call
      * every frame.
@@ -160,6 +162,9 @@ export function createInventoryPanel(
     /** What is carried off the shelf, for as long as it is there. */
     const getOffered = (): ShelfItem | undefined =>
         offeredId === undefined ? undefined : getShelf().find(({ item }) => item.id === offeredId);
+
+    const isBet = ({ id }: Item): boolean =>
+        getShelf().some(({ item, from }) => item.id === id && from === 'bet');
 
     /** What is in hand: something of theirs, or something they have yet to pay for. */
     const getInHand = (): Item | undefined => inventory?.held ?? getOffered()?.item;
@@ -306,6 +311,7 @@ export function createInventoryPanel(
                     ...(player && { wearer: player }),
                     getWearer: () => player,
                     price: getPrice(hovered),
+                    isBet: isBet(hovered),
                 },
             pointer,
             !grid && !slot,
@@ -342,7 +348,11 @@ export function createInventoryPanel(
         /** Does something with what is in hand, which buys it first if it is the shop's. */
         const place = (how: ByHand) => {
             if (!offered) act(how);
-            else if (shop !== undefined) act({ type: 'buy', item: offered.item.id, shop, to: how });
+            else if (shop !== undefined) {
+                act({ type: 'buy', item: offered.item.id, shop, to: how });
+                // A bet stays on the shelf, so nothing else says that it is made.
+                if (offered.from === 'bet' && offered.price <= scrap) offeredId = undefined;
+            }
         };
         if (shop !== undefined && getGridUnder() === shelf && !(isQuick && held)) {
             if (offered) offeredId = undefined;
@@ -474,6 +484,7 @@ export function createInventoryPanel(
                 tag.textContent = describeTag(price);
                 tag.toggleAttribute('data-long', tag.textContent.length > 3);
                 tag.dataset.from = from;
+                if (from === 'bet') element.dataset.bet = '';
                 if (price > account.scrap) element.dataset.dear = '';
             });
             const now = shelf.getItemAt(pointer)?.item.id;
@@ -508,6 +519,7 @@ export function createInventoryPanel(
         },
         toggle: () => setOpen(!isOpen),
         open: () => setOpen(true),
+        flash: (id, rarity) => bag.flash(id, rarity),
         openBeside(what) {
             setOpen(true);
             setBeside(what);
@@ -543,6 +555,7 @@ export function createInventoryPanel(
             if (heldKey !== shownHeld) {
                 shownHeld = heldKey;
                 if (held) heldIcon.dataset.rarity = getRarity(held);
+                heldIcon.toggleAttribute('data-bet', held !== undefined && isBet(held));
                 heldIcon.replaceChildren(
                     ...(heldKey !== undefined && held && grip
                         ? [createItemIcon(content, held.kind, grip.turns, bag.getCellSize())]

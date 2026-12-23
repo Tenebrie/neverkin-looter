@@ -7,6 +7,7 @@ import { getActorDef } from './content.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
 import { addToBag, changeInventory, findRoom } from './inventory.ts';
 import type { BodyDef, Item, ItemDef } from './items.ts';
+import type { BetTable } from './gambling.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { Actor, World } from './world.ts';
 
@@ -24,12 +25,17 @@ export interface ShopStock {
     markup: number;
 }
 
-export interface ShopDef {
+export type ShopDef = {
     /** Shown over its shelf. */
     name: string;
-    /** Null for one that only buys. */
-    stock: ShopStock | null;
-}
+} & (
+    | {
+          /** Null for one that only buys. */
+          stock: ShopStock | null;
+      }
+    /** Only takes bets, see `gambling.ts`. */
+    | { bets: BetTable }
+);
 
 /** What things are worth and who deals in them, in one table, so that it is easy to tune. */
 export interface TradeTable {
@@ -41,8 +47,11 @@ export interface TradeTable {
 /** Something on a shelf, and what it costs. */
 export interface ShelfItem extends BagItem {
     readonly price: number;
-    /** Who put it there. What the player sold or gave back costs what they got for it. */
-    readonly from: 'shop' | 'player';
+    /**
+     * Who put it there. What the player sold or gave back costs what they got for it. A `bet` only stands
+     * for what one gets, and stays on the shelf.
+     */
+    readonly from: 'shop' | 'player' | 'bet';
 }
 
 /** What is on the shelf of each shop, by its key in `TradeTable.shops`. */
@@ -94,10 +103,22 @@ export type TradeAction = Extract<ItemAction, { type: 'sell' | 'buy' }>;
 export type TradeProblem =
     'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag' | 'noPlace' | 'noRoomOnShelf';
 
+/** Where something that is bought goes. */
+type Destination = Extract<TradeAction, { type: 'buy' }>['to'];
+
+/** A bet that is paid. Only the server can tell what comes of it. */
+export interface PaidBet {
+    shop: string;
+    /** What stands for it on the shelf. */
+    on: Item;
+    to: Destination;
+}
+
 /** What someone carries, and what else they have. */
 export interface Fortune {
     inventory: Inventory;
     account: Account;
+    bet?: PaidBet;
 }
 
 /** Finds room for something that is sold. If there is none, what was sold first makes way for good. */
@@ -116,12 +137,12 @@ function makeRoom(content: Content, shelf: readonly ShelfItem[], item: Item) {
  * What someone carries once something they bought is where it goes. By hand it does what the same item in
  * their hand would, so whatever was in the way is held then.
  */
-function receive(
+export function receive(
     content: Content,
     body: BodyDef,
     inventory: Inventory,
     item: Item,
-    to: Extract<TradeAction, { type: 'buy' }>['to'],
+    to: Destination,
 ): Inventory | TradeProblem {
     if (to === 'bag') return addToBag(content, inventory, item) ?? 'noRoomInBag';
     if (inventory.held) return 'noPlace';
@@ -147,6 +168,11 @@ export function trade(
         if (wanted.price > scrap) return 'tooExpensive';
         const received = receive(content, body, inventory, wanted.item, action.to);
         if (typeof received === 'string') return received;
+        if (wanted.from === 'bet')
+            return {
+                ...{ inventory, account: { ...account, scrap: scrap - wanted.price } },
+                bet: { shop: action.shop, on: wanted.item, to: action.to },
+            };
         const left = shelf.filter((one) => one !== wanted);
         return {
             inventory: received,

@@ -1,0 +1,75 @@
+import type { Rarity } from './affixes.ts';
+import { isUnique, rollItem } from './affixes.ts';
+import type { Content } from './content.ts';
+import type { Item, ItemDef } from './items.ts';
+import { getItemDef } from './items.ts';
+import { pickByWeight } from './monsterDrops.ts';
+import type { Rng } from './rng.ts';
+
+// Bets on items: one says what kind of thing it should be, pays, and only then learns which one it is.
+
+/** What bets cost, and what comes of them. */
+export interface BetTable {
+    /** How often it is of each rarity, as weights. */
+    rarities: Readonly<Record<Rarity, number>>;
+    /** How likely it is to be a unique instead, from 0 to 1. */
+    unique: number;
+    /** How many times what a common item is worth a bet costs. */
+    markup: number;
+}
+
+const listSlots = ({ wornOn }: ItemDef): readonly string[] => [wornOn].flat();
+
+/** What a bet on a kind can turn out to be, with how often each drops as its weight. */
+function listOutcomes(content: Content, kind: string, uniques: boolean): [string, number][] {
+    const bet = getItemDef(content, kind);
+    const slots = listSlots(bet);
+    const isMeant = (other: string, def: ItemDef) => {
+        // Every weapon is a bet of its own, but there may be no unique of the same kind.
+        if (bet.weapon && !uniques) return other === kind;
+        return listSlots(def).some((slot) => slots.includes(slot));
+    };
+    const list = (isIncluded: typeof isMeant) =>
+        Object.entries(content.items ?? {}).flatMap(([other, def]): [string, number][] =>
+            isUnique(def) === uniques && def.drop && isIncluded(other, def)
+                ? [[other, def.drop]]
+                : [],
+        );
+    const meant = list(isMeant);
+    // Not every place has a unique yet, and a jackpot is never let down by that.
+    return meant.length > 0 || !uniques ? meant : list(() => true);
+}
+
+/**
+ * What one can bet on: every kind of weapon, and every place where clothes are worn, each as an item that
+ * stands for it.
+ */
+export function listBets({ items = {} }: Content): string[] {
+    const seen = new Set<string>();
+    return Object.entries(items).flatMap(([kind, def]) => {
+        if (isUnique(def) || !def.drop) return [];
+        if (def.weapon) return [kind];
+        const [slot, ...others] = listSlots(def);
+        // What fits in several places would leave open which of them is meant.
+        if (slot === undefined || others.length > 0 || seen.has(slot)) return [];
+        seen.add(slot);
+        return [kind];
+    });
+}
+
+/** Rolls what a bet turns out to be. `on` is what stands for it, with its level. */
+export function rollBet(
+    content: Content,
+    rng: Rng,
+    { rarities, unique }: BetTable,
+    { kind, level = 1 }: Pick<Item, 'kind' | 'level'>,
+): Omit<Item, 'id'> {
+    const special = pickByWeight(rng, [
+        [true, unique],
+        [false, 1 - unique],
+    ]);
+    const jackpot = special ? pickByWeight(rng, listOutcomes(content, kind, true)) : undefined;
+    const rolled = jackpot ?? pickByWeight(rng, listOutcomes(content, kind, false)) ?? kind;
+    const weights = Object.entries(rarities) as [Rarity, number][];
+    return rollItem(content, rolled, level, pickByWeight(rng, weights) ?? 'common', rng);
+}

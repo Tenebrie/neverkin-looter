@@ -216,6 +216,25 @@ function describeItem(
     return tooltip;
 }
 
+/** The tooltip of something to bet on: a kind of weapon, or a place where clothes go. */
+function describeBet(content: Content, body: BodyDef, item: Item): HTMLElement {
+    const def = getItemDef(content, item.kind);
+    const fit = describeFit(def, body, listAllBodies(content));
+    const tooltip = document.createElement('div');
+    const lines = [
+        ['name', def.weapon ? def.name : fit.text],
+        [fit.fits ? 'fit' : 'fit unfit', def.weapon ? fit.text : 'Any that goes there'],
+        ['hint', 'At least magic. No refunds.'],
+    ] as const;
+    for (const [className, text] of lines) {
+        const line = document.createElement('div');
+        line.className = className;
+        line.textContent = text;
+        tooltip.append(line);
+    }
+    return tooltip;
+}
+
 /**
  * The tooltip of a unique that nobody has discovered yet, which tells nothing but its shape: a
  * silhouette of its cells where its picture would be, its name, and how to learn what it is.
@@ -339,6 +358,8 @@ export interface ItemUnder {
     wearer?: Actor;
     /** The same as they are now, for a tooltip that stays pinned while they move. */
     getWearer?: () => Actor | undefined;
+    /** Whether it only stands for what one can bet on. */
+    isBet?: boolean;
     /** What it costs or sells for, while a shop is open. */
     price?: PriceText | undefined;
     /** Whether the tooltip goes above the pointer rather than below it. */
@@ -548,14 +569,16 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 element.hidden = !under;
                 if (under) {
                     element.dataset.rarity = getRarity(under.item);
-                    const { body, item, wearer, unidentified, price } = under;
+                    const { body, item, wearer, unidentified, price, isBet } = under;
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
                     if (unidentified) delete element.dataset.item;
                     else markAsAbout(element, 'item', item.kind);
                     element.replaceChildren(
                         unidentified
                             ? describeUnidentified(unidentified.shape)
-                            : describeItem(content, body, item, wearer),
+                            : isBet
+                              ? describeBet(content, body, item)
+                              : describeItem(content, body, item, wearer),
                     );
                     if (price) {
                         const about = create('price', element);

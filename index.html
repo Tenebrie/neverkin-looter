@@ -2045,6 +2045,40 @@
                 font-size: 0.8em;
                 font-weight: 500;
             }
+            /* Something to bet on shows no more than its outline. */
+            :is(#inventory .item, #held-item)[data-bet] svg :is(image, .art) {
+                filter: brightness(0) invert(0.36) sepia(0.45) hue-rotate(205deg);
+            }
+            /* What a bet turned out to be: light in the colour of its rarity, which bursts and fades. */
+            #inventory .item .flash {
+                position: absolute;
+                inset: 0;
+                border-radius: 4px;
+                background: radial-gradient(circle, #fff, var(--rarity) 45%, transparent 75%);
+                box-shadow: 0 0 calc(var(--cell) * 0.9) var(--rarity);
+                pointer-events: none;
+                animation: flash 0.7s ease-out both;
+            }
+            #inventory .item .flash[data-rarity='unique'] {
+                --rarity: var(--unique);
+            }
+            #inventory .item .flash:is([data-rarity='legendary'], [data-rarity='unique']) {
+                animation-duration: 1.3s;
+            }
+            @keyframes flash {
+                0% {
+                    opacity: 0;
+                    scale: 0.5;
+                }
+                18% {
+                    opacity: 1;
+                    scale: 1.35;
+                }
+                100% {
+                    opacity: 0;
+                    scale: 1.05;
+                }
+            }
             /* In hand, and still the shop's. */
             #inventory .item[data-lifted] {
                 opacity: 0.3;

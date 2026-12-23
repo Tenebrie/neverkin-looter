@@ -35,6 +35,15 @@ export const tradeTable = {
                 markup: 8,
             },
         },
+        /** Takes bets. At this price one could buy a rare instead, and know which. */
+        gambler: {
+            name: 'Place your bets',
+            bets: {
+                rarities: { common: 0, magic: 75, rare: 21, legendary: 4 },
+                unique: 1 / 300,
+                markup: 40,
+            },
+        },
         /** Takes anything off one's hands, and has only that. */
         bartender: { name: 'Behind the bar', stock: null },
     },

@@ -1,10 +1,12 @@
 import { isUnique, rollItem } from './affixes.ts';
 import type { Rarity } from './affixes.ts';
 import type { Content } from './content.ts';
+import type { BetTable } from './gambling.ts';
+import { listBets } from './gambling.ts';
 import { findRoom } from './inventory.ts';
 import { getItemLevel, pickByWeight } from './monsterDrops.ts';
 import { getOpenRiftLevel } from './rift.ts';
-import type { ShelfItem, Shelves, ShopStock } from './trading.ts';
+import type { ShelfItem, Shelves, ShopDef, ShopStock } from './trading.ts';
 import { getBuyingPrice } from './trading.ts';
 import type { World } from './world.ts';
 
@@ -30,12 +32,32 @@ function rollShelf(content: Content, world: World, stock: ShopStock): ShelfItem[
     return shelf;
 }
 
+/** One of everything that a gambler takes bets on. */
+function layOutBets(content: Content, world: World, bets: BetTable): ShelfItem[] {
+    const { trade } = content;
+    if (!trade) return [];
+    const level = getItemLevel({ level: getOpenRiftLevel(content, world) });
+    const shelf: ShelfItem[] = [];
+    for (const kind of listBets(content)) {
+        const item = { id: world.nextId++, kind, level };
+        const spot = findRoom(content, 'shelf', shelf, item);
+        const price = getBuyingPrice(trade, bets, item);
+        if (spot) shelf.push({ item, ...spot, price, from: 'bet' });
+    }
+    return shelf;
+}
+
+const fillShelf = (content: Content, world: World, shop: ShopDef): ShelfItem[] => {
+    if ('bets' in shop) return layOutBets(content, world, shop.bets);
+    return shop.stock ? rollShelf(content, world, shop.stock) : [];
+};
+
 /** Rolls the shelves of every shop for one player, at the level of the highest open rift. */
 export const rollShelves = (content: Content, world: World): Shelves =>
     Object.fromEntries(
-        Object.entries(content.trade?.shops ?? {}).map(([name, { stock }]) => [
+        Object.entries(content.trade?.shops ?? {}).map(([name, shop]) => [
             name,
-            stock ? rollShelf(content, world, stock) : [],
+            fillShelf(content, world, shop),
         ]),
     );
 

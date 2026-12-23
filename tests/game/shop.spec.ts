@@ -50,7 +50,7 @@ function fillBag(game: Game, items: readonly Omit<Item, 'id'>[]) {
 }
 
 /** Walks up to a keeper and opens their shop. */
-async function openShop(page: Page, game: Game, keeper: string) {
+async function openShop(page: Page, game: Game, keeper: string, offer = 'Buy & Sell') {
     await page.evaluate((prices) => {
         Object.assign(window.game?.content.trade ?? {}, { worth: prices });
     }, worth);
@@ -60,7 +60,7 @@ async function openShop(page: Page, game: Game, keeper: string) {
     getPlayer(game).position = { x, y: y + 2.5 };
     await expect(page.locator('#prompt')).toContainText('Talk');
     await page.keyboard.press(INTERACT.code);
-    await page.locator('#choice').getByText('Buy & Sell').click();
+    await page.locator('#choice').getByText(offer).click();
     await expect(page.locator('#inventory .shelf')).toBeVisible();
     await expect(page.locator('#choice')).toBeHidden();
     return person;
@@ -332,6 +332,49 @@ test('large prices fit on narrow things', async ({ page, game }, testInfo) => {
         for (const by of over) expect(by, `at ${width}`).toBeLessThanOrEqual(1);
         await page.screenshot({ path: testInfo.outputPath(`large${width}.png`) });
     }
+});
+
+test('a bet at the gambler turns into something in the bag', async ({ page, game }, testInfo) => {
+    await page.goto('/');
+    fillBag(game, []);
+    change(game, { scrap: 1000 });
+    // A price that can be told from the others.
+    const bets = (getAccount(game).shelves.gambler ?? []).map((bet) => ({ ...bet, price: 400 }));
+    change(game, { shelves: { ...getAccount(game).shelves, gambler: bets } });
+    await openShop(page, game, 'gambler', 'Feeling lucky?');
+    const shelf = page.locator('#inventory .shelf');
+    const scrap = page.locator('#inventory .purse .amount');
+    await expect(shelf.locator('.item[data-bet]')).toHaveCount(bets.length);
+    const [first, second] = bets;
+    if (!first || !second) throw new Error('No bets');
+    await page.mouse.move(...(await findCell(page, 'shelf', first.x, first.y)));
+    await expect(page.locator('#item-tooltip .hint')).toHaveText('At least magic. No refunds.');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: testInfo.outputPath('bets.png') });
+
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.up({ button: 'right' });
+    await expect(scrap).toHaveText('600');
+    await expect(page.locator('#inventory .bag .flash')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('flash.png') });
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(1);
+    await expect(page.locator('#inventory .bag .flash')).toHaveCount(0);
+
+    // Carried over by hand, and out of hand once it is paid.
+    await page.mouse.click(...(await findCell(page, 'shelf', second.x, second.y)));
+    await expect(page.locator('#held-item[data-bet]')).toBeVisible();
+    await page.mouse.click(...(await findCell(page, 'bag', 8, 2)));
+    await expect(page.locator('#held-item')).toBeHidden();
+    await expect.poll(() => listBag(game).length).toBe(2);
+    await expect(scrap).toHaveText('200');
+
+    // The next one is too much, and all bets are still there.
+    await page.mouse.click(...(await findCell(page, 'shelf', first.x, first.y)), {
+        button: 'right',
+    });
+    await expect(page.locator('#message')).toHaveText('Not enough scrap for it');
+    await expect(shelf.locator('.item[data-bet]')).toHaveCount(bets.length);
+    expect(getAccount(game).scrap).toBe(200);
 });
 
 for (const keeper of ['partsDealer', 'gardener', 'curioDealer', 'bartender'])

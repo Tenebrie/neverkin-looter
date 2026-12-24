@@ -12,6 +12,8 @@ import type { Garment, PersonPart } from './personShapes.ts';
 import { createArmMover } from './arms.ts';
 import type { Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
+import type { HoofPlace } from './deerGait.ts';
+import { bendBack, getRun, getStrideLength, moveBody, placeHoof } from './deerGait.ts';
 import { ramp } from './loftShapes.ts';
 import type { Stance } from './moves/mover.ts';
 import { getDrumBeat } from './moves/mover.ts';
@@ -21,8 +23,8 @@ import { createSpear } from './weaponShapes.ts';
 
 type Place = readonly [number, number, number];
 
-/** How far the legs swing, and how much ground a full stride covers. Steps aside are shorter. */
-const STRIDE = { ahead: { angle: 0.75, length: 3.3 }, aside: { angle: 0.45, length: 2.2 } };
+/** How much of the bend of her back is left when cloth lies on it, which only knows her at rest. */
+const BEND_UNDER_CLOTH = 0.35;
 /** The length of an upper or a lower arm. */
 const LIMB = 0.37;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -32,6 +34,7 @@ const SHOULDERS = [new THREE.Vector3(0, 0.58, 0.22), new THREE.Vector3(0, 0.58, 
  * How her tail sits, turned up from straight back, and how its flicks go: each lasts `flick`
  * seconds, and the next comes `gap` to `gap + spread` seconds later.
  */
+const TAIL_ROOT = [-0.96, 1.24, 0] as const;
 const TAIL = { turn: 1.1, flick: 0.45, gap: 2.5, spread: 4 };
 
 /** From 0 to 1, scattered, the same for the same number. */
@@ -81,12 +84,12 @@ const DRUM = { ahead: 1.3, up: 0.16, knee: 1.25 };
  */
 const FOOTWORK = { ahead: 0.12, back: 0.1, wide: 1.35, lead: 0.16 };
 
-/** When each leg swings, as a part of the stride: front left and right, then hind left and right. */
+/** Where her legs are, and when each lands, see `deerGait.ts`: front left and right, then hind left and right. */
 const LEGS = [
-    { x: 0.12, z: -0.15, phase: 0 },
-    { x: 0.12, z: 0.15, phase: 0.12 },
-    { x: -0.78, z: -0.16, phase: 0.55 },
-    { x: -0.78, z: 0.16, phase: 0.67 },
+    { x: 0.12, z: -0.15, lands: { run: 0.5, walk: 0.25 } },
+    { x: 0.12, z: 0.15, lands: { run: 0.61, walk: 0.75 } },
+    { x: -0.78, z: -0.16, lands: { run: 0, walk: 0 } },
+    { x: -0.78, z: 0.16, lands: { run: 0.1, walk: 0.5 } },
 ];
 
 /**
@@ -146,9 +149,34 @@ const createDryadOf =
         }[] = [];
 
         // The deer. Slender in the middle, strong at both ends.
-        add(deer, shapes.deer);
-        const tail = add(deer, shapes.tail, [-0.96, 1.24, 0], [0, 0, TAIL.turn]);
-        const legs = shapes.legs.map(({ x, z, phase, thighShape, shinShape }) => {
+        const trunk = add(deer, shapes.deer);
+        const tail = add(deer, shapes.tail, [...TAIL_ROOT], [0, 0, TAIL.turn]);
+        /** How far her back is bent, see `bendBack`. */
+        let bend = 0;
+        const bentAt = { x: 0, y: 0 };
+        const bendTo = (wanted: number) => {
+            if (Math.abs(wanted - bend) < 1e-4) return;
+            bend = wanted;
+            const flat = shapes.deer.getAttribute('position');
+            const position = trunk.geometry.getAttribute('position');
+            for (let index = 0; index < flat.count; index++) {
+                [bentAt.x, bentAt.y] = [flat.getX(index), flat.getY(index)];
+                bendBack(bentAt, bend);
+                position.setXY(index, bentAt.x, bentAt.y);
+            }
+            position.needsUpdate = true;
+            for (const { thigh, x } of legs) {
+                [bentAt.x, bentAt.y] = [x, HIP];
+                bendBack(bentAt, bend);
+                thigh.position.x = bentAt.x;
+                thigh.position.y = bentAt.y;
+            }
+            [bentAt.x, bentAt.y] = [TAIL_ROOT[0], TAIL_ROOT[1]];
+            bendBack(bentAt, bend);
+            tail.position.x = bentAt.x;
+            tail.position.y = bentAt.y;
+        };
+        const legs = shapes.legs.map(({ x, z, lands, thighShape, shinShape }) => {
             const thigh = new THREE.Group();
             const shin = new THREE.Group();
             const isHind = x < 0;
@@ -164,7 +192,7 @@ const createDryadOf =
                 place: isHind ? 'hindHooves' : 'frontHooves',
             });
             const leg: Leg = { thigh, shin, upper: THIGH, lower: SHINS[isHind ? 'hind' : 'front'] };
-            return { ...leg, x, z, phase, isHind };
+            return { ...leg, x, z, lands, isHind };
         });
 
         // The woman. Bark for armour, leaves for hair.
@@ -255,7 +283,11 @@ const createDryadOf =
         const going = { x: 0, z: 0 };
         /** Where her hooves should be, which a move may change. */
         const targets = spots.map((spot) => ({ ...spot, isLoose: false }));
-        const [hoof, toDeer] = [new THREE.Vector3(), new THREE.Matrix4()];
+        const [hoof, runningTo, toDeer] = [
+            new THREE.Vector3(),
+            new THREE.Vector3(),
+            new THREE.Matrix4(),
+        ];
         /** The same, but from the ground, for hooves that stay on it while the rest of her rears up. */
         const fromGround = new THREE.Matrix4();
         const [bent, other]: [LegBend, LegBend] = [
@@ -312,6 +344,9 @@ const createDryadOf =
         const flick = { at: -Infinity, next: 1.5, count: 0 };
         let last: { x: number; z: number } | undefined;
         let stride = 0;
+        /** How much ground the current one covers. */
+        let length = getStrideLength(0, 0);
+        const gait: HoofPlace = { along: 0, lift: 0 };
         /** Where she is going, seen from where she looks. Together at most 1, at full speed. */
         let ahead = 0;
         let aside = 0;
@@ -371,9 +406,12 @@ const createDryadOf =
                 pace = Math.min(1, Math.hypot(ahead, aside));
                 if (isWalking) {
                     const part = Math.abs(Math.sin(direction));
-                    const length = STRIDE.ahead.length * (1 - part) + STRIDE.aside.length * part;
+                    length = getStrideLength(getRun(pace), part);
                     stride = (stride + distance / length) % 1;
                 }
+                const run = getRun(pace);
+                const motionOfBody = moveBody(stride, pace, run);
+                bendTo(motionOfBody.bend * (cloths.length > 0 ? BEND_UNDER_CLOTH : 1));
                 // How the deer speeds up, slows down and turns, as she feels it: forward and to her right.
                 const settle = 1 - Math.exp(-step * 14);
                 const previous = motion.velocity.clone();
@@ -412,15 +450,12 @@ const createDryadOf =
                 // She steps aside rather than turning, and turns a little more when she also goes ahead.
                 deer.rotation.y = -aside * (0.25 + 0.45 * ahead) + stance.hips * 0.12 * (1 - pace);
                 deer.rotation.x = aside * 0.1;
-                const bounce = Math.sin(stride * Math.PI * 2);
                 // Down in front, around her hips, which stay where they are.
                 const kneeling = getKneeling(stance);
-                deer.rotation.z = bounce * 0.05 * ahead - kneeling;
+                deer.rotation.z = motionOfBody.tip * ahead - kneeling;
                 deer.position.set(
                     0.2 - 0.78 * (1 - Math.cos(kneeling)) - HIP * Math.sin(kneeling),
-                    bounce * 0.05 * pace +
-                        HIP * (1 - Math.cos(kneeling)) -
-                        0.78 * Math.sin(kneeling),
+                    motionOfBody.rise + HIP * (1 - Math.cos(kneeling)) - 0.78 * Math.sin(kneeling),
                     0,
                 );
                 deer.position.x += stance.shift * 0.5 * (1 - pace);
@@ -463,26 +498,29 @@ const createDryadOf =
                     ramp(Math.abs(hindRaise) + Math.abs(hindKnee) * 0.5, 0, 0.5);
                 const rearing = ramp(rear, 0, 0.12);
                 for (const [index, leg] of legs.entries()) {
-                    const { phase, isHind } = leg;
+                    const { lands, isHind } = leg;
                     const at = footing.feet[index];
                     if (!at) continue;
                     hoof.set(at.x, at.lift, at.z);
                     const isGrounded = targets[index]?.isLoose === false;
                     if (isGrounded) hoof.multiplyScalar(SIZE).applyMatrix4(fromGround);
-                    else hoof.applyMatrix4(toDeer);
+                    else {
+                        // In the air, it goes along with her, but a run is on the ground.
+                        hoof.applyMatrix4(toDeer);
+                        placeHoof(stride, lands, { run, length, size: SIZE, isHind }, gait);
+                        const spot = spots[index] ?? { x: 0, z: 0 };
+                        const along = gait.along / Math.max(0.01, pace);
+                        runningTo
+                            .set(spot.x + ahead * along, gait.lift, spot.z + aside * along)
+                            .multiplyScalar(SIZE)
+                            .applyMatrix4(fromGround);
+                        hoof.lerp(
+                            runningTo,
+                            Math.min(1, pace * 1.6) * (1 - ramp(stance.rise, 0, 0.1)),
+                        );
+                    }
                     hoof.sub(leg.thigh.position);
                     reachWithLeg(leg, hoof.x, hoof.y, hoof.z, bent);
-
-                    const angle = (stride + phase) * Math.PI * 2;
-                    const swung = Math.sin(angle);
-                    // Bent while it swings to where she is going, and straight while it carries her.
-                    const lifted = Math.max(0, Math.cos(angle)) * pace;
-                    // Stepping aside, the knee comes up, or else the hoof would only fold backwards.
-                    const knee = lifted * 0.6 * Math.abs(aside);
-                    other.aside = -swung * STRIDE.aside.angle * aside;
-                    other.ahead = swung * STRIDE.ahead.angle * ahead + knee + (isHind ? 0.16 : 0);
-                    other.knee = isHind ? 0.3 + lifted * 0.9 : lifted * 1.2;
-                    if (!isGrounded) mixBends(bent, other, Math.min(1, pace * 1.6));
                     if (isHind) {
                         Object.assign(other, { aside: 0, ahead: hindRaise });
                         other.knee = hindKnee;

@@ -42,6 +42,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   point, not just an angle, so skills can target the ground. Pressing a mouse button of the skill bar
   on an opponent locks the aim on to them until it is released or they die. Clicking the name of an
   item out of reach walks there and picks it up; the client decides it, as plain walking input.
+  During a fight, see `createFight`, such clicks attack instead, unless Alt is held.
 - **Engine and content are separate.** The simulation never imports content; it is passed in.
   Definitions may contain code. Everything clients can see is plain data in `World`.
 - **Skills are async functions.** `execute(ctx)` may await what `ctx` returns, and nothing

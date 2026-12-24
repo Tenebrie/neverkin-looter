@@ -5,23 +5,26 @@ import { isTyping } from '../input.ts';
 import type { CueName } from './cues.ts';
 import type { GameSound } from './gameSound.ts';
 import type { HeardSound } from './lastHeard.ts';
+import { HEARD_WITHIN } from './lastHeard.ts';
 
-/** What can be said about a sound. The keys go on from one to the next, and then to playing it. */
+/** What can be said about a sound, by the numbers 1 and 2. The next number plays it. */
 const VERDICTS = [
     { verdict: 'out', label: 'Not that one' },
     { verdict: 'more', label: 'More like that' },
 ] as const;
 
 /**
- * A small list of the last sounds heard, opened with `SOUND_VOTES`, to throw them out or ask for more
- * like them with one click or number, to play each of them again, and to say why. It stays as it was
- * when it opened, and the game goes on meanwhile. A vote given again is taken back.
+ * A list of what was heard lately and how often, opened with `SOUND_VOTES`, to throw sounds out or ask for
+ * more like them, to play each of them again, and to say why. Numbers are for the chosen one, which the
+ * arrows change. It stays as it was when it opened, and the game waits meanwhile, as for a menu. A vote given
+ * again is taken back.
  *
  * Create it before other panels, so that its numbers and Escape reach nothing else.
  */
 export function createVoteList(
     host: HTMLElement,
     sound: Pick<GameSound, 'listHeard' | 'listCandidates' | 'vote' | 'comment' | 'playAlone'>,
+    { onToggle }: { onToggle: () => void },
 ) {
     const box = create('', host);
     box.id = 'sound-votes';
@@ -29,6 +32,8 @@ export function createVoteList(
     box.hidden = true;
     markAsTool(box);
     let heard: readonly HeardSound[] = [];
+    /** The row that the numbers are for. */
+    let chosen = 0;
 
     /** What is left of a cue, once something of it is out. */
     const describeRest = (cue: string): string => {
@@ -42,9 +47,10 @@ export function createVoteList(
     const act = (row: number, column: number) => {
         const one = heard[row];
         if (!one) return;
+        chosen = row;
         const verdict = VERDICTS[column]?.verdict;
-        if (!verdict) return sound.playAlone(one.cue as CueName, one.sound);
-        sound.vote(one.sound, verdict);
+        if (verdict) sound.vote(one.sound, verdict);
+        else sound.playAlone(one.cue as CueName, one.sound);
         draw();
     };
 
@@ -52,7 +58,7 @@ export function createVoteList(
         const button = document.createElement('button');
         button.type = 'button';
         const key = document.createElement('kbd');
-        key.textContent = `${column * heard.length + row + 1}`;
+        key.textContent = `${column + 1}`;
         button.append(key, label);
         button.addEventListener('click', () => act(row, column));
         host.append(button);
@@ -80,20 +86,24 @@ export function createVoteList(
     const close = () => {
         leaveField();
         box.hidden = true;
+        onToggle();
     };
 
     const draw = () => {
+        const scrolled = box.scrollTop;
         box.replaceChildren();
-        create('title', box, 'The last sounds');
-        if (heard.length === 0) create('none', box, 'Nothing was heard yet');
-        heard.forEach(({ cue, sound: name }, row) => {
+        create('title', box, `Heard in the last ${HEARD_WITHIN} seconds`);
+        if (heard.length === 0) create('none', box, 'Nothing');
+        heard.forEach(({ cue, sound: name, count }, row) => {
             const line = create('sound', box);
+            line.toggleAttribute('data-chosen', row === chosen);
             const now = sound.listCandidates(cue as CueName).find((one) => one.sound === name);
             line.dataset.verdict = now?.verdict ?? 'none';
             createButton(line, row, VERDICTS.length, '▶').setAttribute(
                 'aria-label',
                 `Play ${name}`,
             );
+            create('count', line, `${count}×`);
             const names = create('names', line);
             create('cue', names, cue);
             create('candidate', names, name.slice(cue.length + 1));
@@ -105,7 +115,12 @@ export function createVoteList(
             });
             createWhy(line, name, now?.comment ?? '');
         });
-        create('keys', box, `Again takes it back · ${SOUND_VOTES.label} or Esc closes`);
+        create(
+            'keys',
+            box,
+            `↑ ↓ choose · Again takes it back · ${SOUND_VOTES.label} or Esc closes`,
+        );
+        box.scrollTop = scrolled;
     };
 
     // Before anything else hears of it, so that no number here also uses a skill.
@@ -121,17 +136,24 @@ export function createVoteList(
                 if (event.repeat) return;
                 if (box.hidden) {
                     heard = sound.listHeard();
+                    chosen = 0;
                     draw();
                     box.hidden = false;
+                    box.scrollTop = 0;
+                    onToggle();
                 } else close();
             } else if (box.hidden) return;
             else if (isInField) {
                 if (!['Enter', 'NumpadEnter', 'Escape'].includes(code)) return;
                 leaveField();
             } else if (code === 'Escape') close();
-            else if (number > 0 && number <= heard.length * (VERDICTS.length + 1)) {
-                const index = number - 1;
-                if (!event.repeat) act(index % heard.length, Math.floor(index / heard.length));
+            else if (code === 'ArrowUp' || code === 'ArrowDown') {
+                const next = chosen + (code === 'ArrowUp' ? -1 : 1);
+                chosen = Math.max(0, Math.min(heard.length - 1, next));
+                draw();
+                box.querySelector('[data-chosen]')?.scrollIntoView({ block: 'nearest' });
+            } else if (number > 0 && number <= VERDICTS.length + 1) {
+                if (!event.repeat) act(chosen, number - 1);
             } else return;
             event.stopImmediatePropagation();
             // Browsers offer to move through the page with the arrows on F7.
@@ -139,4 +161,10 @@ export function createVoteList(
         },
         { capture: true },
     );
+
+    return {
+        get isOpen() {
+            return !box.hidden;
+        },
+    };
 }

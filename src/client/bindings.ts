@@ -73,7 +73,7 @@ export const SEND = {
     isHeld: ({ ctrlKey, metaKey }: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>) => ctrlKey || metaKey,
     label: isMac ? 'Cmd' : 'Ctrl',
 } as const;
-/** Shows the last sounds heard, to vote on them. */
+/** Shows what was heard lately, to vote on it. */
 export const SOUND_VOTES: Binding = { code: 'F7', label: 'F7' };
 /** Reports a problem, with a picture of the game. */
 export const REPORT: Binding = { code: 'F8', label: 'F8' };

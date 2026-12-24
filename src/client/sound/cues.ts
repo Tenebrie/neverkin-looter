@@ -28,16 +28,14 @@ export interface CueDef<Name extends string = string> {
     layers?: readonly { cue: Name; loudness: number }[];
     /** Strikes at once: whatever leads up to it in the file is cut away. */
     isSudden?: boolean;
-    /** Goes on all the time, so only the last one of all such cues is offered for a vote. */
-    isConstant?: boolean;
     /** Makes everything else quieter for a moment, if it is our own or a danger. */
     ducks?: { by: number; seconds: number };
 }
 
 const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>>>) => cues;
 
-const HOOF = { loudness: -12, pitch: 1.5, variation: 2, voices: 3, isConstant: true };
-const STEP = { loudness: -14, pitch: 2, variation: 2, voices: 3, isConstant: true };
+const HOOF = { loudness: -12, pitch: 1.5, variation: 2, voices: 3 };
+const STEP = { loudness: -14, pitch: 2, variation: 2, voices: 3 };
 
 export const CUES = defineCues({
     swing: {

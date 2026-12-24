@@ -21,7 +21,7 @@ What each is for. Its options are in the comment at the top of its script, which
   affixes, tags and keywords. It never changes source files. What the user sends becomes a folder in
   `logs/workshop/`, whose `changes.json` is exact and `changes.md` readable. Apply them at the source.
   F8 works there too, and its reports have the draft instead of a world.
-- F7 in game: the user votes on the last sounds heard, kept in `logs/soundVotes.jsonl`.
+- F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.
 - `debug` in the game's terminal: draws what the game goes by over the picture, such as `debug collision`
   for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
 - `logs/stats.jsonl`: what the server and every client measured during `dev` and `play`.

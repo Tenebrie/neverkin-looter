@@ -154,7 +154,12 @@ function updateMenu() {
     // A terminal that was open before a reload opens before there is anyone to tell. `connect` does.
     if (!isConnected) return;
     session.setMenu(
-        menu.isOpen || cardTable.isOpen || reportBox.isOpen || terminal.isOpen || editMode.isOn,
+        menu.isOpen ||
+            cardTable.isOpen ||
+            reportBox.isOpen ||
+            voteList.isOpen ||
+            terminal.isOpen ||
+            editMode.isOn,
     );
 }
 
@@ -207,7 +212,13 @@ const editMode = createEditMode(document.body, {
     },
 });
 // Before the skills and the choices, whose numbers it takes while it is open.
-createVoteList(document.body, sound);
+const voteList = createVoteList(document.body, sound, {
+    onToggle() {
+        updateMenu();
+        input.forget();
+        itemActions.length = 0;
+    },
+});
 // Before everything it covers, so that Escape closes it first.
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, () => content);
@@ -478,7 +489,8 @@ function placeAbove(bounds: ScreenRect | undefined): Vec2 {
 function findPerson(): Entity | undefined {
     const { player, world } = session;
     if (!player || player.health <= 0 || pointedAt) return undefined;
-    if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen) return undefined;
+    if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen || voteList.isOpen)
+        return undefined;
     const person = findPersonUnder(content, world.plainEntities, input.pointer(), (id) =>
         renderer.getScreenBounds(id),
     );
@@ -510,7 +522,7 @@ window.addEventListener(
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
-    if (menu.isOpen || reportBox.isOpen || cardTable.isOpen) {
+    if (menu.isOpen || reportBox.isOpen || voteList.isOpen || cardTable.isOpen) {
         itemActions.length = 0;
         walkToGoal.cancel();
         // Stand still, and keep facing the same way by aiming at our own feet.

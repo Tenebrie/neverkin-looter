@@ -1,4 +1,5 @@
 import type { SoundOpinion, SoundVerdict } from '../../net/protocol.ts';
+import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { CueName } from './cues.ts';
@@ -41,7 +42,7 @@ export interface GameSound {
     volume: number;
     /** Silent while something else has the player's ears, such as the card table. */
     setAside(isAside: boolean): void;
-    /** The last sounds heard, the latest first. */
+    /** What was heard in the last `HEARD_WITHIN` seconds, the most frequent first. */
     listHeard(): HeardSound[];
     listCandidates(cue: CueName): CandidateStatus[];
     /** What the player thinks of a sound. The same verdict again takes it back. */
@@ -81,7 +82,7 @@ export function createGameSound(
         : createMixer(SOUND_FILES, { all: toLoudness(volume), music: 1 });
     const votes = createSoundVotes(localStorage, onVote);
     const voices = createVoices(CUES, mixer, votes.isOut);
-    const lastHeard = createLastHeard((cue) => CUES[cue as CueName].isConstant === true);
+    const lastHeard = createLastHeard();
     const counts: Partial<Record<CueName, number>> = {};
 
     // Before anything that keeps presses to itself.
@@ -90,6 +91,8 @@ export function createGameSound(
 
     const now = () => performance.now() / 1000;
     let focus: Vec2 = { x: 0, y: 0 };
+    /** Of the last frame, in seconds of the game. */
+    let gameTime = 0;
     /** What the current frame sets off. The same list every time. */
     const calls: CueCall<CueName>[] = [];
     const createTriggers = () =>
@@ -105,18 +108,20 @@ export function createGameSound(
     return {
         hear(frame, at) {
             focus = at;
+            gameTime = frame.time / TICK_RATE;
             calls.length = 0;
             triggers.update(frame);
-            if (calls.length > 0) lastHeard.add(voices.play(calls, now()));
+            if (calls.length > 0) lastHeard.add(voices.play(calls, now()), gameTime);
         },
         startOver() {
             triggers = createTriggers();
+            lastHeard.forget();
         },
         async play(cue) {
             mixer.unlock();
             await mixer.loaded;
             const heard = voices.play([{ cue, importance: 'own', fade: 0, pan: 0 }], now());
-            lastHeard.add(heard);
+            lastHeard.add(heard, gameTime);
             return heard.map(({ sound }) => sound).reverse();
         },
         playAlone: (cue, sound) => voices.playAlone(cue, sound, now()),
@@ -132,7 +137,7 @@ export function createGameSound(
             isAside = isIt;
             applyVolume();
         },
-        listHeard: lastHeard.list,
+        listHeard: () => lastHeard.list(gameTime),
         listCandidates: (cue) =>
             CUES[cue].candidates.map((candidate) => {
                 const sound = getSoundName(cue, candidate);

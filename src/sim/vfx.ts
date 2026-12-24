@@ -12,7 +12,17 @@ import type { Theme } from './theme.ts';
  */
 export const MOVES = {
     melee: ['thrust', 'slash', 'backslash', 'overhead', 'powerStrike', 'jab', 'lowJab', 'lunge'],
-    ranged: ['quickShot', 'wideShot', 'wideShotBack', 'powerShot'],
+    ranged: [
+        'quickShot',
+        'wideShot',
+        'wideShotBack',
+        'powerShot',
+        'burst',
+        'skyShot',
+        'lowShot',
+        'turningShot',
+        'turningShotBack',
+    ],
     free: [
         'deal',
         'flourish',

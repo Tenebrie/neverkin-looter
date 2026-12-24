@@ -39,6 +39,10 @@ pieces 2×2; back pieces 3×2.
   20% and 5% more damage, or 20% and some armor. Only one of a family per item. This is the main tool
   for anything very desirable: it becomes guaranteed or likely, but comes with a choice. Briar has
   two hoof slots, so she makes the choice twice.
+- **Flat values, not percentages,** for precision, ferocity and haste (the user, 2026-12-24), so that they can
+  scale into the endgame. They are points: one is 1% at level 1, and it takes twice as many every ten levels
+  of whoever has them. What a class has by nature stays the same at every level. Other percentages stay.
+- **Affix Power** multiplies what an item's other affixes rolled. The affixes that give it aren't raised.
 - **"More" multiplies.** Increases add up; `moreDamage` multiplies across its sources, after them,
   for trade-offs such as "and 6% more damage".
 
@@ -60,8 +64,8 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Item level multiplies amounts,** along the curve of `progression.md`: affixes that say they give
-  an amount (`AffixDef.grows`), such as armor or health. Percentages, durations, distances and counts
-  stay the same. An affix keeps the value it rolled, with its fraction. Tooltips show one decimal.
+  an amount (`AffixDef.grows`), such as armor, health or points of precision. Percentages, durations,
+  distances and counts stay the same. An affix keeps the value it rolled. Amounts count in whole numbers.
 - **A base gives the same at every item level** (the user, 2026-12-24), so that nobody has to replace
   their gear at every level. The next base is the upgrade: weapons have one for levels 1 to 5 and one
   from 6 on, see `defineHigherBase`. Only the one for the level drops, is sold or comes out of a bet
@@ -74,6 +78,12 @@ Built (2026-12-22) with the first set of `affixes.md`:
   ranged, attack or spell. `getItemTags` gives both together, and nothing writes the latter down twice.
 - **Conditions are pure,** of facts the simulation keeps about the wearer (how long it has stood
   still or moved, since its dodge, its health), and are asked whenever stats are.
+- **What an affix comes to now** is worked out in `src/sim/wornAffixes.ts`, from what it rolled and the Affix
+  Power it gets, and everything asks there. Tooltips show the value as it is, or would be once worn, and mark
+  a raised one with an arrow. The key for affixes' names also shows by how much, and what is too small for
+  the text, such as how often it happens (`AffixDef.details`).
+- **An affix may need something of what is worn** to do anything at all (`AffixDef.needs`), such as an empty
+  off hand. The buffs it lists in `ownBuffs` go as soon as it stops.
 - **An affix may remember things,** such as which enemies it has hit, in a state it declares with
   defaults. See `decisions.md`.
 

@@ -264,6 +264,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `moreDamage` multiplies, after them. Attacks grow with the weapon and attack damage, spells with
   spell power, or the weapon decides, and a skill's `scales` says which of its values do. Clients work out the same
   numbers for their own prediction.
+- **Precision, ferocity and haste are points,** and `statPoints.ts` alone turns them into the shares that
+  rules use, by the level of whoever has them. In `Stats` they have a type of their own that is no number, so
+  that a rule that takes points for a share doesn't compile. What a class has by nature are other
+  stats, `criticalChance` and `criticalDamage`, which are shares. Monsters have no level and count as level 1.
+- **An affix's value is asked for in one place,** `listWornAffixes`, which adds the Affix Power of what is worn
+  with it. It goes only by what someone wears, which snapshots carry for everyone, so the server, the player's
+  own prediction and what others see agree. `AffixDef.needs` goes by the same, so it can't depend on stats,
+  which would depend on it in turn.
 - **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
   player's own turns, so clients predict them, and the snapshot carries them exactly.
@@ -273,7 +281,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   itself is made when the skill attacks, from what client and server agree on. Three things add to
   a hit there: `AffixDef.afterDodge`, for every hit that skills used after a dodge land within
   its seconds; `AffixDef.against`, for a target as it is then, such as one with a status; and
-  `BuffDef.nextHit`, which the first hit uses up. The dodge's time is the user's turns until the
+  `BuffDef.nextHit` and `nextHitDamage`, stats and flat damage, which the first hit uses up. The dodge's time is the user's turns until the
   skill started, then the skill's own time, so the client's prediction of its own skills agrees with
   the server. Skills set off by buffs, items and strikes neither get these nor use them up.
 - **A status is what a damage type leaves:** its `ailment`, and the buffs in its `statuses`, such as
@@ -297,6 +305,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   what someone wears has rolled, but not what it remembers.
 - **An affix that content lacks is left out,** such as one renamed since a world was saved, with
   a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.
+- **A killing blow is whoever's hurt the enemy in its last 10 s,** see `killCredit.ts`, so affixes that go by
+  one reward helping. The reaction `kill` is still only for who hurt them last, which the curios go by.
+- **Attack speed without a limit is safe:** a skill starts, lands and ends within one tick at most, so there are up
+  to 60 uses a second, however fast someone is. Walls are checked in steps, so fast dashes don't pass them.
+  Many hits in one tick are remembered as one entry.
 - **A hit goes through layers in `defences.ts`:** armor against physical and kinetic, then a
   resistance for each type, then the barrier. Resistances wear down by what they take, and come back
   with health regeneration. What is left of them and of the barrier is part of the actor, so the

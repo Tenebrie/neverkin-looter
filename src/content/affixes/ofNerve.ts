@@ -1,6 +1,7 @@
 import { defineAffix } from '../defineAffix.ts';
+import { LOW_HEALTH } from '../gameWords.ts';
 
-/** State: stronger when it matters. Values are in percent. */
+/** State: faster when it matters. */
 export const ofNerve = defineAffix({
     name: 'of Nerve',
     kind: 'suffix',
@@ -14,10 +15,11 @@ export const ofNerve = defineAffix({
         feet: 'any',
         hooves: 'any',
     },
-    tiers: [{ level: 1, min: 15, max: 15 }],
+    tiers: [{ level: 1, min: 10, max: 10 }],
+    grows: true,
     when: {
-        text: 'Gain {stat} while on [[low health]].',
-        holds: ({ health }) => health < 0.5,
-        stats: (value) => ({ increased: value / 100, haste: 0.1 }),
+        text: 'Gain {stat} while on [[low health]]',
+        holds: ({ health }) => health < LOW_HEALTH,
+        stats: (value) => ({ haste: value }),
     },
 });

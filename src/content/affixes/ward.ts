@@ -30,7 +30,7 @@ export const sharedBarrier: BuffDef = {
     theme: { hot: 0xeafcff, main: 0x7fd8ff, deep: 0x1a4a7a },
     seconds: SHARED_SECONDS,
     // A stack for each point, so that the affix's value decides how much.
-    maxStacks: 100,
+    maxStacks: 1000,
     stats: { barrier: 1 },
 };
 

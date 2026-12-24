@@ -16,7 +16,7 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { defend, passDefences } from './defences.ts';
-import type { DamageMix, DamageType } from './stats.ts';
+import type { DamageAmounts, DamageMix, DamageType } from './stats.ts';
 import { getMainType } from './stats.ts';
 import { interrupt, findOpponents, isEvading } from './skills.ts';
 import { createSight } from './playerSight.ts';
@@ -84,6 +84,8 @@ export interface Attack {
 export interface Boost {
     factor: number;
     critical: boolean;
+    /** Damage on top, which the factor doesn't multiply. */
+    added?: DamageAmounts;
 }
 
 /** Who hears about what happens in combat. */
@@ -141,6 +143,22 @@ const PHYSICAL: DamageMix = { physical: 1 };
 /** Smaller differences are floating point noise. */
 const SAME_PLACE = 0.001;
 
+/** Damage with more of some types on top, and what it is made of then. */
+function addDamage(
+    amount: number,
+    types: DamageMix,
+    added: DamageAmounts = {},
+): { amount: number; types: DamageMix } {
+    const total = Object.values(added).reduce((sum, one) => sum + one, amount);
+    if (total === amount || total <= 0) return { amount, types };
+    const mix: Partial<Record<DamageType, number>> = {};
+    for (const [type, share] of Object.entries(types) as [DamageType, number][])
+        mix[type] = (share * amount) / total;
+    for (const [type, one] of Object.entries(added) as [DamageType, number][])
+        mix[type] = (mix[type] ?? 0) + one / total;
+    return { amount: total, types: mix };
+}
+
 /**
  * Deals damage. Players decide for themselves whether an attack touched them, because they saw it
  * land later than the server did. So attacks on them wait for a verdict.
@@ -173,22 +191,17 @@ export function createCombat(
         actor.invulnerable ?? getActorDef(content, actor).invulnerable ?? false;
 
     const apply = (attack: Attack, hitId?: number): Hit => {
-        const {
-            source,
-            target,
-            amount: baseAmount,
-            types = PHYSICAL,
-            quiet = false,
-            defended = false,
-        } = attack;
+        const { source, target, amount: baseAmount, quiet = false, defended = false } = attack;
         if (target.health <= 0) return MISS;
         const invulnerable = isInvulnerable(target);
-        const { factor, critical } = attack.boost?.() ?? {
-            factor: 1,
-            critical: attack.critical ?? false,
-        };
-        const landed = critical === (attack.critical ?? false) ? attack : { ...attack, critical };
-        const boosted = baseAmount * factor;
+        const boost = attack.boost?.() ?? { factor: 1, critical: attack.critical ?? false };
+        const { critical } = boost;
+        const { amount: boosted, types } = addDamage(
+            baseAmount * boost.factor,
+            attack.types ?? PHYSICAL,
+            boost.added,
+        );
+        const landed = { ...attack, critical, types };
         const taken = defended ? boosted : boosted * getDamageTaken(content, target);
         const {
             dealt: amount,

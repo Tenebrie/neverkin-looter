@@ -94,8 +94,8 @@ Look: orange insulated canvas with reflective strips, copper fittings and rubber
 
 ### Courier's
 
-Fast on the broken roads between city-states. **Haste, and a little health.** Whole outfit: haste
-0.12, health 10.
+Fast on the broken roads between city-states. **Haste, and a little health.** Whole outfit: 12
+haste, health 10.
 
 Look: patched technical fabric in faded teal and black, bright reflective tape, a little mud.
 

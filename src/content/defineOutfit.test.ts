@@ -17,7 +17,7 @@ const piece = (name: string, wornOn: 'torso' | 'hands' | 'legs' | 'back' | 'feet
 const tailors = defineOutfit({
     name: 'Tailor’s',
     look: 'Tweed.',
-    stats: { armor: 10, health: 7, regeneration: 1, haste: 0.12, coldResistance: 30 },
+    stats: { armor: 10, health: 7, regeneration: 1, haste: 12, coldResistance: 30 },
     pieces: {
         tailorsCoat: piece('Coat', 'torso'),
         tailorsThimbles: piece('Thimbles', 'hands'),
@@ -74,21 +74,21 @@ describe('an outfit', () => {
             armor: 5,
             health: 3,
             regeneration: 0.5,
-            haste: 0.06,
+            haste: 6,
             coldResistance: 14,
         });
         expect(tailorsTrousers.stats).toEqual({
             armor: 3,
             health: 3,
             regeneration: 0.3,
-            haste: 0.04,
+            haste: 4,
             coldResistance: 10,
         });
         expect(tailorsThimbles.stats).toEqual({
             armor: 2,
             health: 1,
             regeneration: 0.2,
-            haste: 0.02,
+            haste: 2,
             coldResistance: 6,
         });
         expect(OUTFIT_SHARES.torso + OUTFIT_SHARES.legs + OUTFIT_SHARES.hands).toBeCloseTo(1);

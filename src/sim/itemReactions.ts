@@ -1,6 +1,6 @@
 import type { BuffName } from './names.ts';
 import type { AffixContext } from './affixes.ts';
-import { changeAffixState, findAffixDef } from './affixes.ts';
+import { changeAffixState } from './affixes.ts';
 import type { Attempt } from './attempt.ts';
 import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
@@ -17,6 +17,7 @@ import type { DamageMix, DamageType, Stats } from './stats.ts';
 import { getMainType, getStats } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
+import { listWornAffixes } from './wornAffixes.ts';
 
 /**
  * What an item can see and do when it reacts to what its wearer does. Runs only on the server. What
@@ -84,6 +85,11 @@ export interface ItemReactions {
     hit?(ctx: ItemContext, hit: LandedHit): void;
     /** Someone died whom the wearer hurt last, with the buffs they had. */
     kill?(ctx: ItemContext, death: { target: Actor; had: Actor['buffs'] }): void;
+    /**
+     * The wearer landed a killing blow: someone died whom they hurt last, or shortly before, see
+     * `ASSIST_SECONDS`. So several can each land one on the same enemy.
+     */
+    killingBlow?(ctx: ItemContext, death: { target: Actor }): void;
     /** The wearer's resistance against a type took this much of a hit. */
     absorbed?(ctx: ItemContext, absorbed: { type: DamageType; amount: number }): void;
     /**
@@ -193,16 +199,16 @@ export function createItemReactions(
     ) => {
         const wearer = world.actors.find((actor) => actor.id === id);
         if (!wearer?.inventory || wearer.health <= 0) return;
+        const affixes = listWornAffixes(content, wearer);
         for (const item of getWornItems(wearer.inventory)) {
             const reactions = getItemDef(content, item.kind).react;
             const reaction = reactions?.[name] as
                 ((ctx: ItemContext, ...rest: typeof args) => void) | undefined;
             attempt(() => reaction?.call(reactions, contextOf(wearer, item.kind), ...args));
-            for (const { id: affix, value } of item.affixes ?? []) {
-                const def = findAffixDef(content, affix);
-                const affixReaction = def?.react?.[name] as
+            for (const { item: on, id: affix, def, value } of affixes) {
+                const affixReaction = def.react?.[name] as
                     ((ctx: AffixContext<AffixState>, ...rest: typeof args) => void) | undefined;
-                if (!def || !affixReaction) continue;
+                if (on !== item || !affixReaction) continue;
                 changeAffixState(def, item, affix, (state) => {
                     const ctx = { ...contextOf(wearer, item.kind), value, state };
                     attempt(() => affixReaction.call(def.react, ctx, ...args));
@@ -215,6 +221,7 @@ export function createItemReactions(
         hit: (source: number, hit: LandedHit) => react(source, 'hit', hit),
         kill: (killer: number, target: Actor, had: Actor['buffs']) =>
             react(killer, 'kill', { target, had }),
+        killingBlow: (source: number, target: Actor) => react(source, 'killingBlow', { target }),
         absorbed: (actor: Actor, type: DamageType, amount: number) =>
             react(actor.id, 'absorbed', { type, amount }),
         struck(actor: Actor, source: number, amount: number) {

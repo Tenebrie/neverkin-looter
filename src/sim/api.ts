@@ -4,11 +4,20 @@ export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
 export { getNextFloat } from './rng.ts';
-export { getPowerFactor } from './powerCurve.ts';
+export { getPowerFactor, LEVELS_TO_DOUBLE } from './powerCurve.ts';
 export { FLAT_STATS } from './stats.ts';
+export { ASSIST_SECONDS } from './killCredit.ts';
 export { fitsSlot } from './items.ts';
 export { defineAffix, isUnique } from './affixes.ts';
-export type { AffixContext, AffixDef, RareNames, Rarity, WearerState } from './affixes.ts';
+export type {
+    AffixContext,
+    AffixDef,
+    AffixPower,
+    RareNames,
+    Rarity,
+    WearerState,
+    WornState,
+} from './affixes.ts';
 export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 export type {
     ActorDef,

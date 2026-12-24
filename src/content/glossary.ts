@@ -1,4 +1,6 @@
 import type { DamageType, GlossaryEntry, StatName, Theme } from '../sim/api.ts';
+import { ASSIST_SECONDS, LEVELS_TO_DOUBLE } from '../sim/api.ts';
+import { LOW_HEALTH, PRESENCE, RECENTLY } from './gameWords.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
 // go by their own names, so that the character sheet finds them.
@@ -61,6 +63,9 @@ const RESTORATION_ICON =
     'M12 1.5 L20.5 4.5 L20.5 11.5 C20.5 17 17 20.8 12 22.8 C7 20.8 3.5 17 3.5 11.5 L3.5 4.5 Z ' +
     'M12 5.5 L17 11 L13.6 11 L13.6 17.5 L10.4 17.5 L10.4 11 L7 11 Z';
 
+/** What a point of precision, ferocity or haste is worth. */
+const POINTS = `At level 1, a point is 1%. Every ${LEVELS_TO_DOUBLE} levels, it takes twice as many for the same.`;
+
 const ATTACK_THEME: Theme = { hot: 0xffe2c2, main: 0xffad6a, deep: 0x7a3a10 };
 const SPELL_THEME: Theme = { hot: 0xe6ecff, main: 0xa6b6ff, deep: 0x2a3480 };
 
@@ -88,22 +93,22 @@ export const glossary = {
     },
     precision: {
         name: 'Precision',
-        description: 'The chance that a hit is a critical hit.',
+        description: `Raises the chance that a hit is a critical hit. ${POINTS}`,
         icon: PRECISION_ICON,
         iconColor: 0xffb3a6,
     },
     ferocity: {
         name: 'Ferocity',
-        description: 'How much more a critical hit deals. At +50%, it deals half as much again.',
+        description: `Makes critical hits deal more. ${POINTS}`,
     },
     criticalHit: {
         name: 'Critical Hit',
         description:
-            'A hit that deals more than usual, by your ferocity. Precision is the chance of one.',
+            'A hit that deals more than usual. Precision makes them more likely, and ferocity makes them stronger.',
     },
     haste: {
         name: 'Haste',
-        description: 'Makes skills faster to use, from the wind-up to the recovery.',
+        description: `Makes skills faster to use, from the wind-up to the recovery. ${POINTS}`,
         icon: HASTE_ICON,
         iconColor: 0xf0d9a0,
     },
@@ -207,7 +212,7 @@ export const glossary = {
     },
     lowHealth: {
         name: 'Low Health',
-        description: 'Below half of your maximum health.',
+        description: `Below ${LOW_HEALTH * 100}% of maximum health.`,
         isPlainWord: true,
     },
     stationary: {
@@ -215,9 +220,35 @@ export const glossary = {
         description: 'Standing still for at least a second.',
         isPlainWord: true,
     },
-    revenge: {
-        name: 'Revenge (Melee)',
-        description: 'Happens whenever a monster close to you hits you.',
+    hitInMelee: {
+        name: 'Hit in Melee',
+        description: 'Hit by an enemy who is close to you, whatever they hit you with.',
+        isPlainWord: true,
+    },
+    killingBlow: {
+        name: 'Killing Blow',
+        description: `Killing an enemy. Assists count: one that you hurt within ${ASSIST_SECONDS} s before it died is yours as well, whoever finished it.`,
+    },
+    presence: {
+        name: 'Presence',
+        description: `Everyone within ${PRESENCE} m of you is in your presence.`,
+        isPlainWord: true,
+        onlyWhereMarked: true,
+    },
+    recently: {
+        name: 'Recently',
+        description: `Within the last ${RECENTLY} s.`,
+        isPlainWord: true,
+        onlyWhereMarked: true,
+    },
+    swashbuckling: {
+        name: 'Swashbuckling',
+        description: 'Fighting with a weapon in one hand, and nothing in the other.',
+    },
+    affixPower: {
+        name: 'Affix Power',
+        description:
+            'Raises the values of other affixes: at +50%, they are half as high again. It never raises affixes that give Affix Power themselves.',
     },
     interrupting: {
         name: 'Interrupting',

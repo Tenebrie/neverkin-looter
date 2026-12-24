@@ -117,7 +117,7 @@ it('critical hits deal their bonus as often as their chance says', async () => {
     const criticalContent: Content = {
         ...content,
         actors: {
-            hero: { ...body, stats: { precision: 0.25, ferocity: 0.5 } },
+            hero: { ...body, stats: { criticalChance: 0.25, criticalDamage: 0.5 } },
             dummy: { ...body, team: 'monsters', maxHealth: 1e6 },
         },
     };

@@ -12,9 +12,12 @@ const NAMES: Partial<Record<StatName, string>> = {
     spellPower: 'Spell Power',
     increased: 'Damage',
     moreDamage: 'More Damage',
+    criticalChance: 'Critical Chance',
+    criticalDamage: 'Critical Damage',
     precision: 'Precision',
     ferocity: 'Ferocity',
     haste: 'Haste',
+    weaponSpeed: 'Attack Speed',
     tempo: 'Tempo',
     movementSpeed: 'Movement Speed',
     dodgeRecovery: 'Dodge Recovery',
@@ -176,16 +179,22 @@ export function describeAffix(
     const state = readAffixState(def, item, id);
     const always = def.stats ? describeStats(content, def.stats(value, state)) : [];
     const alignment = def.types?.(value);
-    const { when, afterDodge, against } = def;
+    const { when, afterDodge, against, power = [] } = def;
+    // All that it does needs that to hold.
+    const isPicky = 'needs' in def;
     const lines = [
-        ...always.map((text) => ({ text, conditional: false })),
+        ...power.map((one) => ({
+            text: one.text.replace('{power}', `+${round(one.share(value) * 100)}%`),
+            conditional: isPicky,
+        })),
+        ...always.map((text) => ({ text, conditional: isPicky })),
         ...(alignment ? [{ text: describeAlignment(content, alignment), conditional: false }] : []),
         ...(when ? describeEach(content, when.text, when.stats(value, state), true) : []),
         ...(afterDodge
             ? describeEach(content, afterDodge.text, afterDodge.stats(value), false)
             : []),
         ...(against ? describeEach(content, against.text, against.stats(value), false) : []),
-        ...(def.describe ? [{ text: def.describe(round(value)), conditional: false }] : []),
+        ...(def.describe ? [{ text: def.describe(round(value)), conditional: isPicky }] : []),
     ];
     return lines;
 }

@@ -248,7 +248,7 @@ export function spawnActor(
         ...createFreshFields(),
         // Only those who can land critical hits need luck.
         luck:
-            body || stats?.precision !== undefined
+            body || stats?.criticalChance !== undefined || stats?.precision !== undefined
                 ? Math.floor(getNextFloat(world.rng) * 2 ** 31)
                 : 0,
         ...(name !== undefined && { name }),

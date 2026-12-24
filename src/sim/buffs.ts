@@ -6,7 +6,7 @@ import { getMaxHealth, isSpared } from './actorStats.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
-import type { DamageMix, Power, StatLine } from './stats.ts';
+import type { DamageAmounts, DamageMix, Power, StatLine } from './stats.ts';
 import { getPower } from './stats.ts';
 import { getUnitShare, isLeading } from './units.ts';
 import type { IconPath } from './iconPath.ts';
@@ -14,6 +14,7 @@ import type { Theme } from './theme.ts';
 import type { BuffVfx } from './vfx.ts';
 import { hashToFloat } from './rng.ts';
 import type { Actor, Vec2, World } from './world.ts';
+import { listWornAffixes } from './wornAffixes.ts';
 
 /** Something that an actor has for a while, good or bad. */
 export interface Buff {
@@ -50,6 +51,8 @@ export interface BuffDef {
     seconds?: number;
     /** 1 if left out. */
     maxStacks?: number;
+    /** Its tile says how many stacks there are, however many, as they are an amount that players go by. */
+    showsAmount?: boolean;
     /** Health lost per second, for every stack. */
     wear?: number;
     /** The same, as a share of this power that whoever gave it has at the moment. */
@@ -84,6 +87,11 @@ export interface BuffDef {
      * their stats otherwise. Hits of items and strikes neither get it nor use it up.
      */
     nextHit?: StatLine;
+    /**
+     * Damage that every stack adds to that same hit, by type. It grows with what increases their damage
+     * and with a critical hit, but not with their weapon or the skill.
+     */
+    nextHitDamage?: DamageAmounts;
     /** What their damage is made of while they have it, in place of `ActorDef.types`. */
     types?: DamageMix;
     /** Multiplies their armor, once for every stack. */
@@ -237,6 +245,18 @@ export function takeBuff(actor: Actor, buff: BuffName, stacks = Infinity): void 
     if (!current) return;
     const left = current.stacks - stacks;
     actor.buffs = left > 0 ? { ...others, [buff]: { ...current, stacks: left } } : others;
+}
+
+/**
+ * Takes away the buffs of affixes that no longer do anything, see `AffixDef.ownBuffs`. Call when what
+ * someone wears has changed.
+ */
+export function takeLostBuffs(content: Content, actor: Actor): void {
+    const listOwn = (affixes: readonly { ownBuffs?: readonly BuffName[] }[]) =>
+        affixes.flatMap(({ ownBuffs = [] }) => ownBuffs);
+    const kept = listOwn(listWornAffixes(content, actor).map(({ def }) => def));
+    for (const buff of listOwn(Object.values(content.affixes ?? {})))
+        if (!kept.includes(buff)) takeBuff(actor, buff);
 }
 
 export const createSelfContext = (content: Content, actor: Actor): SelfContext => ({

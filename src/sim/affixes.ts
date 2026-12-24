@@ -4,6 +4,7 @@ import type { ItemContext, ItemReactions } from './itemReactions.ts';
 import type { Inventory } from './inventory.ts';
 import type { AffixState, Item, ItemDef, ItemState, RolledAffix } from './items.ts';
 import { getItemDef } from './items.ts';
+import type { BuffName } from './names.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
@@ -27,19 +28,35 @@ export interface AffixTier {
     max: number;
 }
 
+/** What follows from nothing but what the wearer has on. */
+export interface WornState {
+    /** Whether it holds one weapon in one hand, and nothing in the other. */
+    isSingleWielding: boolean;
+}
+
 /**
  * What the conditions of affixes go by: the wearer as it is now. Times are in seconds, and stop
  * counting at `LONGEST_FACT`.
  */
-export interface WearerState {
+export interface WearerState extends WornState {
     /** Its health, as a share of its maximum before conditions add to it. */
     health: number;
     /** How long it has stood still. 0 while it moves. */
     stillFor: number;
     /** How long it has been moving, or moved before it stopped. */
     movedFor: number;
-    /** Whether it holds one weapon in one hand, and nothing in the other. */
-    isSingleWielding: boolean;
+}
+
+/**
+ * Affix Power: a share more of the values of other affixes, on this item or on what is worn in some
+ * slots, as in `SlotDef.takes`. Affixes that give it are never raised themselves.
+ */
+export interface AffixPower {
+    /** Such as `{power} [[Affix Power]] for this item`, a line in tooltips. */
+    text: string;
+    to: 'thisItem' | readonly string[];
+    /** 0.5 for half as much again. */
+    share(value: number): number;
 }
 
 /** Stats that hold only while something about the wearer does. */
@@ -130,7 +147,14 @@ export interface AffixDef<
      * `getPowerFactor`, in whole numbers. Without this, the level changes nothing, as for percentages, durations, distances and counts.
      */
     grows?: boolean;
-    /** What it always adds to the wearer, from what it rolled. */
+    /**
+     * What has to be true of what the wearer has on for it to do anything at all: its stats, its
+     * reactions and its Affix Power. Its lines in tooltips are dimmed while it isn't.
+     */
+    needs?(worn: WornState): boolean;
+    /** The Affix Power it gives, see `listWornAffixes`. */
+    power?: readonly AffixPower[];
+    /** What it always adds to the wearer, from its value. */
     stats?(value: number, state: Readonly<State>): StatLine;
     /** What it adds only while something holds. */
     when?: AffixCondition<State>;
@@ -144,6 +168,10 @@ export interface AffixDef<
     types?(value: number): DamageMix;
     /** What its tooltip says, where its stats don't say it all, such as for reactions. */
     describe?(value: number): string;
+    /** What is too small for its lines, such as how often it happens. Shows with the names of affixes. */
+    details?: string;
+    /** Buffs it gives its wearer that go as soon as it does nothing any more, such as with its item. */
+    ownBuffs?: readonly BuffName[];
     /**
      * What it remembers, with the values it starts from: plain values, which the engine keeps on
      * the item and saves with the world. Stats that read it are worked out again whenever it
@@ -386,17 +414,13 @@ export const LONGEST_FACT = 10 * TICK_RATE;
 type Facts = Partial<Pick<Actor, 'pace' | 'health'>>;
 
 /** The wearer's state, from the facts that the simulation keeps about it. */
-export function getWearerState(
-    actor: Facts,
-    maxHealth: number,
-    isSingleWielding: boolean,
-): WearerState {
+export function getWearerState(actor: Facts, maxHealth: number, worn: WornState): WearerState {
     const { still = 0, moved = 0 } = actor.pace ?? {};
     return {
         health: maxHealth > 0 ? (actor.health ?? maxHealth) / maxHealth : 1,
         stillFor: still / TICK_RATE,
         movedFor: moved / TICK_RATE,
-        isSingleWielding,
+        ...worn,
     };
 }
 

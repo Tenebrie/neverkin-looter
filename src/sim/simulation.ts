@@ -7,10 +7,11 @@ import { createAilments } from './ailments.ts';
 import type { Interventions } from './interventions.ts';
 import { createInterventions } from './interventions.ts';
 import { createItemReactions } from './itemReactions.ts';
+import { createKillCredit } from './killCredit.ts';
 import { wakeMonsters } from './ai.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
-import { createBuffEffects, decide } from './buffs.ts';
+import { createBuffEffects, decide, takeLostBuffs } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import { recover } from './defences.ts';
@@ -115,9 +116,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const emit = (event: SimEvent) => events.push(event);
     const attempt = createAttempt(host.onError);
     const hooks = createActorHooks(content, world, attempt);
+    const credit = createKillCredit(world);
     const combat = createCombat(content, world, {
         emit,
         onHit(actor, hit) {
+            credit.note(actor.id, hit.source);
             buffs.hit(actor, hit);
             hooks.strike(hit);
             items.struck(actor, hit.source, hit.amount);
@@ -132,11 +135,15 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),
         onBarrierBroken: (actor) => items.barrier(actor, 'broken'),
-        onHurt: (actor, hit) => hooks.hurt(actor, hit),
+        onHurt(actor, hit) {
+            credit.note(actor.id, hit.source);
+            hooks.hurt(actor, hit);
+        },
         onDeath(actor, had, killer) {
             abilities.cancel(actor.id);
             buffs.died(actor, had);
             items.kill(killer, actor, had);
+            for (const id of credit.settle(actor.id, killer)) items.killingBlow(id, actor);
             drops.died(actor, had);
             passName(world, actor);
             experience.died(actor, had);
@@ -173,6 +180,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         combat.remove(id);
         abilities.cancel(id);
         ties.forget(id);
+        credit.forget(id);
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
     const groundFor = createGroundSource(content);
@@ -238,6 +246,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const before = actor.inventory;
             loot.act(actor, item);
             forgetTakenOff(content, before, actor.inventory);
+            if (before?.worn !== actor.inventory?.worn) takeLostBuffs(content, actor);
             // Taking off what gave health takes it away.
             actor.health = Math.min(actor.health, getMaxHealth(content, actor));
         }

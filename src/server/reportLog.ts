@@ -1,5 +1,7 @@
 import type { JsonRecord } from './migrations/allMigrations.ts';
+import { getFormat, migrations } from './migrations/allMigrations.ts';
 import { to4SwordsAndRapiers } from './migrations/to4SwordsAndRapiers.ts';
+import { to5StatPoints } from './migrations/to5StatPoints.ts';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { JPEG_DATA_URL } from '../net/protocol.ts';
@@ -50,10 +52,11 @@ export function createReportLog(
     };
     return {
         saveReport({ note, image, client, ui, player, tick, events, commands, world }) {
+            const format = getFormat(migrations);
             // At once, as the world goes on.
             return keep(note, image, {
                 'report.json': stringifyData(
-                    { note, commit, player, tick, client, ui, commands, events },
+                    { note, commit, format, player, tick, client, ui, commands, events },
                     2,
                 ),
                 'world.json': stringifyData(world),
@@ -75,17 +78,22 @@ export function loadReportedWorld(path: string): World {
     const worldFile = isFolder ? join(path, 'world.json') : path;
     const about = join(isFolder ? path : dirname(path), 'report.json');
     const known = existsSync(about)
-        ? (parseData(readFileSync(about, 'utf8')) as Partial<IssueReport> & { from?: string })
+        ? (parseData(readFileSync(about, 'utf8')) as Partial<IssueReport> & {
+              from?: string;
+              format?: number;
+          })
         : {};
     if (known.from === WORKSHOP)
         throw new Error(
             `${path} is a report from the item workshop, which has no world to load. Its report.json has the address and the draft`,
         );
     // Items that became others since then, wherever they are.
-    const { world: renamed } = to4SwordsAndRapiers.migrate({
+    const renamed = to4SwordsAndRapiers.migrate({
         world: parseData(readFileSync(worldFile, 'utf8')) as JsonRecord,
     });
-    const world = renamed as unknown as World;
+    // Reports from before this one's format don't say theirs. Converting values twice would be wrong.
+    const converted = known.format === undefined ? to5StatPoints.migrate(renamed) : renamed;
+    const world = converted.world as unknown as World;
     // Shopkeepers kept no clothes in earlier versions.
     if (world.accounts)
         world.accounts = Object.fromEntries(

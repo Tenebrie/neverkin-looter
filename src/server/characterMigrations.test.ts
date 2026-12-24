@@ -3,6 +3,7 @@ import type { Json } from './migrations/allMigrations.ts';
 import { to2NameBodyAndGender } from './migrations/to2NameBodyAndGender.ts';
 import { to3CharacterList } from './migrations/to3CharacterList.ts';
 import { to4SwordsAndRapiers } from './migrations/to4SwordsAndRapiers.ts';
+import { to5StatPoints } from './migrations/to5StatPoints.ts';
 
 const migrate = (...characters: Json[]) => {
     const save = { world: { weather: 'rain' }, players: [{ key: 'me', characters, friends: [1] }] };
@@ -120,4 +121,30 @@ it('turns axes into cutlasses and knives into foils wherever they are, and touch
         save('harbourCutlass', 'fencingFoil'),
     );
     expect(to4SwordsAndRapiers.migrate({ world: {} })).toEqual({ world: {} });
+});
+
+it('turns percentages into points that grow with the item, wherever it is, and touches nothing else', () => {
+    const item = (level: number | undefined, values: Record<string, number>) => ({
+        kind: 'foil',
+        ...(level !== undefined && { level }),
+        affixes: Object.entries(values).map(([id, value]) => ({ id, value })),
+    });
+    const save = (...[grown, young, plain]: Json[]) => ({
+        world: { drops: [{ item: grown! }] },
+        players: [{ key: 'me', characters: [{ items: [young!, null, 5] }], locker: [plain!] }],
+        leftOver: [grown!],
+    });
+    const old = [
+        item(11, { poised: 18, cruel: 25, bracing: 15, purposeful: 20, searing: 30 }),
+        item(1, { flourishing: 12, keenEyed: 8, ofNerve: 15 }),
+        item(undefined, { poised: 14, ofPlanting: 8.5 }),
+    ];
+    const migrated = to5StatPoints.migrate(save(...old));
+    const now = [
+        item(11, { poised: 36, cruel: 50, bracing: 20, purposeful: 20, searing: 30 }),
+        item(1, { flourishing: 12, keenEyed: 8, ofNerve: 10 }),
+        item(undefined, { poised: 14, ofPlanting: 8.5 }),
+    ];
+    expect(migrated).toEqual({ ...save(...now), leftOver: [old[0]] });
+    expect(to5StatPoints.migrate({ world: {} })).toEqual({ world: {} });
 });

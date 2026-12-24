@@ -1,11 +1,19 @@
 import { expect, it } from 'vitest';
-import type { SlotDef } from '../sim/items.ts';
+import type { Item, SlotDef } from '../sim/items.ts';
 import { listAllBodies } from '../sim/content.ts';
 import { defineAffix } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import type { WeaponDef } from '../sim/weapons.ts';
-import { describeFit, placeCompared, placeItemTooltip, wouldHold } from './itemTooltip.ts';
+import { getAffixValue } from '../sim/wornAffixes.ts';
+import {
+    describeFit,
+    imagineWearing,
+    placeCompared,
+    placeItemTooltip,
+    wouldHold,
+} from './itemTooltip.ts';
+import { describeAffix } from './statText.ts';
 
 const slot = (
     name: string,
@@ -181,4 +189,53 @@ it('judges what isn’t worn as if it was put on now', () => {
     // What is worn is judged as it is.
     expect(holds({ left: foil })).toBe(true);
     expect(holds({ left: foil, right: other })).toBe(false);
+});
+
+it('says what affixes come to as if the item was put on now', () => {
+    const weapon: WeaponDef = {
+        ...{ kind: 'blade', fights: 'melee', power: 'attack' },
+        damage: { min: 1, max: 1 },
+    };
+    const affix = (family: string) =>
+        ({
+            name: family,
+            kind: 'prefix',
+            family,
+            rollsOn: { weapon: 'any' },
+            tiers: [{ level: 1, min: 1, max: 1 }],
+        }) as const;
+    const content: Content = {
+        room: { width: 10, height: 10 },
+        skills: {},
+        actors: {
+            hero: {
+                ...{ team: 'players', radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10 },
+                ...{ skills: [], body: { ...body, size: { width: 4, height: 4 } } },
+            },
+        },
+        items: { foil: { name: 'Foil', icon: '', shape: ['#'], wornOn: 'weapon', weapon } },
+        affixes: {
+            bold: defineAffix({
+                ...affix('bold'),
+                needs: ({ isSingleWielding }) => isSingleWielding,
+                power: [{ text: 'Bold: {power}', to: 'thisItem', share: (value) => value / 100 }],
+            }),
+            tough: defineAffix({ ...affix('tough'), stats: (value) => ({ armor: value }) }),
+        },
+    };
+    const tough = { id: 'tough', value: 10 };
+    const foil = { id: 1, kind: 'foil', affixes: [{ id: 'bold', value: 80 }, tough] };
+    const read = (worn: Record<string, Item>) => {
+        const hero = spawnActor(createWorld(), content, 'hero', { x: 0, y: 0 });
+        hero.inventory = { bag: [], worn };
+        const wearer = imagineWearing(content, hero, foil);
+        const { value } = getAffixValue(content, wearer, foil, tough);
+        return describeAffix(content, foil, { ...tough, value }).map(({ text }) => text);
+    };
+    expect(read({})).toEqual(['+18 armor']);
+    expect(read({ left: foil })).toEqual(['+18 armor']);
+    expect(read({ left: { id: 2, kind: 'foil' } })).toEqual(['+10 armor']);
+    expect(describeAffix(content, foil, foil.affixes[0]!)).toEqual([
+        { text: 'Bold: +80%', conditional: true },
+    ]);
 });

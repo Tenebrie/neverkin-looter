@@ -159,7 +159,7 @@ describe('lines', () => {
         // The 3 is new, so it is nothing that the affix rolls.
         expect(told?.text).toBe('Every 6 s, [[armor]] stops 17 damage within 3 m.');
         const [other] = listLinesOf(content, 'nimble', 5, 1, describeLines);
-        expect(other?.text).toBe('+5% haste');
+        expect(other?.text).toBe('+5 haste');
     });
 
     it('go once they are empty', () => {

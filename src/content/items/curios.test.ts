@@ -137,7 +137,7 @@ describe('Bloodletter Cleaver', () => {
         ...gameContent,
         classes: {
             ...gameContent.classes,
-            sentinel: { ...sentinel, stats: { ...sentinel.stats, precision: 1 } },
+            sentinel: { ...sentinel, stats: { ...sentinel.stats, criticalChance: 1 } },
         },
     };
 

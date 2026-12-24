@@ -6,10 +6,10 @@ import type { Content, SkillArea, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo, toHeading } from './movement.ts';
-import type { Wielder } from './stats.ts';
 import { getReach, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
+import type { Wielder } from './wornAffixes.ts';
 
 /** A skill in use. */
 export interface Action {

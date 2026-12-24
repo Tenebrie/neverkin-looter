@@ -10,12 +10,13 @@ import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { hashToFloat } from './rng.ts';
 import { getTargetState } from './affixes.ts';
-import type { Stats } from './stats.ts';
+import { getCriticalChance, getCriticalDamage } from './statPoints.ts';
+import type { DamageType, Stats } from './stats.ts';
 import {
     getAfterDodgeStats,
     getAgainstStats,
     getIncrease,
-    getNextHitStats,
+    getNextHit,
     getReach,
     getSkillMix,
     getSkillValues,
@@ -289,11 +290,26 @@ export function createAbilities(
                 hit = addAfterDodge(hit);
                 const state = () => getTargetState(content, target);
                 hit = getAgainstStats(content, user, hit, state) ?? hit;
-                hit = getNextHitStats(content, user, hit, (buff) => takeBuff(user, buff)) ?? hit;
             }
-            const critical = roll < hit.precision;
+            const next = ability.used
+                ? getNextHit(content, user, hit, (buff) => takeBuff(user, buff))
+                : undefined;
+            hit = next?.stats ?? hit;
+            const critical = roll < getCriticalChance(content, user, hit);
+            const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
             const more = hit === stats || increase <= 0 ? 1 : getIncrease(hit, types) / increase;
-            return { factor: more * (critical ? 1 + hit.ferocity : 1), critical };
+            const dealt = getDamageDealt(content, user) * strength;
+            const added = Object.entries(next?.damage ?? {}) as [DamageType, number][];
+            return {
+                factor: more * strength,
+                critical,
+                added: Object.fromEntries(
+                    added.map(([type, amount]) => [
+                        type,
+                        amount * getIncrease(hit, { [type]: 1 }) * dealt,
+                    ]),
+                ),
+            };
         };
 
         const attack = (

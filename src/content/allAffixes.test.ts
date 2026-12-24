@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts';
 import { describeAffix } from '../client/statText.ts';
 import type { AffixDef } from '../sim/affixes.ts';
 import { getAffixDef, getRarity, listAffixesFor, RARITIES, rollItem } from '../sim/affixes.ts';
@@ -87,6 +88,24 @@ it('rolls every piece as legendary, gives feet and hooves movement first, and sa
     }
 });
 
+it('marks only keywords that exist, in what affixes say', () => {
+    const keywords = getKeywords(content);
+    const unknown = Object.entries(affixes as Record<string, AffixDef>).flatMap(([id, { tiers }]) =>
+        describeAffix(content, { id: 1, kind: 'quiltedVest' }, { id, value: tiers[0]!.min })
+            .flatMap(({ text }) => listMarkedWords(text))
+            .filter((word) => !getKeyword(keywords, word))
+            .map((word) => `${id}: ${word}`),
+    );
+    expect(unknown).toEqual([]);
+});
+
+it('names only buffs that exist as those that go with an affix', () => {
+    const named = Object.values(affixes as Record<string, AffixDef>).flatMap(
+        ({ ownBuffs = [] }) => ownBuffs,
+    );
+    expect(named.filter((buff) => !Object.hasOwn(content.buffs, buff))).toEqual([]);
+});
+
 it('rolls every piece as magic, rare and legendary, at the level asked for', () => {
     const pieces = Object.values(outfits).flatMap(({ kinds }) => kinds);
     for (const [index, kind] of pieces.entries()) {
@@ -104,7 +123,9 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
     expect(growing.sort()).toEqual(
         [
             ...['ofLastOrders', 'ofPlanting', 'ofTheHarvest', 'ofTheLifeline'],
-            ...['retorting', 'sharing', 'spiked', 'steadfast'],
+            ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
+            // In points, which are worth less with each level of whoever has them.
+            ...['poised', 'flourishing', 'keenEyed', 'cruel', 'ofNerve', 'purposeful'],
         ].sort(),
     );
     const item = { id: 1, kind: 'quiltedVest' };

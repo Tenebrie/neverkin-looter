@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { ofRapidSlashes, rapidSlashes } from '../content/affixes/ofRapidSlashes.ts';
+import { ofTheHarvest } from '../content/affixes/ofTheHarvest.ts';
+import { ofTheLeech } from '../content/affixes/ofTheLeech.ts';
 import { lifeline, ofTheLifeline } from '../content/affixes/ofTheLifeline.ts';
 import { ofTheOpening } from '../content/affixes/ofTheOpening.ts';
 import { ofTheSidestep } from '../content/affixes/ofTheSidestep.ts';
 import { braced, bracing, spiked, steadfast, steadfastArmor } from '../content/affixes/reprisal.ts';
 import { retorting, sharedBarrier, sharing } from '../content/affixes/ward.ts';
 import { defineAffix } from './affixes.ts';
+import { getSkillSpeed } from './actorStats.ts';
 import { giveBuff } from './buffs.ts';
 import type { Content, DamageTypeDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -43,9 +47,13 @@ const content: Content = {
             moveSpeed: 5,
             acceleration: 1000,
             maxHealth: 100,
-            skills: ['poke', 'lob', 'flurry', 'zap', 'infect'],
+            skills: ['poke', 'lob', 'flurry', 'zap', 'infect', 'slash'],
             dodge: 'roll',
             body: { slots: [slot('hands')], size: { width: 4, height: 4 } },
+        },
+        frail: {
+            ...{ team: 'monsters', radius: 0.5, moveSpeed: 0, acceleration: 0 },
+            ...{ maxHealth: 150, skills: [] },
         },
         // Hits players for 30, as far as 10 away, once a minute.
         brute: {
@@ -126,6 +134,18 @@ const content: Content = {
                 void ctx.explode(ctx.user, 3, 100, { buildUp: 1 });
             },
         },
+        // An attack, half a second long, that goes by the weapon.
+        slash: {
+            windup: 0.2,
+            recovery: 0.3,
+            moveFactor: 0,
+            scales: { damage: 'weapon' },
+            values: { damage: 1 },
+            area: { range: 3, arc: Math.PI * 2 },
+            execute(ctx) {
+                for (const target of ctx.targets()) void ctx.damage(target, 1, { direct: true });
+            },
+        },
         smash: {
             windup: 0,
             recovery: 0.05,
@@ -181,6 +201,8 @@ const content: Content = {
         sharedBarrier,
         braced,
         steadfastArmor,
+        rapidSlashes,
+        fierce: { seconds: 1000, stats: { physicalIncreased: 0.5 } },
     },
     items: { gloves: { name: 'gloves', wornOn: 'hands', shape: ['#'], icon: '' } },
     affixes: {
@@ -217,7 +239,7 @@ const content: Content = {
             against: {
                 text: 'Against an enemy with a status',
                 holds: ({ statuses }) => statuses >= 1,
-                stats: (value) => ({ precision: value / 100, ferocity: value / 100 }),
+                stats: (value) => ({ precision: value, ferocity: value }),
             },
         }),
         // Half as much again against an enemy with two statuses.
@@ -250,6 +272,10 @@ const content: Content = {
         ofTheSidestep,
         ofTheOpening,
         ofTheLifeline,
+        ofTheHarvest,
+        ofTheLeech,
+        // As the game's, for whoever fights with bare hands.
+        ofRapidSlashes: { ...ofRapidSlashes, needs: () => true },
         // Remembers its hits and its kills, and its hits can kill.
         ofReaping: defineAffix<AffixState & { hits: number; kills: number }>({
             name: 'of Reaping',
@@ -331,7 +357,8 @@ function arena(affixes?: Item['affixes'], state?: Item['state']) {
             orders.set(brute.id, { move: { x: 0, y: 0 }, aim: { ...hero.position }, skill: 0 });
         return { brute, smash };
     };
-    return { world, hero, dummy, gloves, hits, taken, skillHits, step, wait, addBrute };
+    const order = (id: number, input: ActorInput) => void orders.set(id, input);
+    return { world, hero, dummy, gloves, hits, taken, skillHits, step, wait, order, addBrute };
 }
 
 describe('of the Sidestep: "Gain 25% more damage for 1.5 s after dodging."', () => {
@@ -437,7 +464,7 @@ describe('what affixes remember', () => {
     });
 });
 
-describe('of the Lifeline: "When a friend within 8 m falls below 30% health"', () => {
+describe('of the Lifeline: "to another player in your presence when they reach low health"', () => {
     it('throws its barrier as a friend falls low, not while they stay low', async () => {
         const { world, gloves, wait } = arena([{ id: 'ofTheLifeline', value: 20 }]);
         const friend = spawnActor(world, content, 'hero', { x: -2, y: 0 });
@@ -453,7 +480,7 @@ describe('of the Lifeline: "When a friend within 8 m falls below 30% health"', (
         expect(friend.buffs.lifeline).toBeUndefined();
         expect(thrownAt()).toBe(first);
         // Up and down again.
-        friend.health = 50;
+        friend.health = 60;
         await wait(1);
         friend.health = 25;
         await wait(1);
@@ -461,7 +488,7 @@ describe('of the Lifeline: "When a friend within 8 m falls below 30% health"', (
         const second = thrownAt();
         expect(second).toBeGreaterThan(first ?? Infinity);
         // Falling again so soon throws nothing.
-        friend.health = 50;
+        friend.health = 60;
         await wait(1);
         friend.health = 25;
         await wait(1);
@@ -475,6 +502,127 @@ describe('of the Lifeline: "When a friend within 8 m falls below 30% health"', (
         await wait(3);
         expect(friend.buffs.lifeline).toBeUndefined();
         expect(gloves.state?.affixes.ofTheLifeline).toEqual({ at: null, low: [friend.id] });
+    });
+});
+
+describe('of the Lifeline, for several', () => {
+    it('gives its barrier to everyone who falls at once in its presence, and not to the wearer', async () => {
+        const { world, hero, wait } = arena([{ id: 'ofTheLifeline', value: 20 }]);
+        const [near, other, far] = [-2, -4, -12].map((x) =>
+            spawnActor(world, content, 'hero', { x, y: 0 }),
+        );
+        await wait(2);
+        for (const one of [near, other, far, hero]) one!.health = 45;
+        await wait(1);
+        const stacks = [near, other, far, hero].map((one) => one?.buffs.lifeline?.stacks);
+        expect(stacks).toEqual([20, 20, undefined, undefined]);
+    });
+});
+
+describe('of the Harvest: "after landing a killing blow"', () => {
+    /** The hero hurts a monster, and a friend kills it so many ticks later. Returns their health then. */
+    const helpKill = async (ticks: number) => {
+        const { world, hero, step, wait, order } = arena([{ id: 'ofTheHarvest', value: 8 }]);
+        const prey = spawnActor(world, content, 'frail', { x: 0, y: 1.5 });
+        const friend = spawnActor(world, content, 'hero', { x: 0, y: 3 });
+        const watcher = spawnActor(world, content, 'hero', { x: 0, y: 6 });
+        watcher.inventory = {
+            bag: [],
+            worn: {
+                hands: { id: 501, kind: 'gloves', affixes: [{ id: 'ofTheHarvest', value: 8 }] },
+            },
+        };
+        hero.health = 50;
+        watcher.health = 50;
+        await step(0);
+        await wait(ticks);
+        expect([prey.health, hero.health]).toEqual([50, 50]);
+        order(friend.id, { move: { x: 0, y: 0 }, aim: { x: 0, y: 1.5 }, skill: 0 });
+        await wait(2);
+        expect(prey.health).toBe(0);
+        return { hero: hero.health, watcher: watcher.health };
+    };
+
+    it('counts for whoever hurt the enemy in the last 10 s, and nobody else', async () => {
+        expect(await helpKill(60)).toEqual({ hero: 58, watcher: 50 });
+        expect(await helpKill(11 * 60)).toEqual({ hero: 50, watcher: 50 });
+    });
+
+    it('counts once for whoever did it alone', async () => {
+        const { world, hero, step, wait } = arena([{ id: 'ofTheHarvest', value: 8 }]);
+        spawnActor(world, content, 'frail', { x: 0, y: 1.5 });
+        hero.health = 50;
+        for (let hit = 0; hit < 2; hit++) {
+            await step(0);
+            await wait(10);
+        }
+        expect(hero.health).toBe(58);
+    });
+});
+
+describe('of the Leech: "Restore 3% of damage dealt as health"', () => {
+    it('heals a share of what a hit dealt, up to a tenth of maximum health a second', async () => {
+        const healedBy = async (value: number) => {
+            const { hero, step, wait } = arena([{ id: 'ofTheLeech', value }]);
+            hero.health = 50;
+            await step(0);
+            await wait(5);
+            await step(0);
+            await wait(5);
+            return hero.health - 50;
+        };
+        // Two hits of 100, on someone with 100 health.
+        expect(await healedBy(3)).toBeCloseTo(6, 5);
+        expect(await healedBy(30)).toBeCloseTo(10, 5);
+    });
+});
+
+describe('of Rapid Slashes: "attack speed for each hit you made recently"', () => {
+    const slashes = [{ id: 'ofRapidSlashes', value: 5 }];
+
+    it('counts every hit for 4 s, and makes only attacks faster', async () => {
+        const { hero, step, wait } = arena(slashes);
+        const usual = getSkillSpeed(content, hero, 'slash');
+        await step(0);
+        await wait(60);
+        await step(0);
+        await wait(2);
+        expect(hero.buffs.rapidSlashes?.stacks).toBe(10);
+        expect(getSkillSpeed(content, hero, 'slash')).toBeCloseTo(usual * 1.1, 10);
+        expect(getSkillSpeed(content, hero, 'poke')).toBe(1);
+        // The first of them is 4 s ago, then the second.
+        await wait(3 * 60 + 10);
+        expect(hero.buffs.rapidSlashes?.stacks).toBe(5);
+        await wait(60);
+        expect(hero.buffs.rapidSlashes).toBeUndefined();
+    });
+
+    it('goes with its item', async () => {
+        const { hero, step, wait, order } = arena(slashes);
+        await step(0);
+        await wait(2);
+        expect(hero.buffs.rapidSlashes).toBeDefined();
+        order(hero.id, {
+            ...{ move: { x: 0, y: 0 }, aim: { x: 1.5, y: 0 } },
+            item: { type: 'unequip', slot: 'hands' },
+        });
+        await wait(1);
+        expect(hero.buffs.rapidSlashes).toBeUndefined();
+        await wait(5);
+        expect(hero.buffs.rapidSlashes).toBeUndefined();
+    });
+
+    it('has no limit but one use a tick, which stays sound at absurd speeds', async () => {
+        const { hero, hits, step, gloves } = arena([{ id: 'ofRapidSlashes', value: 1000 }]);
+        // Holding the button for 10 s, half a second for the first slash.
+        for (let tick = 0; tick < 600; tick++) await step(5);
+        expect(getSkillSpeed(content, hero, 'slash')).toBeGreaterThan(1000);
+        expect(hits.length).toBeLessThanOrEqual(600);
+        expect(hits.length).toBeGreaterThan(500);
+        // What it remembers doesn't grow without end.
+        const { hits: kept } = gloves.state?.affixes.ofRapidSlashes as { hits: unknown[] };
+        expect(kept.length).toBeLessThanOrEqual(4 * 60);
+        expect([hero.position.x, hero.position.y].every(Number.isFinite)).toBe(true);
     });
 });
 
@@ -600,16 +748,14 @@ describe('ward: what the barrier does', () => {
 
 describe('reprisal: "When a monster hits you in melee"', () => {
     it('spikes a monster that hits from close by, and not one from farther than 3 m', async () => {
-        const { hero, wait, addBrute } = arena([{ id: 'spiked', value: 4 }]);
-        giveBuff(content, hero, 'steadfastArmor', 0, { stacks: 10 });
+        const { wait, addBrute } = arena([{ id: 'spiked', value: 4 }]);
         const close = addBrute({ x: -1.5, y: 0 });
         const away = addBrute({ x: -6, y: 0 });
         close.smash();
         away.smash();
         await wait(2);
         const maxHealth = 100_000;
-        // 4 + 20% of 10 armor, which the monster has none of.
-        expect(maxHealth - close.brute.health).toBeCloseTo(6, 5);
+        expect(maxHealth - close.brute.health).toBeCloseTo(4, 5);
         expect(away.brute.health).toBe(maxHealth);
     });
 
@@ -617,11 +763,42 @@ describe('reprisal: "When a monster hits you in melee"', () => {
         const { hero, skillHits, step, wait, addBrute } = arena([{ id: 'bracing', value: 15 }]);
         addBrute({ x: -1.5, y: 0 }).smash();
         await wait(2);
-        expect(hero.buffs.braced?.stacks).toBe(1);
+        expect(hero.buffs.braced?.stacks).toBe(15);
         await step(2);
         await wait(150);
         expect(skillHits()).toEqual([115, 100, 100, 100]);
         expect(hero.buffs.braced).toBeUndefined();
+    });
+
+    it('keeps the brace until a hit, however long, and adds nothing to it with more blows', async () => {
+        const { hero, wait, addBrute } = arena([{ id: 'bracing', value: 15 }]);
+        for (const y of [0, 0.2]) addBrute({ x: -1.5, y }).smash();
+        await wait(60 * 60);
+        expect(hero.buffs.braced?.stacks).toBe(15);
+    });
+
+    it('loses the brace with the item that gave it', async () => {
+        const { hero, wait, order, addBrute } = arena([{ id: 'bracing', value: 15 }]);
+        addBrute({ x: -1.5, y: 0 }).smash();
+        await wait(2);
+        order(hero.id, {
+            ...{ move: { x: 0, y: 0 }, aim: { x: 1.5, y: 0 } },
+            item: { type: 'unequip', slot: 'hands' },
+        });
+        await wait(1);
+        expect(hero.buffs.braced).toBeUndefined();
+    });
+
+    it('raises the brace by what increases its type, and makes the hit that much more physical', async () => {
+        const { hero, skillHits, step, wait } = arena([{ id: 'charged', value: 100 }]);
+        giveBuff(content, hero, 'fierce', 0);
+        giveBuff(content, hero, 'braced', 0, { stacks: 50 });
+        await step(0);
+        await wait(2);
+        // 100 static, which nothing increases, and 50 physical with half as much again.
+        expect(skillHits()).toEqual([175]);
+        expect(builtUp.map(Math.round)).toEqual([100]);
+        expect(buildUps.physical).toHaveLength(1);
     });
 
     it('stands firm with more armor, up to three times', async () => {

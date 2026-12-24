@@ -1,10 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Content } from '../sim/content.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import type { IssueReport } from './game.ts';
+import { getFormat, migrations } from './migrations/allMigrations.ts';
 import { createReportLog, loadReportedWorld, nameReport } from './reportLog.ts';
 import { createStatsLog } from './statsLog.ts';
 
@@ -65,6 +66,7 @@ describe('saving', () => {
         expect(about).toEqual({
             note: report.note,
             commit: 'abc1234',
+            format: getFormat(migrations),
             player: report.player,
             tick: 900,
             client: report.client,
@@ -191,6 +193,22 @@ describe('loading', () => {
         report.world.drops = [{ ...drop, item: { id: 77, kind: 'hatchet' } }];
         const world = loadReportedWorld(join(folder, log.saveReport(report) ?? ''));
         expect(world.drops.map(({ item }) => item.kind)).toEqual(['harbourCutlass']);
+    });
+
+    it('converts what items rolled in reports from before stats were in points, and only there', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        const position = { x: 1, y: 1 };
+        const item = { id: 78, kind: 'foil', level: 11, affixes: [{ id: 'poised', value: 18 }] };
+        report.world.drops = [{ id: 78, position, from: position, droppedAt: 0, item }];
+        const saved = join(folder, log.saveReport(report) ?? '');
+        const load = () => loadReportedWorld(saved).drops[0]?.item.affixes?.[0]?.value;
+        expect(load()).toBe(18);
+        const about = join(saved, 'report.json');
+        const { format, ...old } = JSON.parse(readFileSync(about, 'utf8')) as { format: number };
+        expect(format).toBeGreaterThanOrEqual(5);
+        writeFileSync(about, JSON.stringify(old));
+        expect(load()).toBe(36);
     });
 
     it('puts the player who reported first, from the folder or its world', () => {

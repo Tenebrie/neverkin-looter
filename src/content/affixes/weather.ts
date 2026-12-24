@@ -1,7 +1,7 @@
 import type { DamageType } from '../../sim/api.ts';
 import { defineAffix } from '../defineAffix.ts';
 
-// Weather: a resistance of one type, which its word says.
+// Weather: a resistance of one type, which its word says, or a little of all that weather brings.
 
 const proof = (name: string, type: DamageType) =>
     defineAffix({
@@ -24,3 +24,18 @@ export const insulated = proof('Insulated', 'static');
 export const fireproof = proof('Fireproof', 'fire');
 export const lined = proof('Lined', 'cold');
 export const scrubbed = proof('Scrubbed', 'nature');
+
+/** Off a duck's back. */
+export const anatine = defineAffix({
+    name: 'Anatine',
+    kind: 'prefix',
+    family: 'weather',
+    rollsOn: { torso: 'any', legs: 'any' },
+    tiers: [{ level: 1, min: 4, max: 6 }],
+    stats: (value) => ({
+        staticResistance: value,
+        fireResistance: value,
+        coldResistance: value,
+        natureResistance: value,
+    }),
+});

@@ -72,6 +72,15 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Any item can be given tags** (`ItemDef.tags`), such as single-wielding, from the list in
   `src/content/itemTags.ts`. Weapons also have some for being what they are: their kind, melee or
   ranged, attack or spell. `getItemTags` gives both together, and nothing writes the latter down twice.
+  A weapon's weak type, such as fire, is one of them.
+- **An affix may alter its item** (`AffixDef.alters`): give it tags, which open it to other affixes, or a
+  weapon another weak type. Such an affix is rolled first, and the rest by what the item is then.
+- **A shelved affix is never rolled** (`AffixDef.shelved`), but stays in the code, and works as before on
+  items that have it. It is for ideas that have no home yet. `listAffixesFor` leaves it out.
+- **A line break in an affix's text** begins a new line of the tooltip.
+- **Item tooltips are 30 times their text wide,** whatever they say. Of the 45 lines that affixes had on
+  2026-12-24, 40 fit on one line. Only a window without room for three side by side makes them narrower:
+  an item, and both weapons that are worn instead. While comparing, the item's own moves to make room.
 - **Conditions are pure,** of facts the simulation keeps about the wearer (how long it has stood
   still or moved, since its dodge, its health), and are asked whenever stats are.
 - **An affix may remember things,** such as which enemies it has hit, in a state it declares with

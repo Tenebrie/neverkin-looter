@@ -7,6 +7,7 @@ import { createBrowserView } from './browserView.ts';
 import { createChangesView, listUnsent } from './changesView.ts';
 import { createDraft, STORED_AS } from './draft.ts';
 import { countIssues, createIssuesView } from './issuesView.ts';
+import { createKeywordsView } from './keywordsView.ts';
 import type { Part } from './pageParts.ts';
 import { fill, isField, make } from './pageParts.ts';
 import { createDraftUpgrade } from './oldDrafts.ts';
@@ -20,13 +21,14 @@ import type { Workshop } from './workshopState.ts';
 import { createWorkshop } from './workshopState.ts';
 import './workshop.css';
 
-// The item workshop: a page of its own to browse, check and edit items, affixes and tags. It never changes the
+// The item workshop: a page of its own to browse, check and edit items, affixes, tags and keywords. It never changes the
 // code: edits are a draft in this browser, which is sent to the server as a report.
 
 const TITLES: Readonly<Record<View, string>> = {
     items: 'Items',
     affixes: 'Affixes',
     tags: 'Tags',
+    keywords: 'Keywords',
     grid: 'Grid',
     issues: 'Issues',
     balance: 'Balance',
@@ -37,6 +39,7 @@ const VIEW_PARTS: Readonly<Record<View, (workshop: Workshop) => Part>> = {
     items: (workshop) => createBrowserView(workshop, 'item'),
     affixes: (workshop) => createBrowserView(workshop, 'affix'),
     tags: createTagsView,
+    keywords: createKeywordsView,
     grid: createAffixGrid,
     issues: createIssuesView,
     balance: createBalanceView,
@@ -60,7 +63,7 @@ const workshop = createWorkshop(content, draft, createWorkshopConnection(), {
 });
 
 // Before what it covers, so that Escape closes an explanation first.
-createKeywordStack(document.body, content);
+createKeywordStack(document.body, () => workshop.drafted.content);
 const tabs = make('nav', { className: 'tabs' });
 const host = make('div', { className: 'view' });
 const said = make('p', { className: 'said', attributes: { 'aria-live': 'polite' } });

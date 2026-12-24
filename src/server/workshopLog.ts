@@ -1,5 +1,5 @@
 import type { ChangeText, Names } from '../net/workshopChangeText.ts';
-import { describeChange } from '../net/workshopChangeText.ts';
+import { describeChange, getAffixName } from '../net/workshopChangeText.ts';
 import type { Change, NoteSubject } from '../net/workshopChanges.ts';
 import type { Content } from '../sim/content.ts';
 import { keepInFolder } from './reportLog.ts';
@@ -50,16 +50,24 @@ function writeChanges(
     changes: readonly Change[],
     content: Pick<Content, 'items' | 'affixes'> & Names,
 ): string {
-    const { items = {}, affixes = {}, itemTags = {} } = content;
-    const defs = { item: items, affix: affixes, tag: itemTags, place: {} };
+    const { items = {}, affixes = {}, itemTags = {}, glossary = {} } = content;
+    const defs = { item: items, affix: affixes, tag: itemTags, keyword: glossary, place: {} };
     const getHeading = ({ type, id }: NoteSubject) => {
         const added = changes.find(
             (change) =>
                 change.type === 'add' && change.about.type === type && change.about.id === id,
         );
-        const given = added?.type === 'add' ? added.fields.name : undefined;
+        const { name: given, kind } = added?.type === 'add' ? added.fields : {};
         const known = (defs[type] as Readonly<Record<string, { name: string }>>)[id]?.name;
-        const name = known ?? (typeof given === 'string' ? given : undefined);
+        const isUnnamed =
+            type === 'affix' && given === '' && (kind === 'prefix' || kind === 'suffix');
+        const name =
+            known ??
+            (isUnnamed
+                ? getAffixName({ name: '', kind })
+                : typeof given === 'string' && given !== ''
+                  ? given
+                  : undefined);
         return `## ${name === undefined ? '' : `${name}, `}${type} \`${id}\``;
     };
     const byHeading = Map.groupBy(changes, ({ about }) => getHeading(about));

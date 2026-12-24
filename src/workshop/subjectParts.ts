@@ -5,14 +5,14 @@ import { getChangeKey } from './draft.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { findAdded, findShown, isRemoved, listAbout } from './workshopState.ts';
+import { findAdded, getName, isRemoved, listAbout } from './workshopState.ts';
 
-// What the views of items, of affixes and of tags have in common.
+// What the views of everything that can be changed have in common.
 
 /** What has a list and a page for each one. */
-export type ListedType = Exclude<Subject['type'], 'tag'>;
+export type ListedType = Exclude<Subject['type'], 'tag' | 'keyword'>;
 
-const VIEWS_OF = { item: 'items', affix: 'affixes', tag: 'tags' } as const;
+const VIEWS_OF = { item: 'items', affix: 'affixes', tag: 'tags', keyword: 'keywords' } as const;
 export const viewOf = ({ type }: Subject) => VIEWS_OF[type];
 
 export const linkTo = (workshop: Workshop, about: NoteSubject): string =>
@@ -41,14 +41,19 @@ export function createHeading(
     workshop: Workshop,
     about: Subject,
     describe: () => readonly string[],
-    /** Does the removing, where more has to go than what it is about. */
-    onRemove?: () => void,
+    {
+        onRemove,
+        onDuplicate,
+    }: {
+        /** Does the removing, where more has to go than what it is about. */
+        onRemove?: () => void;
+        onDuplicate?: () => void;
+    } = {},
 ): Part {
     const element = make('header', { className: 'detail-heading' });
     return {
         element,
         refresh() {
-            const def = findShown(workshop, about);
             const mark = getMark(workshop, about);
             const remove = () => {
                 workshop.draft.settle();
@@ -66,17 +71,30 @@ export function createHeading(
             const label = mark === 'removed' ? 'Put back' : 'Remove';
             fill(
                 element,
-                make('h1', {}, def?.name || 'Without a name'),
+                make('h1', {}, getName(workshop, about)),
                 make('code', {}, about.id),
                 ...describe().map((text) => make('span', { className: 'about' }, text)),
                 mark && make('span', { className: 'mark', dataset: { mark } }, mark),
                 make(
-                    'button',
-                    {
-                        ...{ type: 'button', className: 'quiet', onclick: remove },
-                        dataset: { key: 'remove' },
-                    },
-                    label,
+                    'span',
+                    { className: 'actions' },
+                    onDuplicate &&
+                        make(
+                            'button',
+                            {
+                                ...{ type: 'button', className: 'quiet', onclick: onDuplicate },
+                                dataset: { key: 'duplicate' },
+                            },
+                            'Duplicate',
+                        ),
+                    make(
+                        'button',
+                        {
+                            ...{ type: 'button', className: 'quiet', onclick: remove },
+                            dataset: { key: 'remove' },
+                        },
+                        label,
+                    ),
                 ),
             );
         },

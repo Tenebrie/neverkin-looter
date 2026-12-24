@@ -20,8 +20,7 @@ export function getChangeKey(change: Change): string {
 
 /** Whether it asks for nothing, such as a field that is again as it was. */
 function isIdle(change: Change): boolean {
-    if (change.type === 'field' || change.type === 'text')
-        return isSameValue(change.from, change.to);
+    if (change.type === 'field') return isSameValue(change.from, change.to);
     if (change.type === 'note') return change.note.trim() === '';
     return change.type === 'drawing' && change.verdict === 'comment' && change.note.trim() === '';
 }

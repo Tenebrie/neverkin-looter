@@ -1,5 +1,6 @@
 import { describeChange } from '../net/workshopChangeText.ts';
 import type { Change, DraftEntry, NoteSubject } from '../net/workshopChanges.ts';
+import { isOwnFamily } from './affixFamilies.ts';
 import type { ChangeState } from './applyDraft.ts';
 import { toTitle } from './catalogue.ts';
 import { findDef, readField } from './definitionFields.ts';
@@ -8,7 +9,7 @@ import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
 import { linkTo } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { findShown, getNames } from './workshopState.ts';
+import { getName, getNames } from './workshopState.ts';
 
 const STATES: Readonly<Record<ChangeState, string>> = {
     open: '',
@@ -28,12 +29,31 @@ export const listUnsent = ({ draft, drafted }: Workshop): Change[] =>
             return state !== 'done' && state !== 'gone';
         });
 
-/** A change from what the game has now, which may have moved on since it was made. */
-function toLatest({ base }: Workshop, change: Change): Change {
-    const def = change.type === 'field' ? findDef(base, change.about) : undefined;
-    return change.type === 'field' && def
-        ? { ...change, from: readField(def, change.field) }
-        : change;
+/** A change as it came out: in the family that was found for it, and without empty lines at its end. */
+function toFinished({ drafted }: Workshop, change: Change): Change {
+    const { affixes = {} } = drafted.content;
+    const family = affixes[change.about.id]?.family;
+    const named = family === undefined || isOwnFamily(family) ? undefined : family;
+    if (change.type === 'field') {
+        const isFamily = change.field === 'family' && named !== undefined;
+        return isFamily ? { ...change, to: named } : change;
+    }
+    if (change.type === 'text') return { ...change, text: change.text.trimEnd() };
+    if (change.type !== 'add' || change.about.type !== 'affix') return change;
+    return {
+        ...change,
+        ...(change.text !== undefined && { text: change.text.trimEnd() }),
+        fields: { ...change.fields, ...(named !== undefined && { family: named }) },
+    };
+}
+
+/** The same as it is sent: from what the game has now, which may have moved on since it was made. */
+function toLatest(workshop: Workshop, change: Change): Change {
+    const finished = toFinished(workshop, change);
+    const def = finished.type === 'field' ? findDef(workshop.base, finished.about) : undefined;
+    return finished.type === 'field' && def
+        ? { ...finished, from: readField(def, finished.field) }
+        : finished;
 }
 
 /** Everything in the draft, each to take back by itself, and the way to send it. */
@@ -77,11 +97,14 @@ export function createChangesView(workshop: Workshop): Part {
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) form.requestSubmit();
     };
 
-    const getName = (about: NoteSubject) =>
-        about.type === 'place' ? toTitle(about.id) : findShown(workshop, about)?.name || about.id;
+    const getTitle = (about: NoteSubject) =>
+        about.type === 'place' ? toTitle(about.id) : getName(workshop, about);
     const makeEntry = ({ change }: DraftEntry) => {
         const key = getChangeKey(change);
-        const { title, before, after } = describeChange(change, getNames(workshop));
+        const { title, before, after } = describeChange(
+            toFinished(workshop, change),
+            getNames(workshop),
+        );
         const state = workshop.drafted.states.get(key) ?? 'open';
         return make(
             'div',
@@ -89,7 +112,7 @@ export function createChangesView(workshop: Workshop): Part {
             make(
                 'a',
                 { className: 'row name', href: linkTo(workshop, change.about), dataset: { key } },
-                getName(change.about),
+                getTitle(change.about),
             ),
             make('span', { className: 'title' }, title),
             make(
@@ -104,7 +127,7 @@ export function createChangesView(workshop: Workshop): Part {
                 {
                     ...{ type: 'button', className: 'quiet' },
                     dataset: { key: `undo ${key}` },
-                    ariaLabel: `Undo ${title} of ${getName(change.about)}`,
+                    ariaLabel: `Undo ${title} of ${getTitle(change.about)}`,
                     onclick: () => workshop.draft.remove(key),
                 },
                 'Undo',

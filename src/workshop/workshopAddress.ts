@@ -5,14 +5,27 @@ import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
 // What is open in the workshop, which its address holds behind the `#`, so that a reload or a link
 // leads back there.
 
-export const VIEWS = ['items', 'affixes', 'tags', 'grid', 'issues', 'balance', 'changes'] as const;
+export const VIEWS = [
+    'items',
+    'affixes',
+    'tags',
+    'keywords',
+    'grid',
+    'issues',
+    'balance',
+    'changes',
+] as const;
 export type View = (typeof VIEWS)[number];
 
 export interface Address {
     view: View;
-    /** The item, affix or tag that is open, or the place whose bases are compared. */
+    /** The item, affix, tag or keyword that is open, or the place whose bases are compared. */
     id: string | undefined;
     search: string;
+    /** What something new starts in: the family of an affix, or the place of an item. */
+    within: string;
+    /** The family that a new one is a copy of. */
+    copy: string;
     // The item that shows as a preview.
     level: number;
     rarity: Rarity;
@@ -30,6 +43,8 @@ const START: Address = {
     view: 'items',
     id: undefined,
     search: '',
+    within: '',
+    copy: '',
     level: 1,
     rarity: 'rare',
     seed: 1,
@@ -53,6 +68,8 @@ export function parseAddress(hash: string): Address {
         // A name of something in content, so anything else can't be found.
         id: /^\w+$/.test(id) ? id : undefined,
         search: params.get('search') ?? START.search,
+        within: params.get('within') ?? START.within,
+        copy: params.get('copy') ?? START.copy,
         level: isWhole(level, HIGHEST_ITEM_LEVEL) ? level : START.level,
         rarity: Object.hasOwn(RARITIES, rarity) ? (rarity as Rarity) : START.rarity,
         seed: isWhole(seed, 2 ** 31) ? seed : START.seed,
@@ -62,10 +79,22 @@ export function parseAddress(hash: string): Address {
     };
 }
 
+const NAMES = [
+    'search',
+    'within',
+    'copy',
+    'level',
+    'rarity',
+    'seed',
+    'wanted',
+    'on',
+    'sort',
+] as const satisfies readonly (keyof Address)[];
+
 /** The other way round, without what is as at the start. */
 export function formatAddress(address: Address): string {
     const params = new URLSearchParams();
-    for (const name of ['search', 'level', 'rarity', 'seed', 'wanted', 'on', 'sort'] as const) {
+    for (const name of NAMES) {
         const value = String(address[name] ?? '');
         if (value !== String(START[name] ?? '')) params.set(name, value);
     }

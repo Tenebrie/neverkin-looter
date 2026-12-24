@@ -287,6 +287,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   better, so balance changes never rewrite them. Rarity is counted from the affixes, never stored. A
   unique is an item with a reaction of its own, whatever its rarity. Affixes are content, one file
   per family, and `rollItem` rolls them in the simulation, so the server decides.
+- **An affix can alter its item, as plain data:** `AffixDef.alters` gives it tags or, for a weapon, another
+  weak type, which is a tag of weapons too. `getAlteredDef` is the only place that works out what an item
+  is by now, for damage, the tooltip and the character sheet. `rollItem` first rolls as it would without
+  altering. If an altering affix is among what comes out, that one stays and everything else rolls again
+  from what the altered item can have, so altering affixes are as likely as any other. The tags are only
+  for rolling: what skills need goes by the kind of item.
 - **What an affix remembers lives on its item,** as `item.state`, the one part of an item that
   changes in place, with a version that grows with every change. The affix declares it with
   defaults, and its reactions read and write it as they like, the same object also for reactions
@@ -358,12 +364,18 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
   rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
 - **The item workshop only writes reports.** It is a page of its own at `/workshop`, in `src/workshop`,
-  to browse, check and edit items, affixes and tags, and the game never imports from it. Edits are a draft in
-  the browser, which its previews apply to the game's content. Sending the draft makes a folder in
+  to browse, check and edit items, affixes, tags and keywords, and the game never imports from it. Edits
+  are a draft in the browser, which its previews apply to the game's content. Sending the draft makes a folder in
   `logs/workshop`, and whoever applies it changes the source. Its preview is the game's own tooltip, and
   `canRollOn` and `listAffixesFor` tell it which affixes an item can have. F8 reports a problem with the
   workshop itself, with the game's box and picture. Such a report lies in `logs/reports` too, but has the
   draft in place of a world.
+- **The workshop sends an affix's lines as a template,** see `lineTemplate.ts`: `{value}` is what was
+  rolled, `{50 of 110}` reads 50 when 110 was rolled and goes along with it, and any other number is fixed.
+  Nobody types these: whoever writes sees the numbers for the level shown, and chooses below the text which
+  of them roll. New affixes and rewordings are the same in this.
+- **The workshop finds a family by how it reads,** whatever its capitals and spaces, in `affixFamilies.ts`,
+  which the whole draft goes through. A new affix without a family is one of its own.
 - **The server takes the workshop's connections only with `--terminal`,** as for debug commands, because
   they write files and are for whoever works on the game. It also refuses pages from another host than
   its own, because any website that is open in the browser could connect to a server on this computer.

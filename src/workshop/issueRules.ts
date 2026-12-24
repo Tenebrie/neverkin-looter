@@ -1,8 +1,8 @@
 import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts';
-import { describeLevels, getTagName } from '../net/workshopChangeText.ts';
+import { describeLevels, getAffixName, getTagName } from '../net/workshopChangeText.ts';
 import type { NoteSubject } from '../net/workshopChanges.ts';
 import type { AffixKind } from '../sim/affixes.ts';
-import { canRollOn, growValue, isUnique, RARITIES } from '../sim/affixes.ts';
+import { growValue, isUnique, RARITIES } from '../sim/affixes.ts';
 import type { DraftedContent } from './applyDraft.ts';
 import { listLinesOf } from './applyDraft.ts';
 import {
@@ -17,16 +17,14 @@ import {
     toTitle,
 } from './catalogue.ts';
 import { getStatWorth, measureItem } from './itemMeasures.ts';
-import {
-    listAffixesAsking,
-    listItemsTagged,
-    listOwnTags,
-    listSkillsNeeding,
-} from './tagCatalogue.ts';
+import { getReach } from './reachableAffixes.ts';
+import { listAffixesAsking, listOwnTags, listSkillsNeeding } from './tagCatalogue.ts';
 
 export interface Issue {
     about: NoteSubject;
     text: string;
+    /** The word that a new keyword would solve it for. */
+    word?: string;
 }
 
 /** One kind of problem, and how to find it. To look for another, add it to `issueRules`. */
@@ -72,14 +70,20 @@ const tooFewFamilies: IssueRule = {
         ),
 };
 
+/** Those that are meant to roll. */
+const listRolling = (content: DraftedContent['content']) =>
+    listAffixes(content).filter(([, { shelved }]) => !shelved);
+
 const rollsNowhere: IssueRule = {
     id: 'rollsNowhere',
     title: 'Affixes that nothing can roll',
-    help: 'No item goes where they roll, or they have no tier that the level of such an item reaches.',
+    help: 'No item where they roll has a tag they ask for, or none reaches the level of their first tier.',
     find: ({ content }) =>
-        listAffixes(content).flatMap(([id, affix]): Issue[] => {
+        listRolling(content).flatMap(([id, affix]): Issue[] => {
             const about = { type: 'affix', id } as const;
-            const able = listItems(content).filter(([, def]) => canRollOn(affix, def));
+            const able = listItems(content).filter(([, def]) =>
+                getReach(content, def).affixes.some((one) => one.id === id),
+            );
             if (able.length === 0) return [{ about, text: 'No item can have it' }];
             const top = Math.max(...able.map(([, def]) => getTopLevel(def)));
             return affix.tiers.some(({ level }) => level <= top)
@@ -114,7 +118,7 @@ const unknownKeywords: IssueRule = {
         const check = (about: Issue['about'], texts: readonly string[]): Issue[] =>
             [...new Set(texts.flatMap(listMarkedWords))]
                 .filter((word) => !getKeyword(keywords, word))
-                .map((word) => ({ about, text: `[[${word}]]` }));
+                .map((word) => ({ about, text: `[[${word}]]`, word }));
         return [
             ...listItems(content).flatMap(([id, { effect = '', flavor = '' }]) =>
                 check({ type: 'item', id }, [effect, flavor]),
@@ -233,7 +237,9 @@ const uselessTags: IssueRule = {
             const isAsked =
                 listAffixesAsking(content, id).length + listSkillsNeeding(content, id).length > 0;
             const lacks = [
-                listItemsTagged(content, id).length > 0 ? '' : 'No item has it',
+                listItems(content).some(([, def]) => getReach(content, def).tags.has(id))
+                    ? ''
+                    : 'No item has it',
                 isAsked ? '' : 'No affix or skill asks for it',
             ].filter(Boolean);
             return lacks.length > 0 ? [{ about: { type: 'tag', id }, text: lacks.join('. ') }] : [];
@@ -243,23 +249,32 @@ const uselessTags: IssueRule = {
 const askedInVain: IssueRule = {
     id: 'askedInVain',
     title: 'Affixes that ask for what nothing has',
-    help: 'An affix asks for a tag that no item in that slot has.',
-    find: ({ content }) =>
-        listAffixes(content).flatMap(([id, { rollsOn }]) =>
-            Object.entries(rollsOn).flatMap(([slot, rule = 'any']) =>
-                (rule === 'any' ? [] : rule)
-                    .filter(
-                        (tag) =>
-                            !listItemsTagged(content, tag).some(([, def]) =>
-                                getPlaces(def).includes(slot),
-                            ),
-                    )
-                    .map((tag) => ({
-                        about: { type: 'affix' as const, id },
-                        text: `Nothing on ${toTitle(slot)} is “${getTagName(content, tag)}”`,
-                    })),
-            ),
-        ),
+    help: 'An affix asks for a tag that no item in that slot has, and that no other affix can give it there.',
+    find({ content }) {
+        const places = listPlaces(content);
+        const canBe = (place: string, tag: string) =>
+            listItems(content).some(
+                ([, def]) => getPlaces(def).includes(place) && getReach(content, def).tags.has(tag),
+            );
+        const list = (some: readonly string[]) => some.map(toTitle).join(', ');
+        return listRolling(content).flatMap(([id, { rollsOn }]) => {
+            const asked = Object.entries(rollsOn).flatMap(([slot, rule = 'any']) =>
+                (rule === 'any' ? [] : rule).map((tag) => ({ slot, tag })),
+            );
+            const vain = Map.groupBy(
+                asked.filter(({ slot, tag }) => !canBe(slot, tag)),
+                ({ tag }) => tag,
+            );
+            return [...vain].map(([tag, some]) => {
+                const where = places.filter((place) => canBe(place, tag));
+                const only = where.length > 0 ? `, only on ${list(where)}` : '';
+                return {
+                    about: { type: 'affix' as const, id },
+                    text: `Nothing on ${list(some.map(({ slot }) => slot))} is or becomes “${getTagName(content, tag)}”${only}`,
+                };
+            });
+        });
+    },
 };
 
 const unknownTags: IssueRule = {
@@ -274,11 +289,66 @@ const unknownTags: IssueRule = {
         ),
 };
 
+const mixedFamilies: IssueRule = {
+    id: 'mixedFamilies',
+    title: 'Families with prefixes and suffixes',
+    help: 'A family has members of one kind. An item has one of each family, so that a prefix and a suffix of the same would keep each other away.',
+    find({ content }) {
+        const byFamily = Map.groupBy(listAffixes(content), ([, { family }]) => family);
+        return [...byFamily.values()].flatMap((members) => {
+            const [prefixes, suffixes] = KINDS.map((kind) =>
+                members.filter(([, affix]) => affix.kind === kind),
+            );
+            if (!prefixes?.length || !suffixes?.length) return [];
+            // The fewer of them are what most likely went there by mistake.
+            const [few, many] =
+                suffixes.length > prefixes.length ? [prefixes, suffixes] : [suffixes, prefixes];
+            return few.map(([id, { kind, family }]) => ({
+                about: { type: 'affix' as const, id },
+                text: `A ${kind} in “${toTitle(family)}”, with ${many.map(([, affix]) => getAffixName(affix)).join(', ')}`,
+            }));
+        });
+    },
+};
+
+const fixedNumbers: IssueRule = {
+    id: 'fixedNumbers',
+    title: 'Affixes whose text doesn’t say what they roll',
+    help: 'What they roll varies, but no number in their text goes with it. Below the text, choose which one does.',
+    find: ({ content, describeLines }) =>
+        listAffixes(content).flatMap(([id, { tiers }]): Issue[] => {
+            const values = [...new Set(tiers.flatMap(({ min, max }) => [min, max]))];
+            if (values.length < 2) return [];
+            const read = (value: number) =>
+                listLinesOf(content, id, value, 1, describeLines)
+                    .map(({ text }) => text)
+                    .join();
+            if (new Set(values.map(read)).size > 1) return [];
+            const [least, most] = [Math.min(...values), Math.max(...values)];
+            return [{ about: { type: 'affix', id }, text: `It rolls ${least} to ${most}` }];
+        }),
+};
+
+const noMeaning: IssueRule = {
+    id: 'noMeaning',
+    title: 'Words without a meaning',
+    help: 'A tag or a keyword needs a few words about what it means.',
+    find: ({ content }) =>
+        (['tag', 'keyword'] as const).flatMap((type) =>
+            Object.entries((type === 'tag' ? content.itemTags : content.glossary) ?? {})
+                .filter(([, { description }]) => description.trim() === '')
+                .map(([id, { name }]) => ({ about: { type, id }, text: `“${name}”` })),
+        ),
+};
+
 export const issueRules: readonly IssueRule[] = [
     tooFewFamilies,
     rollsNowhere,
     missingParts,
     unknownKeywords,
+    noMeaning,
+    fixedNumbers,
+    mixedFamilies,
     sameWord,
     uselessTags,
     askedInVain,

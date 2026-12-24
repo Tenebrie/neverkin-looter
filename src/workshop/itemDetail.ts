@@ -1,9 +1,9 @@
 import { glossary } from '../content/glossary.ts';
 import type { FieldValue, Subject } from '../net/workshopChanges.ts';
-import { getFieldLabel } from '../net/workshopChangeText.ts';
+import { getAffixName, getFieldLabel } from '../net/workshopChangeText.ts';
 import { STATS_FIELD } from '../net/workshopChanges.ts';
 import type { AffixDef, AffixKind } from '../sim/affixes.ts';
-import { getTier, growValue, isUnique, listAffixesFor } from '../sim/affixes.ts';
+import { getTier, growValue, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { StatName } from '../sim/stats.ts';
@@ -14,13 +14,14 @@ import {
     describeDropLevels,
     findOutfit,
     findRelatedBases,
+    getFamilyTitle,
     getPlaces,
     groupByFamily,
     toTitle,
 } from './catalogue.ts';
 import { createDrawingsPane } from './drawingsPane.ts';
 import {
-    createAddedFields,
+    createPurposeField,
     createNoteField,
     createNumberField,
     createLevelsField,
@@ -30,9 +31,18 @@ import {
 import { readPlain } from './lineWording.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
+import type { ReachableAffix } from './reachableAffixes.ts';
+import { getReach } from './reachableAffixes.ts';
 import { createHeading, makeSection } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { findAdded, findShown, getContentOf, getLevel, setField } from './workshopState.ts';
+import {
+    findAdded,
+    findShown,
+    getContentOf,
+    getLevel,
+    getName,
+    setField,
+} from './workshopState.ts';
 
 /** Stats that a base can have, which are those whose tooltip has an icon for them. */
 const BASE_STATS: readonly StatName[] = [
@@ -105,26 +115,35 @@ export function describeRange(affix: AffixDef, level: number): string {
 /** Every affix that the item can have, by family, and how often it does. */
 function createPool(workshop: Workshop, about: Subject): Part {
     const element = make('div', { className: 'pool' });
-    const makeRow = (content: Content, id: string, affix: AffixDef, chance: number | undefined) => {
+    const makeRow = (
+        content: Content,
+        { id, affix, through }: ReachableAffix,
+        chance: number | undefined,
+    ) => {
         const { wanted, rarity } = workshop.address;
         const level = getLevel(workshop, about);
         const tier = getTier(affix, level);
         const value = growValue(affix, tier?.max ?? affix.tiers[0]?.max ?? 0, level);
         const lines = listLinesOf(content, id, value, level, workshop.drafted.describeLines);
         const isWanted = wanted.includes(id);
+        const name = getAffixName(affix);
+        const needed = through.map((one) => getName(workshop, { type: 'affix', id: one }));
         const show = make(
             'button',
             {
                 ...{ type: 'button', className: 'quiet', disabled: !tier },
-                ariaLabel: `Show ${affix.name} on the item`,
+                ariaLabel: `Show ${name} on the item`,
                 attributes: { 'aria-pressed': `${isWanted}` },
                 dataset: { key: `show ${id}` },
                 onclick: () =>
                     workshop.go(
                         {
-                            wanted: isWanted ? wanted.filter((one) => one !== id) : [...wanted, id],
-                            // Common items have none.
+                            wanted: isWanted
+                                ? wanted.filter((one) => one !== id)
+                                : [...new Set([...wanted, ...through, id])],
+                            // Common items have none, and magic ones no room for what alters them too.
                             ...(rarity === 'common' && { rarity: 'magic' }),
+                            ...(through.length > 0 && rarity !== 'legendary' && { rarity: 'rare' }),
                         },
                         true,
                     ),
@@ -137,7 +156,9 @@ function createPool(workshop: Workshop, about: Subject): Part {
             make(
                 'td',
                 { className: 'name' },
-                make('a', { href: workshop.link({ view: 'affixes', id }) }, affix.name || id),
+                make('a', { href: workshop.link({ view: 'affixes', id }) }, name),
+                needed.length > 0 &&
+                    make('span', { className: 'about needs' }, `with ${needed.join(' and ')}`),
             ),
             make('td', { className: 'line' }, lines.map(({ text }) => readPlain(text)).join(' · ')),
             make('td', { className: 'number' }, describeRange(affix, level)),
@@ -161,7 +182,9 @@ function createPool(workshop: Workshop, about: Subject): Part {
                 rarity === 'common'
                     ? undefined
                     : countAffixChances(content, about.id, level, rarity);
-            const families = groupByFamily(listAffixesFor(content, def));
+            const reachable = getReach(content, def).affixes;
+            const families = groupByFamily(reachable.map(({ id, affix }) => [id, affix]));
+            const byId = new Map(reachable.map((one) => [one.id, one]));
             const bodies = (['prefix', 'suffix'] as const).map((kind) => {
                 const some = families.filter((one) => one.kind === kind);
                 const count = `${some.length} ${some.length === 1 ? 'family' : 'families'}`;
@@ -173,11 +196,14 @@ function createPool(workshop: Workshop, about: Subject): Part {
                         make(
                             'tr',
                             { className: 'family' },
-                            make('td', { colSpan: 5 }, toTitle(family)),
+                            make('td', { colSpan: 5 }, getFamilyTitle(family)),
                         ),
-                        ...members.map(([id, affix]) =>
-                            makeRow(content, id, affix, chances && (chances.get(id) ?? 0)),
-                        ),
+                        ...members.flatMap(([id]) => {
+                            const one = byId.get(id);
+                            return one
+                                ? [makeRow(content, one, chances && (chances.get(id) ?? 0))]
+                                : [];
+                        }),
                     ]),
                 );
             });
@@ -266,7 +292,7 @@ export function createItemDetail(workshop: Workshop, about: Subject): Part {
     });
     const words = [
         createTextField({ ...options, field: 'name' }),
-        ...(isNew ? createAddedFields(workshop, about) : []),
+        ...(isNew ? [createPurposeField(workshop, about)] : []),
         ...(isUnique(def) || def.effect
             ? [createTextField({ ...options, field: 'effect', rows: 3 })]
             : []),

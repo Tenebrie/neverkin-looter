@@ -8,6 +8,7 @@ import type {
 } from '../net/workshopChanges.ts';
 import { getWeaponTags } from '../sim/itemTags.ts';
 import type { ItemDef } from '../sim/items.ts';
+import { isOwnFamily } from './affixFamilies.ts';
 import { LEVELS } from './catalogue.ts';
 import { readField } from './definitionFields.ts';
 import { getChangeKey } from './draft.ts';
@@ -69,7 +70,9 @@ export interface FieldOptions {
 
 export const readShown = ({ workshop, about, field }: FieldOptions): FieldValue => {
     const def = findShown(workshop, about);
-    return def ? readField(def, field) : null;
+    const value = def ? readField(def, field) : null;
+    // What sets it apart from the others without one is nothing to edit.
+    return field === 'family' && typeof value === 'string' && isOwnFamily(value) ? '' : value;
 };
 
 /** A row for one field, whose control `create` makes and `update` shows a value in. */
@@ -97,12 +100,16 @@ export function createFieldRow(
 
 /** For words. Emptied, a definition that can do without it has none. */
 export function createTextField(
-    options: FieldOptions & { rows?: number; suggestions?: () => readonly string[] },
+    options: FieldOptions & {
+        rows?: number;
+        placeholder?: string;
+        suggestions?: () => readonly string[];
+    },
 ): Part {
-    const { workshop, about, field, rows = 1, suggestions } = options;
+    const { workshop, about, field, rows = 1, placeholder = '', suggestions } = options;
     const label = getFieldLabel(field, workshop.base);
     const isNeeded = ['name', 'family', 'description'].includes(field);
-    const names = { name: field, ariaLabel: label, autocomplete: 'off' } as const;
+    const names = { name: field, ariaLabel: label, autocomplete: 'off', placeholder } as const;
     const input: Field =
         rows > 1 ? make('textarea', { ...names, rows }) : make('input', { ...names, type: 'text' });
     input.oninput = () =>
@@ -144,8 +151,9 @@ export function createNumberField(
     );
 }
 
-export function createSwitchField(options: FieldOptions): Part {
-    const { workshop, about, field } = options;
+/** For yes or no, with what yes means beside it. */
+export function createSwitchField(options: FieldOptions & { hint?: string }): Part {
+    const { workshop, about, field, hint } = options;
     const input = make('input', {
         type: 'checkbox',
         name: field,
@@ -153,7 +161,12 @@ export function createSwitchField(options: FieldOptions): Part {
     });
     // As the code does, which leaves it out rather than saying no.
     input.onchange = () => setField(workshop, about, field, input.checked ? true : null);
-    const control = make('div', { className: 'control' }, input);
+    const control = make(
+        'label',
+        { className: 'control switch' },
+        input,
+        hint !== undefined && make('span', { className: 'about' }, hint),
+    );
     return createFieldRow(options, control, (value) => void (input.checked = value === true));
 }
 
@@ -355,28 +368,17 @@ export function createNoteField({
     };
 }
 
-/** What something new should do, in words, and the line that an affix has for it. */
-export function createAddedFields(workshop: Workshop, about: Subject): Part[] {
-    const createWords = (
-        name: 'does' | 'text',
-        label: string,
-        rows: number,
-        placeholder: string,
-    ): Part => {
-        const input = make('textarea', { name, rows, ariaLabel: label, placeholder });
-        input.oninput = () => {
-            const added = findAdded(workshop, about);
-            if (added) workshop.draft.set({ ...added, [name]: input.value });
-        };
-        const { element } = createRow(
-            label,
-            make('div', { className: 'control' }, input),
-            () => {},
-        );
-        return { element, refresh: () => show(input, findAdded(workshop, about)?.[name] ?? '') };
+/** What something new should do, in words. */
+export function createPurposeField(workshop: Workshop, about: Subject): Part {
+    const input = make('textarea', {
+        ...{ name: 'does', rows: 3, ariaLabel: 'Should do' },
+        placeholder: 'What it does, in words',
+    });
+    input.oninput = () => {
+        const added = findAdded(workshop, about);
+        if (added) workshop.draft.set({ ...added, does: input.value });
     };
-    const does = createWords('does', 'Should do', 3, 'What it does, in words');
-    if (about.type === 'item') return [does];
-    const hint = 'Such as: Gain {value} barrier when you dodge.';
-    return [createWords('text', 'Line', 2, hint), does];
+    const control = make('div', { className: 'control' }, input);
+    const { element } = createRow('Should do', control, () => {});
+    return { element, refresh: () => show(input, findAdded(workshop, about)?.does ?? '') };
 }

@@ -8,6 +8,8 @@ it('leads back to what was open', () => {
         view: 'affixes',
         id: 'ofRest',
         search: 'gain & lose',
+        within: 'Last orders',
+        copy: 'weather',
         level: 7,
         rarity: 'legendary',
         seed: 12,

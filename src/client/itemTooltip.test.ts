@@ -5,7 +5,13 @@ import { defineAffix } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import type { WeaponDef } from '../sim/weapons.ts';
-import { describeFit, placeCompared, placeItemTooltip, wouldHold } from './itemTooltip.ts';
+import {
+    describeFit,
+    makeRoomForCompared,
+    placeCompared,
+    placeItemTooltip,
+    wouldHold,
+} from './itemTooltip.ts';
 
 const slot = (
     name: string,
@@ -127,6 +133,22 @@ it('goes above the pointer for what is low on the screen', () => {
 it('compares to the left, or else to the right, and leaves out what has no room', () => {
     expect(placeCompared({ left: 700, right: 900 }, [300, 300], 1000)).toEqual([396, 92]);
     expect(placeCompared({ left: 200, right: 400 }, [300, 300], 1000)).toEqual([404, undefined]);
+});
+
+it('makes room for what an item is compared with, if the window has any', () => {
+    const at = (left: number, widths: number[], room = 1400) => {
+        const moved = makeRoomForCompared({ left, right: left + 400 }, widths, room);
+        return [moved, ...placeCompared({ left: moved, right: moved + 400 }, widths, room)];
+    };
+    // Enough on the left, or on the right.
+    expect(at(900, [400, 400])).toEqual([900, 496, 92]);
+    expect(at(100, [400])).toEqual([100, 504]);
+    // Too little on either side.
+    expect(at(500, [400, 400])).toEqual([500, 96, 904]);
+    expect(at(500, [400, 400], 1250)).toEqual([816, 412, 8]);
+    expect(at(300, [400], 1000)).toEqual([412, 8]);
+    // Too narrow for all.
+    expect(at(500, [400, 400], 1000)).toEqual([592, 188, undefined]);
 });
 
 it('names a place that only a body of classes has, as that body does', () => {

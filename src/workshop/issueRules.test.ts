@@ -94,8 +94,8 @@ it('finds tags that nothing has or asks for, and affixes that ask in vain', () =
     expect(find('askedInVain', both)).toEqual([]);
     // On a coat is not on a hat.
     expect(find('askedInVain', { ...both, affixes: { vain } })).toEqual([
-        'vain: Nothing on Head is “light”',
-        'vain: Nothing on Head is “sword”',
+        'vain: Nothing on Head is or becomes “light”, only on Chest',
+        'vain: Nothing on Head is or becomes “sword”, only on Hand',
     ]);
     expect(find('unknownTags', both)).toEqual([]);
     expect(find('unknownTags', { items: { coat: lightCoat } })).toEqual(['coat: “light”']);
@@ -133,4 +133,48 @@ it('finds bases far from the others of their place, but no uniques', () => {
     const found = find('farBudget', { items: { plate, curio } });
     expect(found).toHaveLength(1);
     expect(found?.[0]).toMatch(/^plate: .+ points on Chest, where the middle is /);
+});
+
+it('finds affixes whose text doesn’t say what they roll', () => {
+    const silent = { ...sturdy, describe: () => 'Blocks 5 damage.' };
+    const steady = { ...silent, tiers: [{ level: 1, min: 5, max: 5 }] };
+    expect(find('fixedNumbers')).toEqual([]);
+    expect(find('fixedNumbers', { affixes: { silent, steady } })).toEqual([
+        'silent: It rolls 10 to 20',
+    ]);
+});
+
+it('finds families with members of both kinds, and words without a meaning', () => {
+    expect(find('mixedFamilies')).toEqual([]);
+    const ofGuard = { ...sturdy, name: 'of Guard', kind: 'suffix' as const };
+    expect(find('mixedFamilies', { affixes: { ofGuard } })).toEqual([
+        'ofGuard: A suffix in “Guard”, with Sturdy',
+    ]);
+    expect(find('noMeaning', { itemTags: { odd: { name: 'odd', description: ' ' } } })).toEqual([
+        'odd: “odd”',
+    ]);
+});
+
+it('asks for a tag in vain only where no affix can give it, and nothing of what is shelved', () => {
+    const itemTags = { light: { name: 'light', description: 'Weighs little.' } };
+    const asker = { ...sturdy, rollsOn: { chest: ['light'], head: ['light'] } as const };
+    const airy = {
+        ...{ ...sturdy, family: 'air', rollsOn: { chest: 'any' } as const },
+        alters: { tags: ['light'] } as const,
+    };
+    expect(find('askedInVain', { itemTags, affixes: { asker, airy } })).toEqual([
+        'asker: Nothing on Head is or becomes “light”, only on Chest',
+    ]);
+    expect(find('uselessTags', { itemTags, affixes: { asker, airy } })).toEqual([]);
+    const gone = { ...airy, shelved: true as const };
+    expect(find('askedInVain', { itemTags, affixes: { asker, airy: gone } })).toEqual([
+        'asker: Nothing on Chest, Head is or becomes “light”',
+    ]);
+    const shelved = { ...asker, shelved: true as const };
+    for (const rule of ['askedInVain', 'rollsNowhere'])
+        expect(find(rule, { itemTags, affixes: { asker: shelved } })).toEqual([]);
+    expect(find('rollsNowhere', { itemTags, affixes: { asker } })).toEqual([
+        'asker: No item can have it',
+    ]);
+    expect(find('rollsNowhere', { itemTags, affixes: { asker, airy } })).toEqual([]);
 });

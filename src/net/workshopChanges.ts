@@ -1,12 +1,17 @@
 import type { AffixDef } from '../sim/affixes.ts';
+import type { DamageType } from '../sim/stats.ts';
+import { DAMAGE_TYPES } from '../sim/stats.ts';
 import { JPEG_DATA_URL } from './protocol.ts';
 
-// What the item workshop asks for, see `src/workshop`: changes to items, affixes and tags, as data. It
-// sends them to the server, which keeps them for whoever changes the code.
+// What the item workshop asks for, see `src/workshop`: changes to items, affixes, tags and keywords, as
+// data. It sends them to the server, which keeps them for whoever changes the code.
 
-/** What a change is about, by its key in `Content.items`, `Content.affixes` or `Content.itemTags`. */
+/** What can be changed, each by its key in `Content.items`, `affixes`, `itemTags` or `glossary`. */
+export const SUBJECT_TYPES = ['item', 'affix', 'tag', 'keyword'] as const;
+
+/** What a change is about. */
 export interface Subject {
-    type: 'item' | 'affix' | 'tag';
+    type: (typeof SUBJECT_TYPES)[number];
     id: string;
 }
 
@@ -27,6 +32,7 @@ export interface LevelsValue {
 }
 
 export type RollsOnValue = AffixDef['rollsOn'];
+export type AltersValue = NonNullable<AffixDef['alters']>;
 
 /** What a field holds, or null if the definition doesn't have it. */
 export type FieldValue =
@@ -37,6 +43,7 @@ export type FieldValue =
     | readonly TierValue[]
     | LevelsValue
     | RollsOnValue
+    | AltersValue
     | null;
 
 /** Fields by their path in the definition, such as `image.alt`. */
@@ -49,13 +56,16 @@ export type Change =
     /** Plain data in a definition. */
     | { type: 'field'; about: Subject; field: string; from: FieldValue; to: FieldValue }
     /**
-     * A line of an affix as tooltips show it, which code makes from its value. `from` and `to` are
-     * what it says for this value, at this item level. An empty `to` removes the line.
+     * A line of an affix as tooltips show it, which code makes from its value. `from` is what it says
+     * for this value, at this item level, and `text` what it should say, as in `add`. An empty `text`
+     * removes the line.
      */
-    | { type: 'text'; about: Subject; from: string; to: string; value: number; level: number }
+    | { type: 'text'; about: Subject; from: string; text: string; value: number; level: number }
     /**
      * Something new, with what it should do in words. An item starts as a copy of `like`, without what
-     * makes that unique. `text` is an affix's line, with `{value}` for what it rolled.
+     * makes that unique, and an affix that is a copy says whose. An affix without a name leaves that to
+     * whoever builds it, and one without a family is one of its own. `text` is an affix's lines, with
+     * marks for what goes with its value, see `lineTemplate.ts`.
      */
     | { type: 'add'; about: Subject; like?: string; fields: Fields; text?: string; does: string }
     | { type: 'remove'; about: Subject }
@@ -173,6 +183,16 @@ const isRollsOn = (value: unknown): value is RollsOnValue =>
             isName(slot) &&
             (rule === 'any' || (Array.isArray(rule) && rule.length > 0 && isListOf(isName)(rule))),
     );
+const isDamageType = (value: unknown): value is DamageType =>
+    DAMAGE_TYPES.some((type) => type === value);
+const isAlters = (value: unknown): value is AltersValue =>
+    isRecord(value) &&
+    Object.keys(value).length > 0 &&
+    Object.entries(value).every(([key, one]) =>
+        key === 'tags'
+            ? isListOf(isName)(one) && one.length > 0
+            : key === 'weakType' && isDamageType(one),
+    );
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isKind = (value: unknown): value is 'prefix' | 'suffix' =>
     value === 'prefix' || value === 'suffix';
@@ -201,10 +221,18 @@ const FIELDS: Readonly<Record<Subject['type'], ReadonlyMap<string, Check>>> = {
         ['tiers', isListOf(isTier)],
         ['guaranteed', isBoolean],
         ['grows', isBoolean],
+        ['shelved', isBoolean],
+        ['alters', isAlters],
     ]),
     tag: new Map<string, Check>([
         ['name', isText],
         ['description', isText],
+    ]),
+    keyword: new Map<string, Check>([
+        ['name', isText],
+        ['description', isText],
+        ['onlyWhereMarked', isBoolean],
+        ['isPlainWord', isBoolean],
     ]),
 };
 
@@ -237,8 +265,8 @@ function isField(type: Subject['type'], field: unknown, value: unknown): value i
 
 function toSubject(value: unknown): Subject | undefined {
     if (!isRecord(value) || !isName(value.id)) return undefined;
-    const { type, id } = value;
-    return type === 'item' || type === 'affix' || type === 'tag' ? { type, id } : undefined;
+    const type = SUBJECT_TYPES.find((one) => one === value.type);
+    return type && { type, id: value.id };
 }
 
 /** A copy with nothing but what belongs in it, or undefined for anything malformed. */
@@ -258,25 +286,27 @@ export function toChange(value: unknown): Change | undefined {
         return { type, about, field: field as string, from, to };
     }
     if (type === 'text' && about.type === 'affix') {
-        const { from, to, value: rolled, level } = value;
-        if (!isText(from) || !isText(to) || !isNumber(rolled) || !isCount(level)) return undefined;
-        return { type, about, from, to, value: rolled, level };
+        const { from, text, value: rolled, level } = value;
+        if (!isText(from) || !isText(text) || !isNumber(rolled) || !isCount(level))
+            return undefined;
+        return { type, about, from, text, value: rolled, level };
     }
     if (type === 'add') {
         const { like, fields, text, does } = value;
         if (!isRecord(fields) || !isText(does)) return undefined;
         const entries = Object.entries(fields);
         if (!entries.every(([field, one]) => isField(about.type, field, one))) return undefined;
-        // Only an item is a copy of another, and only an affix has a line of its own.
+        // Only an item always is a copy of another, and only an affix has lines of its own.
         const change = {
             type,
             about,
             fields: Object.fromEntries(entries) as Fields,
             does,
         } as const;
-        if (about.type === 'tag') return change;
         if (about.type === 'item') return isName(like) ? { ...change, like } : undefined;
-        return isText(text) ? { ...change, text } : undefined;
+        if (about.type !== 'affix') return change;
+        if (!isText(text) || (like !== undefined && !isName(like))) return undefined;
+        return { ...change, ...(like !== undefined && { like }), text };
     }
     if (type === 'remove') return { type, about };
     if (about.type !== 'item' || !isText(note)) return undefined;

@@ -2425,9 +2425,17 @@
                 color: #ffe3a0;
             }
             /* With a picture, it takes the left third of the header, and the text the rest. */
-            .item-tooltip:has(.pictured) {
-                width: calc(var(--text) * 25);
-                max-width: calc(100vw - 16px - var(--text) * 1.86);
+            /*
+             * The same whatever it says, so that it doesn't change from item to item. Most affixes fit on
+             * one line. In a narrow window it is narrower, so that three fit side by side: an item and the two
+             * that are worn instead.
+             */
+            .item-tooltip:has(.pictured, .affixes) {
+                width: calc(var(--text) * 30);
+                max-width: min(
+                    100vw - 16px - var(--text) * 1.86,
+                    max(var(--text) * 25, (100vw - 24px) / 3 - var(--text) * 1.86 - 2px)
+                );
             }
             /* The text starts level with the top of the picture. */
             .item-tooltip .pictured .header {

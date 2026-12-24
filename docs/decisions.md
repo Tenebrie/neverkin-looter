@@ -377,8 +377,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   player can be in the game at the same time, so neither has a copy: `World.accounts` holds what each player
   has, and `Actor.account` says which one is theirs. Every action between the bag and an account gives both
   back at once, see `changeLocker` and `trade`, so that nothing is lost or there twice. It only works near
-  someone who offers that screen, on the server too. A client only hears about its own. In the save, the
-  locker and the scrap are optional parts of the player, so older versions keep them without knowing them.
+  someone who offers that screen, on the server too. A client only hears about its own. In the save, each
+  part of an account is optional, so older versions keep it without knowing it.
 - **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen: the bag, the
   locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold. What is carried off a
   shelf stays the shop's until it is put down: only the player's own client knows of it, and `buy` pays and

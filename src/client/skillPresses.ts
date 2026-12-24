@@ -2,7 +2,10 @@ import type { SkillSlot } from '../sim/world.ts';
 
 /** How many ticks a press is remembered while nothing keeps the player from it, such as just before it is ready. */
 const MEMORY_TICKS = 18;
-/** How many ticks it also waits for another skill to end, so that a tap in the middle of a swing counts. */
+/**
+ * How many ticks it also waits while a skill that is going on is all that keeps it, so that a tap in the middle
+ * of a swing counts. Not for a cooldown or a resource, or it would happen when nobody expects it anymore.
+ */
 const PATIENCE_TICKS = 60;
 
 interface Press {
@@ -33,7 +36,7 @@ export function createSkillPresses() {
                 ({ slot, ticksLeft }) => (ticksLeft > 0 || isHeld(slot)) && isReady(slot),
             );
             for (const press of recent) {
-                if (isBusy && press.patience > 0) press.patience--;
+                if (isBusy && press.patience > 0 && isReady(press.slot)) press.patience--;
                 else press.ticksLeft--;
             }
             return wanted?.slot;

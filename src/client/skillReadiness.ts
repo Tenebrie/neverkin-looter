@@ -1,0 +1,20 @@
+import type { Content } from '../sim/content.ts';
+import { getSkillDef } from '../sim/content.ts';
+import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
+import type { Actor, SkillSlot } from '../sim/world.ts';
+
+/** Whether a press for this slot would start something now, or as soon as what is going on ends. */
+export function isSkillReady(content: Content, player: Actor, slot: SkillSlot): boolean {
+    const own = isInUse(content, player, slot) ? player.action?.skill : undefined;
+    if (own !== undefined) {
+        const { channel, interruptible } = getSkillDef(content, own);
+        // Asking for it again is what keeps it going.
+        if (channel) return true;
+        // Nobody who taps impatiently during a long cast wants it all over again.
+        if (interruptible) return false;
+    }
+    const name = getNextSkill(content, player, slot);
+    // It counts down before it is checked, so a tick or less is fine.
+    if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
+    return hasNeeds(content, player, name);
+}

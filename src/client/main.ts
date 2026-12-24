@@ -6,13 +6,13 @@ import { DEFAULT_PORT } from '../net/protocol.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
-import { getActorDef, getSkillDef, isPlayer } from '../sim/content.ts';
+import { getActorDef, isPlayer } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import type { Entity, Screen } from '../sim/entities.ts';
 import type { EntityMenu } from './entityMenu.ts';
 import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
-import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
+import { isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import { findRoomFor, getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
@@ -80,6 +80,7 @@ import { createWalkToGoal, getDropDestination, getEntityDestination } from './wa
 import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
+import { isSkillReady } from './skillReadiness.ts';
 
 declare global {
     interface Window {
@@ -524,15 +525,10 @@ const advance = createFixedStep(() => {
         session.tick({ move: { x: 0, y: 0 }, aim, ...(item && { item }) });
         return;
     }
-    const skill = input.skill((slot) => {
-        // It counts down before it is checked, so a tick or less is fine.
-        const own = isInUse(content, player, slot) ? player.action?.skill : undefined;
-        // Asking for it again is what keeps it going.
-        if (own !== undefined && getSkillDef(content, own).channel) return true;
-        const name = getNextSkill(content, player, slot);
-        if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
-        return hasNeeds(content, player, name);
-    }, player.action !== null);
+    const skill = input.skill(
+        (slot) => isSkillReady(content, player, slot),
+        player.action !== null,
+    );
     // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();

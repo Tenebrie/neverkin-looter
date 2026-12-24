@@ -773,17 +773,16 @@ export function createAbilities(
         },
 
         /**
-         * Ends a skill that is carrying its user, who is suddenly somewhere else. It would otherwise go on
-         * as if they had run all the way there.
+         * Ends every skill that carries its user, who is suddenly somewhere else. It would otherwise go on
+         * as if they had run all the way there, also in its last moments, when they do something else already.
          */
         stopCarrying(user: Actor): void {
             for (const ability of running) {
                 if (ability.user.id !== user.id || !ability.used) continue;
-                if (user.action?.skill !== ability.skill) continue;
                 if (!getSkillDef(content, ability.skill).carries) continue;
                 ability.cancelled = true;
                 running.delete(ability);
-                user.action = null;
+                if (user.action?.skill === ability.skill) user.action = null;
                 emit({ type: 'cancel', source: user.id, ability: ability.id });
             }
             waiting = waiting.filter(({ ability }) => !ability.cancelled);

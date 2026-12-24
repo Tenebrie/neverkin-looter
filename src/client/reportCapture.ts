@@ -38,12 +38,115 @@ export function captureScreen(
     scene: string,
     leaveOut: (element: Element) => boolean,
 ): Promise<ScreenCapture> {
+    return capturePage(leaveOut, scene).then(
+        (image): ScreenCapture => ({ image, capture: 'composite' }),
+        (error: unknown): ScreenCapture => {
+            console.warn('The report shows the game without the page:', error);
+            return { image: scene, capture: 'plain', captureError: String(error) };
+        },
+    );
+}
+
+/**
+ * The page's own fonts, with what is in their files, as the copy of the page can't fetch anything. Read
+ * at once, for the same reason as above. Without them, the copy has the system's.
+ */
+const fonts = readFonts();
+
+async function readFonts(): Promise<string> {
+    const listFaces = (rules: CSSRuleList): CSSFontFaceRule[] =>
+        [...rules].flatMap((rule) => {
+            if (rule instanceof CSSFontFaceRule) return [rule];
+            return rule instanceof CSSGroupingRule ? listFaces(rule.cssRules) : [];
+        });
+    const embed = async ({ cssText }: CSSFontFaceRule) => {
+        const [match, url] = /url\("?([^")]+)"?\)/.exec(cssText) ?? [];
+        if (match === undefined || url === undefined) return '';
+        const signal = AbortSignal.timeout(PAGE_TIMEOUT_MS);
+        const bytes = new Uint8Array(await (await fetch(url, { signal })).arrayBuffer());
+        return cssText.replace(match, `url("data:font/woff2;base64,${toBase64(bytes)}")`);
+    };
+    const faces = [...document.styleSheets].flatMap(({ cssRules }) => listFaces(cssRules));
+    const embedded = await Promise.all(faces.map((face) => embed(face).catch(() => '')));
+    return embedded.join('\n');
+}
+
+const toBase64 = (bytes: Uint8Array): string =>
+    btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+
+/** The `data-` attribute by which the copy of an element is found, see `noteDifferences`. */
+const NOTED = 'noted';
+
+/**
+ * Notes now what a copy of the page would show otherwise: what was typed or chosen since, the colour of
+ * placeholders, and headings that stick to the edge of something scrolled, which the copy only moves.
+ * `mend` makes the copy of each element like the element itself, and `forget` takes the notes off.
+ */
+function noteDifferences() {
+    type Mend = (copied: HTMLElement) => void;
+    const noted = new Map<HTMLElement, Mend[]>();
+    const note = (element: HTMLElement, mend: Mend) =>
+        noted.set(element, [...(noted.get(element) ?? []), mend]);
+    for (const field of document.querySelectorAll('input, textarea, option')) {
+        if (field instanceof HTMLOptionElement) {
+            if (field.selected) note(field, (copied) => copied.setAttribute('selected', ''));
+        } else if (field instanceof HTMLInputElement && field.checked)
+            note(field, (copied) => copied.setAttribute('checked', ''));
+        else if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+            const { value } = field;
+            const { color } = getComputedStyle(field, '::placeholder');
+            note(field, (copied) => {
+                if (value === '') copied.style.setProperty('-webkit-text-fill-color', color);
+                else if (copied instanceof HTMLTextAreaElement) copied.textContent = value;
+            });
+        }
+    }
+    const scrolled = [...document.querySelectorAll('*')].filter(({ scrollTop }) => scrollTop > 0);
+    const sticky = scrolled
+        .flatMap((host) => [...host.querySelectorAll<HTMLElement>('*')])
+        .filter((element) => getComputedStyle(element).position === 'sticky');
+    for (const element of sticky) {
+        const { top } = element.getBoundingClientRect();
+        // Nothing is drawn before it is back.
+        const { position } = element.style;
+        element.style.position = 'static';
+        const offset = top - element.getBoundingClientRect().top;
+        element.style.position = position;
+        note(element, (copied) => (copied.style.transform = `translateY(${offset}px)`));
+    }
+    // What is moved needs no scrollbar, which would take room that it doesn't take on the page.
+    for (const host of scrolled)
+        if (host instanceof HTMLElement) note(host, (copied) => (copied.style.overflow = 'hidden'));
+    const mends = [...noted.values()];
+    for (const [index, element] of [...noted.keys()].entries()) element.dataset[NOTED] = `${index}`;
+    return {
+        mend(copied: Node): void {
+            if (!(copied instanceof HTMLElement)) return;
+            for (const mend of mends[Number(copied.dataset[NOTED])] ?? []) mend(copied);
+        },
+        forget(): void {
+            for (const element of noted.keys()) Reflect.deleteProperty(element.dataset, NOTED);
+        },
+    };
+}
+
+/**
+ * A picture of the whole page as a JPEG data URL, see `captureScreen`. `scene` takes the place of the
+ * renderer's canvas, if there is one. Rejects if the page can't be drawn.
+ */
+export function capturePage(
+    leaveOut: (element: Element) => boolean,
+    scene?: string,
+): Promise<string> {
     const canvases = [...document.querySelectorAll('canvas')].filter((canvas) =>
         canvas.checkVisibility(),
     );
     const pictures = canvases.map((canvas) =>
-        canvas.dataset[SCENE_CANVAS] === undefined ? canvas.toDataURL() : scene,
+        scene === undefined || canvas.dataset[SCENE_CANVAS] === undefined
+            ? canvas.toDataURL()
+            : scene,
     );
+    const differences = noteDifferences();
     const draw = async () => {
         // The copy of the page asks each canvas for its picture, so it gets the one from that frame.
         for (const [index, canvas] of canvases.entries()) {
@@ -56,19 +159,22 @@ export function captureScreen(
         try {
             const scale = Math.min(window.devicePixelRatio, 2);
             const { width, height } = document.body.getBoundingClientRect();
+            const cssText = await fonts;
             const copy = await domToForeignObjectSvg(document.body, {
                 width,
                 height,
                 timeout: RESOURCE_TIMEOUT_MS,
                 // Its margins are left out of the copy, which would then have the default ones.
                 style: { margin: '0' },
-                // Fonts are the system's own, and nothing has to be fetched for them.
-                font: false,
+                font: cssText === '' ? false : { cssText },
+                features: { restoreScrollPosition: true },
+                onCloneEachNode: (copied) => differences.mend(copied),
                 filter: (node) => !(node instanceof Element && leaveOut(node)),
             });
             return await drawCopy(copy, width * scale, height * scale);
         } finally {
             for (const canvas of canvases) Reflect.deleteProperty(canvas, 'toDataURL');
+            differences.forget();
         }
     };
     const timeout = new Promise<never>((_, reject) =>
@@ -77,13 +183,7 @@ export function captureScreen(
             PAGE_TIMEOUT_MS,
         ),
     );
-    return Promise.race([draw(), timeout]).then(
-        (image): ScreenCapture => ({ image, capture: 'composite' }),
-        (error: unknown): ScreenCapture => {
-            console.warn('The report shows the game without the page:', error);
-            return { image: scene, capture: 'plain', captureError: String(error) };
-        },
-    );
+    return Promise.race([draw(), timeout]);
 }
 
 /**

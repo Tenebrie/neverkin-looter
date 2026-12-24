@@ -8,8 +8,11 @@ export interface ReportBox {
      * reloaded it. Opening the box again brings back what was typed.
      */
     readonly hasDraft: boolean;
-    /** Asks what happened, and calls `onSend` with the answer unless the player cancels. */
-    open(onSend: (note: string) => void): void;
+    /**
+     * Asks what happened, and calls `onSend` with the answer unless the player cancels. `note` is what
+     * was typed before, such as when it couldn't be sent.
+     */
+    open(onSend: (note: string) => void, note?: string): void;
     /** Says what the picture leaves out, such as the interface, until the box closes. */
     mention(text: string): void;
 }
@@ -72,9 +75,9 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
         get hasDraft() {
             return sessionStorage.getItem(DRAFT_KEY) !== null;
         },
-        open(onSend) {
+        open(onSend, note) {
             send = onSend;
-            field.value = sessionStorage.getItem(DRAFT_KEY) ?? '';
+            field.value = note ?? sessionStorage.getItem(DRAFT_KEY) ?? '';
             // Kept from the start, so that a reload brings the box back even before anything is typed.
             sessionStorage.setItem(DRAFT_KEY, field.value);
             box.hidden = false;

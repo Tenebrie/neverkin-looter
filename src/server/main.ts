@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { content } from '../content/gameContent.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
+import { WORKSHOP_PATH } from '../net/workshopChanges.ts';
 import { forgetTransientStates } from '../sim/affixes.ts';
 import { getHighestLevel } from '../sim/levels.ts';
 import type { SwitchReply } from './buildSwitch.ts';
@@ -12,6 +13,8 @@ import { createSaveFile } from './saveFile.ts';
 import { createSoundVoteLog } from './soundVoteLog.ts';
 import { createStatsLog } from './statsLog.ts';
 import { serve } from './webSocketServer.ts';
+import { createWorkshopDoor } from './workshopDoor.ts';
+import { createWorkshopLog } from './workshopLog.ts';
 
 // Only this computer can join unless asked otherwise.
 const host = process.argv.includes('--host') ? '0.0.0.0' : 'localhost';
@@ -72,9 +75,10 @@ function getCommit(): string | undefined {
 }
 
 const stats = createStatsLog('logs/stats.jsonl');
+const reports = createReportLog('logs/reports', stats.note, undefined, getCommit());
 const monitor = {
     ...stats,
-    ...createReportLog('logs/reports', stats.note, undefined, getCommit()),
+    saveReport: reports.saveReport,
     ...createSoundVoteLog('logs/soundVotes.jsonl'),
 };
 // Lets players use commands, which `npm run dev` and `npm run play` do. Off by default.
@@ -98,6 +102,16 @@ function stop() {
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stop);
 
 const running = await serve(game, host, port, stats);
+// The item workshop is for whoever works on the game, as the terminal is.
+if (takesCommands)
+    running.open(
+        WORKSHOP_PATH,
+        createWorkshopDoor(
+            createWorkshopLog('logs/workshop', content, getCommit),
+            'logs/images',
+            reports,
+        ),
+    );
 console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);
 if (riftLevel > 1) console.log(`Rifts are open up to level ${riftLevel}`);

@@ -88,7 +88,7 @@ const rankBaseStat = (stat: StatName): number => {
 /**
  * What an item's tooltip shows of its base, without its alignment: its main stat, and the others. A
  * weapon's main stat is its damage, and `speed` is how fast it attacks, also at 100%, so that weapons
- * compare easily. For its level, see `getGrownDef`.
+ * compare easily.
  */
 export function listBaseStats(
     content: Content,
@@ -159,10 +159,14 @@ const describeEach = (content: Content, text: string, line: StatLine, conditiona
             conditional,
         }));
 
+/** The lines of a text, of which the empty ones are left out. */
+export const splitLines = (text: string): string[] =>
+    text.split('\n').flatMap((line) => (line.trim() === '' ? [] : [line.trim()]));
+
 /**
  * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what
  * the wearer deals, what it adds while its condition holds, after a dodge or against some targets, and
- * what else it does. None for an affix that content lacks.
+ * what else it does. A line break in any of them starts another. None for an affix that content lacks.
  */
 export function describeAffix(
     content: Content,
@@ -187,5 +191,7 @@ export function describeAffix(
         ...(against ? describeEach(content, against.text, against.stats(value), false) : []),
         ...(def.describe ? [{ text: def.describe(round(value)), conditional: false }] : []),
     ];
-    return lines;
+    return lines.flatMap(({ text, conditional }) =>
+        splitLines(text).map((line) => ({ text: line, conditional })),
+    );
 }

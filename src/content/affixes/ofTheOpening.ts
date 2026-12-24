@@ -1,5 +1,5 @@
 import type { AffixState } from '../../sim/api.ts';
-import { defineAffix } from '../../sim/api.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 /** How many enemies it remembers, the latest ones. More than a fight has. */
 const REMEMBERED = 256;
@@ -15,7 +15,7 @@ export const ofTheOpening = defineAffix<Opened>({
     name: 'of the Opening',
     kind: 'suffix',
     family: 'opening',
-    rollsOn: ['weapon', 'hands', 'head'],
+    rollsOn: { weapon: 'any', hands: 'any', head: 'any' },
     tiers: [{ level: 1, min: 40, max: 40 }],
     describe: (value) => `The first hit on each enemy deals ${value}% more.`,
     state: { hit: [] },

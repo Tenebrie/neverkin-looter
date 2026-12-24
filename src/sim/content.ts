@@ -1,3 +1,4 @@
+import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
 import type { AffixDef, RareNames } from './affixes.ts';
@@ -57,6 +58,8 @@ export interface Content {
     rareNames?: RareNames;
     /** What each kind of weapon is called in the middle of a sentence, by `WeaponDef.kind`. */
     weaponKinds?: Readonly<Record<string, string>>;
+    /** The tags that items can be given, see `ItemDef.tags`. */
+    itemTags?: Readonly<Record<string, ItemTagDef>>;
     /** What each type of damage is called and looks like. */
     damageTypes?: Readonly<Record<DamageType, DamageTypeDef>>;
     /** Words that tooltips explain and that no other definition owns, such as stats. */
@@ -272,19 +275,24 @@ export interface StaminaDef {
 /** The numbers of a skill, by name. */
 export type SkillValues = Readonly<Record<string, number>>;
 
-/** Forwards, for as long as the skill recovers. */
+/** Straight on, for as long as the skill recovers. */
 export interface DashDef<Values extends SkillValues = SkillValues> {
     by: 'dash';
     /** In units per second. Clients replay it to predict movement, so go only by what is passed in. */
     speed(seconds: number, values: Values): number;
     /**
-     * What bends it: moving sideways, less at other angles and not at all straight back, or the aim, as
-     * quickly at any angle. In radians per second.
+     * What bends it, in radians per second. By `aim`, the user turns towards their aim, as quickly at
+     * any angle, and dashes where they face. By `moving`, they go on facing their aim, and dash
+     * where they set off to: moving sideways to that bends it, less at other angles and not at all
+     * straight back. With `none`, they dash where they face, and can't turn.
      */
     steering: { by: 'moving' | 'aim'; speed: number } | 'none';
 }
 
-/** Back to where the user got a buff that `remembersPlace`, evenly over the recovery. */
+/**
+ * Back to where the user got a buff that `remembersPlace`, evenly over the recovery. They go on facing
+ * their aim.
+ */
 export interface ReturnDef {
     by: 'return';
     /** Key into `Content.buffs`. */
@@ -304,7 +312,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
 
     // The rules.
     /**
-     * The tag of the weapon it takes: `melee`, `ranged` or a `WeaponDef.kind`. Bare hands count as
+     * The tag of the weapon it takes, see `getItemTags`, such as `melee` or its kind. Bare hands count as
      * melee. It only uses the weapons that have the tag, and can't be used without any.
      */
     needs?: string;

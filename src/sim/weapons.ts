@@ -1,3 +1,5 @@
+import type { ItemDef } from './items.ts';
+import { hasTag } from './itemTags.ts';
 import type { Power } from './stats.ts';
 
 // What weapons are, and which of them a skill uses. What they come to is in `stats.ts`.
@@ -18,23 +20,15 @@ export interface WeaponDef {
     reach?: number;
 }
 
-/** Whether a weapon has the tag that a skill needs, see `SkillDef.needs`. */
-export const hasTag = (
-    { kind, fights }: Pick<WeaponDef, 'kind' | 'fights'>,
-    tag: string,
-): boolean =>
-    kind === tag || fights === tag || (fights === 'mixed' && (tag === 'melee' || tag === 'ranged'));
-
 /**
  * The weapons that a skill uses, of those its user holds, the main hand first. Two of them take
  * turns. Undefined if none fits, and empty for bare hands, which count as melee.
  */
-export function pickWeapons<Held extends { weapon: WeaponDef }>(
-    held: readonly Held[],
-    needs: string | undefined,
-): readonly Held[] | undefined {
+export function pickWeapons<
+    Held extends Pick<ItemDef, 'tags' | 'weakType'> & { weapon: WeaponDef },
+>(held: readonly Held[], needs: string | undefined): readonly Held[] | undefined {
     if (needs === undefined) return held;
     if (held.length === 0) return needs === 'melee' ? held : undefined;
-    const fitting = held.filter(({ weapon }) => hasTag(weapon, needs));
+    const fitting = held.filter((item) => hasTag(item, needs));
     return fitting.length > 0 ? fitting : undefined;
 }

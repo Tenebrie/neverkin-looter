@@ -75,7 +75,7 @@ test.describe('under lag', () => {
         await page.goto('/');
         await runCommand(page, 'class sentinel');
         await expect(page.locator('.slot[data-skill="spearThrust"]')).toBeVisible();
-        const own = arm(game, 'harbourCutlass', 'paringKnife');
+        const own = arm(game, 'harbourCutlass', 'fencingFoil');
         const at = { x: own.position.x + 3, y: own.position.y };
         spawnActor(game.world, content, 'targetDummy', at);
         await page.mouse.move(900, 350);
@@ -84,10 +84,10 @@ test.describe('under lag', () => {
             ['flarePistol', 'tarotDeck'],
             ['harbourCutlass', 'flarePistol'],
             ['silverNeedle', undefined],
-            ['hatchet', 'paringKnife'],
+            ['harbourCutlass', 'fencingFoil'],
         ] as const;
         for (let round = 0; round < 24; round++) {
-            const [main, off] = pairs[round % pairs.length] ?? ['hatchet'];
+            const [main, off] = pairs[round % pairs.length] ?? ['harbourCutlass'];
             arm(game, main, off);
             await page.waitForTimeout(230);
         }

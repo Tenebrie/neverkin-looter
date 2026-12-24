@@ -1,5 +1,6 @@
 import type { BuffDef } from '../../sim/api.ts';
-import { defineAffix } from '../../sim/api.ts';
+import type { AffixFamily } from '../defineAffix.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 // Ward: answers through the barrier, as it breaks and as it comes back. They do nothing without a
 // barrier from somewhere else, which bases give.
@@ -7,8 +8,8 @@ import { defineAffix } from '../../sim/api.ts';
 const ward = {
     kind: 'prefix',
     family: 'ward',
-    rollsOn: ['weapon', 'torso', 'back', 'waist', 'legs'],
-} as const;
+    rollsOn: { weapon: 'any', torso: 'any', back: 'any', waist: 'any', legs: 'any' },
+} as const satisfies AffixFamily;
 
 export const quickcharge = defineAffix({
     ...ward,

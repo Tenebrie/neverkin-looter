@@ -60,10 +60,27 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Item level multiplies amounts,** along the curve of `progression.md`: affixes that say they give
-  an amount (`AffixDef.grows`), such as armor or health, and the damage and flat stats of the base.
-  Percentages, durations, distances and counts stay the same. An affix keeps the value it rolled,
-  with its fraction; the base's are worked out from the level by `getGrownDef`. Tooltips show one
-  decimal.
+  an amount (`AffixDef.grows`), such as armor or health. Percentages, durations, distances and counts
+  stay the same. An affix keeps the value it rolled, with its fraction. Tooltips show one decimal.
+- **A base gives the same at every item level** (the user, 2026-12-24), so that nobody has to replace
+  their gear at every level. The next base is the upgrade: weapons have one for levels 1 to 5 and one
+  from 6 on, see `defineHigherBase`. Only the one for the level drops, is sold or comes out of a bet
+  (`ItemDef.dropLevels`), and those that players own stay as they are.
+- **An affix asks for tags in each slot by itself** (`AffixDef.rollsOn`): any item there, or one with at
+  least one of the tags in a list. An item worn on several slots needs only one that allows the affix.
+  `canRollOn` is the only place that decides.
+- **Any item can be given tags** (`ItemDef.tags`), such as single-wielding, from the list in
+  `src/content/itemTags.ts`. Weapons also have some for being what they are: their kind, melee or
+  ranged, attack or spell. `getItemTags` gives both together, and nothing writes the latter down twice.
+  A weapon's weak type, such as fire, is one of them.
+- **An affix may alter its item** (`AffixDef.alters`): give it tags, which open it to other affixes, or a
+  weapon another weak type. Such an affix is rolled first, and the rest by what the item is then.
+- **A shelved affix is never rolled** (`AffixDef.shelved`), but stays in the code, and works as before on
+  items that have it. It is for ideas that have no home yet. `listAffixesFor` leaves it out.
+- **A line break in an affix's text** begins a new line of the tooltip.
+- **Item tooltips are 30 times their text wide,** whatever they say. Of the 45 lines that affixes had on
+  2026-12-24, 40 fit on one line. Only a window without room for three side by side makes them narrower:
+  an item, and both weapons that are worn instead. While comparing, the item's own moves to make room.
 - **Conditions are pure,** of facts the simulation keeps about the wearer (how long it has stood
   still or moved, since its dodge, its health), and are asked whenever stats are.
 - **An affix may remember things,** such as which enemies it has hit, in a state it declares with

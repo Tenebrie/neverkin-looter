@@ -1,11 +1,12 @@
-import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
+import { findAffixDef, getAlteredDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
-import { listAllBodies } from '../sim/content.ts';
+import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
-import { getGrownDef, isHolding } from '../sim/stats.ts';
+import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
+import { changeInventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
@@ -82,6 +83,20 @@ export function describeFit(
 }
 
 /**
+ * Whether an affix's condition holds for whoever would wear the item, as if they put it on now: a rapier
+ * takes the place of a spear in both hands, which leaves the other one empty.
+ */
+export function wouldHold(content: Content, wearer: Actor, item: Item, id: string): boolean {
+    const { worn = {} } = wearer.inventory ?? {};
+    const { body } = getActorDef(content, wearer);
+    if (!body || Object.values(worn).some((one) => one.id === item.id))
+        return isHolding(content, wearer, item, id);
+    const inventory = { bag: [{ item, x: 0, y: 0, turns: 0 as const }], worn };
+    const equipped = changeInventory(content, body, inventory, { type: 'equip', item: item.id });
+    return isHolding(content, { ...wearer, inventory: equipped ?? { bag: [], worn } }, item, id);
+}
+
+/**
  * What can change about a tooltip while it shows: which of its conditions hold for whoever would
  * wear it, and what its affixes remember.
  */
@@ -89,7 +104,7 @@ function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): st
     if (!item.affixes) return '';
     const holding = item.affixes.map(({ id }) =>
         wearer && findAffixDef(content, id)?.when
-            ? Number(isHolding(content, wearer, item, id))
+            ? Number(wouldHold(content, wearer, item, id))
             : '',
     );
     return `${holding.join('')}.${item.state?.version ?? 0}`;
@@ -146,13 +161,15 @@ function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): voi
  * Its tooltip. A header with its picture on the left, and its name in the colour of its rarity,
  * where it goes on this body and its base values to the right; then its affixes, prefixes and
  * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed; below a
- * line, what it does beyond them and its story.
+ * line, what it does beyond them and its story. `describeLines` says what each affix reads as, which
+ * the item workshop tries other words for.
  */
-function describeItem(
+export function describeItem(
     content: Content,
     body: BodyDef,
     item: Item,
     wearer: Actor | undefined,
+    describeLines = describeAffix,
 ): HTMLElement {
     const def = getItemDef(content, item.kind);
     const tooltip = document.createElement('div');
@@ -185,7 +202,7 @@ function describeItem(
     if (kind !== undefined) line('kind', kind, heading);
     const fit = describeFit(def, body, listAllBodies(content));
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    appendBaseStats(heading, content, getGrownDef(content, item));
+    appendBaseStats(heading, content, getAlteredDef(content, item));
     const keywords = getKeywords(content);
     if (item.affixes) {
         const affixes = document.createElement('div');
@@ -197,10 +214,10 @@ function describeItem(
             // The lines of one affix, whose name shows beside them on request.
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
             group.dataset.name = affix.name;
-            for (const { text, conditional } of describeAffix(content, item, rolled)) {
+            for (const { text, conditional } of describeLines(content, item, rolled)) {
                 const element = line(`affix ${affix.kind}`, '', group);
                 appendKeywordText(element, text, keywords, { asNamed: true });
-                const holds = !wearer || isHolding(content, wearer, item, rolled.id);
+                const holds = !wearer || wouldHold(content, wearer, item, rolled.id);
                 if (conditional) {
                     element.dataset.affix = rolled.id;
                     element.dataset.holds = `${holds}`;
@@ -349,6 +366,21 @@ export function placeCompared(
     });
 }
 
+/**
+ * The left edge of a tooltip at `main` once those compared with it have room, by their `widths`: where it
+ * is, or as much further right as they need, if the window is wide enough.
+ */
+export function makeRoomForCompared(
+    main: Pick<Box, 'left' | 'right'>,
+    widths: readonly number[],
+    roomWidth: number,
+): number {
+    if (!placeCompared(main, widths, roomWidth).includes(undefined)) return main.left;
+    const needed = widths.reduce((sum, width) => sum + width + GAP, MARGIN);
+    const furthest = roomWidth - MARGIN - (main.right - main.left);
+    return Math.max(main.left, Math.min(needed, furthest));
+}
+
 /** What the pointer is on that has an item tooltip. */
 export interface ItemUnder {
     /** Says what it is on, such as an item in a slot, so that moving to another starts the wait again. */
@@ -438,7 +470,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         const wearer = getWearer?.();
         if (!item || !wearer) return;
         for (const line of element.querySelectorAll<HTMLElement>('.affix[data-affix]')) {
-            const holds = `${isHolding(content, wearer, item, line.dataset.affix ?? '')}`;
+            const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '')}`;
             if (line.dataset.holds !== holds) line.dataset.holds = holds;
         }
     };
@@ -517,13 +549,16 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     const placeComparedBeside = (pointer: Vec2, isInCorner: boolean) => {
         const shown = compared.filter((other) => !other.hidden);
         if (shown.length === 0) return;
-        const main = element.getBoundingClientRect();
         const sizes = shown.map((other) => other.getBoundingClientRect());
-        const lefts = placeCompared(
-            main,
-            sizes.map(({ width }) => width),
-            window.innerWidth,
-        );
+        const widths = sizes.map(({ width }) => width);
+        // Pinned, it stays where it is.
+        if (pinnedFor === undefined) {
+            const { left, right } = element.getBoundingClientRect();
+            const at = makeRoomForCompared({ left, right }, widths, window.innerWidth);
+            if (at !== left) element.style.left = `${at}px`;
+        }
+        const main = element.getBoundingClientRect();
+        const lefts = placeCompared(main, widths, window.innerWidth);
         const isAbove = isInCorner || main.top + main.height / 2 < pointer.y;
         for (const [index, other] of shown.entries()) {
             const left = lefts[index];

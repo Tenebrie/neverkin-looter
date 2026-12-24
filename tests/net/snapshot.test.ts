@@ -48,7 +48,7 @@ const content: Content = {
             name: 'of the Tally',
             kind: 'suffix',
             family: 'tally',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 1, max: 1 }],
             state: { count: 0, seen: [] },
             shown: ['count'],
@@ -154,6 +154,30 @@ describe('snapshots', () => {
         // At 30 snapshots per second, this is 60 kB/s.
         expect(sizes.reduce((sum, size) => sum + size, 0) / sizes.length).toBeLessThan(2000);
     }, 20_000);
+
+    it('say which way a dodge goes, our own and those of others, also as it bends and ends', () => {
+        const world = createWorld();
+        const actors = [0, 1].map((x) => spawnActor(world, content, 'hero', { x, y: 0 }));
+        const encode = createSnapshotEncoder(content, actors[0]?.id ?? 0);
+        const decode = createSnapshotDecoder();
+        const [skill = ''] = Object.keys(content.skills);
+        for (const heading of [undefined, 0, Math.PI, 3.3, 6.28, undefined]) {
+            for (const actor of actors)
+                actor.action = {
+                    ...{ skill, elapsed: 5, executed: true, aim: { x: 0, y: 0 } },
+                    ...(heading !== undefined && { heading }),
+                };
+            world.tick++;
+            const { tick } = world;
+            const rest = { paused: false, ack: 0, plainEntities: [], drops: [], events: [] };
+            const received = decode(encode({ tick, actors: world.actors, ...rest })).actors;
+            expect(received).toHaveLength(2);
+            for (const { action } of received) {
+                if (heading === undefined) expect(action).not.toHaveProperty('heading');
+                else expect(turnBetween(action?.heading ?? NaN, heading)).toBeLessThan(0.02);
+            }
+        }
+    });
 
     it('carry labels, our own and those of others, until they are removed', () => {
         const world = createWorld();

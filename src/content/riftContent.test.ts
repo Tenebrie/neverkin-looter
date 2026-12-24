@@ -69,7 +69,7 @@ describe('who lives in a rift', () => {
     ];
 
     it('are at most three kinds, and not the same ones every time', () => {
-        for (const level of [1, 2, 3]) {
+        for (const level of [1, 2, 3, 4, 5, 10]) {
             const casts = seeds.map((seed) => kindsAt(level, seed).sort());
             for (const kinds of casts) expect(kinds.length).toBeLessThanOrEqual(3);
             const different = new Set(casts.map((kinds) => kinds.join())).size;
@@ -79,7 +79,7 @@ describe('who lives in a rift', () => {
 
     it('are only rats at first, and somebody new at every level after that', () => {
         const seen = new Set<string>();
-        for (const level of [1, 2, 3]) {
+        for (const level of [1, 2, 3, 4, 5]) {
             const known = new Set(seen);
             for (const seed of seeds) {
                 const kinds = kindsAt(level, seed);
@@ -91,7 +91,7 @@ describe('who lives in a rift', () => {
     });
 
     it('come at you and keep away, in every cast', () => {
-        for (const level of [1, 2, 3, 9]) {
+        for (const level of [1, 2, 3, 4, 5, 9]) {
             const casts = getCasts(level);
             expect(casts.length).toBeGreaterThan(0);
             for (const { melee, ranged } of casts) {
@@ -100,6 +100,24 @@ describe('who lives in a rift', () => {
                 expect(melee).not.toEqual(['swarmRat']);
             }
         }
+    });
+
+    it('have someone to help them from level 5 on, who is never without them', () => {
+        const helped = (level: number) =>
+            seeds.flatMap((seed) => {
+                const { monsters } = rift.generate(createRng(seed), 1, level);
+                const menders = monsters.filter(({ kind }) => kind === 'mender');
+                for (const { position } of menders) {
+                    const isNear = ({ kind, position: other }: (typeof monsters)[number]) =>
+                        kind !== 'mender' &&
+                        Math.hypot(other.x - position.x, other.y - position.y) < 12;
+                    expect(monsters.some(isNear)).toBe(true);
+                }
+                return menders;
+            }).length;
+        expect(helped(4)).toBe(0);
+        expect(helped(5)).toBeGreaterThan(seeds.length);
+        expect(helped(10)).toBeGreaterThan(0);
     });
 
     it('come in groups of different sizes, and rare ones alone or as a swarm', () => {
@@ -113,8 +131,9 @@ describe('who lives in a rift', () => {
     });
 
     it('are never too many in all', () => {
-        for (const seed of seeds)
-            expect(rift.generate(createRng(seed), 1, 3).monsters.length).toBeLessThan(260);
+        for (const level of [3, 5, 10])
+            for (const seed of seeds)
+                expect(rift.generate(createRng(seed), 1, level).monsters.length).toBeLessThan(260);
     });
 });
 
@@ -190,32 +209,45 @@ describe('the monsters of a rift', () => {
         expect(seen.size).toBeGreaterThan(10);
     });
 
-    it('never take more than 40% of a full health bar with one hit, at any level of rift', () => {
-        const least = Math.min(...Object.values(content.bodies).map(({ maxHealth }) => maxHealth));
-        const world = createWorld();
-        const cast = Object.values(content.buffs).flatMap((def) => {
-            const { casts, castsOnDeath } = def as (typeof eliteBuffs)['rare'] & {
-                casts?: { skill: string };
-            };
-            return [casts?.skill ?? [], castsOnDeath ?? []].flat();
-        });
-        let checked = 0;
-        for (const [kind, { team, skills }] of Object.entries(content.actors)) {
-            if (team !== 'monsters') continue;
-            const { title } = content.actors[kind as 'unhugged'] as { title?: string };
-            const riftborn = rift.levels.highest - 1;
-            const buffs = title === undefined ? { rare: 1, riftborn } : { riftborn };
-            const actor = spawnActor(world, content, kind, { x: 0, y: 0 }, { buffs });
-            expect(getMaxHealth(content, actor)).toBe(actor.health);
-            for (const skill of [...skills, ...cast]) {
-                const { values } = content.skills[skill as 'claw'] as {
-                    values?: { damage?: number };
+    // Someone without any clothes on: those of higher levels are meant to be worn there.
+    it.each([
+        { level: 5, share: 0.4 },
+        { level: rift.levels.highest, share: 0.5 },
+    ])(
+        'never take more than $share of a full health bar with one hit, at rift level $level',
+        ({ level, share }) => {
+            const least = Math.min(
+                ...Object.values(content.bodies).map(({ maxHealth }) => maxHealth),
+            );
+            const world = createWorld();
+            const cast = Object.values(content.buffs).flatMap((def) => {
+                const { casts, castsOnDeath } = def as (typeof eliteBuffs)['rare'] & {
+                    casts?: { skill: string };
                 };
-                if (values?.damage === undefined) continue;
-                checked++;
-                expect(values.damage * getDamageDealt(content, actor)).toBeLessThan(least * 0.4);
+                return [casts?.skill ?? [], castsOnDeath ?? []].flat();
+            });
+            const casts = getCasts(level).flatMap(({ melee, ranged }) => [...melee, ...ranged]);
+            const living = new Set<string>([...casts, 'unhugged']);
+            let checked = 0;
+            for (const [kind, { team, skills }] of Object.entries(content.actors)) {
+                if (team !== 'monsters' || !living.has(kind)) continue;
+                const { title } = content.actors[kind as 'unhugged'] as { title?: string };
+                const riftborn = level - 1;
+                const buffs = title === undefined ? { rare: 1, riftborn } : { riftborn };
+                const actor = spawnActor(world, content, kind, { x: 0, y: 0 }, { buffs });
+                expect(getMaxHealth(content, actor)).toBe(actor.health);
+                for (const skill of [...skills, ...cast]) {
+                    const { values } = content.skills[skill as 'claw'] as {
+                        values?: { damage?: number };
+                    };
+                    if (values?.damage === undefined) continue;
+                    checked++;
+                    expect(values.damage * getDamageDealt(content, actor)).toBeLessThan(
+                        least * share,
+                    );
+                }
             }
-        }
-        expect(checked).toBeGreaterThan(8);
-    });
+            expect(checked).toBeGreaterThan(8);
+        },
+    );
 });

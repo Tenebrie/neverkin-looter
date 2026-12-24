@@ -25,7 +25,7 @@ const weapon = {
 } as const;
 const affix = {
     kind: 'prefix',
-    rollsOn: ['head', 'hand'],
+    rollsOn: { head: 'any', hand: 'any' },
     tiers: [{ level: 1, min: 1, max: 9 }],
 } as const;
 const shops = ['bets', 'hats'];

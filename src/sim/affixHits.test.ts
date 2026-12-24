@@ -194,7 +194,7 @@ const content: Content = {
             name: 'Charged',
             kind: 'prefix',
             family: 'alignment',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 30, max: 30 }],
             types: (value) => ({ static: value / 100 }),
         }),
@@ -203,7 +203,7 @@ const content: Content = {
             name: 'Crackling',
             kind: 'prefix',
             family: 'buildUp',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 50, max: 50 }],
             stats: (value) => ({ staticBuildUp: value / 100 }),
         }),
@@ -212,7 +212,7 @@ const content: Content = {
             name: 'Pouncing',
             kind: 'prefix',
             family: 'opportunist',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 100, max: 100 }],
             against: {
                 text: 'Against an enemy with a status',
@@ -225,7 +225,7 @@ const content: Content = {
             name: 'Piling',
             kind: 'prefix',
             family: 'opportunist',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 50, max: 50 }],
             against: {
                 text: 'Against an enemy with two statuses',
@@ -238,7 +238,7 @@ const content: Content = {
             name: 'Listening',
             kind: 'prefix',
             family: 'ward',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 0, max: 1 }],
             stats: (value) => ({ barrierSooner: value }),
             react: {
@@ -255,7 +255,7 @@ const content: Content = {
             name: 'of Reaping',
             kind: 'suffix',
             family: 'reaping',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 1, max: 1 }],
             state: { hits: 0, kills: 0 },
             react: {
@@ -273,7 +273,7 @@ const content: Content = {
             name: 'of Thorns',
             kind: 'suffix',
             family: 'thorns',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 1, max: 1 }],
             react: {
                 update(ctx) {

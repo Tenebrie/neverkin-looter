@@ -1,5 +1,15 @@
-import { getRarity, getItemName, getTier, RARITIES, rollItem } from '../../sim/affixes.ts';
+import {
+    alterDef,
+    canRollOn,
+    describeRollsOn,
+    getRarity,
+    getItemName,
+    getTier,
+    RARITIES,
+    rollItem,
+} from '../../sim/affixes.ts';
 import { getItemDef } from '../../sim/items.ts';
+import { getItemTags } from '../../sim/itemTags.ts';
 import { HIGHEST_ITEM_LEVEL, getItemLevel } from '../../sim/monsterDrops.ts';
 import { affix, item, number, rarity as rarityType } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
@@ -12,7 +22,7 @@ export const giveCommand = defineWorldCommand({
         'It rolls like one that dropped. With affixes but no rarity, it has only those.',
         'The level is that of the open rift, or 1.',
     ],
-    examples: ['give pointedHat rare', 'give hatchet --affix searing --level 5'],
+    examples: ['give pointedHat rare', 'give harbourCutlass --affix searing --level 5'],
     args: { kind: item, rarity: optional(rarityType) },
     flags: {
         level: number({ label: 'level', least: 1, most: HIGHEST_ITEM_LEVEL, isWhole: true }),
@@ -26,13 +36,22 @@ export const giveCommand = defineWorldCommand({
         const level = given ?? (world.rift ? getItemLevel(world.rift) : 1);
         const slots = [def.wornOn].flat();
         const families = new Set<string>();
+        // As the item is with those that alter it, which roll first.
+        const altered = affixes.reduce((one, id) => {
+            const its = content.affixes?.[id];
+            return its && canRollOn(its, one) ? alterDef(one, its) : one;
+        }, def);
         for (const id of affixes) {
             const its = content.affixes?.[id];
             if (!its) continue;
-            if (!its.rollsOn.some((slot) => slots.includes(slot)))
+            if (its.shelved) throw new CommandError(`${id} is shelved, so nothing rolls it`);
+            if (!canRollOn(its, altered)) {
+                const tags = getItemTags(altered);
+                const has = tags.length > 0 ? ` and has the tags ${tags.join(', ')}` : '';
                 throw new CommandError(
-                    `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}. It goes on ${its.rollsOn.join(', ')}`,
+                    `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}${has}. It goes on ${describeRollsOn(its.rollsOn)}`,
                 );
+            }
             if (!getTier(its, level))
                 throw new CommandError(
                     `${id} only rolls from level ${Math.min(...its.tiers.map((tier) => tier.level))} on`,

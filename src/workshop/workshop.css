@@ -1,0 +1,1068 @@
+/*
+ * The item workshop. The game's styles lie under these, in a layer, for its tooltips and the colours of
+ * rarities. Nothing here changes size when the pointer is on it or when something is edited.
+ */
+:root {
+    --cursor: default;
+    --cursor-hand: pointer;
+    --cursor-press: pointer;
+    --ink: #d5d8e4;
+    --quiet: #8d93a8;
+    --bright: #f4f5fa;
+    --line: #262a38;
+    --ground: #11131b;
+    --raised: #181b26;
+    --field: #0c0e15;
+    --accent: #8fb0ff;
+    --edited: #ffc46b;
+    --bad: #ff8f8f;
+    --prefix: #a9c4ff;
+    --suffix: #b6e8a8;
+    --common: #d8d8e0;
+    color-scheme: dark;
+}
+
+html,
+body {
+    height: 100%;
+    background: var(--ground);
+    cursor: default;
+}
+
+body {
+    display: grid;
+    grid-template-rows: 44px minmax(0, 1fr);
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font:
+        14px/1.45 'Source Sans 3',
+        system-ui,
+        sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
+    user-select: text;
+}
+
+h1,
+h2,
+p {
+    margin: 0;
+}
+
+h1 {
+    color: var(--bright);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+h2 {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    color: var(--quiet);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a:hover {
+    color: var(--bright);
+}
+
+:is(a, button, input, textarea, select):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+}
+
+code {
+    color: var(--quiet);
+    font:
+        13px ui-monospace,
+        monospace;
+}
+
+button,
+input,
+textarea,
+select {
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--field);
+    color: var(--ink);
+    font: inherit;
+}
+
+button {
+    padding: 2px 10px;
+    background: var(--raised);
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    border-color: #4a5068;
+    color: var(--bright);
+}
+
+button:disabled {
+    color: #5b6074;
+    cursor: default;
+}
+
+button.quiet {
+    border-color: transparent;
+    background: none;
+    color: var(--quiet);
+    padding: 0 6px;
+}
+
+button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: #22304f;
+    color: var(--bright);
+}
+
+input,
+textarea,
+select {
+    padding: 3px 8px;
+}
+
+textarea {
+    display: block;
+    resize: vertical;
+}
+
+input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    margin: 4px 0;
+    accent-color: var(--accent);
+}
+
+::placeholder {
+    color: #666c82;
+}
+
+table {
+    border-collapse: collapse;
+}
+
+th {
+    font-weight: inherit;
+    text-align: left;
+}
+
+.number {
+    text-align: right;
+}
+
+.about,
+.help,
+.empty,
+.caption {
+    color: var(--quiet);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.help {
+    max-width: 70em;
+}
+
+/* Along the top. */
+
+.top {
+    display: flex;
+    gap: 28px;
+    align-items: center;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.tabs {
+    display: flex;
+    height: 100%;
+}
+
+.tabs a {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 0 12px;
+    border-bottom: 2px solid transparent;
+    color: var(--quiet);
+}
+
+.tabs a:hover {
+    color: var(--bright);
+}
+
+.tabs a[aria-current] {
+    border-color: var(--accent);
+    color: var(--bright);
+}
+
+/* Wide enough for two digits from the start, so that the tabs stay where they are. */
+.tabs .count {
+    min-width: 1.2em;
+    margin-right: -6px;
+    font-size: 13px;
+}
+
+.said {
+    margin-left: auto;
+    color: var(--quiet);
+    font-size: 13px;
+}
+
+.view,
+.view > * {
+    height: 100%;
+    min-height: 0;
+}
+
+.view > main {
+    box-sizing: border-box;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    padding: 16px 20px 40px;
+}
+
+/* A list on the left, what is open, and how it looks in the game. */
+
+.browser {
+    display: grid;
+    grid-template-columns: 296px minmax(0, 1fr);
+}
+
+.list {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+}
+
+.list input {
+    margin: 10px 12px;
+}
+
+.list .rows {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding-bottom: 12px;
+}
+
+.list h2 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    justify-content: space-between;
+    padding: 8px 12px 3px;
+    background: var(--ground);
+}
+
+.list h2.prefix,
+.pool .prefix th {
+    color: var(--prefix);
+}
+
+.list h2.suffix,
+.pool .suffix th {
+    color: var(--suffix);
+}
+
+/* What can be done with a whole group, always there to be found. */
+.list h2 .act {
+    margin: 0 -4px;
+    padding: 0 5px;
+    border-radius: 4px;
+    color: var(--quiet);
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.list h2 .act:hover {
+    background: var(--raised);
+    color: var(--bright);
+}
+
+.list h2 .title {
+    flex: 1;
+}
+
+.list .fold {
+    padding: 0 6px 0 0;
+    font-weight: 600;
+}
+
+.list .fold::before {
+    display: inline-block;
+    width: 1.2em;
+    content: '▸';
+}
+
+.list .fold[aria-expanded='true']::before {
+    content: '▾';
+}
+
+.list .row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 26px;
+    padding: 1px 12px;
+    border-left: 2px solid transparent;
+}
+
+.list .row .name {
+    grid-column: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list .row:hover {
+    background: var(--raised);
+}
+
+.list .row[aria-current] {
+    border-color: var(--accent);
+    background: #1d2333;
+    color: var(--bright);
+}
+
+.list .add {
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    color: var(--accent);
+}
+
+[data-unique='true'],
+.list .row[data-unique='true'] .about {
+    color: var(--unique);
+}
+
+.row[data-mark='edited'] .name,
+.row[data-mark='added'] .name {
+    color: var(--edited);
+}
+
+.row[data-mark='removed'] .name {
+    color: var(--quiet);
+    text-decoration: line-through;
+}
+
+.thumbnail {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 28px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 8%);
+}
+
+.thumbnail > * {
+    width: 24px;
+    height: 26px;
+    object-fit: contain;
+}
+
+.thumbnail .art {
+    fill: #9aa2bb;
+}
+
+.open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 484px;
+    min-height: 0;
+}
+
+.open > .empty {
+    padding: 20px;
+}
+
+.detail {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding: 16px 20px 40px;
+}
+
+.detail-heading {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    min-height: 28px;
+}
+
+.detail-heading .actions {
+    margin-left: auto;
+}
+
+.detail-heading .mark {
+    color: var(--edited);
+    font-size: 13px;
+}
+
+.detail-heading .mark[data-mark='removed'] {
+    color: var(--bad);
+}
+
+section {
+    margin-top: 20px;
+}
+
+section > h2 {
+    margin-bottom: 6px;
+    color: var(--bright);
+    font-size: 14px;
+}
+
+/* A label, what is edited, and what it was before. */
+.field {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 2px 0;
+}
+
+.field > .caption {
+    padding-top: 4px;
+}
+
+.control {
+    min-height: 28px;
+}
+
+.control > :is(input[type='text'], textarea) {
+    width: 100%;
+}
+
+.control.number {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.control.number input {
+    width: 96px;
+    text-align: right;
+}
+
+.field[data-edited] .control :is(input, textarea) {
+    border-color: color-mix(in srgb, var(--edited) 60%, transparent);
+}
+
+.was {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    padding-top: 4px;
+    color: var(--edited);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.control.levels {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.control.switch {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.control.switch input {
+    flex: none;
+}
+
+/* Below the field that it is about, as wide as that. */
+.beside {
+    margin-left: 124px;
+}
+
+.beside:empty {
+    display: none;
+}
+
+/* What each number in a line goes by. */
+.line-field {
+    display: grid;
+    gap: 4px;
+}
+
+.numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+
+.number-rule {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+}
+
+.number-rule button,
+.unknown-words button {
+    padding: 0 7px;
+    font-size: 13px;
+}
+
+.number-rule b {
+    color: var(--bright);
+}
+
+.unknown-words button,
+.issues .fix {
+    color: var(--accent);
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.control.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+}
+
+/* What an affix asks for in each of its slots. */
+.tag-groups {
+    display: grid;
+    gap: 4px;
+    grid-column: 2 / -1;
+}
+
+.tag-group {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+}
+
+.tag-rows .field {
+    padding: 6px 0;
+}
+
+.tiers {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+}
+
+.tier {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.tier label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--quiet);
+    font-size: 13px;
+}
+
+.tier input {
+    width: 68px;
+    color: var(--ink);
+    font-size: 14px;
+    text-align: right;
+}
+
+.links {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2 / -1;
+    gap: 2px 18px;
+    padding-top: 3px;
+}
+
+.detail.new h1 {
+    margin-bottom: 14px;
+}
+
+.detail.new .field {
+    grid-template-columns: 112px minmax(0, 560px);
+}
+
+.detail.new textarea {
+    width: 100%;
+}
+
+.detail.new button {
+    justify-self: start;
+}
+
+/* What an item can have. */
+
+.pool table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.pool thead th {
+    color: var(--quiet);
+    font-size: 13px;
+}
+
+.pool thead th:nth-child(1) {
+    width: 150px;
+}
+
+.pool thead th:nth-child(3) {
+    width: 96px;
+}
+
+.pool thead th:nth-child(4) {
+    width: 104px;
+}
+
+.pool thead th:nth-child(5) {
+    width: 64px;
+}
+
+.pool tbody th {
+    padding-top: 10px;
+    font-weight: 600;
+}
+
+.pool :is(td, th) {
+    padding: 1px 6px;
+    vertical-align: baseline;
+}
+
+.pool .family td {
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+    color: var(--quiet);
+    font-size: 13px;
+}
+
+.pool tr[data-idle='true'] {
+    color: #6b7086;
+}
+
+.pool .name a,
+.pool .name .needs {
+    padding-left: 10px;
+}
+
+.pool .name .needs {
+    display: block;
+}
+
+/* How it looks in the game. */
+
+.preview {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding: 16px 16px 40px;
+    border-left: 1px solid var(--line);
+}
+
+.preview-controls {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    margin-bottom: 16px;
+}
+
+.preview-controls select {
+    max-width: 100%;
+}
+
+.preview-controls [data-value] {
+    padding: 2px 9px;
+}
+
+.preview-controls [data-rarity] {
+    color: var(--rarity);
+}
+
+.preview .item-tooltip {
+    position: static;
+    pointer-events: auto;
+}
+
+/* The grid of affixes and places. */
+
+.grid-view table {
+    white-space: nowrap;
+}
+
+.grid-view :is(td, th) {
+    padding: 1px 12px;
+}
+
+.grid-view :is(td, thead th):nth-child(n + 3),
+.grid-view .counts td {
+    width: 84px;
+    text-align: center;
+}
+
+.grid-view thead th {
+    position: sticky;
+    top: -16px;
+    padding: 6px 12px;
+    background: var(--ground);
+}
+
+.grid-view thead .about {
+    display: block;
+}
+
+.grid-view .first > * {
+    border-top: 1px solid var(--line);
+}
+
+.grid-view tbody tr:hover {
+    background: var(--raised);
+}
+
+.grid-view .counts > * {
+    padding-top: 16px;
+    font-weight: 600;
+}
+
+.grid-view .prefix {
+    color: var(--prefix);
+}
+
+.grid-view .suffix {
+    color: var(--suffix);
+}
+
+.grid-view .row {
+    color: var(--ink);
+}
+
+.grid-view [data-short='true'] {
+    color: var(--edited);
+}
+
+.grid-view [data-short='true']::after {
+    content: ' !';
+}
+
+.grid-view .help {
+    margin-top: 16px;
+}
+
+.grid-view .which {
+    margin-left: 6px;
+}
+
+/* Every tag, and every keyword. */
+
+:is(.tags-view, .words-view) section:first-child {
+    margin-top: 0;
+}
+
+.new-word {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 480px) auto;
+    gap: 8px;
+    justify-content: start;
+    margin-top: 10px;
+}
+
+:is(.own-tags, .words) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+    gap: 12px;
+    max-width: 1300px;
+    margin-top: 6px;
+}
+
+:is(.tag, .word) {
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+:is(.tag, .word) h1 {
+    font-size: 16px;
+}
+
+:is(.tag, .word) .field {
+    grid-template-columns: 88px minmax(0, 2.6fr) minmax(0, 1fr);
+}
+
+.tag > .help {
+    min-height: 1.45em;
+}
+
+:is(.tags-view, .words-view) [data-current] {
+    border-color: var(--accent);
+}
+
+.uses {
+    display: grid;
+    gap: 2px;
+    padding: 4px 0;
+}
+
+.uses summary {
+    width: max-content;
+    cursor: pointer;
+}
+
+.uses .empty summary {
+    list-style: none;
+}
+
+.given-words {
+    max-width: 1300px;
+}
+
+:is(.weapon-tags, .given-words) {
+    margin-top: 6px;
+}
+
+:is(.weapon-tags, .given-words) :is(th, td) {
+    padding: 5px 24px 5px 0;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+}
+
+.weapon-tags .uses {
+    grid-template-columns: 220px auto;
+    padding: 0;
+}
+
+.weapon-tags .uses > .links {
+    grid-column: auto;
+    padding: 0;
+}
+
+/* What is wrong. */
+
+.issues section:first-child {
+    margin-top: 0;
+}
+
+.issues section {
+    display: grid;
+    grid-template-columns: minmax(0, 1100px) auto;
+    justify-content: start;
+}
+
+.issues section > :is(h2, p, .row) {
+    grid-column: 1;
+}
+
+.issues .fix {
+    grid-column: 2;
+}
+
+.issues .row {
+    display: grid;
+    grid-template-columns: 240px 60px minmax(0, 1fr);
+    gap: 12px;
+    max-width: 1100px;
+    padding: 2px 8px;
+    margin-left: -8px;
+}
+
+.issues .row:hover,
+.change:hover {
+    background: var(--raised);
+}
+
+/* Bases next to each other. */
+
+.balance-controls {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.balance :is(td, th) {
+    padding: 1px 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.balance th:first-child {
+    padding-left: 0;
+}
+
+.balance thead button {
+    padding: 0;
+}
+
+/* Room for the arrow in every column, so that sorting moves none of them. */
+.balance thead button::after {
+    display: inline-block;
+    width: 1em;
+    content: '';
+}
+
+.balance [aria-sort='ascending'] button::after {
+    content: '↑';
+}
+
+.balance [aria-sort='descending'] button::after {
+    content: '↓';
+}
+
+.balance [aria-sort]:not([aria-sort='none']) button {
+    color: var(--bright);
+}
+
+.balance td.number {
+    padding-right: calc(10px + 1em);
+}
+
+.balance td[data-sorted='true'] {
+    color: var(--bright);
+}
+
+.balance .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.place-note {
+    max-width: 1100px;
+    margin-top: 20px;
+}
+
+/* What has been drawn. */
+
+.asking {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 12px;
+    padding: 6px 0;
+}
+
+.asking .current {
+    height: 104px;
+    color: var(--quiet);
+    font-size: 13px;
+}
+
+.asking .current img {
+    border-radius: 4px;
+    background: rgb(255 255 255 / 8%);
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.asking label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.drawings {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+    color: var(--quiet);
+    font-size: 13px;
+}
+
+.drawing {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.drawing img {
+    border-radius: 4px;
+    background: rgb(255 255 255 / 8%);
+    width: 100%;
+    height: 150px;
+    object-fit: contain;
+}
+
+.drawing input {
+    width: 100%;
+}
+
+.drawing[data-verdict='choose'] {
+    border-color: var(--accent);
+}
+
+.drawing[data-verdict='reject'] img {
+    opacity: 0.3;
+}
+
+/* The draft. */
+
+.send {
+    display: grid;
+    grid-template-columns: minmax(0, 720px) auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: end;
+}
+
+.answer {
+    min-height: 1.45em;
+}
+
+.change {
+    display: grid;
+    grid-template-columns: 220px 180px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: baseline;
+    padding: 5px 0;
+    border-top: 1px solid var(--line);
+}
+
+.change .title {
+    color: var(--quiet);
+    overflow-wrap: anywhere;
+}
+
+.change .texts {
+    display: grid;
+    gap: 2px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.change del {
+    color: var(--quiet);
+}
+
+.change ins {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.change em {
+    color: var(--edited);
+    font-size: 13px;
+    font-style: normal;
+}

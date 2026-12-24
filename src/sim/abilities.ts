@@ -512,7 +512,7 @@ export function createAbilities(
 
     const begin = (
         user: Actor,
-        { skill, aim }: Pick<Action, 'skill' | 'aim'>,
+        { skill, aim, heading }: Pick<Action, 'skill' | 'aim' | 'heading'>,
         {
             luck,
             turn,
@@ -528,7 +528,9 @@ export function createAbilities(
         const { id, kind, position, facing } = user;
         const reach = getReach(content, user, skill, turn);
         emit({
-            ...{ type: 'skill', actor: id, kind, skill, position: { ...position }, facing },
+            ...{ type: 'skill', actor: id, kind, skill, position: { ...position } },
+            // Seen where it goes.
+            facing: heading ?? facing,
             ...(reach !== 1 && { reach }),
         });
 

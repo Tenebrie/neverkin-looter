@@ -8,14 +8,18 @@ import {
     getAffixDef,
     getItemName,
     getRarity,
+    canRollOn,
+    describeRollsOn,
     isUnique,
     rollItem,
 } from './affixes.ts';
 import type { Content } from './content.ts';
-import type { Item, SlotDef } from './items.ts';
+import type { Item, ItemDef, SlotDef } from './items.ts';
+import { getItemTags } from './itemTags.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
 import { getIncrease, getStats, isHolding } from './stats.ts';
+import type { WeaponDef } from './weapons.ts';
 import type { Actor, World } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
 
@@ -36,7 +40,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'Sharp',
         kind: 'prefix',
         family: 'edge',
-        rollsOn: ['hands'],
+        rollsOn: { hands: 'any' },
         tiers: [
             { level: 1, min: 2, max: 4 },
             { level: 5, min: 10, max: 12 },
@@ -47,7 +51,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'Heavy',
         kind: 'prefix',
         family: 'edge',
-        rollsOn: ['hands'],
+        rollsOn: { hands: 'any' },
         tiers: [{ level: 1, min: 1, max: 1 }],
         stats: () => ({ attackDamage: 1, armor: 1 }),
     }),
@@ -55,7 +59,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'Tough',
         kind: 'prefix',
         family: 'plate',
-        rollsOn: ['hands', 'feet'],
+        rollsOn: { hands: 'any', feet: 'any' },
         tiers: [{ level: 1, min: 3, max: 6 }],
         stats: (value) => ({ armor: value }),
     }),
@@ -63,7 +67,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'Swift',
         kind: 'prefix',
         family: 'run',
-        rollsOn: ['feet'],
+        rollsOn: { feet: 'any' },
         guaranteed: true,
         tiers: [{ level: 1, min: 10, max: 10 }],
         stats: (value) => ({ movementSpeed: value / 100 }),
@@ -72,7 +76,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'Hasty',
         kind: 'prefix',
         family: 'run',
-        rollsOn: ['feet'],
+        rollsOn: { feet: 'any' },
         guaranteed: true,
         tiers: [{ level: 1, min: 5, max: 5 }],
         stats: (value) => ({ movementSpeed: value / 100, haste: 0.05 }),
@@ -82,7 +86,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'Deep',
         kind: 'prefix',
         family: 'deep',
-        rollsOn: ['hands', 'feet'],
+        rollsOn: { hands: 'any', feet: 'any' },
         tiers: [{ level: 3, min: 1, max: 1 }],
         stats: () => ({ health: 1 }),
     }),
@@ -90,7 +94,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'of Nerve',
         kind: 'suffix',
         family: 'nerve',
-        rollsOn: ['hands', 'feet'],
+        rollsOn: { hands: 'any', feet: 'any' },
         tiers: [{ level: 1, min: 20, max: 20 }],
         when: {
             text: 'Below half health',
@@ -102,7 +106,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'of Standing',
         kind: 'suffix',
         family: 'standing',
-        rollsOn: ['hands', 'feet'],
+        rollsOn: { hands: 'any', feet: 'any' },
         tiers: [{ level: 1, min: 8, max: 8 }],
         when: {
             text: 'Standing',
@@ -114,7 +118,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'of Fury',
         kind: 'suffix',
         family: 'fury',
-        rollsOn: ['hands', 'feet'],
+        rollsOn: { hands: 'any', feet: 'any' },
         tiers: [{ level: 1, min: 20, max: 20 }],
         stats: (value) => ({ moreDamage: value / 100 }),
     }),
@@ -122,7 +126,7 @@ const affixes: Record<string, AffixDef> = {
         name: 'of Counting',
         kind: 'suffix',
         family: 'counting',
-        rollsOn: ['hands'],
+        rollsOn: { hands: 'any' },
         tiers: [{ level: 1, min: 1, max: 1 }],
         state: { hits: 0 },
         transient: true,
@@ -206,7 +210,7 @@ const wearing = (worn: Record<string, Item>): Actor => {
 const affix = (kind: 'prefix' | 'suffix') => ({
     name: kind,
     kind,
-    rollsOn: ['hands'],
+    rollsOn: { hands: 'any' } as const,
     tiers: [{ level: 1, min: 8, max: 8 }],
 });
 
@@ -482,5 +486,98 @@ describe('an affix that content lacks', () => {
         const warnings = warn.mock.calls.filter(([text]) => String(text).includes('ofTheRenamed'));
         expect(warnings).toHaveLength(1);
         warn.mockRestore();
+    });
+});
+
+describe('what an affix asks of an item', () => {
+    const blade = {
+        ...item('hand'),
+        weapon: {
+            ...{ kind: 'blade', fights: 'melee', power: 'attack' },
+            damage: { min: 1, max: 1 },
+        },
+        tags: ['light'],
+    } as const satisfies ItemDef;
+
+    it('is one of its tags, whether a weapon has it for what it is or it was given', () => {
+        for (const tag of ['blade', 'melee', 'attack', 'light']) {
+            expect(canRollOn({ rollsOn: { hand: [tag] } }, blade)).toBe(true);
+            expect(canRollOn({ rollsOn: { hand: ['heavy', tag] } }, blade)).toBe(true);
+        }
+        expect(canRollOn({ rollsOn: { hand: ['heavy', 'ranged'] } }, blade)).toBe(false);
+        expect(canRollOn({ rollsOn: { feet: ['light'] } }, item('feet'))).toBe(false);
+        const slippers = { ...item('feet'), tags: ['light'] };
+        expect(canRollOn({ rollsOn: { feet: ['light'] } }, slippers)).toBe(true);
+    });
+
+    it('counts for its slot alone', () => {
+        const rollsOn = { hand: ['heavy'], feet: 'any' } as const;
+        expect(canRollOn({ rollsOn }, blade)).toBe(false);
+        expect(canRollOn({ rollsOn }, item('feet'))).toBe(true);
+        expect(canRollOn({ rollsOn }, item('head'))).toBe(false);
+        // Worn on either, one of them is enough.
+        expect(canRollOn({ rollsOn }, { ...blade, wornOn: ['hand', 'feet'] })).toBe(true);
+    });
+
+    it('takes a weapon for both ranges as either', () => {
+        const cards = { ...blade, weapon: { ...blade.weapon, fights: 'mixed' } } as const;
+        expect(getItemTags(cards)).toEqual(['blade', 'melee', 'ranged', 'attack', 'light']);
+    });
+
+    it('reads as words', () => {
+        const rollsOn = { hand: ['blade', 'light'], feet: 'any' } as const;
+        expect(describeRollsOn(rollsOn)).toBe('hand (blade or light), feet');
+    });
+});
+
+describe('single-wielding', () => {
+    const enGarde = defineAffix({
+        ...affix('prefix'),
+        ...{ family: 'guard', rollsOn: { hand: 'any' } },
+        when: {
+            text: 'Alone',
+            holds: ({ isSingleWielding }) => isSingleWielding,
+            stats: (value) => ({ armor: value }),
+        },
+    });
+    const weapon: WeaponDef = {
+        ...{ kind: 'blade', fights: 'melee', power: 'attack' },
+        damage: { min: 1, max: 1 },
+    };
+    const armed: Content = {
+        ...content,
+        actors: {
+            ...content.actors,
+            hero: {
+                ...content.actors.hero!,
+                body: {
+                    slots: [slot('main', 'hand'), slot('off', 'hand'), slot('feet', 'feet')],
+                    size: { width: 4, height: 4 },
+                },
+            },
+        },
+        items: {
+            blade: { ...item('hand'), weapon },
+            pike: { ...item('hand'), weapon, fills: 2 },
+            shield: item('hand'),
+            boots: item('feet'),
+        },
+        affixes: { enGarde },
+    };
+    const getArmor = (worn: Record<string, Item>) => {
+        const hero = spawnActor(createWorld(), armed, 'hero', { x: 0, y: 0 });
+        hero.inventory = { bag: [], worn };
+        return getStats(armed, hero).armor;
+    };
+    const guarded = (kind: string) => make(kind, { affixes: [{ id: 'enGarde', value: 8 }] });
+
+    it('is one weapon in either hand, and nothing in the other', () => {
+        expect(getArmor({ main: guarded('blade') })).toBe(8);
+        expect(getArmor({ off: guarded('blade') })).toBe(8);
+        expect(getArmor({ main: guarded('blade'), feet: make('boots') })).toBe(8);
+        expect(getArmor({ main: guarded('blade'), off: make('blade') })).toBe(0);
+        expect(getArmor({ main: guarded('blade'), off: make('shield') })).toBe(0);
+        const pike = guarded('pike');
+        expect(getArmor({ main: pike, off: pike })).toBe(0);
     });
 });

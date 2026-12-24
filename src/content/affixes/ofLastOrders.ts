@@ -1,4 +1,4 @@
-import { defineAffix } from '../../sim/api.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 /** How far friends may be, in world units. */
 const REACH = 8;
@@ -8,7 +8,7 @@ export const ofLastOrders = defineAffix({
     name: 'of Last Orders',
     kind: 'suffix',
     family: 'lastOrders',
-    rollsOn: ['waist', 'torso', 'back', 'head'],
+    rollsOn: { waist: 'any', torso: 'any', back: 'any', head: 'any' },
     tiers: [{ level: 1, min: 3, max: 3 }],
     grows: true,
     describe: (value) => `Your kills heal other players within ${REACH} m for ${value}.`,

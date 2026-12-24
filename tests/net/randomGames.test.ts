@@ -22,7 +22,11 @@ const slot = (name: string, takes: string) => ({
 });
 const size = { width: 6, height: 2 };
 const body = { slots: [slot('head', 'head'), slot('left', 'hand'), slot('right', 'hand')], size };
-const affix = { kind: 'prefix', rollsOn: ['head'], tiers: [{ level: 1, min: 1, max: 9 }] } as const;
+const affix = {
+    kind: 'prefix',
+    rollsOn: { head: 'any' },
+    tiers: [{ level: 1, min: 1, max: 9 }],
+} as const;
 const person = { ...stats, team: 'players', respawnTime: 1 } as const;
 const actors = {
     novice: { ...person, body },

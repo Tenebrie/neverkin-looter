@@ -206,7 +206,7 @@ const fixed: Content = {
     skills: {},
     affixes: {
         counting: {
-            ...{ name: 'Counting', kind: 'prefix', family: 'a', rollsOn: ['head'] },
+            ...{ name: 'Counting', kind: 'prefix', family: 'a', rollsOn: { head: 'any' } },
             ...{ tiers: [{ level: 1, min: 1, max: 1 }], state: { count: 1 } },
         },
     },

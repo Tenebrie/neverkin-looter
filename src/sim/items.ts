@@ -98,6 +98,8 @@ export interface ItemDef {
     stats?: StatLine;
     /** Makes it a weapon, which skills can use. */
     weapon?: WeaponDef;
+    /** What else it is, for skills and affixes to ask for, see `getItemTags`. By `Content.itemTags`. */
+    tags?: readonly string[];
     /**
      * What it aligns its wearer with: 0.3 fire makes 30% of what they deal fire. Those of all items
      * add up, see `getDamageMix`.
@@ -116,6 +118,17 @@ export interface ItemDef {
      * if missing.
      */
     drop?: number;
+    /** The item levels at which it drops, where others take its place at the rest. All, if missing. */
+    dropLevels?: { from: number; to?: number };
+}
+
+/** How often this kind of item drops at an item level, as a weight, see `ItemDef.drop`. */
+export function getDropWeight(
+    { drop = 0, dropLevels }: Pick<ItemDef, 'drop' | 'dropLevels'>,
+    level: number,
+): number {
+    const { from = 1, to = Infinity } = dropLevels ?? {};
+    return level >= from && level <= to ? drop : 0;
 }
 
 /** A place on a body where something can be worn. */

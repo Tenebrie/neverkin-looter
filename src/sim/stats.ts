@@ -1,7 +1,6 @@
 import type { BuffName, SkillName } from './names.ts';
-import { getPowerFactor } from './powerCurve.ts';
 import type { AffixDef, TargetState } from './affixes.ts';
-import { findAffixDef, getWearerState, readAffixState } from './affixes.ts';
+import { findAffixDef, getAlteredDef, getWearerState, readAffixState } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import type { Item, ItemDef } from './items.ts';
@@ -134,16 +133,6 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'regeneration',
 ]);
 
-/** Stats that are amounts, so that they grow with the level of the item whose base gives them. */
-const GROWING_STATS: ReadonlySet<StatName> = new Set([
-    'attackDamage',
-    'spellPower',
-    'health',
-    'armor',
-    'barrier',
-    'regeneration',
-]);
-
 /** Stats that multiply across sources instead of adding up: 20% more and 20% more are 44% more. */
 export const MORE_STATS: ReadonlySet<StatName> = new Set(['moreDamage']);
 
@@ -159,46 +148,6 @@ export type Wielder = ActorIdentity & Partial<Pick<Actor, 'inventory'>>;
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
     actor.inventory ? getWornItems(actor.inventory) : [];
-
-const grownDefs = new WeakMap<ItemDef, Map<number, ItemDef>>();
-
-/**
- * The definition of an item, with its base's amounts as they are at its level, see `getPowerFactor`:
- * its damage and flat stats, in whole numbers. Worked out from the level, so that balance changes reach every item. An
- * item without a level counts as level 1.
- */
-export function getGrownDef(content: Content, { kind, level = 1 }: Omit<Item, 'id'>): ItemDef {
-    const def = getItemDef(content, kind);
-    if (level === 1) return def;
-    const byLevel = grownDefs.get(def) ?? new Map<number, ItemDef>();
-    grownDefs.set(def, byLevel);
-    const known = byLevel.get(level);
-    if (known) return known;
-    const factor = getPowerFactor(level);
-    const { stats, weapon } = def;
-    const grown: ItemDef = {
-        ...def,
-        ...(weapon && {
-            weapon: {
-                ...weapon,
-                damage: {
-                    min: Math.round(weapon.damage.min * factor),
-                    max: Math.round(weapon.damage.max * factor),
-                },
-            },
-        }),
-        ...(stats && {
-            stats: Object.fromEntries(
-                (Object.entries(stats) as [StatName, number][]).map(([name, value]) => [
-                    name,
-                    GROWING_STATS.has(name) ? Math.round(value * factor) : value,
-                ]),
-            ),
-        }),
-    };
-    byLevel.set(level, grown);
-    return grown;
-}
 
 /** Adds a stat line to a sum, `times` over. Those in `MORE_STATS` multiply instead. */
 function addStats(sum: Record<string, number>, line: StatLine | undefined, times = 1): void {
@@ -270,7 +219,7 @@ function getSteadyStats(content: Content, actor: Wearer): Stats {
 
     const sum: Record<string, number> = { ...ZERO };
     addStats(sum, def.stats);
-    for (const item of getWorn(actor)) addStats(sum, getGrownDef(content, item).stats);
+    for (const item of getWorn(actor)) addStats(sum, getItemDef(content, item.kind).stats);
     for (const [affix, value] of getSteadyAffixes(content, worn))
         addStats(sum, affix.stats?.(value, {}));
     for (const [name, { stacks }] of Object.entries(actor.buffs))
@@ -313,7 +262,7 @@ export function listSources(
     const def = getActorDef(content, actor);
     add(def.name ?? actor.kind, def.stats);
     for (const item of getWorn(actor)) {
-        const itemDef = getGrownDef(content, item);
+        const itemDef = getItemDef(content, item.kind);
         add(itemDef.name, itemDef.stats);
         for (const { id, value } of item.affixes ?? []) {
             const affix = findAffixDef(content, id);
@@ -336,7 +285,11 @@ export function isHolding(content: Content, actor: Wearer, item: Item, id: strin
     const def = findAffixDef(content, id);
     if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
-    const wearer = getWearerState(actor, getMaxHealthFrom(content, actor, steady));
+    const wearer = getWearerState(
+        actor,
+        getMaxHealthFrom(content, actor, steady),
+        isSingleWielding(content, actor),
+    );
     return def.when.holds(wearer, readAffixState(def, item, id));
 }
 
@@ -349,7 +302,11 @@ export function getStats(content: Content, actor: Wearer): Stats {
     const steady = getSteadyStats(content, actor);
     const live = getLiveAffixes(content, actor.inventory?.worn ?? NOTHING_WORN);
     if (live.length === 0) return steady;
-    const wearer = getWearerState(actor, getMaxHealthFrom(content, actor, steady));
+    const wearer = getWearerState(
+        actor,
+        getMaxHealthFrom(content, actor, steady),
+        isSingleWielding(content, actor),
+    );
     let key = '';
     const holding = live.map(({ item, id, def }) => {
         const state = readAffixState(def, item, id);
@@ -449,15 +406,29 @@ function getHeldWeapons(content: Content, actor: Wielder) {
     const placeOf = (item: Item) =>
         slots.findIndex(({ name }) => actor.inventory?.worn[name]?.id === item.id);
     return getWorn(actor)
-        .map((item) => ({ def: getGrownDef(content, item), place: placeOf(item) }))
+        .map((item) => ({ def: getItemDef(content, item.kind), place: placeOf(item) }))
         .filter((one): one is { def: WeaponItemDef; place: number } => !!one.def.weapon)
         .sort((a, b) => a.place - b.place)
-        .map(({ def, place }) => ({ def, weapon: def.weapon, slot: slots[place]?.name }));
+        .map(({ def, place }) => ({
+            ...{ def, weapon: def.weapon, slot: slots[place]?.name },
+            ...(def.tags && { tags: def.tags }),
+            ...(def.weakType && { weakType: def.weakType }),
+        }));
 }
 
-/** The weapons it holds, as they are at their level, the main hand first. */
+/** The weapons it holds, the main hand first. */
 export const getWeapons = (content: Content, actor: Wielder): WeaponItemDef[] =>
     getHeldWeapons(content, actor).map(({ def }) => def);
+
+/** Whether it holds one weapon in one hand, and nothing in the other. */
+function isSingleWielding(content: Content, actor: Wielder): boolean {
+    const [held, ...others] = getHeldWeapons(content, actor);
+    if (!held || others.length > 0) return false;
+    const { slots = [] } = getActorDef(content, actor).body ?? {};
+    const hands = slots.filter(({ takes }) => [held.def.wornOn].flat().includes(takes));
+    // What fills both hands is in both, and what isn't a weapon, such as a shield, is in the other.
+    return hands.filter(({ name }) => actor.inventory?.worn[name]).length === 1;
+}
 
 /** The slot of the weapon whose turn it is with a skill. Undefined for bare hands. */
 export function getSlotInTurn(
@@ -598,11 +569,11 @@ export function getAlignment(content: Content, actor: Wearer): Alignment {
     const own: Partial<Record<DamageType, number>> = {};
     const weak: Partial<Record<DamageType, number>> = {};
     const weakTypes: DamageType[] = [];
-    for (const { kind, affixes = [] } of getWorn(actor)) {
-        const def = getItemDef(content, kind);
+    for (const item of getWorn(actor)) {
+        const def = getAlteredDef(content, item);
         addMix(own, def.types ?? {});
         if (def.weakType) weakTypes.push(def.weakType);
-        for (const { id, value } of affixes)
+        for (const { id, value } of item.affixes ?? [])
             addMix(own, findAffixDef(content, id)?.types?.(value) ?? {});
     }
     const left = 1 - sumOf(own);

@@ -154,7 +154,15 @@ export function createPlayBuilds({
 }
 
 /** The page of a build, which runs this script before anything else. */
-export function readPage({ dist }: Pick<Build, 'dist'>, script: string): string {
-    const page = readFileSync(join(dist, 'index.html'), 'utf8');
+export function readPage({ dist }: Pick<Build, 'dist'>, script: string, name = 'index'): string {
+    const page = readFileSync(join(dist, `${name}.html`), 'utf8');
     return page.replace('<head>', () => `<head><script>${script}</script>`);
 }
+
+/** The pages of a build by their address, where older ones only have the game's. */
+export const readPages = (build: Pick<Build, 'dist'>, script: string): Map<string, string> =>
+    new Map(
+        ['index', 'workshop']
+            .filter((name) => existsSync(join(build.dist, `${name}.html`)))
+            .map((name) => [name === 'index' ? '/' : `/${name}`, readPage(build, script, name)]),
+    );

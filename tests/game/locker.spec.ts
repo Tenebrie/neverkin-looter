@@ -30,7 +30,7 @@ test('the clerk opens the locker beside the bag, and things go both ways', async
     await page.goto('/');
     await expect.poll(() => game.world.actors.some(({ kind }) => kind === 'player')).toBe(true);
     const player = getPlayer(game);
-    const kinds = ['patchworkSkirt', 'hatchet', 'softBoots'];
+    const kinds = ['patchworkSkirt', 'harbourCutlass', 'softBoots'];
     const bag = kinds.map((kind, index) => ({
         ...{ item: { id: game.world.nextId++, kind }, x: index * 4, y: 0 },
         turns: 0 as const,
@@ -62,8 +62,12 @@ test('the clerk opens the locker beside the bag, and things go both ways', async
     await expect(locker.locator('.preview[data-state=free]').first()).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('holding.png') });
     await page.mouse.click(...(await findCell(page, 'locker', 6, 9)));
-    await expect.poll(() => listKinds(getLocker(game))).toEqual(['hatchet', 'patchworkSkirt']);
-    expect(getLocker(game)?.find(({ item }) => item.kind === 'hatchet')?.y).toBeGreaterThan(6);
+    await expect
+        .poll(() => listKinds(getLocker(game)))
+        .toEqual(['harbourCutlass', 'patchworkSkirt']);
+    expect(getLocker(game)?.find(({ item }) => item.kind === 'harbourCutlass')?.y).toBeGreaterThan(
+        6,
+    );
     await expect(page.locator('#held-item')).toBeHidden();
     await page.screenshot({ path: testInfo.outputPath('locker.png') });
 
@@ -85,7 +89,7 @@ test('the clerk opens the locker beside the bag, and things go both ways', async
     await expect
         .poll(() => listKinds(player.inventory?.bag))
         .toEqual(['patchworkSkirt', 'softBoots']);
-    await expect.poll(() => listKinds(getLocker(game))).toEqual(['hatchet']);
+    await expect.poll(() => listKinds(getLocker(game))).toEqual(['harbourCutlass']);
 
     // Out of reach it closes, and the bag stays open.
     player.position = { x: clerk.position.x, y: clerk.position.y + 14 };
@@ -100,13 +104,13 @@ test('what is in hand is put away each time the panel closes', async ({ page, ga
     await page.goto('/?renderer=flat');
     await expect.poll(() => game.world.actors.some(({ kind }) => kind === 'player')).toBe(true);
     const player = getPlayer(game);
-    const item = { id: game.world.nextId++, kind: 'hatchet' };
+    const item = { id: game.world.nextId++, kind: 'harbourCutlass' };
     player.inventory = { worn: {}, bag: [{ item, x: 0, y: 0, turns: 0 }] };
     for (let time = 1; time <= 3; time++) {
         await page.keyboard.press('KeyI');
         await expect(page.locator('#inventory .bag .item')).toHaveCount(1);
         await page.mouse.click(...(await findCell(page, 'bag', 0, 0)));
-        await expect.poll(() => player.inventory?.held?.kind).toBe('hatchet');
+        await expect.poll(() => player.inventory?.held?.kind).toBe('harbourCutlass');
         await page.keyboard.press('Escape');
         await expect.poll(() => player.inventory?.held).toBeUndefined();
     }

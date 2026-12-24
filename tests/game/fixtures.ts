@@ -11,7 +11,10 @@ import type { ItemDrop } from '../../src/sim/loot.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createReportLog } from '../../src/server/reportLog.ts';
 import { createSoundVoteLog } from '../../src/server/soundVoteLog.ts';
+import { WORKSHOP_PATH } from '../../src/net/workshopChanges.ts';
 import { serve } from '../../src/server/webSocketServer.ts';
+import { createWorkshopDoor } from '../../src/server/workshopDoor.ts';
+import { createWorkshopLog } from '../../src/server/workshopLog.ts';
 
 export { expect } from '@playwright/test';
 
@@ -34,7 +37,7 @@ interface Fixtures {
     changes: Partial<Content>;
     /**
      * The game on this test's own server. In the folder `test.info().outputPath()`, its reports go to
-     * `reports`, and votes on sounds to `soundVotes.jsonl`.
+     * `reports`, what the item workshop sends to `workshop`, and votes on sounds to `soundVotes.jsonl`.
      */
     game: Game;
     serverUrl: string;
@@ -107,8 +110,14 @@ export const test = base.extend<Fixtures>({
         await use(createGame(played, 'player', newSeed, host, monitor, undefined, terminal));
         expect(problems, 'skill errors, or disagreements between client and server').toEqual([]);
     },
-    serverUrl: async ({ game }, use) => {
+    serverUrl: async ({ game }, use, testInfo) => {
         const server = await serve(game, '127.0.0.1', 0);
+        const reports = createReportLog(testInfo.outputPath('reports'));
+        const sent = createWorkshopLog(testInfo.outputPath('workshop'), content);
+        server.open(
+            WORKSHOP_PATH,
+            createWorkshopDoor(sent, testInfo.outputPath('images'), reports),
+        );
         await use(`ws://127.0.0.1:${server.port}`);
         await server.close();
     },

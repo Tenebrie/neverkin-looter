@@ -1,7 +1,17 @@
 import { expect, it } from 'vitest';
 import type { SlotDef } from '../sim/items.ts';
 import { listAllBodies } from '../sim/content.ts';
-import { describeFit, placeCompared, placeItemTooltip } from './itemTooltip.ts';
+import { defineAffix } from '../sim/affixes.ts';
+import type { Content } from '../sim/content.ts';
+import { createWorld, spawnActor } from '../sim/world.ts';
+import type { WeaponDef } from '../sim/weapons.ts';
+import {
+    describeFit,
+    makeRoomForCompared,
+    placeCompared,
+    placeItemTooltip,
+    wouldHold,
+} from './itemTooltip.ts';
 
 const slot = (
     name: string,
@@ -125,6 +135,22 @@ it('compares to the left, or else to the right, and leaves out what has no room'
     expect(placeCompared({ left: 200, right: 400 }, [300, 300], 1000)).toEqual([404, undefined]);
 });
 
+it('makes room for what an item is compared with, if the window has any', () => {
+    const at = (left: number, widths: number[], room = 1400) => {
+        const moved = makeRoomForCompared({ left, right: left + 400 }, widths, room);
+        return [moved, ...placeCompared({ left: moved, right: moved + 400 }, widths, room)];
+    };
+    // Enough on the left, or on the right.
+    expect(at(900, [400, 400])).toEqual([900, 496, 92]);
+    expect(at(100, [400])).toEqual([100, 504]);
+    // Too little on either side.
+    expect(at(500, [400, 400])).toEqual([500, 96, 904]);
+    expect(at(500, [400, 400], 1250)).toEqual([816, 412, 8]);
+    expect(at(300, [400], 1000)).toEqual([412, 8]);
+    // Too narrow for all.
+    expect(at(500, [400, 400], 1000)).toEqual([592, 188, undefined]);
+});
+
 it('names a place that only a body of classes has, as that body does', () => {
     const slots = [slot('back', 'Beast Back', 'back')];
     const classBody = { slots, size: { width: 1, height: 1 }, name: 'Beast' };
@@ -132,4 +158,49 @@ it('names a place that only a body of classes has, as that body does', () => {
     const stats = { radius: 1, moveSpeed: 1, acceleration: 1, maxHealth: 1, height: 1 };
     const all = listAllBodies({ ...known, bodies: { beast: { ...classBody, ...stats } } });
     expect(describeFit({ wornOn: 'back' }, body, all)).toEqual({ text: 'Beast Back', fits: false });
+});
+
+it('judges what isn’t worn as if it was put on now', () => {
+    const weapon: WeaponDef = {
+        ...{ kind: 'blade', fights: 'melee', power: 'attack' },
+        damage: { min: 1, max: 1 },
+    };
+    const look = { icon: '', shape: ['#'], wornOn: 'weapon', weapon };
+    const content: Content = {
+        room: { width: 10, height: 10 },
+        skills: {},
+        actors: {
+            hero: {
+                ...{ team: 'players', radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10 },
+                ...{ skills: [], body: { ...body, size: { width: 4, height: 4 } } },
+            },
+        },
+        items: { foil: { ...look, name: 'Foil' }, pike: { ...look, name: 'Pike', fills: 2 } },
+        affixes: {
+            alone: defineAffix({
+                ...{ name: 'Alone', kind: 'prefix', family: 'a', rollsOn: { weapon: 'any' } },
+                tiers: [{ level: 1, min: 1, max: 1 }],
+                when: {
+                    text: 'Alone',
+                    holds: ({ isSingleWielding }) => isSingleWielding,
+                    stats: () => ({ armor: 1 }),
+                },
+            }),
+        },
+    };
+    const foil = { id: 1, kind: 'foil', affixes: [{ id: 'alone', value: 1 }] };
+    const other = { id: 2, kind: 'foil' };
+    const pike = { id: 3, kind: 'pike' };
+    const holds = (worn: Record<string, typeof other>) => {
+        const hero = spawnActor(createWorld(), content, 'hero', { x: 0, y: 0 });
+        hero.inventory = { bag: [], worn };
+        return wouldHold(content, hero, foil, 'alone');
+    };
+    expect(holds({})).toBe(true);
+    // It takes the place of what fills both hands, but goes beside what fills one.
+    expect(holds({ left: pike, right: pike })).toBe(true);
+    expect(holds({ left: other })).toBe(false);
+    // What is worn is judged as it is.
+    expect(holds({ left: foil })).toBe(true);
+    expect(holds({ left: foil, right: other })).toBe(false);
 });

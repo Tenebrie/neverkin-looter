@@ -92,8 +92,8 @@ export function describeNeeds(content: Content, skill: string): string {
     const names = getVariations(content, skill).flatMap((one) => {
         const { needs } = getSkillDef(content, one);
         if (needs === undefined) return [];
-        const isKind = needs !== 'melee' && needs !== 'ranged';
-        const name = isKind ? (content.weaponKinds?.[needs] ?? needs) : `${needs} weapon`;
+        const name =
+            content.weaponKinds?.[needs] ?? `${content.itemTags?.[needs]?.name ?? needs} weapon`;
         return [`${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`];
     });
     return `Needs ${[...new Set(names)].join(' or ')}`;

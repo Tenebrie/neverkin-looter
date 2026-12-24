@@ -1,4 +1,5 @@
-import { defineAffix } from '../../sim/api.ts';
+import type { AffixFamily } from '../defineAffix.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 // Movement: guaranteed on feet and hooves, as their first prefix, so the choice is what to give up
 // for it. Values are in percent. Sure waits for poise, which would make pushes hold for less.
@@ -6,9 +7,9 @@ import { defineAffix } from '../../sim/api.ts';
 const movement = {
     kind: 'prefix',
     family: 'movement',
-    rollsOn: ['feet', 'hooves'],
+    rollsOn: { feet: 'any', hooves: 'any' },
     guaranteed: true,
-} as const;
+} as const satisfies AffixFamily;
 
 export const quick = defineAffix({
     ...movement,

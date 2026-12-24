@@ -17,7 +17,11 @@ const head = { name: 'head', label: 'Head', takes: 'head', at: { x: 0, y: 0 } };
 const size = { width: 2, height: 2 };
 const stats = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10, skills: [] };
 const piece = { icon: '', wornOn: 'head', drop: 1 };
-const affix = { kind: 'prefix', rollsOn: ['head'], tiers: [{ level: 1, min: 1, max: 9 }] } as const;
+const affix = {
+    kind: 'prefix',
+    rollsOn: { head: 'any' },
+    tiers: [{ level: 1, min: 1, max: 9 }],
+} as const;
 const talk = { name: 'Someone', greeting: 'Yes?' };
 const tradeTable = {
     worth: { common: 10, magic: 20, rare: 100, legendary: 300 },

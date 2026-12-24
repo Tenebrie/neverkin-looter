@@ -1,6 +1,14 @@
 import type { ItemDef } from '../sim/api.ts';
 import { outfits } from './allOutfits.ts';
 import { getOutfitItems } from './defineOutfit.ts';
+import { boathookPike } from './items/boathookPike.ts';
+import { fencingFoil } from './items/fencingFoil.ts';
+import { gildedArcana } from './items/gildedArcana.ts';
+import { pylonStaff } from './items/pylonStaff.ts';
+import { rivetGun } from './items/rivetGun.ts';
+import { sailmakersNeedle } from './items/sailmakersNeedle.ts';
+import { swordcane } from './items/swordcane.ts';
+import { tidewardensSabre } from './items/tidewardensSabre.ts';
 import { ashSpear } from './items/ashSpear.ts';
 import { bloodletterCleaver } from './items/bloodletterCleaver.ts';
 import { capacitorVest } from './items/capacitorVest.ts';
@@ -15,9 +23,7 @@ import { firefightersCoat } from './items/firefightersCoat.ts';
 import { flarePistol } from './items/flarePistol.ts';
 import { frostMittens } from './items/frostMittens.ts';
 import { harbourCutlass } from './items/harbourCutlass.ts';
-import { hatchet } from './items/hatchet.ts';
 import { lightningStaff } from './items/lightningStaff.ts';
-import { paringKnife } from './items/paringKnife.ts';
 import { patchworkSkirt } from './items/patchworkSkirt.ts';
 import { pointedHat } from './items/pointedHat.ts';
 import { quiltedVest } from './items/quiltedVest.ts';
@@ -42,14 +48,21 @@ export const items = {
     ropeBelt,
     emitterBelt,
     saddlebags,
-    paringKnife,
-    hatchet,
+    // Weapons, a base for low levels and one for high ones of each kind.
     harbourCutlass,
+    tidewardensSabre,
+    fencingFoil,
+    swordcane,
     flarePistol,
+    rivetGun,
     lightningStaff,
+    pylonStaff,
     tarotDeck,
+    gildedArcana,
     silverNeedle,
+    sailmakersNeedle,
     ashSpear,
+    boathookPike,
     // Curios, which do more than their stats.
     shatterglassGauntlets,
     kindlingPouch,

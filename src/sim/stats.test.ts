@@ -194,7 +194,7 @@ describe('stats', () => {
         expect(getSkillValues(content, player, 'bolt')).toEqual({ damage: 0.5 * 13 });
     });
 
-    it('take the amounts of a base at its level, and leave its percentages', () => {
+    it('take a base as it is, whatever the level of the item', () => {
         const grown: Content = {
             ...content,
             items: {
@@ -222,17 +222,12 @@ describe('stats', () => {
             return { armor, health, precision, coldResistance };
         };
         const base = { armor: 3, health: 10, precision: 0.1, coldResistance: 20 };
-        // Without a level, it counts as level 1.
         expect(read(wearing())).toEqual(base);
         expect(read(wearing(1))).toEqual(base);
-        expect(read(wearing(11))).toEqual({ ...base, armor: 6, health: 20 });
-        // In whole numbers: 3.2 here.
-        expect(read(wearing(2)).armor).toBe(3);
+        expect(read(wearing(11))).toEqual(base);
         // The hero has 2 attack damage of its own.
         expect(getAttackDamage(grown, wearing(1), 0)).toBeCloseTo(6);
-        expect(getAttackDamage(grown, wearing(11), 0)).toBeCloseTo(10);
-        // Nothing is written into the item.
-        expect(wearing(11).inventory?.worn.main).toEqual({ id: 1, kind: 'club', level: 11 });
+        expect(getAttackDamage(grown, wearing(11), 0)).toBeCloseTo(6);
     });
 
     it('let two weapons take turns, and swing faster than either alone', () => {

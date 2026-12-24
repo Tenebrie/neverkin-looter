@@ -27,7 +27,7 @@ export const bloodletterCleaver = defineItem({
     },
     wornModel: { name: 'cleaver', color: 0x8a7f80, trim: 0x232024 },
     weapon: {
-        ...{ kind: 'axe', fights: 'melee', power: 'attack' },
+        ...{ kind: 'sword', fights: 'melee', power: 'attack' },
         damage: { min: 9, max: 12 },
         speed: 0.9,
     },

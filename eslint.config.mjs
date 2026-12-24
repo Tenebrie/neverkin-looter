@@ -3,8 +3,12 @@ import tseslint from 'typescript-eslint';
 
 const simOnly = 'Game rules and content must stay deterministic and self-contained.';
 
+const noWorkshop = {
+    regex: '/workshop/',
+    message: 'The game never depends on the item workshop, which is a tool for making it.',
+};
 const restrictImports = (...patterns) => ({
-    '@typescript-eslint/no-restricted-imports': ['error', { patterns }],
+    '@typescript-eslint/no-restricted-imports': ['error', { patterns: [noWorkshop, ...patterns] }],
 });
 
 const noThree = {
@@ -92,6 +96,13 @@ export default defineConfig(
         rules: restrictImports(noThree, {
             regex: '/server/',
             message: 'Clients only talk to the server through src/net.',
+        }),
+    },
+    {
+        files: ['src/workshop/**/*.ts'],
+        rules: restrictImports(noThree, {
+            regex: '/(server|terminal)/',
+            message: 'The workshop only talks to the server through src/net.',
         }),
     },
     {

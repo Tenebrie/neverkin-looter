@@ -25,7 +25,11 @@ const body = {
     size: { width: 6, height: 2 },
 };
 const piece = { icon: '', shape: ['##'] };
-const affix = { kind: 'prefix', rollsOn: ['head'], tiers: [{ level: 1, min: 1, max: 9 }] } as const;
+const affix = {
+    kind: 'prefix',
+    rollsOn: { head: 'any' },
+    tiers: [{ level: 1, min: 1, max: 9 }],
+} as const;
 
 /** Fixed content, so that the live game can change without these tests. */
 const content = {

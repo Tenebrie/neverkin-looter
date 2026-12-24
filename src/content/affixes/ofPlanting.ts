@@ -1,4 +1,4 @@
-import { defineAffix } from '../../sim/api.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 /** How long one has to stand, in seconds, as the glossary says of being stationary. */
 const PLANTED = 1;
@@ -8,7 +8,7 @@ export const ofPlanting = defineAffix({
     name: 'of Planting',
     kind: 'suffix',
     family: 'planting',
-    rollsOn: ['torso', 'legs', 'feet', 'hooves', 'weapon'],
+    rollsOn: { torso: 'any', legs: 'any', feet: 'any', hooves: 'any', weapon: 'any' },
     tiers: [{ level: 1, min: 8, max: 8 }],
     grows: true,
     when: {

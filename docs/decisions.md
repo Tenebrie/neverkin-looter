@@ -173,8 +173,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   marked `unforeseen`, and wait for the server.
 - **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
   stacks, see `SkillDef.followUp`. Both are ordinary skills.
-- **A skill names the weapon it needs, and never an item.** `SkillDef.needs` is a tag: `melee`, `ranged`
-  or a `WeaponDef.kind`. Without a weapon that has it, the skill stays in its slot, and `hasNeeds` refuses
+- **A skill names the weapon it needs, and never an item.** `SkillDef.needs` is a tag, see `getItemTags`:
+  `melee`, `ranged`, a `WeaponDef.kind` or one of `ItemDef.tags`. Without a weapon that has it, the skill stays in its slot, and `hasNeeds` refuses
   it for server, prediction and skill bar alike. Bare hands count as melee.
 - **A skill for several weapons has variations,** which are ordinary skills listed on the first one, see
   `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. A slot's
@@ -196,6 +196,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A skill moves its user with `carries`:** a dash, whose speed is a pure function of the time since it
   took effect, or a return to where they got a buff. Clients replay it with their unconfirmed inputs,
   which they couldn't do with the code in `execute`.
+- **Dodges go one way while their user looks another.** `Action.heading` is the way, and the user goes on
+  facing their aim, for every skill that `goesSideways`. Everyone hears the heading, as a body held up by a
+  wall doesn't show it.
 - **Content refers to other content by name, and the types in `names.ts` say what each is a name of.** So a
   skill can't be given where a buff belongs, and `contentNames.test.ts` finds every name written in
   content by its type, also in code, such as `stacksOf('chilled')`, where a wrong one would only ever
@@ -284,6 +287,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   better, so balance changes never rewrite them. Rarity is counted from the affixes, never stored. A
   unique is an item with a reaction of its own, whatever its rarity. Affixes are content, one file
   per family, and `rollItem` rolls them in the simulation, so the server decides.
+- **An affix can alter its item, as plain data:** `AffixDef.alters` gives it tags or, for a weapon, another
+  weak type, which is a tag of weapons too. `getAlteredDef` is the only place that works out what an item
+  is by now, for damage, the tooltip and the character sheet. `rollItem` first rolls as it would without
+  altering. If an altering affix is among what comes out, that one stays and everything else rolls again
+  from what the altered item can have, so altering affixes are as likely as any other. The tags are only
+  for rolling: what skills need goes by the kind of item.
 - **What an affix remembers lives on its item,** as `item.state`, the one part of an item that
   changes in place, with a version that grows with every change. The affix declares it with
   defaults, and its reactions read and write it as they like, the same object also for reactions
@@ -354,6 +363,25 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   of sight, so its values can be moved or left out and still update. A panel marks only what the page can't
   tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
   rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
+- **The item workshop only writes reports.** It is a page of its own at `/workshop`, in `src/workshop`,
+  to browse, check and edit items, affixes, tags and keywords, and the game never imports from it. Edits
+  are a draft in the browser, which its previews apply to the game's content. Sending the draft makes a folder in
+  `logs/workshop`, and whoever applies it changes the source. Its preview is the game's own tooltip, and
+  `canRollOn` and `listAffixesFor` tell it which affixes an item can have. F8 reports a problem with the
+  workshop itself, with the game's box and picture. Such a report lies in `logs/reports` too, but has the
+  draft in place of a world.
+- **The workshop sends an affix's lines as a template,** see `lineTemplate.ts`: `{value}` is what was
+  rolled, `{50 of 110}` reads 50 when 110 was rolled and goes along with it, and any other number is fixed.
+  Nobody types these: whoever writes sees the numbers for the level shown, and chooses below the text which
+  of them roll. New affixes and rewordings are the same in this.
+- **The workshop finds a family by how it reads,** whatever its capitals and spaces, in `affixFamilies.ts`,
+  which the whole draft goes through. A new affix without a family is one of its own.
+- **The server takes the workshop's connections only with `--terminal`,** as for debug commands, because
+  they write files and are for whoever works on the game. It also refuses pages from another host than
+  its own, because any website that is open in the browser could connect to a server on this computer.
+- **"Stats worth" in the workshop is a yardstick, not a rule of the game.** It adds up a base's stats by
+  the weights in `itemMeasures.ts`, so that a whole outfit comes to about 100. The weights are a first
+  guess, fitted by hand to the outfits, and so are the 1.4 times from the middle that count as far.
 - **Only lights that are on cost anything.** `lighting.ts` has each pixel loop over the point lights
   that shine, so that a pooled one that is out must be invisible rather than at intensity 0. The one
   light with a shadow is a spotlight: a point light draws the whole scene six times for its shadow.

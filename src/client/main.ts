@@ -201,7 +201,7 @@ const editMode = createEditMode(document.body, {
 createVoteList(document.body, sound);
 // Before everything it covers, so that Escape closes it first.
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
-createKeywordStack(document.body, content);
+createKeywordStack(document.body, () => content);
 const menu = createMenu(document.body, {
     // There, the player stands still already, and the cards go on by themselves.
     isNeededInHiddenTab: () => !cardTable.isOpen,

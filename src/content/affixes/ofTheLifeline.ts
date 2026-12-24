@@ -1,5 +1,5 @@
 import type { AffixState, BuffDef } from '../../sim/api.ts';
-import { defineAffix } from '../../sim/api.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 /** How far the friend may be, in world units. */
 const REACH = 8;
@@ -32,7 +32,7 @@ export const ofTheLifeline = defineAffix<Thrown>({
     name: 'of the Lifeline',
     kind: 'suffix',
     family: 'lifeline',
-    rollsOn: ['waist', 'torso', 'back', 'head'],
+    rollsOn: { waist: 'any', torso: 'any', back: 'any', head: 'any' },
     tiers: [{ level: 1, min: 20, max: 20 }],
     grows: true,
     describe: (value) =>

@@ -45,9 +45,18 @@ const content: Content = {
     },
     items: { cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] } },
     affixes: {
-        warm: createAffix({ kind: 'prefix', family: 'warmth', rollsOn: ['head'] }),
-        ofSun: createAffix({ kind: 'suffix', family: 'sun', rollsOn: ['head'] }),
-        ofMud: createAffix({ kind: 'suffix', family: 'mud', rollsOn: ['feet'] }),
+        warm: createAffix({ kind: 'prefix', family: 'warmth', rollsOn: { head: 'any' } }),
+        ofSun: createAffix({ kind: 'suffix', family: 'sun', rollsOn: { head: 'any' } }),
+        ofMud: createAffix({ kind: 'suffix', family: 'mud', rollsOn: { feet: 'any' } }),
+        knitted: {
+            ...createAffix({ kind: 'prefix', family: 'made', rollsOn: { head: 'any' } }),
+            alters: { tags: ['woollen'] },
+        },
+        ofMoths: createAffix({ kind: 'suffix', family: 'moths', rollsOn: { head: ['woollen'] } }),
+        ofDust: {
+            ...createAffix({ kind: 'suffix', family: 'dust', rollsOn: { head: 'any' } }),
+            shelved: true,
+        },
     },
     buffs: {
         blessed: { maxStacks: 5, seconds: 8 },
@@ -244,7 +253,14 @@ describe('items', () => {
         expect(client.fail('give cap --affix ofMud')).toContain("ofMud doesn't go on cap");
         expect(client.fail('give cap common --affix warm')).toContain('up to 0 affixes');
         expect(client.fail('give cap --affix warm --affix warm')).toContain('only one affix');
+        expect(client.fail('give cap --affix ofDust')).toContain('ofDust is shelved');
         expect(inBag()).toEqual([]);
+    });
+
+    it('can have what another of their affixes opens them to', () => {
+        expect(client.fail('give cap --affix ofMoths')).toContain("ofMoths doesn't go on cap");
+        client.run('give cap --affix ofMoths --affix knitted');
+        expect(inBag()[0]?.affixes?.map(({ id }) => id)).toEqual(['knitted', 'ofMoths']);
     });
 });
 

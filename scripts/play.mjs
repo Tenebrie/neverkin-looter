@@ -5,7 +5,8 @@
 // Uncommitted changes are never in it.
 //
 // In the game's terminal, `branch <name>` switches to another one: the server asks this script,
-// which builds it, starts the server again, and the pages load again by themselves.
+// which builds it, starts the server again, and the pages load again by themselves. This script itself
+// stays as it was started, and says no once its own code has changed, until it is started again.
 //
 // With --host, others on the network play over https, which their browsers need for WebGPU, see
 // `playGate.ts`. The certificate is signed by this computer, so their browsers warn once. The game's
@@ -25,6 +26,7 @@ import { parseArgs } from 'node:util';
 import { answerFile } from './buildFiles.ts';
 import { createCardGate } from './cardGate.ts';
 import { startCardGame } from './cardGame.ts';
+import { rememberCode } from './codeOnDisk.ts';
 import { createPlayBuilds, readPages } from './playBuilds.ts';
 import { getAddresses, getCertificate } from './playCertificate.ts';
 import { ARRIVING_SCRIPT, createGate } from './playGate.ts';
@@ -37,6 +39,7 @@ const START_MS = 20_000;
 /** Said about commits from before there were saves. The save itself stays as it is. */
 const NEVER_SAVES = 'is from before games were saved, so what happens in it will be lost.';
 const here = resolve(import.meta.dirname, '..');
+const hasNewCode = rememberCode(import.meta.filename);
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -131,6 +134,14 @@ const run = () => {
     server.on('exit', stop);
 };
 
+/** How to start this again with the same options, to play something else. */
+const describeStart = (name) =>
+    [
+        'npm run play --',
+        name,
+        ...process.argv.slice(2).filter((arg) => arg !== positionals[0]),
+    ].join(' ');
+
 /** Builds what someone in the game asked for, and says no if it couldn't be played. */
 const prepare = async (name = playingName, anyway = false, isReload = false) => {
     if (isPreparing || prepared) throw new Error('Another one is being built already');
@@ -139,6 +150,10 @@ const prepare = async (name = playingName, anyway = false, isReload = false) => 
         const found = await builds.find(name);
         if (isReload && found.commit === playing.commit)
             throw new Error(`Nothing new: you are playing the latest, ${found.title}`);
+        if (!anyway && hasNewCode())
+            throw new Error(
+                `npm run play has changed since it was started, so it needs a restart first. Stop it where it runs, and then: ${describeStart(name)}\nTo switch all the same: branch ${name} --anyway`,
+            );
         if (!found.knowsPort)
             throw new Error(`${found.title} is too old to be played beside npm run dev`);
         if (!found.knowsTerminal && !anyway)

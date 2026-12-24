@@ -392,6 +392,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **`npm run play` switches builds from outside the server.** The server asks its parent over Node's
   process channel. The parent builds into a new folder and tries the new server at a free port before
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.
+  The parent itself stays as it was started. Once its own code has changed, it asks for a restart
+  instead of switching, as the builds may count on the newer one.
 - **Characters and the world's progress are saved, and a fight is not.** While the server runs, the
   world waits when nobody is connected, and whoever comes back goes on where they were. After a
   restart they stand in the town, with their class, body, experience and items.

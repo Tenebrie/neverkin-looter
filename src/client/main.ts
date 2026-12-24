@@ -532,7 +532,7 @@ const advance = createFixedStep(() => {
         const name = getNextSkill(content, player, slot);
         if (name === undefined || getCharges(content, player, name, 1) === 0) return false;
         return hasNeeds(content, player, name);
-    });
+    }, player.action !== null);
     // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();

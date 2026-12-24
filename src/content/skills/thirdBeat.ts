@@ -18,8 +18,8 @@ export const thirdBeat = definePlayerSkill({
     },
 
     scales: { damage: 'attack' },
-    windup: 0.12,
-    recovery: 0.36,
+    windup: 0.2,
+    recovery: 0.6,
     moveFactor: 0.9,
     area: { range: LASH_RANGE + 0.4, arc: toRadians(110) },
     values: { damage: THIRD_DAMAGE, tip: 2 },

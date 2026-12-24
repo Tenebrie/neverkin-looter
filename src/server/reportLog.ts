@@ -14,8 +14,21 @@ import type { IssueReport, Monitor } from './game.ts';
 const NAME_WORDS = 5;
 const NAME_LETTERS = 40;
 
-/** Where a report without a world is from, as its `report.json` says. */
-const WORKSHOP = 'workshop';
+/** Where a report without a world can be from, as its `report.json` says, and what is in there instead. */
+const WORLDLESS = {
+    workshop:
+        'the item workshop, which has no world to load. Its report.json has the address and the draft',
+    moves: 'the stage of the moves, which has no world to load. Its report.json has the address and the moment',
+} as const;
+
+/** A report on how a move looks, from `npm run moves:show`. */
+export interface MoveReport {
+    note: string;
+    /** A JPEG data URL of the moment. */
+    image: string;
+    /** Which move, on whom, with what, seen from where and at which moment. */
+    moment: Record<string, unknown>;
+}
 
 /** JSON has no `Infinity`, which buffs that never run out have, so such numbers are written as this. */
 const NON_FINITE = '$number';
@@ -23,7 +36,7 @@ const NON_FINITE = '$number';
 /**
  * Keeps each report in a folder of its own, named after its time and note: `screenshot.jpg`,
  * `report.json` with what is known about it, and `world.json` to load with `loadReportedWorld`. Those
- * from the item workshop have no world, and say that they are from there.
+ * from the item workshop and the stage of the moves have no world, and say that they are from there.
  * `commit` is what the server runs, which tells a report on something since fixed from a new one.
  * `mark` is told the name and note of each, so that measurements around it can be found.
  */
@@ -34,6 +47,7 @@ export function createReportLog(
     commit?: string,
 ): Required<Pick<Monitor, 'saveReport'>> & {
     saveWorkshopReport(report: WorkshopReport): string | undefined;
+    saveMoveReport(report: MoveReport): string | undefined;
 } {
     const keep = (note: string, image: string | undefined, files: Record<string, string>) => {
         try {
@@ -63,7 +77,11 @@ export function createReportLog(
             });
         },
         saveWorkshopReport({ note, image, client, draft }) {
-            const about = { from: WORKSHOP, note, commit, client, draft };
+            const about = { from: 'workshop', note, commit, client, draft };
+            return keep(note, image, { 'report.json': stringifyData(about, 2) });
+        },
+        saveMoveReport({ note, image, moment }) {
+            const about = { from: 'moves', note, commit, moment };
             return keep(note, image, { 'report.json': stringifyData(about, 2) });
         },
     };
@@ -79,14 +97,11 @@ export function loadReportedWorld(path: string): World {
     const about = join(isFolder ? path : dirname(path), 'report.json');
     const known = existsSync(about)
         ? (parseData(readFileSync(about, 'utf8')) as Partial<IssueReport> & {
-              from?: string;
+              from?: keyof typeof WORLDLESS;
               format?: number;
           })
         : {};
-    if (known.from === WORKSHOP)
-        throw new Error(
-            `${path} is a report from the item workshop, which has no world to load. Its report.json has the address and the draft`,
-        );
+    if (known.from) throw new Error(`${path} is a report from ${WORLDLESS[known.from]}`);
     // Items that became others since then, wherever they are.
     const renamed = to4SwordsAndRapiers.migrate({
         world: parseData(readFileSync(worldFile, 'utf8')) as JsonRecord,

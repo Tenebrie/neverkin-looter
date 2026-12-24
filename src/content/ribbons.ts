@@ -35,7 +35,7 @@ export const ribbonBuffs = {
         skillSpeed: 1 + HASTE,
     },
     /** One, two, and the third is the one that counts. */
-    beat: { seconds: 1.4, maxStacks: 2 },
+    beat: { seconds: 2, maxStacks: 2 },
     /** Where a Glissade began. */
     glided: { seconds: BACK_WITHIN, remembersPlace: true },
     inStep: {

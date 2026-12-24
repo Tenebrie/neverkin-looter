@@ -18,11 +18,11 @@ export const ribbonLash = definePlayerSkill({
     },
 
     scales: { damage: 'attack', third: 'attack' },
-    windup: 0.08,
-    recovery: 0.26,
+    windup: 0.3,
+    recovery: 0.32,
     moveFactor: 0.8,
     area: { range: LASH_RANGE, arc: toRadians(30) },
-    values: { damage: 1, tip: 2, third: THIRD_DAMAGE },
+    values: { damage: 1.8, tip: 2, third: THIRD_DAMAGE },
     followUp: { skill: 'thirdBeat', buff: 'beat', stacks: 2 },
     changeSelf: (self) => self.give('beat'),
     execute(ctx) {

@@ -20,11 +20,11 @@ export const thornShot = definePlayerSkill({
 
     needs: 'ranged',
     scales: { damage: 'weapon' },
-    windup: 0.1,
-    recovery: 0.3,
+    windup: 0.3,
+    recovery: 0.32,
     moveFactor: 0.8,
     area: { range: 9, arc: toRadians(6) },
-    values: { damage: 1.5, width: 0.3 },
+    values: { damage: 2.3, width: 0.3 },
     // Once it is on its way, it flies on without her.
     outlivesUser: true,
     async execute(ctx) {

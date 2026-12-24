@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { createMoveTimesFile, parseTriedTimes } from './moveTimesFile.ts';
+import { createMoveTimesFile, toTriedTimes } from './moveTimesFile.ts';
 
 const thrust = { raise: 0.2, hold: 0.1, strike: 0.1, recover: 0.4 };
 
@@ -28,5 +28,5 @@ it.each([
     ['a move without times', { thrust: null }],
     ['a list', []],
 ])('takes nothing with %s', (_case, tried) => {
-    expect(parseTriedTimes(JSON.stringify(tried))).toBeUndefined();
+    expect(toTriedTimes(tried)).toBeUndefined();
 });

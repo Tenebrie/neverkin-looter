@@ -1,12 +1,13 @@
 // Runs in the browser for scripts/moveStage.mjs: every move, over and over, on one body of each kind next
 // to one another.
 import * as THREE from 'three/webgpu';
+import { createReportBox } from '/src/client/reportBox.ts';
 import { placeBody } from '/src/client/render/three/actorModels.ts';
 import { getClip } from '/src/client/render/three/moves/allMoves.ts';
 import { moveTimes } from '/src/client/render/three/moves/moveTimes.ts';
 import { weaponModels } from '/src/client/render/three/weaponShapes.ts';
 import { MOVES } from '/src/sim/vfx.ts';
-import { createMoveScene, createMovingBody, RUN, VIEWS } from './moveScene.mjs';
+import { createMoveScene, createMovingBody, isDeer, RUN, VIEWS } from './moveScene.mjs';
 
 const KINDS = { melee: 'Melee', ranged: 'Ranged', free: 'Without the weapon' };
 const ALL = Object.entries(MOVES).flatMap(([kind, names]) => names.map((name) => ({ kind, name })));
@@ -16,6 +17,15 @@ const CASTS = {
     men: ['witchMan', 'dancerMan', 'dryadMan'],
 };
 const APART = 2.7;
+const EVERYONE = 'everyone';
+/** How much fits in from top to bottom, in metres, and how high the middle is. */
+const FRAMES = {
+    all: { tall: 5.6, middle: 1.1 },
+    person: { tall: 4, middle: 1.15 },
+    deer: { tall: 4.6, middle: 1.5 },
+};
+/** How quickly the camera goes to someone else, per second. */
+const CAMERA_PACE = 7;
 /** The pause after a move, if there is one, in seconds. */
 const PAUSE = 0.9;
 /** The parts of a move, how long each can take at most on its slider, and what they are for. */
@@ -72,6 +82,15 @@ document.head.insertAdjacentHTML(
     .times label { display: grid; grid-template-columns: 1fr auto; font-variant-numeric: tabular-nums; }
     .times input { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #5fc7a0; }
     .times .sum { align-self: center; color: #93a0ad; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #report { position: fixed; right: 20px; top: 16px; width: 360px; padding: 14px 16px; box-sizing: border-box;
+        border-radius: 8px; background: rgb(16 20 26 / 94%); }
+    #report[hidden], #said[hidden] { display: none; }
+    #report .title { margin-bottom: 8px; font-weight: 600; }
+    #report input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #5a6672; border-radius: 5px;
+        background: #10141a; color: #fff; font: inherit; }
+    #report .keys, #report .mentioned { margin-top: 8px; color: #93a0ad; }
+    #report .mentioned { color: #ffb38a; }
+    #said { position: fixed; right: 20px; top: 16px; margin: 0; padding: 8px 12px; border-radius: 6px; background: rgb(16 20 26 / 88%); }
     .problem { color: #ffb38a !important; }
     h1 { position: fixed; left: 236px; top: 16px; margin: 0; font-size: 24px; font-weight: 600; }
     </style>`,
@@ -81,7 +100,7 @@ const [title, nav, options] = ['h1', 'nav', 'main'].map((name) => document.query
 
 /** What is chosen. The address keeps it, so that a reload after a change comes back to it. */
 const chosen = {
-    ...{ move: 'slash', main: 'sword', off: 'none', cast: 'women', view: 'game' },
+    ...{ move: 'slash', main: 'sword', off: 'none', cast: 'women', view: 'game', center: EVERYONE },
     ...{ speed: '1', rhythm: 'pause', legs: 'stand', flip: 'stay' },
     ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))),
 };
@@ -105,6 +124,7 @@ const rows = [
     ['rhythm', 'Again', () => ['pause', 'at once']],
     ['legs', 'Legs', () => ['stand', 'run']],
     ['view', 'Seen', () => ['game', 'side']],
+    ['center', 'Center on', () => [EVERYONE, ...CASTS[chosen.cast]]],
     ['cast', 'Bodies', () => Object.keys(CASTS)],
     ['flip', 'Moves', () => ['stay', 'flip through']],
 ];
@@ -217,7 +237,32 @@ function createTimes() {
     return host;
 }
 
+/** Who stays where they are while the others go around them, by their place in the row. */
+const getCenter = () => Math.max(0, CASTS[chosen.cast].indexOf(chosen.center));
+const getPivot = () => (chosen.center === EVERYONE ? 1 : getCenter());
+/** Where that one stands. */
+const middle = { x: 0, y: 0 };
+/** Where someone in the row stands, seen from the one in the middle. */
+const getPlace = (index) => {
+    const aside = (index - getPivot()) * APART;
+    return {
+        x: middle.x + Math.cos(view.around) * aside,
+        y: middle.y - Math.sin(view.around) * aside,
+    };
+};
+
 function choose(change) {
+    if (change.center) {
+        // Nobody has to move for it, only the camera does.
+        const names = CASTS[chosen.cast];
+        Object.assign(
+            middle,
+            getPlace(change.center === EVERYONE ? 1 : names.indexOf(change.center)),
+        );
+    }
+    // Whoever stands in the same place.
+    if (change.cast && chosen.center !== EVERYONE)
+        change = { ...change, center: CASTS[change.cast][getCenter()] };
     Object.assign(chosen, change);
     for (const [name, , list] of rows) if (!list().includes(chosen[name])) chosen[name] = list()[0];
     // Rather the first real weapon than bare hands, when the last one can't do this move.
@@ -248,7 +293,7 @@ function choose(change) {
     }
     options.insertAdjacentHTML(
         'beforeend',
-        '<p>Drag to turn them &nbsp; ↑ ↓ moves &nbsp; ← → weapons &nbsp; Space slow motion</p><p class="problem" hidden>Your times aren’t kept: is moves:show still running?</p>',
+        '<p>Drag to turn them &nbsp; ↑ ↓ moves &nbsp; ← → weapons &nbsp; Space slow motion &nbsp; C center on the next &nbsp; F8 report what you see</p><p class="problem" hidden>Your times aren’t kept: is moves:show still running?</p>',
     );
     dress();
     resize();
@@ -270,10 +315,60 @@ const KEYS = {
     ArrowLeft: () => choose({ main: step(rows[0][2](), chosen.main, -1) }),
     ArrowRight: () => choose({ main: step(rows[0][2](), chosen.main, 1) }),
     Space: () => choose({ speed: chosen.speed === '0.15' ? '1' : '0.15' }),
+    KeyC: () =>
+        choose({ center: step(rows.find(([name]) => name === 'center')[2](), chosen.center, 1) }),
+    F8: () => report(),
 };
+
+const said = document.createElement('p');
+said.id = 'said';
+said.setAttribute('role', 'status');
+said.hidden = true;
+document.body.append(said);
+let hideSaid;
+const say = (text) => {
+    said.textContent = text;
+    said.hidden = false;
+    clearTimeout(hideSaid);
+    hideSaid = setTimeout(() => (said.hidden = true), 6000);
+};
+
+/** What is seen now, for a report. The time stands still while someone writes one. */
+let moment;
+const reportBox = createReportBox(document.body, () => {});
+const takeMoment = () => {
+    // Drawn anew, as browsers clear the picture once it is on screen.
+    renderer.render(scene, camera);
+    return {
+        image: renderer.domElement.toDataURL('image/jpeg', 0.92),
+        moment: {
+            ...{ url: location.href, chosen: { ...chosen }, view: { ...view } },
+            ...{ times: moveTimes[chosen.move], ...moment, isTried: chosen.move in tried },
+            ...{ window: `${innerWidth}x${innerHeight}`, browser: navigator.userAgent },
+        },
+    };
+};
+function report(taken = takeMoment(), typed) {
+    if (reportBox.isOpen) return;
+    reportBox.open(async (note) => {
+        try {
+            const response = await fetch('/report', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ note, ...taken }),
+            });
+            if (!response.ok) throw new Error(`the server says ${response.status}`);
+            say(`Report saved: ${(await response.json()).name}`);
+        } catch (error) {
+            // With what was typed, to try again.
+            report(taken, note);
+            reportBox.mention(`The report was not saved: ${error.message}`);
+        }
+    }, typed);
+}
 window.addEventListener('keydown', (event) => {
     const act = KEYS[event.code];
-    if (!act) return;
+    if (!act || (event.repeat && event.code === 'F8') || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
     act();
 });
@@ -281,9 +376,12 @@ window.addEventListener('keydown', (event) => {
 choose({});
 let clock = 0;
 let before = performance.now();
+/** Where the camera looks, and how much it sees. It follows what is chosen. */
+const seen = { x: 0, y: 0, ...FRAMES.all };
 renderer.setAnimationLoop((now) => {
     const real = Math.min(0.05, (now - before) / 1000);
     before = now;
+    if (reportBox.isOpen) return;
     // Slow motion slows everything down, and attack speed only the move.
     const isSlow = Number(chosen.speed) < 1;
     const pace = isSlow ? Number(chosen.speed) : 1;
@@ -311,14 +409,23 @@ renderer.setAnimationLoop((now) => {
     // They run along the lines of the floor, and are put back by whole ones, with the camera.
     const along = isRunning ? clock * RUN : 0;
     const shift = Math.floor(along / FLOOR / 40) * FLOOR * 40;
+    moment = { progress, seconds: sinceStart, rounds, lasts, pace, clock };
     // In a row across the screen, wherever it is seen from.
-    const [right, near] = [Math.cos(view.around), -Math.sin(view.around)];
     bodies.forEach(({ model }, index) => {
-        const aside = (index - 1) * APART;
-        const position = { x: along - shift + right * aside, y: near * aside };
+        const { x, y } = getPlace(index);
+        const position = { x: along - shift + x, y };
         placeBody(model, position, 0, 0.5, pose);
         model.sway?.(clock, passed, 0, pose, 1, 1);
     });
-    look(camera, view, { x: along - shift, z: 0 }, { tall: 5.6, middle: 1.1 });
+    const frame =
+        chosen.center === EVERYONE
+            ? FRAMES.all
+            : isDeer(chosen.center)
+              ? FRAMES.deer
+              : FRAMES.person;
+    const part = 1 - Math.exp(-CAMERA_PACE * real);
+    for (const [name, wanted] of Object.entries({ ...middle, ...frame }))
+        seen[name] += (wanted - seen[name]) * part;
+    look(camera, view, { x: along - shift + seen.x, z: seen.y }, seen);
     renderer.render(scene, camera);
 });

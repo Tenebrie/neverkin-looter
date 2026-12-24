@@ -75,6 +75,19 @@ describe('the pace of a move', () => {
         expect(after(0.4) - after(0.3)).toBeGreaterThan(2 * held);
     });
 
+    it('is a number also without any wind-up, or any time at all', () => {
+        for (const lasts of [
+            { windup: 0, recovery: 0.3 },
+            { windup: 0, recovery: 0 },
+        ])
+            for (const progress of [-1, -0.5, 0, 0.4, 1]) {
+                const paced = paceMove(progress, READY, TIMES, lasts);
+                expect(paced.at).toBeGreaterThanOrEqual(-1);
+                expect(paced.at).toBeLessThanOrEqual(1);
+                expect(Number.isFinite(sampleTrack(TRACK, paced.at, paced.lasts))).toBe(true);
+            }
+    });
+
     it('is the same move at any attack speed', () => {
         for (const seconds of [0.05, 0.2, 0.33, 0.5])
             expect(after(seconds, TIMES, 3)).toBeCloseTo(after(seconds));

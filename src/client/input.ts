@@ -2,6 +2,7 @@ import type { SkillSlot, Vec2 } from '../sim/world.ts';
 import type { SkillBinding } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
 import { INTERACT, INVENTORY, ITEM_NAMES, RECALL, REPORT, SLOTS } from './bindings.ts';
+import { createSkillPresses } from './skillPresses.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
 
@@ -28,9 +29,6 @@ const BUTTON_BITS = [
     [2, 2],
 ] as const;
 
-/** How many ticks a press is remembered, so pressing just before a skill can start still counts. */
-const MEMORY_TICKS = 18;
-
 export interface Input {
     /** The direction held right now. Opposite keys cancel out. */
     move(): Vec2;
@@ -42,9 +40,10 @@ export interface Input {
     isHeld(codes: readonly string[]): boolean;
     /**
      * The skill slot wanted this tick, if any. Of several, the one pressed last that is ready. So a
-     * held attack goes on by itself after another skill. Call once per tick.
+     * held attack goes on by itself after another skill, and a tap waits for the one that goes on, which
+     * `isBusy` says. Call once per tick.
      */
-    skill(isReady: (slot: SkillSlot) => boolean): SkillSlot | undefined;
+    skill(isReady: (slot: SkillSlot) => boolean, isBusy: boolean): SkillSlot | undefined;
     /** Call when a slot's skill has started, so that one press never starts it twice. */
     used(slot: SkillSlot): void;
     /** The skill slots whose keys went down since the last call, whether they can be used or not. */
@@ -69,8 +68,7 @@ export function createInput(takesClick: () => boolean = () => false): Input {
     /** Keys and buttons, by `Binding.code`. */
     const held = new Set<string>();
     const pressed = new Set<string>();
-    /** Skills by when their keys were last pressed, the latest first. */
-    let recent: { binding: SkillBinding; ticksLeft: number }[] = [];
+    const skillPresses = createSkillPresses();
     let newPresses: SkillSlot[] = [];
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     /**
@@ -81,16 +79,21 @@ export function createInput(takesClick: () => boolean = () => false): Input {
     const isUi = (target: EventTarget | null) =>
         target instanceof Element && target.closest('[data-ui]') !== null;
 
+    const isSkillHeld = (slot: SkillSlot) =>
+        SKILL_KEYS.some(
+            (binding) =>
+                binding.slot === slot &&
+                !binding.once &&
+                codesOf(binding).some((code) => held.has(code)),
+        );
+
     const press = (code: string) => {
         held.add(code);
         pressed.add(code);
         const binding = SKILL_KEYS.find((other) => codesOf(other).includes(code));
         if (!binding || isOverUi()) return;
         newPresses.push(binding.slot);
-        recent = [
-            { binding, ticksLeft: MEMORY_TICKS },
-            ...recent.filter((other) => other.binding !== binding),
-        ];
+        skillPresses.add(binding.slot);
     };
 
     window.addEventListener('keydown', (event) => {
@@ -140,19 +143,11 @@ export function createInput(takesClick: () => boolean = () => false): Input {
             pointer = to;
         },
         isHeld: (codes) => codes.some((code) => held.has(code)),
-        skill(isReady) {
-            const wanted = recent.find(
-                ({ binding, ticksLeft }) =>
-                    (ticksLeft > 0 ||
-                        (!binding.once && codesOf(binding).some((code) => held.has(code)))) &&
-                    isReady(binding.slot),
-            );
-            for (const press of recent) press.ticksLeft--;
-            return wanted && !isOverUi() ? wanted.binding.slot : undefined;
+        skill(isReady, isBusy) {
+            const wanted = skillPresses.take(isReady, isSkillHeld, isBusy);
+            return isOverUi() ? undefined : wanted;
         },
-        used(slot) {
-            for (const press of recent) if (press.binding.slot === slot) press.ticksLeft = 0;
-        },
+        used: (slot) => skillPresses.used(slot),
         presses() {
             const presses = newPresses;
             newPresses = [];
@@ -165,7 +160,7 @@ export function createInput(takesClick: () => boolean = () => false): Input {
         report: () => pressed.delete(REPORT.code),
         forget() {
             for (const code of held) if (!(code in MOVE_KEYS)) held.delete(code);
-            recent = [];
+            skillPresses.forget();
             newPresses = [];
             pressed.clear();
         },

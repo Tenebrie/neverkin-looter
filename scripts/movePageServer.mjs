@@ -6,9 +6,11 @@ import { createServer } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseTriedTimes } from './moveTimesFile.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** The most that the page can send at once. Pictures are the largest. */
+const MOST_BYTES = 20_000_000;
 
 const createHtml = (page) => `<!doctype html>
 <meta charset="utf-8" />
@@ -29,10 +31,10 @@ const createHtml = (page) => `<!doctype html>
 
 /**
  * Starts a server for a page, which is a file in scripts/, on this computer only. Its module is
- * `window.movePage` once it has loaded. `gameFolder` has the game's `src`, if that isn't this one's. With a
- * `timesFile`, the page can keep the times that someone tries, at `/times`.
+ * `window.movePage` once it has loaded. `gameFolder` has the game's `src`, if that isn't this one's. `asks` has what else
+ * the page can ask for, such as `PUT /times`: each gets what was sent, and throws if that is wrong.
  */
-export async function serveMovePage(page, { gameFolder = ROOT, port = 0, timesFile } = {}) {
+export async function serveMovePage(page, { gameFolder = ROOT, port = 0, asks = {} } = {}) {
     const folders = [
         ['/src/', join(gameFolder, 'src')],
         ['/three/', join(ROOT, 'node_modules/three')],
@@ -50,32 +52,31 @@ export async function serveMovePage(page, { gameFolder = ROOT, port = 0, timesFi
         }
         return undefined;
     };
-    const MOST_TEXT = 100_000;
-    const answerTimes = async (request, response) => {
-        const json = { 'content-type': 'application/json', 'cache-control': 'no-store' };
-        if (request.method === 'GET')
-            return response.writeHead(200, json).end(JSON.stringify(timesFile.read()));
-        // Other pages in the browser can't send this type without asking.
-        if (request.method !== 'PUT' || request.headers['content-type'] !== 'application/json')
-            return response.writeHead(405).end();
-        let text = '';
+    /** Answers what the page asks for besides files, in JSON both ways. */
+    const answer = async (ask, request, response) => {
+        // Other pages in the browser can't send this type without permission.
+        if (request.method !== 'GET' && request.headers['content-type'] !== 'application/json')
+            return response.writeHead(415).end();
+        const parts = [];
+        let size = 0;
         for await (const part of request) {
-            text += part;
-            if (text.length > MOST_TEXT) return response.writeHead(413).end();
+            size += part.length;
+            if (size > MOST_BYTES) return response.writeHead(413).end();
+            parts.push(part);
         }
-        const tried = parseTriedTimes(text);
-        if (!tried) return response.writeHead(400).end();
-        timesFile.write(tried);
-        return response.writeHead(204).end();
+        const body = size > 0 ? JSON.parse(Buffer.concat(parts).toString()) : undefined;
+        const type = { 'content-type': 'application/json', 'cache-control': 'no-store' };
+        return response.writeHead(200, type).end(JSON.stringify(ask(body) ?? null));
     };
     const server = createServer((request, response) => {
         const [url = '/'] = (request.url ?? '/').split('?');
         if (url === '/')
             return response.writeHead(200, { 'content-type': 'text/html' }).end(createHtml(page));
-        if (url === '/times' && timesFile)
-            return void answerTimes(request, response).catch((error) => {
-                console.error(`The times aren't kept: ${error.message}`);
-                response.writeHead(500).end();
+        const ask = asks[`${request.method} ${url}`];
+        if (ask)
+            return void answer(ask, request, response).catch((error) => {
+                console.error(`${request.method} ${url}: ${error.message}`);
+                response.writeHead(400).end();
             });
         if (url === '/favicon.ico') return response.writeHead(204).end();
         try {

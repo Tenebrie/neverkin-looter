@@ -7,9 +7,9 @@ import { LUNGE_DAMAGE, SPEAR_ICON } from './spearLunge.ts';
 const JABS = 2;
 
 /** How many jabs she has made in a row. Hidden, as her weapon already shows it. */
-export const rhythm: BuffDef = { seconds: 1, maxStacks: JABS };
+export const rhythm: BuffDef = { seconds: 1.6, maxStacks: JABS };
 
-/** Quick and narrow. Every third one is a lunge. */
+/** Narrow. Every third one is a lunge. */
 export const spearThrust = definePlayerSkill({
     name: 'Thrust',
     description: ({ damage, lunge }) =>
@@ -21,11 +21,11 @@ export const spearThrust = definePlayerSkill({
     needs: 'melee',
     variations: ['thornShot'],
     scales: { damage: 'weapon', lunge: 'weapon' },
-    windup: 0.05,
-    recovery: 0.24,
+    windup: 0.3,
+    recovery: 0.32,
     moveFactor: 0.8,
     area: { range: 4.4, arc: toRadians(26) },
-    values: { damage: 1.1, lunge: LUNGE_DAMAGE, push: 0.3, seconds: 0.08 },
+    values: { damage: 2.3, lunge: LUNGE_DAMAGE, push: 0.3, seconds: 0.08 },
     followUp: { skill: 'spearLunge', buff: 'rhythm', stacks: JABS },
     changeSelf: (self) => self.give('rhythm'),
     async execute(ctx) {

@@ -78,6 +78,15 @@ describe.each(ALL_GRIPS)('with a %s', (grip) => {
     });
 });
 
+it('stays a number with skills that take effect at once', () => {
+    for (const move of MOVE_NAMES) {
+        const plan = [{ at: 0.1, move }];
+        const { frames } = play('needle', plan, { lasts: { windup: 0, recovery: 0.3 } });
+        for (const now of frames)
+            for (const channel of CHANNELS) expect(now[channel], move).not.toBeNaN();
+    }
+});
+
 it('goes from anything to anything else at any time without a jump', () => {
     for (const [index, first] of MOVE_NAMES.entries())
         for (const until of [0.05, 0.16, 0.24, 0.5]) {

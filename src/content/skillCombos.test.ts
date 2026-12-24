@@ -9,6 +9,7 @@ import type { Actor, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 import { TAPPED } from './treeSap.ts';
+import { spearThrust } from './skills/spearThrust.ts';
 
 // How skills work together: what one leaves on an enemy, another makes use of.
 
@@ -147,7 +148,7 @@ it('jabs draw sap from enemies that something holds', async () => {
         const [enemy] = enemies;
         if (enemy && buff !== undefined) give(enemy, buff);
         await run(1 / 60, 0);
-        await run(0.2);
+        await run(spearThrust.windup + 0.1);
         return hero.buffs.sap?.stacks ?? 0;
     };
     const free = await gain();

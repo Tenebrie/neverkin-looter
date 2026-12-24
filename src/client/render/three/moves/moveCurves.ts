@@ -15,6 +15,11 @@ export interface Lasts {
 const HOLD = { speed: 0.25, most: 0.12 };
 /** How much faster than on average a strike is as it hits. */
 const SNAP = 1.7;
+/**
+ * The least of a wind-up that goes into drawing back and into the strike, as shares of it. A move without a
+ * raise still has to get there: it goes straight on from whatever came before.
+ */
+const LEAST = { raise: 0.3, strike: 0.1 };
 /** Shorter than this, a part would have no speed. */
 const SHORTEST = 1e-3;
 
@@ -42,10 +47,18 @@ export function paceMove(
     times: MoveTimes,
     lasts: Lasts,
 ): { at: number; lasts: Lasts } {
-    const scale = lasts.windup / Math.max(SHORTEST, times.raise + times.hold + times.strike);
-    const [raise, hold, strike] = [times.raise, times.hold, times.strike].map((seconds) =>
+    // Some skills take effect at once.
+    const windup = Math.max(SHORTEST, lasts.windup);
+    const whole = Math.max(SHORTEST, times.raise + times.hold + times.strike);
+    const wanted = [
+        Math.max(times.raise, LEAST.raise * whole),
+        times.hold,
+        Math.max(times.strike, LEAST.strike * whole),
+    ];
+    const scale = windup / wanted.reduce((sum, seconds) => sum + seconds, 0);
+    const [raise = 0, hold = 0, strike = 0] = wanted.map((seconds) =>
         Math.max(SHORTEST * scale, seconds * scale),
-    ) as [number, number, number];
+    );
     const slow = Math.min(
         HOLD.speed * Math.min((1 + ready) / raise, -ready / strike),
         HOLD.most / hold,
@@ -54,7 +67,7 @@ export function paceMove(
     const hitSpeed = (SNAP * -(ready + aside)) / strike;
     const atHit = { windup: 1 / hitSpeed, recovery: lasts.recovery };
     if (progress >= 0) return { at: progress, lasts: atHit };
-    const now = (progress + 1) * lasts.windup;
+    const now = (progress + 1) * windup;
     const toReady = ready - aside;
     const at =
         now < raise

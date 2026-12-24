@@ -12,30 +12,26 @@ const LONGEST = 10;
 const isTime = (value: unknown): value is number =>
     typeof value === 'number' && value >= 0 && value <= LONGEST;
 
-/** Reads times from JSON. Undefined if it is anything else. */
-export function parseTriedTimes(text: string): TriedTimes | undefined {
-    try {
-        const all = JSON.parse(text) as Record<string, Record<string, unknown> | null> | null;
-        if (typeof all !== 'object' || all === null || Array.isArray(all)) return undefined;
-        const tried: TriedTimes = {};
-        for (const [move, times] of Object.entries(all)) {
-            const [raise, hold, strike, recover] = PARTS.map((part) => times?.[part]);
-            if (!ALL_MOVES.some((name) => name === move)) return undefined;
-            if (!isTime(raise) || !isTime(hold) || !isTime(strike) || !isTime(recover))
-                return undefined;
-            tried[move] = { raise, hold, strike, recover };
-        }
-        return tried;
-    } catch {
-        return undefined;
+/** Undefined if it is anything else. */
+export function toTriedTimes(value: unknown): TriedTimes | undefined {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+    const all = value as Record<string, Record<string, unknown> | null>;
+    const tried: TriedTimes = {};
+    for (const [move, times] of Object.entries(all)) {
+        const [raise, hold, strike, recover] = PARTS.map((part) => times?.[part]);
+        if (!ALL_MOVES.some((name) => name === move)) return undefined;
+        if (!isTime(raise) || !isTime(hold) || !isTime(strike) || !isTime(recover))
+            return undefined;
+        tried[move] = { raise, hold, strike, recover };
     }
+    return tried;
 }
 
 /** The times that someone tries on the stage of the moves, kept in a file until they are in the code. */
 export const createMoveTimesFile = (path: string) => ({
     read(): TriedTimes {
         try {
-            return parseTriedTimes(readFileSync(path, 'utf8')) ?? {};
+            return toTriedTimes(JSON.parse(readFileSync(path, 'utf8'))) ?? {};
         } catch {
             return {};
         }

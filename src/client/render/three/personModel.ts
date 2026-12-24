@@ -8,7 +8,7 @@ import { dressPerson, JOINTS } from './personShapes.ts';
 import { ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
 import type { Foot, Leg, LegBend, Stand } from './legs.ts';
-import { aimElbow } from './elbows.ts';
+import { createArmMover } from './arms.ts';
 import { bendLeg, createFooting, createLifts, mixBends, reachWithLeg } from './legs.ts';
 import type { Held, WeaponHands } from './weaponHands.ts';
 import { createWeaponHands, STRETCH } from './weaponHands.ts';
@@ -16,7 +16,6 @@ import { createSpear } from './weaponShapes.ts';
 
 type Pose = ActorView['pose'];
 
-const UP = new THREE.Vector3(0, 1, 0);
 /** How far the legs swing when running, in radians, and how much ground two steps cover. */
 const STRIDE = { angle: 0.8, slow: 1.3, fast: 3.1 };
 /** The speed at which someone runs as fast as it looks. */
@@ -159,38 +158,14 @@ export function createPerson(
     hat.rotation.z = HAT.turn;
     hat.scale.setScalar(HAT.size);
 
-    const [elbow, along, reach] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-    const stretch = (limb: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3) => {
-        along.subVectors(to, from);
-        limb.position.lerpVectors(from, to, 0.5);
-        limb.quaternion.setFromUnitVectors(UP, along.normalize());
-    };
     const arms = [-1, 1].map((side) => ({
         side,
         shoulder: new THREE.Vector3(0, JOINTS.shoulder, side * 0.2 * build.shoulders),
-        /** Elbows point back, out and down. */
-        bend: new THREE.Vector3(-0.75, -0.35, side * 0.5).normalize(),
         upper: add(chest, 'upperArm'),
         lower: add(chest, 'lowerArm'),
         hand: new THREE.Vector3(),
     }));
-    const moveArm = (arm: (typeof arms)[number]) => {
-        const { shoulder, upper, lower, hand } = arm;
-        // No further than the arm is long.
-        reach
-            .subVectors(hand, shoulder)
-            .clampLength(JOINTS.arm * 2 * STRETCH.least, JOINTS.arm * 2 * STRETCH.most);
-        hand.addVectors(shoulder, reach);
-        const half = reach.length() / 2;
-        const out = Math.sqrt(Math.max(0, JOINTS.arm ** 2 - half ** 2));
-        // Square to the way the arm reaches, or else its parts would stretch.
-        reach.normalize();
-        aimElbow(along, arm, hand);
-        along.addScaledVector(reach, -along.dot(reach)).normalize();
-        elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(along, out);
-        stretch(upper, shoulder, elbow);
-        stretch(lower, elbow, hand);
-    };
+    const moveArm = createArmMover({ length: JOINTS.arm, ...STRETCH });
 
     /** How far they lean back from running and speeding up, which weapons make up for. */
     let swayed = 0;
@@ -420,7 +395,7 @@ export function createPerson(
         for (const arm of arms) {
             arm.hand.copy(arm.side < 0 ? weapons.left : weapons.right);
             arm.hand.y += air * 0.004;
-            moveArm(arm);
+            moveArm(arm, arm.hand);
         }
         // Arms end where they can reach.
         weapons.place(doing.right, doing.left);

@@ -37,6 +37,16 @@ describe.each(MELEE_GRIPS)('with a %s', (grip) => {
         expect(third).toBeGreaterThan(Math.max(first, second));
     });
 
+    it.each(['thrust', 'lunge', 'jab', 'lowJab'] as const)('a %s goes straight ahead', (name) => {
+        const read = createReader(name, grip);
+        for (const at of [0, 0.12, 0.35]) {
+            // The hand turns along with the chest.
+            const turn = read('turn', at);
+            const aside = read('handZ', at) * Math.cos(turn) - read('handX', at) * Math.sin(turn);
+            expect(Math.abs(aside), `at ${at}`).toBeLessThan(0.12);
+        }
+    });
+
     it('a whirl turns once to the left, fastest around the hit, with the weapon level', () => {
         const read = createReader('whirl', grip);
         expect(read('spin', 1)).toBe(1);

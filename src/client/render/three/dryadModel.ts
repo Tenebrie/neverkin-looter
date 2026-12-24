@@ -9,13 +9,13 @@ import type { DryadLook } from './dryadLooks.ts';
 import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
 import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
-import { aimElbow } from './elbows.ts';
+import { createArmMover } from './arms.ts';
 import type { Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, createLifts, mixBends, reachWithLeg } from './legs.ts';
 import { ramp } from './loftShapes.ts';
 import type { Stance } from './moves/mover.ts';
 import { createTurning } from './turning.ts';
-import { createWeaponHands } from './weaponHands.ts';
+import { createWeaponHands, STRETCH } from './weaponHands.ts';
 import { createSpear } from './weaponShapes.ts';
 
 type Place = readonly [number, number, number];
@@ -25,17 +25,8 @@ const STRIDE = { ahead: { angle: 0.75, length: 3.3 }, aside: { angle: 0.45, leng
 /** The length of an upper or a lower arm. */
 const LIMB = 0.37;
 const UP = new THREE.Vector3(0, 1, 0);
-/** Her right arm and her left one, and which way their elbows point. */
-const ARMS: readonly { shoulder: THREE.Vector3; bend: THREE.Vector3 }[] = [
-    {
-        shoulder: new THREE.Vector3(0, 0.58, 0.22),
-        bend: new THREE.Vector3(-0.5, -0.5, 0.7).normalize(),
-    },
-    {
-        shoulder: new THREE.Vector3(0, 0.58, -0.22),
-        bend: new THREE.Vector3(0, -0.7, -0.7).normalize(),
-    },
-];
+/** Where her right arm and her left one begin. */
+const SHOULDERS = [new THREE.Vector3(0, 0.58, 0.22), new THREE.Vector3(0, 0.58, -0.22)];
 /**
  * How her tail sits, turned up from straight back, and how its flicks go: each lasts `flick`
  * seconds, and the next comes `gap` to `gap + spread` seconds later.
@@ -195,35 +186,13 @@ const createDryadOf =
             dressable.push({ part, mesh, own: shapes[part] });
             return mesh;
         };
-        const createArm = () => [createLimb('upperArm'), createLimb('lowerArm')] as const;
-        const arms = ARMS.map(({ shoulder, ...arm }) => ({
-            ...arm,
+        const arms = SHOULDERS.map((shoulder) => ({
             shoulder: shoulder.clone().setZ(shoulder.z * look.build.shoulders),
-            limbs: createArm(),
+            upper: createLimb('upperArm'),
+            lower: createLimb('lowerArm'),
         }));
-        const [hand, elbow, along] = [
-            new THREE.Vector3(),
-            new THREE.Vector3(),
-            new THREE.Vector3(),
-        ];
-        const stretch = (limb: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3) => {
-            along.subVectors(to, from);
-            limb.position.lerpVectors(from, to, 0.5);
-            limb.scale.y = along.length() / LIMB;
-            limb.quaternion.setFromUnitVectors(UP, along.normalize());
-        };
-        /** Bends an arm so that it ends in `hand`, or as far that way as it reaches. */
-        const moveArm = (arm: (typeof arms)[number]) => {
-            const { shoulder, limbs } = arm;
-            along.subVectors(hand, shoulder).clampLength(0.1, LIMB * 1.98);
-            hand.addVectors(shoulder, along);
-            const half = shoulder.distanceTo(hand) / 2;
-            const out = Math.sqrt(Math.max(0.001, LIMB ** 2 - half ** 2));
-            aimElbow(along, arm, hand);
-            elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(along, out);
-            stretch(limbs[0], shoulder, elbow);
-            stretch(limbs[1], elbow, hand);
-        };
+        const hand = new THREE.Vector3();
+        const moveArm = createArmMover({ length: LIMB, ...STRETCH });
 
         /** How far she is up on her hind legs. A turn is on those as well, unless she kicks out behind her. */
         const getRearing = ({ rear, spin }: Readonly<Stance>) => {
@@ -257,7 +226,7 @@ const createDryadOf =
         const holdWeapons = () => {
             for (const [index, arm] of arms.entries()) {
                 hand.copy(index === 0 ? hands.right : hands.left);
-                moveArm(arm);
+                moveArm(arm, hand);
                 ends[index]?.copy(hand);
             }
             hands.place(...ends);

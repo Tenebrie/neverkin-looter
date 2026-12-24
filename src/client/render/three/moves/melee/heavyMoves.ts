@@ -47,17 +47,18 @@ export const overhead: WeaponMove<MeleeGrip> = {
 /** Everything they have: all the way around from behind, in both hands where the weapon has room for them. */
 export const powerStrike: WeaponMove<MeleeGrip> = {
     body: [
-        { at: -0.3, turn: -0.95, lean: -0.06, sink: 0.08, shift: -0.12, step: -0.1 },
+        { at: -0.3, turn: -0.75, lean: -0.06, sink: 0.08, shift: -0.12, step: -0.1 },
         { at: 0, turn: 0.25, lean: 0.2, sink: 0.12, shift: 0.16, step: 0.56, flare: 0.1 },
         { at: 0.18, turn: 1, lean: 0.22, sink: 0.15, shift: 0.2, step: 0.62, flare: 0.35 },
         { at: 0.5, turn: 0.88, lean: 0.12, sink: 0.11, shift: 0.15, step: 0.58 },
     ],
     hands: {
+        // Beside the shoulder in both hands, as a batter holds it.
         blade: [
-            { at: -0.3, hand: [-0.22, 0.6, 0.38], yaw: -2.1, pitch: 0.5, both: 0.9 },
+            { at: -0.3, hand: [0.1, 0.6, 0.36], yaw: -1.9, pitch: 0.8, both: 1 },
             { at: 0, hand: [0.46, 0.42, 0.1], yaw: -0.2, pitch: 0.05, both: 1 },
-            { at: 0.18, hand: [0.26, 0.42, -0.32], yaw: 1.9, pitch: 0.25, both: 1 },
-            { at: 0.5, hand: [0.22, 0.42, -0.32], yaw: 2.1, pitch: 0.35, both: 0.7 },
+            { at: 0.18, hand: [0.36, 0.42, -0.28], yaw: 1.9, pitch: 0.25, both: 1 },
+            { at: 0.5, hand: [0.34, 0.42, -0.28], yaw: 2.1, pitch: 0.35, both: 0.7 },
             ...[
                 { at: -0.3, roll: 1.57 },
                 { at: 0.5, roll: 1.5 },

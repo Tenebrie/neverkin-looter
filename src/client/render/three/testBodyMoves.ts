@@ -31,6 +31,8 @@ function createBody(name: string, weapon?: WeaponName) {
     return { ...model, step };
 }
 type Body = ReturnType<typeof createBody>;
+/** How far anything may turn in 1/480 of a second, in radians. */
+const MOST_TURNED = 0.5;
 
 /** Everyone who has hands, also those that come later. */
 export const BODIES = ACTOR_MODEL_NAMES.filter((name) => createBody(name).anchors?.mainHand);
@@ -61,21 +63,43 @@ function trackParts({ body, anchors }: Body) {
     };
 }
 
-/** Does a move, and returns the furthest that anything went in a frame. */
+/** Everything drawn on the body, and how it is turned. Returns the most any of it turned since the last time. */
+function trackTurns({ body, anchors }: Body) {
+    const parts: THREE.Object3D[] = [];
+    const held = [anchors?.mainHand, anchors?.offHand];
+    const add = (one: THREE.Object3D) => {
+        if (held.includes(one)) return;
+        if (one instanceof THREE.Mesh) parts.push(one);
+        one.children.forEach(add);
+    };
+    add(body);
+    const read = () => parts.map((one) => one.getWorldQuaternion(new THREE.Quaternion()));
+    let last = read();
+    return () => {
+        const now = read();
+        const most = Math.max(...now.map((turn, index) => turn.angleTo(last[index] ?? turn)));
+        last = now;
+        return most;
+    };
+}
+
+/** Does a move, and returns the furthest that anything went in a frame, and the most it turned. */
 function perform(body: Body, name: Move, step: number) {
-    const measure = trackParts(body);
-    let most = 0;
+    const [measure, measureTurn] = [trackParts(body), trackTurns(body)];
+    let [most, turned] = [0, 0];
     for (let time = 0; time < LASTS.windup + LASTS.recovery; time += step) {
         const since = time - LASTS.windup;
         const progress = since / (since < 0 ? LASTS.windup : LASTS.recovery);
         body.step(step, { name, progress, lasts: LASTS });
         most = Math.max(most, measure());
+        turned = Math.max(turned, measureTurn());
     }
     for (let time = 0; time < 0.3; time += step) {
         body.step(step);
         most = Math.max(most, measure());
+        turned = Math.max(turned, measureTurn());
     }
-    return most;
+    return { most, turned };
 }
 
 /** Tests every move on these bodies. */
@@ -89,8 +113,11 @@ export const testMovesOf = (bodies: readonly string[]) =>
                 return perform(body, move, step);
             });
             // In a quarter of the time, a movement comes about a quarter as far, and a jump just as far.
-            expect(long).toBeGreaterThan(0.005);
-            expect(short).toBeLessThan((long ?? 0) * 0.45);
+            if (!long || !short) throw new Error('Not done');
+            expect(long.most).toBeGreaterThan(0.005);
+            expect(short.most).toBeLessThan(long.most * 0.45);
+            // Such as an arm that flips around itself.
+            expect(short.turned).toBeLessThan(MOST_TURNED);
         });
 
         it('holds every weapon, moves it, and comes back to rest with its feet on the ground', () => {

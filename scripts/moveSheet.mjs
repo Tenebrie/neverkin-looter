@@ -11,20 +11,17 @@
 // many seconds the wind-up and the recovery take, for how it looks at a higher attack speed.
 //
 // Under each moment is its progress: -1 is where the move begins, 0 where it hits and 1 where it ends.
-// The page runs the game's own files, which a small server here only strips of their types. It has no
-// fixed port and writes nothing but its picture, so several can run at once, each with its own `--out`.
+// It has no fixed port, see movePageServer.mjs, and writes nothing but its picture, so several can run at once, each with its own `--out`.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { stripTypeScriptTypes } from 'node:module';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { serveMovePage } from './movePageServer.mjs';
 import { parseMoveSheetArgs } from './moveSheetInputs.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PAGE = join(ROOT, 'scripts/moveSheetPage.mjs');
 
 let args;
 try {
@@ -44,51 +41,7 @@ if (old) {
     execFileSync('tar', ['-x', '-C', old], { input: archive });
 }
 
-const html = `<!doctype html>
-<script type="importmap">
-    {
-        "imports": {
-            "three": "/three/build/three.webgpu.js",
-            "three/webgpu": "/three/build/three.webgpu.js",
-            "three/tsl": "/three/build/three.tsl.js",
-            "three/examples/": "/three/examples/"
-        }
-    }
-</script>
-<script type="module">
-    window.moveSheet = await import('/page.mjs');
-</script>`;
-
-const FOLDERS = [
-    ['/src/', join(old ?? ROOT, 'src')],
-    ['/three/', join(ROOT, 'node_modules/three')],
-];
-/** The text of a file that the page asks for, as JavaScript. */
-const read = (url) => {
-    if (url === '/page.mjs') return readFileSync(PAGE, 'utf8');
-    for (const [start, folder] of FOLDERS) {
-        if (!url.startsWith(start)) continue;
-        const path = resolve(folder, decodeURIComponent(url.slice(start.length)));
-        if (!path.startsWith(folder + sep)) return undefined;
-        const text = readFileSync(path, 'utf8');
-        return extname(path) === '.ts' ? stripTypeScriptTypes(text) : text;
-    }
-    return undefined;
-};
-const server = createServer((request, response) => {
-    const url = request.url ?? '/';
-    if (url === '/') return response.writeHead(200, { 'content-type': 'text/html' }).end(html);
-    if (url === '/favicon.ico') return response.writeHead(204).end();
-    try {
-        const text = read(url);
-        if (text === undefined) return response.writeHead(404).end();
-        return response.writeHead(200, { 'content-type': 'text/javascript' }).end(text);
-    } catch (error) {
-        console.error(`${url}: ${error instanceof Error ? error.message : error}`);
-        return response.writeHead(404).end();
-    }
-});
-await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
+const server = await serveMovePage('moveSheetPage.mjs', old ? { gameFolder: old } : {});
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const errors = [];
@@ -96,11 +49,11 @@ try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
-    await page.waitForFunction(() => window.moveSheet, undefined, { timeout: 60_000 });
+    await page.goto(server.url);
+    await page.waitForFunction(() => window.movePage, undefined, { timeout: 60_000 });
     const drawn = [];
     for (const row of args.rows)
-        drawn.push({ row, ...(await page.evaluate((one) => window.moveSheet.drawMove(one), row)) });
+        drawn.push({ row, ...(await page.evaluate((one) => window.movePage.drawMove(one), row)) });
     await page.setContent(createSheet(drawn));
     mkdirSync(dirname(resolve(args.out)), { recursive: true });
     await page.screenshot({ path: args.out, fullPage: true });

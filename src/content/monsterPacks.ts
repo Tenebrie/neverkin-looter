@@ -1,5 +1,5 @@
 import type { PlacedMonster, Rng, UnitRankDef } from '../sim/api.ts';
-import { getRandomInt, rollUnitSize } from '../sim/api.ts';
+import { getNextFloat, getRandomInt, rollUnitSize } from '../sim/api.ts';
 import { actors } from './allActors.ts';
 import type { eliteBuffs, Modifier } from './eliteModifiers.ts';
 import { pick, shuffle } from './randomPicks.ts';
@@ -23,7 +23,7 @@ const unit = (
 const group = (rng: Rng, ...kinds: readonly Monster[]): Pack =>
     kinds.map((kind) => unit(rng, kind));
 
-/** Everyone in a cast. */
+/** Everyone in a cast who fights, and so can be met alone. */
 const everyone = ({ melee, ranged }: Cast): readonly [Monster, ...Monster[]] => [
     ...melee,
     ...ranged,
@@ -32,9 +32,21 @@ const everyone = ({ melee, ranged }: Cast): readonly [Monster, ...Monster[]] => 
 /** One unit of anyone. */
 export const createEasyPack = (rng: Rng, cast: Cast): Pack => group(rng, pick(rng, everyone(cast)));
 
-/** Some in front, and some who shoot from behind them. */
-export const createMixedPack = (rng: Rng, { melee, ranged }: Cast): Pack =>
-    group(rng, pick(rng, melee), pick(rng, ranged));
+/** How many of the packs that can have someone to help them do, from 0 to 1. */
+const HELPED = 0.5;
+
+/** Sometimes a unit that helps the rest of a pack, if the cast has one. */
+function rollHelpers(rng: Rng, { support }: Cast): Pack {
+    const [first, ...others] = support;
+    if (first === undefined || getNextFloat(rng) >= HELPED) return [];
+    return group(rng, pick(rng, [first, ...others]));
+}
+
+/** Some in front, some who shoot from behind them, and sometimes someone who helps both. */
+export const createMixedPack = (rng: Rng, cast: Cast): Pack => [
+    ...group(rng, pick(rng, cast.melee), pick(rng, cast.ranged)),
+    ...rollHelpers(rng, cast),
+];
 
 /** Far too many of the smallest, or else a crowd of whoever comes at you. */
 export function createCrowd(rng: Rng, { melee }: Cast): Pack {
@@ -106,8 +118,9 @@ export function createRarePack(rng: Rng, cast: Cast): Pack {
         index === 0 ? { ...member, label } : member,
     );
     // Whoever does what the named one doesn't.
-    if (!cast.ranged.includes(kind)) return [named, ...group(rng, pick(rng, cast.ranged))];
+    if (!cast.ranged.includes(kind))
+        return [named, ...group(rng, pick(rng, cast.ranged)), ...rollHelpers(rng, cast)];
     // Among a swarm, nobody would notice them.
     const [first = cast.melee[0], ...others] = cast.melee.filter((one) => one !== 'swarmRat');
-    return [named, ...group(rng, pick(rng, [first, ...others]))];
+    return [named, ...group(rng, pick(rng, [first, ...others])), ...rollHelpers(rng, cast)];
 }

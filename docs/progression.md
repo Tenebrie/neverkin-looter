@@ -57,7 +57,8 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
 - **Everyone starts with the plain weapon of their class,** so that the first drop has something to beat.
 - **A level gives** a skill and a full heal, and no stats.
 - **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.
-- **Rift level** is chosen at the riftstone, 1–10 (the user, 2026-12-24, who had it at 3 before). Nothing new
-  appears above 3 but higher bases of weapons from 6 on. Beating the boss opens the next for everyone, and
+- **Rift level** is chosen at the riftstone, 1–10 (the user, 2026-12-24, who had it at 3 before). The Brute
+  joins at 4 and the Mender at 5, who only comes with others. Above that nobody is new yet, but weapons
+  have higher bases from 6 on. Beating the boss opens the next for everyone, and
   lower ones stay open. Monsters' health and damage follow the curve.
 - Experience, items, discovered uniques and open rift levels are saved, see `docs/decisions.md`.

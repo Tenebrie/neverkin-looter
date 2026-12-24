@@ -69,7 +69,7 @@ describe('who lives in a rift', () => {
     ];
 
     it('are at most three kinds, and not the same ones every time', () => {
-        for (const level of [1, 2, 3]) {
+        for (const level of [1, 2, 3, 4, 5, 10]) {
             const casts = seeds.map((seed) => kindsAt(level, seed).sort());
             for (const kinds of casts) expect(kinds.length).toBeLessThanOrEqual(3);
             const different = new Set(casts.map((kinds) => kinds.join())).size;
@@ -79,7 +79,7 @@ describe('who lives in a rift', () => {
 
     it('are only rats at first, and somebody new at every level after that', () => {
         const seen = new Set<string>();
-        for (const level of [1, 2, 3]) {
+        for (const level of [1, 2, 3, 4, 5]) {
             const known = new Set(seen);
             for (const seed of seeds) {
                 const kinds = kindsAt(level, seed);
@@ -91,7 +91,7 @@ describe('who lives in a rift', () => {
     });
 
     it('come at you and keep away, in every cast', () => {
-        for (const level of [1, 2, 3, 9]) {
+        for (const level of [1, 2, 3, 4, 5, 9]) {
             const casts = getCasts(level);
             expect(casts.length).toBeGreaterThan(0);
             for (const { melee, ranged } of casts) {
@@ -100,6 +100,24 @@ describe('who lives in a rift', () => {
                 expect(melee).not.toEqual(['swarmRat']);
             }
         }
+    });
+
+    it('have someone to help them from level 5 on, who is never without them', () => {
+        const helped = (level: number) =>
+            seeds.flatMap((seed) => {
+                const { monsters } = rift.generate(createRng(seed), 1, level);
+                const menders = monsters.filter(({ kind }) => kind === 'mender');
+                for (const { position } of menders) {
+                    const isNear = ({ kind, position: other }: (typeof monsters)[number]) =>
+                        kind !== 'mender' &&
+                        Math.hypot(other.x - position.x, other.y - position.y) < 12;
+                    expect(monsters.some(isNear)).toBe(true);
+                }
+                return menders;
+            }).length;
+        expect(helped(4)).toBe(0);
+        expect(helped(5)).toBeGreaterThan(seeds.length);
+        expect(helped(10)).toBeGreaterThan(0);
     });
 
     it('come in groups of different sizes, and rare ones alone or as a swarm', () => {
@@ -113,8 +131,9 @@ describe('who lives in a rift', () => {
     });
 
     it('are never too many in all', () => {
-        for (const seed of seeds)
-            expect(rift.generate(createRng(seed), 1, 3).monsters.length).toBeLessThan(260);
+        for (const level of [3, 5, 10])
+            for (const seed of seeds)
+                expect(rift.generate(createRng(seed), 1, level).monsters.length).toBeLessThan(260);
     });
 });
 

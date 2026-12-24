@@ -14,6 +14,12 @@ export const lash: FreeMove = {
             { at: 0.18, shift: 0.08, step: 0.32, lean: 0.03, flare: 0.22, pitch: 0 },
             { at: 0.5, shift: 0.05, step: 0.3, pitch: 0.15 },
         ],
+        // Four legs come up as the arm is drawn, and down along with it.
+        ...[
+            { at: -0.4, rear: 0.24 },
+            { at: -0.15, rear: 0.28 },
+            { at: 0.14, rear: 0 },
+        ],
     ],
 };
 
@@ -30,6 +36,12 @@ export const lashBack: FreeMove = {
             { at: 0, sink: 0.03, shift: 0.06, step: 0.3, lean: 0.05, flare: 0.08 },
             { at: 0.18, shift: 0.08, step: 0.32, lean: 0.04, flare: 0.22, pitch: 0 },
             { at: 0.5, shift: 0.05, step: 0.3, pitch: 0.1 },
+        ],
+        // Now they go up after the arm instead.
+        ...[
+            { at: -0.3, rear: 0 },
+            { at: 0.18, rear: 0.26 },
+            { at: 0.6, rear: 0 },
         ],
     ],
 };
@@ -66,6 +78,11 @@ export const stitch: FreeMove = {
             { at: 0, sink: 0.02, shift: 0.05, step: -0.26, lean: 0.05 },
             { at: 0.12, sink: 0.03, shift: 0.08, step: -0.28, lean: 0.08 },
             { at: 0.45, yaw: 0, shift: 0.05, step: -0.26, lean: 0.04 },
+        ],
+        ...[
+            { at: -0.4, rear: 0.26 },
+            { at: -0.15, rear: 0.3 },
+            { at: 0.12, rear: 0 },
         ],
     ],
 };

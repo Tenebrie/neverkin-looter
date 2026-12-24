@@ -23,6 +23,11 @@ export const deal: FreeMove = {
             step: 0.24,
         },
         { at: 0.45, hand: [0.5, 0.45, 0.18], turn: -0.36, lean: 0.03, shift: 0.05, step: 0.22 },
+        ...[
+            { at: -0.4, rear: 0.2 },
+            { at: -0.15, rear: 0.24 },
+            { at: 0.14, rear: 0 },
+        ],
     ],
 };
 

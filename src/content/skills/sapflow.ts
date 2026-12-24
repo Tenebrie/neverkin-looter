@@ -28,7 +28,7 @@ export const sapflow = definePlayerSkill({
         `Heal yourself, and allies where you aim, for ${percent(healing * now)} of their health at once and ${percent(healing * (1 - now))} over ${SECONDS} s. Healing that is still to come adds up.\nCosts ${COST} sap.`,
     icon: ICON,
     theme: SAP_THEME,
-    vfx: { cast: 'throw', flight: 'orb', explosion: 'bloom' },
+    vfx: { cast: 'throw', pose: 'castOnSelf', flight: 'orb', explosion: 'bloom' },
 
     windup: 0.14,
     recovery: 0.28,

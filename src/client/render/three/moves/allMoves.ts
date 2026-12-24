@@ -36,7 +36,7 @@ export interface Clip {
 }
 
 /** Weapons too long to be waved about, which are carried upright through moves that don't use them. */
-const LONG: readonly Grip[] = ['pole', 'staff'];
+export const LONG: readonly Grip[] = ['pole', 'staff'];
 /** Where an empty hand hangs. */
 const HANGING = RESTS.fist.hand;
 /** How much of the way back to rest a move goes after its last moment, before it ends. */

@@ -51,6 +51,16 @@ export const MOVES = {
         'toss',
         'kick',
         'leap',
+        'cast',
+        'castBack',
+        'castOnSelf',
+        'raise',
+        'channel',
+        'groundSlam',
+        'pull',
+        'lob',
+        'command',
+        'guard',
     ],
 } as const;
 export type MoveKind = keyof typeof MOVES;

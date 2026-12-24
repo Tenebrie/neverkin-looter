@@ -350,8 +350,11 @@ export function dressActor(
             const isOff = slot === 'offHand';
             const hand = model.anchors?.[isOff ? 'offHand' : 'mainHand'];
             if (!hand) return [];
-            const built = buildWeapon(createMaterial, weapon.create(wornModel));
-            held[isOff ? 'off' : 'main'] = { ...weapon, open: built.open };
+            const shape = weapon.create(wornModel);
+            shape.body.computeBoundingBox();
+            const behind = Math.max(0, -(shape.body.boundingBox?.min.x ?? 0));
+            const built = buildWeapon(createMaterial, shape);
+            held[isOff ? 'off' : 'main'] = { ...weapon, behind, open: built.open };
             hand.add(built.object);
             return [built];
         }

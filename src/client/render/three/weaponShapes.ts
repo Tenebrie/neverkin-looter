@@ -25,7 +25,7 @@ import type { Held } from './weaponHands.ts';
 
 const paint = new THREE.Color();
 
-interface WeaponModel extends Omit<Held, 'open'> {
+interface WeaponModel extends Omit<Held, 'behind' | 'open'> {
     create(model: WornModel): WeaponShape;
 }
 

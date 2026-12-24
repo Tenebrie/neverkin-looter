@@ -22,6 +22,9 @@ const PAUSE = 0.9;
 const HELD = { guard: 1.2, channel: 2.5 };
 /** How often a move is done before the next one, while flipping through all of them. */
 const ROUNDS = 3;
+/** How far a drag turns them, in radians a pixel, and how steeply they can be looked at, in degrees. */
+const TURN = 0.008;
+const TILT = { perPixel: 0.35, from: 2, to: 88 };
 /** In the pictures, someone runs on the spot, so the floor goes around under them after this far. */
 const FLOOR = 0.5;
 
@@ -29,7 +32,8 @@ document.head.insertAdjacentHTML(
     'beforeend',
     `<style>
     body { margin: 0; overflow: hidden; background: #2b3440; color: #e6e9ee; font: 14px system-ui, sans-serif; }
-    canvas { position: fixed; inset: 0; }
+    canvas { position: fixed; inset: 0; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
     nav { position: fixed; inset: 0 auto 0 0; width: 210px; overflow-y: auto; padding: 14px; box-sizing: border-box;
         background: rgb(16 20 26 / 82%); }
     nav h2 { margin: 14px 0 4px; font-size: 12px; font-weight: 600; color: #93a0ad; }
@@ -99,6 +103,20 @@ const resize = () => {
 };
 window.addEventListener('resize', resize);
 
+/** Where they are seen from: one of the views, turned by dragging. */
+let view = { ...VIEWS[chosen.view] };
+renderer.domElement.addEventListener('pointerdown', ({ pointerId }) =>
+    renderer.domElement.setPointerCapture(pointerId),
+);
+renderer.domElement.addEventListener('pointermove', ({ buttons, movementX, movementY }) => {
+    if (buttons === 0) return;
+    const steep = view.steep + movementY * TILT.perPixel;
+    view = {
+        around: view.around - movementX * TURN,
+        steep: Math.min(TILT.to, Math.max(TILT.from, steep)),
+    };
+});
+
 let bodies = [];
 let dressed = '';
 let sinceStart = 0;
@@ -132,6 +150,7 @@ function choose(change) {
     // Rather the first real weapon than bare hands, when the last one can't do this move.
     if (change.move && chosen.main === 'none' && kindOf(change.move) !== 'free')
         chosen.main = rows[0][2]().find((weapon) => weapon !== 'none') ?? 'none';
+    if (change.view) view = { ...VIEWS[change.view] };
     if (change.move || change.rhythm) [sinceStart, rounds] = [0, 0];
     history.replaceState(null, '', `#${new URLSearchParams(chosen)}`);
     title.textContent = chosen.move;
@@ -156,7 +175,7 @@ function choose(change) {
     }
     options.insertAdjacentHTML(
         'beforeend',
-        '<p>↑ ↓ moves &nbsp; ← → weapons &nbsp; Space slow motion</p>',
+        '<p>Drag to turn them &nbsp; ↑ ↓ moves &nbsp; ← → weapons &nbsp; Space slow motion</p>',
     );
     dress();
     resize();
@@ -219,7 +238,6 @@ renderer.setAnimationLoop((now) => {
     const along = isRunning ? clock * RUN : 0;
     const shift = Math.floor(along / FLOOR / 40) * FLOOR * 40;
     // In a row across the screen, wherever it is seen from.
-    const view = VIEWS[chosen.view];
     const [right, near] = [Math.cos(view.around), -Math.sin(view.around)];
     bodies.forEach(({ model }, index) => {
         const aside = (index - 1) * APART;

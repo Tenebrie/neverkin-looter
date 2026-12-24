@@ -209,12 +209,7 @@ export function placeBody(
     const { body } = model;
     const roll = name === 'roll' ? Math.max(0, progress) : 0;
     tumble(model, position, { facing, heading }, radius, roll);
-    if (name === 'leap') {
-        const part = Math.max(0, progress);
-        body.position.y += Math.sin(part * Math.PI) * 1.1;
-        const rise = Math.cos(part * Math.PI) * 0.35 * Math.min(1, part * 8);
-        tipBody(body, facing, heading, -rise);
-    } else if (name === 'glide') {
+    if (name === 'glide' || name === 'leap') {
         // Forwards and backwards they lean by themselves, as the move says.
         const part = Math.sin(Math.min(1, Math.max(0, progress)) * Math.PI);
         tipBody(body, facing, heading, part * 0.2 * Math.abs(Math.sin(heading - facing)));

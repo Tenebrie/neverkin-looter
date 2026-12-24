@@ -1,4 +1,4 @@
-import type { FreeMove } from '../moveTypes.ts';
+import type { FreeMove, Moment } from '../moveTypes.ts';
 
 /** A spear over the shoulder, thrown with the whole body. Four legs rear up for it. */
 export const toss: FreeMove = {
@@ -49,19 +49,71 @@ export const kick: FreeMove = {
     ],
 };
 
-/** Through the air, one leg ahead and the other one far behind. */
+/**
+ * How high a leap is, in metres: off the ground at once, as fast as they will come down again, as anything
+ * thrown flies. Between leaving the ground and landing on it, nothing pushes them.
+ */
+const FLIGHT: readonly Moment[] = [
+    { at: 0.1, rise: 0 },
+    { at: 0.16, rise: 0.36 },
+    { at: 0.28, rise: 0.84 },
+    { at: 0.45, rise: 1.1 },
+    { at: 0.62, rise: 0.84 },
+    { at: 0.74, rise: 0.36 },
+    { at: 0.8, rise: 0 },
+];
+
+/**
+ * Down with both arms behind them, and off with everything they have: the arms swing ahead, one knee comes
+ * up and the other leg stays behind, stretched from the push. They land on the leg ahead, and sink into it.
+ */
 export const leap: FreeMove = {
-    moments: [
-        { at: -0.4, sink: 0.12, lean: 0.12, legs: 1 },
-        { at: 0, hand: [-0.2, 0.3, 0.42], other: [0.36, 0.5, -0.32], sink: 0.06, lean: 0.16 },
-        { at: 0.15, hand: [-0.3, 0.4, 0.42], other: [0.42, 0.56, -0.3], sink: 0.16, lean: 0.1 },
-        { at: 0.75, hand: [-0.2, 0.36, 0.46], other: [0.3, 0.48, -0.38], sink: 0.14, lean: 0.08 },
-        { at: 0.95, hand: [0, 0.22, 0.42], other: [0.16, 0.26, -0.4], sink: 0.16, lean: 0.16 },
+    onFourLegs: [
+        ...FLIGHT,
+        // Down on her haunches, up with the front, over, and down on the front hooves first.
+        {
+            at: -0.35,
+            hand: [-0.06, 0.12, 0.34],
+            other: [-0.06, 0.12, -0.34],
+            sink: 0.2,
+            lean: 0.24,
+        },
+        { at: 0, hand: [-0.1, 0.14, 0.36], other: [-0.1, 0.14, -0.36], sink: 0.24, lean: 0.28 },
+        { at: 0.16, hand: [0.3, 0.42, 0.34], other: [0.34, 0.46, -0.34], sink: 0, lean: 0.2 },
+        { at: 0.45, hand: [0.16, 0.44, 0.42], other: [0.2, 0.46, -0.42], sink: 0, lean: 0.12 },
+        { at: 0.74, hand: [0.06, 0.4, 0.44], other: [0.08, 0.4, -0.44], sink: 0, lean: -0.04 },
+        { at: 0.88, hand: [0.12, 0.16, 0.36], other: [0.12, 0.16, -0.36], sink: 0.22, lean: 0.2 },
         ...[
-            { at: 0, step: 0.3, raise: -0.4, knee: 0.5, legs: 1, flare: 0.2 },
-            { at: 0.15, step: 0.6, raise: -1, knee: 0.55, flare: 0.5 },
-            { at: 0.7, step: 0.55, raise: -0.7, knee: 0.7, flare: 0.6 },
-            { at: 0.95, step: 0.3, raise: -0.1, knee: 0.3, legs: 0.8, flare: 0.3 },
+            { at: -0.35, rear: 0, legs: 1, raise: 0, knee: 0, flare: 0 },
+            { at: 0, rear: 0.1 },
+            { at: 0.13, rear: 0.42, flare: 0.1 },
+            { at: 0.42, rear: 0, raise: -0.5, knee: 0.5, flare: 0.4 },
+            { at: 0.66, rear: -0.24, raise: -0.9, knee: 0.35, flare: 0.5 },
+            { at: 0.84, rear: -0.1, raise: -0.3, knee: 0.8, flare: 0.3 },
+            { at: 0.95, rear: 0, legs: 0.8 },
+        ],
+    ],
+    moments: [
+        ...FLIGHT,
+        {
+            at: -0.35,
+            hand: [-0.26, 0.14, 0.32],
+            other: [-0.26, 0.14, -0.32],
+            sink: 0.24,
+            lean: 0.36,
+        },
+        { at: 0, hand: [-0.32, 0.18, 0.34], other: [-0.32, 0.18, -0.34], sink: 0.28, lean: 0.42 },
+        { at: 0.14, hand: [0.34, 0.46, 0.4], other: [0.42, 0.66, -0.24], sink: 0, lean: 0.24 },
+        { at: 0.45, hand: [0.12, 0.5, 0.46], other: [0.26, 0.56, -0.42], sink: 0, lean: 0.16 },
+        { at: 0.74, hand: [-0.06, 0.44, 0.48], other: [0.06, 0.46, -0.48], sink: 0, lean: 0.12 },
+        { at: 0.88, hand: [-0.12, 0.22, 0.4], other: [0.22, 0.22, -0.36], sink: 0.32, lean: 0.4 },
+        ...[
+            { at: -0.35, step: 0.1, raise: 0, knee: 0, legs: 1, flare: 0 },
+            { at: 0, step: 0.14, raise: 0, knee: 0 },
+            { at: 0.14, step: 0.5, raise: -0.7, knee: 0.1, flare: 0.1 },
+            { at: 0.45, step: 0.75, raise: -1, knee: 0.75, flare: 0.45 },
+            { at: 0.74, step: 0.75, raise: -0.6, knee: 0.9, flare: 0.6 },
+            { at: 0.88, step: 0.6, raise: 0, knee: 0, legs: 1, flare: 0.3 },
         ],
     ],
 };

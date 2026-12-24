@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Move } from '../../../../sim/vfx.ts';
 import { allMoves, getClip, MOVE_NAMES } from './allMoves.ts';
+import { sampleTrack } from './moveCurves.ts';
 import { freeMoves } from './freeMoves.ts';
 import { meleeMoves } from './meleeMoves.ts';
 import type { Grip, Moment } from './moveTypes.ts';
@@ -69,3 +70,19 @@ it('strikes with one front hoof and then the other, on four legs only', () => {
     // The others do the same as on two.
     expect(getClip('whirl', 'fist', 4)).toEqual(getClip('whirl', 'fist'));
 });
+
+it.each([2, 4] as const)(
+    'a leap on %s legs leaves the ground at once, and flies as if thrown',
+    (legs) => {
+        const rise = getClip('leap', 'fist', legs)?.tracks.rise;
+        if (!rise) throw new Error('Never leaves the ground');
+        const read = (at: number) => sampleTrack(rise, at, { windup: 0.2, recovery: 0.42 });
+        // Without a wind-up in the game, there is little time to push off.
+        expect(read(0.08)).toBeCloseTo(0);
+        expect(read(0.2)).toBeGreaterThan(0.4);
+        // As high on the way down as on the way up.
+        for (const from of [0.05, 0.15, 0.25])
+            expect(read(0.45 - from)).toBeCloseTo(read(0.45 + from), 1);
+        expect(read(0.82)).toBeCloseTo(0);
+    },
+);

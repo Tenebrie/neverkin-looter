@@ -60,7 +60,7 @@ export const moveTimes: Readonly<Record<Move, MoveTimes>> = {
     glide: SOFT,
     toss: USUAL,
     kick: { raise: 0.42, hold: 0, strike: 0.15, recover: 0.65 },
-    leap: SOFT,
+    leap: { raise: 0.2, hold: 0.04, strike: 0.08, recover: 0.6 },
     cast: USUAL,
     castBack: USUAL,
     castOnSelf: SOFT,

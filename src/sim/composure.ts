@@ -1,4 +1,4 @@
-import { getStats } from './stats.ts';
+import { getFirmness } from './stats.ts';
 import { isHeavy } from './actorStats.ts';
 import type { Content } from './content.ts';
 import type { BuffName } from './names.ts';
@@ -24,11 +24,16 @@ export const COMPOSURE = {
     returns: 5,
 };
 
+/** Absorbs floating point error. */
+const TINY = 1e-6;
+
 /** What someone's composure differs from their usual one by, against one way to lose control. */
 export interface ComposureShift {
     readonly by: number;
     /** How long it still stays as it is. */
     readonly ticksLeft: number;
+    /** What has built up beyond the whole stacks that were given for it. Less than 0 if those were too many. */
+    readonly rest?: number;
 }
 
 /** The part of a buildup that they take away right now, in percent. */
@@ -37,25 +42,32 @@ export function getComposure(content: Content, actor: Actor, buff: BuffName): nu
     return Math.min(100, Math.max(0, usual + (actor.composure?.[buff]?.by ?? 0)));
 }
 
-function shiftComposure(actor: Actor, buff: BuffName, by: number): void {
+function shiftComposure(actor: Actor, buff: BuffName, by: number, rest = 0): void {
     const shift = {
+        ...(rest !== 0 && { rest }),
         by: (actor.composure?.[buff]?.by ?? 0) + by,
         ticksLeft: COMPOSURE.pause * TICK_RATE,
     };
     actor.composure = { ...actor.composure, [buff]: shift };
 }
 
-/** Takes its share of what would build up, which wears it down. Returns the rest. */
+/**
+ * Takes its share of what would build up, which wears it down. Returns how many stacks are left of it, at least
+ * `least`. What doesn't make a whole one counts towards the next, so that many small hits add up to a large one.
+ */
 export function resistBuildUp(
     content: Content,
     actor: Actor,
     buff: BuffName,
     amount: number,
+    least: number,
 ): number {
     const taken = (amount * getComposure(content, actor, buff)) / 100;
-    const holds = COMPOSURE.holds * (1 + getStats(content, actor).fortitude);
-    shiftComposure(actor, buff, -taken / holds);
-    return amount - taken;
+    const holds = COMPOSURE.holds * getFirmness(content, actor);
+    const left = amount - taken + (actor.composure?.[buff]?.rest ?? 0);
+    const stacks = Math.max(least, Math.floor(left + TINY));
+    shiftComposure(actor, buff, -taken / holds, left - stacks);
+    return stacks;
 }
 
 /** They lost control, and will bear the same better. */
@@ -66,8 +78,8 @@ export const gainComposure = (actor: Actor, buff: BuffName): void =>
 export function settleComposure(actor: Actor): void {
     if (!actor.composure) return;
     const step = COMPOSURE.returns / TICK_RATE;
-    const next = Object.entries(actor.composure).flatMap(([buff, { by, ticksLeft }]) => {
-        if (ticksLeft > 0) return [[buff, { by, ticksLeft: ticksLeft - 1 }] as const];
+    const next = Object.entries(actor.composure).flatMap(([buff, { by, ticksLeft, ...rest }]) => {
+        if (ticksLeft > 0) return [[buff, { by, ticksLeft: ticksLeft - 1, ...rest }] as const];
         const left = Math.sign(by) * Math.max(0, Math.abs(by) - step);
         return left === 0 ? [] : [[buff, { by: left, ticksLeft }] as const];
     });

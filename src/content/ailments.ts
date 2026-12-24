@@ -141,15 +141,13 @@ export const frozen: BuffDef = {
     seconds: 1.5,
     stuns: true,
     builtUpBy: 'chilled',
+    sparesPlayers: true,
 };
 
 export function chill(ctx: AilmentContext, amount: number): void {
     const more = getBuildUp(ctx, amount, 2.5);
-    if (!ctx.isPlayer) {
-        ctx.buildUpTo('frozen', more);
-        return;
-    }
-    ctx.give('chilled', Math.max(1, Math.round(more)));
+    ctx.buildUpTo('frozen', more);
+    if (!ctx.isPlayer) return;
     const surplus = ctx.stacksOf('chilled') - PLAYER_CHILL;
     if (surplus > 0) ctx.take('chilled', surplus);
 }

@@ -727,3 +727,7 @@ export function getIncrease(stats: Stats, mix: DamageMix): number {
         increase += stats[`${type}Increased`] * share;
     return Math.max(0, increase) * Math.max(0, 1 + stats.moreDamage);
 }
+
+/** How many times as long as usual their resistances and composure hold, by their fortitude. Never nothing. */
+export const getFirmness = (content: Content, actor: Parameters<typeof getStats>[1]): number =>
+    Math.max(0.1, 1 + getStats(content, actor).fortitude);

@@ -3,7 +3,14 @@ import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getBuffDef } from './content.ts';
 import type { DamageMix, DamageType, HarmfulType } from './stats.ts';
-import { getMainType, getStats, isHealingType, resistanceOf, WEAPON_TYPES } from './stats.ts';
+import {
+    getFirmness,
+    getMainType,
+    getStats,
+    isHealingType,
+    resistanceOf,
+    WEAPON_TYPES,
+} from './stats.ts';
 import type { Actor, World } from './world.ts';
 
 // What stands between a hit and someone's health: armor, resistances that wear down as they are
@@ -38,7 +45,7 @@ export const reduceByArmor = (armor: number, hit: number): number =>
 
 /** How much damage each point of its resistances holds. */
 export const getResistanceFactor = (content: Content, actor: Actor): number =>
-    getMaxHealth(content, actor) * RESISTANCE_FACTOR * (1 + getStats(content, actor).fortitude);
+    getMaxHealth(content, actor) * RESISTANCE_FACTOR * getFirmness(content, actor);
 
 /** What its resistance to a type is now, after wearing down. Can be above 100. */
 export const getResistance = (content: Content, actor: Actor, type: HarmfulType): number =>

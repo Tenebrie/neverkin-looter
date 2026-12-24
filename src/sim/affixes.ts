@@ -642,8 +642,8 @@ export function forgetTransientState(
 }
 
 /**
- * Forgets what is remembered only while worn, everywhere in a world. A world that is loaded starts
- * its fights over.
+ * Forgets what is remembered only while worn, everywhere in a world, and how well anyone keeps their
+ * composure. A world that is loaded starts its fights over. Buffs that are gone from the game go too.
  */
 export function forgetTransientStates(
     content: Content,
@@ -655,7 +655,12 @@ export function forgetTransientStates(
     ]);
     for (const item of [...world.drops.map((drop) => drop.item), ...inTown])
         forgetTransientState(content, item);
-    for (const { inventory } of world.actors) {
+    for (const actor of world.actors) {
+        delete actor.composure;
+        actor.buffs = Object.fromEntries(
+            Object.entries(actor.buffs).filter(([buff]) => content.buffs?.[buff]),
+        );
+        const { inventory } = actor;
         if (!inventory) continue;
         const { bag, worn, held } = inventory;
         for (const item of [...bag.map((placed) => placed.item), ...Object.values(worn), held])

@@ -41,10 +41,10 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         },
         // As without any composure, see `composure.test.ts` for the rest.
         buildUpTo(buff, amount) {
-            const builtUpBy = ailmentBuffs[buff as 'frozen' | 'dazed'].builtUpBy ?? '';
+            const { builtUpBy = '', sparesPlayers } = ailmentBuffs[buff as 'frozen' | 'dazed'];
             if (stacksOf(buff) > 0) return;
             give(builtUpBy, Math.round(amount));
-            if (stacksOf(builtUpBy) < 100) return;
+            if (stacksOf(builtUpBy) < 100 || (isPlayer && sparesPlayers)) return;
             take(builtUpBy);
             give(buff);
         },

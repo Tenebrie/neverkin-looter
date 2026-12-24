@@ -19,6 +19,8 @@ const WAYS_TO_FIGHT: Readonly<Record<string, string>> = {
     ranged: 'Fights from afar.',
     attack: 'Its skills grow with attack damage.',
     spell: 'Its skills grow with spell damage.',
+    oneHanded: 'Takes one hand.',
+    twoHanded: 'Takes both hands.',
 };
 
 /** The types that a weapon can deal on its own, which it has as a tag. */

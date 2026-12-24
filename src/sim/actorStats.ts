@@ -30,7 +30,7 @@ function multiply(
 
 export const getMaxHealth = (
     content: Content,
-    actor: Embodied & Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>,
+    actor: Embodied & Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup'>>,
 ): number => getMaxHealthFrom(content, actor, getStats(content, actor));
 
 /** How large it is, compared with others of its kind. */

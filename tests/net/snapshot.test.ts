@@ -481,6 +481,7 @@ describe('snapshots', () => {
         hero.inventory = { bag: [{ item: hat, x: 0, y: 0, turns: 0 }], worn: { hands: gloves } };
         hero.pace = { still: 12, moved: 30 };
         hero.sinceDodge = 4;
+        hero.inGroup = true;
         other.inventory = {
             bag: [],
             worn: {

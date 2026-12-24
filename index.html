@@ -2678,6 +2678,14 @@
                 opacity: 0.75;
                 content: attr(data-name);
             }
+            /* What is too small for its lines, after them. */
+            body[data-naming] .affix-lines[data-details]::after {
+                display: block;
+                font-size: 0.85em;
+                font-style: italic;
+                opacity: 0.75;
+                content: attr(data-details);
+            }
             .item-tooltip .affix-lines.prefix,
             .item-tooltip .affix.prefix {
                 color: #a9c4ff;
@@ -2697,7 +2705,8 @@
                 content: '▲ ';
             }
             /* A condition that doesn't hold now. */
-            .item-tooltip .affix[data-holds='false'] {
+            .item-tooltip .affix[data-holds='false'],
+            .item-tooltip .effect[data-holds='false'] {
                 opacity: 0.45;
             }
             /* A unique that nobody has discovered yet: its frame in its colour, and its shape. */

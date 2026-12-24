@@ -52,6 +52,8 @@ export interface Content {
     entities?: Readonly<Record<string, EntityDef>>;
     props?: Readonly<Record<string, PropDef>>;
     items?: Readonly<Record<string, ItemDef>>;
+    /** How far away someone in another's presence may be, in world units. Without it, nobody is. */
+    presence?: number;
     /** What items can roll, see `rollItem`. */
     affixes?: Readonly<Record<string, AffixDef>>;
     /** The words that rares are named with. */

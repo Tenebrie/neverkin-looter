@@ -1,9 +1,10 @@
+import type { Alteration } from '../sim/affixes.ts';
 import { findAffixDef, readAffixState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
 import { DAMAGE_TYPES, FLAT_STATS, MORE_STATS, resistanceOf } from '../sim/stats.ts';
-import { getResistanceName } from './keywords.ts';
+import { getModifiersName, getResistanceName } from './keywords.ts';
 
 // How stats read, wherever players see them.
 
@@ -27,6 +28,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     barrier: 'Barrier',
     barrierSooner: 'Barrier Refills Sooner',
     regeneration: 'Regeneration',
+    healingPower: 'Healing Power',
     fortitude: 'Fortitude',
     restoration: 'Restoration',
 };
@@ -78,6 +80,7 @@ const BASE_ORDER: readonly StatName[] = [
     'movementSpeed',
     'precision',
     'regeneration',
+    'healingPower',
     'fortitude',
     'restoration',
 ];
@@ -162,12 +165,25 @@ const describeEach = (content: Content, text: string, line: StatLine, conditiona
             conditional,
         }));
 
+/**
+ * What an affix makes of its item: a line for each tag and type that others can now ask for, and its new
+ * weak alignment, which stands below its damage too.
+ */
+const describeAlters = (content: Content, { tags, weakType }: Alteration): string[] => [
+    ...[...(tags ?? []), ...(weakType === undefined ? [] : [weakType])].map(
+        (tag) => `May have [[${getModifiersName(content, tag)}]]`,
+    ),
+    ...(weakType === undefined
+        ? []
+        : [`100% ${getTypeName(content, weakType)} [[Weak Alignment]]`]),
+];
+
 /** The lines of a text, of which the empty ones are left out. */
 export const splitLines = (text: string): string[] =>
     text.split('\n').flatMap((line) => (line.trim() === '' ? [] : [line.trim()]));
 
 /**
- * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what
+ * The lines a rolled affix has in its item's tooltip: what it makes of the item, what it always adds and what it moves of what
  * the wearer deals, what it adds while its condition holds, after a dodge or against some targets, and
  * what else it does. A line break in any of them starts another. None for an affix that content lacks.
  */
@@ -187,6 +203,10 @@ export function describeAffix(
     // All that it does needs that to hold.
     const isPicky = 'needs' in def;
     const lines = [
+        ...(def.alters ? describeAlters(content, def.alters) : []).map((text) => ({
+            text,
+            conditional: false,
+        })),
         ...power.map((one) => ({
             text: one.text.replace('{power}', `+${round(one.share(value) * 100)}%`),
             conditional: isPicky,

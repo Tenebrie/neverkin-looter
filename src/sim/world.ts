@@ -134,6 +134,11 @@ export interface Actor extends Entity {
      */
     pace?: { still: number; moved: number };
     /**
+     * Whether someone else on its side is in its presence, see `Content.presence`, for the conditions of
+     * affixes. Only the server finds out. Kept for those with a body.
+     */
+    inGroup?: boolean;
+    /**
      * Its turns since its last dodge took effect, up to `LONGEST_FACT`, for the hit that a dodge
      * readies, see `AffixDef.afterDodge`. Kept for those with a body.
      */

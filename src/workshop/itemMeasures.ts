@@ -73,6 +73,7 @@ const WORTH: Readonly<Record<Exclude<BaseStat, `${string}Resistance`>, number>> 
     haste: 6.5,
     movementSpeed: 200,
     precision: 4,
+    healingPower: 4,
     fortitude: 60,
     restoration: 60,
 };

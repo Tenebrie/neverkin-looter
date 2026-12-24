@@ -83,6 +83,25 @@ const jumpingGrenade = async (ctx: SkillContext) => {
     }
 };
 
+it('meets everyone on the way since it last looked, in order, and nobody beside or beyond it', async () => {
+    const seen: number[][] = [];
+    const { world, add, run } = setup((ctx) => {
+        const look = (x: number, from?: { x: number; y: number }) =>
+            seen.push(ctx.opponents({ x, y: 0 }, 1, from && { from }).map(({ id }) => id));
+        look(20, { x: 2, y: 0 });
+        look(2, { x: 20, y: 0 });
+        look(20);
+        look(5, { x: 5, y: 0 });
+    });
+    const [far, near, behind, beyond] = [add(18), add(5), add(-1), add(22)].map(({ id }) => id);
+    add(10).position.y = 1.6;
+    const grazed = add(12);
+    grazed.position.y = 1.4;
+    await run(1);
+    expect(seen).toEqual([[near, grazed.id, far], [far, grazed.id, near], [], [near]]);
+    expect(world.actors.map(({ id }) => id)).toEqual(expect.arrayContaining([behind, beyond]));
+});
+
 describe('abilities', () => {
     it('act over time, on several targets at once', async () => {
         const { hero, add, run, hits } = setup(leechBomb);

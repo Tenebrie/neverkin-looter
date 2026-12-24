@@ -39,7 +39,7 @@ pieces 2×2; back pieces 3×2.
   20% and 5% more damage, or 20% and some armor. Only one of a family per item. This is the main tool
   for anything very desirable: it becomes guaranteed or likely, but comes with a choice. Briar has
   two hoof slots, so she makes the choice twice.
-- **Flat values, not percentages,** for precision, ferocity and haste (the user, 2026-12-24), so that they can
+- **Flat values, not percentages,** for precision, ferocity, haste and Healing Power (the user, 2026-12-24), so that they can
   scale into the endgame. They are points: one is 1% at level 1, and it takes twice as many every ten levels
   of whoever has them. What a class has by nature stays the same at every level. Other percentages stay.
 - **Affix Power** multiplies what an item's other affixes rolled. The affixes that give it aren't raised.
@@ -75,10 +75,11 @@ Built (2026-12-22) with the first set of `affixes.md`:
   `canRollOn` is the only place that decides.
 - **Any item can be given tags** (`ItemDef.tags`), such as single-wielding, from the list in
   `src/content/itemTags.ts`. Weapons also have some for being what they are: their kind, melee or
-  ranged, attack or spell. `getItemTags` gives both together, and nothing writes the latter down twice.
+  ranged, attack or spell, for one hand or two. `getItemTags` gives both together, and nothing writes the latter down twice.
   A weapon's weak type, such as fire, is one of them.
 - **An affix may alter its item** (`AffixDef.alters`): give it tags, which open it to other affixes, or a
-  weapon another weak type. Such an affix is rolled first, and the rest by what the item is then.
+  weapon another weak type. Such an affix is rolled first, and the rest by what the item is then. A type that
+  the weapon has already is never rolled. The tooltip says what it opens the item to, from `alters` itself.
 - **A shelved affix is never rolled** (`AffixDef.shelved`), but stays in the code, and works as before on
   items that have it. It is for ideas that have no home yet. `listAffixesFor` leaves it out.
 - **A line break in an affix's text** begins a new line of the tooltip.
@@ -86,13 +87,14 @@ Built (2026-12-22) with the first set of `affixes.md`:
   2026-12-24, 40 fit on one line. Only a window without room for three side by side makes them narrower:
   an item, and both weapons that are worn instead. While comparing, the item's own moves to make room.
 - **Conditions are pure,** of facts the simulation keeps about the wearer (how long it has stood
-  still or moved, since its dodge, its health), and are asked whenever stats are.
+  still or moved, since its dodge, its health, whether another player is in its presence), and are asked whenever stats are.
 - **What an affix comes to now** is worked out in `src/sim/wornAffixes.ts`, from what it rolled and the Affix
   Power it gets, and everything asks there. Tooltips show the value as it is, or would be once worn, and mark
   a raised one with an arrow. The key for affixes' names also shows by how much, and what is too small for
   the text, such as how often it happens (`AffixDef.details`).
 - **An affix may need something of what is worn** to do anything at all (`AffixDef.needs`), such as an empty
-  off hand. The buffs it lists in `ownBuffs` go as soon as it stops.
+  off hand. The buffs it lists in `ownBuffs` go as soon as it stops, and what it remembers too, if that is
+  `transient`.
 - **An affix may remember things,** such as which enemies it has hit, in a state it declares with
   defaults. See `decisions.md`.
 
@@ -124,7 +126,7 @@ boss sometimes a unique.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
   seconds, and a legendary lands with a ring and sparks. Uniques do the same in verdigris, whatever
   their rarity. A label shows whose an item is while it isn't yours.
-- **Uniques that drop** are the curios for now, with 5 or 6 affixes, as other legendaries. An item
+- **Uniques that drop** are the curios and Overlock for now, with 5 or 6 affixes, as other legendaries. An item
   marks itself as one that drops by its `drop` weight, among the uniques only.
 - **Unidentified uniques:** a kind of unique that nobody in the world has picked up yet drops
   unidentified. Its label reads "Unidentified unique", and its tooltip shows the outline of its cells
@@ -194,6 +196,11 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 
 - **A unique effect is an item reaction**, a module of behaviour like the curios' (see
   `src/sim/itemReactions.ts`). That is what makes moving and extracting them possible.
+- **A unique's effect may need something of what is worn** (`ItemDef.needs`), with buffs that go when it is gone
+  (`ItemDef.ownBuffs`), the same as for affixes.
+- **Overlock** (the user, 2026-12-24) is a rapier made of a sewing machine. While Swashbuckling, every swing
+  that hits gives 5% attack speed for 4 s, once however many it hits, up to 150%. Each swing runs out by
+  itself (`BuffDef.stacksEndAlone`), so the speed sinks gradually. It came from of Rapid Slashes.
 - **A unique is a base with a fixed effect,** and its affix slots stay open to crafting, so unique
   boots can still have movement speed. No negative affix as a tax.
 - **A unique may force some affixes,** such as burning ones for an effect about burning. An

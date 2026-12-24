@@ -521,7 +521,9 @@ describe('what an affix asks of an item', () => {
 
     it('takes a weapon for both ranges as either', () => {
         const cards = { ...blade, weapon: { ...blade.weapon, fights: 'mixed' } } as const;
-        expect(getItemTags(cards)).toEqual(['blade', 'melee', 'ranged', 'attack', 'light']);
+        expect(getItemTags(cards)).toEqual([
+            ...['blade', 'melee', 'ranged', 'attack', 'oneHanded', 'light'],
+        ]);
     });
 
     it('reads as words', () => {

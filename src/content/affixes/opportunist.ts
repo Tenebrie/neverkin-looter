@@ -38,6 +38,7 @@ export const cruel = defineAffix({
 export const exploiting = defineAffix({
     ...opportunist,
     name: 'Exploiting',
+    shelved: true,
     tiers: [{ level: 1, min: 10, max: 10 }],
     against: {
         text: 'Deal {stat} to enemies with two statuses or more.',

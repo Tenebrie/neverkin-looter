@@ -1,11 +1,18 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts';
 import { describeAffix } from '../client/statText.ts';
 import type { AffixDef } from '../sim/affixes.ts';
-import { getAffixDef, getRarity, listAffixesFor, RARITIES, rollItem } from '../sim/affixes.ts';
+import {
+    alterDef,
+    getAffixDef,
+    getRarity,
+    listAffixesFor,
+    RARITIES,
+    rollItem,
+} from '../sim/affixes.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
-import { getWeaponTags, hasTag } from '../sim/itemTags.ts';
+import { getItemTags, getWeaponTags } from '../sim/itemTags.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
 import { affixes } from './allAffixes.ts';
@@ -38,7 +45,7 @@ it('rolls only on what can be worn, from the first level, with a word that says 
     }
 });
 
-it('reaches three prefix families and three suffix families on every item', () => {
+it('reaches enough families for a legendary on every item, and three where nothing asks for a tag', () => {
     for (const [kind, def] of Object.entries(items)) {
         const families = (side: 'prefix' | 'suffix') =>
             new Set(
@@ -46,21 +53,38 @@ it('reaches three prefix families and three suffix families on every item', () =
                     affix.kind === side ? [affix.family] : [],
                 ),
             ).size;
-        // As many as a legendary has of each.
-        expect(families('prefix'), kind).toBeGreaterThanOrEqual(RARITIES.legendary.ofEach);
-        expect(families('suffix'), kind).toBeGreaterThanOrEqual(RARITIES.legendary.ofEach);
+        const { least, ofEach } = RARITIES.legendary;
+        const count = (side: 'prefix' | 'suffix') => Math.min(ofEach, families(side));
+        expect(count('prefix') + count('suffix'), kind).toBeGreaterThanOrEqual(least);
+        expect(families('suffix'), kind).toBeGreaterThanOrEqual(ofEach);
     }
 });
 
-it('asks only for tags that some item in that slot has', () => {
+/** What asks for a tag before anything in that slot can have it, on purpose, by the user's draft. */
+const AHEAD = [
+    ...['quickcharge', 'sharing', 'retorting'].flatMap((id) =>
+        ['back', 'waist', 'legs'].map((slot) => `${id}: supporting on ${slot}`),
+    ),
+    'festering: nature on weapon',
+];
+
+it('asks only for tags that some item in that slot has or can be given', () => {
+    const inVain: string[] = [];
+    const listTags = (def: ItemDef) => [
+        ...getItemTags(def),
+        ...listAffixesFor(content, def).flatMap(([, affix]) => getItemTags(alterDef(def, affix))),
+    ];
     const all = Object.values(items as Record<string, ItemDef>);
     for (const [id, { rollsOn }] of Object.entries(affixes as Record<string, AffixDef>))
         for (const [slot, rule = 'any'] of Object.entries(rollsOn))
             for (const tag of rule === 'any' ? [] : rule)
-                expect(
-                    all.some((def) => [def.wornOn].flat().includes(slot) && hasTag(def, tag)),
-                    `${id}: ${tag} on ${slot}`,
-                ).toBe(true);
+                if (
+                    !all.some(
+                        (def) => [def.wornOn].flat().includes(slot) && listTags(def).includes(tag),
+                    )
+                )
+                    inVain.push(`${id}: ${tag} on ${slot}`);
+    expect(inVain.sort()).toEqual(AHEAD.sort());
 });
 
 it('gives items only tags that it explains, and none that weapons have anyway', () => {
@@ -126,6 +150,7 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
             ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
             // In points, which are worth less with each level of whoever has them.
             ...['poised', 'flourishing', 'keenEyed', 'cruel', 'ofNerve', 'purposeful'],
+            ...['supportingOneHanded', 'supportingTwoHanded'],
         ].sort(),
     );
     const item = { id: 1, kind: 'quiltedVest' };
@@ -140,4 +165,54 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
         );
         expect(second, id).not.toEqual(first);
     }
+});
+
+describe('the Altered family', () => {
+    const weapons = Object.entries(items as Record<string, ItemDef>).filter(
+        ([, def]) => def.weapon,
+    );
+    const listAltered = (def: ItemDef) =>
+        listAffixesFor(content, def).filter(([, { family }]) => family === 'altered');
+
+    it('has one version of each for every weapon, the stronger one for both hands', () => {
+        const mostOf = (def: ItemDef, name: string) =>
+            listAltered(def)
+                .filter(([, affix]) => affix.name === name)
+                .map(([, { tiers }]) => tiers.at(-1)?.max);
+        for (const [kind, def] of weapons) {
+            const isLarge = def.fills === 2;
+            expect(mostOf(def, 'Supporting'), kind).toEqual([isLarge ? 30 : 15]);
+            const isForSpells = def.weapon?.power === 'spell';
+            expect(mostOf(def, 'Worried'), kind).toEqual(isForSpells ? [isLarge ? 12 : 6] : []);
+        }
+    });
+
+    it('turns every weapon into each other type, and never into its own', () => {
+        const types = ['cold', 'fire', 'kinetic', 'physical', 'static'];
+        for (const [kind, def] of weapons) {
+            const turned = listAltered(def).flatMap(([, { alters }]) => alters?.weakType ?? []);
+            expect(turned.sort(), kind).toEqual(types.filter((type) => type !== def.weakType));
+        }
+    });
+
+    it('opens a weapon to the buildup of what it deals, and to what supports', () => {
+        const rng = createRng(3);
+        const buildUps = { kindled: 'smouldering', rimebound: 'frosted', weighted: 'jarring' };
+        for (const [altering, buildUp] of Object.entries(buildUps)) {
+            const wanted = [altering, buildUp];
+            const { affixes: rolled = [] } = rollItem(
+                content,
+                'harbourCutlass',
+                6,
+                'legendary',
+                rng,
+                { wanted },
+            );
+            expect(rolled.map(({ id }) => id)).toEqual(expect.arrayContaining(wanted));
+            expect(rolled.map(({ id }) => id)).not.toContain('lacerating');
+        }
+        const plain = items.harbourCutlass;
+        expect(getItemTags(plain)).not.toContain('supporting');
+        expect(listAffixesFor(content, plain).map(([id]) => id)).not.toContain('sharing');
+    });
 });

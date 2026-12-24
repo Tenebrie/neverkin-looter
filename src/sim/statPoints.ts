@@ -4,11 +4,11 @@ import { getPowerFactor } from './powerCurve.ts';
 import type { Stats } from './stats.ts';
 import type { Actor } from './world.ts';
 
-// Precision, ferocity and haste are counted in points, which are worth less with each level of whoever
+// Precision, ferocity, haste and Healing Power are counted in points, which are worth less with each level of whoever
 // has them. Rules go by the shares that they come to, and this is the only place that works those out.
 
 /** The stats that are counted in points. */
-export type PointStat = 'precision' | 'ferocity' | 'haste';
+export type PointStat = 'precision' | 'ferocity' | 'haste' | 'healingPower';
 
 declare const counted: unique symbol;
 

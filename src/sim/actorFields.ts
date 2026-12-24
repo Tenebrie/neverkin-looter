@@ -71,6 +71,7 @@ export const ACTOR_FIELDS = {
         restart: fresh,
         restoring: kept,
     },
+    inGroup: { death: fresh, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
     impact: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
     spin: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
     // What the new body can't wear goes in the bag.

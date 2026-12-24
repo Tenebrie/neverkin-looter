@@ -42,6 +42,7 @@ export const ofTheFreeHand = defineAffix({
     name: 'of the Free Hand',
     kind: 'suffix',
     family: 'freeHand',
+    shelved: true,
     when: {
         text: 'Deal {stat} while your off-hand is empty.',
         holds: ({ isSingleWielding }) => isSingleWielding,

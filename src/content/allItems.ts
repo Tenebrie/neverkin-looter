@@ -17,6 +17,7 @@ import { kindlingPouch } from './items/kindlingPouch.ts';
 import { shatterglassGauntlets } from './items/shatterglassGauntlets.ts';
 import { sporeCrown } from './items/sporeCrown.ts';
 import { staticSneakers } from './items/staticSneakers.ts';
+import { overlock } from './items/overlock.ts';
 import { thermos } from './items/thermos.ts';
 import { emitterBelt } from './items/emitterBelt.ts';
 import { firefightersCoat } from './items/firefightersCoat.ts';
@@ -68,6 +69,7 @@ export const items = {
     kindlingPouch,
     staticSneakers,
     bloodletterCleaver,
+    overlock,
     thermos,
     capacitorVest,
     sporeCrown,

@@ -43,7 +43,10 @@ const content: Content = {
         boss: { ...wolf, radius: 1 },
         dummy: { ...stats, team: 'monsters', invulnerable: true },
     },
-    items: { cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] } },
+    items: {
+        cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] },
+        torch: { icon: '', name: 'Torch', wornOn: 'head', shape: ['#'], weakType: 'fire' },
+    },
     affixes: {
         warm: createAffix({ kind: 'prefix', family: 'warmth', rollsOn: { head: 'any' } }),
         ofSun: createAffix({ kind: 'suffix', family: 'sun', rollsOn: { head: 'any' } }),
@@ -51,6 +54,10 @@ const content: Content = {
         knitted: {
             ...createAffix({ kind: 'prefix', family: 'made', rollsOn: { head: 'any' } }),
             alters: { tags: ['woollen'] },
+        },
+        singed: {
+            ...createAffix({ kind: 'prefix', family: 'made', rollsOn: { head: 'any' } }),
+            alters: { weakType: 'fire' },
         },
         ofMoths: createAffix({ kind: 'suffix', family: 'moths', rollsOn: { head: ['woollen'] } }),
         ofDust: {
@@ -254,6 +261,7 @@ describe('items', () => {
         expect(client.fail('give cap common --affix warm')).toContain('up to 0 affixes');
         expect(client.fail('give cap --affix warm --affix warm')).toContain('only one affix');
         expect(client.fail('give cap --affix ofDust')).toContain('ofDust is shelved');
+        expect(client.fail('give torch --affix singed')).toContain('changes nothing about torch');
         expect(inBag()).toEqual([]);
     });
 

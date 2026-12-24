@@ -237,10 +237,30 @@ describe('what an item is with what alters it', () => {
         ...{ kind: 'hero', buffs: {}, inventory: { bag: [], worn } },
     });
 
+    it('has a tag for how many hands a weapon takes', () => {
+        expect(getItemTags(sword)).toContain('oneHanded');
+        expect(getItemTags({ ...sword, fills: 2 })).toContain('twoHanded');
+        expect(getItemTags({ ...sword, fills: 2 })).not.toContain('oneHanded');
+        expect(getItemTags({ ...glove, fills: 2 })).toEqual([]);
+    });
+
+    it('never rolls a type that it has already, but keeps one', () => {
+        const honing = affix('prefix', 'altered', { alters: { weakType: 'physical' } });
+        const content = toContent({ burning, honing });
+        const listOn = (def: ItemDef) => listAffixesFor(content, def).map(([id]) => id);
+        expect(listOn(sword)).toEqual(['burning']);
+        expect(listOn({ ...sword, weakType: 'fire' })).toEqual(['honing']);
+        const honed = { kind: 'sword', affixes: [{ id: 'honing', value: 1 }] };
+        expect(getAlteredDef(content, honed).weakType).toBe('physical');
+        // A tag that it has already comes with something else.
+        const twice = toContent({ kindly });
+        expect(listAffixesFor(twice, { ...sword, tags: ['kind'] })).toHaveLength(1);
+    });
+
     it('has the type of its weapon as a tag, which changes with it', () => {
-        expect(getItemTags(sword)).toEqual(['blade', 'melee', 'attack', 'physical']);
+        expect(getItemTags(sword)).toEqual(['blade', 'melee', 'attack', 'oneHanded', 'physical']);
         expect(getItemTags(getAlteredDef(content, hot))).toEqual([
-            ...['blade', 'melee', 'attack', 'fire'],
+            ...['blade', 'melee', 'attack', 'oneHanded', 'fire'],
         ]);
         expect(canRollOn(askers.ofFlames, alterDef(sword, burning))).toBe(true);
     });

@@ -158,6 +158,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 `${whole(getBarrier(content, player))} / ${whole(maxBarrier)}`,
                 `fills up after ${whole(getBarrierPause(content, player))} s without a hit`,
             );
+        if (countPoints(stats.healingPower) !== 0)
+            line(defence, 'Healing Power', inPoints('healingPower'));
         // Everyone moves, so it is always there.
         line(defence, 'Movement Speed', formatStat('movementSpeed', stats.movementSpeed));
         for (const stat of MORE_DEFENCE)

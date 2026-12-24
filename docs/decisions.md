@@ -264,17 +264,28 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `moreDamage` multiplies, after them. Attacks grow with the weapon and attack damage, spells with
   spell power, or the weapon decides, and a skill's `scales` says which of its values do. Clients work out the same
   numbers for their own prediction.
-- **Precision, ferocity and haste are points,** and `statPoints.ts` alone turns them into the shares that
+- **Precision, ferocity, haste and Healing Power are points,** and `statPoints.ts` alone turns them into the shares that
   rules use, by the level of whoever has them. In `Stats` they have a type of their own that is no number, so
   that a rule that takes points for a share doesn't compile. What a class has by nature are other
   stats, `criticalChance` and `criticalDamage`, which are shares. Monsters have no level and count as level 1.
+- **Healing says who does it:** `combat.heal` takes a `Healing`, which only `healing.ts` makes, with the Healing
+  Power of whoever brings it about, or as it is for what nobody does, such as regeneration. What a buff restores
+  over time is counted when it is given.
+- **What hits on its way looks at all of it:** `ctx.opponents` takes where it last looked, so that nobody is
+  skipped, however fast it is. A channel pays for all the time that passed.
+- **A buff whose stacks are its strength doesn't add up** (`BuffDef.strongestStays`), such as the barrier
+  that friends give. `giveBuff` keeps the strongest. With `stacksEndAlone`, stacks add up, but each ends in its
+  own time.
+- **A swing is one use of a skill,** which all its hits share (`Attack.swing`), so that items can react to it once
+  (`ItemReactions.swing`) however many it hits.
 - **An affix's value is asked for in one place,** `listWornAffixes`, which adds the Affix Power of what is worn
   with it. It goes only by what someone wears, which snapshots carry for everyone, so the server, the player's
   own prediction and what others see agree. `AffixDef.needs` goes by the same, so it can't depend on stats,
   which would depend on it in turn.
 - **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
-  player's own turns, so clients predict them, and the snapshot carries them exactly.
+  player's own turns, so clients predict them, and the snapshot carries them exactly. Whether someone is in a
+  group (`inGroup`) depends on others, so only the server finds out.
 - **What only some hits get is decided as they land,** not when their skill starts, and so is whether
   they are critical. Combat asks the hit's `boost` as it lands, before defences, so its buildup counts
   it too, and the critical roll comes after it, so precision and ferocity from it count. The roll
@@ -307,7 +318,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   that a reaction sets off: the engine keeps it, saves it with the world, and stats that read it are
   worked out again when the version changes. Whoever carries the item hears only the fields that
   the affix lists in `shown`, which its stats, conditions and tooltip read, when they change. State
-  marked `transient` is forgotten when the item comes off and when a world is loaded. Others hear
+  marked `transient` is forgotten when the item comes off, when what the affix needs is gone, on death, and
+  when a world is loaded, see `lostAffixes.ts`. Others hear
   what someone wears has rolled, but not what it remembers.
 - **An affix that content lacks is left out,** such as one renamed since a world was saved, with
   a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.

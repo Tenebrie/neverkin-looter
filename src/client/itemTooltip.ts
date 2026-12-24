@@ -8,7 +8,7 @@ import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
 import { changeInventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { getAffixValue } from '../sim/wornAffixes.ts';
+import { getAffixValue, getWornState } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
@@ -100,6 +100,10 @@ export function imagineWearing(content: Content, wearer: Actor, item: Item): Act
 export const wouldHold = (content: Content, wearer: Actor, item: Item, id: string): boolean =>
     isHolding(content, imagineWearing(content, wearer, item), item, id);
 
+/** Whether an item's effect does anything for whoever would wear it, see `ItemDef.needs`. */
+const hasItsNeeds = (content: Content, imagined: Actor, def: ItemDef): boolean =>
+    def.needs?.(getWornState(content, imagined)) ?? true;
+
 /** What its affixes come to for whoever would wear it, as text, which says when they change. */
 const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
     (item.affixes ?? [])
@@ -111,16 +115,18 @@ const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
  * wear it, what its affixes come to, and what they remember.
  */
 function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): string {
-    if (!item.affixes) return '';
+    const def = getItemDef(content, item.kind);
+    if (!item.affixes && !def.needs) return '';
     const imagined = wearer && imagineWearing(content, wearer, item);
-    const holding = item.affixes.map(({ id }) => {
+    const works = imagined ? Number(hasItsNeeds(content, imagined, def)) : '';
+    const holding = (item.affixes ?? []).map(({ id }) => {
         const def = findAffixDef(content, id);
         return imagined && (def?.when ?? def?.needs)
             ? Number(isHolding(content, imagined, item, id))
             : '';
     });
     const values = imagined ? getValuesKey(content, imagined, item) : '';
-    return `${holding.join('')}.${values}.${item.state?.version ?? 0}`;
+    return `${works}.${holding.join('')}.${values}.${item.state?.version ?? 0}`;
 }
 
 /** A stat with its icon, which explains itself: its value, and `label` as its name if it shows one. */
@@ -218,11 +224,11 @@ export function describeItem(
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
     appendBaseStats(heading, content, getAlteredDef(content, item));
     const keywords = getKeywords(content);
+    const imagined = wearer && imagineWearing(content, wearer, item);
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
         tooltip.append(affixes);
-        const imagined = wearer && imagineWearing(content, wearer, item);
         for (const rolled of item.affixes) {
             const affix = findAffixDef(content, rolled.id);
             if (!affix) continue;
@@ -234,8 +240,8 @@ export function describeItem(
             group.dataset.name = [
                 affix.name,
                 ...(power > 0 ? [`▲ ${Math.round(power * 100)}%`] : []),
-                ...(affix.details !== undefined ? [affix.details] : []),
             ].join(' · ');
+            if (affix.details !== undefined) group.dataset.details = affix.details;
             if (power > 0) group.dataset.raised = '';
             for (const { text, conditional } of describeLines(content, item, {
                 ...rolled,
@@ -255,8 +261,12 @@ export function describeItem(
     const details = document.createElement('div');
     details.className = 'details';
     tooltip.append(details);
-    if (def.effect)
-        appendKeywordText(line('effect', '', details), def.effect, keywords, { asNamed: true });
+    if (def.effect) {
+        const element = line('effect', '', details);
+        appendKeywordText(element, def.effect, keywords, { asNamed: true });
+        const works = !imagined || hasItsNeeds(content, imagined, def);
+        if (def.needs) element.dataset.holds = `${works}`;
+    }
     if (def.flavor) line('flavor', def.flavor, details);
     return tooltip;
 }
@@ -510,6 +520,10 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '')}`;
             if (line.dataset.holds !== holds) line.dataset.holds = holds;
         }
+        const effect = element.querySelector<HTMLElement>('.effect[data-holds]');
+        const imagined = imagineWearing(content, wearer, item);
+        const works = `${hasItsNeeds(content, imagined, getItemDef(content, item.kind))}`;
+        if (effect && effect.dataset.holds !== works) effect.dataset.holds = works;
     };
 
     const compareKey = watchKeys(COMPARE.codes);

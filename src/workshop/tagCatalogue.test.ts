@@ -30,10 +30,12 @@ const base: Content = {
 
 describe('the tags that an affix can ask for', () => {
     it('are those that something there has, then those that it could be given', () => {
-        expect(listWeaponTags(base)).toEqual(['sword', 'melee', 'ranged', 'attack', 'spell']);
+        expect(listWeaponTags(base)).toEqual([
+            ...['sword', 'melee', 'ranged', 'attack', 'spell', 'oneHanded', 'twoHanded'],
+        ]);
         expect(groupTagsAt(base, 'hand', 'any')).toEqual([
             { title: 'Kind', tags: ['sword'] },
-            { title: 'Fights', tags: ['melee', 'attack'] },
+            { title: 'Fights', tags: ['melee', 'attack', 'oneHanded'] },
             { title: 'On nothing there yet', tags: ['light', 'odd'] },
         ]);
         expect(groupTagsAt(base, 'chest', ['light', 'gone'])).toEqual([

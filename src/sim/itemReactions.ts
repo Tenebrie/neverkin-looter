@@ -8,6 +8,7 @@ import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
+import { countHealing } from './healing.ts';
 import { getWornItems } from './inventory.ts';
 import { TICK_RATE } from './config.ts';
 import type { AffixState } from './items.ts';
@@ -17,7 +18,7 @@ import type { DamageMix, DamageType, Stats } from './stats.ts';
 import { getMainType, getStats } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
-import { listWornAffixes } from './wornAffixes.ts';
+import { getWornState, listWornAffixes } from './wornAffixes.ts';
 
 /**
  * What an item can see and do when it reacts to what its wearer does. Runs only on the server. What
@@ -45,6 +46,7 @@ export interface ItemContext {
     opponentsNear(point: Vec2, radius: number): Actor[];
     /** Those on the wearer's side that touch a circle, the wearer too. */
     friendsNear(point: Vec2, radius: number): Actor[];
+    /** With the wearer's Healing Power. */
     heal(actor: Actor, amount: number): void;
     /**
      * Leaves the effects of this much damage of each type, as if it had landed, but harms nobody.
@@ -83,6 +85,8 @@ type Explosion = NonNullable<SkillVfx['explosion']>;
 export interface ItemReactions {
     /** The wearer hit someone, with a skill or with lightning they set off. */
     hit?(ctx: ItemContext, hit: LandedHit): void;
+    /** A skill that the wearer used hit someone: once for each use, however many it hits. */
+    swing?(ctx: ItemContext): void;
     /** Someone died whom the wearer hurt last, with the buffs they had. */
     kill?(ctx: ItemContext, death: { target: Actor; had: Actor['buffs'] }): void;
     /**
@@ -90,6 +94,8 @@ export interface ItemReactions {
      * `ASSIST_SECONDS`. So several can each land one on the same enemy.
      */
     killingBlow?(ctx: ItemContext, death: { target: Actor }): void;
+    /** The same for anyone on the wearer's side, the wearer too, wherever they are. */
+    allyKillingBlow?(ctx: ItemContext, death: { by: Actor; target: Actor }): void;
     /** The wearer's resistance against a type took this much of a hit. */
     absorbed?(ctx: ItemContext, absorbed: { type: DamageType; amount: number }): void;
     /**
@@ -173,7 +179,7 @@ export function createItemReactions(
             take: (actor, buff, stacks) => takeBuff(actor, buff, stacks),
             opponentsNear,
             friendsNear: (point, radius) => near(point, radius, true),
-            heal: (actor, amount) => combat().heal(actor, amount),
+            heal: (actor, amount) => combat().heal(actor, countHealing(content, wearer, amount)),
             afflict(target, parts) {
                 const whole: Partial<Record<DamageType, TypePart>> = {};
                 for (const [type, amount] of Object.entries(parts) as [DamageType, number][])
@@ -200,8 +206,10 @@ export function createItemReactions(
         const wearer = world.actors.find((actor) => actor.id === id);
         if (!wearer?.inventory || wearer.health <= 0) return;
         const affixes = listWornAffixes(content, wearer);
+        const state = getWornState(content, wearer);
         for (const item of getWornItems(wearer.inventory)) {
-            const reactions = getItemDef(content, item.kind).react;
+            const def = getItemDef(content, item.kind);
+            const reactions = (def.needs?.(state) ?? true) ? def.react : undefined;
             const reaction = reactions?.[name] as
                 ((ctx: ItemContext, ...rest: typeof args) => void) | undefined;
             attempt(() => reaction?.call(reactions, contextOf(wearer, item.kind), ...args));
@@ -219,9 +227,18 @@ export function createItemReactions(
 
     return {
         hit: (source: number, hit: LandedHit) => react(source, 'hit', hit),
+        swing: (source: number) => react(source, 'swing'),
         kill: (killer: number, target: Actor, had: Actor['buffs']) =>
             react(killer, 'kill', { target, had }),
-        killingBlow: (source: number, target: Actor) => react(source, 'killingBlow', { target }),
+        killingBlow(source: number, target: Actor) {
+            react(source, 'killingBlow', { target });
+            const by = world.actors.find(({ id }) => id === source);
+            if (!by) return;
+            const { team } = getActorDef(content, by);
+            for (const ally of world.actors)
+                if (ally.inventory && getActorDef(content, ally).team === team)
+                    react(ally.id, 'allyKillingBlow', { by, target });
+        },
         absorbed: (actor: Actor, type: DamageType, amount: number) =>
             react(actor.id, 'absorbed', { type, amount }),
         struck(actor: Actor, source: number, amount: number) {

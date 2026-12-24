@@ -1,6 +1,5 @@
 import { createAbilities } from './abilities.ts';
 import { setAccount } from './accounts.ts';
-import { forgetTakenOff } from './affixes.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { createAttempt } from './attempt.ts';
 import { createAilments } from './ailments.ts';
@@ -11,7 +10,7 @@ import { createKillCredit } from './killCredit.ts';
 import { wakeMonsters } from './ai.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
-import { createBuffEffects, decide, takeLostBuffs } from './buffs.ts';
+import { createBuffEffects, decide } from './buffs.ts';
 import type { Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import { recover } from './defences.ts';
@@ -23,7 +22,10 @@ import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createExperience } from './experience.ts';
 import { createGroundSource } from './ground.ts';
+import { asItIs } from './healing.ts';
+import { forgetOnDeath, settleLostAffixes } from './lostAffixes.ts';
 import { spreadActors } from './movement.ts';
+import { findGroup } from './presence.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
 import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
@@ -132,6 +134,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             ties.share(attack, amount);
             if (cause === 'item') return;
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
+            if (!attack.swing || attack.swing.hasHit) return;
+            attack.swing.hasHit = true;
+            items.swing(source);
         },
         onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),
         onBarrierBroken: (actor) => items.barrier(actor, 'broken'),
@@ -141,6 +146,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         onDeath(actor, had, killer) {
             abilities.cancel(actor.id);
+            forgetOnDeath(content, actor);
             buffs.died(actor, had);
             items.kill(killer, actor, had);
             for (const id of credit.settle(actor.id, killer)) items.killingBlow(id, actor);
@@ -227,6 +233,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             return false;
         }
 
+        findGroup(content, world, actor);
         hooks.update(actor);
         // Before buffs, which may shed what items react to.
         items.update(actor);
@@ -234,7 +241,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         combat.regainStamina(actor);
         if (recover(content, world, actor)) items.barrier(actor, 'refilled');
         const { regeneration } = getStats(content, actor);
-        if (regeneration > 0) combat.heal(actor, regeneration / TICK_RATE);
+        if (regeneration > 0) combat.heal(actor, asItIs(regeneration / TICK_RATE));
         if (actor.asleep) return false;
         if (!isStunned(content, actor)) buffs.cast(actor);
         return true;
@@ -245,8 +252,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         if (item) {
             const before = actor.inventory;
             loot.act(actor, item);
-            forgetTakenOff(content, before, actor.inventory);
-            if (before?.worn !== actor.inventory?.worn) takeLostBuffs(content, actor);
+            settleLostAffixes(content, actor, before);
             // Taking off what gave health takes it away.
             actor.health = Math.min(actor.health, getMaxHealth(content, actor));
         }
@@ -325,17 +331,18 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 ...(gender && { gender }),
             });
             const { body, wears = [] } = getActorDef(content, identity);
+            let before = actor.inventory;
             if (actor.inventory && body) {
-                const before = actor.inventory;
+                before = actor.inventory;
                 const fitted = fitToBody(content, body, actor.inventory);
                 loot.dropAt(fitted.left, actor);
                 const createId = () => world.nextId++;
                 actor.inventory = dress(content, body, fitted.inventory, wears, createId);
-                forgetTakenOff(content, before, actor.inventory);
             }
             refresh(actor, 'classChange');
             delete actor.body;
             Object.assign(actor, identity);
+            settleLostAffixes(content, actor, before);
             actor.health = getMaxHealth(content, actor);
         },
         removeActor(id) {

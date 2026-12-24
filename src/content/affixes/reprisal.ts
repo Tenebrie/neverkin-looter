@@ -33,6 +33,7 @@ export const braced: BuffDef = {
     theme: { hot: 0xfff2d0, main: 0xffb84a, deep: 0x7a4a10 },
     // A stack for each point, so that the affix's value decides how much.
     maxStacks: 1000,
+    strongestStays: true,
     showsAmount: true,
     nextHitDamage: { physical: 1 },
 };
@@ -49,8 +50,7 @@ export const bracing = defineAffix({
     react: {
         struck(ctx, { by }) {
             if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;
-            const missing = ctx.value - ctx.stacksOf(ctx.wearer, 'braced');
-            if (missing > 0) ctx.give(ctx.wearer, 'braced', missing);
+            ctx.give(ctx.wearer, 'braced', Math.round(ctx.value));
         },
     },
 });

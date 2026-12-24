@@ -1,6 +1,8 @@
+import type { WornState } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { ItemReactions } from './itemReactions.ts';
 import type { WornModel } from './models.ts';
+import type { BuffName } from './names.ts';
 import type { DamageMix, DamageType, StatLine } from './stats.ts';
 import type { ItemOutline } from './iconPath.ts';
 import type { Theme } from './theme.ts';
@@ -112,6 +114,10 @@ export interface ItemDef {
     weakType?: DamageType;
     /** What it does when its wearer hits, kills, is hit or moves. */
     react?: ItemReactions;
+    /** What it needs of what is worn for `react` to do anything, as `AffixDef.needs`. */
+    needs?(worn: WornState): boolean;
+    /** Buffs it gives its wearer that go as soon as it does nothing any more, as `AffixDef.ownBuffs`. */
+    ownBuffs?: readonly BuffName[];
     /**
      * How often monsters drop it, as a weight next to those of the other kinds that drop, see
      * `LootTable`: a unique among uniques, see `isUnique`, and anything else among the rest. Never,

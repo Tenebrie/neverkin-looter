@@ -35,6 +35,8 @@ export const ofRapidSlashes = defineAffix<Slashes>({
     name: 'of Rapid Slashes',
     kind: 'suffix',
     family: 'rapidSlashes',
+    // Tamed, it is what Overlock does. Swords that have it go on as they were.
+    shelved: true,
     rollsOn: { weapon: ['singleWielding'] },
     tiers: [
         { level: 1, min: 1, max: 2 },

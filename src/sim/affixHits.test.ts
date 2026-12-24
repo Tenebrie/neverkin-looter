@@ -3,6 +3,7 @@ import { strictHost } from '../../tests/support/host.ts';
 import { ofRapidSlashes, rapidSlashes } from '../content/affixes/ofRapidSlashes.ts';
 import { ofTheHarvest } from '../content/affixes/ofTheHarvest.ts';
 import { ofTheLeech } from '../content/affixes/ofTheLeech.ts';
+import { ofLastOrders } from '../content/affixes/ofLastOrders.ts';
 import { lifeline, ofTheLifeline } from '../content/affixes/ofTheLifeline.ts';
 import { ofTheOpening } from '../content/affixes/ofTheOpening.ts';
 import { ofTheSidestep } from '../content/affixes/ofTheSidestep.ts';
@@ -202,6 +203,7 @@ const content: Content = {
         braced,
         steadfastArmor,
         rapidSlashes,
+        bleeding: { wear: 100 },
         fierce: { seconds: 1000, stats: { physicalIncreased: 0.5 } },
     },
     items: { gloves: { name: 'gloves', wornOn: 'hands', shape: ['#'], icon: '' } },
@@ -273,6 +275,7 @@ const content: Content = {
         ofTheOpening,
         ofTheLifeline,
         ofTheHarvest,
+        ofLastOrders,
         ofTheLeech,
         // As the game's, for whoever fights with bare hands.
         ofRapidSlashes: { ...ofRapidSlashes, needs: () => true },
@@ -519,6 +522,52 @@ describe('of the Lifeline, for several', () => {
     });
 });
 
+describe('of the Lifeline, while it isn’t ready', () => {
+    it('comes as soon as it is, for whoever fell in the meantime and is still low', async () => {
+        const { world, wait } = arena([{ id: 'ofTheLifeline', value: 20 }]);
+        const [first, second, third] = [-2, -4, -6].map((x) =>
+            spawnActor(world, content, 'hero', { x, y: 0 }),
+        );
+        if (!first || !second || !third) throw new Error('Nobody there');
+        await wait(2);
+        first.health = 45;
+        await wait(60);
+        second.health = 45;
+        third.health = 45;
+        await wait(30);
+        expect(second.buffs.lifeline).toBeUndefined();
+        third.health = 90;
+        await wait(40);
+        expect(second.buffs.lifeline?.stacks).toBe(20);
+        expect(third.buffs.lifeline).toBeUndefined();
+        // Once for each time that they fall.
+        const { ticksLeft = 0 } = second.buffs.lifeline ?? {};
+        await wait(180);
+        expect(second.buffs.lifeline?.ticksLeft).toBeCloseTo(ticksLeft - 180, 5);
+    });
+});
+
+describe('of Last Orders: "allies in your presence restore health on landing a killing blow"', () => {
+    it('heals each of them for their own, the wearer too, and nobody out of its presence', async () => {
+        const kill = async (who: 'wearer' | 'friend' | 'far') => {
+            const { world, hero, wait, order } = arena([{ id: 'ofLastOrders', value: 7 }]);
+            const at = { wearer: 0, friend: 5, far: 14 }[who];
+            const friend = spawnActor(world, content, 'hero', { x: 0, y: at === 0 ? 5 : at });
+            const prey = spawnActor(world, content, 'frail', { x: 0, y: at + 1.5 });
+            prey.health = 50;
+            for (const one of [hero, friend]) one.health = 50;
+            const killer = who === 'wearer' ? hero : friend;
+            order(killer.id, { move: { x: 0, y: 0 }, aim: { ...prey.position }, skill: 0 });
+            await wait(2);
+            expect(prey.health).toBe(0);
+            return [hero.health, friend.health];
+        };
+        expect(await kill('wearer')).toEqual([57, 50]);
+        expect(await kill('friend')).toEqual([50, 57]);
+        expect(await kill('far')).toEqual([50, 50]);
+    });
+});
+
 describe('of the Harvest: "after landing a killing blow"', () => {
     /** The hero hurts a monster, and a friend kills it so many ticks later. Returns their health then. */
     const helpKill = async (ticks: number) => {
@@ -610,6 +659,18 @@ describe('of Rapid Slashes: "attack speed for each hit you made recently"', () =
         expect(hero.buffs.rapidSlashes).toBeUndefined();
         await wait(5);
         expect(hero.buffs.rapidSlashes).toBeUndefined();
+    });
+
+    it('is lost with death, and doesn’t come back with whoever wears it', async () => {
+        const { hero, gloves, step, wait } = arena(slashes);
+        await step(5);
+        await wait(20);
+        expect(hero.buffs.rapidSlashes).toBeDefined();
+        hero.health = 0.001;
+        giveBuff(content, hero, 'bleeding', hero.id);
+        await wait(20);
+        expect(hero.health).toBe(0);
+        expect(gloves.state?.affixes.ofRapidSlashes).toBeUndefined();
     });
 
     it('has no limit but one use a tick, which stays sound at absurd speeds', async () => {

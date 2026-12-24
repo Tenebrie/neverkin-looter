@@ -6,15 +6,16 @@ import { getMaxHealth, isSpared } from './actorStats.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
+import type { Healing } from './healing.ts';
+import { amountOf, asItIs, countHealing } from './healing.ts';
 import type { DamageAmounts, DamageMix, Power, StatLine } from './stats.ts';
-import { getPower } from './stats.ts';
+import { getPower, getStats } from './stats.ts';
 import { getUnitShare, isLeading } from './units.ts';
 import type { IconPath } from './iconPath.ts';
 import type { Theme } from './theme.ts';
 import type { BuffVfx } from './vfx.ts';
 import { hashToFloat } from './rng.ts';
 import type { Actor, Vec2, World } from './world.ts';
-import { listWornAffixes } from './wornAffixes.ts';
 
 /** Something that an actor has for a while, good or bad. */
 export interface Buff {
@@ -25,8 +26,16 @@ export interface Buff {
     source: number;
     /** Health it will still give back, spread evenly over the time left. Only the server knows. */
     healing?: number;
+    /** Its stacks, each with the time that they have left, see `BuffDef.stacksEndAlone`. Only the server knows. */
+    parts?: readonly BuffPart[];
     /** Where its owner got it, if that matters. Only its owner's client hears about it. */
     from?: Vec2;
+}
+
+/** Stacks that were given together, and so end together. */
+interface BuffPart {
+    readonly stacks: number;
+    readonly ticksLeft: number;
 }
 
 /** Everything about a kind of buff, in one place. */
@@ -51,6 +60,16 @@ export interface BuffDef {
     seconds?: number;
     /** 1 if left out. */
     maxStacks?: number;
+    /**
+     * Its stacks are how strong one giver makes it, so they don't add up. The strongest stays, and one as
+     * strong lets its time start over. Of a barrier, any fills up what is left by what it brings.
+     */
+    strongestStays?: boolean;
+    /**
+     * Stacks last as long as each was given for, instead of all starting over with every new one, so that
+     * they sink one after another. Past `maxStacks`, new ones take the place of the oldest.
+     */
+    stacksEndAlone?: boolean;
     /** Its tile says how many stacks there are, however many, as they are an amount that players go by. */
     showsAmount?: boolean;
     /** Health lost per second, for every stack. */
@@ -171,6 +190,7 @@ export interface BuffContext {
     /** Seconds since `update` was last called. */
     readonly step: number;
     stacksOf(buff: BuffName): number;
+    /** Whoever gave it is the one who heals. */
     heal(actor: number, amount: number): void;
     /** Gives its owner a buff, or more stacks of one. */
     give(buff: BuffName, stacks?: number): void;
@@ -197,27 +217,44 @@ export function giveBuff(
     actor: Actor,
     buff: BuffName,
     source: number,
-    { stacks = 1, healing = 0 }: { stacks?: number | undefined; healing?: number } = {},
+    { stacks = 1, healing }: { stacks?: number | undefined; healing?: Healing } = {},
 ): void {
     const def = getBuffDef(content, buff);
     const { seconds, maxStacks = 1, tether, remembersPlace, stats, stuns, shared = {} } = def;
+    const { strongestStays = false, stacksEndAlone = false } = def;
     // Also what they were about to do.
     if (stuns && !isSpared(content, actor, buff) && actor.action && !actor.action.executed)
         actor.action = null;
-    const isNew = !actor.buffs[buff];
+    const had = actor.buffs[buff];
+    const isNew = !had;
+    const before = had?.stacks ?? 0;
     // What was still to come isn't lost.
-    const healingLeft = (actor.buffs[buff]?.healing ?? 0) + healing;
-    const added =
-        Math.min(maxStacks, (actor.buffs[buff]?.stacks ?? 0) + stacks) -
-        (actor.buffs[buff]?.stacks ?? 0);
+    const healingLeft = (had?.healing ?? 0) + (healing ? amountOf(healing) : 0);
+    const after = Math.min(maxStacks, strongestStays ? Math.max(before, stacks) : before + stacks);
     // The barrier it adds comes full.
-    if (actor.barrier && stats?.barrier)
-        actor.barrier = { ...actor.barrier, left: actor.barrier.left + stats.barrier * added };
+    if (actor.barrier && stats?.barrier) {
+        const brought = strongestStays ? Math.min(after, stacks) : after - before;
+        const left = actor.barrier.left + stats.barrier * brought;
+        const room = getStats(content, actor).barrier + stats.barrier * (after - before);
+        actor.barrier = {
+            ...actor.barrier,
+            left: strongestStays ? Math.max(actor.barrier.left, Math.min(room, left)) : left,
+        };
+    }
+    if (strongestStays && stacks < before) return;
+    const ticksLeft = seconds === undefined ? Infinity : seconds * TICK_RATE;
+    const given = Math.min(after, stacks);
     actor.buffs = {
         ...actor.buffs,
         [buff]: {
-            stacks: Math.min(maxStacks, (actor.buffs[buff]?.stacks ?? 0) + stacks),
-            ticksLeft: seconds === undefined ? Infinity : seconds * TICK_RATE,
+            stacks: after,
+            ticksLeft,
+            ...(stacksEndAlone && {
+                parts: [
+                    ...keepNewest(had?.parts ?? [], after - given),
+                    { stacks: given, ticksLeft },
+                ],
+            }),
             source,
             ...(healingLeft > 0 && { healing: healingLeft }),
             ...((tether !== undefined || remembersPlace) && { from: { ...actor.position } }),
@@ -244,19 +281,17 @@ export function takeBuff(actor: Actor, buff: BuffName, stacks = Infinity): void 
     const { [buff]: current, ...others } = actor.buffs;
     if (!current) return;
     const left = current.stacks - stacks;
-    actor.buffs = left > 0 ? { ...others, [buff]: { ...current, stacks: left } } : others;
-}
-
-/**
- * Takes away the buffs of affixes that no longer do anything, see `AffixDef.ownBuffs`. Call when what
- * someone wears has changed.
- */
-export function takeLostBuffs(content: Content, actor: Actor): void {
-    const listOwn = (affixes: readonly { ownBuffs?: readonly BuffName[] }[]) =>
-        affixes.flatMap(({ ownBuffs = [] }) => ownBuffs);
-    const kept = listOwn(listWornAffixes(content, actor).map(({ def }) => def));
-    for (const buff of listOwn(Object.values(content.affixes ?? {})))
-        if (!kept.includes(buff)) takeBuff(actor, buff);
+    actor.buffs =
+        left > 0
+            ? {
+                  ...others,
+                  [buff]: {
+                      ...current,
+                      stacks: left,
+                      ...(current.parts && { parts: keepNewest(current.parts, left) }),
+                  },
+              }
+            : others;
 }
 
 export const createSelfContext = (content: Content, actor: Actor): SelfContext => ({
@@ -269,13 +304,33 @@ export const createSelfContext = (content: Content, actor: Actor): SelfContext =
     },
 });
 
+/** The newest of these stacks, this many. The oldest come first. */
+function keepNewest(parts: readonly BuffPart[], stacks: number): BuffPart[] {
+    const kept: BuffPart[] = [];
+    let room = stacks;
+    for (const part of parts.toReversed()) {
+        if (room <= 0) break;
+        kept.unshift({ ...part, stacks: Math.min(room, part.stacks) });
+        room -= part.stacks;
+    }
+    return kept;
+}
+
+/** A buff a tick later, without the stacks that ended. */
+function ageBuff(buff: Buff): Buff {
+    const ticksLeft = buff.ticksLeft - 1;
+    if (!buff.parts) return { ...buff, ticksLeft };
+    const parts = buff.parts
+        .map((part) => ({ ...part, ticksLeft: part.ticksLeft - 1 }))
+        .filter((part) => part.ticksLeft > TINY);
+    return { ...buff, ticksLeft, parts, stacks: parts.reduce((sum, one) => sum + one.stacks, 0) };
+}
+
 /** Lets time pass for an actor's buffs, and for what its definition does on its own. */
 export function updateBuffs(content: Content, actor: Actor): void {
     const current = Object.entries(actor.buffs);
     if (current.length > 0) {
-        const aged = current.map(
-            ([name, buff]) => [name, { ...buff, ticksLeft: buff.ticksLeft - 1 }] as const,
-        );
+        const aged = current.map(([name, buff]) => [name, ageBuff(buff)] as const);
         actor.buffs = Object.fromEntries(aged.filter(([, { ticksLeft }]) => ticksLeft > TINY));
         for (const [name, { ticksLeft }] of aged) {
             if (ticksLeft > TINY) continue;
@@ -315,7 +370,7 @@ export function createBuffEffects(
         if (burstsInto !== undefined && giver)
             cast(giver, burstsInto, had, { at: { ...owner.position } });
     };
-    const contextOf = (actor: Actor): BuffContext => {
+    const contextOf = (actor: Actor, name: string): BuffContext => {
         const maxHealth = getMaxHealth(content, actor);
         return {
             self: actor,
@@ -332,7 +387,12 @@ export function createBuffEffects(
             },
             heal(id, amount) {
                 const target = findActor(id);
-                if (target) combat().heal(target, amount);
+                const giver = findActor(actor.buffs[name]?.source ?? actor.id);
+                if (!target) return;
+                combat().heal(
+                    target,
+                    giver ? countHealing(content, giver, amount) : asItIs(amount),
+                );
             },
         };
     };
@@ -359,7 +419,7 @@ export function createBuffEffects(
         hit(actor: Actor, hit: { amount: number; source: number }): void {
             for (const name of Object.keys(actor.buffs)) {
                 const def = getBuffDef(content, name);
-                attempt(() => def.onHit?.(contextOf(actor), hit));
+                attempt(() => def.onHit?.(contextOf(actor, name), hit));
             }
         },
         /** Call once per tick. Not everyone loses or gains health on the same one. */
@@ -383,14 +443,14 @@ export function createBuffEffects(
             if ((world.tick + actor.id) % WEAR_TICKS !== 0) return;
             for (const name of Object.keys(actor.buffs)) {
                 const def = getBuffDef(content, name);
-                if (actor.health > 0) attempt(() => def.update?.(contextOf(actor)));
+                if (actor.health > 0) attempt(() => def.update?.(contextOf(actor, name)));
             }
             for (const [name, buff] of Object.entries(actor.buffs)) {
                 const { stacks, source, healing = 0, ticksLeft } = buff;
                 if (healing > 0) {
                     const now = healing * Math.min(1, WEAR_TICKS / ticksLeft);
                     actor.buffs = { ...actor.buffs, [name]: { ...buff, healing: healing - now } };
-                    combat().heal(actor, now);
+                    combat().heal(actor, asItIs(now));
                 }
                 const { wear = 0, wearBy } = getBuffDef(content, name);
                 const giver = wearBy && findActor(source);

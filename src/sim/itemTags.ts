@@ -9,20 +9,22 @@ export interface ItemTagDef {
     description: string;
 }
 
-type Tagged = Pick<ItemDef, 'tags' | 'weapon' | 'weakType'>;
+type Tagged = Pick<ItemDef, 'tags' | 'weapon' | 'weakType' | 'fills'>;
 
 /**
- * What a weapon has for being what it is: its kind, how it fights, what its skills grow with, and the
- * type that it deals on its own.
+ * What a weapon has for being what it is: its kind, how it fights, what its skills grow with, how many
+ * hands it takes, and the type that it deals on its own.
  */
 export const getWeaponTags = ({
     weapon,
     weakType,
-}: Pick<ItemDef, 'weapon' | 'weakType'>): string[] => {
+    fills = 1,
+}: Pick<ItemDef, 'weapon' | 'weakType' | 'fills'>): string[] => {
     if (!weapon) return [];
     const { kind, fights, power } = weapon;
     return [
         ...[kind, ...(fights === 'mixed' ? ['melee', 'ranged'] : [fights]), power],
+        fills > 1 ? 'twoHanded' : 'oneHanded',
         ...(weakType === undefined ? [] : [weakType]),
     ];
 };

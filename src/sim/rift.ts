@@ -1,6 +1,7 @@
 import type { BuffName } from './names.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
+import { asItIs } from './healing.ts';
 import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -251,7 +252,7 @@ export function createRifts(
         if (!isInRift(actor)) return;
         world.returnTo = { ...world.returnTo, [actor.id]: { ...actor.position } };
         travel(actor, content.rift?.arrival ?? HOME);
-        combat.heal(actor, getMaxHealth(content, actor));
+        combat.heal(actor, asItIs(getMaxHealth(content, actor)));
     };
 
     const contextFor = (actor: Actor, entity: Entity, choice?: number): EntityContext => ({

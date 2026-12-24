@@ -37,6 +37,9 @@ One word for each thing, explained in the glossary and marked in the text.
 | Swashbuckling    | single-wielding, for the state. Items are still tagged with that  |
 | Affix Power      | affixes are X% stronger                                           |
 | another player   | friend, ally. Allies are you and every other player               |
+| in a group       | while another player is in your presence                          |
+| Healing Power    | increased healing                                                 |
+| Fire modifiers   | affixes that ask for a fire item. The same for every type and tag |
 | more             | a multiplier. Anything that only adds up is a plain "+15% damage" |
 
 **The more often a mechanic is used, the shorter its name** (the user, 2026-12-24). What is rarely mentioned may

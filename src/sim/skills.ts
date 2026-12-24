@@ -233,9 +233,13 @@ function isSustained(
 ): boolean {
     if (!channel || slot === undefined || !isInUse(content, actor, slot)) return false;
     if (actor.action && !hasWeapon(content, actor, actor.action.skill)) return false;
-    const payments = (ticks: number) => Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
-    if (payments(ticksOver) === payments(ticksOver - pace)) return true;
-    return channel.pay(createSelfContext(content, actor));
+    /** How often it has paid by then: once as soon as it goes on, and then for all the time that passed. */
+    const countPayments = (ticks: number) =>
+        ticks < -TINY ? 0 : 1 + Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
+    const due = countPayments(ticksOver) - countPayments(ticksOver - pace);
+    for (let paid = 0; paid < due; paid++)
+        if (!channel.pay(createSelfContext(content, actor))) return false;
+    return true;
 }
 
 /** Counts down by one tick, or more for someone faster, and leaves out what is ready. */

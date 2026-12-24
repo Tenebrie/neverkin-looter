@@ -63,7 +63,12 @@ const RESTORATION_ICON =
     'M12 1.5 L20.5 4.5 L20.5 11.5 C20.5 17 17 20.8 12 22.8 C7 20.8 3.5 17 3.5 11.5 L3.5 4.5 Z ' +
     'M12 5.5 L17 11 L13.6 11 L13.6 17.5 L10.4 17.5 L10.4 11 L7 11 Z';
 
-/** What a point of precision, ferocity or haste is worth. */
+/** A heart, and a plus beside it. */
+const HEALING_ICON =
+    'M9.5 21 C4 16.4 1 13.2 1 9.6 A4.4 4.4 0 0 1 9.5 7.6 A4.4 4.4 0 0 1 18 9.6 C18 13.2 15 16.4 9.5 21 Z ' +
+    'M18.4 1 L20.8 1 L20.8 3.6 L23.4 3.6 L23.4 6 L20.8 6 L20.8 8.6 L18.4 8.6 L18.4 6 L15.8 6 L15.8 3.6 L18.4 3.6 Z';
+
+/** What a point of precision, ferocity, haste or Healing Power is worth. */
 const POINTS = `At level 1, a point is 1%. Every ${LEVELS_TO_DOUBLE} levels, it takes twice as many for the same.`;
 
 const ATTACK_THEME: Theme = { hot: 0xffe2c2, main: 0xffad6a, deep: 0x7a3a10 };
@@ -176,6 +181,12 @@ export const glossary = {
         icon: REGENERATION_ICON,
         iconColor: 0xa9e6b4,
     },
+    healingPower: {
+        name: 'Healing Power',
+        description: `What you do restores more health, to you and to anyone else. Regeneration and barriers stay as they are. ${POINTS}`,
+        icon: HEALING_ICON,
+        iconColor: 0xa9e6b4,
+    },
     fortitude: {
         name: 'Fortitude',
         description: 'Makes each point of resistance hold more damage before it wears down.',
@@ -232,6 +243,12 @@ export const glossary = {
     presence: {
         name: 'Presence',
         description: `Everyone within ${PRESENCE} m of you is in your presence.`,
+        isPlainWord: true,
+        onlyWhereMarked: true,
+    },
+    inAGroup: {
+        name: 'In a Group',
+        description: 'With at least one other player in your [[presence]].',
         isPlainWord: true,
         onlyWhereMarked: true,
     },

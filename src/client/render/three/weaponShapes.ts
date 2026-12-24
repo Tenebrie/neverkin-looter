@@ -12,7 +12,7 @@ import {
 import { createLoft, mergeShapes, mute, paintShape, placeShape } from './loftShapes.ts';
 import { createBoathook } from './weapons/boathookShape.ts';
 import { createPylonStaff } from './weapons/pylonStaffShape.ts';
-import { createRapier, createSwordcane } from './weapons/rapierShapes.ts';
+import { createOverlock, createRapier, createSwordcane } from './weapons/rapierShapes.ts';
 import { createRivetGun } from './weapons/rivetGunShape.ts';
 import { createSabre } from './weapons/sabreShape.ts';
 import type { WeaponShape } from './weapons/weaponParts.ts';
@@ -270,6 +270,7 @@ export const weaponModels: Readonly<Record<WeaponName, WeaponModel>> = {
     sabre: { grip: 'blade', second: [-0.09, 0, 0], create: createSabre },
     rapier: { grip: 'blade', second: [-0.09, 0, 0], create: createRapier },
     swordcane: { grip: 'blade', second: [-0.09, 0, 0], create: createSwordcane },
+    overlock: { grip: 'blade', second: [-0.09, 0, 0], create: createOverlock },
     cleaver: { grip: 'blade', second: [-0.08, 0, 0], create: createCleaver },
     spear: { grip: 'pole', second: [0.62, 0, 0], create: createSpear },
     boathook: { grip: 'pole', second: [0.62, 0, 0], create: createBoathook },

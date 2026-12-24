@@ -25,7 +25,7 @@ export interface WeaponDef {
  * turns. Undefined if none fits, and empty for bare hands, which count as melee.
  */
 export function pickWeapons<
-    Held extends Pick<ItemDef, 'tags' | 'weakType'> & { weapon: WeaponDef },
+    Held extends Pick<ItemDef, 'tags' | 'weakType' | 'fills'> & { weapon: WeaponDef },
 >(held: readonly Held[], needs: string | undefined): readonly Held[] | undefined {
     if (needs === undefined) return held;
     if (held.length === 0) return needs === 'melee' ? held : undefined;

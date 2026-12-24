@@ -15,6 +15,8 @@ import { refresh } from './actorFields.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
+import type { Healing } from './healing.ts';
+import { amountOf } from './healing.ts';
 import { defend, passDefences } from './defences.ts';
 import type { DamageAmounts, DamageMix, DamageType } from './stats.ts';
 import { getMainType } from './stats.ts';
@@ -63,6 +65,8 @@ export interface Attack {
      * Adds up with the buildup of whoever deals it.
      */
     buildUp?: number;
+    /** The use of a skill that it belongs to, if whoever deals it used that themselves. */
+    swing?: Swing;
     /** What it came from, if not a skill. What items deal sets off no other item. */
     cause?: 'strike' | 'item' | 'tie';
     /** See `SimEvent`. */
@@ -78,6 +82,11 @@ export interface Attack {
      * the target as the hit finds it.
      */
     boost?: () => Boost;
+}
+
+/** One use of a skill, which all of its hits share. */
+export interface Swing {
+    hasHit: boolean;
 }
 
 /** What a hit gets as it lands, see `Attack.boost`. */
@@ -389,9 +398,12 @@ export function createCombat(
             else onHurt?.(target, { amount, source });
         },
 
-        heal(target: Actor, amount: number): void {
+        heal(target: Actor, healing: Healing): void {
             if (target.health <= 0) return;
-            target.health = Math.min(getMaxHealth(content, target), target.health + amount);
+            target.health = Math.min(
+                getMaxHealth(content, target),
+                target.health + amountOf(healing),
+            );
         },
 
         judge(actor: Actor, { hitId, position }: Verdict): void {

@@ -78,6 +78,8 @@ it('finds affixes that share a word, apart from little ones', () => {
         'sturdy: “sturdy” is also in of the Sturdy',
         'ofTheSturdy: “sturdy” is also in Sturdy',
     ]);
+    // A stronger version of the same, which no item has as well.
+    expect(find('sameWord', { affixes: { sturdier: sturdy } })).toEqual([]);
 });
 
 it('finds tags that nothing has or asks for, and affixes that ask in vain', () => {

@@ -1,6 +1,17 @@
 import type { AffixDef } from '../sim/api.ts';
 import { barbed, galvanised, leaden, rimed, searing, venomous } from './affixes/alignment.ts';
 import {
+    supportingOneHanded,
+    supportingTwoHanded,
+    worriedOneHanded,
+    worriedTwoHanded,
+    kindled,
+    rimebound,
+    electrified,
+    weighted,
+    honedPhysical,
+} from './affixes/altered.ts';
+import {
     festering,
     frosted,
     jarring,
@@ -31,6 +42,15 @@ import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weathe
  */
 export const affixes = {
     // Prefixes: what hits carry, or how one answers.
+    supportingOneHanded,
+    supportingTwoHanded,
+    worriedOneHanded,
+    worriedTwoHanded,
+    kindled,
+    rimebound,
+    electrified,
+    weighted,
+    honedPhysical,
     galvanised,
     searing,
     rimed,

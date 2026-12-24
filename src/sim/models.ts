@@ -173,6 +173,7 @@ export const WEAPON_NAMES = [
     'sabre',
     'rapier',
     'swordcane',
+    'overlock',
     'cleaver',
     'spear',
     'boathook',

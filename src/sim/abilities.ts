@@ -3,13 +3,14 @@ import type { Area } from './area.ts';
 import { touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius } from './actorStats.ts';
 import { giveBuff, isHeld, releaseActor, takeBuff } from './buffs.ts';
-import type { Combat, Hit } from './combat.ts';
+import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { hashToFloat } from './rng.ts';
 import { getTargetState } from './affixes.ts';
+import { countHealing } from './healing.ts';
 import { getCriticalChance, getCriticalDamage } from './statPoints.ts';
 import type { DamageType, Stats } from './stats.ts';
 import {
@@ -25,6 +26,7 @@ import {
 import type { Action } from './skills.ts';
 import { getCooldown, getRecharge, getTurn, isDodge, setCooldown } from './skills.ts';
 import type { TieEnd, TieInUse } from './ties.ts';
+import { distanceToLine } from './ties.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 
 /**
@@ -87,8 +89,12 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     ): Promise<void>;
     /** Everyone on the user's team who touches a circle, also the user. */
     friends(point: Vec2, radius: number): Actor[];
-    /** Opponents touching a circle, where the user saw them. The closest come first. */
-    opponents(point: Vec2, radius: number): Actor[];
+    /**
+     * Opponents touching a circle, where the user saw them. The closest come first. With `from`, those
+     * that the circle touched anywhere on its way from there, in the order that it met them. Whatever
+     * hits on its way says where it last looked, so that it skips nobody, however fast it is.
+     */
+    opponents(point: Vec2, radius: number, options?: { from?: Vec2 }): Actor[];
     /** Looks like an explosion, but does nothing. */
     show(center: Vec2, radius: number, options?: { variant?: string; unforeseen?: boolean }): void;
     /**
@@ -155,6 +161,8 @@ interface Ability {
     turn: number;
     /** How often it has attacked each target so far. */
     attacks: Map<number, number>;
+    /** What its hits have in common. */
+    swing: Swing;
     /** How many random numbers it has used. */
     rolls: number;
     /** Set when its user used it after a dodge, see `AffixDef.afterDodge`. */
@@ -329,6 +337,7 @@ export function createAbilities(
                         amount,
                         types,
                         ...((isUnforeseen || !ability.used) && { unforeseen: true as const }),
+                        ...(ability.used && { swing: ability.swing }),
                         ...(area && { area }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
@@ -373,16 +382,24 @@ export function createAbilities(
                         touches(area, actor.position, getRadius(content, actor)),
                 );
             },
-            opponents(point, radius) {
+            opponents(point, radius, { from = point } = {}) {
                 if (!mayAct()) return [];
-                const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
-                const distanceTo = (target: Actor) => {
-                    const { x, y } = combat.positionOf(target, user.id);
-                    return Math.hypot(x - point.x, y - point.y);
-                };
+                const [x, y] = [point.x - from.x, point.y - from.y];
+                const middle = { x: from.x + x / 2, y: from.y + y / 2 };
+                // Around the whole way, of which only a band counts.
+                const range = Math.hypot(x, y) / 2 + radius;
+                const area = { position: middle, facing: 0, range, arc: Math.PI * 2 };
                 return combat
                     .touchedBy(user, area)
-                    .map((target) => ({ target, distance: distanceTo(target) }))
+                    .map((target) => ({ target, at: combat.positionOf(target, user.id) }))
+                    .filter(
+                        ({ target, at }) =>
+                            distanceToLine(at, from, point) <= radius + getRadius(content, target),
+                    )
+                    .map(({ target, at }) => ({
+                        target,
+                        distance: Math.hypot(at.x - from.x, at.y - from.y),
+                    }))
                     .sort((a, b) => a.distance - b.distance)
                     .map(({ target }) => target);
             },
@@ -432,7 +449,8 @@ export function createAbilities(
                 );
             },
             heal(target, amount) {
-                if (mayAct()) combat.heal(target, amount * ability.share);
+                if (mayAct())
+                    combat.heal(target, countHealing(content, user, amount * ability.share));
             },
             goHome() {
                 if (mayAct()) goHome(user);
@@ -459,9 +477,14 @@ export function createAbilities(
                 });
                 return wait(seconds);
             },
-            give(target, buff, options) {
-                if (mayAct() && target.health > 0)
-                    giveBuff(content, target, buff, user.id, options);
+            give(target, buff, { stacks, healing } = {}) {
+                if (!mayAct() || target.health <= 0) return;
+                giveBuff(content, target, buff, user.id, {
+                    stacks,
+                    ...(healing !== undefined && {
+                        healing: countHealing(content, user, healing),
+                    }),
+                });
             },
             takeFrom(target, buff) {
                 if (mayAct()) takeBuff(target, buff);
@@ -560,6 +583,7 @@ export function createAbilities(
             luck,
             turn,
             attacks: new Map(),
+            swing: { hasHit: false },
             rolls: 0,
             used,
             share,

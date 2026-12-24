@@ -108,6 +108,7 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                     tile: kind,
                     maxStacks = 1,
                     showsAmount = false,
+                    stacksEndAlone = false,
                 } = getBuffDef(content, name);
                 const isCard = kind === 'card' || kind === 'nextCard';
                 const isGauge = kind === 'gauge' || kind === 'meter';
@@ -127,7 +128,9 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                     const isCounted = showsAmount || (stacks > 1 && maxStacks < 10);
                     const showsStacks = !isCard && !isGauge && isCounted;
                     setText(tile.stacks, showsStacks ? `${stacks}` : '');
-                    setText(tile.time, Number.isFinite(secondsLeft) ? `${secondsLeft}` : '');
+                    // Stacks that end one by one have no one time, and their number says how it goes.
+                    const hasTime = Number.isFinite(secondsLeft) && !stacksEndAlone;
+                    setText(tile.time, hasTime ? `${secondsLeft}` : '');
                 }
             }
             for (const key of unused) {

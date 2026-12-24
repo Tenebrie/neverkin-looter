@@ -86,6 +86,8 @@ export type StatName =
     | 'barrier'
     /** Seconds sooner that the barrier starts to fill up again after a hit. */
     | 'barrierSooner'
+    /** In points, to restore more health to anyone, see `countHealing`. */
+    | 'healingPower'
     /** Health per second. It also refills resistances. */
     | 'regeneration'
     /** A share more damage that each point of resistance holds. */
@@ -124,6 +126,7 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     armor: 0,
     barrier: 0,
     barrierSooner: 0,
+    healingPower: 0,
     regeneration: 0,
     fortitude: 0,
     restoration: 0,
@@ -151,6 +154,7 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'precision',
     'ferocity',
     'haste',
+    'healingPower',
 ]);
 
 /** Stats that multiply across sources instead of adding up: 20% more and 20% more are 44% more. */
@@ -160,7 +164,7 @@ export const resistanceOf = (type: DamageType): ResistanceStat => `${type}Resist
 
 type Wearer = ActorIdentity &
     Pick<Actor, 'buffs'> &
-    Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>;
+    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup'>>;
 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
@@ -418,6 +422,7 @@ function getHeldWeapons(content: Content, actor: Wielder) {
             ...{ def, weapon: def.weapon, slot: slots[place]?.name },
             ...(def.tags && { tags: def.tags }),
             ...(def.weakType && { weakType: def.weakType }),
+            ...(def.fills !== undefined && { fills: def.fills }),
         }));
 }
 

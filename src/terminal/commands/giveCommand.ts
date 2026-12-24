@@ -1,5 +1,6 @@
 import {
     alterDef,
+    altersNothing,
     canRollOn,
     describeRollsOn,
     getRarity,
@@ -52,6 +53,8 @@ export const giveCommand = defineWorldCommand({
                     `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}${has}. It goes on ${describeRollsOn(its.rollsOn)}`,
                 );
             }
+            if (altersNothing(its, def))
+                throw new CommandError(`${id} changes nothing about ${kind}, so it never has it`);
             if (!getTier(its, level))
                 throw new CommandError(
                     `${id} only rolls from level ${Math.min(...its.tiers.map((tier) => tier.level))} on`,

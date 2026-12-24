@@ -1,5 +1,6 @@
 import type { BuffDef } from '../sim/api.ts';
 import { rapidSlashes } from './affixes/ofRapidSlashes.ts';
+import { overlocked } from './items/overlock.ts';
 import { lifeline } from './affixes/ofTheLifeline.ts';
 import { braced, steadfastArmor } from './affixes/reprisal.ts';
 import { sharedBarrier } from './affixes/ward.ts';
@@ -42,6 +43,7 @@ export const buffs = {
     sharedBarrier,
     braced,
     rapidSlashes,
+    overlocked,
     steadfastArmor,
     ...ribbonBuffs,
     conga,

@@ -442,6 +442,19 @@ export interface ItemUnder {
     unidentified?: ItemDrop['unidentified'];
 }
 
+/**
+ * What the affixes of an item come to for whoever would wear it, as text. Empty for a unique that nobody
+ * has discovered, which clients know nothing about that they could try on.
+ */
+export const getShownValues = (
+    content: Content,
+    { item, unidentified }: Pick<ItemUnder, 'item' | 'unidentified'>,
+    wearer: Actor | undefined,
+): string =>
+    unidentified || !wearer
+        ? ''
+        : getValuesKey(content, imagineWearing(content, wearer, item), item);
+
 export interface ItemTooltip {
     /** The key of what it is pinned for, if it is. */
     readonly pinnedFor: string | undefined;
@@ -507,10 +520,10 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
      * affixes are drawn again when they come to something else, such as with a second weapon.
      */
     const refreshConditions = () => {
-        const { item, body, getWearer } = shown ?? {};
-        const wearer = getWearer?.();
-        if (!item || !body || !wearer) return;
-        const values = getValuesKey(content, imagineWearing(content, wearer, item), item);
+        const wearer = shown?.getWearer?.();
+        if (!shown || shown.unidentified || !wearer) return;
+        const { item, body } = shown;
+        const values = getShownValues(content, shown, wearer);
         if (values !== shownValues) {
             shownValues = values;
             const affixes = describeItem(content, body, item, wearer).querySelector('.affixes');
@@ -660,9 +673,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 if (under) {
                     element.dataset.rarity = getRarity(under.item);
                     const { body, item, wearer, unidentified, price, bet, liking } = under;
-                    shownValues = wearer
-                        ? getValuesKey(content, imagineWearing(content, wearer, item), item)
-                        : '';
+                    shownValues = getShownValues(content, under, wearer);
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
                     if (unidentified) delete element.dataset.item;
                     else markAsAbout(element, 'item', item.kind);

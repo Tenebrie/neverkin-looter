@@ -2,7 +2,8 @@ import type { BuffName, SkillName } from './names.ts';
 import type { Attempt } from './attempt.ts';
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
-import { getMaxHealth, isSpared } from './actorStats.ts';
+import { getMaxHealth } from './actorStats.ts';
+import { FULL_BUILD_UP, gainComposure, resistBuildUp, settleComposure } from './composure.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
@@ -149,15 +150,10 @@ export interface BuffDef {
     /** Whoever has it can't do anything, nor finish what they had only begun. */
     stuns?: boolean;
     /**
-     * Someone heavy has it, so that whatever goes by it works on them, but it neither stuns nor lifts
-     * them.
+     * Whatever gives it only builds it up: 100 stacks of this buff are it. For whatever takes away control, which
+     * everyone resists with their composure, see `composure.ts`.
      */
-    sparesHeavy?: boolean;
-    /**
-     * Whoever gets it builds up composure against it, so that the next ones last shorter, see
-     * `COMPOSURE`. For whatever takes away control.
-     */
-    buildsComposure?: boolean;
+    builtUpBy?: BuffName;
     /** Holds whoever has it in place, so that something can knock them loose, see `releaseActor`. */
     holds?: boolean;
     /**
@@ -225,45 +221,64 @@ export const decide: Think = (world, content, actor, ground) => {
 /** Absorbs floating point error. */
 const TINY = 1e-6;
 
-/**
- * How well someone bears what they have been through lately, such as being thrown into the air. Each time adds
- * to it, and it halves again every so many seconds. At 1, the same lasts half as long, at 2 a third.
- */
-export const COMPOSURE = { gain: Math.SQRT2, halvesIn: 4 };
-/** Less than this is forgotten. */
-const LEAST_COMPOSURE = 0.02;
-
-export const getComposure = ({ composure }: Pick<Actor, 'composure'>, buff: BuffName): number =>
-    composure?.[buff] ?? 0;
-
-/** Lets a tick pass for everyone's composure. */
-function loseComposure(actor: Actor): void {
-    if (!actor.composure) return;
-    const kept = 0.5 ** (1 / (COMPOSURE.halvesIn * TICK_RATE));
-    const left = Object.entries(actor.composure)
-        .map(([buff, amount]) => [buff, amount * kept] as const)
-        .filter(([, amount]) => amount > LEAST_COMPOSURE);
-    if (left.length > 0) actor.composure = Object.fromEntries(left);
-    else delete actor.composure;
+interface BuffOptions {
+    stacks?: number | undefined;
+    healing?: Healing;
+    thorns?: number | undefined;
 }
 
+/**
+ * Brings someone closer to losing control: `buff` is what that is, such as being airborne, and it takes
+ * `FULL_BUILD_UP` of what builds it up, less what their composure takes away. While they have it, nothing
+ * more builds up, so that several at once count as one.
+ */
+export function buildUpTo(
+    content: Content,
+    actor: Actor,
+    buff: BuffName,
+    source: number,
+    amount: number = FULL_BUILD_UP,
+): void {
+    const { builtUpBy } = getBuffDef(content, buff);
+    if (builtUpBy === undefined) throw new Error(`Nothing builds up to ${buff}`);
+    if (buff in actor.buffs) return;
+    // At least one, so that it shows.
+    const stacks = Math.max(1, Math.round(resistBuildUp(content, actor, buff, amount)));
+    const before = actor.buffs[builtUpBy]?.stacks ?? 0;
+    if (before + stacks < FULL_BUILD_UP) {
+        giveBuff(content, actor, builtUpBy, source, { stacks });
+        return;
+    }
+    takeBuff(actor, builtUpBy);
+    applyBuff(content, actor, buff, source);
+    gainComposure(actor, buff);
+}
+
+/** Gives someone a buff, or builds it up if that is how they get it, see `BuffDef.builtUpBy`. */
 export function giveBuff(
     content: Content,
     actor: Actor,
     buff: BuffName,
     source: number,
-    {
-        stacks = 1,
-        healing,
-        thorns,
-    }: { stacks?: number | undefined; healing?: Healing; thorns?: number | undefined } = {},
+    options: BuffOptions = {},
+): void {
+    if (getBuffDef(content, buff).builtUpBy === undefined)
+        applyBuff(content, actor, buff, source, options);
+    else buildUpTo(content, actor, buff, source);
+}
+
+function applyBuff(
+    content: Content,
+    actor: Actor,
+    buff: BuffName,
+    source: number,
+    { stacks = 1, healing, thorns }: BuffOptions = {},
 ): void {
     const def = getBuffDef(content, buff);
     const { seconds, maxStacks = 1, tether, remembersPlace, stats, stuns, shared = {} } = def;
     const { strongestStays = false, stacksEndAlone = false } = def;
     // Also what they were about to do.
-    if (stuns && !isSpared(content, actor, buff) && actor.action && !actor.action.executed)
-        actor.action = null;
+    if (stuns && actor.action && !actor.action.executed) actor.action = null;
     const had = actor.buffs[buff];
     const isNew = !had;
     const before = had?.stacks ?? 0;
@@ -281,16 +296,7 @@ export function giveBuff(
         };
     }
     if (strongestStays && stacks < before) return;
-    let ticksLeft = seconds === undefined ? Infinity : seconds * TICK_RATE;
-    if (def.buildsComposure && !isSpared(content, actor, buff)) {
-        const composure = getComposure(actor, buff);
-        // A shorter one never ends what is still going on.
-        const left = had?.ticksLeft ?? 0;
-        ticksLeft = Math.max(left, ticksLeft / (1 + composure));
-        // Only from what it did to them, so that several at once count as one.
-        if (ticksLeft > left)
-            actor.composure = { ...actor.composure, [buff]: composure + COMPOSURE.gain };
-    }
+    const ticksLeft = seconds === undefined ? Infinity : seconds * TICK_RATE;
     const given = Math.min(after, stacks);
     const lent =
         thorns === undefined ? had?.lent : { ...had?.lent, [source]: { thorns, ticksLeft } };
@@ -387,7 +393,7 @@ function ageBuff(buff: Buff): Buff {
 
 /** Lets time pass for an actor's buffs, and for what its definition does on its own. */
 export function updateBuffs(content: Content, actor: Actor): void {
-    loseComposure(actor);
+    settleComposure(actor);
     const current = Object.entries(actor.buffs);
     if (current.length > 0) {
         const aged = current.map(([name, buff]) => [name, ageBuff(buff)] as const);

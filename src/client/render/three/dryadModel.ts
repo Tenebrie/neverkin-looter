@@ -76,10 +76,10 @@ const PAW = { ahead: 1.2, knee: 0.08 };
 const DRUM = { ahead: 1.3, up: 0.16, knee: 1.25 };
 
 /**
- * How her hind hooves step while she boxes: how long each stays, how far ahead and back and how much further apart
- * they go, and how far ahead of a moving body they are put, in seconds.
+ * How her hind hooves stand while she boxes: how far ahead and back, and how much further apart than usual. And how far
+ * ahead of a moving body they are put, in seconds.
  */
-const FOOTWORK = { seconds: 0.42, ahead: 0.12, back: 0.1, wide: 1.35, lead: 0.16 };
+const FOOTWORK = { ahead: 0.12, back: 0.1, wide: 1.35, lead: 0.16 };
 
 /** When each leg swings, as a part of the stride: front left and right, then hind left and right. */
 const LEGS = [
@@ -436,15 +436,12 @@ const createDryadOf =
 
                 Object.assign(stand, { x, z, turn: facing });
                 const isPlanted = pace < 0.12;
-                /** On her hind legs she steps rather than runs, also on the spot, as boxers do. */
+                /** On her hind legs she steps rather than runs. */
                 const isBoxing = stance.drum > 0.5;
                 const stepsOf = (isHind: boolean, side: number) => {
                     if (!isBoxing || !isHind) return getStep(isHind, side);
-                    // One after the other, forward and back, never quite in time.
-                    const beat = clock / FOOTWORK.seconds + (side > 0 ? 0.5 : 0);
-                    return Math.sin(beat * Math.PI) + Math.sin(beat * 2.3) * 0.4 > 0
-                        ? FOOTWORK.ahead
-                        : -FOOTWORK.back;
+                    // One ahead of the other, and there they stay until she moves or turns.
+                    return side > 0 ? FOOTWORK.ahead : -FOOTWORK.back;
                 };
                 for (const [index, { isHind, z: side }] of legs.entries()) {
                     const [spot, target] = [spots[index], targets[index]];

@@ -1,7 +1,7 @@
 import type { BuffName } from './names.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import type { Attempt } from './attempt.ts';
-import { getComposure, giveBuff, takeBuff } from './buffs.ts';
+import { buildUpTo, giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -37,8 +37,8 @@ export interface AilmentContext {
      * type, as for their skills. Nothing if they are gone.
      */
     power(power: Power): number;
-    /** How well whoever was hit bears a buff that they had lately, see `COMPOSURE`. */
-    composureAgainst(buff: BuffName): number;
+    /** Brings whoever was hit this much closer to a buff that has to be built up, see `BuffDef.builtUpBy`. */
+    buildUpTo(buff: BuffName, amount: number): void;
     stacksOf(buff: BuffName): number;
     /** Given by whoever dealt the hit, so that what it does counts as theirs. */
     give(buff: BuffName, stacks?: number): void;
@@ -135,7 +135,7 @@ export function createAilments(
                     share,
                     buildUp,
                     power,
-                    composureAgainst: (buff) => getComposure(target, buff),
+                    buildUpTo: (buff, amount) => buildUpTo(content, target, buff, source, amount),
                     stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
                     give: (buff, stacks) => giveBuff(content, target, buff, source, { stacks }),
                     take: (buff, stacks) => takeBuff(target, buff, stacks),

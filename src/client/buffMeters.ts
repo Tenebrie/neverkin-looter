@@ -9,15 +9,17 @@ export interface BuffMeter {
     color: number;
 }
 
-/** The first buff that shows as a meter under the health bar, see `BuffVfx.meter`. */
+/** The fullest buff that shows as a meter under the health bar, see `BuffVfx.meter`. */
 export function getBuffMeter(
     content: Content,
     { buffs }: Pick<Actor, 'buffs'>,
 ): BuffMeter | undefined {
+    let fullest: BuffMeter | undefined;
     for (const [name, { stacks }] of Object.entries(buffs)) {
         const { vfx, theme, maxStacks = 1 } = getBuffDef(content, name);
         if (!vfx?.meter || stacks <= 0) continue;
-        return { value: Math.min(1, stacks / maxStacks), color: theme?.main ?? 0xffffff };
+        const value = Math.min(1, stacks / maxStacks);
+        if (value > (fullest?.value ?? 0)) fullest = { value, color: theme?.main ?? 0xffffff };
     }
-    return undefined;
+    return fullest;
 }

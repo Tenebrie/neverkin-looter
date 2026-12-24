@@ -101,7 +101,9 @@ export const stampede = definePlayerSkill({
             }
             return;
         }
-        for (const { target } of carried)
-            if (ctx.push(target, toVector(user.facing, toss), 0.2)) ctx.give(target, 'airborne');
+        for (const { target } of carried) {
+            ctx.push(target, toVector(user.facing, toss), 0.2);
+            ctx.give(target, 'airborne');
+        }
     },
 });

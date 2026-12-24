@@ -47,7 +47,7 @@ const content: Content = {
     skills: {
         cut: skill({ cast: 'slash' }),
         chop: skill({ cast: 'slash' }, { windup: 0.5 }),
-        box: skill({ trail: 'boxing' }),
+        box: skill({ trail: 'boxing', hitsLike: 'punch' }),
         shoot: skill({ cast: 'thorn' }),
         shine: skill({ cast: 'nova' }),
         roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),

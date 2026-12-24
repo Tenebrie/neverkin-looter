@@ -1,4 +1,4 @@
-import type { BuffName, SkillName } from './names.ts';
+import type { SkillName } from './names.ts';
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
@@ -47,10 +47,6 @@ export function isHeavy(content: Content, actor: Embodied): boolean {
     return false;
 }
 
-/** Whether it is too heavy for a buff to stun or lift it, see `BuffDef.sparesHeavy`. */
-export const isSpared = (content: Content, actor: Embodied, buff: BuffName): boolean =>
-    getBuffDef(content, buff).sparesHeavy === true && isHeavy(content, actor);
-
 /** The largest there is, if several things give it stamina. */
 export function getStamina(content: Content, actor: Actor): StaminaDef | undefined {
     let { stamina } = getActorDef(content, actor);
@@ -89,8 +85,7 @@ export const getDamageDealt = (content: Content, actor: Actor): number =>
     multiply(content, actor, (def) => def.damageDealt);
 
 export function isStunned(content: Content, actor: Actor): boolean {
-    for (const name in actor.buffs)
-        if (getBuffDef(content, name).stuns && !isSpared(content, actor, name)) return true;
+    for (const name in actor.buffs) if (getBuffDef(content, name).stuns) return true;
     return false;
 }
 

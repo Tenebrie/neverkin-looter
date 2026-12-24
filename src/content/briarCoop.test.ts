@@ -136,12 +136,3 @@ it('heals an ally at the far edge of a slash for more, as it cuts an enemy there
     expect(near).toBeGreaterThan(0);
     expect(await heal(3.4)).toBeGreaterThan(near * 1.2);
 });
-
-it('counts several throws at once as one, for how long the next one lasts', () => {
-    const { addBriar, add } = setUp();
-    const briar = addBriar(0, 0);
-    const [once, often] = [add('grunt', 3), add('grunt', 4)];
-    giveBuff(content, once, 'airborne', briar.id);
-    for (let i = 0; i < 4; i++) giveBuff(content, often, 'airborne', briar.id);
-    expect(often.composure).toEqual(once.composure);
-});

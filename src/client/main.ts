@@ -993,7 +993,8 @@ function frame(time: number) {
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
         const boss = findBoss(content, player, shown.actors);
-        const target = pointedAlly ?? lockedOn ?? pointedAt;
+        // What a boss goes through matters all the time, not only to whoever points at it.
+        const target = pointedAlly ?? lockedOn ?? pointedAt ?? boss;
         targetFrame.show(
             target,
             (lockedOn !== undefined && !pointedAlly) || menu.isOpen,

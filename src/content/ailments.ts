@@ -2,8 +2,8 @@ import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
 
 // What each type of damage leaves behind on whoever it hits. Lasting harm fades by a share every
 // second, so that it settles where it is fed rather than growing for as long as a fight goes on.
-// Buildups do something once they reach 100. Life leaves something good on allies instead. Bosses can't
-// be locked down for long, and players never freeze or die of poison.
+// Buildups do something once they reach 100, and composure slows those that take away control. Life leaves
+// something good on allies instead. Players never freeze or die of poison.
 
 const BLOOD = { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 };
 const FIRE = { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 };
@@ -14,18 +14,9 @@ const NATURE = { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 };
 export const LIFE = { hot: 0xf4fff8, main: 0x9dffbe, deep: 0x1f7a4c };
 const DAZE = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 
-/**
- * How much a hit adds to a buildup, for each share of maximum health that it took, and by the
- * buildup of whoever dealt it. Less against composure, if it leads `upTo` a loss of control.
- */
-const buildUp = (ctx: AilmentContext, amount: number, rate: number, upTo: string) =>
-    Math.max(
-        1,
-        Math.round(
-            ((amount / ctx.maxHealth) * 100 * rate * ctx.buildUp) /
-                (1 + ctx.composureAgainst(upTo)),
-        ),
-    );
+/** How much a hit adds to a buildup, for each share of maximum health that it took, and by whoever dealt it. */
+const getBuildUp = (ctx: AilmentContext, amount: number, rate: number) =>
+    (amount / ctx.maxHealth) * 100 * rate * ctx.buildUp;
 
 /** Takes this share of a buff's stacks away every second. */
 const fade =
@@ -71,8 +62,15 @@ export const openWounds = (ctx: AilmentContext, amount: number) =>
 
 // Kinetic: heavy, fast hits knock the wind out of anyone, and they reel. They also tear open wounds.
 
+const DAZED_ICON = 'M12 3 L14.5 9.5 L21 10 L16 14 L17.5 21 L12 17.5 L6.5 21 L8 14 L3 10 L9.5 9.5 Z';
+
 export const staggering: BuffDef = {
+    name: 'Dazed Buildup',
+    icon: DAZED_ICON,
+    description: 'Kinetic damage adds to it. When it fills, whoever has it is Dazed.',
     theme: DAZE,
+    vfx: { meter: true },
+    tile: 'meter',
     seconds: 2,
     maxStacks: 100,
 };
@@ -80,26 +78,18 @@ export const staggering: BuffDef = {
 export const dazed: BuffDef = {
     condition: true,
     name: 'Dazed',
-    icon: 'M12 3 L14.5 9.5 L21 10 L16 14 L17.5 21 L12 17.5 L6.5 21 L8 14 L3 10 L9.5 9.5 Z',
+    icon: DAZED_ICON,
     description: 'Knocked off balance, and can do nothing for a moment.',
     theme: DAZE,
     vfx: { mark: 'stars' },
     seconds: 0.6,
     stuns: true,
-    buildsComposure: true,
+    builtUpBy: 'staggering',
 };
-
-/** Bosses can't be dazed again for a while. Others only gain composure. */
-export const steadiedLong: BuffDef = { seconds: 8 };
 
 export function stagger(ctx: AilmentContext, amount: number): void {
     if (ctx.stacksOf('wounded') > 0) openWounds(ctx, amount);
-    if (ctx.stacksOf('steadiedLong') > 0) return;
-    ctx.give('staggering', buildUp(ctx, amount, 3, 'dazed'));
-    if (ctx.stacksOf('staggering') < 100) return;
-    ctx.take('staggering');
-    ctx.give('dazed');
-    if (ctx.isTitled) ctx.give('steadiedLong');
+    ctx.buildUpTo('dazed', getBuildUp(ctx, amount, 3));
 }
 
 // Fire: burns, and melts armor and weapons, so that whoever burns takes more and deals less.
@@ -150,24 +140,18 @@ export const frozen: BuffDef = {
     vfx: { mark: 'ice', glows: true, stills: true },
     seconds: 1.5,
     stuns: true,
-    buildsComposure: true,
+    builtUpBy: 'chilled',
 };
 
-/** Bosses can't be chilled again for a while after a freeze. Others only gain composure. */
-export const thawingSlowly: BuffDef = { seconds: 10 };
-
 export function chill(ctx: AilmentContext, amount: number): void {
-    if (ctx.stacksOf('thawingSlowly') + ctx.stacksOf('frozen') > 0) return;
-    ctx.give('chilled', buildUp(ctx, amount, 2.5, 'frozen'));
-    const chill = ctx.stacksOf('chilled');
-    if (ctx.isPlayer) {
-        if (chill > PLAYER_CHILL) ctx.take('chilled', chill - PLAYER_CHILL);
+    const more = getBuildUp(ctx, amount, 2.5);
+    if (!ctx.isPlayer) {
+        ctx.buildUpTo('frozen', more);
         return;
     }
-    if (chill < 100) return;
-    ctx.take('chilled');
-    ctx.give('frozen');
-    if (ctx.isTitled) ctx.give('thawingSlowly');
+    ctx.give('chilled', Math.max(1, Math.round(more)));
+    const surplus = ctx.stacksOf('chilled') - PLAYER_CHILL;
+    if (surplus > 0) ctx.take('chilled', surplus);
 }
 
 // Static: every hit builds it up, and the first time it fills, it shocks. While shocked, it fills
@@ -364,11 +348,9 @@ export const ailmentBuffs = {
     wounded,
     staggering,
     dazed,
-    steadiedLong,
     burning,
     chilled,
     frozen,
-    thawingSlowly,
     staticBuildUp,
     staticFresh,
     shocked,

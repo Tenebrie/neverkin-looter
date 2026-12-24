@@ -8,7 +8,7 @@ import { sharedBarrier } from './affixes/ward.ts';
 import { ailmentBuffs } from './ailments.ts';
 import { bossAlignments } from './bossAlignments.ts';
 import { broken } from './breakBar.ts';
-import { conditions } from './conditions.ts';
+import { conditions, controlBuildUps } from './conditions.ts';
 import { conga } from './congaLine.ts';
 import { dizzy } from './dizziness.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
@@ -36,6 +36,7 @@ export const buffs = {
     fury,
     trespassing,
     ...conditions,
+    ...controlBuildUps,
     broken,
     ...bossAlignments,
     ...eliteBuffs,

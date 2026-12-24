@@ -220,6 +220,30 @@
         "page": "https://splice.com/sounds/sample/a138e986e0b2cc61af4217f3dccc6e708f9143c365e60f7bc93d1a1a56121b71/esm-gw-gun-one-shot-pistol-revolver-1-fire-small-arm-bullet-close-blast-3-wav",
         "id": "5874584d-02d2-4abc-8232-1eda4c269b3f"
     },
+    "slam-body1": {
+        "file": "ESM_Fighting_Game_One_Shot_Designed_Attack_Ground_Body_Slam_Hit_Fuzzy_Big_Smack_Drop_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/7907ef1d4ac7311cf7ce113f933839b2dc4195f784bcc69206c6c12901c4bf97/esm-fighting-game-one-shot-designed-attack-ground-body-slam-hit-fuzzy-big-smack-drop-01-wav",
+        "id": "66ff86cf-7050-4725-9a1d-5194202782ee"
+    },
+    "slam-body2": {
+        "file": "ESM_Fighting_Game_One_Shot_Designed_Attack_Ground_Body_Slam_Hit_Fuzzy_Big_Smack_Drop_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/9629c6e87136943e8f51b4aec90324ecfa27d957c448f3547743f9d35e632fb6/esm-fighting-game-one-shot-designed-attack-ground-body-slam-hit-fuzzy-big-smack-drop-02-wav",
+        "id": "0b29367c-f0c8-4e54-89fe-b07e32371612"
+    },
+    "slam-doorKick2323": {
+        "file": "DoorWoodKickHard_SFXB.2323.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/4d2aab67a496e77e5057ec8a0c2da97f72240f834fbf15630e81081120616eb1/doorwoodkickhard-sfxb-2323-wav",
+        "id": "f2c76c2c-19d7-403f-a20e-3e762bfa95dd"
+    },
+    "slam-hugeStomp": {
+        "file": "LYRE_stomp_huge_powerful_thud.wav",
+        "maker": "VOX",
+        "page": "https://splice.com/sounds/sample/74b37ea238adfb7edb8c4b29c6886335ba115b70f91ca708f68ec93156df16af/lyre-stomp-huge-powerful-thud-wav",
+        "id": "8cf5dc31-960f-47c2-a5c9-81bed68287a3"
+    },
     "stepMetal-grate": {
         "file": "FF_HN_foley_footsteps_metal_grate_step_single.wav",
         "maker": "Field & Foley",

@@ -5,7 +5,7 @@ export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
 export { getNextFloat } from './rng.ts';
 export { getPowerFactor, LEVELS_TO_DOUBLE } from './powerCurve.ts';
-export { COMPOSURE } from './buffs.ts';
+export { COMPOSURE } from './composure.ts';
 export { MELEE_REACH } from './thorns.ts';
 export { FLAT_STATS } from './stats.ts';
 export { ASSIST_SECONDS } from './killCredit.ts';

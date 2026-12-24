@@ -22,7 +22,7 @@ const content: Content = {
             moveSpeed: 5,
             acceleration: 1000,
             maxHealth: 100,
-            skills: ['poke', 'lob', 'flurry'],
+            skills: ['poke', 'lob', 'flurry', 'drum'],
             dodge: 'roll',
             body: {
                 slots: [
@@ -69,6 +69,18 @@ const content: Content = {
                     if (target) void ctx.damage(target, 100, { direct: true });
                     await ctx.wait(0.6);
                 }
+            },
+        },
+        /** Goes on for as long as its button is held. */
+        drum: {
+            ...skill,
+            channel: { every: 1, pay: () => true },
+            async execute(ctx) {
+                do {
+                    for (const target of ctx.targets())
+                        void ctx.damage(target, 100, { direct: true });
+                    await ctx.waitForNextAttack(0.1);
+                } while (ctx.isInUse());
             },
         },
         roll: { ...skill, recovery: 0.1, cooldown: 1, moveFactor: 1, execute() {} },
@@ -130,5 +142,12 @@ it('predicts the hits after a dodge as the server deals them', async () => {
         ...idle(150),
     ]);
     expect(served).toEqual([100, 125, 125, 125, 125, 100]);
+    expect(predicted).toEqual(served);
+});
+
+it('predicts every hit of a skill that is held, and none after it is let go', async () => {
+    const held = Array.from({ length: 60 }, () => 3 as const);
+    const { served, predicted } = await play([...held, ...idle(40), ...held, ...idle(40)]);
+    expect(served.length).toBeGreaterThan(16);
     expect(predicted).toEqual(served);
 });

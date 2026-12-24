@@ -235,21 +235,3 @@ it('lends her thorns against enemies in the Nature Reserve, also when they hit s
     const without = await hurt(false);
     expect(await hurt(true)).toBeGreaterThan(without + 3);
 });
-
-it('takes less time to land with every throw that follows soon after', async () => {
-    const { briar, dummies, run } = setUp([[3, 0]]);
-    const [dummy] = dummies;
-    if (!dummy) throw new Error('Nobody there');
-    const lengths: number[] = [];
-    for (let i = 0; i < 4; i++) {
-        giveBuff(content, dummy, 'airborne', briar.id);
-        lengths.push(dummy.buffs.airborne?.ticksLeft ?? 0);
-        await run(2);
-    }
-    expect(lengths).toEqual(lengths.toSorted((a, b) => b - a));
-    expect(lengths[3]).toBeLessThan((lengths[0] ?? 0) / 2);
-    // And all of it is back after a while.
-    await run(40);
-    giveBuff(content, dummy, 'airborne', briar.id);
-    expect(dummy.buffs.airborne?.ticksLeft).toBeGreaterThan((lengths[0] ?? 0) * 0.95);
-});

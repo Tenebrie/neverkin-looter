@@ -128,6 +128,8 @@ export interface SkillVfx {
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
     trail?: 'afterimage' | 'hooves' | 'boxing';
+    /** What its hits sound like, if not like a weapon. */
+    hitsLike?: 'punch' | 'slam';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */
     ghosts?: boolean;
     /** What the user's body does while it winds up and recovers. */
@@ -209,6 +211,8 @@ export interface BuffVfx {
     stills?: boolean;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
+    /** Throws whoever has it up a little each time that it grows. */
+    jolts?: boolean;
     /** Its stacks are parts of a dress that whoever has it still wears, all of them at `maxStacks`. */
     dresses?: boolean;
     /** Whoever has it hops to a beat, the same for everyone. */

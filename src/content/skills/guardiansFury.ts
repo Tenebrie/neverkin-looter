@@ -17,6 +17,7 @@ export const fury: BuffDef = {
     theme: SAP_THEME,
     seconds: 0.75,
     maxStacks: 100,
+    showsAmount: true,
 };
 
 /** Slash after slash for as long as there is sap, each wider than the last. */

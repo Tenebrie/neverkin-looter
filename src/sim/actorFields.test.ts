@@ -60,7 +60,7 @@ const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> => ({
     chosenSkills: { 0: 'jab' },
     account: 9,
     memory: { seen: true },
-    composure: { shaken: 1 },
+    composure: { shaken: { by: 1, ticksLeft: 5 } },
 });
 
 const setup = () => {

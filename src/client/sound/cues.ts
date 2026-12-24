@@ -52,6 +52,13 @@ export const CUES = defineCues({
         candidates: ['bodyHard2395', 'boxingGlove', 'sparGlove499', 'sparGlove504'],
         ...{ loudness: -3, pitch: 2, variation: 2, voices: 6, isSudden: true },
     },
+    /** Something heavy lands on someone, such as both hind hooves. */
+    slam: {
+        candidates: ['body1', 'body2', 'doorKick2323', 'hugeStomp'],
+        ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },
+        layers: [{ cue: 'thump', loudness: 1 }],
+        ducks: { by: -5, seconds: 0.12 },
+    },
     critical: {
         candidates: ['boneSnap2', 'crackBlood1', 'hammerCrunch3'],
         ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },

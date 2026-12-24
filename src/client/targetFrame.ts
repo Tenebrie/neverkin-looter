@@ -237,9 +237,11 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             .filter(({ seconds }) => seconds === undefined)
             .flatMap(({ name: modifier }) => modifier ?? []);
         const conditions = Object.entries(actor.buffs).flatMap(([buff, { stacks }]) => {
-            const { seconds, name: called, icon } = getBuffDef(content, buff);
+            const def = getBuffDef(content, buff);
+            const { seconds, name: called, icon, maxStacks = 1 } = def;
             const isShown = seconds !== undefined && called !== undefined && icon !== undefined;
-            return isShown ? [{ name: called, stacks }] : [];
+            const filled = def.tile === 'meter' ? stacks / maxStacks : undefined;
+            return isShown ? [{ name: called, stacks, filled }] : [];
         });
         const title = isFriend
             ? getName(content, actor)
@@ -271,13 +273,19 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
         row.hidden = tiles.size === 0;
     };
 
-    const drawConditions = (conditions: readonly { name: string; stacks: number }[]) => {
+    interface Condition {
+        name: string;
+        stacks: number;
+        /** From 0 to 1, if it is something that fills up. */
+        filled: number | undefined;
+    }
+    const drawConditions = (conditions: readonly Condition[]) => {
         for (const [name, tile] of passingTiles) {
             if (conditions.some((one) => one.name === name)) continue;
             tile.remove();
             passingTiles.delete(name);
         }
-        for (const { name, stacks } of conditions) {
+        for (const { name, stacks, filled } of conditions) {
             let tile = passingTiles.get(name);
             if (!tile) {
                 const keyword = getKeyword(keywords, name);
@@ -289,8 +297,10 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
                 passing.append(tile);
                 passingTiles.set(name, tile);
             }
+            tile.style.setProperty('--part', `${((filled ?? 0) * 100).toFixed(1)}%`);
             const count = tile.querySelector('.stacks');
-            if (count) count.textContent = stacks > 1 && stacks < 10 ? `${stacks}` : '';
+            const isCounted = filled === undefined && stacks > 1 && stacks < 10;
+            if (count) count.textContent = isCounted ? `${stacks}` : '';
         }
         passing.hidden = passingTiles.size === 0;
     };

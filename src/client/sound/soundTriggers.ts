@@ -119,9 +119,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
         // Lightning that strikes by itself is all there is to hear.
         if (cause === 'strike') return;
         const hitter = find(source);
-        const isPunch = hitter !== undefined && isBoxing(hitter);
-        if (isPunch) landed.set(source, time);
-        onCue(critical ? 'critical' : isPunch ? 'punch' : 'hit', importance, position);
+        if (hitter && isBoxing(hitter)) landed.set(source, time);
+        const { hitsLike = 'hit' } = hitter?.action
+            ? getSkillVfx(content, hitter.action.skill, hitter.kind)
+            : {};
+        if (critical) onCue('critical', importance, position);
+        // Something heavy stays heavy.
+        if (!critical || hitsLike === 'slam') onCue(hitsLike, importance, position);
     };
 
     const hearSkill = (

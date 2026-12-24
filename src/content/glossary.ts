@@ -201,11 +201,14 @@ export const glossary = {
     },
     composure: {
         name: 'Composure',
-        description: `Anyone who is thrown into the air, stunned, dazed or frozen bears the same less and less: each time it lasts shorter than before. It wears off by half every ${COMPOSURE.halvesIn} s.`,
+        description:
+            `The resistance to being Airborne, Stunned, Dazed or Frozen, one for each. It takes its share of what would build up, and wears down by that. Heavy enemies start with ${COMPOSURE.ofHeavy}%, and everyone gains ${COMPOSURE.gain}% each time it happens to them. ` +
+            `After ${COMPOSURE.pause} s without another attempt, it goes back to what it was.`,
     },
     fortitude: {
         name: 'Fortitude',
-        description: 'Makes each point of resistance hold more damage before it wears down.',
+        description:
+            'Makes each point of resistance hold more damage before it wears down, and each point of [[Composure]] more buildup.',
         icon: FORTITUDE_ICON,
         iconColor: 0xe6c79a,
     },

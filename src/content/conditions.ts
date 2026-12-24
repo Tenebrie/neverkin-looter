@@ -5,6 +5,7 @@ import type { BuffDef } from '../sim/api.ts';
 // `ailments.ts`.
 
 const HELD_THEME = { hot: 0xf0ffc0, main: 0x7ed957, deep: 0x1f5a24 };
+const STUN_THEME = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 const AIR_THEME = { hot: 0xfff4dc, main: 0xd9a566, deep: 0x5a3818 };
 
 /** Its explanation ends with how long it lasts, so texts that give it don't say that. */
@@ -26,6 +27,34 @@ const SPEAR_DRAG = 0.93;
 
 /** The part of a hit that goes on to whoever they are Stitched to. */
 export const STITCH_SHARE = 0.3;
+
+const AIRBORNE_ICON =
+    'M4 9.5 L12 1.5 L20 9.5 L20 13 L12 5 L4 13 Z M4 16.5 L12 8.5 L20 16.5 L20 20 L12 12 L4 20 Z M7 21.5 L17 21.5 L17 23 L7 23 Z';
+const STUNNED_ICON =
+    'M12 9 A7 7 0 1 0 12.01 9 Z M9 14.2 L10.2 13 L11.4 14.2 L12.4 13.2 L11.2 12 L12.4 10.8 L11.4 9.8 Z M4 1.5 L5 4 L7.5 5 L5 6 L4 8.5 L3 6 L0.5 5 L3 4 Z M12 0.5 L13 3 L15.5 4 L13 5 L12 7.5 L11 5 L8.5 4 L11 3 Z M20 1.5 L21 4 L23.5 5 L21 6 L20 8.5 L19 6 L16.5 5 L19 4 Z';
+
+/** How long a buildup stays after the last attempt, in seconds. */
+const BUILD_UP_SECONDS = 8;
+
+/** What fills up until someone loses control, see `BuffDef.builtUpBy`. */
+const defineBuildUp = (to: string, look: Pick<BuffDef, 'icon' | 'theme' | 'vfx'>): BuffDef => ({
+    name: `${to} Buildup`,
+    description: `When it fills, whoever has it is ${to}. Composure takes its share of it, and wears down. It fades after ${BUILD_UP_SECONDS} s.`,
+    ...look,
+    vfx: { meter: true, ...look.vfx },
+    tile: 'meter',
+    seconds: BUILD_UP_SECONDS,
+    maxStacks: 100,
+});
+
+export const controlBuildUps = {
+    airborneBuildUp: defineBuildUp('Airborne', {
+        icon: AIRBORNE_ICON,
+        theme: AIR_THEME,
+        vfx: { jolts: true },
+    }),
+    stunnedBuildUp: defineBuildUp('Stunned', { icon: STUNNED_ICON, theme: STUN_THEME }),
+} satisfies Record<string, BuffDef>;
 
 export const conditions = {
     slowed: defineCondition({
@@ -51,26 +80,23 @@ export const conditions = {
     }),
     airborne: defineCondition({
         name: 'Airborne',
-        icon: 'M4 9.5 L12 1.5 L20 9.5 L20 13 L12 5 L4 13 Z M4 16.5 L12 8.5 L20 16.5 L20 20 L12 12 L4 20 Z M7 21.5 L17 21.5 L17 23 L7 23 Z',
-        description:
-            'In the air, and helpless until they land. Heavy enemies only stagger, and go on.',
+        icon: AIRBORNE_ICON,
+        description: 'In the air, and helpless until they land.',
         theme: AIR_THEME,
         vfx: { lifts: true },
         seconds: 1.5,
         stuns: true,
-        buildsComposure: true,
-        sparesHeavy: true,
+        builtUpBy: 'airborneBuildUp',
     }),
     stunned: defineCondition({
         name: 'Stunned',
-        icon: 'M12 9 A7 7 0 1 0 12.01 9 Z M9 14.2 L10.2 13 L11.4 14.2 L12.4 13.2 L11.2 12 L12.4 10.8 L11.4 9.8 Z M4 1.5 L5 4 L7.5 5 L5 6 L4 8.5 L3 6 L0.5 5 L3 4 Z M12 0.5 L13 3 L15.5 4 L13 5 L12 7.5 L11 5 L8.5 4 L11 3 Z M20 1.5 L21 4 L23.5 5 L21 6 L20 8.5 L19 6 L16.5 5 L19 4 Z',
-        description: 'Sees stars, and can do nothing. Heavy enemies go on.',
-        theme: { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 },
+        icon: STUNNED_ICON,
+        description: 'Sees stars, and can do nothing.',
+        theme: STUN_THEME,
         vfx: { mark: 'stars' },
         seconds: 1.8,
         stuns: true,
-        buildsComposure: true,
-        sparesHeavy: true,
+        builtUpBy: 'stunnedBuildUp',
     }),
     pinned: defineCondition({
         name: 'Pinned',

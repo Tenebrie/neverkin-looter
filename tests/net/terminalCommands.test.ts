@@ -296,11 +296,11 @@ describe('the player', () => {
     });
 
     it('plays slower or faster, until told otherwise', async () => {
-        client.run('speed 0.2');
+        client.run('game speed 0.2');
         await game.tick();
         expect(game.speed).toBe(0.2);
-        expect(client.fail('speed 0')).toContain('from 0.02 to 3');
-        client.run('speed');
+        expect(client.fail('game speed 0')).toContain('from 0.02 to 3');
+        client.run('game speed');
         expect(game.speed).toBe(1);
     });
 

@@ -4,6 +4,7 @@ import { classCommand } from './commands/classCommand.ts';
 import { congaCommand } from './commands/congaCommand.ts';
 import { experienceCommand } from './commands/experienceCommand.ts';
 import { friendCommand } from './commands/friendCommand.ts';
+import { gameCommand } from './commands/gameCommand.ts';
 import { giveCommand } from './commands/giveCommand.ts';
 import { godCommand } from './commands/godCommand.ts';
 import { healCommand } from './commands/healCommand.ts';
@@ -19,7 +20,6 @@ import { riftCommand } from './commands/riftCommand.ts';
 import { saveCommand } from './commands/saveCommand.ts';
 import { scrapCommand } from './commands/scrapCommand.ts';
 import { skillCommand } from './commands/skillCommand.ts';
-import { speedCommand } from './commands/speedCommand.ts';
 import { spawnCommand } from './commands/spawnCommand.ts';
 import { teleportCommand } from './commands/teleportCommand.ts';
 import type { Command } from './defineCommand.ts';
@@ -52,6 +52,6 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     resetCommand,
     branchCommand,
     reloadCommand,
-    speedCommand,
+    gameCommand,
     congaCommand,
 ];

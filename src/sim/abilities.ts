@@ -197,8 +197,6 @@ interface Ability {
     id: number;
     skill: SkillName;
     user: Actor;
-    /** What its user does while they are at it. Another use of the same skill is another object. */
-    action: object;
     /** The exact time its code has reached, in ticks. Waiting counts from here. */
     now: number;
     outlivesUser: boolean;
@@ -277,6 +275,11 @@ export function createAbilities(
 ) {
     const running = new Set<Ability>();
     let waiting: Waiting[] = [];
+    /**
+     * What everyone has last used themselves. Whether they are still at it goes by this and not by their
+     * `action`, which is another object every tick where a client foresees its own skills.
+     */
+    const lastUses = new WeakMap<Actor, Ability>();
     /** Skills set off by something else than their user, for as soon as it is safe to run them. */
     let queued: {
         user: Actor;
@@ -458,7 +461,8 @@ export function createAbilities(
             return hits.pierces ? opponents.filter((one) => (whenMet(one) ?? met) >= met) : [];
         };
 
-        const isInUse = () => mayAct() && user.action === ability.action;
+        const isInUse = () =>
+            mayAct() && user.action?.executed === true && lastUses.get(user) === ability;
 
         const wait = (seconds: number) =>
             new Promise<void>((resume) => {
@@ -719,7 +723,6 @@ export function createAbilities(
             id: nextId++,
             skill,
             user,
-            action,
             now: world.tick - ticksLate,
             outlivesUser,
             cancelled: false,
@@ -736,6 +739,7 @@ export function createAbilities(
         const range = area.range * reach;
         const placed = { ...area, range, position: { ...position }, facing };
         const ctx = createContext(ability, placed, { ...aim }, buffs, types, aimedAt);
+        if (used) lastUses.set(user, ability);
         running.add(ability);
         active = ability;
         const run = async () => {

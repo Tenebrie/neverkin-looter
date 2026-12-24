@@ -71,7 +71,8 @@ export function resistBuildUp(
     const taken = (amount * getComposure(content, actor, buff)) / 100;
     const holds = COMPOSURE.holds * getFirmness(content, actor);
     const { by = 0, gained = 0, rest = 0 } = actor.composure?.[buff] ?? {};
-    const left = amount - taken + rest;
+    // Stacks that were too many are owed only while they last.
+    const left = amount - taken + (least > 0 ? Math.max(0, rest) : rest);
     const stacks = Math.max(least, Math.floor(left + TINY));
     shiftComposure(actor, buff, { by: by - taken / holds, gained, rest: left - stacks });
     return stacks;

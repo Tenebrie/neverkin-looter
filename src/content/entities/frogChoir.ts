@@ -9,7 +9,7 @@ const defineFrog = (note: number, color: number): EntityDef => ({
     solid: 0.25,
     // Most of the raft, as `STAGE` in `frogModel.ts`.
     reach: 2.9,
-    touch() {},
+    touch: 'noticed',
 });
 
 /**

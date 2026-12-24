@@ -135,7 +135,7 @@ export function createGround(
     const dungeon = rift?.dungeon;
     const touched = plainEntities.flatMap(({ kind, position }) => {
         const { touch, reach } = content.entities?.[kind] ?? {};
-        return touch && reach !== undefined ? [{ position, reach }] : [];
+        return typeof touch === 'function' && reach !== undefined ? [{ position, reach }] : [];
     });
     const solidsOf = (
         defs: Readonly<Record<string, EntityDef | PropDef>> = {},

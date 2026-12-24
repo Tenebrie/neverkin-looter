@@ -120,8 +120,11 @@ export interface AnyEntityDef {
      * alone, which the world never hears of. Those who talk can be clicked, and need no `prompt`.
      */
     interact?: ((ctx: EntityContext) => void) | Talk;
-    /** A player walked into its reach. */
-    touch?: (ctx: EntityContext) => void;
+    /**
+     * What happens when a player walks into its reach. Walks to somewhere else keep out of it, unless they are
+     * only `noticed`, which is told to everyone as using it is, to be seen and heard.
+     */
+    touch?: ((ctx: EntityContext) => void) | 'noticed';
 }
 
 /** Everything about a kind of entity that isn't an actor. Those have an `ActorDef`. */

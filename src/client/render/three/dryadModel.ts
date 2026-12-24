@@ -23,6 +23,8 @@ import { createSpear } from './weaponShapes.ts';
 
 type Place = readonly [number, number, number];
 
+/** How fast hooves get anywhere at most, compared with her body, in world units per second, by how fast she goes. */
+const HOOF_SPEED = { least: 8, perSpeed: 1.3 };
 /** How much of the bend of her back is left when cloth lies on it, which only knows her at rest. */
 const BEND_UNDER_CLOTH = 0.35;
 /** The length of an upper or a lower arm. */
@@ -346,6 +348,8 @@ const createDryadOf =
         let stride = 0;
         /** How much ground the current one covers. */
         let length = getStrideLength(0, 0);
+        /** Where each hoof was last, as seen from the deer. */
+        const hooves = legs.map(({ x, z }) => new THREE.Vector3(x, 0, z));
         const gait: HoofPlace = { along: 0, lift: 0 };
         /** Where she is going, seen from where she looks. Together at most 1, at full speed. */
         let ahead = 0;
@@ -516,9 +520,14 @@ const createDryadOf =
                             .applyMatrix4(fromGround);
                         hoof.lerp(
                             runningTo,
-                            Math.min(1, pace * 1.6) * (1 - ramp(stance.rise, 0, 0.1)),
+                            ramp(pace, 0.04, 0.14) * (1 - ramp(stance.rise, 0, 0.1)),
                         );
                     }
+                    // However suddenly she starts, stops or turns around.
+                    const furthest = (HOOF_SPEED.least + HOOF_SPEED.perSpeed * speed) * step;
+                    const last = hooves[index] ?? hoof;
+                    hoof.sub(last).clampLength(0, furthest / SIZE);
+                    hoof.copy(last.add(hoof));
                     hoof.sub(leg.thigh.position);
                     reachWithLeg(leg, hoof.x, hoof.y, hoof.z, bent);
                     if (isHind) {

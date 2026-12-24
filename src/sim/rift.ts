@@ -167,6 +167,9 @@ export function createRifts(
         else touching.set(actor.id, id);
     };
 
+    const tellUse = (actor: Actor, { kind, position }: Entity) =>
+        emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
+
     const travel = (actor: Actor, to: Vec2) => {
         const from = { ...actor.position };
         // Whatever was about to hit them is far away now.
@@ -206,6 +209,7 @@ export function createRifts(
             ...{ boss, portal: spawnEntity(world, portal).id },
             ...(plan.tileset !== undefined && { tileset: plan.tileset }),
         };
+        listPlayers().forEach(getUsedTo);
         // Large ones, or those next to a wall, may not quite fit where they were put.
         const ground = groundFor(world);
         for (const one of world.actors)
@@ -314,8 +318,7 @@ export function createRifts(
             );
             if (typeof found?.def.interact !== 'function') return;
             const { entity } = found;
-            const { kind, position } = entity;
-            emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
+            tellUse(actor, entity);
             found.def.interact(contextFor(actor, entity, choice));
         },
 
@@ -328,9 +331,9 @@ export function createRifts(
                 return;
             }
             touching.set(actor.id, now.entity.id);
-            const { kind, position } = now.entity;
-            emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
-            now.def.touch?.(contextFor(actor, now.entity));
+            const { entity, def } = now;
+            if (typeof def.touch === 'function') def.touch(contextFor(actor, entity));
+            else tellUse(actor, entity);
         },
 
         /** Where a dead player returns: the start of the rift they died in, or the town. */

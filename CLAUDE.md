@@ -17,6 +17,10 @@ What each is for. Its options are in the comment at the top of its script, which
   `npm run dev -- --load <folder>` starts from its world.
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
+- `workshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
+  affixes and tags. It never changes source files. What the user sends becomes a folder in
+  `logs/workshop/`, whose `changes.json` is exact and `changes.md` readable. Apply them at the source.
+  F8 works there too, and its reports have the draft instead of a world.
 - F7 in game: the user votes on the last sounds heard, kept in `logs/soundVotes.jsonl`.
 - `debug` in the game's terminal: draws what the game goes by over the picture, such as `debug collision`
   for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
@@ -88,6 +92,8 @@ Lint enforces these boundaries.
 - `src/net`: messages and connections, shared by client and server.
 - `src/server`: runs the simulation and has the final say.
 - `src/client`: input, prediction and drawing. Never decides game outcomes.
+- `src/workshop`: the item workshop, a development tool with a page of its own. It may use content, the
+  simulation and the client's tooltip and pictures. The game never imports from it.
 - `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
   the top-down debug view.
 

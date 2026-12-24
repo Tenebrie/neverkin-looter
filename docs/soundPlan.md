@@ -121,7 +121,7 @@ whether the method works, before there is any system to regret.
 - `src/client/sound/cues.ts` says what there is to hear and how loud, `soundTriggers.ts` what sets it off,
   `voices.ts` what is heard of it, and `mixGraph.ts` how it is mixed. Music has a way in, and nothing in it.
 - F7 votes on the last three sounds heard, into `logs/soundVotes.jsonl`, where the last line about a sound
-  counts. `volume` and `sound` in the terminal set the loudness and play a cue.
+  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` and `sound` in the terminal set the loudness and play a cue.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
 
 - `scripts/soundRecipes.ts` puts sounds together from pieces of raw files, such as a hoof and a plate for

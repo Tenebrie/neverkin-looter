@@ -81,7 +81,7 @@ describe('trades', () => {
 });
 
 describe('votes on sounds', () => {
-    const vote = { type: 'soundVote', sound: 'hit-swordCut1', verdict: 'out' };
+    const vote = { type: 'soundVote', sound: 'hit-swordCut1', verdict: 'out', comment: '' };
 
     it('accepts a sound and what to do about it, and nothing else', () => {
         expect(parseClientMessage(JSON.stringify({ ...vote, more: 1 }))).toEqual(vote);
@@ -91,6 +91,8 @@ describe('votes on sounds', () => {
         ['another verdict', { ...vote, verdict: 'louder' }],
         ['no sound', { ...vote, sound: undefined }],
         ['a very long name', { ...vote, sound: 'x'.repeat(65) }],
+        ['a very long comment', { ...vote, comment: 'x'.repeat(301) }],
+        ['a comment that is no text', { ...vote, comment: 1 }],
     ])('rejects one with %s', (_case, message) => {
         expect(parseClientMessage(JSON.stringify(message))).toBeUndefined();
     });

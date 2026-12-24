@@ -27,6 +27,15 @@ export const JPEG_DATA_URL = 'data:image/jpeg;base64,';
 export const SOUND_VERDICTS = ['out', 'more', 'none'] as const;
 export type SoundVerdict = (typeof SOUND_VERDICTS)[number];
 
+/** What a player thinks of a sound. */
+export interface SoundOpinion {
+    verdict: SoundVerdict;
+    /** Why it works or doesn't, in their words. May be empty. */
+    comment: string;
+}
+/** How long such a comment can be. */
+export const MAX_SOUND_COMMENT = 300;
+
 /** What someone chooses for a new character. */
 export interface NewCharacter {
     name: string;
@@ -83,7 +92,7 @@ export type ClientMessage =
     /** Measurements for the server's log. Development only. */
     | { type: 'stats'; stats: Record<string, unknown> }
     /** What the player thinks of a sound, by the name of its file, for the server's log. */
-    | { type: 'soundVote'; sound: string; verdict: SoundVerdict }
+    | ({ type: 'soundVote'; sound: string } & SoundOpinion)
     /**
      * A line typed into the terminal, answered with `answer`. `aim` is where on the ground the player
      * points, from their character, who may just have been taken somewhere else. Refused unless the
@@ -197,8 +206,10 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'stats', stats: message.stats };
     }
     if (message.type === 'soundVote' && isName(message.sound)) {
+        const { sound, comment } = message;
         const verdict = SOUND_VERDICTS.find((one) => one === message.verdict);
-        return verdict && { type: 'soundVote', sound: message.sound, verdict };
+        if (typeof comment !== 'string' || comment.length > MAX_SOUND_COMMENT) return undefined;
+        return verdict && { type: 'soundVote', sound, verdict, comment };
     }
     if (
         message.type === 'report' &&

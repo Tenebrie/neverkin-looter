@@ -102,7 +102,17 @@ test('sounds are voted out with F7 and a number, for good', async ({ page, game 
     await page.keyboard.press('Digit4');
     await expect(rows.first()).toHaveAttribute('data-verdict', 'more');
     await page.keyboard.press('Digit1');
+    // Typing uses no numbers, and leaving the field for a button keeps the text and presses that button.
+    const why = rows.nth(1).getByRole('textbox');
+    await why.fill('Too wet');
+    await page.keyboard.type(' 14');
     await rows.nth(1).getByRole('button', { name: 'Not that one' }).click();
+    await expect(why).toHaveValue('Too wet 14');
+    // Playing one says nothing about it.
+    await rows.nth(1).getByRole('button', { name: 'Play swing' }).click();
+    await page.keyboard.press('Digit7');
+    await why.press('Escape');
+    await expect(list).toBeVisible();
     await expect(rows.nth(1)).toContainText('1 of 3 left');
     await page.screenshot({ path: testInfo.outputPath('voted.png') });
     await page.keyboard.press('F7');
@@ -111,8 +121,16 @@ test('sounds are voted out with F7 and a number, for good', async ({ page, game 
     expect(await countOf(page, 'hit')).toBe(0);
 
     const log = readFileSync(testInfo.outputPath('soundVotes.jsonl'), 'utf8').trim();
-    const votes = log.split('\n').map((line) => JSON.parse(line) as { verdict: string });
-    expect(votes.map(({ verdict }) => verdict)).toEqual(['out', 'more', 'out', 'out']);
+    const votes = log
+        .split('\n')
+        .map((line) => JSON.parse(line) as { verdict: string; comment: string });
+    expect(votes.map(({ verdict, comment }) => [verdict, comment])).toEqual([
+        ['out', ''],
+        ['more', ''],
+        ['out', ''],
+        ['none', 'Too wet 14'],
+        ['out', 'Too wet 14'],
+    ]);
     expect(votes[0]).toMatchObject({ sound: all[0]?.replace('Played ', '') });
 
     const left = await play();

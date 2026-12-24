@@ -151,7 +151,7 @@ function updateMenu() {
 
 const sound = createGameSound(content, {
     getPan: (position) => (renderer.toScreen(position, 1).x / window.innerWidth) * 2 - 1,
-    onVote: (name, verdict) => session.voteOnSound(name, verdict),
+    onVote: (name, opinion) => session.voteOnSound(name, opinion),
 });
 
 // Before everything else that listens to keys, so that nothing typed into it reaches them.

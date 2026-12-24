@@ -2,7 +2,7 @@ import type { Connection } from '../net/connection.ts';
 import type { Meter } from '../net/meter.ts';
 import { touches } from '../sim/area.ts';
 import type { Verdict } from '../sim/combat.ts';
-import type { ClientMessage, NewCharacter, ServerMessage, SoundVerdict } from '../net/protocol.ts';
+import type { ClientMessage, NewCharacter, ServerMessage, SoundOpinion } from '../net/protocol.ts';
 import type { Snapshot } from '../net/snapshot.ts';
 import { createSnapshotDecoder } from '../net/snapshot.ts';
 import { TICK_RATE } from '../sim/config.ts';
@@ -84,7 +84,7 @@ export interface Session {
         report: Omit<Extract<ClientMessage, { type: 'report' }>, 'type'>,
     ): Promise<string | null>;
     /** Tells the server what we think of a sound, for its log. */
-    voteOnSound(sound: string, verdict: SoundVerdict): void;
+    voteOnSound(sound: string, opinion: SoundOpinion): void;
     /** What the terminal can do here. Undefined if the server takes no commands. */
     readonly terminal:
         Pick<Extract<ServerMessage, { type: 'terminal' }>, 'builds' | 'saves'> | undefined;
@@ -419,7 +419,7 @@ export function createSession(
         deleteCharacter: (id) => send({ type: 'delete', id }),
         create: (wanted) => send({ type: 'create', character: wanted }),
         chooseClass: (kind) => send({ type: 'class', kind }),
-        voteOnSound: (sound, verdict) => send({ type: 'soundVote', sound, verdict }),
+        voteOnSound: (sound, opinion) => send({ type: 'soundVote', sound, ...opinion }),
 
         report(report) {
             if (isClosed) return Promise.resolve(null);

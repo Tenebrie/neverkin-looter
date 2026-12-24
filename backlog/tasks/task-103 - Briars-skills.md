@@ -39,4 +39,14 @@ Generally lower damage and scaling than the other skills. Their primary job is t
 **Pinning Spear.** Toss an ethereal spear at the enemy. Basically good as it is now, but it can be a resource spender and doesn't need charges or a cooldown. Scales strongly with SP, and also strongly with AD if the weapon is a spear. 10 sap per toss.
 
 **Natural Nuisance.** A ranged cast that summons roots covered in thorns under the enemy. Small area, which scales with SP. Damage scales strongly with the thorns value (the stat that deals damage to the attacker on hit) and normally with SP. In addition to the normal status application, adds flat bleed application that scales with AD.
+### From the talk afterwards
+
+The user's answers, 2026-12-24:
+
+- **Pinning Spear** either pins only airborne enemies, with Immobilized dropped for now, or Pinned becomes a stacking buff for spears that are stuck in the enemy, shown as little spears, which other skills can play with and extract.
+- **Natural Nuisance** is a single hit, not a zone.
+- **A thorn zone** becomes a utility skill of its own: enemies in it take Briar's thorns damage when they hit any ally. This began as the lead developer's idea for Natural Nuisance.
+- **Blocking** isn't one of the two builders, as one would press it and hope to be hit, like Parry in Path of Exile.
+- **Resistance:** what takes away control completely, such as being frozen or stunned, gives a temporary resistance to that type, which fades smoothly. It can be applied again through it, but it is harder, and harder again. Other statuses are marked case by case.
+- **Passive sap** stays, at 1 or 2 per second instead of 5, or becomes a talent.
 <!-- SECTION:DESCRIPTION:END -->

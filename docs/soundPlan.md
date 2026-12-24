@@ -126,8 +126,8 @@ whether the method works, before there is any system to regret.
   sounds borrows those of the closest material, or else the ones for any, so new skills and weapons need
   nothing of their own. Unique sounds are extras.
 - `sounds` in the terminal, or `/sounds`, opens the sound library: the table and every other cue, to be
-  heard in several situations and adjusted. What the user sends becomes a folder in `logs/sounds/`, with
-  `changes.json` and `changes.md`. Apply them in `cues.ts`. Votes there count as those with F7 do.
+  heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
+  count as those with F7 do.
 - A sound keeps the name of its file wherever it is used, such as `punch-boxingGlove` for hooves, as votes
   go by it.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound

@@ -166,9 +166,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   that pushes or drags wears a boss down without knowing about it.
 - **Losing control is built up, and composure resists it,** in `sim/composure.ts`. Being Airborne, Stunned,
   Dazed or Frozen takes 100 of its buildup, see `BuffDef.builtUpBy`. Composure takes a share of that and
-  wears down by it, as resistances do with damage, and Fortitude makes both last. Everyone gains some each
-  time it happens to them, and someone heavy starts with all of it. So nobody can be kept helpless, everyone
-  can be made so, and no boss needs an exception. Players are the only ones who never freeze.
+  wears down by it, as resistances do with damage, and Fortitude makes both last. Losing control
+  restores it and adds more, also above 100%, so each time is harder until they are left alone for a while.
+  Someone heavy starts with 100%. So nobody can be kept helpless, everyone can be made so, and no boss needs
+  an exception. Players are the only ones who never freeze.
 - **The Hexdealer's next card is chosen before she draws it,** and kept until a hit earns it. It is a
   buff like her hand, so she sees it, and it can't be changed by swinging at nothing. Only the
   server knows what she hit, so it also picks the one after.

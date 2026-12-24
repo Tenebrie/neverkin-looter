@@ -338,7 +338,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   what someone wears has rolled, but not what it remembers.
 - **An affix that content lacks is left out,** such as one renamed since a world was saved, with
   a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.
-- **A killing blow is whoever's hurt the enemy in its last 10 s,** see `killCredit.ts`, so affixes that go by
+- **A killing blow belongs to all who hurt the enemy in its last 10 s,** see `killCredit.ts`, so affixes that go by
   one reward helping. The reaction `kill` is still only for who hurt them last, which the curios go by.
 - **Attack speed without a limit is safe:** a skill starts, lands and ends within one tick at most, so there are up
   to 60 uses a second, however fast someone is. Walls are checked in steps, so fast dashes don't pass them.

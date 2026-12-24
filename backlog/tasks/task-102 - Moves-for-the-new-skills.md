@@ -22,7 +22,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Animations that the classes' new skills (TASK-64) can pick from, agreed with the user on 2026-12-24 and built on the branch `skill-moves`, which starts from `affix-ideas`.
+Animations that the classes' new skills (TASK-64) can pick from, agreed with the user on 2026-12-24.
 
 - Every move plays on every body that has two arms, also those that belonged to one class, such as the pirouette, the card throw and the spear toss. The deer keeps ways of her own, such as the hind kick.
 - At least three more moves each for melee weapons, for ranged weapons and for no weapon at all.

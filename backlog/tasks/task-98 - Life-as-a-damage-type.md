@@ -35,5 +35,5 @@ What the user decided:
 
 Suggested by the lead developer, to try in play: the share is 10%. The status also builds up on allies at full health. It gives the stat, rather than healing by a rule of its own.
 
-A first version is being built on the branch `life-alignment`, which starts from `affix-ideas`.
+A first version is being built on the branch `affix-ideas`, together with the affixes.
 <!-- SECTION:DESCRIPTION:END -->

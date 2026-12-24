@@ -87,10 +87,11 @@ it('stays a number with skills that take effect at once', () => {
     }
 });
 
-it('goes from anything to anything else at any time without a jump', () => {
-    for (const [index, first] of MOVE_NAMES.entries())
+it.each(MOVE_NAMES.map((first, index) => [first, index] as const))(
+    'goes from %s to something else at any time without a jump',
+    (first, index) => {
+        const move = MOVE_NAMES[(index * 7 + 5) % MOVE_NAMES.length] ?? 'lash';
         for (const until of [0.05, 0.16, 0.24, 0.5]) {
-            const move = MOVE_NAMES[(index * 7 + 5) % MOVE_NAMES.length] ?? 'lash';
             const plan = [
                 { at: 0, move: first, until },
                 { at: until, move },
@@ -100,7 +101,8 @@ it('goes from anything to anything else at any time without a jump', () => {
                 `${first} to ${move} at ${until}`,
             );
         }
-});
+    },
+);
 
 it.each([0.4, 1, 2.5].map((speed) => [speed]))(
     'has the hit where the move says at %f times the speed, whatever came before',

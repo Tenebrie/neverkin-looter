@@ -26,9 +26,10 @@ The user's idea (2026-12-24): Life as an alignment. The share of the damage that
 What the user decided:
 
 - **Allies can be targeted** while one has at least 1% Life alignment, and not otherwise. With 100%, one shoots healing balls at them.
+- **What a projectile is aimed at decides what it hits.** Aimed at an ally, it ignores monsters until it reaches them. Aimed at anything else, it flies through allies, so that friends don't block shots at enemies. Only with Life alignment.
 - **Healing is a small, fixed share of the damage**, one predictable number, such as 1% or 10%.
 - **It heals its user** when their own area skill, such as an explosion, reaches them. They can't target themselves or send a projectile at themselves.
 - **Life has a status of its own,** which regenerates health. The user leans towards calling it Regeneration, and renaming the stat of that name to Natural Health Recovery, a pattern that works for any resource.
 
-Suggested by the lead developer, to try in play: the share is 10%. A projectile stops at an ally only if they were aimed at, and flies through others, so that friends don't block shots at enemies. The status also builds up on allies at full health. It gives the stat, rather than healing by a rule of its own.
+Suggested by the lead developer, to try in play: the share is 10%. The status also builds up on allies at full health. It gives the stat, rather than healing by a rule of its own.
 <!-- SECTION:DESCRIPTION:END -->

@@ -1,10 +1,10 @@
 ---
 id: TASK-102
 title: 'Moves for the new skills'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-24T06:01:00Z'
-updated_date: '2026-12-24T06:48:00Z'
+updated_date: '2026-12-24T17:11:00Z'
 labels: []
 dependencies: []
 priority: high
@@ -15,6 +15,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T06:48:00Z'
     status: Acceptance
+  - at: '2026-12-24T17:11:00Z'
+    status: Done
 ---
 
 ## Description
@@ -31,15 +33,18 @@ Animations that the classes' new skills (TASK-64) can pick from, agreed with the
 
 The skills themselves are the user's to design.
 
-Built on `skill-moves`, which also has Life (TASK-98). `npm run moves:show` there plays every move live, on three bodies side by side.
+In `main`. `npm run moves:show` plays every move live, on three bodies side by side.
 
 - Melee: rising cut, whirl, flurry (three hits) and plunge.
 - Ranged: burst (three shots), sky shot, low shot and turning shot.
 - Without the weapon: cast, cast on oneself, raise, ground slam, pull, lob, command, guard and channel. The last two are held as long as the skill's recovery lasts.
 
+The user accepted the animations on 2026-12-24, after a round of reports. Since then, feet stay planted and step to where a move wants them, elbows never flip, long weapons go around the body, weapons get stuck in the ground in the plunge, and petals lie over raised legs.
+
 Known to be imperfect:
 
-- In the kneel of the plunge, the Dancer's hand and weapon go through her front petals.
-- A long spear or staff still crosses a skirt in the kick and the glide.
-- The deer's fist stops at knee height in the ground slam and the plunge.
+- In the kick, the Dancer's petals crumple a little around her shin.
+- A long spear or staff still crosses a skirt in the kick, the glide and the leap.
+- The deer's fist stops at knee height in the ground slam.
+- The cooldown skills other than Hind Kick and Third Beat still have their old, quick times.
 <!-- SECTION:DESCRIPTION:END -->

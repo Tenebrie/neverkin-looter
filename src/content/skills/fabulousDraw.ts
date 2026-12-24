@@ -17,7 +17,7 @@ export const fabulousDraw = definePlayerSkill({
     theme: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
     vfx: {
         cast: 'flourish',
-        pose: 'flourish',
+        pose: { melee: 'slash', ranged: 'wideShot', otherwise: 'flourish' },
         withBuff: NEXT_CARD_COLORS,
         variants: CARD_VARIANTS,
     },

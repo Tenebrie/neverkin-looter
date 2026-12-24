@@ -430,16 +430,16 @@ function getHeldWeapons(content: Content, actor: Wielder) {
 export const getWeapons = (content: Content, actor: Wielder): WeaponItemDef[] =>
     getHeldWeapons(content, actor).map(({ def }) => def);
 
-/** The slot of the weapon whose turn it is with a skill. Undefined for bare hands. */
-export function getSlotInTurn(
+/** The weapon whose turn it is with a skill, and the slot it is in. Undefined for bare hands. */
+export function getHeldInTurn(
     content: Content,
     actor: Wielder,
     skill: SkillName,
     turn: number,
-): string | undefined {
+): { weapon: WeaponDef; slot: string | undefined } | undefined {
     const { needs } = content.skills[skill] ?? {};
     const weapons = pickWeapons(getHeldWeapons(content, actor), needs) ?? [];
-    return weapons[turn % Math.max(1, weapons.length)]?.slot;
+    return weapons[turn % Math.max(1, weapons.length)];
 }
 
 /**

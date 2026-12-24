@@ -9,7 +9,12 @@ export const ribbonLash = definePlayerSkill({
         `Lash out with a ribbon for ${damage} damage, or ${describeTip(damage, tip)} with its tip.\nEvery third lash is wider, deals ${third} and ties a ribbon to whoever is furthest away.`,
     icon: LASH_ICON,
     theme: SILK_THEME,
-    vfx: { cast: 'lash', castFollows: true, pose: 'lash', explosion: 'snip' },
+    vfx: {
+        cast: 'lash',
+        castFollows: true,
+        pose: { melee: 'slash', ranged: 'quickShot', otherwise: 'lash' },
+        explosion: 'snip',
+    },
 
     scales: { damage: 'attack', third: 'attack' },
     windup: 0.08,

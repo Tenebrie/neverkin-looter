@@ -7,9 +7,11 @@ import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
 import { getRecoveryProgress, getTurn, getWindupProgress } from '../../sim/skills.ts';
-import { getSlotInTurn } from '../../sim/stats.ts';
+import { getHeldInTurn } from '../../sim/stats.ts';
 import type { SkillName } from '../../sim/names.ts';
+import type { Pose, PoseByWeapon } from '../../sim/vfx.ts';
 import { ALL_MOVES } from '../../sim/vfx.ts';
+import type { WeaponDef } from '../../sim/weapons.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter } from '../buffMeters.ts';
@@ -110,14 +112,15 @@ export function createActorViews(content: Content, hits: RecentHits) {
 /** What the skill in use makes the body do. */
 function getPose(content: Content, actor: Actor): ActorView['pose'] {
     if (!actor.action) return undefined;
-    const name = getSkillVfx(content, actor.action.skill, actor.kind).pose;
+    const { pose } = getSkillVfx(content, actor.action.skill, actor.kind);
     const windup = getWindupProgress(actor, content);
     const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
-    if (!name || progress === undefined) return undefined;
+    if (!pose || progress === undefined) return undefined;
     const turn = getTurn(actor);
-    const slot = getSlotInTurn(content, actor, actor.action.skill, turn);
+    const held = getHeldInTurn(content, actor, actor.action.skill, turn);
     // Fists take turns as well.
-    const isLeft = slot === undefined ? turn % 2 === 1 : slot === 'offHand';
+    const isLeft = held ? held.slot === 'offHand' : turn % 2 === 1;
+    const name = typeof pose === 'string' ? pose : choosePose(pose, held?.weapon);
     const { heading } = actor.action;
     return {
         ...{ name, progress },
@@ -126,6 +129,10 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
         ...(heading !== undefined && { heading }),
     };
 }
+
+/** What a skill looks like with this weapon, or with bare hands. */
+const choosePose = (poses: PoseByWeapon, weapon: WeaponDef | undefined): Pose =>
+    !weapon || weapon.fights === 'mixed' ? poses.otherwise : poses[weapon.fights];
 
 /** How long a skill takes before and after it takes effect, as fast as someone uses it now. */
 function getSeconds(content: Content, actor: Actor, skill: SkillName) {

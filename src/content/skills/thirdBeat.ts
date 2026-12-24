@@ -9,7 +9,12 @@ export const thirdBeat = definePlayerSkill({
         `Lash out wide for ${damage} damage, or ${describeTip(damage, tip)} with the tip, and tie a ribbon to whoever is furthest away.`,
     icon: LASH_ICON,
     theme: SILK_THEME,
-    vfx: { cast: 'wideLash', castFollows: true, pose: 'wideLash', explosion: 'snip' },
+    vfx: {
+        cast: 'wideLash',
+        castFollows: true,
+        pose: { melee: 'powerStrike', ranged: 'wideShot', otherwise: 'wideLash' },
+        explosion: 'snip',
+    },
 
     scales: { damage: 'attack' },
     windup: 0.12,

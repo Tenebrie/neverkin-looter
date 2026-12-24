@@ -50,6 +50,14 @@ export type Pose =
     | 'bristle'
     | Move;
 
+/** What a body does with each kind of weapon, for skills that look like whatever is in hand. */
+export interface PoseByWeapon {
+    melee: MeleeMove;
+    ranged: RangedMove;
+    /** With bare hands, and with weapons that are both, such as decks and needles. */
+    otherwise: Pose;
+}
+
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 
 /** What using a skill causes on screen. Parts that are left out aren't shown. */
@@ -86,7 +94,7 @@ export interface SkillVfx {
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */
     ghosts?: boolean;
     /** What the user's body does while it winds up and recovers. */
-    pose?: Pose;
+    pose?: Pose | PoseByWeapon;
     explosion?:
         | 'fire'
         | 'void'

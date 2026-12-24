@@ -1,10 +1,10 @@
 ---
 id: TASK-103
 title: 'Briar’s skills'
-status: Ideas
+status: Acceptance
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-24T16:57:00Z'
+updated_date: '2026-12-24T17:26:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -15,12 +15,14 @@ ordinal: 58500
 workflow_history:
   - at: '2026-12-24T16:57:00Z'
     status: Ideas
+  - at: '2026-12-24T17:26:00Z'
+    status: Acceptance
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-The user's ideas for the Sentinel, whose canonical name is Briar, from 2026-12-24. Still being discussed. The descriptions are functional rather than copy text, and the names aren't final. What is in [brackets] needs a good synonym.
+The user's ideas for the Sentinel, whose canonical name is Briar, from 2026-12-24. A first version waits for the user's playtest on the branch `briar-skills`. The descriptions are functional rather than copy text, and the names aren't final. What is in [brackets] needs a good synonym.
 
 "Strongly" is about 100% of the stat, "weakly" about 50% or less, and without a modifier it is in between, around 70 to 80. What isn't damage scales accordingly.
 
@@ -28,9 +30,9 @@ The user's ideas for the Sentinel, whose canonical name is Briar, from 2026-12-2
 
 Generally lower damage and scaling than the other skills. Their primary job is to generate resource and set up the enemy for other skills.
 
-**Aerial Slam / Aerial [Shot].** Perform a quick three-strike combo with your current weapon, with the third attack being stronger and having a larger area. Each hit restores 1 sap, last hit restores 3. The third hit in melee is a slower ground slam that knocks the enemies up. In ranged: up and knockback. The enemies resist the air component on repeated applications, which needs a talk about how enemies resist statuses in general. The damage scales with AD and weakly with SP. The resource generation scales very weakly with SP.
+**Aerial Slam / Aerial [Shot].** Perform a quick three-strike combo with your current weapon, with the third attack being stronger and having a larger area. Each hit restores 1 sap, last hit restores 3. The third hit in melee is a slower ground slam that knocks the enemies up. In ranged: up and knockback. The enemies resist the air component on repeated applications, see Resistance below. The damage scales with AD and weakly with SP. The resource generation scales very weakly with SP.
 
-**[Open slot].** For the lead developer to suggest.
+**Hoofboop.** Briar rears up and boxes the closest enemy with her front hooves, quickly and one at a time. Each spear stuck in them is driven deeper, for more damage and 1 more sap.
 
 ### Spenders
 
@@ -39,6 +41,7 @@ Generally lower damage and scaling than the other skills. Their primary job is t
 **Pinning Spear.** Toss an ethereal spear at the enemy. Basically good as it is now, but it can be a resource spender and doesn't need charges or a cooldown. Scales strongly with SP, and also strongly with AD if the weapon is a spear. 10 sap per toss.
 
 **Natural Nuisance.** A ranged cast that summons roots covered in thorns under the enemy. Small area, which scales with SP. Damage scales strongly with the thorns value (the stat that deals damage to the attacker on hit) and normally with SP. In addition to the normal status application, adds flat bleed application that scales with AD.
+
 ### From the talk afterwards
 
 The user's answers, 2026-12-24:
@@ -49,4 +52,13 @@ The user's answers, 2026-12-24:
 - **Blocking** isn't one of the two builders, as one would press it and hope to be hit, like Parry in Path of Exile.
 - **Resistance:** what takes away control completely, such as being frozen or stunned, gives a temporary resistance to that type, which fades smoothly. It can be applied again through it, but it is harder, and harder again. Other statuses are marked case by case.
 - **Passive sap** stays, at 1 or 2 per second instead of 5, or becomes a talent.
+- **Nature Reserve** is the name of the thorn zone.
+- **Hydration Station** is the user's name for another utility skill to go with it. What it does is open, perhaps healing or sap.
+
+### What the first version decided
+
+- Impaled is the stack of spears, up to 5. Pinned is only for airborne enemies. Hind Kick kicks all spears out, for damage each.
+- Passive sap is 1 per second. A builder gives sap for at most 5 enemies per hit.
+- The lead developer chose the costs that the user didn't name: 15 sap for Natural Nuisance, 25 sap and a 12 s cooldown for Nature Reserve.
+- Nothing is balanced yet, and there is no choice of skills, so all of them are on the bar.
 <!-- SECTION:DESCRIPTION:END -->

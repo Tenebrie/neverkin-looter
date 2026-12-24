@@ -1,7 +1,7 @@
 ---
 id: TASK-98
 title: 'Life as a damage type'
-status: To Do
+status: Ideas
 assignee: []
 created_date: '2026-12-24T04:49:00Z'
 updated_date: '2026-12-24T04:49:00Z'
@@ -12,7 +12,7 @@ type: feature
 ordinal: 53500
 workflow_history:
   - at: '2026-12-24T04:49:00Z'
-    status: To Do
+    status: Ideas
 ---
 
 ## Description

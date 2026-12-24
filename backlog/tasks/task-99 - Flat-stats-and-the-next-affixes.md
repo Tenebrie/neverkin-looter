@@ -20,7 +20,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-The user's draft of affixes from the item workshop (2026-12-24), in `logs/workshop/2026-12-24_04-47-06-initial-commit`. It is built on the branch `affix-ideas`, to be tried in the game and changed by how it feels. None of its numbers are balanced.
+The user's draft of affixes from the item workshop (2026-12-24), in `logs/workshop/2026-12-24_04-47-06-initial-commit`. It is built in `main`, to be tried in the game and changed by how it feels. None of its numbers are balanced.
 
 It has precision, haste, ferocity and Healing Power in points, Swashbuckling with Daring and its family, the Altered family, tags such as `supporting`, and the unique rapier Overlock, which took over the effect of Rapid Slashes. `npm run verify` has to pass before it is merged, and saves from it can't go back to an older version.
 

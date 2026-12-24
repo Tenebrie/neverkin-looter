@@ -37,7 +37,7 @@ What the user decided:
 
 Suggested by the lead developer, to try in play: the share is 10%. The status also builds up on allies at full health. It gives the stat, rather than healing by a rule of its own.
 
-A first version is on the branch `affix-ideas`, together with the affixes. The terminal's `friend` puts an ally to practise on where the pointer is.
+A first version is in `main`, together with the affixes, and waits for the user's playtest. The terminal's `friend` puts an ally to practise on where the pointer is.
 
 Open, by how it feels: whether 10% is enough, as it is mostly 1 health a hit at low levels, whether a shot at an ally should follow them, and what healing sounds like.
 <!-- SECTION:DESCRIPTION:END -->

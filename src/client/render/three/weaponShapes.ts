@@ -9,43 +9,23 @@ import {
     LEATHER,
     paintPlain,
 } from './garments/garmentShapes.ts';
-import type { Paint } from './loftShapes.ts';
 import { createLoft, mergeShapes, mute, paintShape, placeShape } from './loftShapes.ts';
+import { createBoathook } from './weapons/boathookShape.ts';
+import { createPylonStaff } from './weapons/pylonStaffShape.ts';
+import { createRapier, createSwordcane } from './weapons/rapierShapes.ts';
+import { createRivetGun } from './weapons/rivetGunShape.ts';
+import { createSabre } from './weapons/sabreShape.ts';
+import type { WeaponShape } from './weapons/weaponParts.ts';
+import { createPlate, createRod, paintSteel } from './weapons/weaponParts.ts';
 import type { Held } from './weaponHands.ts';
 
 /** Weapons as they are held: the grip at the origin, and the point or the muzzle along x. */
 
-interface WeaponShape {
-    /** Painted, and lit by the light around it. */
-    body: THREE.BufferGeometry;
-    /** Shines by itself. */
-    shine?: THREE.BufferGeometry;
-}
+const paint = new THREE.Color();
 
 interface WeaponModel extends Held {
     create(model: WornModel): WeaponShape;
 }
-
-const paint = new THREE.Color();
-/** Steel, brighter along the edge below and where it looks up. */
-const paintSteel =
-    (steel: THREE.Color): Paint =>
-    (corner, normal) =>
-        paint.copy(steel).multiplyScalar(0.8 + 0.3 * normal.y + (corner.y < -0.02 ? 0.35 : 0));
-
-/** A round rod from one place to the next, by how far along x and how thick. */
-const createRod = (
-    points: readonly (readonly [x: number, radius: number])[],
-    one: THREE.Color,
-    sides = 6,
-) =>
-    paintShape(
-        createLoft(
-            points.map(([x, radius]) => ({ at: [x, 0, 0], size: [radius, radius] })),
-            { sides, start: 0, end: 0 },
-        ),
-        paintPlain(one),
-    );
 
 /** A cutlass: a broad, curved blade, and a brass bowl around the hand. */
 const createSword = ({ color: hex, trim = 0x9c7a42 }: WornModel): WeaponShape => {
@@ -93,64 +73,6 @@ const createSword = ({ color: hex, trim = 0x9c7a42 }: WornModel): WeaponShape =>
     };
 };
 
-/** A flat blade with its edge below, through the given places: how far along, and from where to where up. */
-const createPlate = (
-    outline: readonly (readonly [x: number, below: number, above: number])[],
-    thick: number,
-    steel: THREE.Color,
-) =>
-    paintShape(
-        createLoft(
-            outline.map(([x, below, above]) => ({
-                at: [x, (below + above) / 2, 0],
-                size: [(above - below) / 2, thick],
-            })),
-            // A flat back, and an edge below.
-            { angles: [0.35, Math.PI, Math.PI * 2 - 0.35], start: 0, end: 0 },
-        ),
-        paintSteel(steel),
-    );
-
-/** A hatchet: a wooden handle, and a head that flares down to its edge. */
-const createAxe = ({ color: hex, trim = 0x7a5a3a }: WornModel): WeaponShape => {
-    const [steel, wood] = [color(hex), color(trim)];
-    // From the back of the head down to the edge, which gets longer on the way.
-    const head = createLoft(
-        [
-            { at: [0.47, 0.06, 0], size: [0.034, 0.024] },
-            { at: [0.47, -0.03, 0], size: [0.036, 0.022] },
-            { at: [0.465, -0.12, 0], size: [0.06, 0.012] },
-            { at: [0.455, -0.18, 0], size: [0.095, 0.003] },
-        ],
-        { up: [1, 0, 0], sides: 4, start: 0, end: 0 },
-    );
-    return {
-        body: mergeShapes([
-            createRod(
-                [
-                    [-0.13, 0.026],
-                    [-0.1, 0.022],
-                    [0.2, 0.018],
-                    [0.52, 0.021],
-                ],
-                wood,
-            ),
-            createRod(
-                [
-                    [-0.07, 0.027],
-                    [0.06, 0.025],
-                ],
-                LEATHER,
-            ),
-            paintShape(head, (corner, normal) =>
-                paint
-                    .copy(steel)
-                    .multiplyScalar(0.8 + 0.25 * normal.y + (corner.y < -0.14 ? 0.4 : 0)),
-            ),
-        ]),
-    };
-};
-
 /** A butcher's: as good as a rectangle, on a handle wrapped in tape. */
 const createCleaver = ({ color: hex, trim = 0x232024 }: WornModel): WeaponShape => {
     const [steel, tape] = [color(hex), color(trim)];
@@ -174,34 +96,6 @@ const createCleaver = ({ color: hex, trim = 0x232024 }: WornModel): WeaponShape 
                     [0.09, 0.02],
                 ],
                 tape,
-            ),
-        ]),
-    };
-};
-
-/** A short kitchen knife. */
-const createKnife = ({ color: hex, trim = 0x5a4030 }: WornModel): WeaponShape => {
-    const [steel, wood] = [color(hex), color(trim)];
-    return {
-        body: mergeShapes([
-            createPlate(
-                [
-                    [0.06, -0.022, 0.022],
-                    [0.09, -0.035, 0.024],
-                    [0.24, -0.026, 0.022],
-                    [0.34, 0.01, 0.016],
-                ],
-                0.008,
-                steel,
-            ),
-            createRod(
-                [
-                    [-0.09, 0.018],
-                    [-0.07, 0.024],
-                    [0.03, 0.02],
-                    [0.06, 0.022],
-                ],
-                wood,
             ),
         ]),
     };
@@ -363,10 +257,14 @@ const createStaff = ({ color: hex, trim = 0xa05a34 }: WornModel): WeaponShape =>
 
 export const weaponModels: Readonly<Record<WeaponName, WeaponModel>> = {
     sword: { grip: 'blade', second: [-0.09, 0, 0], create: createSword },
-    axe: { grip: 'blade', second: [-0.09, 0, 0], create: createAxe },
+    sabre: { grip: 'blade', second: [-0.09, 0, 0], create: createSabre },
+    rapier: { grip: 'blade', second: [-0.09, 0, 0], create: createRapier },
+    swordcane: { grip: 'blade', second: [-0.09, 0, 0], create: createSwordcane },
     cleaver: { grip: 'blade', second: [-0.08, 0, 0], create: createCleaver },
-    knife: { grip: 'blade', second: [-0.07, 0, 0], create: createKnife },
     spear: { grip: 'pole', second: [0.62, 0, 0], create: createSpear },
+    boathook: { grip: 'pole', second: [0.62, 0, 0], create: createBoathook },
     handgun: { grip: 'handgun', second: [0.01, -0.05, -0.02], create: createHandgun },
+    rivetGun: { grip: 'handgun', second: [0.01, -0.05, -0.02], create: createRivetGun },
     staff: { grip: 'staff', second: [-0.32, 0, 0], create: createStaff },
+    pylonStaff: { grip: 'staff', second: [-0.32, 0, 0], create: createPylonStaff },
 };

@@ -1,3 +1,4 @@
+import { FIRST_LEVELS } from '../defineHigherBase.ts';
 import { defineItem } from '../defineItem.ts';
 
 export const flarePistol = defineItem({
@@ -12,6 +13,7 @@ export const flarePistol = defineItem({
     wornOn: 'weapon',
     shape: ['##', '##'],
     drop: 1,
+    dropLevels: FIRST_LEVELS,
     icon:
         'M4 7 L40 7 L40 17 L4 17 Z M38 4 L46 4 L46 20 L38 20 Z ' +
         'M6 17 L18 17 L21 44 L8 44 Z M18 17 Q28 24 22 31 L20 28 Q23 24 18 21 Z',

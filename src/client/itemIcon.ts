@@ -15,6 +15,8 @@ const EDGE_WIDTH = 1;
  * touch it. Pictures are trimmed tight.
  */
 const PICTURE_GAP = 2;
+/** How round the outer corners of an item's shape are, in pixels on screen, as the slots around it. */
+const CORNER = 4;
 /** How many pictures have been drawn, so that the ids of each one's backing and clip are its own. */
 let pictures = 0;
 
@@ -43,16 +45,35 @@ export function createItemIcon(
     const has = (x: number, y: number) => cells.some(([cx, cy]) => cx === x && cy === y);
     let fill = '';
     let edges = '';
+    const round = (CORNER * ICON_CELL) / cellPixels;
     for (const [x, y] of cells) {
         const left = x * ICON_CELL + (has(x - 1, y) ? 0 : INSET);
         const right = (x + 1) * ICON_CELL - (has(x + 1, y) ? 0 : INSET);
         const top = y * ICON_CELL + (has(x, y - 1) ? 0 : INSET);
         const bottom = (y + 1) * ICON_CELL - (has(x, y + 1) ? 0 : INSET);
-        fill += `M${left} ${top}H${right}V${bottom}H${left}Z`;
-        if (!has(x - 1, y)) edges += `M${left} ${top}V${bottom}`;
-        if (!has(x + 1, y)) edges += `M${right} ${top}V${bottom}`;
-        if (!has(x, y - 1)) edges += `M${left} ${top}H${right}`;
-        if (!has(x, y + 1)) edges += `M${left} ${bottom}H${right}`;
+        const isOuter = {
+            ...{ left: !has(x - 1, y), right: !has(x + 1, y) },
+            ...{ top: !has(x, y - 1), bottom: !has(x, y + 1) },
+        };
+        // Clockwise from the top left. Corners where two outer edges meet are round.
+        const nw = isOuter.left && isOuter.top ? round : 0;
+        const ne = isOuter.right && isOuter.top ? round : 0;
+        const se = isOuter.right && isOuter.bottom ? round : 0;
+        const sw = isOuter.left && isOuter.bottom ? round : 0;
+        const arc = (radius: number, toX: number, toY: number) =>
+            radius > 0 ? `A${radius} ${radius} 0 0 1 ${toX} ${toY}` : '';
+        const corners = [
+            { from: [right - ne, top], arc: arc(ne, right, top + ne) },
+            { from: [right, bottom - se], arc: arc(se, right - se, bottom) },
+            { from: [left + sw, bottom], arc: arc(sw, left, bottom - sw) },
+            { from: [left, top + nw], arc: arc(nw, left + nw, top) },
+        ];
+        fill += `M${left + nw} ${top}${corners.map((one) => `L${one.from.join(' ')}${one.arc}`).join('')}Z`;
+        for (const one of corners) if (one.arc) edges += `M${one.from.join(' ')}${one.arc}`;
+        if (isOuter.left) edges += `M${left} ${top + nw}V${bottom - sw}`;
+        if (isOuter.right) edges += `M${right} ${top + ne}V${bottom - se}`;
+        if (isOuter.top) edges += `M${left + nw} ${top}H${right - ne}`;
+        if (isOuter.bottom) edges += `M${left + sw} ${bottom}H${right - se}`;
     }
     const cellsPath = createSvgElement('path', { class: 'cells', d: fill }, group);
     createSvgElement('path', { class: 'edges', d: edges, 'stroke-width': `${EDGE_WIDTH}` }, group);

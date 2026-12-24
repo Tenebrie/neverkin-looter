@@ -44,7 +44,7 @@ it('always has all of its stock, and room for anything next to it', () => {
         const shelves = rollShelves(content, world, {});
         for (const [name, shop] of shops) {
             const shelf = shelves[name] ?? [];
-            const count = 'bets' in shop ? listBets(content).length : (shop.stock?.count ?? 0);
+            const count = 'bets' in shop ? listBets(content, 1).length : (shop.stock?.count ?? 0);
             expect(shelf).toHaveLength(count);
             for (const kind of Object.keys(content.items))
                 expect(findRoom(content, 'shelf', shelf, { id: -1, kind }), kind).toBeDefined();
@@ -84,7 +84,7 @@ it('has room for all of it with the best dressed shopkeepers, who can love somet
 it('takes bets on every weapon and on every place for clothes, which can all turn out well', () => {
     const { bets } = trade.shops.gambler;
     const defs = Object.entries(content.items);
-    const kinds = listBets(content);
+    const kinds = listBets(content, 1);
     const slots = new Set(defs.flatMap(([, { wornOn }]) => [wornOn].flat()));
     const taken = kinds.flatMap((kind) => [getItemDef(content, kind).wornOn].flat());
     expect(new Set(taken)).toEqual(slots);
@@ -105,7 +105,7 @@ it('takes bets on every weapon and on every place for clothes, which can all tur
 it('keeps more scrap than it gives back, over many bets', () => {
     const { bets } = trade.shops.gambler;
     const world = createWorld(1);
-    const [on] = listBets(content);
+    const [on] = listBets(content, 1);
     if (on === undefined) throw new Error('Nothing to bet on');
     let [paid, got] = [0, 0];
     for (let time = 0; time < 2000; time++) {

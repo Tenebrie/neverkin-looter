@@ -9,6 +9,7 @@ import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import type { DamageMix, DamageType, StatLine } from './stats.ts';
 import { DAMAGE_TYPES } from './stats.ts';
+import { hasTag } from './weapons.ts';
 import type { Actor, World } from './world.ts';
 
 // Rarity, affixes and what they remember. The affixes themselves live in content.
@@ -37,6 +38,8 @@ export interface WearerState {
     stillFor: number;
     /** How long it has been moving, or moved before it stopped. */
     movedFor: number;
+    /** Whether it holds one weapon in one hand, and nothing in the other. */
+    isSingleWielding: boolean;
 }
 
 /** Stats that hold only while something about the wearer does. */
@@ -102,6 +105,8 @@ export interface AffixDef<State extends AffixState = AffixState> {
     family: string;
     /** What it rolls on, as in `ItemDef.wornOn`. */
     rollsOn: readonly string[];
+    /** Of the weapons that it rolls on, only those with a tag, or only those without it, see `hasTag`. */
+    onWeapons?: { with: string } | { without: string };
     /** On what it rolls on, the first prefix is always one of its family. */
     guaranteed?: boolean;
     /**
@@ -225,8 +230,16 @@ export const getTier = (def: Pick<AffixDef, 'tiers'>, level: number): AffixTier 
     def.tiers.filter((tier) => tier.level <= level).at(-1);
 
 /** Whether an affix can be on a kind of item at all, whatever its level. */
-export const canRollOn = (affix: Pick<AffixDef, 'rollsOn'>, def: ItemDef): boolean =>
-    affix.rollsOn.some((slot) => wornOnOf(def).includes(slot));
+export function canRollOn(
+    { rollsOn, onWeapons }: Pick<AffixDef, 'rollsOn' | 'onWeapons'>,
+    def: Pick<ItemDef, 'wornOn' | 'weapon'>,
+): boolean {
+    if (!rollsOn.some((slot) => wornOnOf(def).includes(slot))) return false;
+    if (!onWeapons || !def.weapon) return true;
+    return 'with' in onWeapons
+        ? hasTag(def.weapon, onWeapons.with)
+        : !hasTag(def.weapon, onWeapons.without);
+}
 
 /** Every affix that a kind of item can have at some level, with its id. */
 export const listAffixesFor = (
@@ -346,12 +359,17 @@ export const LONGEST_FACT = 10 * TICK_RATE;
 type Facts = Partial<Pick<Actor, 'pace' | 'health'>>;
 
 /** The wearer's state, from the facts that the simulation keeps about it. */
-export function getWearerState(actor: Facts, maxHealth: number): WearerState {
+export function getWearerState(
+    actor: Facts,
+    maxHealth: number,
+    isSingleWielding: boolean,
+): WearerState {
     const { still = 0, moved = 0 } = actor.pace ?? {};
     return {
         health: maxHealth > 0 ? (actor.health ?? maxHealth) / maxHealth : 1,
         stillFor: still / TICK_RATE,
         movedFor: moved / TICK_RATE,
+        isSingleWielding,
     };
 }
 

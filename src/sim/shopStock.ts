@@ -3,6 +3,7 @@ import type { Rarity } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { BetTable } from './gambling.ts';
 import { listBets } from './gambling.ts';
+import { getDropWeight } from './items.ts';
 import { findRoom } from './inventory.ts';
 import { getItemLevel, pickByWeight } from './monsterDrops.ts';
 import { getOpenRiftLevel } from './rift.ts';
@@ -22,7 +23,7 @@ function rollShelf(content: Content, world: World, stock: ShopStock, style: numb
     const { rng } = world;
     const level = getItemLevel({ level: getOpenRiftLevel(content, world) });
     const kinds = Object.entries(items).flatMap(([kind, def]) =>
-        !isUnique(def) && stock.sells(def) ? [[kind, def.drop ?? 0] as const] : [],
+        !isUnique(def) && stock.sells(def) ? [[kind, getDropWeight(def, level)] as const] : [],
     );
     const { dressedUp = stock } = stock;
     const rarities = Object.entries(blendRarities(stock.rarities, dressedUp.rarities, style)) as [
@@ -48,7 +49,7 @@ function layOutBets(content: Content, world: World, bets: BetTable): ShelfItem[]
     if (!trade) return [];
     const level = getItemLevel({ level: getOpenRiftLevel(content, world) });
     const shelf: ShelfItem[] = [];
-    for (const kind of listBets(content)) {
+    for (const kind of listBets(content, level)) {
         const item = { id: world.nextId++, kind, level };
         const spot = findRoom(content, 'shelf', shelf, item);
         const price = getBuyingPrice(trade, bets, item);

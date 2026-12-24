@@ -339,8 +339,8 @@ const putKnives = async (page: Page, game: { world: { nextId: number; actors: Ac
     const [worn, carried] = [game.world.nextId++, game.world.nextId++];
     Object.assign(own() ?? {}, {
         inventory: {
-            bag: [{ item: { id: carried, kind: 'paringKnife' }, x: 0, y: 0, turns: 0 }],
-            worn: { mainHand: { id: worn, kind: 'paringKnife' } },
+            bag: [{ item: { id: carried, kind: 'fencingFoil' }, x: 0, y: 0, turns: 0 }],
+            worn: { mainHand: { id: worn, kind: 'fencingFoil' } },
         },
     });
     await page.keyboard.press('KeyI');

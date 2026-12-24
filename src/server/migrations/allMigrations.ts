@@ -1,5 +1,6 @@
 import { to2NameBodyAndGender } from './to2NameBodyAndGender.ts';
 import { to3CharacterList } from './to3CharacterList.ts';
+import { to4SwordsAndRapiers } from './to4SwordsAndRapiers.ts';
 
 /** Whatever JSON can hold. Migrations know nothing more about a save than that. */
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -32,7 +33,11 @@ export interface Migration {
  * nothing later can bring that back. Saves that already went through it can be loaded again from the
  * copy made before the upgrade.
  */
-export const migrations: readonly Migration[] = [to2NameBodyAndGender, to3CharacterList];
+export const migrations: readonly Migration[] = [
+    to2NameBodyAndGender,
+    to3CharacterList,
+    to4SwordsAndRapiers,
+];
 
 /** The format of a save that went through these. */
 export const getFormat = (list: readonly unknown[]): number => list.length + 1;

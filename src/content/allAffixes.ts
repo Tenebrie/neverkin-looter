@@ -19,6 +19,7 @@ import { ofTheOpening } from './affixes/ofTheOpening.ts';
 import { ofTheSidestep } from './affixes/ofTheSidestep.ts';
 import { cruel, exploiting, keenEyed } from './affixes/opportunist.ts';
 import { bracing, spiked, steadfast } from './affixes/reprisal.ts';
+import { flourishing, ofTheFreeHand, poised } from './affixes/singleWielding.ts';
 import { quickcharge, retorting, sharing } from './affixes/ward.ts';
 import { fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
 
@@ -43,6 +44,8 @@ export const affixes = {
     keenEyed,
     cruel,
     exploiting,
+    poised,
+    flourishing,
     quickcharge,
     sharing,
     retorting,
@@ -66,4 +69,5 @@ export const affixes = {
     ofTheLeech,
     ofLastOrders,
     ofTheLifeline,
+    ofTheFreeHand,
 } satisfies Record<string, AffixDef>;

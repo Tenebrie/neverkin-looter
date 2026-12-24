@@ -4,7 +4,7 @@ import { listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
-import { getGrownDef, isHolding } from '../sim/stats.ts';
+import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
@@ -185,7 +185,7 @@ function describeItem(
     if (kind !== undefined) line('kind', kind, heading);
     const fit = describeFit(def, body, listAllBodies(content));
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    appendBaseStats(heading, content, getGrownDef(content, item));
+    appendBaseStats(heading, content, getItemDef(content, item.kind));
     const keywords = getKeywords(content);
     if (item.affixes) {
         const affixes = document.createElement('div');

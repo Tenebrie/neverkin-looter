@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Json } from './migrations/allMigrations.ts';
 import { to2NameBodyAndGender } from './migrations/to2NameBodyAndGender.ts';
 import { to3CharacterList } from './migrations/to3CharacterList.ts';
+import { to4SwordsAndRapiers } from './migrations/to4SwordsAndRapiers.ts';
 
 const migrate = (...characters: Json[]) => {
     const save = { world: { weather: 'rain' }, players: [{ key: 'me', characters, friends: [1] }] };
@@ -95,4 +96,28 @@ describe('the list of a browser’s characters', () => {
         for (const none of [{}, { players: 'none' }])
             expect(to3CharacterList.migrate(structuredClone(none))).toEqual(none);
     });
+});
+
+it('turns axes into cutlasses and knives into foils wherever they are, and touches nothing else', () => {
+    const axe = {
+        kind: 'hatchet',
+        level: 8,
+        affixes: [{ id: 'searing', value: 5 }],
+        worn: ['main'],
+    };
+    const save = (first: string, second: string) => ({
+        world: {
+            drops: [{ item: { ...axe, kind: first } }],
+            clothes: [{ shop: 'a', kind: second }],
+        },
+        players: [
+            { key: 'hatchet', characters: [{ name: 'hatchet', items: [{ ...axe, kind: first }] }] },
+            { key: 'me', locker: [{ kind: second, x: 1 }, { kind: 'cap' }, null, 5] },
+        ],
+        leftOver: [{ kind: 'hatchet' }],
+    });
+    expect(to4SwordsAndRapiers.migrate(save('hatchet', 'paringKnife'))).toEqual(
+        save('harbourCutlass', 'fencingFoil'),
+    );
+    expect(to4SwordsAndRapiers.migrate({ world: {} })).toEqual({ world: {} });
 });

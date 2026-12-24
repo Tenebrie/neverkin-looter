@@ -1,3 +1,4 @@
+import { FIRST_LEVELS } from '../defineHigherBase.ts';
 import { defineItem } from '../defineItem.ts';
 
 export const harbourCutlass = defineItem({
@@ -9,6 +10,7 @@ export const harbourCutlass = defineItem({
     wornOn: 'weapon',
     shape: ['#', '#', '#'],
     drop: 1,
+    dropLevels: FIRST_LEVELS,
     icon:
         'M9 50 L8 24 Q8 10 17 2 Q20 14 16 28 L14 50 Z ' +
         'M4 50 L20 50 L20 53 Q23 60 16 66 L14 64 Q18 60 16 54 L4 54 Z M9 54 L14 54 L14 69 L9 69 Z',

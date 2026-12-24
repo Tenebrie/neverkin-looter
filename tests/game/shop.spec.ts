@@ -77,13 +77,13 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await page.goto('/');
     fillBag(game, [
         { kind: 'softBoots', level: 1 },
-        { kind: 'hatchet', level: 11 },
+        { kind: 'harbourCutlass', level: 11 },
         // What someone started with.
         { kind: 'pointedHat' },
     ]);
     const make = (kind: string) => ({ id: game.world.nextId++, kind, level: 1 });
     const partsDealer = [
-        { item: make('paringKnife'), x: 0, y: 0, price: 25 },
+        { item: make('fencingFoil'), x: 0, y: 0, price: 25 },
         { item: make('lightningStaff'), x: 2, y: 0, price: 500 },
     ].map((one) => ({ ...one, turns: 0 as const, from: 'shop' as const }));
     change(game, { scrap: 18, shelves: { ...getAccount(game).shelves, partsDealer } });
@@ -114,11 +114,11 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await expect(scrap).toHaveText('28');
     await expect(tags).toHaveText(['25', '500', '10']);
     await expect.poll(() => getAccount(game).scrap).toBe(28);
-    expect(listBag(game)).toEqual(['hatchet', 'pointedHat']);
+    expect(listBag(game)).toEqual(['harbourCutlass', 'pointedHat']);
 
     await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)), { button: 'right' });
     await expect(scrap).toHaveText('3');
-    await expect.poll(() => listBag(game)).toEqual(['hatchet', 'paringKnife', 'pointedHat']);
+    await expect.poll(() => listBag(game)).toEqual(['harbourCutlass', 'fencingFoil', 'pointedHat']);
     expect(getAccount(game).scrap).toBe(3);
 
     // What is held is sold wherever it is dropped on the shelf, and never swapped.
@@ -133,7 +133,7 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await expect(scrap).toHaveText('23');
     await expect(tags).toHaveText(['500', '10', '20']);
     await expect.poll(() => getAccount(game).scrap).toBe(23);
-    expect(listBag(game)).toEqual(['paringKnife', 'pointedHat']);
+    expect(listBag(game)).toEqual(['fencingFoil', 'pointedHat']);
 
     // Bought back for as much.
     const boots = getAccount(game).shelves.partsDealer?.find(({ price }) => price === 10);
@@ -144,13 +144,13 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await page.mouse.down({ button: 'right' });
     await page.mouse.up({ button: 'right' });
     await expect(scrap).toHaveText('13');
-    await expect.poll(() => listBag(game)).toEqual(['paringKnife', 'pointedHat', 'softBoots']);
+    await expect.poll(() => listBag(game)).toEqual(['fencingFoil', 'pointedHat', 'softBoots']);
     expect(getAccount(game).scrap).toBe(13);
     // What one starts with can be got rid of, for nothing.
     await page.mouse.move(...(await findCell(page, 'bag', 6, 0)));
     await expect(tooltip.locator('.price')).toHaveText('Sells for 0 scrap');
     await clickWithControl(page, await findCell(page, 'bag', 6, 0));
-    await expect.poll(() => listBag(game)).toEqual(['paringKnife', 'softBoots']);
+    await expect.poll(() => listBag(game)).toEqual(['fencingFoil', 'softBoots']);
     expect(getAccount(game).scrap).toBe(13);
     expect(await shop.boundingBox()).toEqual(size);
     expect(game.world.drops).toEqual([]);
@@ -360,7 +360,7 @@ test('nothing is bought or thrown away by a click that was meant for something e
             scrap: 100,
             shelves: { ...getAccount(game).shelves, partsDealer: stock(kind) },
         });
-    restock('paringKnife');
+    restock('fencingFoil');
     await openShop(page, game, 'partsDealer');
     await page.mouse.move(...(await findCell(page, 'shelf', 0, 0)));
     // The shelf changes under the pointer, as when a friend kills a boss, and a click comes right after.
@@ -371,15 +371,15 @@ test('nothing is bought or thrown away by a click that was meant for something e
                 .querySelector('#inventory .shelf .item')
                 ?.dispatchEvent(new PointerEvent('pointerdown', { button: 2, bubbles: true }));
         const observer = new MutationObserver(() => {
-            if (!shelf?.querySelector('[data-item="hatchet"]')) return;
+            if (!shelf?.querySelector('[data-item="harbourCutlass"]')) return;
             observer.disconnect();
             // Once it is all drawn.
             setTimeout(press, 50);
         });
         if (shelf) observer.observe(shelf, { childList: true, subtree: true });
     });
-    restock('hatchet');
-    await expect(page.locator('#inventory .shelf [data-item="hatchet"]')).toBeVisible();
+    restock('harbourCutlass');
+    await expect(page.locator('#inventory .shelf [data-item="harbourCutlass"]')).toBeVisible();
     await page.waitForTimeout(600);
     expect(getAccount(game).scrap).toBe(100);
     await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)), { button: 'right' });
@@ -411,7 +411,7 @@ test('nothing is bought or thrown away by a click that was meant for something e
 test('large prices fit on narrow things', async ({ page, game }, testInfo) => {
     await page.goto('/?renderer=flat');
     const partsDealer = [999, 1791, 9999, 12_345].map((price, index) => ({
-        ...{ item: { id: game.world.nextId++, kind: 'paringKnife', level: 1 }, x: index, y: 0 },
+        ...{ item: { id: game.world.nextId++, kind: 'fencingFoil', level: 1 }, x: index, y: 0 },
         ...{ price, turns: 0 as const, from: 'shop' as const },
     }));
     change(game, { scrap: 1234567, shelves: { ...getAccount(game).shelves, partsDealer } });
@@ -484,7 +484,7 @@ for (const keeper of ['partsDealer', 'gardener', 'curioDealer', 'bartender'])
         await page.goto('/');
         fillBag(game, [
             { kind: 'softBoots', level: 1 },
-            { kind: 'hatchet', level: 3 },
+            { kind: 'harbourCutlass', level: 3 },
         ]);
         change(game, { scrap: 120 });
         await openShop(page, game, keeper);

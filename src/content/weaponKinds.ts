@@ -1,9 +1,8 @@
 /** Every kind of weapon, and what it is called in the middle of a sentence. */
 export const weaponKinds = {
     sword: 'sword',
+    rapier: 'rapier',
     spear: 'spear',
-    axe: 'axe',
-    knife: 'knife',
     needle: 'needle',
     handgun: 'handgun',
     staff: 'staff',
@@ -12,5 +11,8 @@ export const weaponKinds = {
 
 export type WeaponKind = keyof typeof weaponKinds;
 
-/** What a skill can need of a weapon, see `SkillDef.needs`. */
-export type WeaponTag = WeaponKind | 'melee' | 'ranged';
+/** What a weapon can be beside its kind. Single-wielding ones want the other hand empty. */
+export type WeaponTrait = 'singleWielding';
+
+/** What skills and affixes can need of a weapon, see `hasTag`. */
+export type WeaponTag = WeaponKind | WeaponTrait | 'melee' | 'ranged' | 'attack' | 'spell';

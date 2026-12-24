@@ -1334,6 +1334,10 @@
                 background: #17112aee;
             }
             /* That of any screen, see surfacePainter.ts. By itself, it is as large as its pixels. */
+            /* Its paint can't follow it past its ends, see `paintedScrolling.ts`. */
+            [data-scrolls] {
+                overscroll-behavior: none;
+            }
             .paint {
                 position: absolute;
                 inset: 0;

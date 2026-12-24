@@ -326,7 +326,10 @@ export function createSkillMenu(host: HTMLElement, content: Content) {
             if (slotState !== shownSlots) fillSlots();
             if (textState !== shownTexts) fillTexts(owner);
             [shownList, shownSlots, shownTexts] = [listState, slotState, textState];
-            painter.paint(performance.now());
+        },
+        /** Call every frame, also while the game is paused. */
+        paint(time: number): void {
+            if (!overlay.hidden) painter.paint(time);
         },
     };
 }

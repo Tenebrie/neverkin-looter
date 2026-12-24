@@ -1,5 +1,6 @@
 import { createPass } from '../bar/glPass.ts';
 import { rgbOf } from '../bar/motion.ts';
+import { createPaintedScrolling } from './paintedScrolling.ts';
 import { MOST_CALM, MOST_SPOTS, PAINT_SHADER, SPOTS } from './paintShader.ts';
 
 // Paints what ordinary HTML lies on. An element says so with attributes:
@@ -67,6 +68,8 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
         root.toggleAttribute('data-unpainted', false);
     });
 
+    const scrolling = createPaintedScrolling(root);
+    let lastFrame = 0;
     const pointer = { x: -9999, y: -9999 };
     window.addEventListener('pointermove', ({ clientX, clientY }) => {
         Object.assign(pointer, { x: clientX, y: clientY });
@@ -144,7 +147,11 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
 
     return {
         paint(time) {
-            if (gl.isContextLost() || time - last < 1000 / RATE - 1) return;
+            const hasScrolled = scrolling.move(Math.min((time - lastFrame) / 1000, 0.1));
+            lastFrame = time;
+            // Along with what scrolls, it is painted in every frame.
+            const isDue = hasScrolled || time - last >= 1000 / RATE - 1;
+            if (gl.isContextLost() || !isDue) return;
             const seconds = Math.min((time - last) / 1000, 0.1);
             if (time - last > UNSEEN) since.clear();
             last = time;

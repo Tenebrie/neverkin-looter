@@ -109,3 +109,38 @@ test('a tap hits whom it was meant for, wherever the pointer goes next', async (
     // Afterwards she looks at the pointer again.
     await expect.poll(() => Math.cos(briar.facing)).toBeLessThan(-0.9);
 });
+
+test('the skills keep their paint while a report is written, and scroll no further than they go', async ({
+    page,
+    game,
+}) => {
+    await start(page, game);
+    await page.keyboard.press('KeyK');
+    const list = page.locator('#skill-menu .list');
+    const { x, y } = await middleOf(list);
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 9000);
+    const getLeft = () =>
+        list.evaluate((all) => all.scrollHeight - all.clientHeight - all.scrollTop);
+    await expect.poll(getLeft).toBeLessThan(1);
+    await page.mouse.wheel(0, -9000);
+    await expect.poll(() => list.evaluate((all) => all.scrollTop)).toBe(0);
+
+    /** How much of the middle of the panel is painted, from 0 to 1. */
+    const getPaint = () =>
+        page.locator('#skill-menu canvas.paint').evaluate((canvas: HTMLCanvasElement) => {
+            const copy = document.createElement('canvas');
+            [copy.width, copy.height] = [20, 20];
+            const picture = copy.getContext('2d');
+            picture?.drawImage(canvas, 0, 0, 20, 20);
+            return (picture?.getImageData(10, 10, 1, 1).data[3] ?? 0) / 255;
+        });
+    await expect.poll(getPaint).toBeGreaterThan(0.8);
+    await page.keyboard.press('F8');
+    await expect(page.locator('#report')).toBeVisible();
+    // The game is only drawn once a second by now.
+    for (let i = 0; i < 25; i++) {
+        expect(await getPaint()).toBeGreaterThan(0.8);
+        await page.waitForTimeout(100);
+    }
+});

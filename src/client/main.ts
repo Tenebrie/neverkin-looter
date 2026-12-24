@@ -803,6 +803,7 @@ function frame(time: number) {
     });
     characterScreen.show(isGoingBack ? undefined : choice, session.saveProblem);
     characterScreen.paint(time);
+    skillMenu.paint(time);
     const { figure } = characterScreen;
     if (!player && figure)
         renderer.render(characterStage.view(figure, characterScreen.turn, time / 1000));

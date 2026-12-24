@@ -261,7 +261,7 @@ export function createCombat(
         for (const [type, part] of Object.entries(resistedByType) as [DamageType, number][])
             if (part > 0) onAbsorbed?.(target, type, part);
         if (barrierBroken) onBarrierBroken?.(target);
-        onHit?.(target, { amount, source });
+        onHit?.(target, { amount, source, ...(attack.cause && { cause: attack.cause }) });
         if (target.health === 0) {
             die(target, source);
             onLanded?.(landed, amount);

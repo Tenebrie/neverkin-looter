@@ -19,7 +19,6 @@ export const trespassing: BuffDef = {
     icon: ICON,
     theme: BRAMBLE_THEME,
     seconds: STEP * 2,
-    lendsThorns: true,
 };
 
 /** Where nobody lays a hand on an ally unpunished. */
@@ -41,12 +40,13 @@ export const natureReserve = definePlayerSkill({
     ...costsSap(COST),
     outlivesUser: true,
     async execute(ctx) {
-        const { radius, seconds, maxThrow } = ctx.values;
+        const { radius, seconds, thorns, maxThrow } = ctx.values;
         const spot = limitThrow(ctx, maxThrow);
         // Its fence stands for as long as the warning would.
         void ctx.telegraph(spot, radius, seconds, { from: spot });
         for (let left = seconds; left > 0; left -= STEP) {
-            for (const target of ctx.opponents(spot, radius)) ctx.give(target, 'trespassing');
+            for (const target of ctx.opponents(spot, radius))
+                ctx.give(target, 'trespassing', { thorns });
             await ctx.wait(STEP);
         }
     },

@@ -28,8 +28,16 @@ export interface Buff {
     healing?: number;
     /** Its stacks, each with the time that they have left, see `BuffDef.stacksEndAlone`. Only the server knows. */
     parts?: readonly BuffPart[];
+    /** Thorns that answer every hit of whoever has it, by the id of whoever lent them. Only the server knows. */
+    lent?: Readonly<Record<number, LentThorns>>;
     /** Where its owner got it, if that matters. Only its owner's client hears about it. */
     from?: Vec2;
+}
+
+/** Each lender's run out on their own, however many share the buff. See `thorns.ts`. */
+interface LentThorns {
+    readonly thorns: number;
+    readonly ticksLeft: number;
 }
 
 /** Stacks that were given together, and so end together. */
@@ -146,11 +154,6 @@ export interface BuffDef {
      */
     sparesHeavy?: boolean;
     /**
-     * Whoever has it takes the thorns of whoever gave it with every hit of theirs, wherever both are, see
-     * `thorns.ts`.
-     */
-    lendsThorns?: boolean;
-    /**
      * Whoever gets it builds up composure against it, so that the next ones last shorter, see
      * `COMPOSURE`. For whatever takes away control.
      */
@@ -249,7 +252,11 @@ export function giveBuff(
     actor: Actor,
     buff: BuffName,
     source: number,
-    { stacks = 1, healing }: { stacks?: number | undefined; healing?: Healing } = {},
+    {
+        stacks = 1,
+        healing,
+        thorns,
+    }: { stacks?: number | undefined; healing?: Healing; thorns?: number | undefined } = {},
 ): void {
     const def = getBuffDef(content, buff);
     const { seconds, maxStacks = 1, tether, remembersPlace, stats, stuns, shared = {} } = def;
@@ -278,10 +285,15 @@ export function giveBuff(
     if (def.buildsComposure && !isSpared(content, actor, buff)) {
         const composure = getComposure(actor, buff);
         // A shorter one never ends what is still going on.
-        ticksLeft = Math.max(had?.ticksLeft ?? 0, ticksLeft / (1 + composure));
-        actor.composure = { ...actor.composure, [buff]: composure + COMPOSURE.gain };
+        const left = had?.ticksLeft ?? 0;
+        ticksLeft = Math.max(left, ticksLeft / (1 + composure));
+        // Only from what it did to them, so that several at once count as one.
+        if (ticksLeft > left)
+            actor.composure = { ...actor.composure, [buff]: composure + COMPOSURE.gain };
     }
     const given = Math.min(after, stacks);
+    const lent =
+        thorns === undefined ? had?.lent : { ...had?.lent, [source]: { thorns, ticksLeft } };
     actor.buffs = {
         ...actor.buffs,
         [buff]: {
@@ -294,6 +306,7 @@ export function giveBuff(
                 ],
             }),
             source,
+            ...(lent && { lent }),
             ...(healingLeft > 0 && { healing: healingLeft }),
             ...((tether !== undefined || remembersPlace) && { from: { ...actor.position } }),
         },
@@ -357,11 +370,19 @@ function keepNewest(parts: readonly BuffPart[], stacks: number): BuffPart[] {
 /** A buff a tick later, without the stacks that ended. */
 function ageBuff(buff: Buff): Buff {
     const ticksLeft = buff.ticksLeft - 1;
-    if (!buff.parts) return { ...buff, ticksLeft };
+    const lent = buff.lent && {
+        lent: Object.fromEntries(
+            Object.entries(buff.lent)
+                .map(([id, one]) => [id, { ...one, ticksLeft: one.ticksLeft - 1 }] as const)
+                .filter(([, one]) => one.ticksLeft > TINY),
+        ),
+    };
+    if (!buff.parts) return { ...buff, ticksLeft, ...lent };
     const parts = buff.parts
         .map((part) => ({ ...part, ticksLeft: part.ticksLeft - 1 }))
         .filter((part) => part.ticksLeft > TINY);
-    return { ...buff, ticksLeft, parts, stacks: parts.reduce((sum, one) => sum + one.stacks, 0) };
+    const stacks = parts.reduce((sum, one) => sum + one.stacks, 0);
+    return { ...buff, ticksLeft, ...lent, parts, stacks };
 }
 
 /** Lets time pass for an actor's buffs, and for what its definition does on its own. */

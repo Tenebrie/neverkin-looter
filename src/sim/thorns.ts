@@ -1,7 +1,8 @@
+import type { TakenHit } from './actorHooks.ts';
 import { getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
 import type { Content } from './content.ts';
-import { getActorDef, getBuffDef } from './content.ts';
+import { getActorDef } from './content.ts';
 import { getStats } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
@@ -11,31 +12,28 @@ import type { Actor, World } from './world.ts';
  */
 export const MELEE_REACH = 3;
 
-/** Lets thorns answer hits: those of whoever was hit, and those that someone else lends, see `lendsThorns`. */
+/** Lets thorns answer hits: those of whoever was hit, and those lent against the attacker, see `Buff.lent`. */
 export function createThorns(content: Content, world: World, combat: () => Combat) {
-    const findActor = (id: number) => world.actors.find((actor) => actor.id === id);
     return {
         /** Someone was hit, whether or not it went through. */
-        struck(actor: Actor, source: number): void {
-            const by = findActor(source);
+        struck(actor: Actor, { source, cause }: Pick<TakenHit, 'source' | 'cause'>): void {
+            // Neither do items answer items, so that thorns never go back and forth.
+            if (cause === 'item' || cause === 'tie') return;
+            const by = world.actors.find(({ id }) => id === source);
             if (!by || by.health <= 0) return;
             if (getActorDef(content, by).team === getActorDef(content, actor).team) return;
+            /** By whose they are: each has thorns only once, also if they stand among those they lent. */
+            const answers = new Map<number, number>();
+            const answer = (id: number, thorns: number) =>
+                answers.set(id, Math.max(answers.get(id) ?? 0, thorns));
             const [x, y] = [by.position.x - actor.position.x, by.position.y - actor.position.y];
             const isClose = Math.hypot(x, y) <= MELEE_REACH + getRadius(content, by);
-            // Each has thorns only once, also if they stand among those they lent.
-            const owners = new Set<Actor>();
-            if (isClose && actor.health > 0) owners.add(actor);
-            for (const name in by.buffs) {
-                const lender = getBuffDef(content, name).lendsThorns
-                    ? findActor(by.buffs[name]?.source ?? -1)
-                    : undefined;
-                if (lender) owners.add(lender);
-            }
-            for (const owner of owners) {
-                const { thorns } = getStats(content, owner);
-                if (thorns <= 0) continue;
-                const types = { physical: 1 };
-                const hit = { source: owner.id, target: by, amount: thorns, types };
+            if (isClose && actor.health > 0) answer(actor.id, getStats(content, actor).thorns);
+            for (const { lent = {} } of Object.values(by.buffs))
+                for (const [id, { thorns }] of Object.entries(lent)) answer(Number(id), thorns);
+            for (const [id, amount] of answers) {
+                if (amount <= 0) continue;
+                const hit = { source: id, target: by, amount, types: { physical: 1 } };
                 combat().attack({ ...hit, cause: 'item' }, () => {});
             }
         },

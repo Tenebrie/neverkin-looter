@@ -1,4 +1,4 @@
-import type { BuffDef, SelfContext } from '../../sim/api.ts';
+import type { BuffDef, SelfContext, Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { SAP_THEME } from '../treeSap.ts';
 
@@ -46,15 +46,12 @@ export const guardiansFury = definePlayerSkill({
         self.take('sap', getCost(self));
         self.give('fury');
     },
-    async execute(ctx) {
+    execute(ctx) {
         const { damage, edge } = ctx.values;
         const { x, y } = ctx.user.position;
-        await Promise.all(
-            ctx.targets({ by: 'body', damage }).map(({ position }, index, targets) => {
-                const distance = Math.hypot(position.x - x, position.y - y);
-                const isAtEdge = distance >= ctx.range * EDGE;
-                return ctx.damage(targets[index]!, damage + (isAtEdge ? edge : 0));
-            }),
-        );
+        const damageAt = (at: Readonly<Vec2>) =>
+            damage + (Math.hypot(at.x - x, at.y - y) >= ctx.range * EDGE ? edge : 0);
+        for (const target of ctx.targets({ by: 'body', damage: damageAt }))
+            void ctx.damage(target, damageAt(target.position));
     },
 });

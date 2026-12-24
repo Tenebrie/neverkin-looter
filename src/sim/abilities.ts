@@ -121,6 +121,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         seconds: number,
         options?: { from?: Vec2; variant?: string },
     ): Promise<void>;
+    /** Whether something that flies has reached the ally it was aimed at, see `HitsWith`. */
+    hasReachedAlly(): boolean;
     /** Everyone on the user's team who touches a circle, also the user. */
     friends(point: Vec2, radius: number): Actor[];
     /**
@@ -134,9 +136,13 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     show(center: Vec2, radius: number, options?: { variant?: string; unforeseen?: boolean }): void;
     /**
      * Gives someone a buff, or another stack of it. `healing` is given back over the time it lasts,
-     * on top of what is still to come.
+     * on top of what is still to come. `thorns` answer every hit of theirs while they have it.
      */
-    give(target: Actor, buff: BuffName, options?: { stacks?: number; healing?: number }): void;
+    give(
+        target: Actor,
+        buff: BuffName,
+        options?: { stacks?: number; healing?: number; thorns?: number },
+    ): void;
     takeFrom(target: Actor, buff: BuffName): void;
     /** Whether a buff is a condition, see `BuffDef.condition`. */
     readonly isCondition: (buff: BuffName) => boolean;
@@ -394,6 +400,8 @@ export function createAbilities(
             baseAmount: number,
             { buildUp, unforeseen: isUnforeseen }: Pick<HitsWith, 'buildUp' | 'unforeseen'> = {},
         ) => {
+            // Something that only finds its way there, and does the rest afterwards.
+            if (baseAmount <= 0) return;
             // With what a dodge adds, as for a hit. What only counts against someone hit has no part in it.
             const hit = ability.used ? addAfterDodge(stats) : stats;
             const critical = rollCritical(ally.id) < getCriticalChance(content, user, hit);
@@ -476,6 +484,7 @@ export function createAbilities(
                         : undefined;
                 });
             },
+            hasReachedAlly: () => hasReached,
             friends(point, radius) {
                 if (!mayAct()) return [];
                 const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
@@ -588,10 +597,11 @@ export function createAbilities(
                 });
                 return wait(seconds);
             },
-            give(target, buff, { stacks, healing } = {}) {
+            give(target, buff, { stacks, healing, thorns } = {}) {
                 if (!mayAct() || target.health <= 0) return;
                 giveBuff(content, target, buff, user.id, {
                     stacks,
+                    thorns,
                     ...(healing !== undefined && {
                         healing: countHealing(content, user, healing),
                     }),

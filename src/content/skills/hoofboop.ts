@@ -28,7 +28,7 @@ export const hoofboop = definePlayerSkill({
         const distanceTo = ({ position }: { position: { x: number; y: number } }) =>
             Math.hypot(position.x - user.position.x, position.y - user.position.y);
         const [target] = ctx
-            .targets({ by: 'body', damage })
+            .targets({ by: 'projectile', damage, pierces: false })
             .toSorted((a, b) => distanceTo(a) - distanceTo(b));
         if (!target) return;
         const spears = target.buffs.impaled?.stacks ?? 0;

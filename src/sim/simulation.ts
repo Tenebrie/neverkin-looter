@@ -127,7 +127,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             buffs.hit(actor, hit);
             hooks.strike(hit);
             items.struck(actor, hit.source, hit.amount);
-            thorns.struck(actor, hit.source);
+            thorns.struck(actor, hit);
         },
         onTypes: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onLanded(attack, amount) {

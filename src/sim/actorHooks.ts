@@ -1,3 +1,4 @@
+import type { Attack } from './combat.ts';
 import type { BuffName } from './names.ts';
 import type { Attempt } from './attempt.ts';
 import { giveBuff } from './buffs.ts';
@@ -29,6 +30,8 @@ export interface ActorContext<Memory extends object = object> {
 
 /** A hit that an actor took. */
 export interface TakenHit {
+    /** See `Attack.cause`. */
+    cause?: Attack['cause'];
     amount: number;
     /** The id of whoever did it. */
     source: number;

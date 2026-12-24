@@ -5,8 +5,8 @@ import { toVector } from './direction.ts';
 const STEP = 1 / 60;
 
 /**
- * Something that flies straight ahead of its user until it meets someone. Returns where it ended, and whom it
- * met there, if anyone. `seconds` is how long it would take to the end of the skill's range.
+ * Something that flies straight ahead of its user until it meets someone. Returns where it ended, and which
+ * opponent it met there, if any. Aimed at an ally, it ends at them. `seconds` is how long it would take to the end of the skill's range.
  */
 export async function flyToFirst(
     ctx: SkillContext,
@@ -23,7 +23,7 @@ export async function flyToFirst(
         const at = { x: start.x + way.x, y: start.y + way.y };
         const [target] = ctx.opponents(at, width, { from: from ?? at, hits });
         from = at;
-        if (target) return { at, target };
+        if (target || ctx.hasReachedAlly()) return { at, target };
         await ctx.wait(STEP);
     }
     return { at: from ?? start, target: undefined };

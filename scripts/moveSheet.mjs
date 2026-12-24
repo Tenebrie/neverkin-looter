@@ -1,5 +1,5 @@
 // Draws how bodies move: for every combination of the given moves, weapons and bodies a strip of eight
-// moments, from the side and from the game's own camera.
+// moments, from the side, from the front and from the game's own camera.
 //   npm run moves:sheet -- slash,thrust --weapons sword,spear --bodies dancer,dryad
 //   npm run moves:sheet -- backslash --weapons sword --from slash      one move after another
 //   npm run moves:sheet -- thrust --from pirouette:0.2                interrupted at that moment
@@ -70,7 +70,7 @@ if (errors.length > 0) {
 }
 console.log(args.out);
 
-/** The sheet: for each combination its name, its strip from the side and the one from the game's camera. */
+/** The sheet: for each combination its name, and its strips from each side. */
 function createSheet(drawn) {
     const strip = ({ row, captions, pictures }) => `
         <section>

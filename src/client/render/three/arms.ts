@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { ramp } from './loftShapes.ts';
 
 /** An arm of two parts, each of them drawn along its y axis, from the shoulder to the hand. */
 export interface Arm {
@@ -10,6 +11,8 @@ export interface Arm {
 /** An arm that reaches ahead, on the right, and where its elbow points then: down and out. */
 const AHEAD = new THREE.Vector3(0.97, -0.23, 0).normalize();
 const ELBOW = new THREE.Vector3(-0.15, -0.62, 0.77).normalize();
+/** And once it hangs, when it is swung back from there: hardly out at all, or they would look like a robot. */
+const HANGING = new THREE.Vector3(-0.15, -0.95, 0.28).normalize();
 const swing = new THREE.Quaternion();
 
 /**
@@ -21,8 +24,10 @@ const swing = new THREE.Quaternion();
 export function aimElbow(out: THREE.Vector3, reach: THREE.Vector3, side: number): THREE.Vector3 {
     // Worked out for the right arm, and mirrored for the left one.
     out.set(reach.x, reach.y, reach.z * side).normalize();
+    // Not behind the back, where the elbow has to go around the body.
+    const hanging = ramp(-out.y, 0.6, 0.97) * ramp(out.x, -0.4, 0);
     swing.setFromUnitVectors(AHEAD, out);
-    out.copy(ELBOW).applyQuaternion(swing);
+    out.lerpVectors(ELBOW, HANGING, hanging).normalize().applyQuaternion(swing);
     out.z *= side;
     return out;
 }

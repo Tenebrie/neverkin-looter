@@ -32,7 +32,7 @@ const MAX_STEP = 1 / 90;
  * How far a leg keeps silk away: around it, above and below it, and at most. From `free` on, in metres
  * from the hips, a leg is out in the open, as in a glide, and the silk falls away from it.
  */
-const LEG_ROOM = { wide: 0.13, high: 0.3, most: 0.22, free: 0.62 };
+const LEG_ROOM = { wide: 0.13, high: 0.3, most: 0.42, free: 0.78 };
 
 /** Between two of her colours, by where a petal is. */
 const PEARL = new THREE.Color(0xf4f4ff);

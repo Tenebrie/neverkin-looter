@@ -16,8 +16,9 @@ describe.each([1, -1])('an arm on side %s', (side) => {
 
     it('has its elbow behind it as it hangs, and out of the body wherever it goes', () => {
         const hanging = aim(0.1, -1, 0.1);
-        expect(hanging.x).toBeLessThan(-0.6);
-        expect(hanging.z * side).toBeGreaterThan(0.3);
+        expect(hanging.x).toBeLessThan(-0.8);
+        expect(hanging.z * side).toBeGreaterThan(0.1);
+        expect(hanging.z * side).toBeLessThan(0.4);
         // Across the chest, behind the back and above the head.
         expect(aim(0.6, -0.2, -0.7).x).toBeGreaterThan(0.2);
         expect(aim(-0.5, -0.8, 0.2).z * side).toBeGreaterThan(0.4);

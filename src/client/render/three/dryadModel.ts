@@ -11,7 +11,7 @@ import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
 import { createArmMover } from './arms.ts';
 import type { Leg, LegBend, Stand } from './legs.ts';
-import { bendLeg, createFooting, createLifts, mixBends, reachWithLeg } from './legs.ts';
+import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
 import { ramp } from './loftShapes.ts';
 import type { Stance } from './moves/mover.ts';
 import { createTurning } from './turning.ts';
@@ -239,7 +239,8 @@ const createDryadOf =
         const footing = createFooting(spots);
         const stand: Stand = { x: 0, z: 0, turn: 0, size: SIZE };
         const turning = createTurning(body);
-        const liftHoof = createLifts(legs.length);
+        /** Where her hooves should be, which a move may change. */
+        const targets = spots.map((spot) => ({ ...spot, isLoose: false }));
         const [hoof, toDeer] = [new THREE.Vector3(), new THREE.Matrix4()];
         const [bent, other]: [LegBend, LegBend] = [
             { aside: 0, ahead: 0, knee: 0 },
@@ -414,18 +415,22 @@ const createDryadOf =
 
                 Object.assign(stand, { x, z, turn: facing });
                 const isPlanted = pace < 0.12;
-                if (isPlanted) footing.update(stand, step);
+                for (const [index, { isHind, z: side }] of legs.entries()) {
+                    const [spot, target] = [spots[index], targets[index]];
+                    if (!spot || !target) continue;
+                    target.x = spot.x + getStep(isHind, side);
+                    const isRaised = isHind ? rear < -0.01 : rear > 0.01;
+                    target.isLoose = !isPlanted || isRaised || stance.rise > 0.01;
+                }
+                footing.update(stand, step, targets);
                 /** Her hind legs kick once her haunches are up. */
                 const kicking = ramp(-rear, 0, 0.06);
                 const rearing = ramp(rear, 0, 0.12);
                 for (const [index, leg] of legs.entries()) {
                     const { phase, isHind } = leg;
-                    const spot = (isPlanted ? footing.feet : spots)[index] ?? { x: 0, z: 0 };
-                    const wanted = getStep(isHind, leg.z);
-                    const up = ('lift' in spot ? spot.lift : 0) + liftHoof(index, wanted, step);
-                    hoof.set(spot.x + wanted, up, spot.z)
-                        .applyMatrix4(toDeer)
-                        .sub(leg.thigh.position);
+                    const at = footing.feet[index];
+                    if (!at) continue;
+                    hoof.set(at.x, at.lift, at.z).applyMatrix4(toDeer).sub(leg.thigh.position);
                     reachWithLeg(leg, hoof.x, hoof.y, hoof.z, bent);
 
                     const angle = (stride + phase) * Math.PI * 2;

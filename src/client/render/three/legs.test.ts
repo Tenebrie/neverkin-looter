@@ -66,6 +66,41 @@ describe('feet', () => {
         });
     });
 
+    it('get where a move wants them in quick steps, without ever sliding', () => {
+        const footing = createFooting(spots);
+        footing.update(at(0), 0.01);
+        const target = { x: 0.35, z: 0.15 };
+        let last = footing.feet.map((foot) => ({ ...foot }));
+        let time = 0;
+        for (; time < 0.4; time += 0.01) {
+            // As a move gets there: little by little.
+            const part = Math.min(1, time / 0.15);
+            const targets = [
+                { x: -0.22 * part, z: -0.15 },
+                { x: target.x * part, z: target.z },
+            ];
+            footing.update(at(0), 0.01, targets);
+            for (const [index, { x, lift }] of footing.feet.entries()) {
+                if (lift === 0 && last[index]?.lift === 0) expect(x).toBeCloseTo(last[index].x);
+            }
+            expect(footing.feet.filter(({ lift }) => lift > 0.03).length).toBeLessThan(2);
+            last = footing.feet.map((foot) => ({ ...foot }));
+        }
+        expect(footing.feet[1]?.x).toBeCloseTo(target.x, 1);
+        expect(footing.feet[0]?.x).toBeCloseTo(-0.22, 1);
+    });
+
+    it('follow without a step while they are in the air', () => {
+        const footing = createFooting(spots);
+        footing.update(at(0), 0.01);
+        const targets = spots.map(({ z }) => ({ x: 0.3, z, isLoose: true }));
+        for (let frame = 0; frame < 40; frame++) footing.update(at(0), 0.01, targets);
+        for (const { x, lift } of footing.feet) {
+            expect(x).toBeCloseTo(0.3, 2);
+            expect(lift).toBe(0);
+        }
+    });
+
     it('come along at once when the body is put somewhere else', () => {
         const footing = createFooting(spots);
         footing.update(at(0), 0.01);

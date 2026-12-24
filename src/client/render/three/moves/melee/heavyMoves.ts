@@ -125,9 +125,17 @@ export const powerStrike: WeaponMove<MeleeGrip> = {
                 { at: 0.5, roll: -1.3, turn: -0.08 },
             ],
         ],
-        // Pushed in with both hands, as through sailcloth.
+        // Pushed in with both hands, as through sailcloth. The left one aims, and takes hold on the way.
         needle: [
-            { at: -0.3, hand: [0.06, 0.4, 0.3], yaw: 0, pitch: 0.05, both: 0.8, turn: -0.5 },
+            {
+                at: -0.3,
+                hand: [0.04, 0.44, 0.34],
+                other: [0.44, 0.44, -0.06],
+                yaw: 0,
+                pitch: 0.05,
+                both: 0,
+                turn: -0.5,
+            },
             { at: 0, hand: [0.46, 0.42, 0.06], yaw: 0, pitch: 0, both: 1, turn: 0.2 },
             { at: 0.12, hand: [0.54, 0.42, 0.03], yaw: 0, pitch: -0.05, both: 1, turn: 0.28 },
             { at: 0.5, hand: [0.5, 0.4, 0.05], yaw: 0, pitch: 0, both: 0.8, turn: 0.22 },

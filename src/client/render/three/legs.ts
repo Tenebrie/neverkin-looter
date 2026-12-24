@@ -63,14 +63,19 @@ export function bendLeg({ thigh, shin }: Leg, { aside, ahead, knee }: Readonly<L
     shin.rotation.z = -knee;
 }
 
-/** How long a step takes that puts a foot back under someone, in seconds, and how high it goes. */
-const STEP = { seconds: 0.2, height: 0.055 };
+/**
+ * How long a step takes that puts a foot back under someone, in seconds, and one that a move asks for. How
+ * high it goes, and how much higher per metre, up to the most.
+ */
+const STEP = { seconds: 0.2, quick: 0.13, height: 0.045, perMetre: 0.12, most: 0.1 };
 /** How far a step has come when the next foot may lift, so that someone always stands on one. */
 const NEARLY_DOWN = 0.85;
 /** A foot follows once it is this far from where it belongs, in metres before `size`. */
 const TOO_FAR = 0.13;
 /** Further than this, and they were put somewhere else. */
 const TELEPORT = 1.2;
+/** How soon a foot in the air gets to where it belongs, per second. */
+const LOOSE = 22;
 
 /** Where a foot is, on the ground as seen from the body: x ahead and z to the right. */
 export interface Foot {
@@ -88,15 +93,34 @@ export interface Stand {
     size: number;
 }
 
+/** Where a foot should be, as seen from the body. */
+export interface FootTarget {
+    x: number;
+    z: number;
+    /** Whether it is in the air anyway, and goes there without a step, as in a jump. */
+    isLoose?: boolean;
+}
+
 /**
- * Feet that stand still in the world while the body above them turns or shifts, and take a step after it
- * when it gets too far, one after the other. `spots` are where they belong, as seen from the body.
+ * Feet that stand still in the world while the body above them turns or shifts, or a move wants them
+ * elsewhere, and take a step when they are too far from there, one after the other. A foot on the ground never
+ * slides. `spots` are where they belong at rest, as seen from the body.
  */
 export function createFooting(spots: readonly { x: number; z: number }[]) {
     const feet: Foot[] = spots.map(({ x, z }) => ({ x, z, lift: 0 }));
-    /** In the world. `step` is how far a foot has come on its way to its spot, or 1 if it stands. */
-    const placed = spots.map(() => ({ x: 0, z: 0, fromX: 0, fromZ: 0, step: 1 }));
+    /** In the world. `step` is how far a foot has come on its way to its target, or 1 if it stands. */
+    const placed = spots.map(() => ({ x: 0, z: 0, fromX: 0, fromZ: 0, step: 1, high: 0, away: 0 }));
     let isPlaced = false;
+
+    /** The one that is furthest from where it belongs, if any is too far. */
+    const findNext = (targets: readonly FootTarget[]) => {
+        let next: (typeof placed)[number] | undefined;
+        for (const [index, foot] of placed.entries()) {
+            if (foot.step < 1 || targets[index]?.isLoose) continue;
+            if (foot.away > (next?.away ?? TOO_FAR)) next = foot;
+        }
+        return next;
+    };
 
     return {
         feet: feet as readonly Readonly<Foot>[],
@@ -110,56 +134,64 @@ export function createFooting(spots: readonly { x: number; z: number }[]) {
             foot.step = 1;
             isPlaced = true;
         },
-        update({ x, z, turn, size }: Stand, step: number): void {
+        /** Moves on by a frame. `targets` are where a move wants the feet, in the order of `spots`. */
+        update(
+            { x, z, turn, size }: Stand,
+            step: number,
+            targets: readonly FootTarget[] = spots,
+        ): void {
             const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-            /** How many others are on their way, as someone has to stay on the ground. */
-            const stepping = placed.reduce(
-                (sum, foot) => sum + (foot.step < NEARLY_DOWN ? 1 : 0),
-                0,
-            );
-            let isFree = stepping < Math.max(1, spots.length / 2);
+            const toWorldX = (at: FootTarget) => x + (at.x * cos + at.z * sin) * size;
+            const toWorldZ = (at: FootTarget) => z + (at.z * cos - at.x * sin) * size;
+            /** How many are on their way, as someone has to stay on the ground. */
+            let stepping = 0;
+            for (const [index, foot] of placed.entries()) {
+                const target = targets[index];
+                if (!target) continue;
+                foot.away = Math.hypot(toWorldX(target) - foot.x, toWorldZ(target) - foot.z) / size;
+                if (!target.isLoose && (!isPlaced || foot.away > TELEPORT))
+                    [foot.x, foot.z, foot.step, foot.away] = [
+                        toWorldX(target),
+                        toWorldZ(target),
+                        1,
+                        0,
+                    ];
+                if (foot.step < NEARLY_DOWN) stepping++;
+            }
+            const next = stepping < Math.max(1, spots.length / 2) ? findNext(targets) : undefined;
+            if (next) {
+                [next.fromX, next.fromZ, next.step] = [next.x, next.z, 0];
+                next.high = Math.min(STEP.most, STEP.height + next.away * STEP.perMetre);
+            }
+            const settling = Math.exp(-step * LOOSE);
             for (const [index, spot] of spots.entries()) {
-                const [foot, shown] = [placed[index], feet[index]];
-                if (!foot || !shown) continue;
-                const spotX = x + (spot.x * cos + spot.z * sin) * size;
-                const spotZ = z + (spot.z * cos - spot.x * sin) * size;
-                const away = Math.hypot(spotX - foot.x, spotZ - foot.z) / size;
-                if (!isPlaced || away > TELEPORT) {
-                    [foot.x, foot.z, foot.step] = [spotX, spotZ, 1];
-                } else if (foot.step >= 1 && away > TOO_FAR && isFree) {
-                    [foot.fromX, foot.fromZ, foot.step] = [foot.x, foot.z, 0];
-                    isFree = false;
+                const [foot, shown, target] = [placed[index], feet[index], targets[index]];
+                if (!foot || !shown || !target) continue;
+                if (target.isLoose) {
+                    shown.x = target.x + (shown.x - target.x) * settling;
+                    shown.z = target.z + (shown.z - target.z) * settling;
+                    shown.lift *= settling;
+                    [foot.x, foot.z, foot.step] = [toWorldX(shown), toWorldZ(shown), 1];
+                    continue;
                 }
                 if (foot.step < 1) {
-                    foot.step = Math.min(1, foot.step + step / STEP.seconds);
+                    const isAsked = Math.hypot(target.x - spot.x, target.z - spot.z) > 0.05;
+                    const seconds = isAsked ? STEP.quick : STEP.seconds;
+                    foot.step = Math.min(1, foot.step + step / seconds);
                     const part = foot.step * foot.step * (3 - 2 * foot.step);
-                    foot.x = foot.fromX + (spotX - foot.fromX) * part;
-                    foot.z = foot.fromZ + (spotZ - foot.fromZ) * part;
+                    foot.x = foot.fromX + (toWorldX(target) - foot.fromX) * part;
+                    foot.z = foot.fromZ + (toWorldZ(target) - foot.fromZ) * part;
                 }
                 const [dx, dz] = [(foot.x - x) / size, (foot.z - z) / size];
                 shown.x = dx * cos - dz * sin;
                 shown.z = dx * sin + dz * cos;
-                shown.lift = foot.step < 1 ? Math.sin(foot.step * Math.PI) * STEP.height : 0;
+                shown.lift =
+                    foot.step < 1
+                        ? Math.max(shown.lift * settling, Math.sin(foot.step * Math.PI) * foot.high)
+                        : shown.lift * settling;
+                if (shown.lift < 1e-4) shown.lift = 0;
             }
             isPlaced = true;
         },
-    };
-}
-
-/** How high a foot goes for how fast a move takes it somewhere, at most, and how soon. */
-const LIFT = { perSpeed: 0.018, most: 0.07, quick: 40 };
-
-/** Lifts feet that a move puts somewhere else, `count` of them, rather than having them slide there. */
-export function createLifts(count: number) {
-    const feet = Array.from({ length: count }, () => ({ at: 0, lift: 0 }));
-    /** `at` is how far the move has put that foot. Returns how high it is meanwhile. */
-    return (index: number, at: number, step: number): number => {
-        const foot = feet[index];
-        if (!foot || step <= 0) return 0;
-        const wanted = Math.min(LIFT.most, (Math.abs(at - foot.at) / step) * LIFT.perSpeed);
-        foot.at = at;
-        // Frames are never quite even, and feet shouldn't show it.
-        foot.lift += (wanted - foot.lift) * (1 - Math.exp(-step * LIFT.quick));
-        return foot.lift;
     };
 }

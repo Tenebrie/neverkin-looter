@@ -10,9 +10,10 @@ import { createShownPose } from '/src/client/shownPose.ts';
 export const RUN = 7;
 /** As in threeRenderer.ts: how steeply the game's camera looks down, in degrees. */
 const GAME_ANGLE = 57;
-/** Looked at from their right, and from the game's camera while they face a little towards it. */
+/** Looked at from their right, from the front, where arms clip most visibly, and from the game's camera while they face a little towards it. */
 export const VIEWS = {
     side: { steep: 4, around: 0 },
+    front: { steep: 12, around: Math.PI / 2 },
     game: { steep: GAME_ANGLE, around: -0.7 },
 };
 const NO_GLOW = vec3(0);

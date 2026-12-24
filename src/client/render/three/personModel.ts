@@ -9,7 +9,7 @@ import { ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
 import type { Foot, Leg, LegBend, Stand } from './legs.ts';
 import { createArmMover } from './arms.ts';
-import { bendLeg, createFooting, createLifts, mixBends, reachWithLeg } from './legs.ts';
+import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
 import type { Held, WeaponHands } from './weaponHands.ts';
 import { createWeaponHands, STRETCH } from './weaponHands.ts';
 import { createSpear } from './weaponShapes.ts';
@@ -225,8 +225,8 @@ export function createPerson(
     const footing = createFooting(spots);
     const ankle = new THREE.Vector3();
     const stand: Stand = { x: 0, z: 0, turn: 0, size: build.size };
-    /** How far each foot is from its spot because of a move, a frame ago. */
-    const liftFoot = createLifts(legs.length);
+    /** Where the feet should be, which a move may change. */
+    const targets = spots.map((spot) => ({ ...spot, isLoose: false }));
     const standing: LegBend = { aside: 0, ahead: 0, knee: 0 };
     const running: LegBend = { aside: 0, ahead: 0, knee: 0 };
     const raised: LegBend = { aside: 0, ahead: 0, knee: 0 };
@@ -259,7 +259,6 @@ export function createPerson(
         const free = pace * (1 - Math.min(1, Math.max(0, stance.legs)));
         Object.assign(stand, { x: body.position.x, z: body.position.z, turn: facing });
         const isPlanted = pace < 0.12;
-        if (isPlanted) footing.update(stand, step);
 
         let lowest = 0;
         for (const leg of legs) lowest = Math.max(lowest, run(leg));
@@ -267,20 +266,27 @@ export function createPerson(
         const inAir = Math.abs(Math.sin(stride * Math.PI * 2)) * 0.07 * pace * pace;
         const whenRunning = lowest + ANKLE + inAir;
 
+        for (const [index, place] of places.entries()) {
+            const [spot, target] = [spots[index], targets[index]];
+            if (!spot || !target) continue;
+            const { side } = place.leg;
+            place.raise = side < 0 ? stance.raiseLeft : stance.raiseRight;
+            place.knee = side < 0 ? stance.kneeLeft : stance.kneeRight;
+            place.up = ramp(Math.abs(place.raise) + Math.abs(place.knee) * 0.5, 0, 0.5);
+            // The foot ahead does most of a step.
+            const ahead = side * stance.step;
+            target.x = spot.x + ahead * (ahead > 0 ? 0.6 : 0.4);
+            target.isLoose = !isPlanted || place.up > 0.01 || stance.rise > 0.01;
+        }
+        footing.update(stand, step, targets);
+
         /** As high as both feet allow that are on the ground. */
         let most = STANDING;
         for (const [index, place] of places.entries()) {
             const { side } = place.leg;
-            const foot = (isPlanted ? footing.feet : spots)[index] ?? NOWHERE;
-            // The foot ahead does most of a step.
-            const ahead = side * stance.step;
-            const stepped = ahead * (ahead > 0 ? 0.6 : 0.4);
-            place.lift = foot.lift + liftFoot(index, stepped, step);
-            place.raise = side < 0 ? stance.raiseLeft : stance.raiseRight;
-            place.knee = side < 0 ? stance.kneeLeft : stance.kneeRight;
-            place.up = ramp(Math.abs(place.raise) + Math.abs(place.knee) * 0.5, 0, 0.5);
-            place.x =
-                foot.x + stepped - stance.shift - Math.sin(pelvis.rotation.y) * side * hipWidth;
+            const foot = footing.feet[index] ?? NOWHERE;
+            place.lift = foot.lift;
+            place.x = foot.x - stance.shift - Math.sin(pelvis.rotation.y) * side * hipWidth;
             place.z = foot.z - sideways - Math.cos(pelvis.rotation.y) * side * hipWidth;
             const away = Math.min(0.7, Math.hypot(place.x, place.z));
             const reach = JOINTS.leg * 2 * 0.985;
@@ -360,7 +366,7 @@ export function createPerson(
         const swing = Math.sin(stride * Math.PI * 2) * pace;
         for (const { side } of arms)
             (side < 0 ? resting.left : resting.right).set(
-                0.04 + 0.1 * pace + swing * side * 0.26,
+                0.08 + 0.06 * pace + swing * side * 0.26,
                 -0.05 + 0.2 * pace + Math.sin(clock * 1.1 + side) * 0.006,
                 side * (0.29 - 0.05 * pace) * build.shoulders,
             );

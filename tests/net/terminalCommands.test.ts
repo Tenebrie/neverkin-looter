@@ -295,6 +295,15 @@ describe('the player', () => {
         expect(client.getActor().invulnerable).toBeFalsy();
     });
 
+    it('plays slower or faster, until told otherwise', async () => {
+        client.run('speed 0.2');
+        await game.tick();
+        expect(game.speed).toBe(0.2);
+        expect(client.fail('speed 0')).toContain('from 0.02 to 3');
+        client.run('speed');
+        expect(game.speed).toBe(1);
+    });
+
     it('gets buffs, another class and ready skills', () => {
         client.run('buff bless 3');
         expect(client.getActor().buffs['blessed']?.stacks).toBe(3);

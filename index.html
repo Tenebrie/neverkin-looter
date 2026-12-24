@@ -1338,6 +1338,15 @@
             [data-scrolls] {
                 overscroll-behavior: none;
             }
+            /* Fades where it goes on, but not while one of its tooltips is open, which would fade too. */
+            [data-scrolls]:not(:has(.tile:hover, .tooltip:is([data-pinned], [data-held]))) {
+                mask-image: linear-gradient(
+                    transparent,
+                    #000 var(--above, 0px),
+                    #000 calc(100% - var(--below, 0px)),
+                    transparent
+                );
+            }
             .paint {
                 position: absolute;
                 inset: 0;

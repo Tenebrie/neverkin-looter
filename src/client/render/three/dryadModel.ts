@@ -75,6 +75,12 @@ const PAW = { ahead: 1.2, knee: 0.08 };
 /** How both of them do in turn, see `Carriage.drum`: around how far ahead, how far they go up and down, and how far their knees bend. */
 const DRUM = { ahead: 1.3, up: 0.16, knee: 1.25 };
 
+/**
+ * How her hind hooves step while she boxes: how long each stays, how far ahead and back and how much further apart
+ * they go, and how far ahead of a moving body they are put, in seconds.
+ */
+const FOOTWORK = { seconds: 0.42, ahead: 0.12, back: 0.1, wide: 1.35, lead: 0.16 };
+
 /** When each leg swings, as a part of the stride: front left and right, then hind left and right. */
 const LEGS = [
     { x: 0.12, z: -0.15, phase: 0 },
@@ -246,9 +252,12 @@ const createDryadOf =
         const footing = createFooting(spots);
         const stand: Stand = { x: 0, z: 0, turn: 0, size: SIZE };
         const turning = createTurning(body);
+        const going = { x: 0, z: 0 };
         /** Where her hooves should be, which a move may change. */
         const targets = spots.map((spot) => ({ ...spot, isLoose: false }));
         const [hoof, toDeer] = [new THREE.Vector3(), new THREE.Matrix4()];
+        /** The same, but from the ground, for hooves that stay on it while the rest of her rears up. */
+        const fromGround = new THREE.Matrix4();
         const [bent, other]: [LegBend, LegBend] = [
             { aside: 0, ahead: 0, knee: 0 },
             { aside: 0, ahead: 0, knee: 0 },
@@ -422,17 +431,33 @@ const createDryadOf =
                     Math.min(CROUCH.most, relaxed + Math.max(0, weight)) * (1 - pace);
                 deer.updateMatrix();
                 toDeer.copy(deer.matrix).invert();
+                figure.updateMatrix();
+                fromGround.multiplyMatrices(figure.matrix, deer.matrix).invert();
 
                 Object.assign(stand, { x, z, turn: facing });
                 const isPlanted = pace < 0.12;
+                /** On her hind legs she steps rather than runs, also on the spot, as boxers do. */
+                const isBoxing = stance.drum > 0.5;
+                const stepsOf = (isHind: boolean, side: number) => {
+                    if (!isBoxing || !isHind) return getStep(isHind, side);
+                    // One after the other, forward and back, never quite in time.
+                    const beat = clock / FOOTWORK.seconds + (side > 0 ? 0.5 : 0);
+                    return Math.sin(beat * Math.PI) + Math.sin(beat * 2.3) * 0.4 > 0
+                        ? FOOTWORK.ahead
+                        : -FOOTWORK.back;
+                };
                 for (const [index, { isHind, z: side }] of legs.entries()) {
                     const [spot, target] = [spots[index], targets[index]];
                     if (!spot || !target) continue;
-                    target.x = spot.x + getStep(isHind, side);
+                    target.x = spot.x + stepsOf(isHind, side);
+                    target.z = spot.z * (isBoxing && isHind ? FOOTWORK.wide : 1);
                     const isRaised = isHind ? rear < -0.01 : rear > 0.01;
-                    target.isLoose = !isPlanted || isRaised || stance.rise > 0.01;
+                    const isStepping = isPlanted || (isBoxing && isHind);
+                    target.isLoose = !isStepping || isRaised || stance.rise > 0.01;
                 }
-                footing.update(stand, step, targets, turning.coming);
+                going.x = isBoxing ? motion.velocity.x * FOOTWORK.lead : 0;
+                going.z = isBoxing ? motion.velocity.y * FOOTWORK.lead : 0;
+                footing.update(stand, step, targets, turning.coming, going);
                 /** Her hind legs do what a move says once her haunches are up, or all of her, as far as it says. */
                 const hindRaise = stance.raiseLeft + stance.raiseRight;
                 const hindKnee = stance.kneeLeft + stance.kneeRight;
@@ -444,7 +469,11 @@ const createDryadOf =
                     const { phase, isHind } = leg;
                     const at = footing.feet[index];
                     if (!at) continue;
-                    hoof.set(at.x, at.lift, at.z).applyMatrix4(toDeer).sub(leg.thigh.position);
+                    hoof.set(at.x, at.lift, at.z);
+                    const isGrounded = targets[index]?.isLoose === false;
+                    if (isGrounded) hoof.multiplyScalar(SIZE).applyMatrix4(fromGround);
+                    else hoof.applyMatrix4(toDeer);
+                    hoof.sub(leg.thigh.position);
                     reachWithLeg(leg, hoof.x, hoof.y, hoof.z, bent);
 
                     const angle = (stride + phase) * Math.PI * 2;
@@ -456,7 +485,7 @@ const createDryadOf =
                     other.aside = -swung * STRIDE.aside.angle * aside;
                     other.ahead = swung * STRIDE.ahead.angle * ahead + knee + (isHind ? 0.16 : 0);
                     other.knee = isHind ? 0.3 + lifted * 0.9 : lifted * 1.2;
-                    mixBends(bent, other, Math.min(1, pace * 1.6));
+                    if (!isGrounded) mixBends(bent, other, Math.min(1, pace * 1.6));
                     if (isHind) {
                         Object.assign(other, { aside: 0, ahead: hindRaise });
                         other.knee = hindKnee;
@@ -477,7 +506,7 @@ const createDryadOf =
                         mixBends(bent, other, stance.drum * rearing);
                     }
                     bendLeg(leg, bent);
-                    if (isPlanted) continue;
+                    if (isPlanted || isGrounded) continue;
                     // Where her hooves are at the end of a run is where they stay.
                     hoof.set(0, -leg.lower, 0).applyEuler(leg.shin.rotation);
                     hoof.y -= THIGH;

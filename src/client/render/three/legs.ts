@@ -81,6 +81,8 @@ const TELEPORT = 1.2;
 /** How soon a foot in the air gets to where it belongs, per second. */
 const LOOSE = 22;
 
+const NOWHERE_ELSE = { x: 0, z: 0 };
+
 /** Where a foot is, on the ground as seen from the body: x ahead and z to the right. */
 export interface Foot {
     x: number;
@@ -157,15 +159,23 @@ export function createFooting(spots: readonly { x: number; z: number }[]) {
             targets: readonly FootTarget[] = spots,
             /** How far the body is about to turn from `turn`, against `rotation.y`, so that all of them follow. */
             coming = 0,
+            /** How far it is about to get in the time that a step takes, in the world, for steps while it moves on. */
+            going: { x: number; z: number } = NOWHERE_ELSE,
         ): void {
             const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
             const landing = turn - Math.min(AHEAD, Math.max(-AHEAD, coming));
             const [landCos, landSin] = [Math.cos(landing), Math.sin(landing)];
             // What is in the air goes along with the body, and what steps goes to where the body will be.
             const toWorldX = (at: FootTarget) =>
-                x + (at.isLoose ? at.x * cos + at.z * sin : at.x * landCos + at.z * landSin) * size;
+                x +
+                (at.isLoose
+                    ? (at.x * cos + at.z * sin) * size
+                    : (at.x * landCos + at.z * landSin) * size + going.x);
             const toWorldZ = (at: FootTarget) =>
-                z + (at.isLoose ? at.z * cos - at.x * sin : at.z * landCos - at.x * landSin) * size;
+                z +
+                (at.isLoose
+                    ? (at.z * cos - at.x * sin) * size
+                    : (at.z * landCos - at.x * landSin) * size + going.z);
             for (const [index, foot] of placed.entries()) {
                 const target = targets[index];
                 if (!target) continue;
@@ -198,7 +208,9 @@ export function createFooting(spots: readonly { x: number; z: number }[]) {
                     continue;
                 }
                 if (foot.step < 1) {
-                    const isAsked = Math.hypot(target.x - spot.x, target.z - spot.z) > 0.05;
+                    const isAsked =
+                        Math.hypot(target.x - spot.x, target.z - spot.z) > 0.05 ||
+                        Math.hypot(going.x, going.z) > 0.05;
                     const seconds = isAsked ? STEP.quick : STEP.seconds;
                     foot.step = Math.min(1, foot.step + step / seconds);
                     const part = foot.step * foot.step * (3 - 2 * foot.step);

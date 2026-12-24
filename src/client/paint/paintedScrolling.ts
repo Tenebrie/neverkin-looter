@@ -3,6 +3,15 @@ const QUICK = 35;
 /** Close enough to be there, in pixels. */
 const THERE = 0.5;
 
+/** Over how many pixels a list fades at an end that it goes on beyond. */
+const FADE = 36;
+
+/** How much of a list is out of sight above and below, as far as that matters to how it fades. */
+export const getHidden = ({ scrollTop, scrollHeight, clientHeight }: Element) => ({
+    above: Math.min(FADE, scrollTop),
+    below: Math.min(FADE, Math.max(0, scrollHeight - clientHeight - scrollTop)),
+});
+
 /**
  * Scrolls the lists inside of `root` that have `data-scrolls`, a frame at a time. Browsers scroll by themselves
  * whenever they like, and beyond the ends, so what is painted on a canvas would lag behind the text on it.
@@ -35,7 +44,12 @@ export function createPaintedScrolling(root: HTMLElement) {
                 else moving.set(list, { at: next, goal });
             }
             const before = seen;
-            const lists = [...root.querySelectorAll('[data-scrolls]')];
+            const lists = [...root.querySelectorAll<HTMLElement>('[data-scrolls]')];
+            for (const list of lists) {
+                const { above, below } = getHidden(list);
+                list.style.setProperty('--above', `${above}px`);
+                list.style.setProperty('--below', `${below}px`);
+            }
             seen = new Map(lists.map((list) => [list, list.scrollTop]));
             return lists.some((list) => (before.get(list) ?? 0) !== list.scrollTop);
         },

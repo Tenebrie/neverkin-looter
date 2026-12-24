@@ -89,72 +89,83 @@ export const createBoop =
     };
 
 /** How many of the hits can be seen each second, and how long each. There are fewer than it looks like. */
-const PUNCHES = { perSecond: 85, seconds: 0.17 };
+const PUNCHES = { perSecond: 190, seconds: 0.14 };
+/** One in so many is only a wide, faint haze, which hides the hooves behind it now and then. */
+const HAZE = 0.3;
 
-/** So many hits that nobody can count them: short streaks that end in front of her, each with a pop. */
+/** One hit, as seen from her: where it begins and ends, ahead, to her right and up. */
+interface Punch {
+    from: { ahead: number; aside: number; up: number };
+    to: { ahead: number; aside: number; up: number };
+    wide: number;
+    strength: number;
+    age: number;
+}
+
+const createPunch = (radius: number): Punch => {
+    // Out of where her hooves are, to all over a circle that faces them.
+    const [angle, far] = [Math.random() * Math.PI * 2, Math.sqrt(Math.random())];
+    const [aside, up] = [Math.cos(angle) * far, Math.sin(angle) * far];
+    const isHaze = Math.random() < HAZE;
+    return {
+        from: { ahead: between(0, 0.75), aside: aside * 0.3, up: 1.75 + up * 0.35 },
+        to: { ahead: radius * between(0.42, 0.74), aside: aside * 0.5, up: 1.7 + up * 0.5 },
+        wide: isHaze ? between(0.2, 0.32) : between(0.05, 0.11),
+        strength: isHaze ? 0.5 : between(0.7, 1),
+        age: 0,
+    };
+};
+
+/** So many hits that nobody can count them: a blur from her legs to whoever is in front of her, with pops in it. */
 export const createBoxing =
     (stage: Stage): Effect =>
     (effect) => {
-        const [hot, main] = [rgb(effect.theme.hot), rgb(effect.theme.main)];
+        const [hot, main] = [rgb(effect.theme.hot, 1.1), rgb(effect.theme.main, 0.8)];
         const punches = createStream(PUNCHES.perSecond);
-        /** Where each ends, as seen from her: to her right, up, and ahead. */
-        let shown: { aside: number; up: number; ahead: number; from: number; age: number }[] = [];
+        let shown: Punch[] = [];
         return ({ position, facing, radius, theme }, seconds) => {
             const [x, z] = [Math.cos(facing), Math.sin(facing)];
+            const place = ({ ahead, aside, up }: Punch['from']) =>
+                [
+                    position.x + x * ahead - z * aside,
+                    up,
+                    position.y + z * ahead + x * aside,
+                ] as const;
             for (const punch of shown) punch.age += seconds / PUNCHES.seconds;
             shown = shown.filter(({ age }) => age < 1);
             for (let i = punches(seconds); i > 0; i--) {
-                // All over a circle that faces them, and from all around where her hooves are.
-                const [angle, far] = [Math.random() * Math.PI * 2, Math.sqrt(Math.random())];
-                const punch = {
-                    ...{
-                        aside: Math.cos(angle) * far * 0.55,
-                        up: 1.7 + Math.sin(angle) * far * 0.6,
-                    },
-                    ...{ ahead: radius * between(0.68, 0.84), from: between(0.6, 1), age: 0 },
-                };
+                const punch = createPunch(radius);
                 shown.push(punch);
-                if (Math.random() < 0.18)
-                    stage.burst(
-                        'shards',
-                        1,
-                        {
-                            position: {
-                                x: position.x + x * punch.ahead,
-                                y: position.y + z * punch.ahead,
-                            },
-                            facing,
-                        },
-                        {
-                            ...{ speed: [2, 6], up: [0.5, 3], life: [0.2, 0.45] },
-                            ...{ size: [0.04, 0.09], spread: 2.6, height: punch.up },
-                            ...{ drag: 3, gravity: 9 },
-                            color: () => rgb(theme.main, between(0.5, 1.1)),
-                        },
-                    );
+                if (Math.random() > 0.08) continue;
+                const [atX, height, atZ] = place(punch.to);
+                stage.burst(
+                    'shards',
+                    1,
+                    { position: { x: atX, y: atZ }, facing },
+                    {
+                        ...{ speed: [2, 6], up: [0.5, 3], life: [0.2, 0.45] },
+                        ...{ size: [0.04, 0.09], spread: 2.6, height },
+                        ...{ drag: 3, gravity: 9 },
+                        color: () => rgb(theme.main, between(0.5, 1.1)),
+                    },
+                );
             }
-            for (const { aside, up, ahead, from, age } of shown) {
-                const head = from + (ahead - from) * Math.min(1, age * 1.8);
-                const tail = from + (ahead - from) * Math.max(0, age * 1.6 - 0.6);
-                const middle = (head + tail) / 2;
-                const at = [
-                    position.x + x * middle - z * aside,
-                    up,
-                    position.y + z * middle + x * aside,
-                ] as const;
-                // Thick in front, where the hoof would be.
-                stage.thorns.add(
-                    [...at, Math.max(0.15, head - tail)],
-                    [facing + Math.PI, 0, 0.1 * (1 - age * 0.7), 1.3],
+            for (const { from, to, wide, strength, age } of shown) {
+                const mix = (part: number) => ({
+                    ahead: from.ahead + (to.ahead - from.ahead) * part,
+                    aside: from.aside + (to.aside - from.aside) * part,
+                    up: from.up + (to.up - from.up) * part,
+                });
+                // It is long at once, and only then draws after itself, or it would be seen to fly.
+                const there = Math.min(1, age * 7) * (1 - age) * strength;
+                stage.blurs.add(
+                    [...place(mix(age * 0.35)), wide],
+                    [...place(mix(Math.min(1, 0.6 + age))), there],
                     hot,
                     main,
                 );
-                if (age < 0.5) continue;
-                const [endX, endZ] = [
-                    position.x + x * ahead - z * aside,
-                    position.y + z * ahead + x * aside,
-                ];
-                stage.glows.add([endX, up, endZ, 0.5], rgb(theme.hot, 2 * (1 - age)));
+                if (age > 0.4 && strength > 0.92)
+                    stage.glows.add([...place(to), 0.4], rgb(theme.hot, 1.5 * (1 - age)));
             }
         };
     };

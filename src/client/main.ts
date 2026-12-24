@@ -760,7 +760,7 @@ function frame(time: number) {
     if (session.terminal) editMode.allow();
     const gap = Math.max(0, time - lastTime) / 1000;
     // Don't make up for a stall. The server would have to work through all those late inputs.
-    const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
+    const elapsed = paused || gap > STALL_SECONDS ? 0 : gap * session.speed;
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
     if (input.inventory() && player && !menu.isOpen) {

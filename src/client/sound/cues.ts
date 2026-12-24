@@ -47,6 +47,11 @@ export const CUES = defineCues({
         ...{ loudness: -4, pitch: 1.5, variation: 1.5, voices: 5, isSudden: true },
         layers: [{ cue: 'thump', loudness: -8 }],
     },
+    /** A hoof or a fist, for many of them in a row. */
+    punch: {
+        candidates: ['bodyHard2395', 'boxingGlove', 'sparGlove499', 'sparGlove504'],
+        ...{ loudness: -3, pitch: 2, variation: 2, voices: 6, isSudden: true },
+    },
     critical: {
         candidates: ['boneSnap2', 'crackBlood1', 'hammerCrunch3'],
         ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },

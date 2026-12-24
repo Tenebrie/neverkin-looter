@@ -154,6 +154,30 @@
         "id": "383b3b12-113d-4852-9f7b-86c80c7ccf8b",
         "rejected": "Too long and too piercing"
     },
+    "punch-bodyHard2395": {
+        "file": "PunchBodyHard_SFXB.2395.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/972041ea80b09bad03e5c2fc927f33940c8fb664202b86541603bf19a58fc2c6/punchbodyhard-sfxb-2395-wav",
+        "id": "d9e5aed2-bb26-486d-a0f8-47f373bd4fd4"
+    },
+    "punch-boxingGlove": {
+        "file": "BoxingGloveHit_SFXB.2158.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/015545a8a208332712e89f01719829d5aba4bda04ba2ae36b63ed256a58edf75/boxingglovehit-sfxb-2158-wav",
+        "id": "0fa26566-9ece-45ff-9f7c-01da0282370b"
+    },
+    "punch-sparGlove499": {
+        "file": "SparringGlove_S011SP.499.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/713175f366966450119f4623144e44c1920f199224b65144d6318b2b7462e850/sparringglove-s011sp-499-wav",
+        "id": "e636b0c2-7de6-41d9-9f68-f32dbdbf5043"
+    },
+    "punch-sparGlove504": {
+        "file": "SparringGlove_S011SP.504.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/2abf4005246b96360108309eccd59aa5539e6eaf7605a095b19d72fff07ae955/sparringglove-s011sp-504-wav",
+        "id": "f79adbd6-b707-4ec0-990a-11b48684100a"
+    },
     "rare-crystalGrab2": {
         "file": "ESM_GB_fx_foley_one_shot_magshim_crystal_grab_02_impact_energy_boost.wav",
         "maker": "Epic Stock Media",

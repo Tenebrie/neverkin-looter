@@ -61,6 +61,8 @@ export interface Session {
     readonly player: Actor | undefined;
     /** True while everyone is in a menu. */
     readonly paused: boolean;
+    /** How many times as fast as usual time passes. */
+    readonly speed: number;
     /** True while the server doesn't answer. Our player stands still until it does. */
     readonly isWaiting: boolean;
     /** Where one can walk right now, as our prediction sees it. */
@@ -165,6 +167,7 @@ export function createSession(
     let player: Actor | undefined;
     let previousPose: Pose | undefined;
     let paused = true;
+    let speed = 1;
     /** Ticks since the last snapshot. */
     let silence = 0;
     /** What our player chose while nothing could be sent. */
@@ -262,6 +265,7 @@ export function createSession(
         world.ties = snapshot.ties ?? [];
         world.accounts = snapshot.accounts ?? {};
         paused = snapshot.paused;
+        speed = snapshot.speed ?? 1;
         silence = 0;
 
         const isOwn = (id: number) => id === playerId;
@@ -373,6 +377,9 @@ export function createSession(
         },
         get player() {
             return player;
+        },
+        get speed() {
+            return speed;
         },
         get paused() {
             return paused;

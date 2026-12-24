@@ -48,6 +48,7 @@ it('goes on after a tick that throws, and says so', async () => {
     const printed = vi.spyOn(console, 'error').mockImplementation(() => {});
     let ticks = 0;
     const failing = {
+        speed: 1,
         skip() {},
         tick: () => (++ticks <= 3 ? Promise.reject(new Error('broken')) : Promise.resolve()),
     } as unknown as Game;
@@ -95,10 +96,33 @@ it('goes on after messages and addresses that nobody should send', async () => {
     }
 });
 
+it('ticks as fast as its game wants', async () => {
+    let now = 0;
+    let ticks = 0;
+    const slow = {
+        speed: 0.2,
+        skip() {},
+        tick() {
+            ticks++;
+            return Promise.resolve();
+        },
+    } as unknown as Game;
+    const other = await serve(slow, '127.0.0.1', 0, undefined, HEARTBEAT_MS, () => now);
+    try {
+        now = 505;
+        await vi.waitFor(() => expect(ticks).toBe(Math.floor(0.505 * 0.2 * TICK_RATE)));
+        await new Promise((done) => setTimeout(done, 60));
+        expect(ticks).toBe(Math.floor(0.505 * 0.2 * TICK_RATE));
+    } finally {
+        await other.close();
+    }
+});
+
 it('goes by the clock it is given', async () => {
     let now = 0;
     let ticks = 0;
     const counting = {
+        speed: 1,
         skip() {},
         tick() {
             ticks++;

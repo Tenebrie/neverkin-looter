@@ -46,6 +46,8 @@ const content: Content = {
     },
     skills: {
         cut: skill({ cast: 'slash' }),
+        chop: skill({ cast: 'slash' }, { windup: 0.5 }),
+        box: skill({ trail: 'boxing' }),
         shoot: skill({ cast: 'thorn' }),
         shine: skill({ cast: 'nova' }),
         roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
@@ -126,6 +128,33 @@ it('hears skills swing, dodge, or be silent', () => {
     expect(hearEvents(use(self, 'shine'))).toEqual([]);
 });
 
+it('hears a swing just before it lands, and only once', () => {
+    const wind = (elapsed: number, executed = false) => {
+        self.action = { skill: 'chop', elapsed, executed, aim: { x: 1, y: 0 } };
+    };
+    wind(1);
+    expect(hear({})).toEqual([]);
+    wind(0.45 * TICK_RATE);
+    expect(hear({})).toEqual(['swing own']);
+    expect(hear({})).toEqual([]);
+    wind(0.5 * TICK_RATE, true);
+    expect(hearEvents(use(self, 'chop'), hit(self, wolf))).toEqual(['hit own']);
+    // The next one is another.
+    wind(0.45 * TICK_RATE);
+    expect(hear({})).toEqual(['swing own']);
+    self.action = null;
+    expect(hear({})).toEqual([]);
+});
+
+it('hears a flurry punch while it lands, and swing while it does not', () => {
+    self.action = { skill: 'box', elapsed: 40, executed: true, aim: { x: 1, y: 0 } };
+    expect(hear({ time: 100 })).toEqual(['swing own']);
+    self.action.elapsed = 52;
+    expect(hear({ time: 112, events: [hit(self, wolf)] })).toEqual(['punch own']);
+    self.action.elapsed = 90;
+    expect(hear({ time: 150 })).toEqual(['swing own']);
+});
+
 it('hears shots by the weapon that they come from', () => {
     const gunner = spawn('gunner', { x: 0, y: 0 });
     const shootWith = (kind: string) => {
@@ -176,7 +205,8 @@ describe('warnings', () => {
         expect(windUp('smash', 30)).toEqual([]);
         // Time may go back a little.
         expect(windUp('smash', 28)).toEqual([]);
-        expect(windUp('smash', 80)).toEqual([]);
+        // As it lands, there is only its swing.
+        expect(windUp('smash', 58)).toEqual(['swing rest']);
         expect(windUp('smash', 0)).toEqual(['warning danger']);
         expect(windUp('scratch', 0)).toEqual([]);
     });

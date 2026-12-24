@@ -87,6 +87,8 @@ export interface Game {
     tick(stillDue?: number): Promise<void>;
     /** Call when time passes that will never be simulated, because the server is overloaded. */
     skip(ticks: number): void;
+    /** How many times as fast as usual to call `tick`. */
+    readonly speed: number;
     /** Tells everyone to load the page again once this server is gone. */
     announceRestart(): void;
     /** Saves at once, such as before the server stops. Does nothing without a file. */
@@ -316,6 +318,7 @@ export function createGame(
     /** The last `REPORTED_SECONDS` of `events`, for reports. */
     let recentEvents: TimedEvent[] = [];
     let usedCommands: UsedCommand[] = [];
+    let speed = 1;
     /** Set when players must hear something right away, even if the game is paused. */
     let changed = false;
     let ticking = false;
@@ -604,6 +607,7 @@ export function createGame(
                 {
                     ...{ content, world, player: actor, aim: pointed, simulation, reset, builds },
                     savedGames,
+                    setSpeed: (wanted) => (speed = wanted),
                     say: (text) => answer([text], {}),
                 },
                 { content, ...(builds && { builds: [] }), saves: savedGames.getNames() },
@@ -970,6 +974,7 @@ export function createGame(
                 player.encodeSnapshot({
                     tick,
                     paused,
+                    speed,
                     ack: player.ack,
                     actors,
                     plainEntities,
@@ -986,6 +991,9 @@ export function createGame(
     return {
         get world() {
             return simulation.world;
+        },
+        get speed() {
+            return speed;
         },
 
         join(connection, key, from) {

@@ -19,7 +19,7 @@ function turn(angle: number, isStanding = true, seconds = 1) {
     return frames;
 }
 
-it.each([0.12, -0.12, 0.6])('leaves the hips where they are for a small turn of %f', (angle) => {
+it.each([0.12, -0.12, 0.33])('leaves the hips where they are for a small turn of %f', (angle) => {
     const { hips, chest, head, isTurning } = turn(angle).at(-1) ?? {};
     expect(hips).toBeCloseTo(0);
     expect(isTurning).toBe(false);

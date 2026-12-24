@@ -12,9 +12,14 @@ import type { Tie } from '../sim/ties.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
 
+/** The speed is sent in steps of a fiftieth. Nothing at all means that the game is paused. */
+const SPEED_STEPS = 50;
+
 export interface Snapshot {
     tick: number;
     paused: boolean;
+    /** How fast time passes, if not as usual. */
+    speed?: number;
     /** The last input from the receiving player that this includes. */
     ack: number;
     /**
@@ -345,11 +350,21 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     };
 
     return (snapshot: Snapshot): Uint8Array<ArrayBuffer> => {
-        const { tick, paused, ack, actors, plainEntities, drops, ties, accounts, events } =
-            snapshot;
+        const {
+            tick,
+            paused,
+            speed = 1,
+            ack,
+            actors,
+            plainEntities,
+            drops,
+            ties,
+            accounts,
+            events,
+        } = snapshot;
         const writer = createWriter();
         writer.uint(tick);
-        writer.byte(paused ? 1 : 0);
+        writer.byte(paused ? 0 : Math.round(speed * SPEED_STEPS));
         writer.uint(ack);
 
         const newNames = new Set<string>();
@@ -715,7 +730,9 @@ export function createSnapshotDecoder() {
     return (bytes: Uint8Array): Snapshot => {
         const reader = createReader(bytes);
         const tick = reader.uint();
-        const paused = reader.byte() === 1;
+        const pace = reader.byte();
+        const paused = pace === 0;
+        const speed = paused ? 1 : pace / SPEED_STEPS;
         const ack = reader.uint();
         for (let left = reader.uint(); left > 0; left--) names.push(reader.text());
 
@@ -850,6 +867,7 @@ export function createSnapshotDecoder() {
         return {
             tick,
             paused,
+            ...(speed !== 1 && { speed }),
             ack,
             actors: hasOwn ? [fromExact(), ...others] : others,
             plainEntities,

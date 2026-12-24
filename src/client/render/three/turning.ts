@@ -5,8 +5,8 @@ import { getBodyTurn } from './tippedBodies.ts';
 const MOST = 2.6;
 /** How far each part turns from the one below it, at most, in radians. */
 const MOST_TWIST = 0.9;
-/** Standing, the hips and the feet stay as they are for a turn of less than this, about 37 degrees. */
-const FREE = 0.65;
+/** Standing, the hips and the feet stay as they are for a turn of less than this, about 20 degrees. */
+const FREE = 0.35;
 /** Close enough to stand still again. */
 const ARRIVED = 0.015;
 /** How much of such a turn the chest leaves to the head. */

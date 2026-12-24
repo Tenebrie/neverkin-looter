@@ -608,3 +608,15 @@ describe('snapshots', () => {
         expect(encode({ ...snapshot, tick: 3 }).length).toBeLessThan(12);
     });
 });
+
+it('says how fast time passes, and whether it does', () => {
+    const [encode, decode] = [createSnapshotEncoder(content, 1), createSnapshotDecoder()];
+    const rest = { tick: 1, ack: 0, actors: [], plainEntities: [], drops: [], events: [] };
+    expect(decode(encode({ ...rest, paused: false }))).not.toHaveProperty('speed');
+    expect(decode(encode({ ...rest, paused: false, speed: 0.02 }))).toMatchObject({ speed: 0.02 });
+    expect(decode(encode({ ...rest, paused: false, speed: 3 }))).toMatchObject({
+        paused: false,
+        speed: 3,
+    });
+    expect(decode(encode({ ...rest, paused: true, speed: 3 }))).toMatchObject({ paused: true });
+});

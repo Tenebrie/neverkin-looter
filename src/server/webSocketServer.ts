@@ -108,7 +108,7 @@ export async function serve(
     let last = readClock();
     const timer = setInterval(() => {
         const now = readClock();
-        const skipped = pace.pass((now - last) / 1000);
+        const skipped = pace.pass(((now - last) / 1000) * game.speed);
         last = now;
         if (skipped > 0) {
             game.skip(skipped);

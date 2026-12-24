@@ -1,9 +1,11 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
+import { LONG } from './moves/allMoves.ts';
 import type { Stance } from './moves/mover.ts';
 import { createMover, STANCE } from './moves/mover.ts';
 import type { Grip, Rest } from './moves/moveTypes.ts';
 import { RESTS } from './moves/moveTypes.ts';
+import { ramp } from './loftShapes.ts';
 import { JOINTS } from './personShapes.ts';
 
 /** A weapon in a hand. */
@@ -11,6 +13,8 @@ export interface Held {
     grip: Grip;
     /** Where the left hand goes when it helps, as seen from the grip, along the weapon first. */
     second: readonly [number, number, number];
+    /** How far it reaches out behind the hand. */
+    behind: number;
     /** Shows how much it is being used, from 0 to 1, if that makes a difference to it. */
     open?: ((used: number) => void) | undefined;
 }
@@ -38,6 +42,27 @@ export const STRETCH = { most: 0.99, least: 0.2 };
  */
 const getFront = (y: number, z: number) =>
     0.108 - 300 * z ** 4 - 3 * Math.max(0, y - 0.55) - 3 * Math.max(0, -y);
+
+/** Where a skirt begins, as seen from the hips, how long it is, and how much room to leave around it. */
+const SKIRT = { top: 0.13, length: 0.86, room: 0.09 };
+/**
+ * How far from the middle something has to be at a height to hang outside of the widest skirt, in the
+ * proportions of a person. A skirt that flies out is wider, and doesn't reach as far down. Legs
+ * have `pushed` it out by that much more.
+ */
+const getSkirt = (y: number, flare: number, pushed: number) => {
+    const down = (SKIRT.top - y) / (SKIRT.length * (1 - 0.4 * flare));
+    const wide = (0.46 + 0.4 * flare) * Math.min(1, Math.max(0, down)) ** (1.25 - 0.45 * flare);
+    // From nothing where it begins, so that nothing jumps as it gets there.
+    return (0.21 + wide + pushed + SKIRT.room) * ramp(down, 0, 0.2);
+};
+
+/** How quickly a skirt that flew out falls back, per second. */
+const FALLING = 3;
+/** How far a skirt gives way to a leg, compared with how far that steps. */
+const STEPPED = 0.35;
+/** How much further a long weapon leans past the body than away from it. */
+const ASKEW = 1.3;
 
 const AHEAD = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -97,6 +122,48 @@ export function createWeaponHands(
         aim.setFromAxisAngle(UP, yaw)
             .multiply(part.setFromAxisAngle(ASIDE, pitch))
             .multiply(part.setFromAxisAngle(AHEAD, roll));
+        place.quaternion.copy(bend).multiply(aim);
+    };
+
+    /** How far a skirt still flies out. */
+    let flared = 0;
+    const [grip, low, out, along] = [
+        new THREE.Vector3(),
+        new THREE.Vector3(),
+        new THREE.Vector3(),
+        new THREE.Vector3(),
+    ];
+    /**
+     * Swings the lower end of a long weapon that is only carried out of the skirt, away from the body, by as
+     * little as it takes. While it is used, the move says where it points. Follows `point`.
+     */
+    const clearSkirt = (
+        place: THREE.Object3D,
+        hand: THREE.Vector3,
+        behind: number,
+        used: number,
+    ) => {
+        // As seen from the hips, where the skirt hangs, rather than from the chest.
+        part.copy(bend).invert();
+        grip.set(hand.x / size, PERSON.shoulder + (hand.y - reach.shoulder) / size, hand.z / size);
+        grip.applyQuaternion(part);
+        // To where the hand is, and past the body more than away from it, or else the upper end would
+        // lean into the head.
+        out.set(grip.x - ASKEW * grip.z, 0, grip.z + ASKEW * grip.x).normalize();
+        // From the hand on, as its middle may be in the skirt while its end is out on the other side.
+        // A leg that steps ahead or back takes the skirt along.
+        const pushed = STEPPED * Math.abs(mover.shown.step);
+        for (const far of [0.3, 0.6, 1]) {
+            along.copy(AHEAD).applyQuaternion(aim);
+            low.copy(grip).addScaledVector(along, -behind * far);
+            const width = getSkirt(low.y, flared, pushed);
+            const away = Math.hypot(low.x, low.z);
+            if (away >= width) continue;
+            const outside = Math.max(0, low.dot(out));
+            const push = Math.sqrt(outside * outside + width * width - away * away) - outside;
+            low.addScaledVector(out, push * (1 - used));
+            aim.premultiply(part.setFromUnitVectors(along, low.subVectors(grip, low).normalize()));
+        }
         place.quaternion.copy(bend).multiply(aim);
     };
 
@@ -194,11 +261,15 @@ export function createWeaponHands(
             bend.setFromAxisAngle(ASIDE, now.lean - (getTip?.(now) ?? 0)).multiply(
                 turn.setFromAxisAngle(UP, -now.turn),
             );
-            point(places.mainHand, now.rightYaw, now.rightPitch, now.rightRoll);
-            point(places.offHand, now.leftYaw, now.leftPitch, now.leftRoll);
+            // Cloth is slower to fall than to fly up.
+            flared = Math.max(now.flare, flared * Math.exp(-Math.max(0, step) * FALLING));
             toBody(now.rightX, now.rightY, now.rightZ, right);
             toBody(now.leftX, now.leftY, now.leftZ, left);
             const holder = held.main ?? own;
+            point(places.mainHand, now.rightYaw, now.rightPitch, now.rightRoll);
+            if (holder && LONG.includes(holder.grip))
+                clearSkirt(places.mainHand, right, holder.behind, now.used);
+            point(places.offHand, now.leftYaw, now.leftPitch, now.leftRoll);
             if (holder && now.both > 0.001) {
                 findSecond(holder);
                 left.lerp(second, Math.min(1, now.both));

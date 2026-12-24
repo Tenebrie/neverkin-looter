@@ -17,7 +17,7 @@ const createHands = (held: HeldWeapons) => {
     hands.update(undefined, STEP, RIGHT, LEFT);
     return hands;
 };
-const hold = (grip: Grip): Held => ({ grip, second: [-0.3, 0, 0] });
+const hold = (grip: Grip): Held => ({ grip, second: [-0.3, 0, 0], behind: 0.3 });
 
 const KNOWN = (Object.keys(GRIPS) as Grip[]).flatMap((grip) =>
     MOVE_NAMES.filter((move) => getClip(move, grip)).map((move): [Move, Grip] => [move, grip]),

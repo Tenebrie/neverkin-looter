@@ -363,7 +363,7 @@ const createNeedle = (): THREE.BufferGeometry =>
     );
 
 /** Her own needle, which she fights with unless she holds something else. */
-const NEEDLE: Held = { grip: 'needle', second: [-0.09, 0, 0] };
+const NEEDLE: Held = { grip: 'needle', second: [-0.09, 0, 0], behind: 0.2 };
 
 const target = new THREE.Vector3();
 const mixInto = (hand: THREE.Vector3, x: number, y: number, z: number, part: number) =>

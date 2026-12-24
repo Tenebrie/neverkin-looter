@@ -411,8 +411,9 @@ const createDryadOf =
                 deer.position.x += stance.shift * 0.5 * (1 - pace);
                 // Her weight goes onto her legs, which bend for it.
                 const weight = stance.sink * CROUCH.bySink + Math.max(0, rear) * CROUCH.byRear;
+                const relaxed = RELAXED * (1 - ramp(Math.abs(rear), 0, 0.1));
                 deer.position.y -=
-                    Math.min(CROUCH.most, RELAXED + Math.max(0, weight)) * (1 - pace);
+                    Math.min(CROUCH.most, relaxed + Math.max(0, weight)) * (1 - pace);
                 deer.updateMatrix();
                 toDeer.copy(deer.matrix).invert();
 

@@ -5,7 +5,10 @@ export const silverNeedle = defineItem({
     name: 'Silver Needle',
     flavor: 'As long as a forearm, and still threaded. Whatever it was sewing, it was not finished.',
     image: {
-        alt: 'A very long silver sewing needle, as long as a forearm, standing upright with its point at the bottom and its eye at the top. The polished silver is slightly bent and tarnished near the eye, and a long pale silk thread runs through it and winds loosely around the shaft down to the point.',
+        alt: 'A very long sewing needle of bright, polished silver, as long as a forearm, standing upright with its point at the bottom and its eye at the top. It is slightly bent, and tarnished near the eye, and a pale silk thread is tied through the eye and wound closely around the shaft in a neat spiral, ending in a short loose tail.',
+        style: 'facetedFantasy',
+        seed: 4,
+        size: 512,
     },
     wornOn: 'weapon',
     shape: ['#', '#'],

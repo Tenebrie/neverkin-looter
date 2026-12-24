@@ -7,6 +7,9 @@ export const fencingFoil = defineItem({
     flavor: 'From the gym of a drowned school. Somebody took the button off the tip.',
     image: {
         alt: 'A fencing foil standing upright with the point at the top: a very thin, straight steel blade with spots of rust, sharpened to a bare point, a small round bell guard of dented aluminium with flaking red paint, and a straight grip wrapped in worn sports tape.',
+        style: 'facetedFantasy',
+        seed: 1,
+        size: 512,
     },
     wornOn: 'weapon',
     shape: ['#', '#', '#'],

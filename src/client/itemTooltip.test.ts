@@ -8,6 +8,7 @@ import type { WeaponDef } from '../sim/weapons.ts';
 import { getAffixValue } from '../sim/wornAffixes.ts';
 import {
     describeFit,
+    getShownValues,
     imagineWearing,
     makeRoomForCompared,
     placeCompared,
@@ -15,6 +16,8 @@ import {
     wouldHold,
 } from './itemTooltip.ts';
 import { describeAffix } from './statText.ts';
+import { content as game } from '../content/gameContent.ts';
+import { UNKNOWN_KIND } from '../sim/loot.ts';
 
 const slot = (
     name: string,
@@ -255,4 +258,10 @@ it('says what affixes come to as if the item was put on now', () => {
     expect(describeAffix(content, foil, foil.affixes[0]!)).toEqual([
         { text: 'Bold: +80%', conditional: true },
     ]);
+});
+
+it('tries on nothing that nobody has discovered, as clients only know its shape', () => {
+    const wearer = spawnActor(createWorld(1), game, 'dancer', { x: 0, y: 0 });
+    const item = { id: 900, kind: UNKNOWN_KIND };
+    expect(getShownValues(game, { item, unidentified: { shape: ['##'] } }, wearer)).toBe('');
 });

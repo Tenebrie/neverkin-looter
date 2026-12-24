@@ -162,8 +162,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   Hexdealer's hand of cards. What a buff or skill does to its own user goes through `SelfContext`,
   which clients replay. What it does to others runs only on the server.
 - **Pushes are measured in distance.** Someone heavy only moves half as far and isn't interrupted, but
-  loses the full distance as stamina, and breaks when it runs out, see `ActorDef.stamina`. So every skill that pushes or drags wears a boss
-  down without knowing about it.
+  loses the full distance as stamina, and breaks when it runs out, see `ActorDef.stamina`. So every skill
+  that pushes or drags wears a boss down without knowing about it.
 - **The Hexdealer's next card is chosen before she draws it,** and kept until a hit earns it. It is a
   buff like her hand, so she sees it, and it can't be changed by swinging at nothing. Only the
   server knows what she hit, so it also picks the one after.
@@ -174,8 +174,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
   stacks, see `SkillDef.followUp`. Both are ordinary skills.
 - **A skill names the weapon it needs, and never an item.** `SkillDef.needs` is a tag, see `getItemTags`:
-  `melee`, `ranged`, a `WeaponDef.kind` or one of `ItemDef.tags`. Without a weapon that has it, the skill stays in its slot, and `hasNeeds` refuses
-  it for server, prediction and skill bar alike. Bare hands count as melee.
+  `melee`, `ranged`, a `WeaponDef.kind` or one of `ItemDef.tags`. Without a weapon that has it, the skill
+  stays in its slot, and `hasNeeds` refuses it for server, prediction and skill bar alike. Bare hands
+  count as melee.
 - **A skill for several weapons has variations,** which are ordinary skills listed on the first one, see
   `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. A slot's
   variations share the level at which it opens and its cooldown, so changing weapons is no way around it.
@@ -216,9 +217,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   compared, simulated in bulk and turned into tooltips.
 - **The renderer is swappable.** A second, flat renderer runs the same game tests to keep the
   interface honest.
-- **The view says what happens, the renderer how it looks.** `viewBuilder.ts` makes one for every frame. Effects are plain data with a style,
-  colours and progress. In three.js, particles follow paths
-  worked out in the shader from how they started, so thousands cost no CPU time.
+- **The view says what happens, the renderer how it looks.** `viewBuilder.ts` makes one for every frame.
+  Effects are plain data with a style, colours and progress. In three.js, particles follow paths worked
+  out in the shader from how they started, so thousands cost no CPU time.
 - **Effects must work on WebGL 2 as well.** Friends who join `npm run dev` over the network get it, as
   that has no https.
 - **Lasting marks on the ground mean gameplay.** If the floor burns, standing on it must matter, so
@@ -257,13 +258,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
   their pack, whatever kinds are in it.
-- **Stats add up in one place, and are never kept as a running total.** `getStats` in `stats.ts`
-  adds the class, every worn item once, their affixes and buffs, from what they are now. Conditional
-  affixes are pure functions of facts about the wearer, asked every time, and what they come to is
-  cached only by which of them hold. A bug in the maths can't stick. Increases add up, and
-  `moreDamage` multiplies, after them. Attacks grow with the weapon and attack damage, spells with
-  spell power, or the weapon decides, and a skill's `scales` says which of its values do. Clients work out the same
-  numbers for their own prediction.
+- **Stats add up in one place, and are never kept as a running total.** `getStats` in `stats.ts` adds the
+  class, every worn item once, their affixes and buffs, from what they are now. Conditional affixes are
+  pure functions of facts about the wearer, asked every time, and what they come to is cached only by
+  which of them hold. A bug in the maths can't stick. Increases add up, and `moreDamage` multiplies,
+  after them. Attacks grow with the weapon and attack damage, spells with spell power, or the weapon
+  decides, and a skill's `scales` says which of its values do. Clients work out the same numbers for
+  their own prediction.
 - **Precision, ferocity, haste and Healing Power are points,** and `statPoints.ts` alone turns them into the shares that
   rules use, by the level of whoever has them. In `Stats` they have a type of their own that is no number, so
   that a rule that takes points for a share doesn't compile. What a class has by nature are other
@@ -311,10 +312,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A status is what a damage type leaves:** its `ailment`, and the buffs in its `statuses`, such as
   a freeze. A type counts once, whichever of them someone has.
 - **Affixes reach mechanics through small engine pieces that name none of them:** alignment
-  (`AffixDef.types`, added up in `getDamageMix` with items' `types`; what they leave of 100% goes to
-  the weapon's `weakType`, or to what the class deals by nature), a buildup stat for each type (`AilmentContext.buildUp`), which a single hit can add to (`Attack.buildUp`), and
-  item reactions to the barrier breaking and filling up again (`barrier`) and to an opponent's hit
-  (`struck`). What a hit came from isn't known, so "in melee" is a hit from a monster within reach.
+  (`AffixDef.types`, added up in `getDamageMix` with items' `types`; what they leave of 100% goes to the
+  weapon's `weakType`, or to what the class deals by nature), a buildup stat for each type
+  (`AilmentContext.buildUp`), which a single hit can add to (`Attack.buildUp`), and item reactions to the
+  barrier breaking and filling up again (`barrier`) and to an opponent's hit (`struck`). What a hit came
+  from isn't known, so "in melee" is a hit from a monster within reach.
 - **Items keep what they rolled,** level, affixes with their values and the name of a rare or
   better, so balance changes never rewrite them. Rarity is counted from the affixes, never stored. A
   unique is an item with a reaction of its own, whatever its rarity. Affixes are content, one file
@@ -401,13 +403,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   of sight, so its values can be moved or left out and still update. A panel marks only what the page can't
   tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
   rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
-- **The item workshop only writes reports.** It is a page of its own at `/workshop`, in `src/workshop`,
-  to browse, check and edit items, affixes, tags and keywords, and the game never imports from it. Edits
-  are a draft in the browser, which its previews apply to the game's content. Sending the draft makes a folder in
-  `logs/workshop`, and whoever applies it changes the source. Its preview is the game's own tooltip, and
-  `canRollOn` and `listAffixesFor` tell it which affixes an item can have. F8 reports a problem with the
-  workshop itself, with the game's box and picture. Such a report lies in `logs/reports` too, but has the
-  draft in place of a world.
+- **The item workshop only writes reports.** What it is for and where they go is in `CLAUDE.md`. Edits are
+  a draft in the browser, which its previews apply to the game's content. Its preview is the game's own
+  tooltip, and `canRollOn` and `listAffixesFor` tell it which affixes an item can have. F8 there uses the
+  game's box and picture.
 - **The workshop sends an affix's lines as a template,** see `lineTemplate.ts`: `{value}` is what was
   rolled, `{50 of 110}` reads 50 when 110 was rolled and goes along with it, and any other number is fixed.
   Nobody types these: whoever writes sees the numbers for the level shown, and chooses below the text which
@@ -431,6 +430,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **`npm run play` switches builds from outside the server.** The server asks its parent over Node's
   process channel. The parent builds into a new folder and tries the new server at a free port before
   it replaces anything, so a commit that doesn't build or start never ends the game that is running.
+  The parent itself stays as it was started. Once its own code has changed, it asks for a restart
+  instead of switching, as the builds may count on the newer one.
 - **Characters and the world's progress are saved, and a fight is not.** While the server runs, the
   world waits when nobody is connected, and whoever comes back goes on where they were. After a
   restart they stand in the town, with their class, body, experience and items.

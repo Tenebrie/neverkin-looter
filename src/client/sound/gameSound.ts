@@ -1,4 +1,4 @@
-import type { SoundVerdict } from '../../net/protocol.ts';
+import type { SoundOpinion, SoundVerdict } from '../../net/protocol.ts';
 import type { Content } from '../../sim/content.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { CueName } from './cues.ts';
@@ -22,10 +22,9 @@ const USUAL_VOLUME = 70;
 const toLoudness = (percent: number): number => (percent / 100) ** 2;
 
 /** Where a candidate stands: whether its file is there, and what the player thinks of it. */
-export interface CandidateStatus {
+export interface CandidateStatus extends SoundOpinion {
     sound: string;
     isThere: boolean;
-    verdict: SoundVerdict;
 }
 
 /** All that is heard of the game. */
@@ -36,6 +35,8 @@ export interface GameSound {
     startOver(): void;
     /** Plays a cue as if we had set it off. Resolves with the names of what is heard. */
     play(cue: CueName): Promise<string[]>;
+    /** Plays one sound of a cue on its own, to be sure which one it is. */
+    playAlone(cue: CueName, sound: string): void;
     /** From 0 to 100, kept in this browser. */
     volume: number;
     /** Silent while something else has the player's ears, such as the card table. */
@@ -45,6 +46,8 @@ export interface GameSound {
     listCandidates(cue: CueName): CandidateStatus[];
     /** What the player thinks of a sound. The same verdict again takes it back. */
     vote: (sound: string, verdict: SoundVerdict) => void;
+    /** Says why, with or without a verdict. */
+    comment: (sound: string, text: string) => void;
     /** Takes back what was said about the candidates of a cue. Returns how many votes that were. */
     forgetVotes(cue: CueName): number;
     /** How often each cue was set off, heard or not, for tests. */
@@ -65,7 +68,7 @@ export function createGameSound(
     }: {
         /** Where a place in the world is on screen, from -1 on the left to 1 on the right. */
         getPan: (position: Vec2) => number;
-        onVote: (sound: string, verdict: SoundVerdict) => void;
+        onVote: (sound: string, opinion: SoundOpinion) => void;
     },
 ): GameSound {
     let volume = readVolume();
@@ -116,6 +119,7 @@ export function createGameSound(
             lastHeard.add(heard);
             return heard.map(({ sound }) => sound).reverse();
         },
+        playAlone: (cue, sound) => voices.playAlone(cue, sound, now()),
         get volume() {
             return volume;
         },
@@ -133,9 +137,10 @@ export function createGameSound(
             CUES[cue].candidates.map((candidate) => {
                 const sound = getSoundName(cue, candidate);
                 const isThere = isSilent || SOUND_FILES.includes(sound);
-                return { sound, isThere, verdict: votes.get(sound) };
+                return { sound, isThere, ...votes.get(sound) };
             }),
         vote: (sound, verdict) => votes.toggle(sound, verdict),
+        comment: (sound, text) => votes.comment(sound, text),
         forgetVotes: (cue) =>
             CUES[cue].candidates.filter((candidate) => votes.clear(getSoundName(cue, candidate)))
                 .length,

@@ -71,6 +71,8 @@ export function createVoices<Name extends string>(
     random: () => number = Math.random,
 ) {
     let playing: Voice[] = [];
+    /** What plays on its own, see `playAlone`. */
+    let alone: Voice | undefined;
     /** The candidate that each cue plays next. */
     const turns = new Map<Name, number>();
 
@@ -147,6 +149,22 @@ export function createVoices<Name extends string>(
     };
 
     return {
+        /**
+         * Plays one sound of a cue just as it is, without its layers, also one that is out. It takes no
+         * turn and gives way to nothing, but ends the last that played like this.
+         */
+        playAlone(cue: Name, sound: string, now: number): void {
+            const seconds = speaker.getSeconds(sound);
+            if (seconds === undefined) return;
+            if (alone) speaker.stop(alone);
+            alone = {
+                ...{ cue, sound, rate: 1, pan: 0, isInFront: true, importance: 'own', count: 1 },
+                ...{ loudness: IMPORTANCE.own + cues[cue].loudness },
+                ...{ startedAt: now, endsAt: now + seconds },
+            };
+            speaker.start(alone);
+        },
+
         /**
          * Plays everything that was set off at one moment, and returns what is heard of it, with their
          * layers. What ducks others comes first, so that its layers aren't merged into theirs.

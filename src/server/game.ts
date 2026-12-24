@@ -7,7 +7,7 @@ import type {
     NewCharacter,
     Refusal,
     ServerMessage,
-    SoundVerdict,
+    SoundOpinion,
 } from '../net/protocol.ts';
 import {
     MAX_CHARACTERS,
@@ -122,10 +122,9 @@ export interface Monitor {
 }
 
 /** What a player thinks of a sound, by the name of its file. */
-export interface SoundVote {
+export interface SoundVote extends SoundOpinion {
     player: number;
     sound: string;
-    verdict: SoundVerdict;
 }
 
 /** A problem that a player reported, with what is needed to reproduce it. */
@@ -1048,8 +1047,8 @@ export function createGame(
                         sendJson(reporter, { type: 'reportSaved', name: name ?? null });
                     });
                 } else if (message.type === 'soundVote') {
-                    const { sound, verdict } = message;
-                    monitor.saveSoundVote?.({ player: player.id, sound, verdict });
+                    const { sound, verdict, comment } = message;
+                    monitor.saveSoundVote?.({ player: player.id, sound, verdict, comment });
                 } else {
                     monitor.report(player.id, message.stats);
                 }

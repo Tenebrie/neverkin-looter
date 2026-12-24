@@ -18,14 +18,14 @@ it('keeps votes after a reload, and tells of each', () => {
     votes.toggle('hit-a', 'out');
     votes.toggle('hit-b', 'more');
     expect(onVote.mock.calls).toEqual([
-        ['hit-a', 'out'],
-        ['hit-b', 'more'],
+        ['hit-a', { verdict: 'out', comment: '' }],
+        ['hit-b', { verdict: 'more', comment: '' }],
     ]);
     const later = createSoundVotes(storage, onVote);
     expect(later.isOut('hit-a')).toBe(true);
     expect(later.isOut('hit-b')).toBe(false);
-    expect(later.get('hit-b')).toBe('more');
-    expect(later.get('hit-c')).toBe('none');
+    expect(later.get('hit-b').verdict).toBe('more');
+    expect(later.get('hit-c')).toEqual({ verdict: 'none', comment: '' });
 });
 
 it('takes a vote back when it is given again, and changes it for another', () => {
@@ -33,18 +33,37 @@ it('takes a vote back when it is given again, and changes it for another', () =>
     const votes = createSoundVotes(createStorage(), onVote);
     votes.toggle('hit-a', 'more');
     votes.toggle('hit-a', 'out');
-    expect(votes.get('hit-a')).toBe('out');
+    expect(votes.get('hit-a').verdict).toBe('out');
     votes.toggle('hit-a', 'out');
-    expect(votes.get('hit-a')).toBe('none');
-    expect(onVote).toHaveBeenLastCalledWith('hit-a', 'none');
+    expect(votes.get('hit-a').verdict).toBe('none');
+    expect(onVote).toHaveBeenLastCalledWith('hit-a', { verdict: 'none', comment: '' });
     expect(votes.clear('hit-a')).toBe(false);
     expect(onVote).toHaveBeenCalledTimes(3);
+});
+
+it('keeps why, with or without a verdict, until that is taken back too', () => {
+    const storage = createStorage();
+    const onVote = vi.fn();
+    const votes = createSoundVotes(storage, onVote);
+    votes.comment('hit-a', ' Too wet ');
+    expect(onVote).toHaveBeenLastCalledWith('hit-a', { verdict: 'none', comment: 'Too wet' });
+    votes.toggle('hit-a', 'out');
+    votes.toggle('hit-a', 'out');
+    expect(createSoundVotes(storage, onVote).get('hit-a')).toEqual({
+        verdict: 'none',
+        comment: 'Too wet',
+    });
+    // The same again is nothing new.
+    votes.comment('hit-a', 'Too wet');
+    expect(onVote).toHaveBeenCalledTimes(3);
+    expect(votes.clear('hit-a')).toBe(true);
+    expect(votes.get('hit-a').comment).toBe('');
 });
 
 it('starts without votes if what is stored is broken', () => {
     const storage = createStorage();
     storage.setItem('entailorment-sound-votes', '{oh');
-    expect(createSoundVotes(storage, () => {}).get('hit-a')).toBe('none');
+    expect(createSoundVotes(storage, () => {}).get('hit-a').verdict).toBe('none');
 });
 
 const hear = (...sounds: string[]) =>

@@ -55,6 +55,28 @@ const playingOf = (cue: Name) => [...playing].filter((voice) => voice.cue === cu
 const hitAt = (time: number) =>
     voices.play([call('hit')], time).flatMap(({ cue, sound }) => (cue === 'hit' ? sound : []));
 
+describe('a sound on its own', () => {
+    it('plays as it is, also if it is out, and takes no turn', () => {
+        out.add('hit-b');
+        voices.playAlone('hit', 'hit-b', 0);
+        expect([...playing]).toMatchObject([{ sound: 'hit-b', rate: 1, pan: 0, loudness: -6 }]);
+        expect(hitAt(0)).toEqual(['hit-a']);
+    });
+
+    it('ends the last one, and nothing else', () => {
+        hitAt(0);
+        voices.playAlone('hit', 'hit-c', 0);
+        voices.playAlone('thump', 'thump-a', 0.1);
+        expect([...playing].map(({ sound }) => sound)).toEqual(['hit-a', 'thump-a', 'thump-a']);
+    });
+
+    it('is silent if it is not there', () => {
+        missing.add('hit-b');
+        voices.playAlone('hit', 'hit-b', 0);
+        expect(playing.size).toBe(0);
+    });
+});
+
 describe('candidates', () => {
     it('play in turn', () => {
         expect([0, 2, 4, 6].flatMap(hitAt)).toEqual(['hit-a', 'hit-b', 'hit-c', 'hit-a']);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveAhead, sampleTrack } from './moveCurves.ts';
+import { moveAhead, paceMove, sampleTrack } from './moveCurves.ts';
 
 const LASTS = { windup: 0.1, recovery: 0.4 };
 const TRACK = { ats: [-1, -0.4, 0, 0.2, 1], values: [0, -1, 2, 2.5, 0] };
@@ -40,4 +40,49 @@ it('moves parts of a body ahead of others, but all of them begin, hit and end to
             last = moveAhead(progress, by);
         }
     }
+});
+
+describe('the pace of a move', () => {
+    const TIMES = { raise: 0.2, hold: 0.1, strike: 0.1, recover: 0.3 };
+    const NATURAL = { windup: 0.4, recovery: 0.3 };
+    const READY = -0.35;
+    /** Where it is after so many seconds, when done at some speed. */
+    const after = (seconds: number, times = TIMES, speed = 1) => {
+        const lasts = { windup: 0.4 / speed, recovery: 0.3 / speed };
+        const since = seconds / speed - lasts.windup;
+        const progress = since / (since < 0 ? lasts.windup : lasts.recovery);
+        return paceMove(progress, READY, times, lasts).at;
+    };
+
+    it('begins, hits and ends when it should, and only ever goes on', () => {
+        for (const times of [TIMES, { ...TIMES, hold: 0 }, { ...TIMES, raise: 0, strike: 0 }]) {
+            for (const progress of [-1, 0, 0.5, 1])
+                expect(paceMove(progress, READY, times, NATURAL).at).toBeCloseTo(progress, 6);
+            let last = -1;
+            for (let progress = -1; progress <= 0; progress += 0.004) {
+                const { at } = paceMove(progress, READY, times, NATURAL);
+                expect(at).toBeGreaterThanOrEqual(last - 1e-9);
+                last = at;
+            }
+        }
+    });
+
+    it('nearly stands still where it is ready, for as long as it holds', () => {
+        expect(after(0.25)).toBeCloseTo(READY);
+        const held = after(0.3) - after(0.2);
+        expect(held).toBeGreaterThan(0.01);
+        expect(held).toBeLessThan(0.13);
+        expect(after(0.4) - after(0.3)).toBeGreaterThan(2 * held);
+    });
+
+    it('is the same move at any attack speed', () => {
+        for (const seconds of [0.05, 0.2, 0.33, 0.5])
+            expect(after(seconds, TIMES, 3)).toBeCloseTo(after(seconds));
+    });
+
+    it('has the speed at the hit that it says', () => {
+        const tiny = 1e-6;
+        const { lasts } = paceMove(0, READY, TIMES, NATURAL);
+        expect(-after(0.4 - tiny) / tiny).toBeCloseTo(1 / lasts.windup, 1);
+    });
 });

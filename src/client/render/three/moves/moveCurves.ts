@@ -1,3 +1,5 @@
+import type { MoveTimes } from './moveTimes.ts';
+
 /**
  * Curves through the moments of a move. They pass every moment at a continuous speed, and never go past
  * it and back, so no hand swings further than its move says.
@@ -7,6 +9,60 @@
 export interface Lasts {
     windup: number;
     recovery: number;
+}
+
+/** How fast a move still goes while it holds, compared to the parts around it, and how far at most. */
+const HOLD = { speed: 0.25, most: 0.12 };
+/** How much faster than on average a strike is as it hits. */
+const SNAP = 1.7;
+/** Shorter than this, a part would have no speed. */
+const SHORTEST = 1e-3;
+
+/** From one number to another within some seconds, with these speeds at the start and the end. */
+function goFrom(from: number, to: number, startSpeed: number, endSpeed: number, seconds: number) {
+    return (now: number): number => {
+        const part = Math.min(1, Math.max(0, now / seconds));
+        const left = 1 - part;
+        return (
+            from * left * left * (1 + 2 * part) +
+            to * part * part * (3 - 2 * part) +
+            seconds * part * left * (startSpeed * left - endSpeed * part)
+        );
+    };
+}
+
+/**
+ * Where a move is among its moments, when `progress` of its time has passed: quickly up to where it is
+ * `ready`, slowly through that, and faster and faster into the hit. `lasts` is how long its halves would
+ * take at the speed of the hit, for `sampleTrack`.
+ */
+export function paceMove(
+    progress: number,
+    ready: number,
+    times: MoveTimes,
+    lasts: Lasts,
+): { at: number; lasts: Lasts } {
+    const scale = lasts.windup / Math.max(SHORTEST, times.raise + times.hold + times.strike);
+    const [raise, hold, strike] = [times.raise, times.hold, times.strike].map((seconds) =>
+        Math.max(SHORTEST * scale, seconds * scale),
+    ) as [number, number, number];
+    const slow = Math.min(
+        HOLD.speed * Math.min((1 + ready) / raise, -ready / strike),
+        HOLD.most / hold,
+    );
+    const aside = (slow * hold) / 2;
+    const hitSpeed = (SNAP * -(ready + aside)) / strike;
+    const atHit = { windup: 1 / hitSpeed, recovery: lasts.recovery };
+    if (progress >= 0) return { at: progress, lasts: atHit };
+    const now = (progress + 1) * lasts.windup;
+    const toReady = ready - aside;
+    const at =
+        now < raise
+            ? goFrom(-1, toReady, (1 + toReady) / raise, slow, raise)(now)
+            : now < raise + hold
+              ? toReady + slow * (now - raise)
+              : goFrom(ready + aside, 0, slow, hitSpeed, strike)(now - raise - hold);
+    return { at: Math.min(0, at), lasts: atHit };
 }
 
 /** One number through a move. There is always a moment at -1, at 0 and at 1. */

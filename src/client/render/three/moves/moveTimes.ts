@@ -1,0 +1,73 @@
+import type { Move } from '../../../../sim/vfx.ts';
+
+/**
+ * How long the parts of a move take when nobody hurries, in seconds: up to where it is ready to strike,
+ * how long it nearly stands still there, from there to the hit, and all that follows.
+ *
+ * A skill has the last word on how long its wind-up and its recovery are. These share out the wind-up.
+ */
+export interface MoveTimes {
+    raise: number;
+    hold: number;
+    strike: number;
+    recover: number;
+}
+
+const QUICK: MoveTimes = { raise: 0.16, hold: 0.05, strike: 0.09, recover: 0.32 };
+const USUAL: MoveTimes = { raise: 0.18, hold: 0.1, strike: 0.1, recover: 0.36 };
+const HEAVY: MoveTimes = { raise: 0.26, hold: 0.16, strike: 0.1, recover: 0.5 };
+/** Several strikes, or a whole turn, all of it after the first hit. */
+const LONG: MoveTimes = { ...USUAL, recover: 0.72 };
+/** Something gentle, which nobody snaps at. */
+const SOFT: MoveTimes = { raise: 0.2, hold: 0.06, strike: 0.14, recover: 0.5 };
+
+/** `npm run moves:show` has a slider for each. */
+export const moveTimes: Readonly<Record<Move, MoveTimes>> = {
+    thrust: USUAL,
+    slash: USUAL,
+    backslash: USUAL,
+    overhead: HEAVY,
+    powerStrike: HEAVY,
+    jab: QUICK,
+    lowJab: QUICK,
+    lunge: USUAL,
+    risingCut: USUAL,
+    risingCutBack: USUAL,
+    whirl: LONG,
+    flurry: LONG,
+    plunge: { ...HEAVY, raise: 0.32 },
+
+    quickShot: QUICK,
+    wideShot: USUAL,
+    wideShotBack: USUAL,
+    powerShot: HEAVY,
+    burst: LONG,
+    skyShot: USUAL,
+    lowShot: USUAL,
+    turningShot: LONG,
+    turningShotBack: LONG,
+
+    deal: QUICK,
+    flourish: USUAL,
+    lash: QUICK,
+    lashBack: QUICK,
+    wideLash: USUAL,
+    stitch: QUICK,
+    pirouette: LONG,
+    curtsy: { ...SOFT, recover: 0.8 },
+    invite: SOFT,
+    glide: SOFT,
+    toss: USUAL,
+    kick: USUAL,
+    leap: SOFT,
+    cast: USUAL,
+    castBack: USUAL,
+    castOnSelf: SOFT,
+    raise: SOFT,
+    channel: { ...SOFT, recover: 2.5 },
+    groundSlam: HEAVY,
+    pull: USUAL,
+    lob: USUAL,
+    command: USUAL,
+    guard: { ...QUICK, recover: 1.2 },
+};

@@ -3,7 +3,8 @@ import type { ActorView } from '../../renderer.ts';
 import type { Clip } from './allMoves.ts';
 import { getClip, isMove } from './allMoves.ts';
 import type { Lasts, Track } from './moveCurves.ts';
-import { moveAhead, sampleTrack } from './moveCurves.ts';
+import { moveAhead, paceMove, sampleTrack } from './moveCurves.ts';
+import { moveTimes } from './moveTimes.ts';
 import type { Grip, Throws } from './moveTypes.ts';
 
 /**
@@ -146,14 +147,16 @@ export function createMover({ mostTurns = Infinity }: { mostTurns?: number } = {
         to: Stance,
         idle: Readonly<Stance>,
         move: Playing | undefined,
-        at: number,
-        lasts: Lasts,
+        /** How much of its time has passed. */
+        passed: number,
+        takes: Lasts,
         leanShare: number,
     ) => {
         for (const channel of CHANNELS) to[channel] = idle[channel];
         if (!move) return;
         const { clip, isLeft } = move;
         const { tracks } = clip;
+        const { at, lasts } = paceMove(passed, clip.ready, moveTimes[move.name], takes);
         const [byHips, byChest, byWeapon] = [
             moveAhead(at, AHEAD.hips),
             moveAhead(at, AHEAD.chest),

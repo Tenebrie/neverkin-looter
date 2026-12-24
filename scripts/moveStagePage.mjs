@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { placeBody } from '/src/client/render/three/actorModels.ts';
 import { getClip } from '/src/client/render/three/moves/allMoves.ts';
+import { moveTimes } from '/src/client/render/three/moves/moveTimes.ts';
 import { weaponModels } from '/src/client/render/three/weaponShapes.ts';
 import { MOVES } from '/src/sim/vfx.ts';
 import { createMoveScene, createMovingBody, RUN, VIEWS } from './moveScene.mjs';
@@ -15,11 +16,29 @@ const CASTS = {
     men: ['witchMan', 'dancerMan', 'dryadMan'],
 };
 const APART = 2.7;
-/** How long a move takes at a speed of 1, in seconds, and the pause after it, if there is one. */
-const LASTS = { windup: 0.14, recovery: 0.36 };
+/** The pause after a move, if there is one, in seconds. */
 const PAUSE = 0.9;
-/** What is held long is shown for longer. */
-const HELD = { guard: 1.2, channel: 2.5 };
+/** The parts of a move, how long each can take at most on its slider, and what they are for. */
+const PARTS = [
+    ['raise', 'Raise', 1],
+    ['hold', 'Hold', 1],
+    ['strike', 'Strike', 0.5],
+    ['recover', 'Recover', 3],
+];
+/** The times in the code, and what was tried instead, which the server keeps. */
+const written = structuredClone(moveTimes);
+const tried = await fetch('/times').then((response) => (response.ok ? response.json() : {}));
+// The moves themselves look there, so what is tried takes the place of what is written.
+for (const [move, times] of Object.entries(tried)) moveTimes[move] = times;
+const keepTried = async () => {
+    const response = await fetch('/times', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(tried),
+    }).catch(() => undefined);
+    const problem = document.querySelector('.problem');
+    if (problem) problem.hidden = response?.ok === true;
+};
 /** How often a move is done before the next one, while flipping through all of them. */
 const ROUNDS = 3;
 /** How far a drag turns them, in radians a pixel, and how steeply they can be looked at, in degrees. */
@@ -45,9 +64,15 @@ document.head.insertAdjacentHTML(
     button:focus-visible { outline: 2px solid #9dffbe; }
     main { position: fixed; left: 210px; right: 0; bottom: 0; padding: 12px 18px; background: rgb(16 20 26 / 82%); }
     main div { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 3px 26px 3px 0; }
-    main div:first-child { display: flex; }
+    main div:nth-child(2) { display: flex; }
     main div > span { margin-right: 6px; color: #93a0ad; }
     main p { margin: 8px 0 0; color: #93a0ad; }
+    .times { display: grid !important; grid-template-columns: repeat(4, minmax(120px, 230px)) auto; gap: 4px 22px !important;
+        margin-bottom: 8px !important; }
+    .times label { display: grid; grid-template-columns: 1fr auto; font-variant-numeric: tabular-nums; }
+    .times input { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: #5fc7a0; }
+    .times .sum { align-self: center; color: #93a0ad; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .problem { color: #ffb38a !important; }
     h1 { position: fixed; left: 236px; top: 16px; margin: 0; font-size: 24px; font-weight: 600; }
     </style>`,
 );
@@ -144,6 +169,54 @@ function createButton(host, text, isOn, act) {
     return button;
 }
 
+/** Sliders for how long each part of the move takes. */
+function createTimes() {
+    const host = document.createElement('div');
+    host.className = 'times';
+    const { move } = chosen;
+    const sum = document.createElement('span');
+    sum.className = 'sum';
+    const describe = () => {
+        const { raise, hold, strike, recover } = moveTimes[move];
+        const whole = raise + hold + strike + recover;
+        const isTried = move in tried;
+        sum.textContent = `${whole.toFixed(2)} s, ${(1 / whole).toFixed(1)} a second`;
+        if (!isTried) return;
+        const back = createButton(sum, 'Undo mine', false, () => {
+            delete tried[move];
+            moveTimes[move] = written[move];
+            void keepTried();
+            choose({});
+        });
+        back.title = 'Back to the times in the code';
+    };
+    for (const [part, label, most] of PARTS) {
+        const row = document.createElement('label');
+        const value = document.createElement('span');
+        const slider = Object.assign(document.createElement('input'), {
+            ...{ type: 'range', min: 0, max: most, step: 0.01, value: moveTimes[move][part] },
+        });
+        const show = () => (value.textContent = `${moveTimes[move][part].toFixed(2)} s`);
+        slider.addEventListener('input', () => {
+            tried[move] = { ...moveTimes[move], [part]: Number(slider.value) };
+            moveTimes[move] = tried[move];
+            show();
+            describe();
+        });
+        // Once it is let go, so that the arrow keys go on working as well.
+        slider.addEventListener('change', () => {
+            slider.blur();
+            void keepTried();
+        });
+        show();
+        row.append(label, value, slider);
+        host.append(row);
+    }
+    describe();
+    host.append(sum);
+    return host;
+}
+
 function choose(change) {
     Object.assign(chosen, change);
     for (const [name, , list] of rows) if (!list().includes(chosen[name])) chosen[name] = list()[0];
@@ -165,7 +238,7 @@ function choose(change) {
             if (isOn) queueMicrotask(() => button.scrollIntoView({ block: 'nearest' }));
         }
     }
-    options.replaceChildren();
+    options.replaceChildren(createTimes());
     for (const [name, label, list] of rows) {
         const row = document.createElement('div');
         row.innerHTML = `<span>${label}</span>`;
@@ -175,7 +248,7 @@ function choose(change) {
     }
     options.insertAdjacentHTML(
         'beforeend',
-        '<p>Drag to turn them &nbsp; ↑ ↓ moves &nbsp; ← → weapons &nbsp; Space slow motion</p>',
+        '<p>Drag to turn them &nbsp; ↑ ↓ moves &nbsp; ← → weapons &nbsp; Space slow motion</p><p class="problem" hidden>Your times aren’t kept: is moves:show still running?</p>',
     );
     dress();
     resize();
@@ -218,9 +291,10 @@ renderer.setAnimationLoop((now) => {
     const passed = real * pace;
     clock += passed;
     sinceStart += passed;
+    const times = moveTimes[chosen.move];
     const lasts = {
-        windup: LASTS.windup / speed,
-        recovery: (HELD[chosen.move] ?? LASTS.recovery) / speed,
+        windup: Math.max(0.01, times.raise + times.hold + times.strike) / speed,
+        recovery: Math.max(0.01, times.recover) / speed,
     };
     const whole = lasts.windup + lasts.recovery;
     if (sinceStart >= whole + (chosen.rhythm === 'pause' ? PAUSE : 0)) {

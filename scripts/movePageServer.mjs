@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseTriedTimes } from './moveTimesFile.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -28,9 +29,10 @@ const createHtml = (page) => `<!doctype html>
 
 /**
  * Starts a server for a page, which is a file in scripts/, on this computer only. Its module is
- * `window.movePage` once it has loaded. `gameFolder` has the game's `src`, if that isn't this one's.
+ * `window.movePage` once it has loaded. `gameFolder` has the game's `src`, if that isn't this one's. With a
+ * `timesFile`, the page can keep the times that someone tries, at `/times`.
  */
-export async function serveMovePage(page, { gameFolder = ROOT, port = 0 } = {}) {
+export async function serveMovePage(page, { gameFolder = ROOT, port = 0, timesFile } = {}) {
     const folders = [
         ['/src/', join(gameFolder, 'src')],
         ['/three/', join(ROOT, 'node_modules/three')],
@@ -48,10 +50,33 @@ export async function serveMovePage(page, { gameFolder = ROOT, port = 0 } = {}) 
         }
         return undefined;
     };
+    const MOST_TEXT = 100_000;
+    const answerTimes = async (request, response) => {
+        const json = { 'content-type': 'application/json', 'cache-control': 'no-store' };
+        if (request.method === 'GET')
+            return response.writeHead(200, json).end(JSON.stringify(timesFile.read()));
+        // Other pages in the browser can't send this type without asking.
+        if (request.method !== 'PUT' || request.headers['content-type'] !== 'application/json')
+            return response.writeHead(405).end();
+        let text = '';
+        for await (const part of request) {
+            text += part;
+            if (text.length > MOST_TEXT) return response.writeHead(413).end();
+        }
+        const tried = parseTriedTimes(text);
+        if (!tried) return response.writeHead(400).end();
+        timesFile.write(tried);
+        return response.writeHead(204).end();
+    };
     const server = createServer((request, response) => {
         const [url = '/'] = (request.url ?? '/').split('?');
         if (url === '/')
             return response.writeHead(200, { 'content-type': 'text/html' }).end(createHtml(page));
+        if (url === '/times' && timesFile)
+            return void answerTimes(request, response).catch((error) => {
+                console.error(`The times aren't kept: ${error.message}`);
+                response.writeHead(500).end();
+            });
         if (url === '/favicon.ico') return response.writeHead(204).end();
         try {
             const text = read(url);

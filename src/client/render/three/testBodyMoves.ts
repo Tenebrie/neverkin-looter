@@ -14,7 +14,8 @@ import { dressActor } from './wornModels.ts';
 // several files, which run at the same time: `dancerMoves.test.ts`, `witchMoves.test.ts` and `otherBodyMoves.test.ts`.
 
 const createMaterial = (color: number) => new THREE.MeshStandardNodeMaterial({ color });
-const LASTS = { windup: 0.12, recovery: 0.32 };
+/** About as long as most moves take when nobody hurries. */
+const LASTS = { windup: 0.38, recovery: 0.36 };
 
 function createBody(name: string, weapon?: WeaponName) {
     // Every name goes with the same few properties, apart from those of capsules.

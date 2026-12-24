@@ -6,7 +6,8 @@ import { createMover, STANCE } from './mover.ts';
 import type { Grip } from './moveTypes.ts';
 import { GRIPS } from './moveTypes.ts';
 
-const LASTS = { windup: 0.12, recovery: 0.32 };
+/** About as long as most moves take when nobody hurries. */
+const LASTS = { windup: 0.38, recovery: 0.36 };
 const ALL_GRIPS = Object.keys(GRIPS) as Grip[];
 const CHANNELS = Object.keys(STANCE) as (keyof Stance)[];
 

@@ -31,6 +31,8 @@ export interface Clip {
     tracks: Readonly<Partial<Record<Channel, Track>>>;
     then: Move | undefined;
     throws: AnyMove['throws'];
+    /** The moment before the hit at which everything is drawn back, see `MoveTimes.hold`. */
+    ready: number;
     /** Whether it uses the weapon, rather than just having it in the hand. */
     usesWeapon: boolean;
 }
@@ -88,6 +90,17 @@ function createTrack(
     return { ats: all.map(([at]) => at), values: all.map(([, value]) => value) };
 }
 
+/** Moments later than this are on the way to the hit. */
+const LATEST_READY = -0.25;
+/** Where a move is ready that says nothing about it. */
+const USUAL_READY = -0.4;
+
+/** The last moment before it strikes. */
+function findReady(moments: readonly Moment[]): number {
+    const early = moments.map(({ at }) => at).filter((at) => at > -1 && at <= LATEST_READY);
+    return early.length > 0 ? Math.max(...early) : USUAL_READY;
+}
+
 function createClip(move: AnyMove, grip: Grip): Clip | undefined {
     const usesWeapon = 'hands' in move;
     const own = usesWeapon
@@ -126,7 +139,8 @@ function createClip(move: AnyMove, grip: Grip): Clip | undefined {
     const tracks: Partial<Record<Channel, Track>> = {};
     for (const [channel, moments] of found)
         tracks[channel] = createTrack(channel, moments, rests[channel] ?? 0);
-    return { tracks, then: move.then, throws: move.throws, usesWeapon };
+    const ready = findReady(own);
+    return { tracks, then: move.then, throws: move.throws, ready, usesWeapon };
 }
 
 const clips = new Map<string, Clip | undefined>();

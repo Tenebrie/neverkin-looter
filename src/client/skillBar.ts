@@ -17,10 +17,10 @@ import {
     isWorthUsing,
 } from '../sim/skills.ts';
 import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
-import type { Power, SkillPower, StatName } from '../sim/stats.ts';
+import type { Growth, Power, StatName } from '../sim/stats.ts';
 import {
     getIncrease,
-    getScales,
+    getGrowth,
     getSkillMix,
     getSkillValues,
     getStats,
@@ -30,6 +30,7 @@ import {
 import type { Theme } from '../sim/theme.ts';
 import type { Actor } from '../sim/world.ts';
 import type { ButtonState } from './bar/buttonMotion.ts';
+import type { ButtonPlace } from './bar/barLayout.ts';
 import { BUTTONS } from './bar/barLayout.ts';
 import { rgbOf } from './bar/motion.ts';
 import { SLOTS } from './bindings.ts';
@@ -107,76 +108,80 @@ function getShownValues(
     content: Content,
     player: Actor,
     skill: string,
-    scales: Readonly<Record<string, Power>>,
+    growth: SkillTurn['growth'],
     turn: number,
 ) {
+    const scales = getSkillDef(content, skill).scales ?? {};
     const values = getSkillValues(content, player, skill, undefined, turn);
     const stats = getStats(content, player);
     const mix = getSkillMix(content, player, skill);
     return Object.fromEntries(
         Object.entries(values).map(([name, value]) => {
-            const power = scales[name];
-            return [name, power ? Math.round(value * getIncrease(stats, mix)) : value];
+            if (name in scales) return [name, Math.round(value * getIncrease(stats, mix))];
+            // Not an amount of damage, such as a radius.
+            return [name, growth[name] ? Number(value.toFixed(1)) : value];
         }),
     );
 }
 
-/** A value in a skill's text that grows with a power: what it comes to now, and its share. */
-export interface ScaledValue<Its extends SkillPower = Power> {
+/** A value in a skill's text that grows: what it comes to now, and what by. */
+export interface ScaledValue {
     value: number;
-    share: number;
-    power: Its;
+    growth: readonly Growth[];
 }
 
-export type SkillTextPart<Its extends SkillPower = Power> = string | ScaledValue<Its>;
+export type SkillTextPart = string | ScaledValue;
 
 // Around the name of a value in text, where it grows with a power. Private use, so never in text.
 const OPEN = '\uE000';
 const CLOSE = '\uE001';
 
 /**
- * A skill's description, with each value that it `scales` apart from the text around it. `shown`
- * are the values as they come to now. Values that the description works out from those, such as
- * twice one of them, read as plain numbers. For someone, `scales` says what they grow with in
- * their hands, see `getScales`.
+ * A skill's description, with each value that grows apart from the text around it. `shown` are the
+ * values as they come to now. Values that the description works out from those, such as twice one of
+ * them, read as plain numbers. `growth` says what they grow by for someone, see `getGrowth`.
  */
-export function getSkillText<Its extends SkillPower>(
-    def: Pick<SkillDef, 'description' | 'values'> & {
-        scales?: Readonly<Partial<Record<string, Its>>>;
-    },
+export function getSkillText(
+    def: Pick<SkillDef, 'description'>,
     shown: SkillValues,
-): SkillTextPart<Its>[] {
-    const { scales = {}, values = {} }: typeof def = def;
+    growth: SkillTurn['growth'] = {},
+): SkillTextPart[] {
     // A number that reads as its name in text, but counts as itself in sums.
     const tag = (name: string, value: number): number =>
         Object.assign(Object(value) as number, { toString: () => `${OPEN}${name}${CLOSE}` });
     const tagged = Object.fromEntries(
         Object.entries(shown).map(([name, value]) => [
             name,
-            scales[name] ? tag(name, value) : value,
+            growth[name] ? tag(name, value) : value,
         ]),
     );
     const text = def.description?.(tagged) ?? '';
     return text
         .split(new RegExp(`${OPEN}([^${CLOSE}]*)${CLOSE}`))
-        .flatMap((part, index): SkillTextPart<Its>[] => {
+        .flatMap((part, index): SkillTextPart[] => {
             // Every other part is a name.
             if (index % 2 === 0) return part === '' ? [] : [part];
-            const power = scales[part];
-            return power ? [{ value: shown[part] ?? 0, share: values[part] ?? 0, power }] : [];
+            return [{ value: shown[part] ?? 0, growth: growth[part] ?? [] }];
         });
 }
 
-/** A share as it reads in brackets, such as `110%`. */
-export const formatShare = (share: number): string => `${Math.round(share * 100)}%`;
+/** A share as it reads in brackets, such as `110%`, or `1.5%` for a small one. */
+export const formatShare = (share: number): string => {
+    const percent = share * 100;
+    return `${percent < 10 ? Number(percent.toFixed(1)) : Math.round(percent)}%`;
+};
 
-const POWER_STATS: Record<Power, StatName> = { attack: 'attackDamage', spell: 'spellPower' };
+const POWER_STATS: Record<Power, StatName> = {
+    attack: 'attackDamage',
+    spell: 'spellPower',
+    thorns: 'thorns',
+};
 
 /** What a skill comes to when it is the turn of one of its user's weapons. */
 interface SkillTurn {
     values: SkillValues;
-    /** What its values grow with, see `getScales`. */
-    scales: Readonly<Record<string, Power>>;
+    /** What its values grow by, see `getGrowth`. */
+    growth: Readonly<Record<string, readonly Growth[]>>;
 }
 
 /** A skill with each of the weapons that it uses, in their order. */
@@ -185,27 +190,33 @@ export function getSkillTurns(content: Content, player: Actor, skill: string): S
         ? (getWeaponsFor(content, player, skill)?.length ?? 1)
         : 1;
     return Array.from({ length: Math.max(1, count) }, (_, turn) => {
-        const scales = getScales(content, player, skill, turn);
-        return { scales, values: getShownValues(content, player, skill, scales, turn) };
+        const growth = getGrowth(content, player, skill, turn);
+        return { growth, values: getShownValues(content, player, skill, growth, turn) };
     });
 }
 
-/** A value that grows, then its share and the icon of its power, such as `12 (110% ⚔)`. */
-function appendScaled(parent: HTMLElement, content: Content, { value, share, power }: ScaledValue) {
+/** A value that grows, then each share and the icon of its power, such as `12 (110% ⚔)`. */
+function appendScaled(parent: HTMLElement, content: Content, { value, growth }: ScaledValue) {
     const number = document.createElement('b');
     number.textContent = `${value}`;
-    parent.append(number, ' ');
-    const entry = content.glossary?.[POWER_STATS[power]];
-    const keyword = entry && getKeyword(getKeywords(content), entry.name);
-    const text = formatShare(share);
-    const scaling = keyword
-        ? createShareElement(keyword, text)
-        : Object.assign(document.createElement('span'), { textContent: `(${text})` });
-    scaling.classList.add('scaling');
-    scaling.dataset.power = power;
-    markAsValue(scaling);
-    parent.append(scaling);
+    parent.append(number);
+    for (const { power, share } of growth) {
+        parent.append(' ');
+        const entry = content.glossary?.[POWER_STATS[power]];
+        const keyword = entry && getKeyword(getKeywords(content), entry.name);
+        const text = formatShare(share);
+        const scaling = keyword
+            ? createShareElement(keyword, text)
+            : Object.assign(document.createElement('span'), { textContent: `(${text})` });
+        scaling.classList.add('scaling');
+        scaling.dataset.power = power;
+        markAsValue(scaling);
+        parent.append(scaling);
+    }
 }
+
+const hasSamePowers = (one: ScaledValue, other: ScaledValue): boolean =>
+    one.growth.map(({ power }) => power).join() === other.growth.map(({ power }) => power).join();
 
 function fillTooltip(
     tooltip: HTMLElement,
@@ -222,8 +233,8 @@ function fillTooltip(
     create('name', tooltip, name);
     for (const obstacle of obstacles) create('obstacle', tooltip, obstacle);
     let description = create('description', tooltip);
-    const [text = [], ...others] = turns.map(({ values, scales }) =>
-        getSkillText({ ...def, scales }, values),
+    const [text = [], ...others] = turns.map(({ values, growth }) =>
+        getSkillText(def, values, growth),
     );
     for (const [place, part] of text.entries()) {
         if (typeof part !== 'string') {
@@ -232,7 +243,7 @@ function fillTooltip(
             for (const other of others) {
                 const its = other[place];
                 if (typeof its !== 'object') continue;
-                if (its.value === part.value && its.power === part.power) continue;
+                if (its.value === part.value && hasSamePowers(its, part)) continue;
                 description.append(' or ');
                 appendScaled(description, content, its);
             }
@@ -300,7 +311,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
     bar.addEventListener('pointerdown', (event) => event.stopPropagation());
     bar.addEventListener('mousedown', (event) => event.stopPropagation());
     const createSlot = (
-        { slot: position, x, y, size }: (typeof BUTTONS)[number],
+        { slot: position, x, y, size, isExtra = false }: ButtonPlace,
         player: Actor,
     ) => {
         const slot = create('slot', bar);
@@ -313,6 +324,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
         });
         const skill = getSkillIn(content, player, position);
         const def = skill === undefined ? undefined : getSkillDef(content, skill);
+        slot.hidden = isExtra && skill === undefined;
         let tooltip: HTMLElement | undefined;
         if (skill !== undefined && def) {
             markAsAbout(slot, 'skill', skill);

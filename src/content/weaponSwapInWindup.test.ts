@@ -6,8 +6,8 @@ import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 
 it.each([
-    ['flarePistol', 'ashSpear', 'thornShot'],
-    ['ashSpear', 'flarePistol', 'spearThrust'],
+    ['flarePistol', 'ashSpear', 'aerialVolley'],
+    ['ashSpear', 'flarePistol', 'aerialSlam'],
 ])('does not finish a skill begun with %s once %s replaced it', async (from, to, skill) => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);

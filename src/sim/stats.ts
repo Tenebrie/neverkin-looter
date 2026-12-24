@@ -2,7 +2,7 @@ import type { BuffName, SkillName } from './names.ts';
 import type { TargetState } from './affixes.ts';
 import { findAffixDef, getAlteredDef, getWearerState, readAffixState } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
-import { getActorDef, getBuffDef } from './content.ts';
+import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import type { Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { Inventory } from './inventory.ts';
@@ -43,8 +43,14 @@ export const isHealingType = (type: DamageType): type is HealingType =>
 /** How much of each type something deals. As weights, which are shared out. */
 export type DamageMix = Readonly<Partial<Record<DamageType, number>>>;
 
-/** What the values of skills grow with: attack damage, which the weapon adds to, or spell power. */
-export type Power = 'attack' | 'spell';
+/** What the values of skills grow with: attack damage, which the weapon adds to, spell power, or thorns. */
+export type Power = 'attack' | 'spell' | 'thorns';
+
+/** A share of a power that a value of a skill grows by. */
+export interface Growth {
+    power: Power;
+    share: number;
+}
 
 /** The same as a skill can say it: `weapon` leaves it to the weapon its user holds, see `getScales`. */
 export type SkillPower = Power | 'weapon';
@@ -99,6 +105,8 @@ export type StatName =
     | 'barrierSooner'
     /** In points, to restore more health to anyone, see `countHealing`. */
     | 'healingPower'
+    /** Flat. What whoever hits their owner in melee takes, see `thorns.ts`. */
+    | 'thorns'
     /** Health per second. */
     | 'naturalHealthRecovery'
     /** A share more damage that each point of resistance holds. */
@@ -138,6 +146,7 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     barrier: 0,
     barrierSooner: 0,
     healingPower: 0,
+    thorns: 0,
     naturalHealthRecovery: 0,
     fortitude: 0,
     naturalResistanceRecovery: 0,
@@ -165,6 +174,7 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'ferocity',
     'haste',
     'healingPower',
+    'thorns',
 ]);
 
 /** Stats that multiply across sources instead of adding up: 20% more and 20% more are 44% more. */
@@ -509,9 +519,9 @@ export function getPower(
     turn = 0,
     skill = '',
 ): number {
-    return power === 'attack'
-        ? getAttackDamage(content, actor, roll, turn, skill)
-        : getStats(content, actor).spellPower;
+    if (power === 'attack') return getAttackDamage(content, actor, roll, turn, skill);
+    const { spellPower, thorns } = getStats(content, actor);
+    return power === 'spell' ? spellPower : thorns;
 }
 
 /**
@@ -532,10 +542,28 @@ export function getScales(
     );
 }
 
-const scalesWith = (content: Content, skill: SkillName, powers: readonly SkillPower[]): boolean =>
-    Object.values(content.skills[skill]?.scales ?? {}).some(
-        (power) => power && powers.includes(power),
-    );
+/** Everything that each value of a skill grows by in its user's hands: what it `scales` with, and `adds`. */
+export function getGrowth(
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn = 0,
+): Readonly<Record<string, readonly Growth[]>> {
+    const { values = {}, adds = {} } = content.skills[skill] ?? {};
+    const growth: Record<string, Growth[]> = {};
+    for (const [name, power] of Object.entries(getScales(content, actor, skill, turn)))
+        growth[name] = [{ power, share: values[name] ?? 0 }];
+    for (const [name, shares] of Object.entries(adds))
+        for (const [power, share] of Object.entries(shares ?? {}) as [Power, number][])
+            (growth[name] ??= []).push({ power, share });
+    return growth;
+}
+
+function scalesWith(content: Content, skill: SkillName, powers: readonly SkillPower[]): boolean {
+    const { scales = {}, adds = {} } = content.skills[skill] ?? {};
+    const added = Object.values(adds).flatMap((shares) => Object.keys(shares ?? {}) as Power[]);
+    return [...Object.values(scales), ...added].some((power) => power && powers.includes(power));
+}
 
 /** Whether a skill goes by its user's weapons at all, and so is as fast and takes turns with them. */
 export const usesWeapons = (content: Content, skill: SkillName): boolean =>
@@ -545,6 +573,15 @@ export const usesWeapons = (content: Content, skill: SkillName): boolean =>
 export function getReach(content: Content, actor: Wielder, skill: SkillName, turn = 0): number {
     if (!scalesWith(content, skill, ['weapon'])) return 1;
     return getWeaponInTurn(content, actor, skill, turn)?.reach ?? 1;
+}
+
+/** How many times as far as its area a skill reaches right now, by its weapon and by `SkillDef.reachBy`. */
+export function getReachNow(content: Content, actor: Actor, skill: SkillName, turn = 0): number {
+    const byWeapon = getReach(content, actor, skill, turn);
+    const def = getSkillDef(content, skill);
+    if (!def.reachBy) return byWeapon;
+    const stacksOf = (buff: string) => actor.buffs[buff]?.stacks ?? 0;
+    return byWeapon * def.reachBy(getSkillValues(content, actor, skill, 0.5, turn), { stacksOf });
 }
 
 const sumOf = (mix: DamageMix) => Object.values(mix).reduce((sum, share) => sum + share, 0);
@@ -671,11 +708,15 @@ export function getSkillValues(
     roll = 0.5,
     turn = 0,
 ): Readonly<Record<string, number>> {
-    const { values = {}, scales } = content.skills[skill] ?? {};
-    if (!scales) return values;
+    const { values = {}, scales = {}, adds } = content.skills[skill] ?? {};
+    if (!adds && Object.keys(scales).length === 0) return values;
     const resolved: Record<string, number> = { ...values };
-    for (const [name, power] of Object.entries(getScales(content, actor, skill, turn)))
-        resolved[name] = (values[name] ?? 0) * getPower(content, actor, power, roll, turn, skill);
+    for (const [name, growth] of Object.entries(getGrowth(content, actor, skill, turn))) {
+        // What it scales is only a share. Anything else is a number of its own, and grows on top.
+        if (name in scales) resolved[name] = 0;
+        for (const { power, share } of growth)
+            resolved[name]! += share * getPower(content, actor, power, roll, turn, skill);
+    }
     return resolved;
 }
 

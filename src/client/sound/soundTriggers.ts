@@ -28,6 +28,7 @@ const CAST_CUES: Readonly<Partial<Record<NonNullable<SkillVfx['cast']>, CueName>
     lunge: 'swing',
     spear: 'swing',
     kick: 'swing',
+    boop: 'swing',
     lash: 'swing',
     wideLash: 'swing',
     needle: 'swing',

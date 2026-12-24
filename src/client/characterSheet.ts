@@ -161,6 +161,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             );
         if (countPoints(stats.healingPower) !== 0)
             line(defence, 'Healing Power', inPoints('healingPower'));
+        if (stats.thorns !== 0)
+            line(defence, 'Thorns', whole(stats.thorns), 'taken by whoever hits you in melee');
         // Everyone moves, so it is always there.
         line(defence, 'Movement Speed', formatStat('movementSpeed', stats.movementSpeed));
         for (const stat of MORE_DEFENCE)

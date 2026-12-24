@@ -18,6 +18,7 @@ function arena() {
         const briar = spawnActor(world, content, 'sentinel', { x, y: 0 });
         briar.experience = getExperienceAt(content.levels, 5);
         briar.health = 1e6;
+        giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         return briar;
     };
     const [one, other] = [add(0), add(-1.1)];
@@ -52,13 +53,6 @@ it('explain themselves as keywords, with how long they last', () => {
     }
 });
 
-it('are the same whoever caused them: one pins, and the other kicks loose and into the air', async () => {
-    const { one, other, grunt, use } = arena();
-    await use(one, 'pinningSpear', 'pinned');
-    await use(other, 'hindKick', 'airborne');
-    expect(grunt.buffs).not.toHaveProperty('pinned');
-});
-
 it('are the same whoever caused them: one immobilizes, and the other kicks loose and into the air', async () => {
     const { one, other, grunt, use } = arena();
     giveBuff(content, grunt, 'immobilized', one.id);
@@ -66,12 +60,11 @@ it('are the same whoever caused them: one immobilizes, and the other kicks loose
     expect(grunt.buffs).not.toHaveProperty('immobilized');
 });
 
-it('are the same whoever caused them: one kicks into the air, and the other immobilizes', async () => {
+it('are the same whoever caused them: one kicks into the air, and the other pins', async () => {
     const { one, other, grunt, use } = arena();
     await use(one, 'hindKick', 'airborne');
-    await use(other, 'pinningSpear', 'immobilized');
+    await use(other, 'pinningSpear', 'pinned');
     expect(grunt.buffs).not.toHaveProperty('airborne');
-    expect(grunt.buffs).not.toHaveProperty('pinned');
 });
 
 it('hurt more to be kicked loose from, whatever holds', async () => {

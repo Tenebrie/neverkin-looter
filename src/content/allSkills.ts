@@ -10,7 +10,7 @@ import { jumpingGrenade } from './skills/jumpingGrenade.ts';
 import { leap } from './skills/leap.ts';
 import { leechBomb } from './skills/leechBomb.ts';
 import { nip } from './skills/nip.ts';
-import { pinningSpear } from './skills/pinningSpear.ts';
+import { conjuredSpear, pinningSpear } from './skills/pinningSpear.ts';
 import { quillShot } from './skills/quillShot.ts';
 import { quillVolley } from './skills/quillVolley.ts';
 import { recall } from './skills/recall.ts';
@@ -28,9 +28,14 @@ import { sapflow } from './skills/sapflow.ts';
 import { shieldFriends } from './skills/shieldFriends.ts';
 import { slam } from './skills/slam.ts';
 import { smash } from './skills/smash.ts';
-import { spearLunge } from './skills/spearLunge.ts';
-import { spearThrust } from './skills/spearThrust.ts';
-import { thornShot } from './skills/thornShot.ts';
+import { aerialSlamFinish } from './skills/aerialSlamFinish.ts';
+import { aerialSlam } from './skills/aerialSlam.ts';
+import { aerialVolley } from './skills/aerialVolley.ts';
+import { aerialVolleyFinish } from './skills/aerialVolleyFinish.ts';
+import { guardiansFury } from './skills/guardiansFury.ts';
+import { hoofboop } from './skills/hoofboop.ts';
+import { naturalNuisance } from './skills/naturalNuisance.ts';
+import { natureReserve } from './skills/natureReserve.ts';
 import { spit } from './skills/spit.ts';
 import { splitApart } from './skills/splitApart.ts';
 import { stampede } from './skills/stampede.ts';
@@ -53,11 +58,17 @@ export const skills = {
     judgement,
     verdict,
     theDevil,
-    spearThrust,
-    spearLunge,
-    thornShot,
+    aerialSlam,
+    aerialSlamFinish,
+    aerialVolley,
+    aerialVolleyFinish,
+    hoofboop,
+    guardiansFury,
+    naturalNuisance,
+    natureReserve,
     sapflow,
     pinningSpear,
+    conjuredSpear,
     hindKick,
     stampede,
     dodgeRoll,

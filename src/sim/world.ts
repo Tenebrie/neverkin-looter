@@ -87,6 +87,8 @@ export interface Actor extends Entity {
     buffs: Readonly<Record<BuffName, Buff>>;
     /** How much further it can be pushed before it breaks, see `ActorDef.stamina`. Full if missing. */
     stamina?: number;
+    /** What it has built up against each buff that takes away control, see `COMPOSURE`. */
+    composure?: Readonly<Record<BuffName, number>>;
     /** What is left of its barrier, and the tick of the last hit on it. Full if missing. */
     barrier?: { left: number; since: number };
     /**

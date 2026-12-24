@@ -28,13 +28,13 @@ test('the tooltip of a shot says what either of two different weapons deals', as
 }) => {
     await page.goto('/?renderer=flat');
     await runCommand(page, 'class sentinel');
-    await expect(page.locator('.slot[data-skill="spearThrust"]')).toBeVisible();
+    await expect(page.locator('.slot[data-skill="aerialSlam"]')).toBeVisible();
     const own = arm(game, 'flarePistol', 'tarotDeck');
-    const slot = page.locator('.slot[data-skill="thornShot"]');
+    const slot = page.locator('.slot[data-skill="aerialVolley"]');
     await expect(slot).toBeVisible();
     const amounts = [0, 1].map((turn) => {
-        const mix = getSkillMix(content, own, 'thornShot');
-        const { damage = 0 } = getSkillValues(content, own, 'thornShot', 0.5, turn);
+        const mix = getSkillMix(content, own, 'aerialVolley');
+        const { damage = 0 } = getSkillValues(content, own, 'aerialVolley', 0.5, turn);
         return Math.round(damage * getIncrease(getStats(content, own), mix));
     });
     expect(amounts[0]).not.toBe(amounts[1]);
@@ -48,12 +48,12 @@ test('the character sheet says how fast Thrust or Thorn Shot is with a sword and
 }) => {
     await page.goto('/?renderer=flat');
     await runCommand(page, 'class sentinel');
-    await expect(page.locator('.slot[data-skill="spearThrust"]')).toBeVisible();
+    await expect(page.locator('.slot[data-skill="aerialSlam"]')).toBeVisible();
     const own = arm(game, 'harbourCutlass', 'flarePistol');
     await page.keyboard.press('KeyI');
     const sheet = page.locator('#character');
     await expect(sheet).toContainText('9–12 / 10–14');
-    const speeds = ['spearThrust', 'thornShot'].map(
+    const speeds = ['aerialSlam', 'aerialVolley'].map(
         (skill) => `${Math.round(getSkillSpeed(content, own, skill) * 100)}%`,
     );
     const line = await sheet.textContent();
@@ -74,7 +74,7 @@ test.describe('under lag', () => {
             one.on('pageerror', (error) => errors.push(error.message));
         await page.goto('/');
         await runCommand(page, 'class sentinel');
-        await expect(page.locator('.slot[data-skill="spearThrust"]')).toBeVisible();
+        await expect(page.locator('.slot[data-skill="aerialSlam"]')).toBeVisible();
         const own = arm(game, 'harbourCutlass', 'fencingFoil');
         const at = { x: own.position.x + 3, y: own.position.y };
         spawnActor(game.world, content, 'targetDummy', at);

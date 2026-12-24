@@ -33,6 +33,7 @@ for (const renderer of ['three', 'flat']) {
             actor.health = Math.max(actor.health, 400);
             return actor;
         };
+        giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         await page.mouse.move(900, 350);
         // In the west of the square, with room for the spear to carry someone east before the water.
         briar.position = { x: -5, y: 0 };
@@ -48,18 +49,18 @@ for (const renderer of ['three', 'flat']) {
         // Once the kick is over, so that the throw starts at once.
         await untilFree(page);
         await page.keyboard.press('KeyC');
-        await expect.poll(() => 'immobilized' in grunt.buffs, { intervals: [10] }).toBe(true);
+        await expect.poll(() => 'pinned' in grunt.buffs, { intervals: [10] }).toBe(true);
+        expect(grunt.buffs).toHaveProperty('impaled');
         expect(grunt.buffs).not.toHaveProperty('airborne');
         await page.waitForTimeout(350);
-        await photograph('immobilized');
+        await photograph('pinned');
         await expect.poll(() => grunt.position.x - start).toBeGreaterThan(6);
-        await expect(page.locator('.slot[data-skill="pinningSpear"] .charges')).toHaveText('2');
 
         // Healing others doesn't leave her out.
         briar.health = 40;
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         await untilFree(page);
-        await page.keyboard.press('KeyQ');
+        await page.keyboard.press('Digit4');
         await expect.poll(() => 'sapflowing' in briar.buffs).toBe(true);
         await photograph('sapflow');
         await expect.poll(() => briar.health).toBeGreaterThan(60);
@@ -81,10 +82,11 @@ for (const renderer of ['three', 'flat']) {
         // In a slow run the boss could otherwise win before a hit lands.
         briar.health = 1e6;
         await page.mouse.down();
-        // Every third hit is a lunge.
-        const isLunging = () => briar.action?.skill === 'spearLunge' && briar.action.executed;
-        await expect.poll(isLunging, { intervals: [10] }).toBe(true);
-        await photograph('lunge');
+        // Every third hit is a slam.
+        const isSlamming = () =>
+            briar.action?.skill === 'aerialSlamFinish' && briar.action.executed;
+        await expect.poll(isSlamming, { intervals: [10] }).toBe(true);
+        await photograph('slam');
         await expect.poll(() => 'broken' in boss.buffs).toBe(true);
         await page.waitForTimeout(150);
         await photograph('broken');
@@ -108,7 +110,7 @@ test('another weapon brings another builder, which grows with what the weapon do
     await page.goto('/?renderer=flat');
     await runCommand(page, 'class sentinel');
     const builder = page.locator('#skill-bar .slot[data-position="0"]');
-    await expect(builder).toHaveAttribute('data-skill', 'spearThrust');
+    await expect(builder).toHaveAttribute('data-skill', 'aerialSlam');
     const briar = game.world.actors.find(({ kind }) => kind === 'sentinel');
     if (!briar) throw new Error('No Briar');
     const hold = (kind: string) => {
@@ -119,7 +121,7 @@ test('another weapon brings another builder, which grows with what the weapon do
     await expect(power).toHaveAttribute('data-power', 'attack');
 
     hold('lightningStaff');
-    await expect(builder).toHaveAttribute('data-skill', 'thornShot');
+    await expect(builder).toHaveAttribute('data-skill', 'aerialVolley');
     await expect(power).toHaveAttribute('data-power', 'spell');
     await expect(builder.locator('.obstacle')).toHaveCount(0);
     await builder.hover();
@@ -136,6 +138,6 @@ test('another weapon brings another builder, which grows with what the weapon do
     await page.mouse.up();
 
     hold('harbourCutlass');
-    await expect(builder).toHaveAttribute('data-skill', 'spearThrust');
+    await expect(builder).toHaveAttribute('data-skill', 'aerialSlam');
     await expect(power).toHaveAttribute('data-power', 'attack');
 });

@@ -43,6 +43,9 @@ export const MOVES = {
         'lash',
         'lashBack',
         'wideLash',
+        'boop',
+        'boopRight',
+        'boopLeft',
         'stitch',
         'pirouette',
         'curtsy',
@@ -111,6 +114,7 @@ export interface SkillVfx {
         | 'spear'
         | 'thorn'
         | 'kick'
+        | 'boop'
         | 'quills'
         | 'quillShot'
         | 'leap'
@@ -141,13 +145,14 @@ export interface SkillVfx {
         | 'slam'
         | 'curtain'
         | 'unravel'
-        | 'snip';
+        | 'snip'
+        | 'roots';
     /** Changes for parts of a skill with other vfx, by the name its code gives them. */
     variants?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Changes to its cast while the user has a buff, by the name of the buff. */
     withBuff?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Shown until a warned spot is hit. */
-    flight?: 'orb' | 'card';
+    flight?: 'orb' | 'card' | 'brambles';
     /** Shown while a warning follows someone. */
     link?: 'leech';
 }
@@ -172,6 +177,7 @@ export interface BuffVfx {
         | 'verdict'
         | 'moons'
         | 'pin'
+        | 'spears'
         | 'drops'
         | 'sprouts'
         | 'regrowth'

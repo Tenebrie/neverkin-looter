@@ -9,7 +9,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
     const strikes: number[] = [];
     const radii: number[] = [];
     /** Of whoever deals the next hit, and how much of it reaches. */
-    const hitter = { share: 1, attack: 0, spell: 0, buildUp: 1 };
+    const hitter = { share: 1, attack: 0, spell: 0, buildUp: 1, composure: 0 };
     let health = maxHealth;
     let worn = 0;
     const stacksOf = (buff: string) => stacks[buff] ?? 0;
@@ -30,7 +30,8 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         get buildUp() {
             return hitter.buildUp;
         },
-        power: (power: Power) => hitter[power],
+        composureAgainst: () => hitter.composure,
+        power: (power: Power) => (power === 'thorns' ? 0 : hitter[power]),
         stacksOf,
         give,
         take,
@@ -79,7 +80,17 @@ describe('cold', () => {
         const boss = createTarget({ isTitled: true });
         for (let i = 0; i < 10; i++) chill(boss.ailment, 30);
         expect(boss.stacksOf('thawingSlowly')).toBe(1);
-        expect(boss.stacksOf('thawing')).toBe(0);
+    });
+
+    it('takes more to freeze someone who was frozen a moment ago', () => {
+        const countHits = (composure: number) => {
+            const { ailment, stacksOf, hitter } = createTarget();
+            hitter.composure = composure;
+            let hits = 0;
+            for (; stacksOf('frozen') === 0; hits++) chill(ailment, 4);
+            return hits;
+        };
+        expect(countHits(1)).toBe(countHits(0) * 2);
     });
 });
 

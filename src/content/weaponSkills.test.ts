@@ -9,7 +9,7 @@ import { getSkillIn, getVariations } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
-import { thornShot } from './skills/thornShot.ts';
+import { aerialVolley } from './skills/aerialVolley.ts';
 
 const skills: Readonly<Record<string, SkillDef>> = content.skills;
 
@@ -31,10 +31,10 @@ it('has variations that exist, need another weapon, and belong to one skill each
 /** A Sentinel with this in both hands, and what happens as she uses her skills. */
 function setup(kind: string, body = 'cervitaur') {
     // Numbers of its own, so that balance changes don't matter here.
-    const values = { damage: 1, width: 0.3 };
+    const values = { damage: 1, sap: 1, width: 0.3 };
     const fixed = {
         ...content,
-        skills: { ...content.skills, thornShot: { ...thornShot, values } },
+        skills: { ...content.skills, aerialVolley: { ...aerialVolley, values } },
     };
     const world = createWorld(1);
     const simulation = createSimulation(fixed, world, strictHost);
@@ -56,7 +56,7 @@ function setup(kind: string, body = 'cervitaur') {
 
 it('shoots a thorn at the first enemy in line, and no further than its range', async () => {
     const { player, run, addDummy } = setup('lightningStaff');
-    expect(getSkillIn(content, player, 0)).toBe('thornShot');
+    expect(getSkillIn(content, player, 0)).toBe('aerialVolley');
     addDummy(7);
     const first = addDummy(4);
     addDummy(3, 3);
@@ -65,21 +65,8 @@ it('shoots a thorn at the first enemy in line, and no further than its range', a
     expect(struck(await run(60, 0))).toEqual([first.id]);
 
     const far = setup('lightningStaff');
-    far.addDummy(thornShot.area.range + 3);
+    far.addDummy(aerialVolley.area.range + 3);
     expect(struck(await far.run(60, 0))).toEqual([]);
-});
-
-it.each(['pinned', 'immobilized'])('gets sap from a thorn in someone %s', async (held) => {
-    const sapAfter = async (buffs: Record<string, number>) => {
-        const { player, run, addDummy } = setup('flarePistol');
-        const dummy = addDummy(4);
-        for (const [buff, stacks] of Object.entries(buffs))
-            dummy.buffs = { ...dummy.buffs, [buff]: { stacks, ticksLeft: 600, source: 0 } };
-        await run(60, 0);
-        return player.buffs.sap?.stacks ?? 0;
-    };
-    // It also rises by itself, the same both times.
-    expect(await sapAfter({ [held]: 1 })).toBe((await sapAfter({})) + 3);
 });
 
 it.each(['ashSpear', 'harbourCutlass', 'flarePistol', 'lightningStaff'])(
@@ -112,5 +99,5 @@ it('gives a Sentinel from an old save her spear, and with it the skill she had',
     expect([left, unknown]).toEqual([[], []]);
     const listed = content.classes.sentinel.skills[0] ?? '';
     expect(getSkillIn(content, { kind: 'sentinel', inventory }, 0)).toBe(listed);
-    expect(getVariations(content, listed)).toEqual(['spearThrust', 'thornShot']);
+    expect(getVariations(content, listed)).toEqual(['aerialSlam', 'aerialVolley']);
 });

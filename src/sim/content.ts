@@ -26,6 +26,7 @@ import type {
     DamageType,
     HarmfulType,
     HealingType,
+    Power,
     SkillPower,
     StatLine,
 } from './stats.ts';
@@ -360,6 +361,14 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * to. With any that go by weapons, the skill is also as fast as those are, see `usesWeapons`.
      */
     scales?: Readonly<Partial<Record<keyof Values & string, SkillPower>>>;
+    /**
+     * Shares of powers that values grow by on top of what they are: with `{ damage: { spell: 0.4 } }`, 40%
+     * of spell power is added to the damage, whatever it `scales` with. Of a plain number, such as a radius,
+     * it is that many units for each point of the power.
+     */
+    adds?: Readonly<
+        Partial<Record<keyof Values & string, Readonly<Partial<Record<Power, number>>>>>
+    >;
     /** A type of its own, rather than what the user's items make of it. */
     damageType?: DamageType;
     /**
@@ -409,6 +418,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     shines?(self: Pick<SelfContext, 'stacksOf'>): boolean;
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
+    /**
+     * How many times as far as its `area` it reaches, by its values and by what its user had just before
+     * using it.
+     */
+    reachBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>): number;
     /** Used instead of this one, from the same slot, while the user has this many stacks of a buff. */
     followUp?: { skill: SkillName; buff: BuffName; stacks: number };
     /** What it does, once the wind-up ends. May be async to act over time. */

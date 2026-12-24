@@ -16,10 +16,16 @@ const DAZE = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 
 /**
  * How much a hit adds to a buildup, for each share of maximum health that it took, and by the
- * buildup of whoever dealt it.
+ * buildup of whoever dealt it. Less against composure, if it leads `upTo` a loss of control.
  */
-const buildUp = (ctx: AilmentContext, amount: number, rate: number) =>
-    Math.max(1, Math.round((amount / ctx.maxHealth) * 100 * rate * ctx.buildUp));
+const buildUp = (ctx: AilmentContext, amount: number, rate: number, upTo: string) =>
+    Math.max(
+        1,
+        Math.round(
+            ((amount / ctx.maxHealth) * 100 * rate * ctx.buildUp) /
+                (1 + ctx.composureAgainst(upTo)),
+        ),
+    );
 
 /** Takes this share of a buff's stacks away every second. */
 const fade =
@@ -57,6 +63,9 @@ export function getBleedingLeft(stacks: number): number {
     return (stacks * wear * (1 - (1 - WOUND_FADE) ** seconds)) / fading;
 }
 
+/** How many stacks of it bleed for this much in all. */
+export const getWoundsFor = (damage: number): number => Math.round(damage / getBleedingLeft(1));
+
 export const openWounds = (ctx: AilmentContext, amount: number) =>
     ctx.give('wounded', Math.round(amount * WOUND * ctx.buildUp));
 
@@ -77,21 +86,20 @@ export const dazed: BuffDef = {
     vfx: { mark: 'stars' },
     seconds: 0.6,
     stuns: true,
+    buildsComposure: true,
 };
 
-/** Can't be dazed again for a while. */
-export const steadied: BuffDef = { seconds: 3 };
-/** The same for bosses. */
+/** Bosses can't be dazed again for a while. Others only gain composure. */
 export const steadiedLong: BuffDef = { seconds: 8 };
 
 export function stagger(ctx: AilmentContext, amount: number): void {
     if (ctx.stacksOf('wounded') > 0) openWounds(ctx, amount);
-    if (ctx.stacksOf('steadied') + ctx.stacksOf('steadiedLong') > 0) return;
-    ctx.give('staggering', buildUp(ctx, amount, 3));
+    if (ctx.stacksOf('steadiedLong') > 0) return;
+    ctx.give('staggering', buildUp(ctx, amount, 3, 'dazed'));
     if (ctx.stacksOf('staggering') < 100) return;
     ctx.take('staggering');
     ctx.give('dazed');
-    ctx.give(ctx.isTitled ? 'steadiedLong' : 'steadied');
+    if (ctx.isTitled) ctx.give('steadiedLong');
 }
 
 // Fire: burns, and melts armor and weapons, so that whoever burns takes more and deals less.
@@ -142,17 +150,15 @@ export const frozen: BuffDef = {
     vfx: { mark: 'ice', glows: true, stills: true },
     seconds: 1.5,
     stuns: true,
+    buildsComposure: true,
 };
 
-/** Can't be chilled again for a while after a freeze. */
-export const thawing: BuffDef = { seconds: 3 };
-/** The same for bosses. */
+/** Bosses can't be chilled again for a while after a freeze. Others only gain composure. */
 export const thawingSlowly: BuffDef = { seconds: 10 };
 
 export function chill(ctx: AilmentContext, amount: number): void {
-    const immune = ctx.stacksOf('thawing') + ctx.stacksOf('thawingSlowly') + ctx.stacksOf('frozen');
-    if (immune > 0) return;
-    ctx.give('chilled', buildUp(ctx, amount, 2.5));
+    if (ctx.stacksOf('thawingSlowly') + ctx.stacksOf('frozen') > 0) return;
+    ctx.give('chilled', buildUp(ctx, amount, 2.5, 'frozen'));
     const chill = ctx.stacksOf('chilled');
     if (ctx.isPlayer) {
         if (chill > PLAYER_CHILL) ctx.take('chilled', chill - PLAYER_CHILL);
@@ -161,7 +167,7 @@ export function chill(ctx: AilmentContext, amount: number): void {
     if (chill < 100) return;
     ctx.take('chilled');
     ctx.give('frozen');
-    ctx.give(ctx.isTitled ? 'thawingSlowly' : 'thawing');
+    if (ctx.isTitled) ctx.give('thawingSlowly');
 }
 
 // Static: every hit builds it up, and the first time it fills, it shocks. While shocked, it fills
@@ -358,12 +364,10 @@ export const ailmentBuffs = {
     wounded,
     staggering,
     dazed,
-    steadied,
     steadiedLong,
     burning,
     chilled,
     frozen,
-    thawing,
     thawingSlowly,
     staticBuildUp,
     staticFresh,

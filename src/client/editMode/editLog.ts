@@ -5,7 +5,7 @@ import { formatContent, getLeftOut, isEmptied, joinWords } from './wording.ts';
 export interface Place {
     /** A path of ids and classes, which also finds it on the page. */
     where: string;
-    /** Whose it is, such as `skill spearThrust`. */
+    /** Whose it is, such as `skill aerialSlam`. */
     about?: string;
     /** On screen, in pixels. */
     rect: { x: number; y: number; width: number; height: number };

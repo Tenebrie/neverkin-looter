@@ -17,13 +17,7 @@ export const spiked = defineAffix({
     name: 'Spiked',
     tiers: [{ level: 1, min: 4, max: 4 }],
     grows: true,
-    describe: (value) => `Deal ${value} Physical damage to your attacker when [[hit in melee]]`,
-    react: {
-        struck(ctx, { by }) {
-            if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;
-            ctx.damage(by, ctx.value, { physical: 1 });
-        },
-    },
+    stats: (value) => ({ thorns: value }),
 });
 
 export const braced: BuffDef = {

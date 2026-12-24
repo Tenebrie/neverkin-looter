@@ -20,7 +20,7 @@ import {
     getIncrease,
     getMainHealing,
     getNextHit,
-    getReach,
+    getReachNow,
     getSkillMix,
     getSkillValues,
     getStats,
@@ -676,7 +676,7 @@ export function createAbilities(
         const def = getSkillDef(content, skill);
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
-        const reach = getReach(content, user, skill, turn);
+        const reach = getReachNow(content, { ...user, buffs }, skill, turn);
         const types = getSkillMix(content, user, skill);
         const isAimed = ally !== undefined && ally !== id && getHealingShare(types) > 0;
         const aimedAt = isAimed

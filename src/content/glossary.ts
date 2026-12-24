@@ -1,5 +1,5 @@
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
-import { ASSIST_SECONDS, LEVELS_TO_DOUBLE } from '../sim/api.ts';
+import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE } from '../sim/api.ts';
 import { LOW_HEALTH, PRESENCE, RECENTLY } from './gameWords.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
@@ -31,6 +31,11 @@ const ATTACK_SPEED_ICON =
 const MOVEMENT_ICON =
     'M7 2 L14 2 L14 11 L21 14.5 C22.4 15.3 22.5 17 22.5 18 L7 18 Z M7 19.4 L22.5 19.4 L22.5 21.6 L7 21.6 Z ' +
     'M1 6 L5.4 6 L5.4 7.8 L1 7.8 Z M2.4 10 L5.4 10 L5.4 11.8 L2.4 11.8 Z M1 14 L5.4 14 L5.4 15.8 L1 15.8 Z';
+
+/** A twig with three thorns. */
+const THORNS_ICON =
+    'M3 22.5 L1.5 21 L9.6 12.9 L3.4 9.6 L11.6 10.9 L14 8.5 L12.6 1.5 L16.2 6.3 L20.9 1.6 L22.4 3.1 L16.8 8.7 ' +
+    'L22.5 12.6 L15.2 10.3 L12.3 13.2 L13.2 20.4 L10.2 15.3 Z';
 
 /** A tower. */
 const FORTITUDE_ICON =
@@ -186,6 +191,17 @@ export const glossary = {
         description: `What you do restores more health, to you and to anyone else. [[Natural Health Recovery]] and barriers stay as they are. ${POINTS}`,
         icon: HEALING_ICON,
         iconColor: 0xa9e6b4,
+    },
+    thorns: {
+        name: 'Thorns',
+        description:
+            'Whoever hits you in melee takes this much physical damage, every time. Some skills deal a share of it.',
+        icon: THORNS_ICON,
+        iconColor: 0xb4e07a,
+    },
+    composure: {
+        name: 'Composure',
+        description: `Anyone who is thrown into the air, stunned, dazed or frozen bears the same less and less: each time it lasts shorter than before. It wears off by half every ${COMPOSURE.halvesIn} s.`,
     },
     fortitude: {
         name: 'Fortitude',

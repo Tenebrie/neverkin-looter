@@ -29,6 +29,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     barrierSooner: 'Barrier Refills Sooner',
     naturalHealthRecovery: 'Natural Health Recovery',
     healingPower: 'Healing Power',
+    thorns: 'Thorns',
     fortitude: 'Fortitude',
     naturalResistanceRecovery: 'Natural Resistance Recovery',
 };
@@ -87,6 +88,7 @@ const BASE_ORDER: readonly StatName[] = [
     'precision',
     'naturalHealthRecovery',
     'healingPower',
+    'thorns',
     'fortitude',
     'naturalResistanceRecovery',
 ];

@@ -92,11 +92,11 @@ export function createButtonMotion() {
         },
         describe(): Uniforms {
             return {
-                uButtons: BUTTONS.flatMap(({ x, y, size }, index) => [
+                uButtons: BUTTONS.flatMap(({ x, y, size, isExtra }, index) => [
                     x,
                     // From the bottom, where the mist begins.
                     MIST_HEIGHT - (y - (BAR.height - MIST_HEIGHT)),
-                    size / 2,
+                    isExtra && states[index]?.icon === undefined ? 0 : size / 2,
                     states[index]?.asleep ?? 1,
                 ]),
                 uMoments: buttons.flatMap(({ pressed, shine, woke, down }) => [

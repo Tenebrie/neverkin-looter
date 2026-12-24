@@ -6,7 +6,7 @@ import type { Content, SkillArea, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo, toHeading } from './movement.ts';
-import { getReach, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
+import { getReachNow, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 import type { Wielder } from './wornAffixes.ts';
@@ -137,7 +137,7 @@ export const getTurn = (
 /** The area of a skill as far as its user's weapon makes it reach. */
 export function getArea(content: Content, actor: Actor, skill: SkillName): SkillArea {
     const { area } = getSkillDef(content, skill);
-    return { ...area, range: area.range * getReach(content, actor, skill, getTurn(actor)) };
+    return { ...area, range: area.range * getReachNow(content, actor, skill, getTurn(actor)) };
 }
 
 /** The level at which the skill in a slot opens, whichever variation is in it. */

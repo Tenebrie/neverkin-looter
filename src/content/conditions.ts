@@ -20,6 +20,10 @@ const defineCondition = (
 /** The share of the giver's spell power that it takes every second, and what everyone who hits gets. */
 const WITHERING = { share: 0.36, healing: 2 };
 
+/** How many spears fit into someone, and what each leaves of their speed. */
+const MOST_SPEARS = 5;
+const SPEAR_DRAG = 0.93;
+
 /** The part of a hit that goes on to whoever they are Stitched to. */
 export const STITCH_SHARE = 0.3;
 
@@ -54,6 +58,7 @@ export const conditions = {
         vfx: { lifts: true },
         seconds: 1.5,
         stuns: true,
+        buildsComposure: true,
         sparesHeavy: true,
     }),
     stunned: defineCondition({
@@ -64,6 +69,7 @@ export const conditions = {
         vfx: { mark: 'stars' },
         seconds: 1.8,
         stuns: true,
+        buildsComposure: true,
         sparesHeavy: true,
     }),
     pinned: defineCondition({
@@ -76,6 +82,16 @@ export const conditions = {
         moveFactor: 0.15,
         tether: 2.5,
         holds: true,
+    }),
+    impaled: defineCondition({
+        name: 'Impaled',
+        icon: 'M12 9 A7 7 0 1 0 12.01 9 Z M11.2 0.5 L12.8 0.5 L12.8 13 L14.4 13 L12 17.5 L9.6 13 L11.2 13 Z M2.2 2.6 L3.4 1.6 L9 9 L7.8 10 Z M21.8 2.6 L20.6 1.6 L15 9 L16.2 10 Z',
+        description: `Has ethereal spears stuck in them, up to ${MOST_SPEARS}. Each slows them by ${Math.round((1 - SPEAR_DRAG) * 100)}%. Hooves drive them deeper, or kick them out.`,
+        theme: HELD_THEME,
+        vfx: { mark: 'spears', full: MOST_SPEARS },
+        seconds: 8,
+        maxStacks: MOST_SPEARS,
+        moveFactor: SPEAR_DRAG,
     }),
     /** For as long as a ribbon ties them, see `ribbons.ts`. */
     stitched: defineCondition({

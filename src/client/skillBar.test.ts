@@ -3,6 +3,8 @@ import type { Content, SkillDef } from '../sim/content.ts';
 import { getSkillDef } from '../sim/content.ts';
 import { content as gameContent } from '../content/gameContent.ts';
 import { getVariations } from '../sim/skills.ts';
+import { getGrowth } from '../sim/stats.ts';
+import { createWorld, spawnActor } from '../sim/world.ts';
 import { describeNeeds, formatShare, getSkillStats, getSkillText } from './skillBar.ts';
 
 const skill: SkillDef = {
@@ -36,14 +38,18 @@ it('tooltips show each value that grows with what it comes to now and its share 
         ...skill,
         description: ({ damage, burn, radius }) =>
             `Zap for ${damage}, then burn for ${burn} within ${radius} m.`,
-        scales: { damage: 'attack', burn: 'spell' },
-        values: { damage: 1.1, burn: 0.8, radius: 3 },
     };
-    expect(getSkillText(zap, { damage: 12, burn: 7, radius: 3 })).toEqual([
+    expect(
+        getSkillText(
+            zap,
+            { damage: 12, burn: 7, radius: 3 },
+            { damage: [{ share: 1.1, power: 'attack' }], burn: [{ share: 0.8, power: 'spell' }] },
+        ),
+    ).toEqual([
         'Zap for ',
-        { value: 12, share: 1.1, power: 'attack' },
+        { value: 12, growth: [{ share: 1.1, power: 'attack' }] },
         ', then burn for ',
-        { value: 7, share: 0.8, power: 'spell' },
+        { value: 7, growth: [{ share: 0.8, power: 'spell' }] },
         ' within 3 m.',
     ]);
     expect(formatShare(1.1)).toBe('110%');
@@ -54,14 +60,10 @@ it('tooltips show values worked out from one that grows as plain numbers', () =>
     const twice: SkillDef = {
         ...skill,
         description: ({ damage }) => `Hit for ${damage}, then ${(damage ?? 0) * 2}.`,
-        scales: { damage: 'spell' },
-        values: { damage: 0.5 },
     };
-    expect(getSkillText(twice, { damage: 6 })).toEqual([
-        'Hit for ',
-        { value: 6, share: 0.5, power: 'spell' },
-        ', then 12.',
-    ]);
+    expect(
+        getSkillText(twice, { damage: 6 }, { damage: [{ share: 0.5, power: 'spell' }] }),
+    ).toEqual(['Hit for ', { value: 6, growth: [{ share: 0.5, power: 'spell' }] }, ', then 12.']);
 });
 
 it('tooltips say which weapon a skill needs, or any of its variations', () => {
@@ -90,17 +92,19 @@ const classSkills = [
     ),
 ];
 
-it('every skill of every class shows the scaling of each value it scales', () => {
+it('every skill of every class shows the scaling of each value that grows', () => {
+    const player = spawnActor(createWorld(1), gameContent, 'sentinel', { x: 0, y: 0 });
     for (const name of classSkills) {
         const def = getSkillDef(gameContent, name);
-        if (!def.description || !def.scales) continue;
-        const shown = getSkillText(def, def.values ?? {})
-            .flatMap((part) => (typeof part === 'string' ? [] : [part.share]))
-            .sort();
-        const scaled = Object.keys(def.scales)
-            .map((value) => def.values?.[value] ?? 0)
-            .sort();
-        expect(shown, name).toEqual(scaled);
+        if (!def.description) continue;
+        const growth = getGrowth(gameContent, player, name);
+        const shown = getSkillText(def, def.values ?? {}, growth)
+            .flatMap((part) => (typeof part === 'string' ? [] : part.growth))
+            .map(({ power, share }) => `${power} ${share}`);
+        const grown = Object.values(growth)
+            .flat()
+            .map(({ power, share }) => `${power} ${share}`);
+        expect(shown.toSorted(), name).toEqual(grown.toSorted());
     }
 });
 

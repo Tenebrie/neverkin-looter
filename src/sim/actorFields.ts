@@ -43,6 +43,13 @@ export const ACTOR_FIELDS = {
     // Leaving is no way to have skills back sooner, or to get rid of a curse.
     cooldowns: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: kept },
     buffs: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: kept },
+    composure: {
+        death: fresh,
+        classChange: fresh,
+        leaving: kept,
+        restart: fresh,
+        restoring: fresh,
+    },
     stamina: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: fresh },
     barrier: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: fresh },
     ablation: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: fresh },

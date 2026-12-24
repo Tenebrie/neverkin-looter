@@ -63,12 +63,22 @@ export const powerStrike: WeaponMove<MeleeGrip> = {
                 { at: 0.5, roll: 1.5 },
             ],
         ],
-        // A thrust through whatever stands there.
+        // Down through whatever stands there, from over the shoulder. Four legs rear up, and come down
+        // with it.
         pole: [
-            { at: -0.35, hand: [-0.38, 0.3, 0.28], yaw: 0, pitch: 0.06, turn: -0.5 },
-            { at: 0, hand: [0.38, 0.34, 0.16], yaw: 0, pitch: 0.03, turn: 0.42 },
-            { at: 0.1, hand: [0.52, 0.35, 0.12], yaw: 0, pitch: 0, turn: 0.54 },
-            { at: 0.4, hand: [0.48, 0.35, 0.12], yaw: 0, pitch: 0, turn: 0.48 },
+            { at: -0.35, hand: [-0.3, 0.74, 0.3], yaw: 0, pitch: -0.12, turn: -0.5, lean: -0.16 },
+            { at: 0, hand: [0.34, 0.5, 0.16], yaw: 0, pitch: -0.3, turn: 0.42, lean: 0.24 },
+            { at: 0.1, hand: [0.46, 0.38, 0.12], yaw: 0, pitch: -0.36, turn: 0.54, lean: 0.36 },
+            { at: 0.4, hand: [0.43, 0.38, 0.12], yaw: 0, pitch: -0.36, turn: 0.48, lean: 0.32 },
+            ...[
+                { at: -0.35, rear: 0.5 },
+                { at: -0.15, rear: 0.42 },
+                { at: 0.04, rear: 0 },
+                { at: -0.35, sink: 0.04 },
+                { at: 0, sink: 0.12 },
+                { at: 0.14, sink: 0.24 },
+                { at: 0.4, sink: 0.18 },
+            ],
         ],
         // Up from below, with the whole body.
         fist: [

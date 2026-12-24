@@ -12,6 +12,7 @@ import type { Garment, PersonPart } from './personShapes.ts';
 import type { Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, createLifts, mixBends, reachWithLeg } from './legs.ts';
 import { ramp } from './loftShapes.ts';
+import type { Stance } from './moves/mover.ts';
 import { createTurning } from './turning.ts';
 import { createWeaponHands } from './weaponHands.ts';
 import { createSpear } from './weaponShapes.ts';
@@ -52,8 +53,13 @@ const THIGH = 0.46;
 const SHINS = { front: 0.5215, hind: 0.531 };
 /** How quickly she turns to where she faces, per second. There is more of her to turn than of a person. */
 const TURNING = 17;
-/** Lowering herself, she only bends her front legs, and this much of it reaches her withers. */
-const KNEEL = 0.8;
+/**
+ * Lowering herself, she only bends her front legs. This is how far she tips for it, in radians, and how
+ * much more so the deeper she goes, as a small dip would hardly show on her and a deep one is a kneel.
+ */
+const KNEEL = { least: 0.8, deeper: 1.6, most: 0.5 };
+/** How much of that her upper body makes up for, so that she stays upright. */
+const BACK_UP = 0.6;
 /** Where her upper body joins the deer, as seen from the deer. */
 const WAIST = DEER_WAIST;
 /** Where her spine bends, above her waist. */
@@ -209,13 +215,18 @@ const createDryadOf =
             stretch(limbs[1], elbow, hand);
         };
 
+        /** How far she tips forward to lower herself, which running leaves little room for. */
+        const getKneeling = ({ sink }: Readonly<Stance>) => {
+            const deep = KNEEL.least + sink * KNEEL.deeper;
+            return Math.min(KNEEL.most, sink * deep * (1 - pace * 0.7));
+        };
         /** How far she leans back from running and speeding up, which weapons make up for. */
         let swayed = 0;
         // Weapons and moves are the same as for people, on longer arms.
         const hands = createWeaponHands(aboveWaist, {
             reach: { shoulder: 0.58, wide: 0.44, arm: LIMB * 2 },
             mostTurns: 1,
-            getTip: ({ rear }) => rear * 0.6 + swayed,
+            getTip: (now) => now.rear * 0.6 + getKneeling(now) * BACK_UP + swayed,
             createSpear: () => {
                 const { body: shape } = createSpear({ name: 'spear', color: model.color });
                 const spear = add(new THREE.Group(), shape);
@@ -296,6 +307,8 @@ const createDryadOf =
         /** Where she is going, seen from where she looks. Together at most 1, at full speed. */
         let ahead = 0;
         let aside = 0;
+        /** How fast that is, whichever way. */
+        let pace = 0;
         /** How she carries herself: her body is soft, and moves a moment after the deer does. */
         const motion = {
             /** Her velocity on the ground, smoothed, and how fast it changes. */
@@ -346,7 +359,7 @@ const createDryadOf =
                 const effort = isWalking ? Math.min(1, speed / 6) : 0;
                 ahead += (Math.cos(direction) * effort - ahead) * soften;
                 aside += (Math.sin(direction) * effort - aside) * soften;
-                const pace = Math.min(1, Math.hypot(ahead, aside));
+                pace = Math.min(1, Math.hypot(ahead, aside));
                 if (isWalking) {
                     const part = Math.abs(Math.sin(direction));
                     const length = STRIDE.ahead.length * (1 - part) + STRIDE.aside.length * part;
@@ -386,7 +399,7 @@ const createDryadOf =
                 deer.rotation.x = aside * 0.1;
                 const bounce = Math.sin(stride * Math.PI * 2);
                 // Down in front, around her hips, which stay where they are.
-                const kneeling = Math.min(0.5, stance.sink * KNEEL * (1 - pace * 0.7));
+                const kneeling = getKneeling(stance);
                 deer.rotation.z = bounce * 0.05 * ahead - kneeling;
                 deer.position.set(
                     0.2 - 0.78 * (1 - Math.cos(kneeling)) - HIP * Math.sin(kneeling),
@@ -489,7 +502,7 @@ const createDryadOf =
                     lean +
                     flash * 0.2 -
                     stance.lean * (1 - kicking * 0.8) +
-                    kneeling * 0.6 -
+                    kneeling * BACK_UP -
                     rear * 0.4;
                 chest.rotation.z = chestLean + breath * 0.012;
                 // Her shoulders turn a little with each stride, against her hips.

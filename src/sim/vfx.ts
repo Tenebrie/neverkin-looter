@@ -11,7 +11,21 @@ import type { Theme } from './theme.ts';
  * nothing, and are for skills that don't use the weapon.
  */
 export const MOVES = {
-    melee: ['thrust', 'slash', 'backslash', 'overhead', 'powerStrike', 'jab', 'lowJab', 'lunge'],
+    melee: [
+        'thrust',
+        'slash',
+        'backslash',
+        'overhead',
+        'powerStrike',
+        'jab',
+        'lowJab',
+        'lunge',
+        'risingCut',
+        'risingCutBack',
+        'whirl',
+        'flurry',
+        'plunge',
+    ],
     ranged: ['quickShot', 'wideShot', 'wideShotBack', 'powerShot'],
     free: [
         'deal',

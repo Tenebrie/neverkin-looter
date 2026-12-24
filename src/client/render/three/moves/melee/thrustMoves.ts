@@ -74,11 +74,17 @@ export const jab: WeaponMove<MeleeGrip> = {
             { at: 0.1, hand: [0.57, 0.48, 0.1], yaw: 0, pitch: 0, roll: 1.2 },
             { at: 0.35, hand: [0.5, 0.44, 0.12], yaw: 0, pitch: 0.05, roll: 1 },
         ],
-        // Briar's own way with a spear: straight from where it rests.
+        // Briar's own way with a spear: straight from where it rests, with her shoulder behind it.
         pole: [
-            { at: 0, hand: [0.25, 0.33, 0.14], yaw: 0, pitch: 0.05 },
-            { at: 0.1, hand: [0.35, 0.35, 0.12], yaw: 0, pitch: 0.05 },
-            { at: 0.35, hand: [0.34, 0.35, 0.12], yaw: 0, pitch: 0.05 },
+            { at: 0, hand: [0.27, 0.38, 0.14], yaw: 0, pitch: 0.05 },
+            { at: 0.1, hand: [0.38, 0.41, 0.12], yaw: 0, pitch: 0.05 },
+            { at: 0.35, hand: [0.36, 0.4, 0.12], yaw: 0, pitch: 0.05 },
+            ...[
+                { at: -0.5, turn: -0.2, lean: -0.03, shift: -0.05 },
+                { at: 0, turn: 0.32, lean: 0.14, sink: 0.05, shift: 0.14, step: 0.32 },
+                { at: 0.1, turn: 0.42, lean: 0.2, sink: 0.08, shift: 0.2, step: 0.38 },
+                { at: 0.35, turn: 0.36, lean: 0.16, sink: 0.06, shift: 0.16, step: 0.36 },
+            ],
         ],
         fist: [
             { at: -0.4, hand: [0.16, 0.42, 0.22], other: [0.26, 0.42, -0.14] },
@@ -121,6 +127,12 @@ export const lowJab: WeaponMove<MeleeGrip> = {
             { at: 0, hand: [0.25, 0.23, 0.14], yaw: 0, pitch: 0.06 },
             { at: 0.1, hand: [0.35, 0.21, 0.12], yaw: 0, pitch: 0.05 },
             { at: 0.35, hand: [0.34, 0.21, 0.12], yaw: 0, pitch: 0.05 },
+            ...[
+                { at: -0.5, turn: -0.18, lean: 0, shift: -0.04 },
+                { at: 0, turn: 0.3, lean: 0.2, sink: 0.1, shift: 0.14, step: 0.34 },
+                { at: 0.1, turn: 0.4, lean: 0.26, sink: 0.13, shift: 0.19, step: 0.4 },
+                { at: 0.35, turn: 0.34, lean: 0.22, sink: 0.11, shift: 0.16, step: 0.38 },
+            ],
         ],
         fist: [
             { at: -0.4, hand: [0.1, 0.24, 0.26], other: [0.26, 0.42, -0.14] },
@@ -162,12 +174,18 @@ export const lunge: WeaponMove<MeleeGrip> = {
                 { at: 0.4, roll: 1.2 },
             ],
         ],
-        // Drawn all the way back along her flank, and then as far as both arms go.
+        // Drawn all the way back along her flank, and then low and as far as both arms go.
         pole: [
-            { at: -0.4, hand: [-0.36, 0.28, 0.26], yaw: 0, pitch: 0.06 },
-            { at: 0, hand: [0.32, 0.32, 0.14], yaw: 0, pitch: 0.06 },
-            { at: 0.1, hand: [0.46, 0.33, 0.12], yaw: 0, pitch: 0.04 },
-            { at: 0.4, hand: [0.45, 0.33, 0.12], yaw: 0, pitch: 0.04 },
+            { at: -0.4, hand: [-0.36, 0.3, 0.26], yaw: 0, pitch: 0.02 },
+            { at: 0, hand: [0.34, 0.27, 0.14], yaw: 0, pitch: 0.04 },
+            { at: 0.1, hand: [0.48, 0.25, 0.12], yaw: 0, pitch: 0.05 },
+            { at: 0.4, hand: [0.46, 0.25, 0.12], yaw: 0, pitch: 0.05 },
+            ...[
+                { at: -0.4, lean: -0.14, sink: 0.05, shift: -0.2 },
+                { at: 0, lean: 0.3, sink: 0.16, shift: 0.3 },
+                { at: 0.1, lean: 0.4, sink: 0.22, shift: 0.36 },
+                { at: 0.4, lean: 0.36, sink: 0.2, shift: 0.32 },
+            ],
         ],
         fist: [
             { at: -0.4, hand: [0, 0.34, 0.3], other: [0.34, 0.44, -0.14] },

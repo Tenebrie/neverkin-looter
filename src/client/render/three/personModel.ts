@@ -280,7 +280,7 @@ export function createPerson(
             target.x = spot.x + ahead * (ahead > 0 ? 0.6 : 0.4);
             target.isLoose = !isPlanted || place.up > 0.01 || stance.rise > 0.01;
         }
-        footing.update(stand, step, targets, turning.isTurning);
+        footing.update(stand, step, targets, turning.coming);
 
         /** As high as both feet allow that are on the ground. */
         let most = STANDING;

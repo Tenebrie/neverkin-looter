@@ -432,7 +432,7 @@ const createDryadOf =
                     const isRaised = isHind ? rear < -0.01 : rear > 0.01;
                     target.isLoose = !isPlanted || isRaised || stance.rise > 0.01;
                 }
-                footing.update(stand, step, targets, turning.isTurning);
+                footing.update(stand, step, targets, turning.coming);
                 /** Her hind legs do what a move says once her haunches are up, or all of her, as far as it says. */
                 const hindRaise = stance.raiseLeft + stance.raiseRight;
                 const hindKnee = stance.kneeLeft + stance.kneeRight;

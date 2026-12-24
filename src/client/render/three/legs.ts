@@ -73,7 +73,9 @@ const NEARLY_DOWN = 0.85;
 /** A foot follows once it is this far from where it belongs, in metres before `size`. */
 const TOO_FAR = 0.13;
 /** After a turn, each of them goes on stepping until it is this close, so that nobody stands on twisted legs. */
-const CLOSE = 0.03;
+const CLOSE = 0.07;
+/** How far ahead of a turn feet are put down, in radians, so that they needn't step again when it is over. */
+const AHEAD = 0.6;
 /** Further than this, and they were put somewhere else. */
 const TELEPORT = 1.2;
 /** How soon a foot in the air gets to where it belongs, per second. */
@@ -106,7 +108,8 @@ export interface FootTarget {
 /**
  * Feet that stand still in the world while the body above them turns or shifts, or a move wants them
  * elsewhere, and take a step when they are too far from there, one after the other. A foot on the ground never
- * slides. `spots` are where they belong at rest, as seen from the body.
+ * slides. `spots` are where they belong at rest, as seen from the body. Of four feet, two may step at once if they
+ * are across from each other, as in a trot, but never two side by side, which would be a hop.
  */
 export function createFooting(spots: readonly { x: number; z: number }[]) {
     const feet: Foot[] = spots.map(({ x, z }) => ({ x, z, lift: 0 }));
@@ -116,11 +119,20 @@ export function createFooting(spots: readonly { x: number; z: number }[]) {
     /** Whether the feet still have to come along with a turn. */
     let isComing = false;
 
+    /** Whether a foot may step while others do: only the one across from it may be in the air as well. */
+    const mayLift = (index: number) =>
+        placed.every(({ step }, other) => {
+            const [own, its] = [spots[index], spots[other]];
+            if (step >= NEARLY_DOWN || !own || !its) return true;
+            const isAcross = own.x * its.x < 0 && own.z * its.z < 0;
+            return spots.length > 2 && isAcross;
+        });
+
     /** The one that is furthest from where it belongs, if any is too far. */
     const findNext = (targets: readonly FootTarget[], tooFar: number) => {
         let next: (typeof placed)[number] | undefined;
         for (const [index, foot] of placed.entries()) {
-            if (foot.step < 1 || targets[index]?.isLoose) continue;
+            if (foot.step < 1 || targets[index]?.isLoose || !mayLift(index)) continue;
             if (foot.away > (next?.away ?? tooFar)) next = foot;
         }
         return next;
@@ -143,14 +155,17 @@ export function createFooting(spots: readonly { x: number; z: number }[]) {
             { x, z, turn, size }: Stand,
             step: number,
             targets: readonly FootTarget[] = spots,
-            /** Whether the body is turning, so that all of them follow. */
-            isTurning = false,
+            /** How far the body is about to turn from `turn`, against `rotation.y`, so that all of them follow. */
+            coming = 0,
         ): void {
             const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-            const toWorldX = (at: FootTarget) => x + (at.x * cos + at.z * sin) * size;
-            const toWorldZ = (at: FootTarget) => z + (at.z * cos - at.x * sin) * size;
-            /** How many are on their way, as someone has to stay on the ground. */
-            let stepping = 0;
+            const landing = turn - Math.min(AHEAD, Math.max(-AHEAD, coming));
+            const [landCos, landSin] = [Math.cos(landing), Math.sin(landing)];
+            // What is in the air goes along with the body, and what steps goes to where the body will be.
+            const toWorldX = (at: FootTarget) =>
+                x + (at.isLoose ? at.x * cos + at.z * sin : at.x * landCos + at.z * landSin) * size;
+            const toWorldZ = (at: FootTarget) =>
+                z + (at.isLoose ? at.z * cos - at.x * sin : at.z * landCos - at.x * landSin) * size;
             for (const [index, foot] of placed.entries()) {
                 const target = targets[index];
                 if (!target) continue;
@@ -162,12 +177,10 @@ export function createFooting(spots: readonly { x: number; z: number }[]) {
                         1,
                         0,
                     ];
-                if (foot.step < NEARLY_DOWN) stepping++;
             }
-            isComing ||= isTurning;
-            const canStep = stepping < Math.max(1, spots.length / 2);
-            const next = canStep ? findNext(targets, isComing ? CLOSE : TOO_FAR) : undefined;
-            if (canStep && !next && !isTurning) isComing = false;
+            isComing ||= coming !== 0;
+            const next = findNext(targets, isComing ? CLOSE : TOO_FAR);
+            if (!next && coming === 0 && placed.every(({ step }) => step >= 1)) isComing = false;
             if (next) {
                 [next.fromX, next.fromZ, next.step] = [next.x, next.z, 0];
                 next.high = Math.min(STEP.most, STEP.height + next.away * STEP.perMetre);
@@ -180,7 +193,8 @@ export function createFooting(spots: readonly { x: number; z: number }[]) {
                     shown.x = target.x + (shown.x - target.x) * settling;
                     shown.z = target.z + (shown.z - target.z) * settling;
                     shown.lift *= settling;
-                    [foot.x, foot.z, foot.step] = [toWorldX(shown), toWorldZ(shown), 1];
+                    const at = { x: shown.x, z: shown.z, isLoose: true };
+                    [foot.x, foot.z, foot.step] = [toWorldX(at), toWorldZ(at), 1];
                     continue;
                 }
                 if (foot.step < 1) {

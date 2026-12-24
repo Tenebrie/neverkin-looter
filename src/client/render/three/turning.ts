@@ -5,12 +5,12 @@ import { getBodyTurn } from './tippedBodies.ts';
 const MOST = 2.6;
 /** How far each part turns from the one below it, at most, in radians. */
 const MOST_TWIST = 0.9;
-/** Standing, the hips and the feet stay as they are for a turn of less than this, about 10 degrees. */
-const FREE = 0.18;
+/** Standing, the hips and the feet stay as they are for a turn of less than this, about 37 degrees. */
+const FREE = 0.65;
 /** Close enough to stand still again. */
 const ARRIVED = 0.015;
 /** How much of such a turn the chest leaves to the head. */
-const LEFT_TO_HEAD = 0.25;
+const LEFT_TO_HEAD = 0.4;
 /** How quickly each part turns while they stand, compared to the chest: the head goes first, the hips last. */
 const QUICK = { head: 1.6, hips: 0.6 };
 
@@ -57,7 +57,11 @@ export function createTurning(body: THREE.Object3D) {
         get look() {
             return head.left - chest.left;
         },
-        /** Whether the hips are on their way, so that the feet have to come along. */
+        /** How far the hips are about to turn, as `rotation.y`, so that the feet can go ahead. */
+        get coming() {
+            return isTurning ? hips.left : 0;
+        },
+        /** Whether the hips are on their way. */
         get isTurning() {
             return isTurning;
         },

@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { shadeBody } from './shadows.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
-import { followHeading, tipBody } from './dashingBodies.ts';
+import { tipBody } from './tippedBodies.ts';
 import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
 import { createDryad, createDryadEnby, createDryadMan } from './dryadModel.ts';
 import { createBrute } from './monsters/bruteModel.ts';
@@ -195,24 +195,16 @@ export function createActorModel(
     };
 }
 
-/** Those that go along with a dash, which can go another way than its user faces. */
-const DASHES: ReadonlySet<string> = new Set(['roll', 'leap', 'glide']);
-
-/**
- * Puts the body somewhere, in the middle of whatever it is doing. Returns the pose with the way that
- * it goes, if it dashes.
- */
+/** Puts the body somewhere, in the middle of whatever it is doing. */
 export function placeBody(
     model: BuiltActor,
     position: Vec2,
     facing: number,
     radius: number,
     pose: ActorView['pose'],
-): ActorView['pose'] {
-    const { name, progress } = pose ?? { name: 'roll', progress: 0 };
+): void {
+    const { name, progress, heading = facing } = pose ?? { name: 'roll', progress: 0 };
     const { body } = model;
-    const isDashing = pose !== undefined && DASHES.has(pose.name);
-    const heading = followHeading(body, position, facing, isDashing);
     const roll = name === 'roll' ? Math.max(0, progress) : 0;
     tumble(model, position, { facing, heading }, radius, roll);
     if (name === 'leap') {
@@ -234,7 +226,6 @@ export function placeBody(
         body.rotation.z = turned * 0.12 - struck * 0.65;
         body.position.y += struck * 0.35;
     }
-    return isDashing ? { ...pose, way: heading - facing } : pose;
 }
 
 /** Rolls the body over once towards `heading`, from 0 to 1. */

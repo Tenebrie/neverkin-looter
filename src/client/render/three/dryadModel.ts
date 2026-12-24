@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { getBodyTurn } from './dashingBodies.ts';
+import { getBodyTurn } from './tippedBodies.ts';
 import type { ActorView } from '../renderer.ts';
 import { createSpring } from './spring.ts';
 import type { CreateShape } from './actorModels.ts';

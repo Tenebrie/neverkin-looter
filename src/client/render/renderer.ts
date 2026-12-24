@@ -294,10 +294,10 @@ export interface ActorView {
     flash?: number;
     /**
      * What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. `isLeft` is
-     * set if it is the left hand's turn, for what either hand can do. `way` is where its dash goes, seen
-     * from where it faces, which the renderer finds out by itself.
+     * set if it is the left hand's turn, for what either hand can do. `heading` is which way a dodge
+     * goes, if that isn't where the body faces.
      */
-    pose?: { name: Pose; progress: number; isLeft?: boolean; way?: number };
+    pose?: { name: Pose; progress: number; isLeft?: boolean; heading?: number };
     /** How high it is above the ground, in world units. */
     lift?: number;
     /** Compared with others of its kind. */

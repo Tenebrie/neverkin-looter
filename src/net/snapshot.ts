@@ -206,6 +206,8 @@ interface Rough {
     elapsed: number;
     /** Whose turn it is of two weapons, 0 or 1, see `getTurn`. */
     turn: number;
+    /** One more than the steps of `Action.heading`. 0 means that there is none. */
+    heading: number;
     /** Empty if there is none. */
     label: string;
     /** Pairs of a name's position and its stacks, such as `3:1,8:2`. */
@@ -233,6 +235,7 @@ const UNKNOWN: Rough = {
     executed: 0,
     elapsed: 0,
     turn: 0,
+    heading: 0,
     label: '',
     buffs: '',
     stamina: 0,
@@ -241,6 +244,13 @@ const UNKNOWN: Rough = {
     barrier: 0,
     experience: -1,
 };
+
+/** An angle in whole steps, from 0 up to a full turn. */
+const toSteps = (angle: number): number => {
+    const steps = Math.round((angle / (Math.PI * 2)) * FACING_STEPS);
+    return ((steps % FACING_STEPS) + FACING_STEPS) % FACING_STEPS;
+};
+const fromSteps = (steps: number): number => (steps / FACING_STEPS) * Math.PI * 2;
 
 /** Both sides assume that actions progress by one per tick, so only exceptions are sent. */
 const afterTicks = (rough: Rough, ticks: number): Rough =>
@@ -304,19 +314,19 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     const toRough = (actor: Actor): Rough => {
         const { kind, position, facing, health, action, buffs, stamina } = actor;
         const { label = '', inventory, barrier, experience = -1 } = actor;
-        const turn = Math.round((facing / (Math.PI * 2)) * FACING_STEPS);
         return {
             kind: nameOf(kind),
             who: describeWho(actor),
             x: Math.round(position.x * POSITION_STEPS),
             y: Math.round(position.y * POSITION_STEPS),
-            facing: ((turn % FACING_STEPS) + FACING_STEPS) % FACING_STEPS,
+            facing: toSteps(facing),
             // Round up, so that nobody looks dead before they are.
             health: Math.ceil(health * HEALTH_STEPS),
             skill: action ? nameOf(action.skill) + 1 : 0,
             executed: action?.executed ? 1 : 0,
             elapsed: action ? Math.round(action.elapsed * ELAPSED_STEPS) : 0,
             turn: action ? getTurn(actor) % 2 : 0,
+            heading: action?.heading === undefined ? 0 : toSteps(action.heading) + 1,
             label,
             buffs: Object.entries(buffs)
                 .map(([name, { stacks }]) => `${nameOf(name)}:${stacks}`)
@@ -514,6 +524,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
                 now.turn !== before.turn ||
+                now.heading !== before.heading ||
                 now.elapsed !== before.elapsed
                     ? ACTION
                     : 0);
@@ -553,8 +564,9 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             if (parts & ACTION) {
                 writer.uint(now.skill);
                 if (now.skill > 0) {
-                    writer.byte(now.executed + now.turn * 2);
+                    writer.byte(now.executed + now.turn * 2 + (now.heading > 0 ? 4 : 0));
                     writer.uint(now.elapsed);
+                    if (now.heading > 0) writer.byte(now.heading - 1);
                 }
             }
         }
@@ -666,7 +678,7 @@ export function createSnapshotDecoder() {
             ...readWho(rough.who),
             position,
             velocity: { x: 0, y: 0 },
-            facing: (rough.facing / FACING_STEPS) * Math.PI * 2,
+            facing: fromSteps(rough.facing),
             health: rough.health / HEALTH_STEPS,
             respawnIn: 0,
             leftover: 0,
@@ -689,6 +701,7 @@ export function createSnapshotDecoder() {
                           executed: rough.executed === 1,
                           elapsed: rough.elapsed / ELAPSED_STEPS,
                           aim: { ...position },
+                          ...(rough.heading > 0 && { heading: fromSteps(rough.heading - 1) }),
                       }
                     : null,
         };
@@ -820,8 +833,9 @@ export function createSnapshotDecoder() {
                 rough.skill = reader.uint();
                 const flags = rough.skill > 0 ? reader.byte() : 0;
                 rough.executed = flags & 1;
-                rough.turn = flags >> 1;
+                rough.turn = (flags >> 1) & 1;
                 rough.elapsed = rough.skill > 0 ? reader.uint() : 0;
+                rough.heading = flags & 4 ? reader.byte() + 1 : 0;
             }
             known.set(id, rough);
         }

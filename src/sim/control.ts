@@ -63,6 +63,7 @@ function act(
     const input = isStunned(content, actor) ? undefined : wanted;
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
     const def = getActorDef(content, actor);
+    const { facing } = actor;
     const current = actor.action && getSkillDef(content, actor.action.skill);
     const isWindingUp = actor.action !== null && !actor.action.executed;
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
@@ -104,7 +105,8 @@ function act(
         const { steering } = carries;
         let heading = actor.facing;
         if (steering !== 'none' && steering.by === 'moving') {
-            heading = bendHeading(actor.action.heading ?? heading, input?.move, steering.speed);
+            // Worlds from before dodges had a heading turned their user to it.
+            heading = bendHeading(actor.action.heading ?? facing, input?.move, steering.speed);
             actor.action.heading = heading;
         } else if (steering !== 'none' && input) {
             turnActor(actor, input.aim, steering.speed);

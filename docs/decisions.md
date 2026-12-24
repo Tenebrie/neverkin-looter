@@ -197,8 +197,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   took effect, or a return to where they got a buff. Clients replay it with their unconfirmed inputs,
   which they couldn't do with the code in `execute`.
 - **Dodges go one way while their user looks another.** `Action.heading` is the way, and the user goes on
-  facing their aim, for every skill that `goesSideways`. Others don't hear the heading: the renderer sees
-  which way a body moves, see `dashingBodies.ts`.
+  facing their aim, for every skill that `goesSideways`. Everyone hears the heading, as a body held up by a
+  wall doesn't show it.
 - **Content refers to other content by name, and the types in `names.ts` say what each is a name of.** So a
   skill can't be given where a buff belongs, and `contentNames.test.ts` finds every name written in
   content by its type, also in code, such as `stacksOf('chilled')`, where a wrong one would only ever

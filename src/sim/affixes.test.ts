@@ -8,14 +8,16 @@ import {
     getAffixDef,
     getItemName,
     getRarity,
+    canRollOn,
     isUnique,
     rollItem,
 } from './affixes.ts';
 import type { Content } from './content.ts';
-import type { Item, SlotDef } from './items.ts';
+import type { Item, ItemDef, SlotDef } from './items.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
 import { getIncrease, getStats, isHolding } from './stats.ts';
+import type { WeaponDef } from './weapons.ts';
 import type { Actor, World } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
 
@@ -482,5 +484,85 @@ describe('an affix that content lacks', () => {
         const warnings = warn.mock.calls.filter(([text]) => String(text).includes('ofTheRenamed'));
         expect(warnings).toHaveLength(1);
         warn.mockRestore();
+    });
+});
+
+describe('an affix for some weapons', () => {
+    const blade = (tags: string[] = []): ItemDef => ({
+        ...item('hand'),
+        weapon: {
+            ...{ kind: 'blade', fights: 'melee', power: 'attack', tags },
+            damage: { min: 1, max: 1 },
+        },
+    });
+    const rollsOn = ['hand', 'feet'];
+
+    it('rolls only on weapons with its tag, or only on those without it', () => {
+        for (const tag of ['blade', 'melee', 'attack', 'light']) {
+            expect(canRollOn({ rollsOn, onWeapons: { with: tag } }, blade(['light']))).toBe(true);
+            expect(canRollOn({ rollsOn, onWeapons: { without: tag } }, blade(['light']))).toBe(
+                false,
+            );
+        }
+        expect(canRollOn({ rollsOn, onWeapons: { with: 'light' } }, blade())).toBe(false);
+        expect(canRollOn({ rollsOn, onWeapons: { without: 'light' } }, blade())).toBe(true);
+    });
+
+    it('still rolls on what is no weapon, and never where it isn’t worn', () => {
+        const onWeapons = { with: 'light' };
+        expect(canRollOn({ rollsOn, onWeapons }, item('feet'))).toBe(true);
+        expect(canRollOn({ rollsOn: ['feet'], onWeapons }, blade(['light']))).toBe(false);
+    });
+});
+
+describe('single-wielding', () => {
+    const enGarde = defineAffix({
+        ...affix('prefix'),
+        ...{ family: 'guard', rollsOn: ['hand'] },
+        when: {
+            text: 'Alone',
+            holds: ({ isSingleWielding }) => isSingleWielding,
+            stats: (value) => ({ armor: value }),
+        },
+    });
+    const weapon: WeaponDef = {
+        ...{ kind: 'blade', fights: 'melee', power: 'attack' },
+        damage: { min: 1, max: 1 },
+    };
+    const armed: Content = {
+        ...content,
+        actors: {
+            ...content.actors,
+            hero: {
+                ...content.actors.hero!,
+                body: {
+                    slots: [slot('main', 'hand'), slot('off', 'hand'), slot('feet', 'feet')],
+                    size: { width: 4, height: 4 },
+                },
+            },
+        },
+        items: {
+            blade: { ...item('hand'), weapon },
+            pike: { ...item('hand'), weapon, fills: 2 },
+            shield: item('hand'),
+            boots: item('feet'),
+        },
+        affixes: { enGarde },
+    };
+    const getArmor = (worn: Record<string, Item>) => {
+        const hero = spawnActor(createWorld(), armed, 'hero', { x: 0, y: 0 });
+        hero.inventory = { bag: [], worn };
+        return getStats(armed, hero).armor;
+    };
+    const guarded = (kind: string) => make(kind, { affixes: [{ id: 'enGarde', value: 8 }] });
+
+    it('is one weapon in either hand, and nothing in the other', () => {
+        expect(getArmor({ main: guarded('blade') })).toBe(8);
+        expect(getArmor({ off: guarded('blade') })).toBe(8);
+        expect(getArmor({ main: guarded('blade'), feet: make('boots') })).toBe(8);
+        expect(getArmor({ main: guarded('blade'), off: make('blade') })).toBe(0);
+        expect(getArmor({ main: guarded('blade'), off: make('shield') })).toBe(0);
+        const pike = guarded('pike');
+        expect(getArmor({ main: pike, off: pike })).toBe(0);
     });
 });

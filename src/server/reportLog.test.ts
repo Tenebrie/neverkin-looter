@@ -183,6 +183,16 @@ describe('loading', () => {
         expect(old.discovered).toBeUndefined();
     });
 
+    it('turns items that are gone into what they became', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        const position = { x: 1, y: 1 };
+        const drop = { id: 77, position, from: position, droppedAt: 0 };
+        report.world.drops = [{ ...drop, item: { id: 77, kind: 'hatchet' } }];
+        const world = loadReportedWorld(join(folder, log.saveReport(report) ?? ''));
+        expect(world.drops.map(({ item }) => item.kind)).toEqual(['harbourCutlass']);
+    });
+
     it('puts the player who reported first, from the folder or its world', () => {
         const log = createReportLog(folder, undefined, () => AT);
         const report = createReport();

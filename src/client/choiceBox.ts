@@ -11,6 +11,17 @@ export function moveChoice(code: string, marked: number, count: number): number 
     return undefined;
 }
 
+/** Of more entries than this, each is on one line. */
+const MOST_SPACIOUS = 5;
+/** The digits that pick entries, in their order. A tenth has the 0, which is next to the 9. */
+const DIGITS = '1234567890';
+
+/** Which choice a digit picks at once. Undefined for any other key. */
+export function pickByDigit(code: string): number | undefined {
+    const digit = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];
+    return digit === undefined ? undefined : DIGITS.indexOf(digit);
+}
+
 /**
  * Shows what an entity asks, such as the level of a rift, or what someone in town says and offers. A
  * click or the number of an entry picks it at once. The arrows mark another one, and the key that opened
@@ -64,13 +75,15 @@ export function createChoiceBox(
     };
     const draw = ({ speaker, entries, usual }: EntityMenu) => {
         says = speaker?.says;
+        // Too many to have their notes under them.
+        box.toggleAttribute('data-long', entries.length > MOST_SPACIOUS);
         name.hidden = speaker === undefined;
         name.textContent = speaker?.name ?? '';
         list.replaceChildren();
         entries.forEach(({ label, note }, index) => {
             const button = document.createElement('button');
             const key = document.createElement('kbd');
-            key.textContent = `${index + 1}`;
+            key.textContent = DIGITS[index] ?? '';
             // The button reaches further than its paint, up to the next one, so that none is missed.
             const swipe = create('swipe', button);
             swipe.dataset.spot = 'swipe';
@@ -100,10 +113,10 @@ export function createChoiceBox(
             if (event.metaKey || event.ctrlKey) return;
             const { code } = event;
             const moved = moveChoice(code, marked, menu?.entries.length ?? 0);
-            const number = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
+            const number = pickByDigit(code);
             if (code === 'Escape') close();
             else if (moved !== undefined) mark(moved);
-            else if (number !== undefined) pick(Number(number) - 1);
+            else if (number !== undefined) pick(number);
             else if (code === INTERACT.code || code === 'Enter') pick(marked);
             else return;
             event.stopImmediatePropagation();

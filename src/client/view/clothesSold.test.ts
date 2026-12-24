@@ -30,7 +30,7 @@ const content = {
             ...piece,
             name: 'Axe',
             wornOn: 'hand',
-            wornModel: { name: 'axe', color: 5 },
+            wornModel: { name: 'cleaver', color: 5 },
             weapon,
         },
     },

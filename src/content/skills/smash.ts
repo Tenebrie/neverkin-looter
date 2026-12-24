@@ -9,7 +9,7 @@ export const smash = defineMonsterSkill({
     recovery: 0.9,
     moveFactor: 0,
     area: { range: 4.4, arc: toRadians(85) },
-    values: { damage: 24 },
+    values: { damage: 20 },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);
     },

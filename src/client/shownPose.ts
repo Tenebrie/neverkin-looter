@@ -18,12 +18,16 @@ const LOOP = { move: 1.6, rest: 0.5 };
 /** The colours that weapons are shown in. */
 const COLORS: Readonly<Record<WeaponName, number>> = {
     sword: 0xb8bcc4,
-    axe: 0xa8adb4,
+    sabre: 0x8fa3b8,
+    rapier: 0xc8ccd2,
+    swordcane: 0xdde2ea,
     cleaver: 0x8f8a88,
-    knife: 0xc4c8ce,
     spear: 0x6fca4f,
+    boathook: 0x8d949c,
     handgun: 0xe0703a,
+    rivetGun: 0xd0a02c,
     staff: 0x5a4632,
+    pylonStaff: 0x8f989f,
 };
 
 /** For the terminal's `pose`, which sets what is `shown`. Only the picture changes. */

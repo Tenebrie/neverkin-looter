@@ -170,12 +170,16 @@ export type GarmentName =
 /** Weapons that can be seen in the hands of whoever holds them. */
 export const WEAPON_NAMES = [
     'sword',
-    'axe',
+    'sabre',
+    'rapier',
+    'swordcane',
     'cleaver',
-    'knife',
     'spear',
+    'boathook',
     'handgun',
+    'rivetGun',
     'staff',
+    'pylonStaff',
 ] as const;
 export type WeaponName = (typeof WEAPON_NAMES)[number];
 

@@ -1,10 +1,14 @@
 import { expect, it } from 'vitest';
 import { describeAffix } from '../client/statText.ts';
-import { getAffixDef, getRarity, RARITIES, rollItem } from '../sim/affixes.ts';
+import type { AffixDef } from '../sim/affixes.ts';
+import { getAffixDef, getRarity, listAffixesFor, RARITIES, rollItem } from '../sim/affixes.ts';
+import type { ItemDef } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
+import { hasTag } from '../sim/weapons.ts';
 import { affixes } from './allAffixes.ts';
+import { items } from './allItems.ts';
 import { outfits } from './allOutfits.ts';
 import type { Wearable } from './defineItem.ts';
 import { content } from './gameContent.ts';
@@ -32,17 +36,31 @@ it('rolls only on what can be worn, from the first level, with a word that says 
     }
 });
 
-it('reaches three prefix families and three suffix families on everything that can be worn', () => {
-    for (const slot of WEARABLES) {
-        const families = (kind: 'prefix' | 'suffix') =>
+it('reaches three prefix families and three suffix families on every item', () => {
+    for (const [kind, def] of Object.entries(items)) {
+        const families = (side: 'prefix' | 'suffix') =>
             new Set(
-                Object.values(affixes)
-                    .filter((def) => def.kind === kind && def.rollsOn.includes(slot))
-                    .map(({ family }) => family),
+                listAffixesFor(content, def).flatMap(([, affix]) =>
+                    affix.kind === side ? [affix.family] : [],
+                ),
             ).size;
         // As many as a legendary has of each.
-        expect(families('prefix'), slot).toBeGreaterThanOrEqual(RARITIES.legendary.ofEach);
-        expect(families('suffix'), slot).toBeGreaterThanOrEqual(RARITIES.legendary.ofEach);
+        expect(families('prefix'), kind).toBeGreaterThanOrEqual(RARITIES.legendary.ofEach);
+        expect(families('suffix'), kind).toBeGreaterThanOrEqual(RARITIES.legendary.ofEach);
+    }
+});
+
+it('names only tags that some weapon has', () => {
+    const weapons = Object.values(items as Record<string, ItemDef>).flatMap(({ weapon }) =>
+        weapon ? [weapon] : [],
+    );
+    for (const [id, { onWeapons }] of Object.entries(affixes as Record<string, AffixDef>)) {
+        if (!onWeapons) continue;
+        const tag = 'with' in onWeapons ? onWeapons.with : onWeapons.without;
+        expect(
+            weapons.some((weapon) => hasTag(weapon, tag)),
+            id,
+        ).toBe(true);
     }
 });
 

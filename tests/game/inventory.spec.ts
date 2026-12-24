@@ -18,8 +18,8 @@ const readPlayer = (page: Page) =>
 
 /** What lies on the ground, and where. */
 const KINDS = [
-    ...['patchworkSkirt', 'quiltedVest', 'ropeBelt', 'workGloves', 'softBoots', 'paringKnife'],
-    ...['hatchet', 'frostMittens'],
+    ...['patchworkSkirt', 'quiltedVest', 'ropeBelt', 'workGloves', 'softBoots', 'fencingFoil'],
+    ...['harbourCutlass', 'frostMittens'],
 ];
 const PILE = { x: 6.5, y: -4 };
 

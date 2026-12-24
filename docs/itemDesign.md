@@ -60,10 +60,14 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Item level multiplies amounts,** along the curve of `progression.md`: affixes that say they give
-  an amount (`AffixDef.grows`), such as armor or health, and the damage and flat stats of the base.
-  Percentages, durations, distances and counts stay the same. An affix keeps the value it rolled,
-  with its fraction; the base's are worked out from the level by `getGrownDef`. Tooltips show one
-  decimal.
+  an amount (`AffixDef.grows`), such as armor or health. Percentages, durations, distances and counts
+  stay the same. An affix keeps the value it rolled, with its fraction. Tooltips show one decimal.
+- **A base gives the same at every item level** (the user, 2026-12-24), so that nobody has to replace
+  their gear at every level. The next base is the upgrade: weapons have one for levels 1 to 5 and one
+  from 6 on, see `defineHigherBase`. Only the one for the level drops, is sold or comes out of a bet
+  (`ItemDef.dropLevels`), and those that players own stay as they are.
+- **Affixes can ask for a weapon's tags** (`AffixDef.onWeapons`): its kind, melee or ranged, attack or
+  spell, and traits such as single-wielding. `canRollOn` is the only place that decides.
 - **Conditions are pure,** of facts the simulation keeps about the wearer (how long it has stood
   still or moved, since its dodge, its health), and are asked whenever stats are.
 - **An affix may remember things,** such as which enemies it has hit, in a state it declares with

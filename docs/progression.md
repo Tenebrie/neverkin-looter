@@ -10,7 +10,8 @@ The user's rule: **power doubles every 10 levels.** One function gives it for ev
 `2 ^ ((level - 1) / 10)`, about 7% per level: 1 at level 1, 1.07 at 2, 1.15 at 3 and 2 at 11.
 
 - **Monsters' health and damage** follow it by rift level.
-- **Gear follows it by item level:** the flat stats of bases, and affixes that give flat amounts.
+- **Gear follows it:** affixes that give flat amounts by item level, and the flat stats of bases by the
+  level at which the base begins, see `itemDesign.md`.
 - **Players don't scale.** Their growth in power comes from gear, and a level gives skills.
 - **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
   would make power more than double.
@@ -52,10 +53,12 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
 
 - **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.
 - **The first level is quick:** level 2 comes a few rooms into the first rift, after about 30% of it.
-  Level 3 takes about 80% of a rift more, so it comes early in the second. The highest is 3 for now.
+  Level 3 takes about 80% of a rift more, so it comes early in the second. Players' own highest is 3 for now.
 - **Everyone starts with the plain weapon of their class,** so that the first drop has something to beat.
 - **A level gives** a skill and a full heal, and no stats.
 - **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.
-- **Rift level** is chosen at the riftstone, 1–3. Beating the boss opens the next for everyone, and
+- **Rift level** is chosen at the riftstone, 1–10 (the user, 2026-12-24, who had it at 3 before). The Brute
+  joins at 4 and the Mender at 5, who only comes with others. Above that nobody is new yet, but weapons
+  have higher bases from 6 on. Beating the boss opens the next for everyone, and
   lower ones stay open. Monsters' health and damage follow the curve.
 - Experience, items, discovered uniques and open rift levels are saved, see `docs/decisions.md`.

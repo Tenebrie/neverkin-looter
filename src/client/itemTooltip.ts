@@ -1,11 +1,12 @@
 import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
-import { listAllBodies } from '../sim/content.ts';
+import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
-import { getGrownDef, isHolding } from '../sim/stats.ts';
+import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
+import { changeInventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
@@ -82,6 +83,20 @@ export function describeFit(
 }
 
 /**
+ * Whether an affix's condition holds for whoever would wear the item, as if they put it on now: a rapier
+ * takes the place of a spear in both hands, which leaves the other one empty.
+ */
+export function wouldHold(content: Content, wearer: Actor, item: Item, id: string): boolean {
+    const { worn = {} } = wearer.inventory ?? {};
+    const { body } = getActorDef(content, wearer);
+    if (!body || Object.values(worn).some((one) => one.id === item.id))
+        return isHolding(content, wearer, item, id);
+    const inventory = { bag: [{ item, x: 0, y: 0, turns: 0 as const }], worn };
+    const equipped = changeInventory(content, body, inventory, { type: 'equip', item: item.id });
+    return isHolding(content, { ...wearer, inventory: equipped ?? { bag: [], worn } }, item, id);
+}
+
+/**
  * What can change about a tooltip while it shows: which of its conditions hold for whoever would
  * wear it, and what its affixes remember.
  */
@@ -89,7 +104,7 @@ function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): st
     if (!item.affixes) return '';
     const holding = item.affixes.map(({ id }) =>
         wearer && findAffixDef(content, id)?.when
-            ? Number(isHolding(content, wearer, item, id))
+            ? Number(wouldHold(content, wearer, item, id))
             : '',
     );
     return `${holding.join('')}.${item.state?.version ?? 0}`;
@@ -187,7 +202,7 @@ export function describeItem(
     if (kind !== undefined) line('kind', kind, heading);
     const fit = describeFit(def, body, listAllBodies(content));
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    appendBaseStats(heading, content, getGrownDef(content, item));
+    appendBaseStats(heading, content, getItemDef(content, item.kind));
     const keywords = getKeywords(content);
     if (item.affixes) {
         const affixes = document.createElement('div');
@@ -202,7 +217,7 @@ export function describeItem(
             for (const { text, conditional } of describeLines(content, item, rolled)) {
                 const element = line(`affix ${affix.kind}`, '', group);
                 appendKeywordText(element, text, keywords, { asNamed: true });
-                const holds = !wearer || isHolding(content, wearer, item, rolled.id);
+                const holds = !wearer || wouldHold(content, wearer, item, rolled.id);
                 if (conditional) {
                     element.dataset.affix = rolled.id;
                     element.dataset.holds = `${holds}`;
@@ -440,7 +455,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         const wearer = getWearer?.();
         if (!item || !wearer) return;
         for (const line of element.querySelectorAll<HTMLElement>('.affix[data-affix]')) {
-            const holds = `${isHolding(content, wearer, item, line.dataset.affix ?? '')}`;
+            const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '')}`;
             if (line.dataset.holds !== holds) line.dataset.holds = holds;
         }
     };

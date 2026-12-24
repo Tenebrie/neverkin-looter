@@ -5,7 +5,7 @@ import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { Item, ItemDef } from './items.ts';
-import { fitsSlot } from './items.ts';
+import { fitsSlot, getDropWeight } from './items.ts';
 import type { DropOptions, Loot } from './loot.ts';
 import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
@@ -165,8 +165,8 @@ function rollPlanned(
 ): Omit<Item, 'id'>[] {
     const pickKind = (uniques: boolean) => {
         const dropping = Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
-            (def.drop ?? 0) > 0 && isUnique(def) === uniques
-                ? [{ choice: [kind, def.drop ?? 0] as const, fits: canWear(def) }]
+            getDropWeight(def, level) > 0 && isUnique(def) === uniques
+                ? [{ choice: [kind, getDropWeight(def, level)] as const, fits: canWear(def) }]
                 : [],
         );
         const fitting = dropping.filter(({ fits }) => fits);

@@ -297,6 +297,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             actor.sinceDodge ?? -1,
             actor.experience ?? -1,
             actor.swings ?? -1,
+            action?.heading ?? -1,
         ];
     };
 
@@ -631,6 +632,7 @@ export function createSnapshotDecoder() {
                           executed: at(11) === 1,
                           elapsed: at(12),
                           aim: { x: at(13), y: at(14) },
+                          ...(at(23) >= 0 && { heading: at(23) }),
                       }
                     : null,
         };

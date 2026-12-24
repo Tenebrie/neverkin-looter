@@ -237,7 +237,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     dressActor(model, worn, createMaterial);
                     measureBody(model.body, model.extent);
                 }
-                placeBody(model, position, facing, radius, pose);
+                const placed = placeBody(model, position, facing, radius, pose);
                 model.body.position.y += lift;
                 model.body.scale.set(size, model.body.scale.y * size, size);
                 model.body.rotation.z += lift * 0.35;
@@ -255,7 +255,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 }
                 if (isPointedAt) outlined = model.body;
                 // Whoever is held still keeps the pose they were caught in.
-                if (!still) model.sway?.(clock, step, flash, pose, health, dress);
+                if (!still) model.sway?.(clock, step, flash, placed, health, dress);
                 if (ghost === undefined) ghosts.forget(id);
                 else ghosts.follow(id, model.body, ghost, clock);
 

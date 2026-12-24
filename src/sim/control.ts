@@ -5,9 +5,9 @@ import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground } from './ground.ts';
-import { aimActor, dashActor, dragActor, moveActor, turnActor } from './movement.ts';
+import { aimActor, bendHeading, dashActor, dragActor, moveActor, turnActor } from './movement.ts';
 import type { OnExecute } from './skills.ts';
-import { interrupt, updateAction } from './skills.ts';
+import { goesSideways, interrupt, updateAction } from './skills.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
 
 /**
@@ -67,7 +67,8 @@ function act(
     const isWindingUp = actor.action !== null && !actor.action.executed;
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
     // buys a moment.
-    const isBound = current?.carries !== undefined || def.turnSpeed !== undefined;
+    const isBound =
+        (current?.carries !== undefined && !goesSideways(current)) || def.turnSpeed !== undefined;
     // Except for what they do all around them on the way, or else they would walk backwards.
     const isOnTheWay =
         def.turnSpeed !== undefined && current?.hitsAllAround === true && current.moveFactor > 0;
@@ -92,7 +93,7 @@ function act(
         /** The turns that are left, with this one. */
         const left = Math.max(1, Math.floor((end - elapsed) / pace + 1));
         const speed = (Math.hypot(dx, dy) * TICK_RATE) / left;
-        dashActor(actor, undefined, { speed }, def, ground);
+        dashActor(actor, { heading: Math.atan2(dy, dx), speed }, def, ground);
         // There, and not a step further.
         if (left === 1) actor.velocity = { x: 0, y: 0 };
     } else if (actor.action && skill && carries?.by === 'dash') {
@@ -101,13 +102,15 @@ function act(
         const seconds = (actor.action.elapsed - pace / 2) / TICK_RATE - skill.windup;
         const speed = pace * carries.speed(Math.max(0, seconds), skill.values ?? {});
         const { steering } = carries;
-        if (steering !== 'none' && steering.by === 'aim') {
-            if (input) turnActor(actor, input.aim, steering.speed);
-            dashActor(actor, undefined, { speed }, def, ground);
-        } else {
-            const bend = steering === 'none' ? 0 : steering.speed;
-            dashActor(actor, input?.move, { speed, steering: bend }, def, ground);
+        let heading = actor.facing;
+        if (steering !== 'none' && steering.by === 'moving') {
+            heading = bendHeading(actor.action.heading ?? heading, input?.move, steering.speed);
+            actor.action.heading = heading;
+        } else if (steering !== 'none' && input) {
+            turnActor(actor, input.aim, steering.speed);
+            heading = actor.facing;
         }
+        dashActor(actor, { heading, speed }, def, ground);
     } else {
         const speed = (skill?.moveFactor ?? 1) * getMoveFactor(content, actor);
         moveActor(actor, input?.move, def, ground, speed);

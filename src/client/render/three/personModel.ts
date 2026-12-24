@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import type { Cloth } from './cloth.ts';
 import { createCloth } from './cloth.ts';
+import { getBodyTurn } from './dashingBodies.ts';
 import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
 import { createSpring } from './spring.ts';
@@ -196,7 +197,7 @@ export function createPerson(
         const speed = distance / step;
         // Further than anyone can run means that they were put somewhere else.
         const isWalking = speed > 0.5 && speed < 60;
-        const facing = body.rotation.y;
+        const facing = getBodyTurn(body);
         const soften = 1 - Math.exp(-step * 12);
         pace += ((isWalking ? Math.min(1, speed / RUNNING) : 0) - pace) * soften;
 

@@ -5,7 +5,8 @@ const LEAST_HEALTH = 0.25;
 
 /**
  * A patient ally for trying out what heals. It slowly loses health and never dies, whoever hits it. The
- * terminal's `friend` brings it.
+ * terminal's `friend` brings it. Being with it counts as being in a group, so that one can also try alone
+ * what asks for that.
  */
 export const practiceFriend = defineActor({
     name: 'Practice Friend',

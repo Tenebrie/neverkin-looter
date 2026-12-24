@@ -394,10 +394,13 @@ export function createAbilities(
             baseAmount: number,
             { buildUp, unforeseen: isUnforeseen }: Pick<HitsWith, 'buildUp' | 'unforeseen'> = {},
         ) => {
-            const critical = rollCritical(ally.id) < getCriticalChance(content, user, stats);
-            const strength = critical ? 1 + getCriticalDamage(content, user, stats) : 1;
+            // With what a dodge adds, as for a hit. What only counts against someone hit has no part in it.
+            const hit = ability.used ? addAfterDodge(stats) : stats;
+            const critical = rollCritical(ally.id) < getCriticalChance(content, user, hit);
+            const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
             const dealt = getDamageDealt(content, user) * ability.share * strength;
-            combat.mend(ally, countMendings(content, user, baseAmount * increase * dealt, types), {
+            const amount = baseAmount * getIncrease(hit, types) * dealt;
+            combat.mend(ally, countMendings(content, user, amount, types), {
                 source: user.id,
                 critical,
                 ...(buildUp !== undefined && { buildUp }),
@@ -431,7 +434,9 @@ export function createAbilities(
             }
             if (!aimedAt) return opponents;
             if (hasReached) return hits.pierces ? opponents : [];
-            const met = aimedAt.health > 0 ? whenMet(aimedAt) : undefined;
+            // They may be gone by now, also from the game.
+            const isThere = aimedAt.health > 0 && world.actors.includes(aimedAt);
+            const met = isThere ? whenMet(aimedAt) : undefined;
             if (met === undefined) return [];
             hasReached = true;
             reach(aimedAt);

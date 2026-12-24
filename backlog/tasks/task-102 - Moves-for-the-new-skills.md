@@ -1,10 +1,10 @@
 ---
 id: TASK-102
 title: 'Moves for the new skills'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-24T06:01:00Z'
-updated_date: '2026-12-24T06:01:00Z'
+updated_date: '2026-12-24T06:48:00Z'
 labels: []
 dependencies: []
 priority: high
@@ -13,6 +13,8 @@ ordinal: 57500
 workflow_history:
   - at: '2026-12-24T06:01:00Z'
     status: In Progress
+  - at: '2026-12-24T06:48:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -28,4 +30,16 @@ Animations that the classes' new skills (TASK-64) can pick from, agreed with the
 - Moves flow: smoothly through their key positions, and from one into another.
 
 The skills themselves are the user's to design.
+
+Built on `skill-moves`, which also has Life (TASK-98). `npm run moves:show` there plays every move live, on three bodies side by side.
+
+- Melee: rising cut, whirl, flurry (three hits) and plunge.
+- Ranged: burst (three shots), sky shot, low shot and turning shot.
+- Without the weapon: cast, cast on oneself, raise, ground slam, pull, lob, command, guard and channel. The last two are held as long as the skill's recovery lasts.
+
+Known to be imperfect:
+
+- In the kneel of the plunge, the Dancer's hand and weapon go through her front petals.
+- A long spear or staff still crosses a skirt in the kick and the glide.
+- The deer's fist stops at knee height in the ground slam and the plunge.
 <!-- SECTION:DESCRIPTION:END -->

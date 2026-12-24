@@ -8,6 +8,7 @@ import {
     findPointedAt,
     getDealtTypes,
     getPickArea,
+    isHealable,
     isPickable,
 } from './targetFrame.ts';
 
@@ -144,4 +145,20 @@ it('takes the pick area from where the body was drawn, with slack, and the old r
     expect(at(255, 260)).toBe(far.id);
     expect(at(245, 250)).toBe(near.id);
     expect(at(290, 160)).toBe(far.id);
+});
+
+it('lets the pointer pick allies only for someone who heals, and never themselves or the dead', () => {
+    const hero: ActorDef = { ...monster, team: 'players' };
+    const game: Content = {
+        ...content,
+        actors: { ...content.actors, hero, medic: { ...hero, types: { cold: 0.99, life: 0.01 } } },
+    };
+    const world = createWorld(1);
+    const add = (kind: string) => spawnActor(world, game, kind, { x: 0, y: 0 });
+    const [plain, medic, dead, clawer] = [add('hero'), add('medic'), add('hero'), add('clawer')];
+    dead.health = 0;
+    const pickedBy = (player: typeof plain) =>
+        [plain, medic, dead, clawer].filter((actor) => isHealable(game, player, actor));
+    expect(pickedBy(medic)).toEqual([plain]);
+    expect(pickedBy(plain)).toEqual([]);
 });

@@ -98,18 +98,21 @@ describe('resistances', () => {
         expect(hit(100).dealt).toBeCloseTo(150);
     });
 
-    it('refill after a pause without hits of their type, faster with regeneration', () => {
+    it('refill after a pause without hits of their type, faster only with the recovery that is about them', () => {
         const plain = setup({ coldResistance: 50 });
-        const quick = setup({ coldResistance: 50, regeneration: 125, restoration: 1 });
-        for (const { hit } of [plain, quick]) hit(1000);
+        const quick = setup({ coldResistance: 50, naturalResistanceRecovery: 1 });
+        const healthy = setup({ coldResistance: 50, naturalHealthRecovery: 125 });
+        for (const { hit } of [plain, quick, healthy]) hit(1000);
         plain.wait(2.9);
         expect(getResistance(plain.game, plain.target, 'cold')).toBeCloseTo(30);
         // Then 5% of health, 125, which is 5 points a second.
         plain.wait(1.1);
         expect(getResistance(plain.game, plain.target, 'cold')).toBeCloseTo(35, 0);
-        // Twice that and twice as fast, so 20 a second.
+        healthy.wait(4);
+        expect(getResistance(healthy.game, healthy.target, 'cold')).toBeCloseTo(35, 0);
+        // Twice as fast.
         quick.wait(4);
-        expect(getResistance(quick.game, quick.target, 'cold')).toBeCloseTo(50, 0);
+        expect(getResistance(quick.game, quick.target, 'cold')).toBeCloseTo(40, 0);
         plain.wait(10);
         expect(plain.target.ablation).toBeUndefined();
     });

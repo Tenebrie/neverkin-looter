@@ -6,7 +6,7 @@ import type { Buff } from './buffs.ts';
 import { giveBuff } from './buffs.ts';
 import type { Verdict } from './combat.ts';
 import type { Content } from './content.ts';
-import { getActorDef, getUsualBody } from './content.ts';
+import { getActorDef, getUsualBody, isPlayer } from './content.ts';
 import { getExperienceAt } from './levels.ts';
 import type { Entity } from './entities.ts';
 import { spawnEntity } from './entities.ts';
@@ -182,6 +182,11 @@ export interface ActorInput {
     move: Vec2;
     /** The ground position being aimed at. */
     aim: Vec2;
+    /**
+     * The ally being aimed at, by id, whose place on the player's screen `aim` then is. Counts only for
+     * skills that heal them, see `canHeal`.
+     */
+    ally?: number;
     /** The skill to use. */
     skill?: SkillSlot;
     /** Use the closest entity that can be used. */
@@ -242,7 +247,7 @@ export function spawnActor(
     { buffs = {}, label, unit, id, name, ...traits }: Traits = {},
 ): Actor {
     const identity = createIdentity(content, kind, traits);
-    const { stats, body, team, wears = [] } = getActorDef(content, identity);
+    const { stats, body, wears = [] } = getActorDef(content, identity);
     const { levels } = content;
     const actor: Actor = {
         id: id ?? world.nextId++,
@@ -260,7 +265,9 @@ export function spawnActor(
         ...(label !== undefined && { label }),
         ...(unit && { unit }),
         ...(levels &&
-            team === 'players' && { experience: getExperienceAt(levels, levels.start ?? 1) }),
+            isPlayer(content, identity) && {
+                experience: getExperienceAt(levels, levels.start ?? 1),
+            }),
     };
     for (const [buff, stacks] of Object.entries(buffs))
         if (stacks > 0) giveBuff(content, actor, buff, actor.id, { stacks });

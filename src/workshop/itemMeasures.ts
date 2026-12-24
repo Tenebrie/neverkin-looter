@@ -69,13 +69,13 @@ const WORTH: Readonly<Record<Exclude<BaseStat, `${string}Resistance`>, number>> 
     armor: 4.4,
     health: 2,
     barrier: 2,
-    regeneration: 40,
+    naturalHealthRecovery: 40,
     haste: 6.5,
     movementSpeed: 200,
     precision: 4,
     healingPower: 4,
     fortitude: 60,
-    restoration: 60,
+    naturalResistanceRecovery: 60,
 };
 const RESISTANCE_WORTH = 0.6;
 

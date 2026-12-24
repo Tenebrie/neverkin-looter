@@ -14,6 +14,7 @@ export const strike = definePlayerSkill({
     area: { range: 2.2, arc: toRadians(100) },
     values: { damage: 1.5 },
     execute(ctx) {
-        for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);
+        const { damage } = ctx.values;
+        for (const target of ctx.targets({ by: 'body', damage })) ctx.damage(target, damage);
     },
 });

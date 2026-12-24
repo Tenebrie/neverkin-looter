@@ -25,7 +25,8 @@ export const waltzCut = definePlayerSkill({
         for (const { kind, ends } of ctx.ties()) {
             const [from, to] = ends;
             if (kind !== 'waltz' || !from || !to) continue;
-            for (const target of findAlong(ctx, from.position, to.position)) {
+            const hits = { by: 'body', damage: values.damage } as const;
+            for (const target of findAlong(ctx, from.position, to.position, hits)) {
                 ctx.show(target.position, 0.6);
                 void ctx.damage(target, values.damage, { direct: true });
             }

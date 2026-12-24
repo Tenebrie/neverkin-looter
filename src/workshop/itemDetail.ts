@@ -7,7 +7,7 @@ import { getTier, growValue, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { StatName } from '../sim/stats.ts';
-import { DAMAGE_TYPES, FLAT_STATS, resistanceOf } from '../sim/stats.ts';
+import { FLAT_STATS, HARMFUL_TYPES, resistanceOf } from '../sim/stats.ts';
 import { countAffixChances } from './affixChances.ts';
 import { listLinesOf } from './applyDraft.ts';
 import {
@@ -49,7 +49,7 @@ const BASE_STATS: readonly StatName[] = [
     ...Object.entries(glossary)
         .filter(([name, entry]) => 'icon' in entry && name !== 'attackSpeed')
         .map(([name]) => name as StatName),
-    ...DAMAGE_TYPES.map(resistanceOf),
+    ...HARMFUL_TYPES.map(resistanceOf),
 ];
 
 /** Every stat that its base has or had, and a way to add another. */

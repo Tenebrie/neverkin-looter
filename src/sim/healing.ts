@@ -1,6 +1,7 @@
 import type { Content } from './content.ts';
 import { getPointShare } from './statPoints.ts';
-import { getStats } from './stats.ts';
+import type { DamageMix, HealingType } from './stats.ts';
+import { getHealingShare, getStats, HEALING_TYPES } from './stats.ts';
 import type { Actor } from './world.ts';
 
 // Health that is given back. Whoever brings it about adds their Healing Power, and this is the only place
@@ -28,5 +29,33 @@ export function countHealing(
     return toHealing(Math.min(most, amount * Math.max(0, 1 + share)));
 }
 
-/** What nobody brings about, such as regeneration, or what was counted before and comes over time. */
+/** What one type of a hit does to an ally in its way. */
+export interface Mending {
+    type: HealingType;
+    /** How much of the hit was this type. */
+    share: number;
+    healing: Healing;
+}
+
+/**
+ * What a hit of this much damage does to an ally instead: each type of its mix that heals gives back a
+ * share of the damage it would have been, see `HealingTypeDef.heals`. The amount has everything in it that
+ * increases the damage, and this adds only the healer's Healing Power.
+ */
+export function countMendings(
+    content: Content,
+    healer: Actor,
+    damage: number,
+    mix: DamageMix,
+): Mending[] {
+    if (getHealingShare(mix) === 0) return [];
+    return HEALING_TYPES.flatMap((type) => {
+        const { [type]: share = 0 } = mix;
+        const { heals = 0 } = content.damageTypes?.[type] ?? {};
+        if (share <= 0 || heals <= 0) return [];
+        return [{ type, share, healing: countHealing(content, healer, damage * share * heals) }];
+    });
+}
+
+/** What nobody brings about, such as Natural Health Recovery, or what was counted before and comes over time. */
 export const asItIs = (amount: number): Healing => toHealing(amount);

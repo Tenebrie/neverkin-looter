@@ -16,7 +16,8 @@ import { getWornState, listWornAffixes } from './wornAffixes.ts';
 
 // The numbers that classes, items and buffs add up, and what they come to.
 
-export const DAMAGE_TYPES = [
+/** What hurts whoever it hits, and what they can resist. */
+export const HARMFUL_TYPES = [
     'physical',
     'kinetic',
     'fire',
@@ -27,7 +28,17 @@ export const DAMAGE_TYPES = [
     'spirit',
 ] as const;
 
-export type DamageType = (typeof DAMAGE_TYPES)[number];
+/** What does nothing to enemies and heals allies instead, see `DamageTypeDef.heals`. */
+export const HEALING_TYPES = ['life'] as const;
+
+export const DAMAGE_TYPES = [...HARMFUL_TYPES, ...HEALING_TYPES] as const;
+
+export type HarmfulType = (typeof HARMFUL_TYPES)[number];
+export type HealingType = (typeof HEALING_TYPES)[number];
+export type DamageType = HarmfulType | HealingType;
+
+export const isHealingType = (type: DamageType): type is HealingType =>
+    (HEALING_TYPES as readonly DamageType[]).includes(type);
 
 /** How much of each type something deals. As weights, which are shared out. */
 export type DamageMix = Readonly<Partial<Record<DamageType, number>>>;
@@ -39,9 +50,9 @@ export type Power = 'attack' | 'spell';
 export type SkillPower = Power | 'weapon';
 
 /** Armor works against these. */
-export const WEAPON_TYPES: readonly DamageType[] = ['physical', 'kinetic'];
+export const WEAPON_TYPES: readonly HarmfulType[] = ['physical', 'kinetic'];
 
-export type ResistanceStat = `${DamageType}Resistance`;
+export type ResistanceStat = `${HarmfulType}Resistance`;
 export type IncreaseStat = `${DamageType}Increased`;
 export type BuildUpStat = `${DamageType}BuildUp`;
 
@@ -88,12 +99,12 @@ export type StatName =
     | 'barrierSooner'
     /** In points, to restore more health to anyone, see `countHealing`. */
     | 'healingPower'
-    /** Health per second. It also refills resistances. */
-    | 'regeneration'
+    /** Health per second. */
+    | 'naturalHealthRecovery'
     /** A share more damage that each point of resistance holds. */
     | 'fortitude'
     /** A share faster for resistances to refill. */
-    | 'restoration'
+    | 'naturalResistanceRecovery'
     /** In points, where 100 takes away all of a hit. Wears down as it does, see `defences.ts`. */
     | ResistanceStat;
 
@@ -127,20 +138,19 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     barrier: 0,
     barrierSooner: 0,
     healingPower: 0,
-    regeneration: 0,
+    naturalHealthRecovery: 0,
     fortitude: 0,
-    restoration: 0,
+    naturalResistanceRecovery: 0,
 };
 
-const zeroOfType = (type: DamageType) =>
-    ({ [`${type}Resistance`]: 0, [`${type}Increased`]: 0, [`${type}BuildUp`]: 0 }) as Record<
-        TypeStat,
-        0
-    >;
+const zeroOfType = (type: DamageType) => ({ [`${type}Increased`]: 0, [`${type}BuildUp`]: 0 });
 
-const ZERO = Object.assign({}, ZERO_OF_ITS_OWN, ...DAMAGE_TYPES.map(zeroOfType)) as Readonly<
-    Record<StatName, number>
->;
+const ZERO = Object.assign(
+    {},
+    ZERO_OF_ITS_OWN,
+    ...DAMAGE_TYPES.map(zeroOfType),
+    ...HARMFUL_TYPES.map((type) => ({ [`${type}Resistance`]: 0 })),
+) as Readonly<Record<StatName, number>>;
 
 /** Stats that are counted as they are, rather than as shares. Resistances are in points too. */
 export const FLAT_STATS: ReadonlySet<StatName> = new Set([
@@ -150,7 +160,7 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'armor',
     'barrier',
     'barrierSooner',
-    'regeneration',
+    'naturalHealthRecovery',
     'precision',
     'ferocity',
     'haste',
@@ -160,7 +170,7 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
 /** Stats that multiply across sources instead of adding up: 20% more and 20% more are 44% more. */
 export const MORE_STATS: ReadonlySet<StatName> = new Set(['moreDamage']);
 
-export const resistanceOf = (type: DamageType): ResistanceStat => `${type}Resistance`;
+export const resistanceOf = (type: HarmfulType): ResistanceStat => `${type}Resistance`;
 
 type Wearer = ActorIdentity &
     Pick<Actor, 'buffs'> &
@@ -608,6 +618,41 @@ export function getMainType(mix: DamageMix): DamageType {
     for (const type of DAMAGE_TYPES) if ((mix[type] ?? 0) > (mix[main] ?? 0)) main = type;
     return main;
 }
+
+/** Less than this much of a mix heals nobody, and doesn't let anyone aim at allies. */
+const LEAST_HEALING = 0.01;
+
+/** How much of a mix are types that heal, from 0 to 1. */
+export function getHealingShare(mix: DamageMix): number {
+    let share = 0;
+    for (const type of HEALING_TYPES) share += mix[type] ?? 0;
+    // Shares are divided, so exactly the least may be a hair less.
+    return share >= LEAST_HEALING - 1e-9 ? share : 0;
+}
+
+/**
+ * What a mix does to enemies: only its harmful types, as shares that add up to 1 again, and how much of
+ * the whole they are.
+ */
+export function getHarm(mix: DamageMix): { types: DamageMix; share: number } {
+    if (!HEALING_TYPES.some((type) => (mix[type] ?? 0) > 0)) return { types: mix, share: 1 };
+    const types: Partial<Record<DamageType, number>> = {};
+    for (const type of HARMFUL_TYPES) addMix(types, { [type]: mix[type] ?? 0 });
+    const share = sumOf(types);
+    if (share <= 0) return { types: {}, share: 0 };
+    return {
+        types: Object.fromEntries(Object.entries(types).map(([type, one]) => [type, one / share])),
+        share,
+    };
+}
+
+/** Of the types in a mix that heal, the one with the largest share. */
+export const getMainHealing = (mix: DamageMix): HealingType =>
+    HEALING_TYPES.reduce((main, type) => ((mix[type] ?? 0) > (mix[main] ?? 0) ? type : main));
+
+/** Whether what someone does heals others, so that they can aim at them. */
+export const canHeal = (content: Content, actor: Wearer): boolean =>
+    getHealingShare(getDamageMix(content, actor)) > 0;
 
 /** A skill's own type, if it has one, or else the user's mix. */
 export function getSkillMix(content: Content, actor: Wearer, skill: SkillName): DamageMix {

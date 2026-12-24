@@ -1,3 +1,4 @@
+import type { Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { SILK_THEME } from '../ribbons.ts';
 import { describeTip, isAtTip, LASH_ICON, LASH_RANGE, THIRD_DAMAGE } from '../ribbonTip.ts';
@@ -21,10 +22,11 @@ export const ribbonLash = definePlayerSkill({
     changeSelf: (self) => self.give('beat'),
     execute(ctx) {
         const { damage, tip } = ctx.values;
-        for (const target of ctx.targets()) {
-            const isTip = isAtTip(ctx.user.position, target.position);
-            void ctx.damage(target, damage * (isTip ? tip : 1));
-            if (isTip) ctx.show(target.position, 0.7);
+        const { position } = ctx.user;
+        const damageAt = (at: Readonly<Vec2>) => damage * (isAtTip(position, at) ? tip : 1);
+        for (const target of ctx.targets({ by: 'body', damage: damageAt })) {
+            void ctx.damage(target, damageAt(target.position));
+            if (isAtTip(position, target.position)) ctx.show(target.position, 0.7);
         }
     },
 });

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { AffixDef } from '../sim/affixes.ts';
-import type { Content, DamageTypeDef } from '../sim/content.ts';
+import type { Content, HealingTypeDef } from '../sim/content.ts';
 import type { DamageType } from '../sim/stats.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
 import { collectKeywords, findKeywords, getKeyword, getKeywords } from './keywords.ts';
@@ -30,10 +30,11 @@ const content: Content = {
             {
                 name: type.charAt(0).toUpperCase() + type.slice(1),
                 theme,
+                heals: 0,
                 ...(type === 'fire' && { description: 'Hot.', ailment: 'burning' }),
             },
         ]),
-    ) as Record<DamageType, DamageTypeDef>,
+    ) as Record<DamageType, HealingTypeDef>,
 };
 const keywords = getKeywords(content);
 

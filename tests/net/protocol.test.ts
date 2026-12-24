@@ -15,6 +15,12 @@ describe('input', () => {
         });
     });
 
+    it('carries the ally that the player aims at, if it is an id', () => {
+        expect(parseClientMessage(message({ ally: 7 }))).toMatchObject({ input: { ally: 7 } });
+        for (const ally of [-1, 1.5, '7', null])
+            expect(parseClientMessage(message({ ally }))).toBeUndefined();
+    });
+
     it.each([-1, 1.5, '2', null])('is rejected with a choice of %j', (choice) => {
         expect(parseClientMessage(message({ interact: true, choice }))).toBeUndefined();
     });

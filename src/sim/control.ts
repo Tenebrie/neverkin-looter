@@ -76,8 +76,11 @@ function act(
     const canTurn = isOnTheWay || (isWindingUp ? current?.followsAim : !actor.action || !isBound);
     const turn = (aim: Vec2) =>
         def.turnSpeed === undefined ? aimActor(actor, aim) : turnActor(actor, aim, def.turnSpeed);
-    if (input && canTurn && turn(input.aim) && isWindingUp && actor.action)
+    if (input && canTurn && turn(input.aim) && isWindingUp && actor.action) {
         actor.action.aim = { ...input.aim };
+        if (input.ally === undefined) delete actor.action.ally;
+        else actor.action.ally = input.ally;
+    }
     updateAction(content, actor, input, onExecute);
 
     if (actor.drag) {

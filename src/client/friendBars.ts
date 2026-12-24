@@ -1,6 +1,6 @@
 import { getMaxHealth, getName } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
-import { getActorDef } from '../sim/content.ts';
+import { getActorDef, isPlayer } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { getLevel } from '../sim/levels.ts';
 import type { Rift } from '../sim/rift.ts';
@@ -34,7 +34,7 @@ export function describeFriends(
 ): FriendState[] {
     const isInRift = ({ position }: Actor) => rift !== null && isInside(rift.dungeon, position);
     return actors
-        .filter((actor) => actor.id !== player.id && getActorDef(content, actor).team === 'players')
+        .filter((actor) => actor.id !== player.id && isPlayer(content, actor))
         .sort((a, b) => a.id - b.id)
         .map((friend) => {
             const { id, position } = friend;

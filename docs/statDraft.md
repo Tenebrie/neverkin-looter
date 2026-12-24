@@ -258,13 +258,13 @@ weapons and fast light ones a reason to exist side by side, and it is what fire'
 Health doesn't come back by itself, so recovery is where most of the choices are. Each way suits a
 different way of playing:
 
-| Stat             | How it works                                                    | Suits                                                     |
-| ---------------- | --------------------------------------------------------------- | --------------------------------------------------------- |
-| **Leech**        | Heals a share of the damage you deal, up to a limit per second. | someone who keeps attacking, and does well against bosses |
-| **Harvest**      | Heals a set amount on each kill.                                | someone who clears packs; does nothing against bosses     |
-| **Regeneration** | A little health per second, always. More out of combat.         | someone careful, who takes few hits                       |
-| **Mending**      | +% healing received, from every source.                         | groups, and Briar's sap                                   |
-| **Nurture**      | +% healing given to others.                                     | supports; it scales Sapflow                               |
+| Stat                        | How it works                                                    | Suits                                                     |
+| --------------------------- | --------------------------------------------------------------- | --------------------------------------------------------- |
+| **Leech**                   | Heals a share of the damage you deal, up to a limit per second. | someone who keeps attacking, and does well against bosses |
+| **Harvest**                 | Heals a set amount on each kill.                                | someone who clears packs; does nothing against bosses     |
+| **Natural Health Recovery** | A little health per second, always. More out of combat.         | someone careful, who takes few hits                       |
+| **Mending**                 | +% healing received, from every source.                         | groups, and Briar's sap                                   |
+| **Nurture**                 | +% healing given to others.                                     | supports; it scales Sapflow                               |
 
 Leech and Harvest complement each other: one is strong against bosses, the other against packs.
 
@@ -284,7 +284,7 @@ Each slot has an identity, so that a slot also suggests what to look for in it:
 | Weapon                    | damage or spell power | Increases, Precision, Ferocity, Leech                      |
 | Off hand                  | depends on the item   | a focus: tagged increases, Tempo. A shield: Armor, Barrier |
 | Hat                       | a resistance          | Precision, Tempo, resistances                              |
-| Chest                     | Armor                 | Health, Armor, Regeneration                                |
+| Chest                     | Armor                 | Health, Armor, Natural Health Recovery                     |
 | Legs, or the second boots | Armor                 | Health, Agility, Poise                                     |
 | Feet                      | Armor                 | Agility, Poise                                             |
 | Gloves                    | Armor                 | Haste, Ferocity, Leech                                     |
@@ -305,8 +305,8 @@ of its own. That is the next design question, after this one.
 1. **Resources:** soulrend drains mana, and today only Briar has a resource, her sap. Does every class
    get one, and do monsters? The user will think about it: ask again later.
 2. **Resistances:** the factor is 1% of maximum health, raised by Fortitude. They start to come back
-   3 seconds after the last hit of their type, by 5% of maximum health a second plus health
-   regeneration, raised by Restoration. How far a stat that works with resistances can go is still
+   3 seconds after the last hit of their type, by 5% of maximum health a second, raised by
+   Natural Resistance Recovery. How far a stat that works with resistances can go is still
    to explore, such as what is absorbed feeding something else.
 3. **Rarity as investment:** what is put into an item, and where it comes from.
 4. **Levels** exist, with skill points and talents. What a level gives besides those is still open.

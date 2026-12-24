@@ -1,6 +1,6 @@
 import type { Content } from '../sim/content.ts';
 import { getResistance } from '../sim/defences.ts';
-import type { DamageType } from '../sim/stats.ts';
+import type { HarmfulType } from '../sim/stats.ts';
 import { getStats, resistanceOf } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, css } from './elements.ts';
@@ -14,7 +14,7 @@ export function createResistanceGauges(host: HTMLElement, content: Content) {
     const bar = create('', host);
     bar.id = 'resistances';
     const gauges = new Map<
-        DamageType,
+        HarmfulType,
         { element: HTMLElement; fill: HTMLElement; text: HTMLElement; full: number }
     >();
 
@@ -28,7 +28,7 @@ export function createResistanceGauges(host: HTMLElement, content: Content) {
                 gauge.element.remove();
                 gauges.delete(type);
             }
-            for (const type of Object.keys(worn) as DamageType[]) {
+            for (const type of Object.keys(worn) as HarmfulType[]) {
                 const full = stats[resistanceOf(type)];
                 let gauge = gauges.get(type);
                 // Gear changed while it showed, which moves the mark or takes it away.

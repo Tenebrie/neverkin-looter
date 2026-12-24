@@ -19,6 +19,8 @@ export type SimEvent =
           facing: number;
           /** How much further than usual it went, if its weapon made a difference. */
           reach?: number;
+          /** Set if it was aimed at an ally: the type that heals them, whose theme it takes. */
+          healsWith?: DamageType;
       }
     /** An attack landed near a player, who now has to say where they were. See `Verdict`. */
     | {
@@ -49,6 +51,19 @@ export type SimEvent =
           /** What it came from, if not a skill. Only the server knows of these. */
           cause?: 'strike' | 'item' | 'tie';
           /** From a skill that a buff cast, which its user's client doesn't foresee. */
+          unforeseen?: true;
+      }
+    /** An alignment that heals reached an ally. Never a hit, so nothing reacts to it as to one. */
+    | {
+          type: 'heal';
+          source: number;
+          target: number;
+          /** The health that they got back. Nothing at full health. */
+          amount: number;
+          damageType: DamageType;
+          /** Already included in the amount. */
+          critical?: boolean;
+          /** As for a hit. */
           unforeseen?: true;
       }
     /** A resistance that took all of every hit wore down below 100. */

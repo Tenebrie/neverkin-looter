@@ -1,7 +1,7 @@
 import type { UnitRankDef } from '../../sim/units.ts';
 import { rollUnitSize } from '../../sim/units.ts';
 import { getRandomInt } from '../../sim/dungeon.ts';
-import { getActorDef, getActorDefOfKind } from '../../sim/content.ts';
+import { getActorDefOfKind, isPlayer } from '../../sim/content.ts';
 import type { Rng } from '../../sim/rng.ts';
 import { modifier, monster, number, unitRank } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
@@ -60,9 +60,7 @@ export const spawnCommand = defineWorldCommand({
         const def = getActorDefOfKind(content, kind);
         const rift = interventions.isInRift(player) ? world.rift : null;
         const strength = level ?? rift?.level ?? 1;
-        const players = world.actors.filter(
-            (actor) => getActorDef(content, actor).team === 'players',
-        ).length;
+        const players = world.actors.filter((actor) => isPlayer(content, actor)).length;
         const crowd = content.rift?.getCrowdBuffs?.(players, strength) ?? {};
 
         const sizes = Array.from({ length: count }, () => rollUnitSize(world.rng, def));

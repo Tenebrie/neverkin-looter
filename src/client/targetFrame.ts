@@ -1,13 +1,17 @@
-import { getMaxHealth, getSize, getTitle } from '../sim/actorStats.ts';
+import { getMaxHealth, getName, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, getBuffDef } from '../sim/content.ts';
 import { getArmor } from '../sim/defences.ts';
 import type { DamageType } from '../sim/stats.ts';
 import {
+    canHeal,
     DAMAGE_TYPES,
+    getDamageMix,
+    getMainHealing,
     getMainType,
     getSkillMix,
     getStats,
+    HARMFUL_TYPES,
     resistanceOf,
     WEAPON_TYPES,
 } from '../sim/stats.ts';
@@ -37,6 +41,17 @@ export function isPickable(content: Content, player: Actor, actor: Actor): boole
     const { team } = getActorDef(content, player);
     return actor.health > 0 && getActorDef(content, actor).team !== team;
 }
+
+/** Whether the player can aim at this actor to heal them: an ally, alive, and never the player. */
+export function isHealable(content: Content, player: Actor, actor: Actor): boolean {
+    const { team } = getActorDef(content, player);
+    if (actor.id === player.id || actor.health <= 0) return false;
+    return getActorDef(content, actor).team === team && canHeal(content, player);
+}
+
+/** The colour of what the player heals with, for whoever they aim at with it. */
+export const getHealingColor = (content: Content, player: Actor): number =>
+    content.damageTypes?.[getMainHealing(getDamageMix(content, player))]?.theme.main ?? 0xffffff;
 
 /** What was drawn, and a little around it. */
 export const growBounds = ({ left, top, right, bottom }: ScreenRect, slack = SLACK): PickArea => ({
@@ -75,19 +90,20 @@ export function getPickArea(
     };
 }
 
-/** The areas of all opponents, which is what clicks and the debug view go by. */
+/** The areas of all opponents, or of others, which is what clicks and the debug view go by. */
 export const listPickAreas = (
     content: Content,
     player: Actor,
     actors: readonly Actor[],
     toScreen: (ground: Vec2, height: number) => Vec2,
     getBounds?: GetScreenBounds,
+    isMeant = isPickable,
 ): { actor: Actor; area: PickArea }[] =>
     actors
-        .filter((actor) => isPickable(content, player, actor))
+        .filter((actor) => isMeant(content, player, actor))
         .map((actor) => ({ actor, area: getPickArea(content, actor, toScreen, getBounds) }));
 
-/** Who the pointer is on, if anyone: the closest opponent whose body it touches on screen. */
+/** Who the pointer is on, if anyone: the closest of these whose body it touches on screen. */
 export function findPointedAt(
     content: Content,
     player: Actor,
@@ -95,10 +111,12 @@ export function findPointedAt(
     pointer: Vec2,
     toScreen: (ground: Vec2, height: number) => Vec2,
     getBounds?: GetScreenBounds,
+    isMeant = isPickable,
 ): Actor | undefined {
     let found: Actor | undefined;
     let closest = Infinity;
-    for (const { actor, area } of listPickAreas(content, player, actors, toScreen, getBounds)) {
+    const areas = listPickAreas(content, player, actors, toScreen, getBounds, isMeant);
+    for (const { actor, area } of areas) {
         const { left, top, right, bottom, middle } = area;
         if (pointer.x < left || pointer.x > right || pointer.y < top || pointer.y > bottom)
             continue;
@@ -132,6 +150,9 @@ export function getDealtTypes(content: Content, actor: Actor): DamageType[] {
     return DAMAGE_TYPES.filter((type) => types.includes(type));
 }
 
+/** Types that weapons deal anyway, as players expect. */
+const NAMELESS_TYPES: ReadonlySet<DamageType> = new Set(WEAPON_TYPES);
+
 /** The armor that fills its icon. Each third has a name of its own, and today's brutes are in the last. */
 const FULL_ARMOR = 15;
 
@@ -159,8 +180,9 @@ interface Guard {
 }
 
 /**
- * At the top of the screen: the monster under the pointer, with its health, the types it deals and, as
- * icons, what protects it, so that players can tell what to wear and what to expect.
+ * At the top of the screen: the monster, or the ally to heal, under the pointer, with its health, the
+ * types it deals and, as icons, what protects it, so that players can tell what to wear and what to
+ * expect.
  */
 export function createTargetFrame(host: HTMLElement, content: Content) {
     const frame = create('hud', host);
@@ -189,14 +211,17 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
         const def = getActorDef(content, actor);
         const stats = getStats(content, actor);
         // What weapons deal is what players expect.
-        const types = getDealtTypes(content, actor).filter((type) => !WEAPON_TYPES.includes(type));
+        const isFriend = def.team === 'players';
+        const types = isFriend
+            ? []
+            : getDealtTypes(content, actor).filter((type) => !NAMELESS_TYPES.has(type));
         const armor = Math.round(getArmor(content, actor));
         const guards: Guard[] = [];
         if (armor > 0) {
             const { text, part } = describeArmor(armor);
             guards.push({ name: 'Armor', detail: text, part, isWeak: false });
         }
-        for (const type of DAMAGE_TYPES) {
+        for (const type of HARMFUL_TYPES) {
             const value = Math.round(stats[resistanceOf(type)]);
             if (value === 0) continue;
             guards.push({
@@ -216,8 +241,10 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             const isShown = seconds !== undefined && called !== undefined && icon !== undefined;
             return isShown ? [{ name: called, stacks }] : [];
         });
-        const title = getTitle(content, actor) ?? actor.label ?? def.name ?? actor.kind;
-        return { title, types, guards, modifiers, conditions };
+        const title = isFriend
+            ? getName(content, actor)
+            : (getTitle(content, actor) ?? actor.label ?? def.name ?? actor.kind);
+        return { title, isFriend, types, guards, modifiers, conditions };
     };
 
     const drawGuards = (guards: readonly Guard[]) => {
@@ -289,6 +316,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             if (frame.hidden !== isEmpty) frame.hidden = isEmpty;
             setFlag(frame, 'locked', isLockedOn);
             setFlag(frame, 'boss', isBoss);
+            setFlag(frame, 'friend', about?.isFriend === true);
             if (!target || !about) {
                 shown = '';
                 return;

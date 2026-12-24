@@ -2,11 +2,12 @@ import { createFlames, createFrost, createIce } from './effects/ailmentMarks.ts'
 import type * as THREE from 'three/webgpu';
 import type { AreaView, EffectStyle, EffectView, LockOnView, View } from '../renderer.ts';
 import { createAfterimage } from './effects/afterimageEffect.ts';
-import { createBloom } from './effects/bloomEffect.ts';
+import { createBloom, createMend } from './effects/bloomEffect.ts';
 import {
     createDrops,
     createMoons,
     createPin,
+    createRegrowth,
     createSprouts,
     createStars,
     createVerdict,
@@ -124,6 +125,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         pin: createPin(stage),
         drops: createDrops(stage),
         sprouts: createSprouts(stage),
+        regrowth: createRegrowth(stage),
         stars: createStars(stage),
         embers: createEmbers(stage),
         fumes: createFumes(stage),
@@ -148,6 +150,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         hooves: createHooves(stage),
         leap: createLeap(stage),
         bloom: createBloom(stage),
+        mend: createMend(stage),
         leech: createLeech(stage),
         impact: createImpact(stage),
         death: createDeath(stage),

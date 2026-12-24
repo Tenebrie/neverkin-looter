@@ -9,8 +9,8 @@ export interface DamageNumber {
     color?: number;
     /** Counts up from 0 for hits on one target at nearly the same time, to keep them apart. */
     lane: number;
-    /** A critical hit of ours or of a friend, or damage that we took. */
-    kind: 'own' | 'friend' | 'taken';
+    /** A critical hit of ours or of a friend, damage that we took, or health that we gave or got. */
+    kind: 'own' | 'friend' | 'taken' | 'healed';
     /** Where it happened, on the ground. */
     position: Vec2;
     /** How tall whoever was hit is. */
@@ -23,6 +23,7 @@ const STYLES = {
     own: { size: 20, color: '#ffd257', opacity: 1 },
     friend: { size: 15, color: '#b9c6e8', opacity: 0.6 },
     taken: { size: 17, color: '#ff6a5c', opacity: 1 },
+    healed: { size: 14, color: '#ffffff', opacity: 0.9 },
 } as const;
 
 /** Around each text, so that its edges aren't cut off. */

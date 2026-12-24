@@ -2,7 +2,7 @@ import type { Rarity } from './affixes.ts';
 import { isUnique, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
-import { getActorDef, getActorDefOfKind } from './content.ts';
+import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { Item, ItemDef } from './items.ts';
 import { fitsSlot, getDropWeight } from './items.ts';
@@ -236,8 +236,6 @@ export type MonsterDrops = ReturnType<typeof createMonsterDrops>;
  * each of them. Uniques of kinds that nobody has discovered drop unidentified.
  */
 export function createMonsterDrops(content: Content, world: World, loot: Pick<Loot, 'drop'>) {
-    const isPlayer = (actor: Actor) => getActorDef(content, actor).team === 'players';
-
     const drop = (
         rank: LootRank,
         position: Vec2,
@@ -249,7 +247,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
         if (!table || !rift) return;
         const { rng } = world;
         const level = getItemLevel(rift);
-        const players = world.actors.filter(isPlayer);
+        const players = world.actors.filter((actor) => isPlayer(content, actor));
         const inside = players.filter((player) => isInside(rift.dungeon, player.position));
         const canWearOf = (id: number | undefined): CanWear => {
             const owner = players.find((player) => player.id === id);

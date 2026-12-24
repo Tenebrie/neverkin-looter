@@ -1,4 +1,4 @@
-import type { BuffDef, DamageType } from '../sim/api.ts';
+import type { BuffDef, HarmfulType } from '../sim/api.ts';
 import { damageTypes } from './damageTypes.ts';
 
 // What a boss is full of, rolled for every rift. It deals this type with all it does by itself, takes
@@ -7,7 +7,7 @@ import { damageTypes } from './damageTypes.ts';
 /** How much of its own type a boss resists, in percent. */
 const RESISTED = 40;
 
-const align = (type: DamageType, name: string) =>
+const align = (type: HarmfulType, name: string) =>
     ({
         name,
         icon: damageTypes[type].icon,

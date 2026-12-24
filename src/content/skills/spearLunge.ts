@@ -27,7 +27,7 @@ export const spearLunge = definePlayerSkill({
         const { damage, push, seconds } = ctx.values;
         const by = toVector(ctx.user.facing, push);
         await Promise.all(
-            ctx.targets().map(async (target) => {
+            ctx.targets({ by: 'body', damage }).map(async (target) => {
                 const { landed } = await ctx.damage(target, damage);
                 if (!landed) return;
                 tapSap(ctx, target);

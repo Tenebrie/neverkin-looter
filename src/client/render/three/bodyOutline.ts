@@ -20,6 +20,7 @@ const WAYS = 8;
  * direction and drawn behind it. The copies hang on the parts that they copy, so they move with them.
  */
 export function createBodyOutline(color: number) {
+    let shownColor = color;
     /** The size of a pixel of the page, where the window is 2 wide and high. */
     const pixel = uniform(new THREE.Vector2());
     const materials = Array.from({ length: WAYS }, (_, index) => {
@@ -44,7 +45,9 @@ export function createBodyOutline(color: number) {
     };
     return {
         /** Moves it to this body, or takes it away. */
-        show(body: THREE.Object3D | undefined): void {
+        show(body: THREE.Object3D | undefined, tint = color): void {
+            if (tint !== shownColor) for (const material of materials) material.color.setHex(tint);
+            shownColor = tint;
             pixel.value.set(2 / window.innerWidth, 2 / window.innerHeight);
             if (body === around) return;
             clear();

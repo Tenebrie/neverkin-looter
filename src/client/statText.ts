@@ -3,7 +3,7 @@ import { findAffixDef, readAffixState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
-import { DAMAGE_TYPES, FLAT_STATS, MORE_STATS, resistanceOf } from '../sim/stats.ts';
+import { DAMAGE_TYPES, FLAT_STATS, HARMFUL_TYPES, MORE_STATS, resistanceOf } from '../sim/stats.ts';
 import { getModifiersName, getResistanceName } from './keywords.ts';
 
 // How stats read, wherever players see them.
@@ -27,10 +27,16 @@ const NAMES: Partial<Record<StatName, string>> = {
     armor: 'Armor',
     barrier: 'Barrier',
     barrierSooner: 'Barrier Refills Sooner',
-    regeneration: 'Regeneration',
+    naturalHealthRecovery: 'Natural Health Recovery',
     healingPower: 'Healing Power',
     fortitude: 'Fortitude',
-    restoration: 'Restoration',
+    naturalResistanceRecovery: 'Natural Resistance Recovery',
+};
+
+/** What some are called where there is little room. */
+const SHORT_NAMES: Partial<Record<StatName, string>> = {
+    naturalHealthRecovery: 'Health Recovery',
+    naturalResistanceRecovery: 'Resistance Recovery',
 };
 
 export const getTypeName = (content: Content, type: DamageType): string =>
@@ -51,7 +57,7 @@ const round = (value: number) => Number(value.toFixed(1));
 /** A stat's value as it reads after its name, such as `+12%` or `20`. */
 export function formatStat(stat: StatName, value: number): string {
     if (stat.endsWith('Resistance')) return `${round(value)}%`;
-    if (stat === 'regeneration') return `${round(value)}/s`;
+    if (stat === 'naturalHealthRecovery') return `${round(value)}/s`;
     if (stat === 'barrierSooner') return `${round(value)} s`;
     if (FLAT_STATS.has(stat)) return `${value < 0 ? '' : '+'}${round(value)}`;
     return `${value < 0 ? '' : '+'}${round(value * 100)}%`;
@@ -79,16 +85,16 @@ const BASE_ORDER: readonly StatName[] = [
     'haste',
     'movementSpeed',
     'precision',
-    'regeneration',
+    'naturalHealthRecovery',
     'healingPower',
     'fortitude',
-    'restoration',
+    'naturalResistanceRecovery',
 ];
 
 const rankBaseStat = (stat: StatName): number => {
     const rank = BASE_ORDER.indexOf(stat);
-    const type = DAMAGE_TYPES.findIndex((one) => stat === resistanceOf(one));
-    return rank >= 0 ? rank : BASE_ORDER.length + (type >= 0 ? type : DAMAGE_TYPES.length);
+    const type = HARMFUL_TYPES.findIndex((one) => stat === resistanceOf(one));
+    return rank >= 0 ? rank : BASE_ORDER.length + (type >= 0 ? type : HARMFUL_TYPES.length);
 };
 
 /**
@@ -105,11 +111,11 @@ export function listBaseStats(
         .sort(([a], [b]) => rankBaseStat(a) - rankBaseStat(b))
         .map(([stat, value]): BaseStatText => {
             const name = getStatName(content, stat);
-            const type = DAMAGE_TYPES.find((one) => stat === resistanceOf(one));
+            const type = HARMFUL_TYPES.find((one) => stat === resistanceOf(one));
             const amount = formatStat(stat, value);
             return {
                 name,
-                label: type ? getTypeName(content, type) : name,
+                label: type ? getTypeName(content, type) : (SHORT_NAMES[stat] ?? name),
                 // What the item has. Only what affixes add to that has a sign.
                 value: amount.replace('+', ''),
             };

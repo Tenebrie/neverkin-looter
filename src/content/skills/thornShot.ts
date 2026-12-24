@@ -32,12 +32,13 @@ export const thornShot = definePlayerSkill({
         const { facing } = ctx.user;
         const start = { ...ctx.user.position };
         const step = (ctx.range / FLIGHT) * STEP;
+        const hits = { by: 'projectile', damage, pierces: false } as const;
         /** Where it last looked. Nowhere at first, so that it meets nobody behind her. */
         let from: Vec2 | undefined;
         for (let flown = width; flown <= ctx.range; flown += step) {
             const way = toVector(facing, flown);
             const at = { x: start.x + way.x, y: start.y + way.y };
-            const [target] = ctx.opponents(at, width, { from: from ?? at });
+            const [target] = ctx.opponents(at, width, { from: from ?? at, hits });
             from = at;
             if (target) {
                 const { landed } = await ctx.damage(target, damage, { direct: true });

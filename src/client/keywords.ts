@@ -1,7 +1,7 @@
 import type { Content } from '../sim/content.ts';
 import type { IconPath } from '../sim/iconPath.ts';
 import type { DamageType } from '../sim/stats.ts';
-import { DAMAGE_TYPES } from '../sim/stats.ts';
+import { DAMAGE_TYPES, isHealingType } from '../sim/stats.ts';
 import { createIcon, css, markAsValue } from './elements.ts';
 
 // Words that tooltips mark, so that clicking one explains it, see `keywordStack.ts`. They come from
@@ -107,18 +107,26 @@ export function collectKeywords(content: Content): Keyword[] {
         const def = content.damageTypes?.[type];
         if (!def) return [];
         const left = def.ailment && content.buffs?.[def.ailment]?.name;
-        const leaves = left ? `Hits leave [[${left}]].` : 'It leaves nothing behind.';
+        const heals = isHealingType(type);
+        const leaves = left
+            ? `${heals ? 'It leaves' : 'Hits leave'} [[${left}]].`
+            : 'It leaves nothing behind.';
         const description = [def.description, leaves].filter(Boolean).join(' ');
         const look = { ...(def.icon !== undefined && { icon: def.icon }), color: def.theme.main };
         return [
             { name: def.name, description, ...look, onlyWhereMarked: false },
-            {
-                name: getResistanceName(def.name),
-                description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
-                ...look,
-                // Texts mark the type and the resistance as words of their own.
-                onlyWhereMarked: true,
-            },
+            // Nobody resists being healed.
+            ...(heals
+                ? []
+                : [
+                      {
+                          name: getResistanceName(def.name),
+                          description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
+                          ...look,
+                          // Texts mark the type and the resistance as words of their own.
+                          onlyWhereMarked: true,
+                      },
+                  ]),
         ];
     });
     const fromBuffs = Object.values(content.buffs ?? {}).flatMap(

@@ -17,7 +17,7 @@ const piece = (name: string, wornOn: 'torso' | 'hands' | 'legs' | 'back' | 'feet
 const tailors = defineOutfit({
     name: 'Tailor’s',
     look: 'Tweed.',
-    stats: { armor: 10, health: 7, regeneration: 1, haste: 12, coldResistance: 30 },
+    stats: { armor: 10, health: 7, naturalHealthRecovery: 1, haste: 12, coldResistance: 30 },
     pieces: {
         tailorsCoat: piece('Coat', 'torso'),
         tailorsThimbles: piece('Thimbles', 'hands'),
@@ -66,28 +66,28 @@ describe('an outfit', () => {
         expectClose(addUp(tailorsCoat, tailorsThimbles, tailorsSaddlePad), tailors.stats);
     });
 
-    it('gives each slot its share, in whole points, tenths of regeneration and hundredths of shares', () => {
+    it('gives each slot its share, in whole points, tenths of health recovery and hundredths of shares', () => {
         const { tailorsCoat, tailorsThimbles, tailorsTrousers } = tailors.items;
         // Armor 10 is 4.5, 3.5 and 2, and the point left over goes to the coat, first in a tie.
         // Health 7 is 3.15, 2.45 and 1.4, and its point goes to the largest remainder.
         expect(tailorsCoat.stats).toEqual({
             armor: 5,
             health: 3,
-            regeneration: 0.5,
+            naturalHealthRecovery: 0.5,
             haste: 6,
             coldResistance: 14,
         });
         expect(tailorsTrousers.stats).toEqual({
             armor: 3,
             health: 3,
-            regeneration: 0.3,
+            naturalHealthRecovery: 0.3,
             haste: 4,
             coldResistance: 10,
         });
         expect(tailorsThimbles.stats).toEqual({
             armor: 2,
             health: 1,
-            regeneration: 0.2,
+            naturalHealthRecovery: 0.2,
             haste: 2,
             coldResistance: 6,
         });

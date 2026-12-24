@@ -1,4 +1,4 @@
-import type { DamageType, GlossaryEntry, StatName, Theme } from '../sim/api.ts';
+import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
 import { ASSIST_SECONDS, LEVELS_TO_DOUBLE } from '../sim/api.ts';
 import { LOW_HEALTH, PRESENCE, RECENTLY } from './gameWords.ts';
 
@@ -51,7 +51,7 @@ const HEART =
     'M12 21.5 C5 16 1.5 12.2 1.5 8 A5.4 5.4 0 0 1 12 5.6 A5.4 5.4 0 0 1 22.5 8 C22.5 12.2 19 16 12 21.5 Z';
 
 /** A heart with a plus cut out. */
-const REGENERATION_ICON = `${HEART} M10.8 7.8 L13.2 7.8 L13.2 10.3 L15.7 10.3 L15.7 12.7 L13.2 12.7 L13.2 15.2 L10.8 15.2 L10.8 12.7 L8.3 12.7 L8.3 10.3 L10.8 10.3 Z`;
+const HEALTH_RECOVERY_ICON = `${HEART} M10.8 7.8 L13.2 7.8 L13.2 10.3 L15.7 10.3 L15.7 12.7 L13.2 12.7 L13.2 15.2 L10.8 15.2 L10.8 12.7 L8.3 12.7 L8.3 10.3 L10.8 10.3 Z`;
 
 /** A small heart in a shell with six sides. */
 const BARRIER_ICON =
@@ -59,7 +59,7 @@ const BARRIER_ICON =
     'M12 17 C8.4 14.2 7 12.5 7 10.5 A2.55 2.55 0 0 1 12 9.5 A2.55 2.55 0 0 1 17 10.5 C17 12.5 15.6 14.2 12 17 Z';
 
 /** A shield with an arrow up cut out. */
-const RESTORATION_ICON =
+const RESISTANCE_RECOVERY_ICON =
     'M12 1.5 L20.5 4.5 L20.5 11.5 C20.5 17 17 20.8 12 22.8 C7 20.8 3.5 17 3.5 11.5 L3.5 4.5 Z ' +
     'M12 5.5 L17 11 L13.6 11 L13.6 17.5 L10.4 17.5 L10.4 11 L7 11 Z';
 
@@ -175,15 +175,15 @@ export const glossary = {
         icon: BARRIER_ICON,
         iconColor: 0x9cc4ff,
     },
-    regeneration: {
-        name: 'Regeneration',
-        description: 'Health regained every second. It also refills resistances faster.',
-        icon: REGENERATION_ICON,
+    naturalHealthRecovery: {
+        name: 'Natural Health Recovery',
+        description: 'Health regained every second.',
+        icon: HEALTH_RECOVERY_ICON,
         iconColor: 0xa9e6b4,
     },
     healingPower: {
         name: 'Healing Power',
-        description: `What you do restores more health, to you and to anyone else. Regeneration and barriers stay as they are. ${POINTS}`,
+        description: `What you do restores more health, to you and to anyone else. [[Natural Health Recovery]] and barriers stay as they are. ${POINTS}`,
         icon: HEALING_ICON,
         iconColor: 0xa9e6b4,
     },
@@ -193,10 +193,10 @@ export const glossary = {
         icon: FORTITUDE_ICON,
         iconColor: 0xe6c79a,
     },
-    restoration: {
-        name: 'Restoration',
+    naturalResistanceRecovery: {
+        name: 'Natural Resistance Recovery',
         description: 'Makes worn-down resistances refill faster.',
-        icon: RESTORATION_ICON,
+        icon: RESISTANCE_RECOVERY_ICON,
         iconColor: 0xc6b8f2,
     },
     alignment: {
@@ -217,7 +217,7 @@ export const glossary = {
     buildUp: {
         name: 'Buildup',
         description:
-            'How much of its status a hit of a type leaves: wounds for physical, a daze for kinetic, burning for fire, chill for cold, Static Buildup for static and poison for nature.',
+            'How much of its status a hit of a type leaves: wounds for physical, a daze for kinetic, burning for fire, chill for cold, Static Buildup for static, poison for nature and Regeneration for life.',
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },
@@ -311,6 +311,6 @@ type WithIcon = {
  * The stats that a base item can have. Its tooltip shows each with an icon, so only those with one
  * here count, and resistances, which have that of their damage type.
  */
-export type BaseStat = (WithIcon & StatName) | `${DamageType}Resistance`;
+export type BaseStat = (WithIcon & StatName) | `${HarmfulType}Resistance`;
 
 export type BaseStatLine = Readonly<Partial<Record<BaseStat, number>>>;

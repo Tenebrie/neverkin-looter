@@ -2,7 +2,7 @@ import type { AffixDef } from '../sim/affixes.ts';
 import { describeRollsOn, growValue } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { DamageType, StatName } from '../sim/stats.ts';
-import { DAMAGE_TYPES, FLAT_STATS, resistanceOf } from '../sim/stats.ts';
+import { FLAT_STATS, HARMFUL_TYPES, resistanceOf } from '../sim/stats.ts';
 import { listNumbers, readTemplate } from './lineTemplate.ts';
 import type {
     AltersValue,
@@ -50,7 +50,7 @@ const findStat = (field: string): StatName | undefined =>
 export function getFieldLabel(field: string, { glossary, damageTypes }: Names): string {
     const stat = findStat(field);
     if (stat === undefined) return LABELS[field] ?? field;
-    const type = DAMAGE_TYPES.find((one) => resistanceOf(one) === stat);
+    const type = HARMFUL_TYPES.find((one) => resistanceOf(one) === stat);
     if (type) return `${damageTypes?.[type].name ?? type} Resistance`;
     return glossary?.[stat]?.name ?? stat;
 }

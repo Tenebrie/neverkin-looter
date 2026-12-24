@@ -32,7 +32,7 @@ export const fabulousDraw = definePlayerSkill({
         const { damage, tower, radius } = ctx.values;
         const card = getNextCard(ctx);
         const hits = await Promise.all(
-            ctx.targets().map(async (target) => {
+            ctx.targets({ by: 'body', damage }).map(async (target) => {
                 const { landed } = await ctx.damage(target, damage);
                 return landed ? [target] : [];
             }),

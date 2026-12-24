@@ -269,8 +269,21 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   that a rule that takes points for a share doesn't compile. What a class has by nature are other
   stats, `criticalChance` and `criticalDamage`, which are shares. Monsters have no level and count as level 1.
 - **Healing says who does it:** `combat.heal` takes a `Healing`, which only `healing.ts` makes, with the Healing
-  Power of whoever brings it about, or as it is for what nobody does, such as regeneration. What a buff restores
+  Power of whoever brings it about, or as it is for what nobody does, such as Natural Health
+  Recovery. What a buff restores
   over time is counted when it is given.
+- **An alignment can heal instead of hurt,** as Life does. `HEALING_TYPES` in `stats.ts` lists such types, and
+  `heals` in their definition says how much of the damage it would have been. `combat.apply` takes them out of
+  every hit, so enemies get only the rest, and nobody has a resistance to them.
+- **Skills never see allies, the engine heals them:** a skill says what it is about to hit with, `HitsWith`, when
+  it asks for `ctx.targets` or `ctx.opponents`, and still gets only opponents. The engine finds the allies in
+  the same place and sends them through `combat.mend`, which can only restore health and leave a status. So
+  nothing harmful can reach an ally, in the next skill either. `ctx.explode` does the same, for its user too.
+- **What one aims at decides what a projectile meets:** the client sends the ally under the pointer
+  (`ActorInput.ally`), whom it goes to past all enemies. The rule is in `abilities.ts`, which the server and the
+  prediction share, and goes by where the player saw them.
+- **On the side of the players isn't being one:** `isPlayer` in `content.ts` leaves out `unplayed` actors, such as
+  the practice friend. Whatever counts players, or rewards them, asks it.
 - **What hits on its way looks at all of it:** `ctx.opponents` takes where it last looked, so that nobody is
   skipped, however fast it is. A channel pays for all the time that passed.
 - **A buff whose stacks are its strength doesn't add up** (`BuffDef.strongestStays`), such as the barrier
@@ -329,8 +342,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   to 60 uses a second, however fast someone is. Walls are checked in steps, so fast dashes don't pass them.
   Many hits in one tick are remembered as one entry.
 - **A hit goes through layers in `defences.ts`:** armor against physical and kinetic, then a
-  resistance for each type, then the barrier. Resistances wear down by what they take, and come back
-  with health regeneration. What is left of them and of the barrier is part of the actor, so the
+  resistance for each type, then the barrier. Resistances wear down by what they take, and refill by
+  themselves, faster with Natural Resistance Recovery only. What is left of them and of the barrier is part of the actor, so the
   snapshot carries it.
 - **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
   theme, and called with what got past armor, resistances and barrier, the share of the hit that

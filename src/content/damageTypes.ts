@@ -1,8 +1,12 @@
-import type { DamageType, DamageTypeDef } from '../sim/api.ts';
-import { burn, charge, chill, openWounds, poison, stagger } from './ailments.ts';
+import type { DamageTypeDef, HarmfulType, HealingType, HealingTypeDef } from '../sim/api.ts';
+import { burn, charge, chill, LIFE, openWounds, poison, regrow, stagger } from './ailments.ts';
+
+/** The share of the damage that Life would have dealt which it heals. A guess, to be tuned in play. */
+const LIFE_HEALS = 0.1;
 
 /** What every type of damage is called, looks like, and leaves behind. Tooltips name what it leaves. */
-export const damageTypes: Record<DamageType, DamageTypeDef & { icon: string }> = {
+export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> &
+    Record<HealingType, HealingTypeDef & { icon: string }> = {
     physical: {
         name: 'Physical',
         // Three slashes.
@@ -67,5 +71,15 @@ export const damageTypes: Record<DamageType, DamageTypeDef & { icon: string }> =
         // A ghost.
         icon: 'M12 1.5 C17 1.5 20 5.2 20 10 L20 22 L16.8 19.4 L14.4 22.4 L12 19.4 L9.6 22.4 L7.2 19.4 L4 22 L4 10 C4 5.2 7 1.5 12 1.5 Z M9 8 A1.7 2.2 0 1 0 9.01 8 Z M15 8 A1.7 2.2 0 1 0 15.01 8 Z',
         theme: { hot: 0xf0fff8, main: 0x6affd0, deep: 0x0e6a5a },
+    },
+    life: {
+        name: 'Life',
+        // A seedling with two leaves.
+        icon: 'M11 22.5 L11 13 C5 12.8 1.8 9.4 1.5 3.5 C7.4 3.6 11 6 12 10.2 C13.2 5 16.8 1.8 22.5 1.5 C22.4 8.6 19 12.8 13 13.4 L13 22.5 Z',
+        description: `Does nothing to enemies, and heals other allies you hit or aim at by ${LIFE_HEALS * 100}% of the damage it would have dealt. Your own explosions heal you too.`,
+        theme: LIFE,
+        heals: LIFE_HEALS,
+        onHit: regrow,
+        ailment: 'regeneration',
     },
 };

@@ -115,6 +115,7 @@ const content: Content = {
         nature: { name: 'Nature', theme: { hot: 0, main: 0, deep: 0 } },
         force: { name: 'Force', theme: { hot: 0, main: 0, deep: 0 } },
         spirit: { name: 'Spirit', theme: { hot: 0, main: 0, deep: 0 } },
+        life: { name: 'Life', theme: { hot: 0, main: 0, deep: 0 }, heals: 0 },
     },
 };
 

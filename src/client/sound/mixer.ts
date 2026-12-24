@@ -3,6 +3,8 @@ import type { Speaker, Voice } from './voices.ts';
 
 /** Voices that give way, and changes of loudness, take about this long, so that they don't click. */
 const SMOOTH_SECONDS = 0.01;
+/** From here up is what makes a sound bright or dull, in Hz. */
+const HIGHS = 2500;
 /** How far to the side a sound goes at the edge of the screen, from 0 to 1. */
 const WIDTH = 0.7;
 
@@ -79,7 +81,10 @@ export function createMixer(
             const source = new AudioBufferSourceNode(context, { buffer, playbackRate });
             const gain = new GainNode(context, { gain: toGain(voice.loudness) });
             const place = new StereoPannerNode(context, { pan: voice.pan * WIDTH });
-            source.connect(gain).connect(place);
+            const tone = new BiquadFilterNode(context, {
+                ...{ type: 'highshelf', frequency: HIGHS, gain: voice.tone },
+            });
+            source.connect(tone).connect(gain).connect(place);
             place.connect(voice.isInFront ? graph.front : graph.rest);
             nodes.set(voice, { source, gain });
             source.addEventListener('ended', () => {

@@ -58,7 +58,7 @@ it('can still tell its composure with fortitude of -100%', () => {
 
 it('wears down with less than -100% fortitude too', () => {
     const moth = spawn('moth');
-    for (let i = 0; i < 20; i++) giveBuff(content, moth, 'thrown', 1);
+    giveBuff(content, moth, 'thrown', 1);
     expect(moth.composure?.['thrown']?.by).toBeLessThan(0);
 });
 

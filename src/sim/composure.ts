@@ -14,7 +14,10 @@ export const FULL_BUILD_UP = 100;
 export const COMPOSURE = {
     /** What someone heavy has, in percent. Everyone else has none. */
     ofHeavy: 100,
-    /** What everyone gains each time that they do lose control. */
+    /**
+     * What everyone gains each time that they do lose control, when all that was worn down also comes back. So
+     * it gets harder every time. What is above 100 has to be worn down first.
+     */
     gain: 20,
     /** The buildup that each percent takes away before it is worn down. Fortitude raises it. */
     holds: 5,
@@ -30,6 +33,8 @@ const TINY = 1e-6;
 /** What someone's composure differs from their usual one by, against one way to lose control. */
 export interface ComposureShift {
     readonly by: number;
+    /** What they have gained in all, without what is worn down. */
+    readonly gained: number;
     /** How long it still stays as it is. */
     readonly ticksLeft: number;
     /** What has built up beyond the whole stacks that were given for it. Less than 0 if those were too many. */
@@ -42,13 +47,14 @@ export function getComposure(content: Content, actor: Actor, buff: BuffName): nu
     return Math.min(100, Math.max(0, usual + (actor.composure?.[buff]?.by ?? 0)));
 }
 
-function shiftComposure(actor: Actor, buff: BuffName, by: number, rest = 0): void {
-    const shift = {
-        ...(rest !== 0 && { rest }),
-        by: (actor.composure?.[buff]?.by ?? 0) + by,
-        ticksLeft: COMPOSURE.pause * TICK_RATE,
-    };
-    actor.composure = { ...actor.composure, [buff]: shift };
+function shiftComposure(
+    actor: Actor,
+    buff: BuffName,
+    { rest = 0, ...shift }: Omit<ComposureShift, 'ticksLeft'>,
+): void {
+    const ticksLeft = COMPOSURE.pause * TICK_RATE;
+    const next = { ...shift, ...(rest !== 0 && { rest }), ticksLeft };
+    actor.composure = { ...actor.composure, [buff]: next };
 }
 
 /**
@@ -64,24 +70,29 @@ export function resistBuildUp(
 ): number {
     const taken = (amount * getComposure(content, actor, buff)) / 100;
     const holds = COMPOSURE.holds * getFirmness(content, actor);
-    const left = amount - taken + (actor.composure?.[buff]?.rest ?? 0);
+    const { by = 0, gained = 0, rest = 0 } = actor.composure?.[buff] ?? {};
+    const left = amount - taken + rest;
     const stacks = Math.max(least, Math.floor(left + TINY));
-    shiftComposure(actor, buff, -taken / holds, left - stacks);
+    shiftComposure(actor, buff, { by: by - taken / holds, gained, rest: left - stacks });
     return stacks;
 }
 
-/** They lost control, and will bear the same better. */
-export const gainComposure = (actor: Actor, buff: BuffName): void =>
-    shiftComposure(actor, buff, COMPOSURE.gain);
+/** They lost control. Their composure comes back, and is higher than the last time. */
+export function gainComposure(actor: Actor, buff: BuffName): void {
+    const gained = (actor.composure?.[buff]?.gained ?? 0) + COMPOSURE.gain;
+    shiftComposure(actor, buff, { by: gained, gained });
+}
 
 /** Lets a tick pass for everyone's composure. */
 export function settleComposure(actor: Actor): void {
     if (!actor.composure) return;
     const step = COMPOSURE.returns / TICK_RATE;
-    const next = Object.entries(actor.composure).flatMap(([buff, { by, ticksLeft, ...rest }]) => {
-        if (ticksLeft > 0) return [[buff, { by, ticksLeft: ticksLeft - 1, ...rest }] as const];
-        const left = Math.sign(by) * Math.max(0, Math.abs(by) - step);
-        return left === 0 ? [] : [[buff, { by: left, ticksLeft }] as const];
+    const settle = (value: number) => Math.sign(value) * Math.max(0, Math.abs(value) - step);
+    const next = Object.entries(actor.composure).flatMap(([buff, shift]) => {
+        const { ticksLeft } = shift;
+        if (ticksLeft > 0) return [[buff, { ...shift, ticksLeft: ticksLeft - 1 }] as const];
+        const [by, gained] = [settle(shift.by), settle(shift.gained)];
+        return by === 0 && gained === 0 ? [] : [[buff, { by, gained, ticksLeft }] as const];
     });
     if (next.length > 0) actor.composure = Object.fromEntries(next);
     else delete actor.composure;

@@ -47,7 +47,7 @@ const content: Content = {
     skills: {
         cut: skill({ cast: 'slash' }),
         chop: skill({ cast: 'slash' }, { windup: 0.5 }),
-        box: skill({ trail: 'boxing', hitsLike: 'punch' }),
+        box: skill({ trail: 'boxing', beat: 0.1, hitsLike: 'punch' }, { windup: 0.5 }),
         shoot: skill({ cast: 'thorn' }),
         shine: skill({ cast: 'nova' }),
         roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
@@ -146,13 +146,20 @@ it('hears a swing just before it lands, and only once', () => {
     expect(hear({})).toEqual([]);
 });
 
-it('hears a flurry punch while it lands, and swing while it does not', () => {
-    self.action = { skill: 'box', elapsed: 40, executed: true, aim: { x: 1, y: 0 } };
-    expect(hear({ time: 100 })).toEqual(['swing own']);
-    self.action.elapsed = 52;
-    expect(hear({ time: 112, events: [hit(self, wolf)] })).toEqual(['punch own']);
-    self.action.elapsed = 90;
-    expect(hear({ time: 150 })).toEqual(['swing own']);
+it('hears each strike of a flurry swing, and then land if there is someone', () => {
+    const goOn = (seconds: number, ...events: SimEvent[]) => {
+        const elapsed = Math.round(seconds * TICK_RATE);
+        self.action = { skill: 'box', elapsed, executed: seconds >= 0.5, aim: { x: 1, y: 0 } };
+        return hear({ events });
+    };
+    // Each lands on a tenth, and swings a little before.
+    expect(goOn(0.45)).toEqual(['swing own']);
+    expect(goOn(0.5, hit(self, wolf))).toEqual(['punch own']);
+    expect(goOn(0.52)).toEqual(['swing own']);
+    expect(goOn(0.6, hit(self, wolf))).toEqual(['punch own']);
+    expect(goOn(0.62)).toEqual(['swing own']);
+    expect(goOn(0.7)).toEqual([]);
+    expect(goOn(0.72)).toEqual(['swing own']);
 });
 
 it('hears shots by the weapon that they come from', () => {

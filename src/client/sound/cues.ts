@@ -10,13 +10,13 @@ export type Importance = keyof typeof IMPORTANCE;
 
 export interface CueDef<Name extends string = string> {
     /**
-     * Sounds that would do, which play in turn until they are voted out. The file of each is called
+     * Sounds that would do, which play in a shuffled order until they are voted out. The file of each is called
      * after the cue and it, such as `hit-swordCut1.wav`.
      */
     candidates: readonly string[];
     /** Compared with other cues of the same importance. */
     loudness: number;
-    /** How far each is played higher or lower at most, in semitones. */
+    /** How far each is played higher or lower at most, in semitones. It also gets brighter or duller by that. */
     pitch: number;
     /** How much louder or quieter each is at most. */
     variation: number;
@@ -34,34 +34,34 @@ export interface CueDef<Name extends string = string> {
 
 const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>>>) => cues;
 
-const HOOF = { loudness: -12, pitch: 1.5, variation: 2, voices: 3 };
-const STEP = { loudness: -14, pitch: 2, variation: 2, voices: 3 };
+const HOOF = { loudness: -12, pitch: 3, variation: 3, voices: 3 };
+const STEP = { loudness: -14, pitch: 3, variation: 3, voices: 3 };
 
 export const CUES = defineCues({
     swing: {
         candidates: ['hollowRod8', 'mediumQuick', 'poleSwish2'],
-        ...{ loudness: -9, pitch: 2, variation: 2, voices: 4 },
+        ...{ loudness: -7, pitch: 4, variation: 2.5, voices: 4 },
     },
     hit: {
         candidates: ['quickStab3', 'swordCut1', 'swordKill2'],
-        ...{ loudness: -4, pitch: 1.5, variation: 1.5, voices: 5, isSudden: true },
+        ...{ loudness: -4, pitch: 3, variation: 2, voices: 5, isSudden: true },
         layers: [{ cue: 'thump', loudness: -8 }],
     },
     /** A hoof or a fist, for many of them in a row. */
     punch: {
         candidates: ['bodyHard2395', 'boxingGlove', 'sparGlove499', 'sparGlove504'],
-        ...{ loudness: -3, pitch: 2, variation: 2, voices: 6, isSudden: true },
+        ...{ loudness: -3, pitch: 3.5, variation: 2.5, voices: 6, isSudden: true },
     },
     /** Something heavy lands on someone, such as both hind hooves. */
     slam: {
         candidates: ['body1', 'body2', 'doorKick2323', 'hugeStomp'],
-        ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },
+        ...{ loudness: 2, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: 1 }],
         ducks: { by: -5, seconds: 0.12 },
     },
     critical: {
         candidates: ['boneSnap2', 'crackBlood1', 'hammerCrunch3'],
-        ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },
+        ...{ loudness: 2, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: 2 }],
         ducks: { by: -6, seconds: 0.12 },
     },

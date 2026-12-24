@@ -128,6 +128,8 @@ export interface SkillVfx {
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
     trail?: 'afterimage' | 'hooves' | 'boxing';
+    /** It strikes again after this many seconds, for as long as it goes on. */
+    beat?: number;
     /** What its hits sound like, if not like a weapon. */
     hitsLike?: 'punch' | 'slam';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */

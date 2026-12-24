@@ -2,7 +2,7 @@ import type { Move } from '../../../../sim/vfx.ts';
 import { freeMoves } from './freeMoves.ts';
 import { meleeMoves } from './meleeMoves.ts';
 import type { Track } from './moveCurves.ts';
-import type { AnyMove, Carriage, Grip, Moment } from './moveTypes.ts';
+import type { AnyMove, Carriage, Grip, Moment, Sticks } from './moveTypes.ts';
 import { RESTS } from './moveTypes.ts';
 import { rangedMoves } from './rangedMoves.ts';
 
@@ -34,6 +34,8 @@ export interface Clip {
     tracks: Readonly<Partial<Record<Channel, Track>>>;
     then: Move | undefined;
     throws: AnyMove['throws'];
+    /** Whether the weapon gets stuck in the ground, and when. */
+    sticks: Sticks | undefined;
     /** The moment before the hit at which everything is drawn back, see `MoveTimes.hold`. */
     ready: number;
     /** Whether it uses the weapon, rather than just having it in the hand. */
@@ -144,7 +146,8 @@ function createClip(move: AnyMove, grip: Grip, legs: LegCount): Clip | undefined
     for (const [channel, moments] of found)
         tracks[channel] = createTrack(channel, moments, rests[channel] ?? 0);
     const ready = findReady(own);
-    return { tracks, then: move.then, throws: move.throws, ready, usesWeapon };
+    const sticks = usesWeapon && move.sticks?.grips.includes(grip) ? move.sticks : undefined;
+    return { tracks, then: move.then, throws: move.throws, sticks, ready, usesWeapon };
 }
 
 const clips = new Map<string, Clip | undefined>();

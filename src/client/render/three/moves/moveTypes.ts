@@ -98,8 +98,21 @@ interface BaseMove {
     throws?: Throws;
 }
 
+/**
+ * A weapon that gets stuck in the ground. From `from` until `until` it stays where it is, and the hands on it,
+ * whatever the body does. Until `free` it is pulled out again the way it went in, by `pull` metres.
+ */
+export interface Sticks {
+    grips: readonly Grip[];
+    from: number;
+    until: number;
+    free: number;
+    pull: number;
+}
+
 /** With a weapon: what the body does with any of them, and what the hands do with each. */
 export interface WeaponMove<OfGrip extends Grip> extends BaseMove {
+    sticks?: Sticks;
     body: readonly CarriageMoment[];
     /** What bodies with four legs do differently. It goes before `body`, one number at a time. */
     bodyOnFourLegs?: readonly CarriageMoment[];

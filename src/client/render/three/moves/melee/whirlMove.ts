@@ -29,16 +29,15 @@ export const whirl: WeaponMove<MeleeGrip> = {
                 { at: 0.6, roll: 1.57 },
             ],
         ],
+        // Let go with the left one, as a spear in one hand reaches further.
         pole: [
-            { at: -0.6, hand: [-0.1, 0.34, 0.34], yaw: -0.85, pitch: 0 },
-            { at: 0, hand: [-0.02, 0.4, 0.36], yaw: -0.8, pitch: 0 },
-            { at: 0.3, hand: [-0.04, 0.4, 0.36], yaw: -0.9, pitch: 0 },
-            { at: 0.6, hand: [-0.08, 0.38, 0.36], yaw: -0.9, pitch: 0.06 },
+            { at: -0.6, hand: [0, 0.34, 0.44], other: [0.42, 0.34, 0.02], yaw: -1, pitch: 0 },
+            { at: 0, hand: [0.16, 0.42, 0.5], other: [0.1, 0.42, -0.54], yaw: -0.95, pitch: 0 },
+            { at: 0.3, hand: [0.12, 0.42, 0.52], other: [0, 0.44, -0.56], yaw: -1.1, pitch: 0 },
+            { at: 0.6, hand: [0.02, 0.4, 0.44], other: [0.16, 0.34, -0.42], yaw: -1, pitch: 0.06 },
             ...[
-                { at: -0.6, turn: -0.6 },
-                { at: 0, turn: -0.4 },
-                { at: 0.3, turn: -0.45 },
-                { at: 0.6, turn: -0.5 },
+                { at: -0.6, both: 0 },
+                { at: 0.6, both: 0 },
             ],
         ],
         // Both arms out, and whoever stands there gets the back of one hand or the edge of the other.

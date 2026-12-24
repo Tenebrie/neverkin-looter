@@ -68,11 +68,11 @@ describe.each(MELEE_GRIPS)('with a %s', (grip) => {
         expect(Math.max(...(rear?.values ?? []))).toBeGreaterThan(0.6);
     });
 
-    it('a plunge is in the air before the hit, lands with it and stays down', () => {
+    it('a plunge is in the air before the hit, lands with it and stays down until the weapon comes out', () => {
         const read = createReader('plunge', grip);
         expect(read('rise', -0.4)).toBeGreaterThan(0.3);
         for (const at of [0, 0.3, 1]) expect(read('rise', at)).toBeCloseTo(0);
-        for (const at of [0.12, 0.35, 0.6]) expect(read('sink', at)).toBeGreaterThan(0.35);
+        for (const at of [0.12, 0.3, 0.45]) expect(read('sink', at)).toBeGreaterThan(0.35);
     });
 
     it.each(['risingCut', 'risingCutBack'] as const)('a %s goes from low to high', (name) => {

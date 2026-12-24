@@ -398,6 +398,9 @@ export function createPerson(
         spine.rotation.z = lean + flash * 0.2 - bent * 0.5;
         const twist = Math.sin(stride * Math.PI * 2) * 0.16 * pace * way * (1 - stance.legs);
 
+        const turn = resting.turn + stance.turn + twist;
+        midBack.rotation.set(tilt * 0.4, turn, chestLean + air * 0.01 - bent * 0.5);
+        weapons.stick(step);
         for (const arm of arms) {
             arm.hand.copy(arm.side < 0 ? weapons.left : weapons.right);
             arm.hand.y += air * 0.004;
@@ -407,8 +410,6 @@ export function createPerson(
         weapons.place(doing.right, doing.left);
         Object.assign(doing, { clock, step, pace, pose });
         after?.(doing);
-        const turn = resting.turn + stance.turn + twist;
-        midBack.rotation.set(tilt * 0.4, turn, chestLean + air * 0.01 - bent * 0.5);
         // The head keeps looking where they aim, and in a spin it stays there as long as it can.
         head.rotation.y = resting.look - turn - Math.sin(spun) * 1.1 - turning.left * 0.35;
         head.rotation.z =

@@ -65,7 +65,7 @@ function getLeanShare(pose: NonNullable<ActorView['pose']>, facing: number): num
 }
 
 /** Between two numbers, softly at both ends. */
-const ease = (part: number) => {
+export const ease = (part: number) => {
     const held = Math.min(1, Math.max(0, part));
     return held * held * (3 - 2 * held);
 };

@@ -134,3 +134,75 @@ it('throws a spear that comes out of nowhere, and has its own weapon back afterw
     show(-0.5);
     expect(made).toBe(1);
 });
+
+const LONG_MOVES = (['pole', 'staff'] as const).flatMap((grip) =>
+    MOVE_NAMES.filter((move) => getClip(move, grip)?.usesWeapon).map((move): [Move, Grip] => [
+        move,
+        grip,
+    ]),
+);
+it.each(LONG_MOVES)('%s with a %s goes past the body rather than through it', (name, grip) => {
+    const BEHIND = 0.9;
+    const { update, right, places } = createHands({ main: { ...hold(grip), behind: BEHIND } });
+    const [along, spot] = [new THREE.Vector3(), new THREE.Vector3()];
+    for (let at = -1; at < 1; at += at < 0 ? STEP / 0.3 : STEP / 0.4) {
+        update({ name, progress: at }, STEP, RIGHT, LEFT);
+        along.set(1, 0, 0).applyQuaternion(places.mainHand.quaternion);
+        for (let far = -BEHIND; far < 0.4; far += 0.05) {
+            spot.copy(right).addScaledVector(along, far);
+            if (spot.y < 0 || spot.y > 0.48) continue;
+            const away = Math.hypot(spot.x / 0.1, spot.z / 0.14);
+            expect(away, `at ${at}, ${far} from the hand`).toBeGreaterThan(1);
+        }
+    }
+});
+
+describe('a spear that is stuck in the ground', () => {
+    const LASTS = { windup: 0.4, recovery: 0.8 };
+    const plunge = (move: (chest: THREE.Object3D, at: number) => void) => {
+        const chest = new THREE.Group();
+        const hands = createWeaponHands(chest);
+        hands.hold({ main: hold('pole') });
+        const tips: { at: number; tip: THREE.Vector3; hand: THREE.Vector3 }[] = [];
+        for (let at = -1; at < 1; at += STEP / (at < 0 ? LASTS.windup : LASTS.recovery)) {
+            hands.update({ name: 'plunge', progress: at, lasts: LASTS }, STEP, RIGHT, LEFT);
+            move(chest, at);
+            hands.stick(STEP);
+            hands.place(hands.right, hands.left);
+            chest.updateMatrixWorld(true);
+            const { mainHand } = hands.places;
+            const hand = mainHand.getWorldPosition(new THREE.Vector3());
+            tips.push({ at, hand, tip: mainHand.localToWorld(new THREE.Vector3(1, 0, 0)) });
+        }
+        return tips;
+    };
+
+    it('stays there while the body moves, and comes out the way it went in', () => {
+        const all = plunge((chest, at) => {
+            chest.position.y = at > 0 ? 0.1 * at : 0;
+            chest.rotation.z = at > 0 ? -0.2 * at : 0;
+        });
+        const stuck = all.filter(({ at }) => at > 0.12 && at < 0.44);
+        const [first] = stuck;
+        if (!first) throw new Error('Never stuck');
+        for (const { at, tip } of stuck)
+            expect(tip.distanceTo(first.tip), `at ${at}`).toBeLessThan(0.001);
+        const along = first.tip.clone().sub(first.hand);
+        for (const { at, tip } of all.filter((one) => one.at >= 0.44 && one.at < 0.74)) {
+            const pulled = first.tip.clone().sub(tip);
+            expect(pulled.cross(along).length(), `at ${at}`).toBeLessThan(0.001);
+        }
+        const out = all.find(({ at }) => at > 0.73);
+        expect(out?.tip.distanceTo(first.tip)).toBeGreaterThan(0.3);
+    });
+
+    it('comes along with whoever walks off', () => {
+        const all = plunge((chest, at) => {
+            chest.position.x = at > 0 ? at * 5 : 0;
+        });
+        const last = all.at(-1);
+        expect(last?.hand.x).toBeGreaterThan(4);
+        for (const [index, { hand }] of all.entries())
+            expect(hand.distanceTo(all[index - 1]?.hand ?? hand)).toBeLessThan(0.2);
+    });
+});

@@ -505,7 +505,6 @@ const createDryadOf =
                 chest.rotation.x = chestTilt;
                 // Only her head is pushed around by the motion, and catches up again.
                 const nod = motion.nod.update(0, lift * 0.2, step);
-                holdWeapons();
                 upper.rotation.y = stance.turn;
                 upper.rotation.z =
                     lean +
@@ -517,6 +516,8 @@ const createDryadOf =
                 // Her shoulders turn a little with each stride, against her hips.
                 const twist = Math.sin((stride + 0.15) * Math.PI * 2) * 0.06 * pace;
                 chest.rotation.y = twist;
+                hands.stick(step);
+                holdWeapons();
                 // Her head keeps steadier than her body, so that she can see where she goes.
                 head.rotation.y =
                     -stance.turn - twist * 0.8 - Math.sin(spun) * 0.8 - turning.left * 0.35;

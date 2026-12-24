@@ -418,10 +418,11 @@ const createDancerOf =
         crescent.userData['castsShadow'] = false;
         anchors.head.parent?.add(crescent);
 
-        const along = legs.flatMap(({ shin }) =>
-            [0, 0.5, 1].map((down) => ({ shin, down, at: new THREE.Vector3() })),
-        );
-        const points = along.map(({ at }) => at);
+        const along = legs.map(({ thigh, shin }) => [
+            { part: thigh, down: 0, at: new THREE.Vector3() },
+            ...[0, 0.5, 1].map((down) => ({ part: shin, down, at: new THREE.Vector3() })),
+        ]);
+        const points = along.map((leg) => leg.map(({ at }) => at));
         const dress = createDress(hips, silk);
 
         return {
@@ -432,8 +433,8 @@ const createDancerOf =
             sway(clock, step, flash, given, _health, worn = 1) {
                 person.sway(clock, step, flash, given);
                 body.updateWorldMatrix(true, true);
-                for (const { shin, down, at } of along)
-                    at.set(0, -JOINTS.leg * down, 0).applyMatrix4(shin.matrixWorld);
+                for (const { part, down, at } of along.flat())
+                    at.set(0, -JOINTS.leg * down, 0).applyMatrix4(part.matrixWorld);
                 dress.update(clock, step, worn, stance.flare, body.position.y, points);
             },
             wear(garments) {

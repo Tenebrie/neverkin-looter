@@ -3,7 +3,7 @@ import type { ActorView } from '../renderer.ts';
 import type { LegCount } from './moves/allMoves.ts';
 import { LONG } from './moves/allMoves.ts';
 import type { Stance } from './moves/mover.ts';
-import { createMover, STANCE } from './moves/mover.ts';
+import { createMover, ease, STANCE } from './moves/mover.ts';
 import type { Grip, Rest } from './moves/moveTypes.ts';
 import { RESTS } from './moves/moveTypes.ts';
 import { ramp } from './loftShapes.ts';
@@ -44,6 +44,11 @@ export const STRETCH = { most: 0.99, least: 0.2 };
 const getFront = (y: number, z: number) =>
     0.108 - 300 * z ** 4 - 3 * Math.max(0, y - 0.55) - 3 * Math.max(0, -y);
 
+/** How much room a long weapon needs around the middle of the body, from the hips up to the shoulders. */
+const TORSO = { room: 0.23, low: -0.1, high: 0.5, soft: 0.12 };
+/** How quickly a weapon that was stuck is taken along again, per second, and how far hands go with it. */
+const LET_GO = { rate: 12, reach: 0.5 };
+
 /** Where a skirt begins, as seen from the hips, how long it is, and how much room to leave around it. */
 const SKIRT = { top: 0.13, length: 0.86, room: 0.09 };
 /**
@@ -62,6 +67,9 @@ const getSkirt = (y: number, flare: number, pushed: number) => {
 const FALLING = 3;
 /** How far a skirt gives way to a leg, compared with how far that steps. */
 const STEPPED = 0.35;
+/** How far ahead of the hand a long weapon may still touch the body, and in how many places to look. */
+const SHAFT_AHEAD = 0.6;
+const SHAFT_PARTS = 16;
 /** How much further a long weapon leans past the body than away from it. */
 const ASKEW = 1.3;
 
@@ -177,6 +185,46 @@ export function createWeaponHands(
     };
 
     /**
+     * Moves a hand aside as far as it takes for a long weapon to go past the body instead of through it, on
+     * the side that it is on: to the right of where it points. Every move goes through here, so none has to
+     * look out for it. Follows `point`.
+     */
+    const clearBody = (place: THREE.Object3D, hand: THREE.Vector3, behind: number) => {
+        along.copy(AHEAD).applyQuaternion(place.quaternion);
+        const flat = Math.hypot(along.x, along.z);
+        // Upright, it has no side, and the hand is out of the body anyway.
+        const level = ramp(flat, 0.2, 0.5);
+        if (level <= 0) return;
+        out.set(-along.z / flat, 0, along.x / flat);
+        let most = 0;
+        for (let part = 0; part <= SHAFT_PARTS; part++) {
+            const far = -behind + ((behind + SHAFT_AHEAD) * part) / SHAFT_PARTS;
+            low.copy(hand).addScaledVector(along, far).divideScalar(size);
+            const y = low.y + PERSON.shoulder - reach.shoulder / size;
+            const inside =
+                ramp(y, TORSO.low - TORSO.soft, TORSO.low) *
+                (1 - ramp(y, TORSO.high, TORSO.high + TORSO.soft));
+            const width = TORSO.room * inside;
+            const away = Math.hypot(low.x, low.z);
+            if (away >= width) continue;
+            const aside = low.x * out.x + low.z * out.z;
+            // Hardly in the body on its other side, it may stay there.
+            const share = 1 - Math.min(1, Math.max(0, -aside / width)) ** 2;
+            const push = Math.sqrt(aside ** 2 + width ** 2 - away ** 2) - aside;
+            most = Math.max(most, push * share);
+        }
+        hand.addScaledVector(out, most * level * size);
+    };
+
+    /** A weapon in the ground: where it went in, in the world, and how much the hands stay with it. */
+    const stuck = {
+        ...{ at: new THREE.Vector3(), turn: new THREE.Quaternion(), along: new THREE.Vector3() },
+        ...{ weight: 0, pulled: 0, begun: -1, isLost: false },
+    };
+    const toChest = new THREE.Matrix4();
+    const chestTurn = new THREE.Quaternion();
+
+    /**
      * Where the left hand is on the weapon. It slides along it towards the right one rather than letting
      * go, where the arm isn't long enough.
      */
@@ -276,8 +324,11 @@ export function createWeaponHands(
             toBody(now.leftX, now.leftY, now.leftZ, left);
             const holder = held.main ?? own;
             point(places.mainHand, now.rightYaw, now.rightPitch, now.rightRoll);
-            if (holder && LONG.includes(holder.grip))
-                clearSkirt(places.mainHand, right, holder.behind, now.used);
+            const long = holder && LONG.includes(holder.grip) ? holder : undefined;
+            if (long) {
+                clearSkirt(places.mainHand, right, long.behind, now.used);
+                clearBody(places.mainHand, right, long.behind);
+            }
             point(places.offHand, now.leftYaw, now.leftPitch, now.leftRoll);
             if (holder && now.both > 0.001) {
                 findSecond(holder);
@@ -288,8 +339,53 @@ export function createWeaponHands(
             const shared = Math.max(pushRight, pushLeft) * Math.min(1, now.both);
             right.x += Math.max(pushRight, shared);
             left.x += Math.max(pushLeft, shared);
+            if (long) {
+                // Getting the hands out of the body may have put the rest of it there again.
+                // One that is only carried is upright, and stays in the hands.
+                grip.copy(right);
+                clearBody(places.mainHand, right, long.behind);
+                right.lerpVectors(grip, right, now.used);
+                left.addScaledVector(grip.subVectors(right, grip), Math.min(1, now.both));
+            }
             showThrown(places.mainHand, now.rightGone);
             showThrown(places.offHand, now.leftGone);
+        },
+        /**
+         * Keeps the hands on a weapon that is stuck in the ground, see `Sticks`. Once the chest is where it
+         * will be in this frame, and before the arms reach for the hands.
+         */
+        stick(step: number): void {
+            const sticks = mover.playing?.clip.sticks;
+            const at = mover.progress;
+            const isIn = sticks !== undefined && at >= sticks.from && at < sticks.free;
+            if (!isIn && stuck.weight <= 0) return;
+            chest.updateWorldMatrix(true, false);
+            chest.getWorldQuaternion(chestTurn);
+            const { mainHand } = places;
+            if (isIn && stuck.begun !== mover.begun) {
+                stuck.at.copy(right).applyMatrix4(chest.matrixWorld);
+                stuck.turn.copy(chestTurn).multiply(mainHand.quaternion);
+                stuck.along.copy(AHEAD).applyQuaternion(stuck.turn);
+                Object.assign(stuck, { weight: 1, pulled: 0, begun: mover.begun, isLost: false });
+            }
+            if (sticks && isIn)
+                stuck.pulled =
+                    sticks.pull * ease((at - sticks.until) / (sticks.free - sticks.until));
+            const scale = chest.matrixWorld.getMaxScaleOnAxis();
+            toChest.copy(chest.matrixWorld).invert();
+            low.copy(stuck.at)
+                .addScaledVector(stuck.along, -stuck.pulled * scale)
+                .applyMatrix4(toChest);
+            // Whoever walks off takes it along.
+            if (low.distanceTo(right) > LET_GO.reach * size) stuck.isLost = true;
+            if (!isIn || stuck.isLost) stuck.weight *= Math.exp(-step * LET_GO.rate);
+            if (stuck.weight < 0.001) stuck.weight = 0;
+            right.lerp(low, stuck.weight);
+            mainHand.quaternion.slerp(chestTurn.invert().multiply(stuck.turn), stuck.weight);
+            const holder = held.main ?? own;
+            if (!holder || mover.shown.both <= 0.001) return;
+            findSecond(holder);
+            left.lerp(second, Math.min(1, mover.shown.both));
         },
         /** Puts the weapons in the hands, wherever those are by now. */
         place(rightHand: THREE.Vector3, leftHand: THREE.Vector3): void {

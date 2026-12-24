@@ -12,6 +12,7 @@ import {
 } from 'three/tsl';
 import type { ClothSpec } from './cloth.ts';
 import { tint } from './instances.ts';
+import { ramp } from './loftShapes.ts';
 import { addSharedShine } from './sharedShine.ts';
 
 export const PETALS = 6;
@@ -33,6 +34,12 @@ const MAX_STEP = 1 / 90;
  * from the hips, a leg is out in the open, as in a glide, and the silk falls away from it.
  */
 const LEG_ROOM = { wide: 0.13, high: 0.3, most: 0.42, free: 0.78 };
+
+/**
+ * How silk lies over a raised leg: how far above its middle, and how far to either side it still does. A leg
+ * counts as raised from the first share of its length that is level, and altogether from the second.
+ */
+const DRAPE = { above: 0.1, wide: 0.2, from: 0.55, all: 0.85 };
 
 /** Between two of her colours, by where a petal is. */
 const PEARL = new THREE.Color(0xf4f4ff);
@@ -141,6 +148,27 @@ const [one, two, wanted, moved] = Array.from({ length: 4 }, () => new THREE.Vect
     THREE.Vector3,
 ];
 
+/** How far up a spot has to go to lie over a leg, if that is raised. */
+function getDrape(at: THREE.Vector3, leg: DressLeg): number {
+    let most = 0;
+    for (let index = 0; index + 1 < leg.length; index++) {
+        const [from, to] = [leg[index], leg[index + 1]];
+        if (!from || !to) continue;
+        const [x, z] = [to.x - from.x, to.z - from.z];
+        const flat = Math.hypot(x, z);
+        const raised = ramp(flat / Math.hypot(flat, to.y - from.y), DRAPE.from, DRAPE.all);
+        if (raised <= 0) continue;
+        const along = ((at.x - from.x) * x + (at.z - from.z) * z) / (flat * flat);
+        // In front of the hip and past the foot, it falls again.
+        const part = Math.min(1, Math.max(0, along));
+        const away = Math.hypot(at.x - from.x - part * x, at.z - from.z - part * z) / DRAPE.wide;
+        if (away >= 1) continue;
+        const short = from.y + part * (to.y - from.y) + DRAPE.above - at.y;
+        most = Math.max(most, short * raised * (1 - away ** 4));
+    }
+    return most;
+}
+
 /** One petal of silk, whose spots each keep their own way through the world, and are pulled home. */
 function createPetal(petal: number, material: THREE.Material) {
     const geometry = new THREE.BufferGeometry();
@@ -224,6 +252,7 @@ function createPetal(petal: number, material: THREE.Material) {
                 isPlaced = false;
                 return;
             }
+            const knees = legs.flatMap((leg) => leg.slice(1));
             const shape = { flare, rolled: rolled * rolled * (3 - 2 * rolled), clock };
             const steps = Math.min(6, Math.max(1, Math.ceil(step / MAX_STEP)));
             const part = Math.min(step, steps * MAX_STEP) / steps;
@@ -259,7 +288,7 @@ function createPetal(petal: number, material: THREE.Material) {
                     at.z = cz + ((at.z - cz) * least) / reach;
                 }
                 // Legs lift it from inside. Only outwards, or a knee would push what is behind it in.
-                for (const leg of legs) {
+                for (const leg of knees) {
                     const level = (leg.y - at.y) / LEG_ROOM.high;
                     const [x, z] = [leg.x - cx, leg.z - cz];
                     const far = Math.hypot(x, z);
@@ -276,6 +305,8 @@ function createPetal(petal: number, material: THREE.Material) {
                     at.x += x * pushed;
                     at.z += z * pushed;
                 }
+                // Over a leg that is raised, rather than under it, where it would hang through.
+                for (const leg of legs) at.y += getDrape(at, leg);
                 at.y = Math.max(ground + 0.03 + 0.01 * petal, at.y);
             }
             isPlaced = true;
@@ -284,12 +315,15 @@ function createPetal(petal: number, material: THREE.Material) {
     };
 }
 
+/** Points along a leg in the world: the hip, the knee, halfway down the shin and the ankle. */
+export type DressLeg = readonly THREE.Vector3[];
+
 /** Where the petals are: how to get from the hips to the world and back, and what is in their way. */
 interface Around {
     toWorld: THREE.Matrix4;
     toLocal: THREE.Matrix4;
     ground: number;
-    legs: readonly THREE.Vector3[];
+    legs: readonly DressLeg[];
 }
 
 /** Six petals of silk around the hips, which can leave and return. */
@@ -307,7 +341,7 @@ export function createDress(hips: THREE.Object3D, material: THREE.Material) {
             worn: number,
             flare: number,
             ground: number,
-            legs: readonly THREE.Vector3[],
+            legs: readonly DressLeg[],
         ) {
             hips.updateWorldMatrix(true, false);
             toLocal.copy(hips.matrixWorld).invert();

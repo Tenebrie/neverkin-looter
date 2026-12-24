@@ -118,7 +118,7 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
 
     await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)), { button: 'right' });
     await expect(scrap).toHaveText('3');
-    await expect.poll(() => listBag(game)).toEqual(['harbourCutlass', 'fencingFoil', 'pointedHat']);
+    await expect.poll(() => listBag(game)).toEqual(['fencingFoil', 'harbourCutlass', 'pointedHat']);
     expect(getAccount(game).scrap).toBe(3);
 
     // What is held is sold wherever it is dropped on the shelf, and never swapped.

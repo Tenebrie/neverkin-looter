@@ -55,6 +55,8 @@ const KNEEL = { least: 0.8, deeper: 1.6, most: 0.5 };
 const BACK_UP = 0.6;
 /** Where her upper body joins the deer, as seen from the deer. */
 const WAIST = DEER_WAIST;
+/** How much of a turn of her chest is in her waist. The rest is in the middle of her back. */
+const SPINE = { waist: 0.4 };
 /** Where her spine bends, above her waist. */
 const MID_BACK = 0.27;
 /** Everything below is in the proportions of a person, and she is larger than that. */
@@ -351,7 +353,8 @@ const createDryadOf =
                 const isWalking = speed > 0.5 && speed < 60;
                 const soften = 1 - Math.exp(-step * 12);
                 const quick = Math.max(TURNING, hands.mover.playing ? hands.mover.fade : 0);
-                const facing = turning.update(step, quick);
+                const isStanding = !isWalking && pace < 0.12 && !hands.mover.playing;
+                const facing = turning.update(step, quick, isStanding);
                 const direction = Math.atan2(dz, dx) + facing;
                 const effort = isWalking ? Math.min(1, speed / 6) : 0;
                 ahead += (Math.cos(direction) * effort - ahead) * soften;
@@ -429,7 +432,7 @@ const createDryadOf =
                     const isRaised = isHind ? rear < -0.01 : rear > 0.01;
                     target.isLoose = !isPlanted || isRaised || stance.rise > 0.01;
                 }
-                footing.update(stand, step, targets);
+                footing.update(stand, step, targets, turning.isTurning);
                 /** Her hind legs do what a move says once her haunches are up, or all of her, as far as it says. */
                 const hindRaise = stance.raiseLeft + stance.raiseRight;
                 const hindKnee = stance.kneeLeft + stance.kneeRight;
@@ -519,7 +522,7 @@ const createDryadOf =
                 chest.rotation.x = chestTilt;
                 // Only her head is pushed around by the motion, and catches up again.
                 const nod = motion.nod.update(0, lift * 0.2, step);
-                upper.rotation.y = stance.turn;
+                upper.rotation.y = stance.turn + turning.twist * SPINE.waist;
                 upper.rotation.z =
                     lean +
                     flash * 0.2 -
@@ -529,12 +532,11 @@ const createDryadOf =
                 chest.rotation.z = chestLean + breath * 0.012;
                 // Her shoulders turn a little with each stride, against her hips.
                 const twist = Math.sin((stride + 0.15) * Math.PI * 2) * 0.06 * pace;
-                chest.rotation.y = twist;
+                chest.rotation.y = twist + turning.twist * (1 - SPINE.waist);
                 hands.stick(step);
                 holdWeapons();
                 // Her head keeps steadier than her body, so that she can see where she goes.
-                head.rotation.y =
-                    -stance.turn - twist * 0.8 - Math.sin(spun) * 0.8 - turning.left * 0.35;
+                head.rotation.y = -stance.turn - twist * 0.8 - Math.sin(spun) * 0.8 + turning.look;
                 head.rotation.z =
                     stance.lean * 0.7 -
                     stance.bow -

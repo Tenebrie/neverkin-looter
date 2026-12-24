@@ -34,6 +34,14 @@ it('bends a leg so that it ends where the foot is, with the knee ahead', () => {
     }
 });
 
+/** Of someone with four legs, whose front ones are far from the middle. */
+const FOUR = [
+    { x: 0.4, z: -0.15 },
+    { x: 0.4, z: 0.15 },
+    { x: -0.4, z: -0.15 },
+    { x: -0.4, z: 0.15 },
+];
+
 describe('feet', () => {
     const spots = [
         { x: 0, z: -0.15 },
@@ -64,6 +72,20 @@ describe('feet', () => {
             expect(foot.x).toBeCloseTo(spots[index]?.x ?? NaN);
             expect(foot.z).toBeCloseTo(spots[index]?.z ?? NaN);
         });
+    });
+
+    it('come along with a small turn as well, until they stand under the body', () => {
+        const footing = createFooting(FOUR);
+        const stand = { x: 0, z: 0, turn: 0, size: 1 };
+        footing.update(stand, 1 / 60, FOUR);
+        stand.turn = 0.2;
+        footing.update(stand, 1 / 60, FOUR, true);
+        for (let i = 0; i < 90; i++) footing.update(stand, 1 / 60, FOUR);
+        for (const [index, { x, z }] of FOUR.entries()) {
+            const foot = footing.feet[index];
+            expect(Math.hypot((foot?.x ?? 9) - x, (foot?.z ?? 9) - z)).toBeLessThan(0.031);
+            expect(foot?.lift).toBeLessThan(0.001);
+        }
     });
 
     it('get where a move wants them in quick steps, without ever sliding', () => {

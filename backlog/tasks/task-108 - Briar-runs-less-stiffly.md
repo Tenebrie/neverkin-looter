@@ -4,7 +4,7 @@ title: 'Briar runs less stiffly'
 status: Acceptance
 assignee: []
 created_date: '2026-12-24T21:50:00Z'
-updated_date: '2026-12-24T22:42:00Z'
+updated_date: '2026-12-24T22:29:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,7 +14,7 @@ ordinal: 58108
 workflow_history:
   - at: '2026-12-24T21:50:00Z'
     status: To Do
-  - at: '2026-12-24T22:42:00Z'
+  - at: '2026-12-24T22:29:00Z'
     status: Acceptance
 ---
 

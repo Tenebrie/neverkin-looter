@@ -25,7 +25,7 @@ export interface BetTable {
 
 const listSlots = ({ wornOn }: ItemDef): readonly string[] => [wornOn].flat();
 
-/** What one bets on, such as `Boots` or `Hatchet`. */
+/** What one bets on, such as `Boots` or `Ash Spear`. */
 export function nameBet(
     content: Content,
     { names }: Pick<BetTable, 'names'>,

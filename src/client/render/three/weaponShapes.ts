@@ -16,7 +16,7 @@ import { createRapier, createSwordcane } from './weapons/rapierShapes.ts';
 import { createRivetGun } from './weapons/rivetGunShape.ts';
 import { createSabre } from './weapons/sabreShape.ts';
 import type { WeaponShape } from './weapons/weaponParts.ts';
-import { createPlate, createRod, paintSteel } from './weapons/weaponParts.ts';
+import { createBar, createPlate, createRod, paintSteel } from './weapons/weaponParts.ts';
 import type { Held } from './weaponHands.ts';
 
 /** Weapons as they are held: the grip at the origin, and the point or the muzzle along x. */
@@ -52,7 +52,17 @@ const createSword = ({ color: hex, trim = 0x9c7a42 }: WornModel): WeaponShape =>
             paintShape(blade, paintSteel(steel)),
             paintShape(bowl, paintPlain(brass)),
             // From the bowl back to the pommel, around the fingers.
-            createBlock([-0.005, -0.075, 0], [0.075, 0.009, 0.014], brass, [0, 0, 0.12]),
+            createBar(
+                [
+                    [0.055, -0.075],
+                    [0.01, -0.1],
+                    [-0.045, -0.095],
+                    [-0.082, -0.06],
+                    [-0.092, -0.012],
+                ],
+                0.01,
+                brass,
+            ),
             createRod(
                 [
                     [-0.075, 0.018],

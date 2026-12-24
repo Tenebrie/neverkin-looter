@@ -14,7 +14,8 @@ interface Newcomer {
 
 /**
  * Who first shows up at each rift level: something new, and a variant of something known. They stay
- * from then on. The Brute and the Mender wait for levels 4 and 5.
+ * from then on. Nobody new comes above the last of these, so far. The Brute and the Mender are meant for
+ * levels 4 and 5.
  */
 const NEWCOMERS: readonly (readonly Newcomer[])[] = [
     [
@@ -49,17 +50,21 @@ function choose<T>(list: readonly T[], count: number): T[][] {
     );
 }
 
-/** Every cast that a rift of this level can have. Someone new is always among them. */
+/** Whether someone shows up at this level who isn't in any rift below. */
+export const isAnyoneNew = (level: number): boolean => level <= NEWCOMERS.length;
+
+/** Every cast that a rift of this level can have. Where someone is new, they are always among them. */
 export function getCasts(level: number): Cast[] {
     const known = NEWCOMERS.slice(0, level)
         .flat()
         .filter(({ until = Infinity }) => level <= until);
-    const latest = NEWCOMERS[Math.min(level, NEWCOMERS.length) - 1] ?? [];
+    const latest = NEWCOMERS[level - 1];
     return choose(known, Math.min(CAST_SIZE, known.length)).flatMap((chosen) => {
         const kindsOf = (ranged: boolean) =>
             chosen.filter(({ isRanged = false }) => isRanged === ranged).map(({ kind }) => kind);
         const [melee, ranged] = [kindsOf(false), kindsOf(true)];
-        const hasNews = chosen.some((one) => latest.includes(one) && one.kind !== 'swarmRat');
+        const hasNews =
+            !latest || chosen.some((one) => latest.includes(one) && one.kind !== 'swarmRat');
         // Alone in front, the swarm would be in nearly every pack.
         const hasFighter = melee.some((kind) => kind !== 'swarmRat');
         return hasNews && hasFighter && isFilled(melee) && isFilled(ranged)

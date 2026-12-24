@@ -50,3 +50,17 @@ export const createPlate = (
         ),
         paintSteel(steel),
     );
+
+/** A bent bar through the given places, all in the plane of the blade, such as a guard around the fingers. */
+export const createBar = (
+    places: readonly (readonly [x: number, y: number])[],
+    radius: number,
+    one: THREE.Color,
+) =>
+    paintShape(
+        createLoft(
+            places.map(([x, y]) => ({ at: [x, y, 0], size: [radius, radius] })),
+            { up: [0, 0, 1], sides: 4, start: 0, end: 0 },
+        ),
+        paintPlain(one),
+    );

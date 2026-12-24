@@ -70,7 +70,8 @@ export type Shelves = Readonly<Record<string, readonly ShelfItem[]>>;
 const toScrap = (worth: number) => Math.max(1, Math.round(worth));
 
 /**
- * What any shop pays for an item, which grows with its level like its power. It takes a common one without
+ * What any shop pays for an item, which grows with its level like its affixes and
+ * what can still be made of it. It takes a common one without
  * a level for nothing, as that is what players start with. Anything else without one dropped before items
  * had levels, and counts as level 1.
  */

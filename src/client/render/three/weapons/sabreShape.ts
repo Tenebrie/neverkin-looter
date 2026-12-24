@@ -2,7 +2,7 @@ import type { WornModel } from '../../renderer.ts';
 import { color, createBlock, darken } from '../garments/garmentShapes.ts';
 import { createLoft, mergeShapes, paintShape } from '../loftShapes.ts';
 import type { WeaponShape } from './weaponParts.ts';
-import { createRod, paintSteel } from './weaponParts.ts';
+import { createBar, createRod, paintSteel } from './weaponParts.ts';
 
 /** An officer's sabre: slender and well curved, with a gilded bow around the fingers. */
 export const createSabre = ({ color: hex, trim = 0xc49a45 }: WornModel): WeaponShape => {
@@ -22,10 +22,19 @@ export const createSabre = ({ color: hex, trim = 0xc49a45 }: WornModel): WeaponS
         body: mergeShapes([
             paintShape(blade, paintSteel(steel)),
             createBlock([0.068, 0, 0], [0.01, 0.062, 0.028], gold),
-            // The bow: down from the guard, back along the fingers and up to the pommel.
-            createBlock([0.04, -0.075, 0], [0.032, 0.008, 0.012], gold, [0, 0, 0.75]),
-            createBlock([-0.025, -0.088, 0], [0.044, 0.008, 0.012], gold, [0, 0, -0.12]),
-            createBlock([-0.084, -0.05, 0], [0.036, 0.008, 0.012], gold, [0, 0, -1.05]),
+            // The bow: from the guard down around the fingers, and back up to the pommel.
+            createBar(
+                [
+                    [0.068, -0.045],
+                    [0.05, -0.085],
+                    [0.01, -0.105],
+                    [-0.045, -0.1],
+                    [-0.085, -0.065],
+                    [-0.098, -0.012],
+                ],
+                0.009,
+                gold,
+            ),
             createRod(
                 [
                     [-0.08, 0.017],

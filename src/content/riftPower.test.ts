@@ -41,7 +41,9 @@ describe('the power of a rift', () => {
 
     it('is described with what it does', () => {
         expect(describeRiftPower(1)).not.toMatch(/\d/);
-        expect(describeRiftPower(3)).toContain('15%');
+        expect(describeRiftPower(3)).toMatch(/new.*15%/);
+        // Nobody new lives there yet.
+        expect(describeRiftPower(rift.levels.highest)).not.toContain('new');
     });
 });
 

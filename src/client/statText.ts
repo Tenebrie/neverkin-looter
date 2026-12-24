@@ -88,7 +88,7 @@ const rankBaseStat = (stat: StatName): number => {
 /**
  * What an item's tooltip shows of its base, without its alignment: its main stat, and the others. A
  * weapon's main stat is its damage, and `speed` is how fast it attacks, also at 100%, so that weapons
- * compare easily. For its level, see `getGrownDef`.
+ * compare easily.
  */
 export function listBaseStats(
     content: Content,

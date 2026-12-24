@@ -1,3 +1,5 @@
+import type { JsonRecord } from './migrations/allMigrations.ts';
+import { to4SwordsAndRapiers } from './migrations/to4SwordsAndRapiers.ts';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { JPEG_DATA_URL } from '../net/protocol.ts';
@@ -59,7 +61,11 @@ export function createReportLog(
 export function loadReportedWorld(path: string): World {
     const isFolder = statSync(path).isDirectory();
     const worldFile = isFolder ? join(path, 'world.json') : path;
-    const world = parseData(readFileSync(worldFile, 'utf8')) as World;
+    // Items that became others since then, wherever they are.
+    const { world: renamed } = to4SwordsAndRapiers.migrate({
+        world: parseData(readFileSync(worldFile, 'utf8')) as JsonRecord,
+    });
+    const world = renamed as unknown as World;
     // Shopkeepers kept no clothes in earlier versions.
     if (world.accounts)
         world.accounts = Object.fromEntries(

@@ -237,7 +237,7 @@ export const rift = {
     exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
     // `npm run dev -- --rift-level 3` has them all open from the start.
-    levels: { highest: 3 },
+    levels: { highest: 10 },
     victory: 'The Unhugged has finally been hugged',
     getCrowdBuffs,
 

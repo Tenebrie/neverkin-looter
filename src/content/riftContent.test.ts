@@ -190,32 +190,45 @@ describe('the monsters of a rift', () => {
         expect(seen.size).toBeGreaterThan(10);
     });
 
-    it('never take more than 40% of a full health bar with one hit, at any level of rift', () => {
-        const least = Math.min(...Object.values(content.bodies).map(({ maxHealth }) => maxHealth));
-        const world = createWorld();
-        const cast = Object.values(content.buffs).flatMap((def) => {
-            const { casts, castsOnDeath } = def as (typeof eliteBuffs)['rare'] & {
-                casts?: { skill: string };
-            };
-            return [casts?.skill ?? [], castsOnDeath ?? []].flat();
-        });
-        let checked = 0;
-        for (const [kind, { team, skills }] of Object.entries(content.actors)) {
-            if (team !== 'monsters') continue;
-            const { title } = content.actors[kind as 'unhugged'] as { title?: string };
-            const riftborn = rift.levels.highest - 1;
-            const buffs = title === undefined ? { rare: 1, riftborn } : { riftborn };
-            const actor = spawnActor(world, content, kind, { x: 0, y: 0 }, { buffs });
-            expect(getMaxHealth(content, actor)).toBe(actor.health);
-            for (const skill of [...skills, ...cast]) {
-                const { values } = content.skills[skill as 'claw'] as {
-                    values?: { damage?: number };
+    // Someone without any clothes on: those of higher levels are meant to be worn there.
+    it.each([
+        { level: 5, share: 0.4 },
+        { level: rift.levels.highest, share: 0.5 },
+    ])(
+        'never take more than $share of a full health bar with one hit, at rift level $level',
+        ({ level, share }) => {
+            const least = Math.min(
+                ...Object.values(content.bodies).map(({ maxHealth }) => maxHealth),
+            );
+            const world = createWorld();
+            const cast = Object.values(content.buffs).flatMap((def) => {
+                const { casts, castsOnDeath } = def as (typeof eliteBuffs)['rare'] & {
+                    casts?: { skill: string };
                 };
-                if (values?.damage === undefined) continue;
-                checked++;
-                expect(values.damage * getDamageDealt(content, actor)).toBeLessThan(least * 0.4);
+                return [casts?.skill ?? [], castsOnDeath ?? []].flat();
+            });
+            const casts = getCasts(level).flatMap(({ melee, ranged }) => [...melee, ...ranged]);
+            const living = new Set<string>([...casts, 'unhugged']);
+            let checked = 0;
+            for (const [kind, { team, skills }] of Object.entries(content.actors)) {
+                if (team !== 'monsters' || !living.has(kind)) continue;
+                const { title } = content.actors[kind as 'unhugged'] as { title?: string };
+                const riftborn = level - 1;
+                const buffs = title === undefined ? { rare: 1, riftborn } : { riftborn };
+                const actor = spawnActor(world, content, kind, { x: 0, y: 0 }, { buffs });
+                expect(getMaxHealth(content, actor)).toBe(actor.health);
+                for (const skill of [...skills, ...cast]) {
+                    const { values } = content.skills[skill as 'claw'] as {
+                        values?: { damage?: number };
+                    };
+                    if (values?.damage === undefined) continue;
+                    checked++;
+                    expect(values.damage * getDamageDealt(content, actor)).toBeLessThan(
+                        least * share,
+                    );
+                }
             }
-        }
-        expect(checked).toBeGreaterThan(8);
-    });
+            expect(checked).toBeGreaterThan(8);
+        },
+    );
 });

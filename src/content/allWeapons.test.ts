@@ -3,12 +3,19 @@ import type { ItemDef } from '../sim/api.ts';
 import { isUnique } from '../sim/affixes.ts';
 import { listBets } from '../sim/gambling.ts';
 import { getDropWeight } from '../sim/items.ts';
-import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
+import { getItemLevel } from '../sim/monsterDrops.ts';
 import { items } from './allItems.ts';
 import { content } from './gameContent.ts';
 import { weaponKinds } from './weaponKinds.ts';
 
-const levels = Array.from({ length: HIGHEST_ITEM_LEVEL }, (_, index) => index + 1);
+/** Every item level that something can have, from the first rift to the highest. */
+const levels = [
+    ...new Set(
+        Array.from({ length: content.rift.levels.highest }, (_, index) =>
+            getItemLevel({ level: index + 1 }),
+        ),
+    ),
+];
 const weapons = Object.values(items as Record<string, ItemDef>).flatMap((def) =>
     def.weapon && !isUnique(def) ? [{ ...def, weapon: def.weapon }] : [],
 );
@@ -33,7 +40,7 @@ it('takes a bet on every kind of weapon at every item level', () => {
 
 it('hits harder with the base of higher levels, at the same speed and in the same hands', () => {
     for (const kind of Object.keys(weaponKinds)) {
-        const [low, high] = [1, HIGHEST_ITEM_LEVEL].map((level) =>
+        const [low, high] = [Math.min(...levels), Math.max(...levels)].map((level) =>
             weapons.find((def) => def.weapon.kind === kind && getDropWeight(def, level) > 0),
         );
         if (!low || !high) throw new Error(`${kind} lacks a base`);
@@ -43,4 +50,13 @@ it('hits harder with the base of higher levels, at the same speed and in the sam
         expect(high.weapon).toMatchObject({ speed, fights, ...(tags && { tags }) });
         expect(high.fills).toBe(low.fills);
     }
+});
+
+it('drops everything in some rift that players can open', () => {
+    for (const [kind, def] of Object.entries(items as Record<string, ItemDef>))
+        if (def.drop)
+            expect(
+                levels.some((level) => getDropWeight(def, level) > 0),
+                kind,
+            ).toBe(true);
 });

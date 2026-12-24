@@ -1,3 +1,5 @@
+import type { SkillChoice } from '../sim/skillChoice.ts';
+import { applySkillChoice } from '../sim/skillChoice.ts';
 import type { Connection } from '../net/connection.ts';
 import type { Meter } from '../net/meter.ts';
 import { touches } from '../sim/area.ts';
@@ -165,6 +167,8 @@ export function createSession(
     let paused = true;
     /** Ticks since the last snapshot. */
     let silence = 0;
+    /** What our player chose while nothing could be sent. */
+    let unsentChoice: SkillChoice | undefined;
     let inMenu = false;
     let seq = 0;
     /** Inputs the server hasn't confirmed yet. */
@@ -198,6 +202,7 @@ export function createSession(
     const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
     const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
+        applySkillChoice(content, actor, input.skillChoice);
         if (actor.health <= 0) return;
         controlActor(actor, input, content, groundFor(world), onExecute);
         // As on the server, after moving.
@@ -427,7 +432,8 @@ export function createSession(
             return new Promise((resolve) => reporting.push(resolve));
         },
 
-        tick(input) {
+        tick(wanted) {
+            unsentChoice = wanted.skillChoice ?? unsentChoice;
             if (!player || paused) return;
             silence++;
             if (silence > MAX_SILENCE_TICKS) {
@@ -436,6 +442,8 @@ export function createSession(
                 previousPose = poseOf(player);
                 return;
             }
+            const input = { ...wanted, ...(unsentChoice && { skillChoice: unsentChoice }) };
+            unsentChoice = undefined;
             const actor = player;
             previousPose = poseOf(actor);
             prediction.tick(actor, shownOthers);

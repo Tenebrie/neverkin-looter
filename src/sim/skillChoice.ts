@@ -38,6 +38,21 @@ export function fitSkillChoice(
     );
 }
 
+/**
+ * Gives someone what they chose, dead or alive. A choice from skills of which they have none is for a class that
+ * they no longer are, so it changes nothing.
+ */
+export function applySkillChoice(
+    content: Content,
+    actor: Wielder,
+    choice: SkillChoice | undefined,
+): void {
+    if (!choice) return;
+    const fitting = fitSkillChoice(content, actor, choice);
+    if (Object.keys(choice).length > 0 && Object.keys(fitting).length === 0) return;
+    actor.chosenSkills = fitting;
+}
+
 /** What someone has in their slots now. */
 export function getSkillChoice(content: Content, actor: Wielder): SkillChoice {
     if (actor.chosenSkills) return fitSkillChoice(content, actor, actor.chosenSkills);

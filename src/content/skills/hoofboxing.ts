@@ -38,7 +38,7 @@ export const hoofboxing = definePlayerSkill({
                     .damage(target, damage + deeper * spears)
                     .then(({ landed }) => gainSap(ctx, sap + tapped * spears, [landed]));
             }
-            await ctx.waitAtPace(BEAT);
+            await ctx.waitForNextAttack(BEAT);
         } while (ctx.isInUse());
     },
 });

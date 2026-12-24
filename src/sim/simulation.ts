@@ -20,7 +20,7 @@ import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
-import { fitSkillChoice } from './skillChoice.ts';
+import { applySkillChoice } from './skillChoice.ts';
 import { createExperience } from './experience.ts';
 import { createGroundSource } from './ground.ts';
 import { asItIs } from './healing.ts';
@@ -278,6 +278,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => wakeMonsters(world, content, groundFor(world)));
 
         for (const actor of [...world.actors]) {
+            for (const { skillChoice } of [inputs.get(actor.id) ?? []].flat())
+                applySkillChoice(content, actor, skillChoice);
             if (!attempt(() => prepare(actor))) continue;
             const ground = groundFor(world);
             const input =
@@ -383,7 +385,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
             if (body) actor.inventory = inventory;
             actor.experience = experience;
-            if (skills) actor.chosenSkills = fitSkillChoice(content, actor, skills);
+            // As it is, so that a skill that only another build has is still there when that one runs again.
+            if (skills) actor.chosenSkills = { ...skills };
             loot.dropAt(left, actor);
             actor.health = getMaxHealth(content, actor);
             return unknown;

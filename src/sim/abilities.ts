@@ -185,8 +185,11 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     endUse(): void;
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
-    /** The same, but as much sooner as the user is faster with this skill. Never within one tick. */
-    waitAtPace(seconds: number): Promise<void>;
+    /**
+     * Waits for the next of several attacks that one long use consists of: as much sooner as the user is faster
+     * with this skill, but never within one tick. It comes from where the user is by then, and is a swing of its own.
+     */
+    waitForNextAttack(seconds: number): Promise<void>;
 }
 
 /** One use of a skill, from taking effect until its code has finished. */
@@ -194,6 +197,8 @@ interface Ability {
     id: number;
     skill: SkillName;
     user: Actor;
+    /** What its user does while they are at it. Another use of the same skill is another object. */
+    action: object;
     /** The exact time its code has reached, in ticks. Waiting counts from here. */
     now: number;
     outlivesUser: boolean;
@@ -453,8 +458,7 @@ export function createAbilities(
             return hits.pierces ? opponents.filter((one) => (whenMet(one) ?? met) >= met) : [];
         };
 
-        const isInUse = () =>
-            mayAct() && user.action?.skill === skill && user.luck === ability.luck;
+        const isInUse = () => mayAct() && user.action === ability.action;
 
         const wait = (seconds: number) =>
             new Promise<void>((resume) => {
@@ -662,9 +666,13 @@ export function createAbilities(
                 if (left > 0) setCooldown(content, user, skill, left);
             },
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
-            waitAtPace(seconds) {
+            async waitForNextAttack(seconds) {
                 const sooner = seconds / getSkillSpeed(content, user, skill);
-                return mayAct() ? wait(Math.max(1 / TICK_RATE, sooner)) : never();
+                await (mayAct() ? wait(Math.max(1 / TICK_RATE, sooner)) : never());
+                skillArea.position = { ...user.position };
+                skillArea.facing = user.facing;
+                hasReached = false;
+                ability.swing = { hasHit: false };
             },
         };
     };
@@ -678,7 +686,7 @@ export function createAbilities(
 
     const begin = (
         user: Actor,
-        { skill, aim, ally, heading }: Pick<Action, 'skill' | 'aim' | 'ally' | 'heading'>,
+        action: Pick<Action, 'skill' | 'aim' | 'ally' | 'heading'>,
         {
             luck,
             turn,
@@ -689,6 +697,7 @@ export function createAbilities(
         }: Pick<Actor, 'luck' | 'buffs'> &
             Pick<Ability, 'turn' | 'used'> & { ticksLate: number; share?: number },
     ) => {
+        const { skill, aim, ally, heading } = action;
         const def = getSkillDef(content, skill);
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
@@ -710,6 +719,7 @@ export function createAbilities(
             id: nextId++,
             skill,
             user,
+            action,
             now: world.tick - ticksLate,
             outlivesUser,
             cancelled: false,

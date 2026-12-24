@@ -82,7 +82,7 @@ import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
 import { createSkillMenu } from './skillMenu.ts';
-import { createPressAim, getAimedSlot } from './pressAim.ts';
+import { createPressAim } from './pressAim.ts';
 import { isSkillReady, mustWait, repeatsWhileHeld } from './skillReadiness.ts';
 
 declare global {
@@ -145,7 +145,7 @@ const renderer = await createRenderer(document.body, { content, isWet: params.ha
 guardDoubleClicks();
 const input = createInput({
     takesClick: () => approachPerson(),
-    onSkill: (slot) => rememberAim(slot),
+    onSkill: (slot) => rememberAim(slot, 'press'),
 });
 /** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
 const getAimOf = (
@@ -542,11 +542,11 @@ window.addEventListener(
 const pressAim = createPressAim();
 /** Everyone, as last shown. */
 let shownActors: readonly Actor[] = [];
-function rememberAim(slot: SkillSlot) {
+function rememberAim(slot: SkillSlot, how: 'press' | 'point') {
     const { player } = session;
     if (!player) return;
     const who = pointedAlly ?? lockedOn ?? pointedAt;
-    pressAim.point(slot, {
+    pressAim[how](slot, {
         at: getAimOf(player, who?.position),
         ...(who && { who: { id: who.id, isAlly: who === pointedAlly } }),
     });
@@ -574,14 +574,16 @@ const advance = createFixedStep(() => {
         return;
     }
     // The server can start it before we would, such as when it knows that the last one was interrupted.
-    if (asked && player.action?.skill !== asked.during && isInUse(content, player, asked.slot))
+    if (asked && player.action?.skill !== asked.during && isInUse(content, player, asked.slot)) {
         input.used(asked.slot);
+        pressAim.start(asked.slot);
+    }
     const skill = input.skill({
         isReady: (slot) => isSkillReady(content, player, slot),
         mustWait: (slot) => mustWait(content, player, slot),
         repeats: (slot) => repeatsWhileHeld(content, player, slot),
     });
-    for (const { slot } of SLOTS) if (input.isSlotHeld(slot)) rememberAim(slot);
+    for (const { slot } of SLOTS) if (input.isSlotHeld(slot)) rememberAim(slot, 'point');
     // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
@@ -607,14 +609,16 @@ const advance = createFixedStep(() => {
             ? { x: x + move.x * 5, y: y + move.y * 5 }
             : getAimOf(player, pointedAlly?.position ?? seen);
     // Once its key is up, a skill still goes where the pointer was, and only then follows it again.
-    const aimedSlot = getAimedSlot(content, player, skill);
-    const kept =
-        aimedSlot === undefined || input.isSlotHeld(aimedSlot)
-            ? undefined
-            : pressAim.find(aimedSlot, (id) => {
-                  const actor = shownActors.find((one) => one.id === id && one.health > 0);
-                  return actor && getAimOf(player, actor.position);
-              });
+    const kept = pressAim.find(
+        content,
+        player,
+        skill,
+        (slot) => input.isSlotHeld(slot),
+        (id) => {
+            const actor = shownActors.find((one) => one.id === id && one.health > 0);
+            return actor && getAimOf(player, actor.position);
+        },
+    );
     const ally = kept ? kept.who?.isAlly && kept.who.id : pointedAlly?.id;
     const before = player.action;
     // Picking up is up to the client, so it can be seen at once.
@@ -650,6 +654,7 @@ const advance = createFixedStep(() => {
     if (skill === undefined || action === before) return;
     if (isInUse(content, player, skill)) {
         input.used(skill);
+        pressAim.start(skill);
         vesselBar.use(skill);
     }
 });

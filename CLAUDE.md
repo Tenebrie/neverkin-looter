@@ -18,7 +18,7 @@ What each is for. Its options are in the comment at the top of its script, which
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
 - `workshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
-  affixes and tags. It never changes source files. What the user sends becomes a folder in
+  affixes, tags and keywords. It never changes source files. What the user sends becomes a folder in
   `logs/workshop/`, whose `changes.json` is exact and `changes.md` readable. Apply them at the source.
   F8 works there too, and its reports have the draft instead of a world.
 - F7 in game: the user votes on the last sounds heard, kept in `logs/soundVotes.jsonl`.

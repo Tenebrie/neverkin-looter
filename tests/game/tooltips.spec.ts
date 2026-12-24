@@ -506,3 +506,100 @@ test('buffs that come and go leave nothing behind that listens to keys', async (
     }
     expect(await count()).toBe(before);
 });
+
+test('tooltips are as wide whatever they say, and two of them fit beside the inventory', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.setViewportSize({ width: 1463, height: 823 });
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()?.inventory).toBeDefined();
+    const make = (kind: string, affixes?: { id: string; value: number }[]) => ({
+        ...{ id: game.world.nextId++, kind, level: 1 },
+        ...(affixes && { affixes }),
+    });
+    // One that says little, and one that says as much as any.
+    const [short, long] = [
+        make('quiltedVest', [{ id: 'insulated', value: 15 }]),
+        make('capacitorVest', [
+            { id: 'sharing', value: 12 },
+            { id: 'ofTheLifeline', value: 30 },
+        ]),
+    ];
+    const worn = make('capacitorVest', [{ id: 'spiked', value: 4 }]);
+    Object.assign(own() ?? {}, {
+        inventory: {
+            bag: [short, long].map((item, index) => ({ item, x: index * 3, y: 0, turns: 0 })),
+            worn: { torso: worn },
+        },
+    });
+    await page.keyboard.press('KeyI');
+    const items = page.locator('#inventory .bag .item');
+    const tooltip = page.locator('#item-tooltip');
+    const compared = page.locator('.item-tooltip.compared:visible');
+    const widths = new Set<number>();
+    for (const viewport of [
+        { width: 1463, height: 823 },
+        { width: 1728, height: 909 },
+    ]) {
+        await page.setViewportSize(viewport);
+        for (const index of [0, 1]) {
+            await page.keyboard.up('Shift');
+            await items.nth(index).hover({ force: true });
+            await expect(tooltip).toBeVisible();
+            await page.keyboard.down('Shift');
+            await expect(compared).toHaveCount(1);
+            const boxes = await Promise.all(
+                [compared, tooltip, page.locator('#inventory')].map((one) => one.boundingBox()),
+            );
+            const [other, main, inventory] = boxes;
+            if (!other || !main || !inventory) throw new Error('Something is missing');
+            widths.add(other.width).add(main.width);
+            expect(other.x).toBeGreaterThanOrEqual(0);
+            expect(other.x + other.width).toBeLessThan(main.x);
+            await page.screenshot({
+                path: testInfo.outputPath(`compared-${viewport.width}-${index}.png`),
+            });
+        }
+    }
+    expect([...widths]).toHaveLength(1);
+});
+
+test('one weapon compares with both that are worn, wherever it lies in the bag', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'player');
+    await expect.poll(() => own()?.inventory).toBeDefined();
+    const make = () => ({ id: game.world.nextId++, kind: 'fencingFoil' });
+    Object.assign(own() ?? {}, {
+        inventory: {
+            bag: [0, 11].map((x) => ({ item: make(), x, y: 0, turns: 0 })),
+            worn: { mainHand: make(), offHand: make() },
+        },
+    });
+    await page.keyboard.press('KeyI');
+    const items = page.locator('#inventory .bag .item');
+    await expect(items).toHaveCount(2);
+    for (const width of [1280, 1463, 1728])
+        for (const index of [0, 1]) {
+            await page.keyboard.up('Shift');
+            await page.setViewportSize({ width, height: 800 });
+            await items.nth(index).hover({ force: true });
+            await page.keyboard.down('Shift');
+            await expect(page.locator('.item-tooltip.compared:visible')).toHaveCount(2);
+            const boxes = await page.locator('.item-tooltip:visible').all();
+            const edges = await Promise.all(boxes.map((one) => one.boundingBox()));
+            const sorted = edges
+                .map((box) => ({ left: box?.x ?? 0, right: (box?.x ?? 0) + (box?.width ?? 0) }))
+                .sort((a, b) => a.left - b.left);
+            expect(sorted).toHaveLength(3);
+            expect(sorted[0]?.left).toBeGreaterThanOrEqual(0);
+            expect(sorted[2]?.right).toBeLessThanOrEqual(width);
+            for (const at of [1, 2])
+                expect(sorted[at]?.left).toBeGreaterThan(sorted[at - 1]?.right ?? 0);
+            await page.screenshot({ path: testInfo.outputPath(`both-${width}-${index}.png`) });
+        }
+});

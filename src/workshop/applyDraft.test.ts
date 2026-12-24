@@ -12,7 +12,7 @@ const affix = (id: string): Subject => ({ type: 'affix', id });
 const line: Change = {
     ...{ type: 'text', about: affix('sturdy'), value: 10, level: 1 },
     from: 'Blocks 10 damage every 6 s, with [[armor]].',
-    to: 'Every 6 s, [[armor]] stops 10 damage within 3 m.',
+    text: 'Every 6 s, [[armor]] stops {value} damage within 3 m.',
 };
 
 /** How one change does by itself. */
@@ -94,7 +94,8 @@ describe('when the game has gone on', () => {
         const added = { type: 'add', about: item('hat'), like: 'coat', does: '' } as const;
         const { content, state } = apply({ ...added, fields: { name: 'Other hat' } });
         expect([state, content.items?.hat?.name]).toEqual(['done', 'Hat']);
-        expect(apply({ ...line, from: 'Stops 10 hits.', to: line.from }).state).toBe('done');
+        const said = 'Blocks {value} damage every 6 s, with [[armor]].';
+        expect(apply({ ...line, from: 'Stops 10 hits.', text: said }).state).toBe('done');
     });
 
     it('leaves out what is about something that is gone', () => {
@@ -103,7 +104,7 @@ describe('when the game has gone on', () => {
         const { content, state } = apply({ ...speed, about: item('coat') });
         expect(state).toBe('gone');
         expect(content.items?.coat).not.toHaveProperty('weapon');
-        expect(apply({ ...line, from: 'Stops 10 hits.', to: 'Stops hits.' }).state).toBe('gone');
+        expect(apply({ ...line, from: 'Stops 10 hits.', text: 'Stops hits.' }).state).toBe('gone');
         const like = { type: 'add', about: item('cape'), like: 'axe', does: '' } as const;
         expect(apply({ ...like, fields: {} }).state).toBe('gone');
     });
@@ -163,16 +164,20 @@ describe('lines', () => {
     });
 
     it('go once they are empty', () => {
-        const { content, describeLines } = apply({ ...line, to: '' });
+        const { content, describeLines } = apply({ ...line, text: '' });
         expect(listLinesOf(content, 'sturdy', 10, 1, describeLines)).toEqual([]);
     });
 
     it('are the same with other numbers, and no others', () => {
         expect(getLineShape('Gain +1.5% for 3 s')).toBe(getLineShape('Gain +20% for 1 s'));
-        expect(retellLine({ from: 'Heals 5', to: 'Mends 5' }, 'Hurts 5')).toBeUndefined();
+        const heal = { from: 'Heals 5', text: 'Mends {value}', value: 5 };
+        expect(retellLine(heal, 'Hurts 5', 5)).toBeUndefined();
         // Twice the same number, of which only the first is rolled.
-        const edit = { from: '6 damage for 6 s', to: '6 fire damage for 6 s' };
-        expect(retellLine(edit, '9 damage for 6 s')).toBe('9 fire damage for 6 s');
+        const edit = { from: '6 damage for 6 s', text: '{value} fire damage for 6 s', value: 6 };
+        expect(retellLine(edit, '9 damage for 6 s', 9)).toBe('9 fire damage for 6 s');
+        // The code may round it, or go up in steps.
+        const steps = { from: '3 hits', text: '{3 of 10} blows', value: 10 };
+        expect(retellLine(steps, '4 hits', 11)).toBe('4 blows');
     });
 
     it('read plainly without their marks', () => {

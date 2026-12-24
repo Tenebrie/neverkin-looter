@@ -2,6 +2,7 @@ import type { Rarity } from '../sim/affixes.ts';
 import { getTier, listAffixesFor, rollItem } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getItemDef } from '../sim/items.ts';
+import { getItemTags } from '../sim/itemTags.ts';
 import { createRng } from '../sim/rng.ts';
 
 /** Enough to be right within about one percent. */
@@ -22,10 +23,21 @@ export function countAffixChances(
     rarity: Rarity,
 ): ReadonlyMap<string, number> {
     // Only what decides which affixes roll, so that other edits don't count anew.
-    const pool = listAffixesFor(content, getItemDef(content, kind))
-        .filter(([, affix]) => getTier(affix, level))
-        .map(([id, affix]) => [id, affix.kind, affix.family, affix.guaranteed === true]);
-    const key = JSON.stringify([rarity, pool]);
+    const def = getItemDef(content, kind);
+    const pool = listAffixesFor(content, def).filter(([, affix]) => getTier(affix, level));
+    // What alters the item opens others to it, by what they ask for and what it is.
+    const isAltered = pool.some(([, { alters }]) => alters);
+    const all = isAltered
+        ? Object.entries(content.affixes ?? {}).filter(([, affix]) => getTier(affix, level))
+        : pool;
+    const key = JSON.stringify([
+        rarity,
+        all.map(([id, affix]) => {
+            const { kind, family, guaranteed, alters, shelved, rollsOn } = affix;
+            return [id, kind, family, guaranteed, ...(isAltered ? [alters, shelved, rollsOn] : [])];
+        }),
+        isAltered && [def.wornOn, getItemTags(def)],
+    ]);
     const found = known.get(key);
     if (found) return found;
     const counts = new Map<string, number>();

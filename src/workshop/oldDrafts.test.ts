@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { workshopContent } from '../../tests/support/workshopContent.ts';
 import type { Content } from '../sim/content.ts';
+import { applyDraft } from './applyDraft.ts';
 import { createDraft, STORED_AS } from './draft.ts';
 import { createDraftUpgrade } from './oldDrafts.ts';
 
@@ -112,5 +113,53 @@ describe('a draft from before affixes asked for tags in each slot', () => {
         const note = { change: { type: 'note', about: { type: 'item', id: 'coat' }, note: 'Red' } };
         const today = now({ hand: ['light', 'bow'] }, 'one');
         expect(load(note, null, today, { change: {} })).toEqual([note, today]);
+    });
+});
+
+describe('a draft from before rewordings said which numbers go with what was rolled', () => {
+    const about = { type: 'affix', id: 'sturdy' };
+    const from = 'Blocks 15 damage every 6 s, with [[armor]].';
+    const old = { type: 'text', about, from, value: 15, level: 7 };
+    const read = (to: string, more: object = {}) =>
+        load({ change: { ...old, to, ...more }, sentIn: 'one' });
+
+    it.each([
+        ['Stop 15 damage each 6 s, up to 3 times', 'Stop {value} damage each 6 s, up to 3 times'],
+        ['6 s, 15 damage\n15 more', '6 s, {value} damage\n{value} more'],
+        ['', ''],
+    ])('keeps what %j read as, and that it was sent', (to, text) => {
+        expect(read(to)).toEqual([{ change: { ...old, text }, sentIn: 'one' }]);
+    });
+
+    it('goes by what the line says if the game has another by now', () => {
+        expect(read('Stop 15 in 2 s', { from: 'Breaks 15 in 2 s' })).toMatchObject([
+            { change: { text: 'Stop {value} in 2 s' } },
+        ]);
+    });
+
+    it('is as it was once it has been kept anew', () => {
+        const [entry] = read('Stop 15 damage for 15 s');
+        expect(load(entry)).toEqual([entry]);
+        const fixed = { ...old, text: 'Stop 15 damage' };
+        expect(load({ change: fixed })).toEqual([{ change: fixed }]);
+    });
+
+    it('keeps new affixes as they were written, in the family that theirs reads like', () => {
+        const fields = {
+            ...{ name: 'Anatine', kind: 'prefix', family: 'Guard', rollsOn: { chest: 'any' } },
+            tiers: [{ level: 1, min: 4, max: 6 }],
+        };
+        const text = '+5% [[armor]]\n+{value}% haste\n';
+        const change = {
+            ...{ type: 'add', about: { type: 'affix', id: 'anatine' }, text, does: '' },
+            fields,
+        };
+        const kept = load({ change, sentIn: 'one' });
+        expect(kept).toEqual([{ change, sentIn: 'one' }]);
+        const { content } = applyDraft(
+            base,
+            kept.map((entry) => entry.change),
+        );
+        expect(content.affixes?.anatine?.family).toBe('guard');
     });
 });

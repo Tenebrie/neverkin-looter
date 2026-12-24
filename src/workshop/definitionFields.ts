@@ -1,13 +1,16 @@
 import type { FieldValue, Subject } from '../net/workshopChanges.ts';
 import type { AffixDef } from '../sim/affixes.ts';
-import type { Content } from '../sim/content.ts';
+import type { Content, GlossaryEntry } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { ItemTagDef } from '../sim/itemTags.ts';
 
 // Reads and changes plain data in definitions by path, such as `image.alt`.
 
 /** Anything that the workshop changes. */
-export type Definition = ItemDef | AffixDef | ItemTagDef;
+export type Definition = ItemDef | AffixDef | ItemTagDef | GlossaryEntry;
+
+/** Where everything is that the workshop changes. */
+export type Definitions = Pick<Content, 'items' | 'affixes' | 'itemTags' | 'glossary'>;
 
 type Tree = Readonly<Record<string, unknown>>;
 
@@ -52,10 +55,10 @@ export const withField = <Def extends Definition>(
 ): Def => setIn(def as unknown as Tree, field.split('.'), value) as unknown as Def;
 
 export const findDef = (
-    { items, affixes, itemTags }: Pick<Content, 'items' | 'affixes' | 'itemTags'>,
+    { items, affixes, itemTags, glossary }: Definitions,
     { type, id }: Subject,
 ): Definition | undefined => {
     const defs: Readonly<Record<string, Definition>> =
-        { item: items, affix: affixes, tag: itemTags }[type] ?? {};
+        { item: items, affix: affixes, tag: itemTags, keyword: glossary }[type] ?? {};
     return Object.hasOwn(defs, id) ? defs[id] : undefined;
 };

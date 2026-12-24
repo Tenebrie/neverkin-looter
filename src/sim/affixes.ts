@@ -10,7 +10,7 @@ import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import type { DamageMix, DamageType, StatLine } from './stats.ts';
 import { DAMAGE_TYPES } from './stats.ts';
-import { hasTag } from './itemTags.ts';
+import { getItemTags, hasTag } from './itemTags.ts';
 import type { Actor, World } from './world.ts';
 
 // Rarity, affixes and what they remember. The affixes themselves live in content.
@@ -117,6 +117,14 @@ export type AffixReactions<State extends AffixState> = {
 export type SlotRule<Tag extends string = string> = 'any' | readonly [Tag, ...Tag[]];
 
 /**
+ * What an affix changes about the item it is on: tags that it adds, and the type that a weapon deals on
+ * its own. At least one of them.
+ */
+export type Alteration<Tag extends string = string> =
+    | { tags: readonly [Tag, ...Tag[]]; weakType?: DamageType }
+    | { tags?: never; weakType: DamageType };
+
+/**
  * Everything about an affix. The simulation knows none of them by name. Content says which `Slot`s and
  * `Tag`s it has.
  */
@@ -137,6 +145,13 @@ export interface AffixDef<
     rollsOn: Readonly<Partial<Record<Slot, SlotRule<Tag>>>>;
     /** On what it rolls on, the first prefix is always one of its family. */
     guaranteed?: boolean;
+    /** Nothing rolls it. Items that have it keep it, and it works on them as ever. */
+    shelved?: true;
+    /**
+     * What it changes about its item, see `getAlteredDef`. It rolls before the others, which then go by
+     * the item as it is with it.
+     */
+    alters?: Alteration<Tag>;
     /**
      * What it rolls between, by item level: the last tier that the level reaches. Whole numbers, which
      * the item's level then multiplies if it `grows`.
@@ -299,12 +314,44 @@ export const describeRollsOn = (
         )
         .join(', ');
 
-/** Every affix that a kind of item can have at some level, with its id. */
+/** Every affix that a kind of item can roll at some level, with its id. All rolling and counting asks this. */
 export const listAffixesFor = (
     { affixes = {} }: Pick<Content, 'affixes'>,
     def: ItemDef,
 ): [id: string, affix: AffixDef][] =>
-    Object.entries(affixes).filter(([, affix]) => canRollOn(affix, def));
+    Object.entries(affixes).filter(([, affix]) => !affix.shelved && canRollOn(affix, def));
+
+/** A kind of item as it is with an affix on it, see `AffixDef.alters`. */
+export function alterDef(def: ItemDef, { alters }: Pick<AffixDef, 'alters'>): ItemDef {
+    if (!alters) return def;
+    const { tags = [], weakType } = alters;
+    const had = getItemTags(def);
+    const added = tags.filter((tag) => !had.includes(tag));
+    return {
+        ...def,
+        ...(added.length > 0 && { tags: [...(def.tags ?? []), ...added] }),
+        // Only a weapon deals anything on its own.
+        ...(weakType !== undefined && def.weapon && { weakType }),
+    };
+}
+
+/**
+ * What an item is with everything that its affixes change about it. The one place that says so: the
+ * types that it deals and its tooltip go by this. Which skills it is for goes by its kind alone.
+ */
+export const getAlteredDef = (
+    content: Content,
+    { kind, affixes = [] }: Pick<Item, 'kind' | 'affixes'>,
+): ItemDef =>
+    affixes.reduce(
+        (def, { id }) => alterDef(def, findAffixDef(content, id) ?? {}),
+        getItemDef(content, kind),
+    );
+
+interface Rolled {
+    affix: AffixDef;
+    rolled: RolledAffix;
+}
 
 /**
  * Rolls a new item of a kind: its affixes and their values, and a name for rares and better. The
@@ -312,6 +359,9 @@ export const listAffixesFor = (
  * it gets as many as there are. `full` gives it as many as its rarity allows, of each kind: a
  * legendary 3 prefixes and 3 suffixes. `wanted` affixes, by id, take the place of random ones; those
  * that its slot, level or rarity has no room for are left out.
+ *
+ * If one of its affixes alters it, that one stays, and all others roll again for what the item is by
+ * then. So how often an item is altered doesn't depend on what that leads to.
  */
 export function rollItem(
     content: Content,
@@ -326,9 +376,9 @@ export function rollItem(
     const random = (count: number) => Math.min(count - 1, Math.floor(getNextFloat(rng) * count));
     const pick = <T>(list: readonly T[]): T | undefined =>
         list.length === 0 ? undefined : list[random(list.length)];
-    const candidates = listAffixesFor(content, def).filter(
-        ([, affix]) => getTier(affix, level) !== undefined,
-    );
+    const listCandidates = (one: ItemDef) =>
+        listAffixesFor(content, one).filter(([, affix]) => getTier(affix, level) !== undefined);
+    let candidates = listCandidates(def);
     const familiesOf = (kind: AffixKind, only: (affix: AffixDef) => boolean = () => true) => [
         ...new Set(
             candidates
@@ -336,20 +386,17 @@ export function rollItem(
                 .map(([, affix]) => affix.family),
         ),
     ];
+    const listGuaranteed = () => familiesOf('prefix', (affix) => affix.guaranteed === true);
     const { least, most, ofEach } = RARITIES[rarity];
-    const [prefixes, suffixes] = [familiesOf('prefix'), familiesOf('suffix')];
-    const guaranteed = familiesOf('prefix', (affix) => affix.guaranteed === true);
     const [mostPrefixes, mostSuffixes] = [
-        Math.min(ofEach, prefixes.length),
-        Math.min(ofEach, suffixes.length),
+        Math.min(ofEach, familiesOf('prefix').length),
+        Math.min(ofEach, familiesOf('suffix').length),
     ];
-    const count = Math.min(
-        mostPrefixes + mostSuffixes,
-        full ? most : least + random(most - least + 1),
-    );
+    const asked = full ? most : least + random(most - least + 1);
+    const count = Math.min(mostPrefixes + mostSuffixes, asked);
     const fewestPrefixes = Math.max(
         count - mostSuffixes,
-        guaranteed.length > 0 && count > 0 ? 1 : 0,
+        listGuaranteed().length > 0 && count > 0 ? 1 : 0,
     );
     const rolledPrefixes = full
         ? Math.min(mostPrefixes, count)
@@ -362,11 +409,14 @@ export function rollItem(
         Math.min(rolledPrefixes, count - Math.min(wantedOf('suffix'), mostSuffixes, count)),
     );
 
-    const affixes: RolledAffix[] = [];
+    /** Those that alter the item, and so stay while the others roll again. */
+    const kept: Rolled[] = [];
+    let rolls: Rolled[] = [];
     const used = new Set<string>();
+    const countOf = (kind: AffixKind) => rolls.filter(({ affix }) => affix.kind === kind).length;
     const add = (id: string, affix: AffixDef, tier: AffixTier) => {
         const rolled = tier.min + random(tier.max - tier.min + 1);
-        affixes.push({ id, value: growValue(affix, rolled, level) });
+        rolls.push({ affix, rolled: { id, value: growValue(affix, rolled, level) } });
     };
     const rollOne = (kind: AffixKind, families: readonly string[]) => {
         const family = pick(families.filter((one) => !used.has(one)));
@@ -381,24 +431,66 @@ export function rollItem(
     };
     /** Adds those of a kind that are wanted, up to so many, and returns how many. */
     const addWanted = (kind: AffixKind, most: number): number => {
-        const before = affixes.length;
+        const before = rolls.length;
         for (const id of wanted) {
             const [, affix] = candidates.find(([other]) => other === id) ?? [];
             const tier = affix && getTier(affix, level);
             if (affix?.kind !== kind || !tier || used.has(affix.family)) continue;
-            if (affixes.length - before >= most) break;
+            if (rolls.length - before >= most) break;
             used.add(affix.family);
             add(id, affix, tier);
         }
-        return affixes.length - before;
+        return rolls.length - before;
     };
-    for (let index = addWanted('prefix', prefixCount); index < prefixCount; index++) {
-        const isMissing = guaranteed.length > 0 && !guaranteed.some((one) => used.has(one));
-        rollOne('prefix', isMissing ? guaranteed : prefixes);
+    const rollKind = (kind: AffixKind, target: number) => {
+        const [families, guaranteed] = [
+            familiesOf(kind),
+            kind === 'prefix' ? listGuaranteed() : [],
+        ];
+        const had = countOf(kind);
+        for (let index = had + addWanted(kind, target - had); index < target; index++) {
+            const isMissing = guaranteed.length > 0 && !guaranteed.some((one) => used.has(one));
+            rollOne(kind, isMissing ? guaranteed : families);
+        }
+    };
+    const rollRest = () => {
+        rollKind('prefix', prefixCount);
+        rollKind('suffix', count - prefixCount);
+    };
+    rollRest();
+    /** Families in which something alters the item. Whether it gets one is decided once each is on offer. */
+    const decided = new Set<string>();
+    let altered = def;
+    for (;;) {
+        const deciding = new Set(
+            candidates.filter(([, { alters }]) => alters).map(([, { family }]) => family),
+        );
+        const fresh = rolls.filter(
+            (one) =>
+                !kept.includes(one) &&
+                deciding.has(one.affix.family) &&
+                canRollOn(one.affix, altered),
+        );
+        if (!fresh.some(({ affix }) => affix.alters)) break;
+        for (const one of fresh) {
+            // The one before it may have made the item something that this doesn't go on.
+            if (!canRollOn(one.affix, altered)) continue;
+            kept.push(one);
+            altered = alterDef(altered, one.affix);
+        }
+        for (const family of deciding) decided.add(family);
+        rolls = [...kept];
+        used.clear();
+        for (const { affix } of kept) used.add(affix.family);
+        candidates = listCandidates(altered).filter(([, { family }]) => !decided.has(family));
+        rollRest();
+        // What the item is now may have too few of a kind, or some where it had too few.
+        for (const kind of ['prefix', 'suffix'] as const)
+            rollKind(kind, Math.min(ofEach, countOf(kind) + asked - rolls.length));
     }
-    const suffixCount = count - prefixCount;
-    for (let index = addWanted('suffix', suffixCount); index < suffixCount; index++)
-        rollOne('suffix', suffixes);
+    if (kept.length > 0)
+        rolls.sort((a, b) => Number(a.affix.kind === 'suffix') - Number(b.affix.kind === 'suffix'));
+    const affixes = rolls.map(({ rolled }) => rolled);
 
     const rolled = { kind, level, ...(affixes.length > 0 && { affixes }) };
     const names = content.rareNames;

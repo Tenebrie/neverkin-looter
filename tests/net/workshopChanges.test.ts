@@ -5,6 +5,7 @@ import { parseWorkshopRequest } from '../../src/net/workshopChanges.ts';
 const coat = { type: 'item', id: 'coat' } as const;
 const sturdy = { type: 'affix', id: 'sturdy' } as const;
 const light = { type: 'tag', id: 'light' } as const;
+const slow = { type: 'keyword', id: 'slow' } as const;
 const tiers = [{ level: 1, min: 2, max: 3 }];
 const send = (...changes: unknown[]) =>
     parseWorkshopRequest(JSON.stringify({ type: 'send', id: 1, note: 'New names', changes }));
@@ -20,10 +21,18 @@ const good: Change[] = [
         ...{ from: { head: 'any' }, to: { head: 'any', hand: ['sword', 'light'] } },
     },
     { type: 'field', about: light, field: 'description', from: 'Light.', to: 'Weighs little.' },
-    { type: 'text', about: sturdy, from: 'Blocks 3', to: '', value: 3, level: 1 },
+    { type: 'text', about: sturdy, from: 'Blocks 3', text: '', value: 3, level: 1 },
     { type: 'add', about: coat, like: 'vest', fields: { name: 'Coat' }, does: 'Warms' },
     { type: 'add', about: sturdy, text: 'Blocks {value}', fields: { tiers }, does: '' },
+    { type: 'add', about: sturdy, like: 'nimble', text: 'a\nb', fields: { name: '' }, does: '' },
     { type: 'add', about: light, fields: { name: 'light', description: '' }, does: '' },
+    { type: 'field', about: sturdy, field: 'shelved', from: null, to: true },
+    {
+        ...{ type: 'field', about: sturdy, field: 'alters', from: { weakType: 'fire' } },
+        to: { tags: ['light'], weakType: 'cold' },
+    },
+    { type: 'field', about: slow, field: 'onlyWhereMarked', from: null, to: true },
+    { type: 'add', about: slow, fields: { name: 'Slow', description: 'Not fast.' }, does: '' },
     { type: 'remove', about: sturdy },
     { type: 'remove', about: light },
     { type: 'note', about: coat, note: 'Too long' },
@@ -38,6 +47,7 @@ const good: Change[] = [
 /** The first of these that is of a type. */
 const find = (type: Change['type']) => good.find((change) => change.type === type);
 const levels = { type: 'field', about: coat, field: 'dropLevels', from: null };
+const alters = { type: 'field', about: sturdy, field: 'alters', from: null };
 const rolls = { type: 'field', about: sturdy, field: 'rollsOn', from: {} };
 
 describe('what the workshop sends', () => {
@@ -72,6 +82,12 @@ describe('what the workshop sends', () => {
         ['a slot that every object has', { ...rolls, to: { constructor: 'any' } }],
         ['a tag without a meaning', { ...rolls, about: light, field: 'description', to: null }],
         ['tags on a tag', { ...rolls, about: light, field: 'tags', to: ['a'] }],
+        ['an affix that alters nothing', { ...alters, to: {} }],
+        ['an affix that gives no tags', { ...alters, to: { tags: [] } }],
+        ['a type that there isn’t', { ...alters, to: { weakType: 'life' } }],
+        ['something else that is altered', { ...alters, to: { weakType: 'fire', stats: {} } }],
+        ['a rewording in the old form', { ...find('text'), text: undefined, to: '' }],
+        ['a line of a keyword', { ...find('text'), about: slow }],
         ['a picture of a tag', { type: 'picture', about: light, note: '' }],
         ['a line of an item', { ...find('text'), about: coat }],
         ['an added field that isn’t one', { ...find('add'), fields: { react: 'x' } }],

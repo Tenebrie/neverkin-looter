@@ -1,8 +1,11 @@
-import { describeRollsOn } from '../sim/affixes.ts';
+import type { AffixDef } from '../sim/affixes.ts';
+import { describeRollsOn, growValue } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
-import type { StatName } from '../sim/stats.ts';
+import type { DamageType, StatName } from '../sim/stats.ts';
 import { DAMAGE_TYPES, FLAT_STATS, resistanceOf } from '../sim/stats.ts';
+import { listNumbers, readTemplate } from './lineTemplate.ts';
 import type {
+    AltersValue,
     Change,
     FieldValue,
     LevelsValue,
@@ -31,6 +34,10 @@ const LABELS: Readonly<Record<string, string>> = {
     tiers: 'Tiers',
     guaranteed: 'Guaranteed',
     grows: 'Grows with level',
+    shelved: 'Shelved',
+    alters: 'Alters its item',
+    onlyWhereMarked: 'Only marked',
+    isPlainWord: 'Plain word',
 };
 
 /** Where the names of stats and tags come from. */
@@ -61,6 +68,16 @@ const UNSAID: Readonly<Record<string, string>> = {
     'weapon.speed': '100%',
     guaranteed: 'no',
     grows: 'no',
+    shelved: 'no',
+    onlyWhereMarked: 'no',
+    isPlainWord: 'no',
+};
+
+/** What it means when a text is empty that everything has. */
+const UNNAMED: Readonly<Record<string, string>> = {
+    name: 'none yet, so please find one',
+    family: 'one of its own',
+    description: 'nothing yet',
 };
 
 /** A name in the code as words, such as `single wielding` for `singleWielding`. */
@@ -68,8 +85,27 @@ export const toWords = (name: string): string =>
     name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 
 /** What a tag is called, such as `tarot deck`. One that content doesn't know is called as in the code. */
-export const getTagName = ({ itemTags, weaponKinds }: Names, tag: string): string =>
-    itemTags?.[tag]?.name || weaponKinds?.[tag] || toWords(tag);
+export const getTagName = ({ itemTags, weaponKinds, damageTypes }: Names, tag: string): string =>
+    itemTags?.[tag]?.name ||
+    weaponKinds?.[tag] ||
+    damageTypes?.[tag as DamageType]?.name.toLowerCase() ||
+    toWords(tag);
+
+/** What an affix is called, also while it has no name. */
+export const getAffixName = ({ name, kind }: Pick<AffixDef, 'name' | 'kind'>): string =>
+    name || `Unnamed ${kind}`;
+
+/** What an affix changes about its item, such as `it becomes supporting, with a weak alignment of fire`. */
+export function describeAlters({ tags, weakType }: AltersValue, names: Names): string {
+    return [
+        tags ? `it becomes ${tags.map((tag) => getTagName(names, tag)).join(' and ')}` : '',
+        weakType === undefined
+            ? ''
+            : `its weak alignment becomes ${names.damageTypes?.[weakType].name ?? weakType}`,
+    ]
+        .filter(Boolean)
+        .join(', ');
+}
 
 /** Item levels, of which the last may be open, such as `levels 1–5`. */
 export function describeLevels({ from, to }: { from: number; to?: number }): string {
@@ -93,14 +129,41 @@ function describeList(value: readonly string[] | readonly TierValue[], names: Na
 /** What a field holds in words, such as `from level 1: 8–12` for tiers. */
 export function describeField(field: string, value: FieldValue, names: Names = {}): string {
     if (value === null) return UNSAID[field] ?? 'nothing';
-    if (typeof value === 'string') return `“${value}”`;
+    if (typeof value === 'string') return value === '' ? (UNNAMED[field] ?? '“”') : `“${value}”`;
     if (typeof value === 'boolean') return value ? 'yes' : 'no';
     if (typeof value === 'number')
         return isShare(field) ? `${Number((value * 100).toFixed(4))}%` : `${value}`;
     if (isList(value)) return describeList(value, names);
+    if (field === 'alters') return describeAlters(value as AltersValue, names);
     if (field !== 'rollsOn') return describeLevels(value as LevelsValue);
     const slots = value as RollsOnValue;
     return describeRollsOn(slots, (name) => getTagName(names, name)) || 'nothing';
+}
+
+/** What some lines read as for a value, and which numbers in them go with it. */
+function describeTemplate(template: string, value: number): string {
+    const numbers = listNumbers(template, value);
+    const list = (rule: string) =>
+        numbers.filter((one) => one.rule === rule).map(({ text }) => text);
+    const [rolled, shares, fixed] = ['value', 'share', 'fixed'].map(list);
+    const said = [
+        rolled?.length ? `${rolled[0]} is what it rolled` : '',
+        shares?.length
+            ? `${shares.join(' and ')} ${shares.length > 1 ? 'roll' : 'rolls'} along, as that share of ${value}`
+            : '',
+        fixed?.length ? `${fixed.join(' and ')} ${fixed.length > 1 ? 'are' : 'is'} fixed` : '',
+    ].filter(Boolean);
+    return `“${readTemplate(template, value)}”${said.length > 0 ? ` (${said.join('; ')})` : ''}`;
+}
+
+/** The most that something new rolls in its first tier, which its lines are read for. */
+function getFirstTop(fields: Readonly<Record<string, FieldValue>>): {
+    value: number;
+    level: number;
+} {
+    const [tier] = (fields.tiers ?? []) as readonly TierValue[];
+    const { level = 1, max = 0 } = tier ?? {};
+    return { value: growValue({ grows: fields.grows === true }, max, level), level };
 }
 
 /** What was, if the change replaces something, and what it asks for. */
@@ -122,18 +185,25 @@ export function describeChange(change: Change, names: Names): ChangeText {
             return {
                 title: `Line, for a value of ${change.value} at level ${change.level}`,
                 before: describeField('', change.from),
-                after: change.to === '' ? 'removed' : describeField('', change.to),
+                after: change.text === '' ? 'removed' : describeTemplate(change.text, change.value),
             };
         case 'add': {
             const { about, like, text, fields, does } = change;
+            const { value: top, level } = getFirstTop(fields);
             const lines = [
                 ...Object.entries(fields)
-                    .filter(([, value]) => value !== null && value !== '')
+                    .filter(
+                        ([field, value]) => value !== null && (value !== '' || field in UNNAMED),
+                    )
                     .map(
                         ([field, value]) =>
                             `${getFieldLabel(field, names)}: ${describeField(field, value, names)}`,
                     ),
-                ...(text ? [`Line: ${describeField('', text)}`] : []),
+                ...(text
+                    ? [
+                          `Reads, for a value of ${top} at level ${level}: ${describeTemplate(text, top)}`,
+                      ]
+                    : []),
                 ...(does ? [`What it should do: ${does}`] : []),
             ];
             const from = like === undefined ? '' : `, like ${like}`;

@@ -43,7 +43,11 @@ export function createBrowserView(workshop: Workshop, type: ListedType): Part {
             list.refresh();
             const id = workshop.address.id ?? findFirst(workshop, type) ?? 'new';
             // Something new has other fields, until the game has it.
-            const key = `${id} ${getMark(workshop, { type, id }) === 'added'} ${findShown(workshop, { type, id }) !== undefined}`;
+            const { within, copy } = workshop.address;
+            const key = [
+                ...[id, within, copy, getMark(workshop, { type, id }) === 'added'],
+                findShown(workshop, { type, id }) !== undefined,
+            ].join(' ');
             if (key !== shown) build(id);
             shown = key;
             for (const part of parts) part.refresh();

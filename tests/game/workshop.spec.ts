@@ -40,7 +40,10 @@ test('an edited text shows in the game’s tooltip, survives a reload and is sen
     expect(JSON.parse(read('changes.json'))).toMatchObject({
         note: 'Barrier wording',
         changes: [
-            { type: 'text', about: { type: 'affix', id: 'retorting' }, from: before, to: after },
+            {
+                ...{ type: 'text', about: { type: 'affix', id: 'retorting' }, from: before },
+                text: expect.stringMatching(/^As your barrier shatters.*\{value\}/) as unknown,
+            },
         ],
     });
     expect(read('changes.md')).toContain(after);
@@ -112,6 +115,68 @@ test('a new tag goes on an item and an affix, which that item can then have', as
         { about: { id: 'poised' }, field: 'rollsOn', to: { hands: ['seaWorn'] } },
         { about: { id: 'workGloves' }, field: 'tags', to: ['seaWorn'] },
     ]);
+});
+
+test('a new affix goes from the + of its family to what is sent, as any other is written', async ({
+    page,
+}) => {
+    await page.goto('/workshop#/affixes');
+    await page.getByRole('link', { name: 'New affix in Weather' }).click();
+    await page.getByLabel('Reads as').click();
+    // Without a name, and Enter begins a new line rather than sending the form.
+    await page.keyboard.type('Gain +8% static resistance');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('and 4% [[Sea Legs]] for 3 s');
+    await page.getByLabel('Rolls at least').fill('8');
+    await page.getByLabel('Rolls at most').fill('8');
+    await page.getByRole('button', { name: 'Add to the draft' }).click();
+    await expect(page.locator('h1')).toHaveText('Unnamed prefix');
+    // With its family rather than at the end of the list.
+    await expect(page.locator('.list .row', { hasText: 'Scrubbed' }).locator('+ *')).toHaveText(
+        'Unnamed prefix',
+    );
+
+    // One roll drives both numbers, and the third stays.
+    const lines = page.locator('.preview .affix-lines.prefix .affix');
+    await expect(lines.filter({ hasText: 'Sea Legs' })).toHaveText('and 4% Sea Legs for 3 s');
+    const second = page.getByRole('group', { name: 'Reads as, number 2' });
+    await second.locator('[data-value=share]').click();
+    await page.getByLabel('Tier 1, min').fill('4');
+    await page.getByLabel('Tier 1, max').fill('4');
+    await expect(lines.filter({ hasText: 'Sea Legs' })).toHaveText('and 2% Sea Legs for 3 s');
+    await expect(lines.filter({ hasText: 'Static' })).toHaveText('Gain +4% Static Resistance');
+
+    // Its new word is made a keyword from beside the text, and explains itself on a click.
+    const field = page.getByLabel('Reads as', { exact: true });
+    await expect(field).toHaveValue(/and 2% \[\[Sea Legs\]\] for 3 s$/);
+    await page.getByRole('button', { name: 'Make “Sea Legs” a keyword' }).click();
+    const keyword = page.locator('[data-word=seaLegs]');
+    await keyword.getByLabel('Meaning').fill('You never slip.');
+    await expect(keyword).toContainText('Mentioned by 1');
+    await page.keyboard.press('Escape');
+    await page.goBack();
+    await page.locator('.preview').getByText('Sea Legs').click();
+    await expect(page.getByText('You never slip.')).toBeVisible();
+
+    await page.goto('/workshop#/changes');
+    await page.getByRole('button', { name: 'Send 2' }).click();
+    await expect(page.getByRole('status')).toContainText('Sent: logs/workshop/');
+    const folder = test.info().outputPath('workshop');
+    const [name = ''] = readdirSync(folder);
+    const read = (file: string) => readFileSync(join(folder, name, file), 'utf8');
+    const { changes } = JSON.parse(read('changes.json')) as { changes: unknown[] };
+    expect(changes).toMatchObject([
+        {
+            ...{ type: 'add', about: { type: 'affix' } },
+            fields: { name: '', family: 'weather', kind: 'prefix' },
+            text: 'Gain +{value}% static resistance\nand {4 of 8}% [[Sea Legs]] for 3 s',
+        },
+        {
+            ...{ type: 'add', about: { type: 'keyword', id: 'seaLegs' } },
+            fields: { name: 'Sea Legs', description: 'You never slip.' },
+        },
+    ]);
+    expect(read('changes.md')).toContain('Unnamed prefix');
 });
 
 test('F8 reports a problem with a picture, also while typing, and leaves the draft alone', async ({

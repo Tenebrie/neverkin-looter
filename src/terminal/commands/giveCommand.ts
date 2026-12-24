@@ -1,4 +1,5 @@
 import {
+    alterDef,
     canRollOn,
     describeRollsOn,
     getRarity,
@@ -35,11 +36,17 @@ export const giveCommand = defineWorldCommand({
         const level = given ?? (world.rift ? getItemLevel(world.rift) : 1);
         const slots = [def.wornOn].flat();
         const families = new Set<string>();
+        // As the item is with those that alter it, which roll first.
+        const altered = affixes.reduce((one, id) => {
+            const its = content.affixes?.[id];
+            return its && canRollOn(its, one) ? alterDef(one, its) : one;
+        }, def);
         for (const id of affixes) {
             const its = content.affixes?.[id];
             if (!its) continue;
-            if (!canRollOn(its, def)) {
-                const tags = getItemTags(def);
+            if (its.shelved) throw new CommandError(`${id} is shelved, so nothing rolls it`);
+            if (!canRollOn(its, altered)) {
+                const tags = getItemTags(altered);
                 const has = tags.length > 0 ? ` and has the tags ${tags.join(', ')}` : '';
                 throw new CommandError(
                     `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}${has}. It goes on ${describeRollsOn(its.rollsOn)}`,

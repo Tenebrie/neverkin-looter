@@ -1,11 +1,13 @@
 import type { AffixDef, AffixKind } from '../sim/affixes.ts';
-import { canRollOn, getTier, isUnique, listAffixesFor } from '../sim/affixes.ts';
+import { getTier, isUnique, listAffixesFor } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getOutfitItems } from '../content/defineOutfit.ts';
 import { outfits } from '../content/allOutfits.ts';
 import { getLowerBase } from '../content/defineHigherBase.ts';
 import { describeLevels, toWords } from '../net/workshopChangeText.ts';
 import type { ItemDef } from '../sim/items.ts';
+import { isOwnFamily } from './affixFamilies.ts';
+import { getReach } from './reachableAffixes.ts';
 import { getDropWeight } from '../sim/items.ts';
 import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
 
@@ -90,14 +92,20 @@ export const groupItems = (content: Pick<Content, 'items' | 'bodies'>) =>
         }))
         .filter(({ items }) => items.length > 0);
 
-/** Affixes by their family, those of a kind together. */
+/** Affixes by their family, prefixes first. New ones are with the others of their family. */
 export function groupByFamily(affixes: readonly Named<AffixDef>[]) {
     const byFamily = Map.groupBy(affixes, ([, { kind, family }]) => `${kind} ${family}`);
-    return [...byFamily.values()].flatMap((members) => {
-        const [first] = members;
-        return first ? [{ kind: first[1].kind, family: first[1].family, members }] : [];
-    });
+    return [...byFamily.values()]
+        .flatMap((members) => {
+            const [first] = members;
+            return first ? [{ kind: first[1].kind, family: first[1].family, members }] : [];
+        })
+        .sort((a, b) => Number(a.kind === 'suffix') - Number(b.kind === 'suffix'));
 }
+
+/** What a family is called, such as `Last orders`. */
+export const getFamilyTitle = (family: string): string =>
+    isOwnFamily(family) ? 'Without a family' : toTitle(family);
 
 /** How many families of a kind an item can have at a level. */
 export const countFamilies = (
@@ -112,16 +120,23 @@ export const countFamilies = (
             .map(([, { family }]) => family),
     ).size;
 
-/** Whether all items that are worn somewhere can have an affix, only some of them, or none. */
+/**
+ * Whether all items that are worn somewhere can have an affix, only some of them, only some once another
+ * affix has altered them, or none.
+ */
 export function getCoverage(
-    content: Pick<Content, 'items'>,
-    affix: AffixDef,
+    content: Pick<Content, 'items' | 'affixes'>,
+    id: string,
     place: string,
-): 'all' | 'some' | 'none' {
+): 'all' | 'some' | 'altered' | 'none' {
     const here = listItems(content).filter(([, def]) => getPlaces(def).includes(place));
-    const able = here.filter(([, def]) => canRollOn(affix, def)).length;
-    if (able === 0) return 'none';
-    return able === here.length ? 'all' : 'some';
+    const able = here.flatMap(([, def]) =>
+        getReach(content, def).affixes.filter((one) => one.id === id),
+    );
+    if (able.length === 0) return 'none';
+    const count = able.filter(({ through }) => through.length === 0).length;
+    if (count === 0) return 'altered';
+    return count === here.length ? 'all' : 'some';
 }
 
 /** A word for people, such as `Main hand` for `mainHand`. */

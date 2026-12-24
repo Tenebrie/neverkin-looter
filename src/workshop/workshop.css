@@ -278,6 +278,40 @@ th {
     color: var(--suffix);
 }
 
+/* What can be done with a whole group, always there to be found. */
+.list h2 .act {
+    margin: 0 -4px;
+    padding: 0 5px;
+    border-radius: 4px;
+    color: var(--quiet);
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.list h2 .act:hover {
+    background: var(--raised);
+    color: var(--bright);
+}
+
+.list h2 .title {
+    flex: 1;
+}
+
+.list .fold {
+    padding: 0 6px 0 0;
+    font-weight: 600;
+}
+
+.list .fold::before {
+    display: inline-block;
+    width: 1.2em;
+    content: '▸';
+}
+
+.list .fold[aria-expanded='true']::before {
+    content: '▾';
+}
+
 .list .row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -349,7 +383,7 @@ th {
 
 .open {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-columns: minmax(0, 1fr) 484px;
     min-height: 0;
 }
 
@@ -370,7 +404,7 @@ th {
     min-height: 28px;
 }
 
-.detail-heading button {
+.detail-heading .actions {
     margin-left: auto;
 }
 
@@ -443,6 +477,58 @@ section > h2 {
     display: flex;
     gap: 8px;
     align-items: center;
+}
+
+.control.switch {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.control.switch input {
+    flex: none;
+}
+
+/* Below the field that it is about, as wide as that. */
+.beside {
+    margin-left: 124px;
+}
+
+.beside:empty {
+    display: none;
+}
+
+/* What each number in a line goes by. */
+.line-field {
+    display: grid;
+    gap: 4px;
+}
+
+.numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+
+.number-rule {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+}
+
+.number-rule button,
+.unknown-words button {
+    padding: 0 7px;
+    font-size: 13px;
+}
+
+.number-rule b {
+    color: var(--bright);
+}
+
+.unknown-words button,
+.issues .fix {
+    color: var(--accent);
 }
 
 .choices {
@@ -519,6 +605,10 @@ section > h2 {
     grid-template-columns: 112px minmax(0, 560px);
 }
 
+.detail.new textarea {
+    width: 100%;
+}
+
 .detail.new button {
     justify-self: start;
 }
@@ -572,8 +662,13 @@ section > h2 {
     color: #6b7086;
 }
 
-.pool .name a {
+.pool .name a,
+.pool .name .needs {
     padding-left: 10px;
+}
+
+.pool .name .needs {
+    display: block;
 }
 
 /* How it looks in the game. */
@@ -606,7 +701,6 @@ section > h2 {
 
 .preview .item-tooltip {
     position: static;
-    box-sizing: border-box;
     pointer-events: auto;
 }
 
@@ -678,13 +772,13 @@ section > h2 {
     margin-left: 6px;
 }
 
-/* Every tag. */
+/* Every tag, and every keyword. */
 
-.tags-view section:first-child {
+:is(.tags-view, .words-view) section:first-child {
     margin-top: 0;
 }
 
-.new-tag {
+.new-word {
     display: grid;
     grid-template-columns: 200px minmax(0, 480px) auto;
     gap: 8px;
@@ -692,7 +786,7 @@ section > h2 {
     margin-top: 10px;
 }
 
-.own-tags {
+:is(.own-tags, .words) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
     gap: 12px;
@@ -700,26 +794,26 @@ section > h2 {
     margin-top: 6px;
 }
 
-.tag {
+:is(.tag, .word) {
     margin: 0;
     padding: 10px 14px;
     border: 1px solid var(--line);
     border-radius: 6px;
 }
 
-.tag h1 {
+:is(.tag, .word) h1 {
     font-size: 16px;
 }
 
-.tag .field {
-    grid-template-columns: 72px minmax(0, 1.6fr) minmax(0, 1fr);
+:is(.tag, .word) .field {
+    grid-template-columns: 88px minmax(0, 2.6fr) minmax(0, 1fr);
 }
 
 .tag > .help {
     min-height: 1.45em;
 }
 
-.tags-view [data-current] {
+:is(.tags-view, .words-view) [data-current] {
     border-color: var(--accent);
 }
 
@@ -738,11 +832,15 @@ section > h2 {
     list-style: none;
 }
 
-.weapon-tags {
+.given-words {
+    max-width: 1300px;
+}
+
+:is(.weapon-tags, .given-words) {
     margin-top: 6px;
 }
 
-.weapon-tags :is(th, td) {
+:is(.weapon-tags, .given-words) :is(th, td) {
     padding: 5px 24px 5px 0;
     border-top: 1px solid var(--line);
     vertical-align: top;
@@ -762,6 +860,20 @@ section > h2 {
 
 .issues section:first-child {
     margin-top: 0;
+}
+
+.issues section {
+    display: grid;
+    grid-template-columns: minmax(0, 1100px) auto;
+    justify-content: start;
+}
+
+.issues section > :is(h2, p, .row) {
+    grid-column: 1;
+}
+
+.issues .fix {
+    grid-column: 2;
 }
 
 .issues .row {

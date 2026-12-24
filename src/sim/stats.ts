@@ -1,6 +1,6 @@
 import type { BuffName, SkillName } from './names.ts';
 import type { TargetState } from './affixes.ts';
-import { findAffixDef, getWearerState, readAffixState } from './affixes.ts';
+import { findAffixDef, getAlteredDef, getWearerState, readAffixState } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import type { Item, ItemDef } from './items.ts';
@@ -417,6 +417,7 @@ function getHeldWeapons(content: Content, actor: Wielder) {
         .map(({ def, place }) => ({
             ...{ def, weapon: def.weapon, slot: slots[place]?.name },
             ...(def.tags && { tags: def.tags }),
+            ...(def.weakType && { weakType: def.weakType }),
         }));
 }
 
@@ -567,8 +568,8 @@ export function getAlignment(content: Content, actor: Wearer): Alignment {
     const own: Partial<Record<DamageType, number>> = {};
     const weak: Partial<Record<DamageType, number>> = {};
     const weakTypes: DamageType[] = [];
-    for (const { kind } of getWorn(actor)) {
-        const def = getItemDef(content, kind);
+    for (const item of getWorn(actor)) {
+        const def = getAlteredDef(content, item);
         addMix(own, def.types ?? {});
         if (def.weakType) weakTypes.push(def.weakType);
     }

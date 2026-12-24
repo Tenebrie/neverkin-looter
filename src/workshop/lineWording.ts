@@ -1,29 +1,47 @@
-// An affix's line is made by code, so an edit of it only knows what it said for one value. The words
-// of an edit are shown for other values too, by which of the numbers in them are the original's.
+import type { Change } from '../net/workshopChanges.ts';
+import { listNumbers, mapNumbers, writeNumber } from '../net/lineTemplate.ts';
+
+// An affix's line is made by code, so that only its words for one value or another are known. Which of
+// its numbers go with the value shows by comparing two of them.
 
 const NUMBER = /\d+(?:\.\d+)?/g;
 
-const listNumbers = (text: string): string[] => text.match(NUMBER) ?? [];
+const listTexts = (line: string): string[] => line.match(NUMBER) ?? [];
 
 /** The same for lines that only differ in their numbers. */
 export const getLineShape = (line: string): string => line.replace(NUMBER, '#');
 
+/** A line as a template, see `lineTemplate.ts`: what it says for `value`, and for another one. */
+export function toTemplate(line: string, other: string | undefined, value: number): string {
+    const others = other !== undefined && getLineShape(other) === getLineShape(line);
+    const texts = others ? listTexts(other) : [];
+    return mapNumbers(line, value, ({ text }, index) => {
+        // Without another to compare with, what reads as the value most likely is that.
+        const isRolled = others ? texts[index] !== text : text === `${value}`;
+        if (!isRolled) return text;
+        return writeNumber(text, text === `${value}` ? 'value' : 'share', value);
+    });
+}
+
+type Rewording = Pick<Extract<Change, { type: 'text' }>, 'from' | 'text' | 'value'>;
+
 /**
- * What a line says after an edit from `from` to `to`: numbers of the original are what they are in
- * `line`, and new ones stay as typed. Undefined for a line that the edit isn't about.
+ * What a line says after a rewording, where the affix comes to `value` now. Undefined for a line that the
+ * rewording isn't about.
  */
 export function retellLine(
-    { from, to }: { from: string; to: string },
+    { from, text, value: before }: Rewording,
     line: string,
+    value: number,
 ): string | undefined {
     if (getLineShape(line) !== getLineShape(from)) return undefined;
-    const [before, now] = [listNumbers(from), listNumbers(line)];
-    const used = new Set<number>();
-    return to.replace(NUMBER, (number) => {
-        const free = before.findIndex((one, index) => one === number && !used.has(index));
-        const index = free >= 0 ? free : before.indexOf(number);
-        used.add(index);
-        return now[index] ?? number;
+    const [was, now] = [listTexts(from), listTexts(line)];
+    const read = listNumbers(text, value);
+    return mapNumbers(text, before, (number, index) => {
+        if (number.rule === 'fixed') return number.text;
+        // As the code works it out, which may be something else than a share of the value.
+        const same = was.findIndex((one, at) => one === number.text && now[at] !== one);
+        return now[same] ?? read[index]?.text ?? number.text;
     });
 }
 

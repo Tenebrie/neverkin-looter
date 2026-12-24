@@ -1,4 +1,4 @@
-import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
+import { findAffixDef, getAlteredDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
@@ -216,7 +216,7 @@ export function describeItem(
     if (kind !== undefined) line('kind', kind, heading);
     const fit = describeFit(def, body, listAllBodies(content));
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    appendBaseStats(heading, content, getItemDef(content, item.kind));
+    appendBaseStats(heading, content, getAlteredDef(content, item));
     const keywords = getKeywords(content);
     if (item.affixes) {
         const affixes = document.createElement('div');
@@ -390,6 +390,21 @@ export function placeCompared(
         right = at + width;
         return at;
     });
+}
+
+/**
+ * The left edge of a tooltip at `main` once those compared with it have room, by their `widths`: where it
+ * is, or as much further right as they need, if the window is wide enough.
+ */
+export function makeRoomForCompared(
+    main: Pick<Box, 'left' | 'right'>,
+    widths: readonly number[],
+    roomWidth: number,
+): number {
+    if (!placeCompared(main, widths, roomWidth).includes(undefined)) return main.left;
+    const needed = widths.reduce((sum, width) => sum + width + GAP, MARGIN);
+    const furthest = roomWidth - MARGIN - (main.right - main.left);
+    return Math.max(main.left, Math.min(needed, furthest));
 }
 
 /** What the pointer is on that has an item tooltip. */
@@ -571,13 +586,16 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     const placeComparedBeside = (pointer: Vec2, isInCorner: boolean) => {
         const shown = compared.filter((other) => !other.hidden);
         if (shown.length === 0) return;
-        const main = element.getBoundingClientRect();
         const sizes = shown.map((other) => other.getBoundingClientRect());
-        const lefts = placeCompared(
-            main,
-            sizes.map(({ width }) => width),
-            window.innerWidth,
-        );
+        const widths = sizes.map(({ width }) => width);
+        // Pinned, it stays where it is.
+        if (pinnedFor === undefined) {
+            const { left, right } = element.getBoundingClientRect();
+            const at = makeRoomForCompared({ left, right }, widths, window.innerWidth);
+            if (at !== left) element.style.left = `${at}px`;
+        }
+        const main = element.getBoundingClientRect();
+        const lefts = placeCompared(main, widths, window.innerWidth);
         const isAbove = isInCorner || main.top + main.height / 2 < pointer.y;
         for (const [index, other] of shown.entries()) {
             const left = lefts[index];

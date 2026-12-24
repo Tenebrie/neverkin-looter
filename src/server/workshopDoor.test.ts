@@ -69,6 +69,24 @@ const changes: Change[] = [
             does: 'More scrap',
         },
     },
+    {
+        ...{ type: 'add', about: { type: 'affix', id: 'unnamedPrefix' }, like: 'sturdy' },
+        text: 'Block {value} damage\nHeal {5 of 20} health in 3 s',
+        fields: {
+            ...{ name: '', kind: 'prefix', family: '', grows: true },
+            tiers: [{ level: 1, min: 10, max: 20 }],
+            alters: { tags: ['light'], weakType: 'fire' },
+        },
+        does: '',
+    },
+    {
+        ...{ type: 'text', about: { type: 'affix', id: 'sturdy' }, value: 20, level: 1 },
+        ...{ from: 'Blocks 20 damage every 6 s', text: 'Block {value} damage\nevery 6 s' },
+    },
+    {
+        ...{ type: 'add', about: { type: 'keyword', id: 'slow' }, does: '' },
+        fields: { name: 'Slow', description: 'Not fast.', onlyWhereMarked: true },
+    },
 ];
 
 it('keeps what is sent, exactly and to read', () => {
@@ -82,7 +100,7 @@ it('keeps what is sent, exactly and to read', () => {
     });
     expect(read('changes.md')).toBe(`# From the item workshop
 
-3 changes, made on commit abc1234.
+6 changes, made on commit abc1234.
 
 A better coat
 
@@ -96,8 +114,30 @@ A better coat
 
 - **New affix:** Name: “Lucky”
   Rolls on: head (light or sword), hand
-  Line: “Finds {value} coins.”
+  Reads, for a value of 0 at level 1: “Finds 0 coins.” (0 is what it rolled)
   What it should do: More scrap
+
+## Unnamed prefix, affix \`unnamedPrefix\`
+
+- **New affix, like sturdy:** Name: none yet, so please find one
+  Kind: “prefix”
+  Family: one of its own
+  Grows with level: yes
+  Tiers: from level 1: 10–20
+  Alters its item: it becomes light, its weak alignment becomes fire
+  Reads, for a value of 20 at level 1: “Block 20 damage
+  Heal 5 health in 3 s” (20 is what it rolled; 5 rolls along, as that share of 20; 3 is fixed)
+
+## Sturdy, affix \`sturdy\`
+
+- **Line, for a value of 20 at level 1:** “Blocks 20 damage every 6 s” → “Block 20 damage
+  every 6 s” (20 is what it rolled; 6 is fixed)
+
+## Slow, keyword \`slow\`
+
+- **New keyword:** Name: “Slow”
+  Meaning: “Not fast.”
+  Only marked: yes
 `);
     // Twice in a second, neither is lost.
     expect(ask(request)).toEqual({ id: 8, name: `${name}-2` });

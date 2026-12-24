@@ -1,61 +1,100 @@
-import type { Change, Subject } from '../net/workshopChanges.ts';
+import type { Subject } from '../net/workshopChanges.ts';
 import type { AffixDef } from '../sim/affixes.ts';
 import { getTier, growValue } from '../sim/affixes.ts';
-import { listLinesOf } from './applyDraft.ts';
+import { listTemplatesOf } from './applyDraft.ts';
 import { getChangeKey } from './draft.ts';
-import { getLineShape, retellLine } from './lineWording.ts';
+import type { ValueRange } from './lineField.ts';
+import { createLineField } from './lineField.ts';
+import { getLineShape } from './lineWording.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { findAdded, findShown, getContentOf } from './workshopState.ts';
+import { findAdded, findShown, getContentOf, getTopValue } from './workshopState.ts';
 
-/** The most that an affix comes to at a level, which its lines are shown for. */
-export function getTopValue(affix: AffixDef, level: number): number | undefined {
-    const tier = getTier(affix, level) ?? affix.tiers[0];
-    return tier && growValue(affix, tier.max, level);
+/** What an affix comes to at a level, or in its first tier if it doesn't roll there yet. */
+function getRange(affix: AffixDef, level: number): ValueRange {
+    const { min = 0, max = 0 } = getTier(affix, level) ?? affix.tiers[0] ?? {};
+    const [least, most] = [min, max].map((rolled) => growValue(affix, rolled, level));
+    return { least: least ?? 0, most: most ?? 0 };
+}
+
+/** The lines of an affix that only the draft has: all of them in one field, as nothing else says any. */
+function createAddedLines(workshop: Workshop, about: Subject): Part {
+    const lines = createLineField(
+        workshop,
+        {
+            ...{ label: 'Reads as', rows: 3 },
+            placeholder:
+                'As it reads at the top of its tier, such as: Gain 12 barrier when you dodge.',
+        },
+        (text) => {
+            const added = findAdded(workshop, about);
+            if (added) workshop.draft.set({ ...added, text });
+        },
+    );
+    return {
+        element: make(
+            'div',
+            { className: 'field' },
+            make('span', { className: 'caption' }, 'Reads as'),
+            lines.element,
+        ),
+        refresh() {
+            const affix = findShown(workshop, about) as AffixDef | undefined;
+            if (affix)
+                lines.show(
+                    findAdded(workshop, about)?.text ?? '',
+                    getRange(affix, workshop.address.level),
+                );
+        },
+    };
 }
 
 /**
- * The lines of an affix as tooltips show them, to reword. Its code makes them from its value, so what is
+ * The lines of an affix as tooltips show them, to reword. The game's own come from its code, so what is
  * edited is what they say for the level that is shown.
  */
 export function createLineEditors(workshop: Workshop, about: Subject): Part {
+    if (findAdded(workshop, about)) return createAddedLines(workshop, about);
     const element = make('div', { className: 'lines' });
     let shapes = '';
-    let rows: { line: string; field: HTMLTextAreaElement; was: HTMLElement }[] = [];
+    interface Line {
+        text: string;
+        template: string;
+    }
+    let rows: { line: Line; lines: ReturnType<typeof createLineField>; was: HTMLElement }[] = [];
 
+    const getKey = (line: string) =>
+        getChangeKey({ type: 'text', about, from: line, text: '', value: 0, level: 0 });
     const findEdit = (line: string) => {
-        const wanted: Change = { type: 'text', about, from: line, to: '', value: 0, level: 0 };
-        const change = workshop.draft.find(getChangeKey(wanted))?.change;
+        const change = workshop.draft.find(getKey(line))?.change;
         return change?.type === 'text' ? change : undefined;
     };
-    const build = (lines: readonly string[]) => {
-        rows = lines.map((line, index) => {
-            const field = make('textarea', {
-                rows: 2,
-                name: 'line',
-                ariaLabel: `Line ${index + 1}`,
-            });
-            const was = make('div', { className: 'was' });
-            const row = { line, field, was };
-            field.oninput = () => {
+    const build = (all: readonly Line[]) => {
+        rows = all.map((line, index) => {
+            const edit = (text: string) => {
                 const affix = findShown(workshop, about) as AffixDef | undefined;
                 const { level } = workshop.address;
                 const value = affix && getTopValue(affix, level);
                 if (value === undefined) return;
-                const to = field.value;
-                workshop.draft.set({ type: 'text', about, from: row.line, to, value, level });
+                const { text: from, template } = row.line;
+                // Again as in the game, also in what rolls.
+                if (text === template) workshop.draft.remove(getKey(from));
+                else workshop.draft.set({ type: 'text', about, from, text, value, level });
             };
+            const options = { label: `Line ${index + 1}`, rows: 2 };
+            const lines = createLineField(workshop, options, edit);
+            const row = { line, lines, was: make('div', { className: 'was' }) };
             return row;
         });
         fill(
             element,
-            ...rows.map(({ field, was }, index) =>
+            ...rows.map(({ lines, was }, index) =>
                 make(
                     'div',
                     { className: 'field' },
                     make('span', { className: 'caption' }, index === 0 ? 'Reads as' : ''),
-                    make('div', { className: 'control' }, field),
+                    lines.element,
                     was,
                 ),
             ),
@@ -67,23 +106,20 @@ export function createLineEditors(workshop: Workshop, about: Subject): Part {
             const affix = findShown(workshop, about) as AffixDef | undefined;
             const { level } = workshop.address;
             const value = affix && getTopValue(affix, level);
-            // A new one has a template of its own.
-            const lines =
-                value === undefined || findAdded(workshop, about)
+            const all =
+                value === undefined
                     ? []
-                    : listLinesOf(getContentOf(workshop, about), about.id, value, level).map(
-                          ({ text }) => text,
-                      );
-            const now = JSON.stringify(lines.map(getLineShape));
-            if (now !== shapes) build(lines);
+                    : listTemplatesOf(getContentOf(workshop, about), about.id, value, level);
+            const now = JSON.stringify(all.map(({ text }) => getLineShape(text)));
+            if (now !== shapes) build(all);
             shapes = now;
             for (const [index, row] of rows.entries()) {
-                row.line = lines[index] ?? '';
-                const edit = findEdit(row.line);
-                const text = (edit && retellLine(edit, row.line)) ?? row.line;
-                if (document.activeElement !== row.field && row.field.value !== text)
-                    row.field.value = text;
-                row.field.closest('.field')?.toggleAttribute('data-edited', edit !== undefined);
+                row.line = all[index] ?? row.line;
+                const edit = findEdit(row.line.text);
+                if (affix) row.lines.show(edit?.text ?? row.line.template, getRange(affix, level));
+                row.lines.element
+                    .closest('.field')
+                    ?.toggleAttribute('data-edited', edit !== undefined);
                 if (edit)
                     fill(
                         row.was,
@@ -96,7 +132,7 @@ export function createLineEditors(workshop: Workshop, about: Subject): Part {
                             },
                             'Undo',
                         ),
-                        make('span', {}, `was “${row.line}”`),
+                        make('span', {}, `was “${row.line.text}”`),
                     );
                 else fill(row.was);
             }

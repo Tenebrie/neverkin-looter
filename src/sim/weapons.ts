@@ -24,10 +24,9 @@ export interface WeaponDef {
  * The weapons that a skill uses, of those its user holds, the main hand first. Two of them take
  * turns. Undefined if none fits, and empty for bare hands, which count as melee.
  */
-export function pickWeapons<Held extends Pick<ItemDef, 'tags'> & { weapon: WeaponDef }>(
-    held: readonly Held[],
-    needs: string | undefined,
-): readonly Held[] | undefined {
+export function pickWeapons<
+    Held extends Pick<ItemDef, 'tags' | 'weakType'> & { weapon: WeaponDef },
+>(held: readonly Held[], needs: string | undefined): readonly Held[] | undefined {
     if (needs === undefined) return held;
     if (held.length === 0) return needs === 'melee' ? held : undefined;
     const fitting = held.filter((item) => hasTag(item, needs));

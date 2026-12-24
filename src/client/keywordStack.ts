@@ -48,9 +48,10 @@ function fillExplanation(
  * meanwhile. A keyword that is an icon, see `createKeywordTile`, also shows its explanation while the
  * pointer is on it, without a screen, and gone as soon as the pointer is.
  *
- * Create it before other panels, so that Escape closes it before it closes them.
+ * Create it before other panels, so that Escape closes it before it closes them. `getContent` is asked
+ * each time, as the item workshop's changes while it is open.
  */
-export function createKeywordStack(host: HTMLElement, content: Content): void {
+export function createKeywordStack(host: HTMLElement, getContent: () => Content): void {
     const stack = create('', host);
     stack.id = 'keyword-stack';
     stack.dataset.ui = '';
@@ -114,7 +115,7 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         markAsPanel(level);
         level.setAttribute('role', 'tooltip');
         level.dataset.explains = keyword.name;
-        fillExplanation(level, keyword, content, word.dataset.detail);
+        fillExplanation(level, keyword, getContent(), word.dataset.detail);
         place(level, beside, word.getBoundingClientRect());
         return level;
     };
@@ -136,7 +137,7 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
         const word =
             target instanceof Element ? target.closest<HTMLElement>('[data-peek]') : undefined;
         if (!word || word === peeked?.word || levels.length > 0) return;
-        const keyword = getKeyword(getKeywords(content), word.dataset.keyword ?? '');
+        const keyword = getKeyword(getKeywords(getContent()), word.dataset.keyword ?? '');
         if (!keyword) return;
         endPeek();
         const beside = word.closest('[data-keywords]') ?? word;
@@ -154,7 +155,7 @@ export function createKeywordStack(host: HTMLElement, content: Content): void {
     };
 
     const open = (word: HTMLElement) => {
-        const keyword = getKeyword(getKeywords(content), word.dataset.keyword ?? '');
+        const keyword = getKeyword(getKeywords(getContent()), word.dataset.keyword ?? '');
         if (!keyword) return;
         endPeek();
         const depth = levels.findIndex((level) => level.contains(word));

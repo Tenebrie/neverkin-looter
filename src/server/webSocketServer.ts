@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import type { IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { setImmediate } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
@@ -24,6 +25,11 @@ const MAX_KEY = 64;
 
 export interface RunningServer {
     port: number;
+    /**
+     * Takes connections at a path of its own, such as `/workshop`, which have nothing to do with the
+     * game. Only from our own pages, as any website could ask for one.
+     */
+    open(path: string, onConnect: (connection: Connection) => void): void;
     close(): Promise<void>;
 }
 
@@ -53,9 +59,17 @@ export async function serve(
             }
         }
     }, heartbeatMs);
-    server.on('connection', (socket, { url = '/' }) => {
+    const doors = new Map<string, (connection: Connection) => void>();
+    server.on('connection', (socket, { url = '/', headers }) => {
         // Not as a whole URL, as anyone can ask for one that is malformed.
-        const searchParams = new URLSearchParams(url.split(/\?(.*)/s)[1]);
+        const [path = '/', search] = url.split(/\?(.*)/s);
+        const door = doors.get(path);
+        if (door) {
+            if (isOwnPage(headers)) door(toConnection(socket));
+            else socket.terminate();
+            return;
+        }
+        const searchParams = new URLSearchParams(search);
         const key = searchParams.get(PLAYER_PARAM);
         const window = Number(searchParams.get(WINDOW_PARAM));
         const isWindow = Number.isInteger(window) && window >= 1 && window <= MAX_PLAYERS;
@@ -105,6 +119,7 @@ export async function serve(
 
     return {
         port: (server.address() as AddressInfo).port,
+        open: (path, onConnect) => void doors.set(path, onConnect),
         async close() {
             clearInterval(timer);
             clearInterval(heartbeat);
@@ -113,6 +128,20 @@ export async function serve(
             await once(server, 'close');
         },
     };
+}
+
+const LOCAL = ['localhost', '127.0.0.1', '[::1]'];
+
+/** Whether a page asks that comes from the same computer as this server, on whichever port. */
+export function isOwnPage({ origin, host }: Pick<IncomingHttpHeaders, 'origin' | 'host'>): boolean {
+    // Only browsers say where a page is from, and they always do.
+    if (origin === undefined) return true;
+    try {
+        const [from, to] = [new URL(origin).hostname, new URL(`http://${host}`).hostname];
+        return from === to || (LOCAL.includes(from) && LOCAL.includes(to));
+    } catch {
+        return false;
+    }
 }
 
 function toConnection(socket: WebSocket): Connection {

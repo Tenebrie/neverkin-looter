@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { createPlayBuilds, readPage } from './playBuilds.ts';
+import { createPlayBuilds, readPage, readPages } from './playBuilds.ts';
 
 // With a small repository of its own, whose "build" copies a file.
 
@@ -107,4 +107,14 @@ it('builds each commit in a folder of its own, and stays with the last if one fa
     expect(existsSync(second.dist)).toBe(false);
     // The branches themselves are left where they were.
     expect(git('branch', '--show-current').trim()).toBe('broken');
+});
+
+it('has the item workshop at an address of its own, in builds that know it', () => {
+    const dist = mkdtempSync(join(root, 'dist-'));
+    writeFileSync(join(dist, 'index.html'), '<head></head>game');
+    expect([...readPages({ dist }, '').keys()]).toEqual(['/']);
+    writeFileSync(join(dist, 'workshop.html'), '<head></head>workshop');
+    expect(readPages({ dist }, 'go()').get('/workshop')).toBe(
+        '<head><script>go()</script></head>workshop',
+    );
 });

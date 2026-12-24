@@ -35,13 +35,11 @@ export function createReportLog(
                 'world.json': stringifyData(world),
             };
             try {
-                const name = findFreeName(folder, nameReport(now(), note));
-                const path = join(folder, name);
-                mkdirSync(path, { recursive: true });
                 const picture = Buffer.from(image.slice(JPEG_DATA_URL.length), 'base64');
-                writeFileSync(join(path, 'screenshot.jpg'), picture);
-                for (const [file, text] of Object.entries(files))
-                    writeFileSync(join(path, file), text);
+                const name = keepInFolder(folder, now(), note, {
+                    'screenshot.jpg': picture,
+                    ...files,
+                });
                 mark({ report: name, note });
                 return name;
             } catch (error) {
@@ -74,6 +72,20 @@ export function loadReportedWorld(path: string): World {
     const reporter = world.actors.find(({ id }) => id === player?.id);
     if (reporter) world.actors = [reporter, ...world.actors.filter((actor) => actor !== reporter)];
     return world;
+}
+
+/** Writes files into a new folder of their own, named after the time and the note, and returns its name. */
+export function keepInFolder(
+    folder: string,
+    date: Date,
+    note: string,
+    files: Readonly<Record<string, string | Buffer>>,
+): string {
+    const name = findFreeName(folder, nameReport(date, note));
+    const path = join(folder, name);
+    mkdirSync(path, { recursive: true });
+    for (const [file, data] of Object.entries(files)) writeFileSync(join(path, file), data);
+    return name;
 }
 
 /** Such as `2026-12-21_14-03-12-boss-stuck-in-wall`, in local time. */

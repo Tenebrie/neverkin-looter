@@ -25,7 +25,7 @@ import { parseArgs } from 'node:util';
 import { answerFile } from './buildFiles.ts';
 import { createCardGate } from './cardGate.ts';
 import { startCardGame } from './cardGame.ts';
-import { createPlayBuilds, readPage } from './playBuilds.ts';
+import { createPlayBuilds, readPages } from './playBuilds.ts';
 import { getAddresses, getCertificate } from './playCertificate.ts';
 import { ARRIVING_SCRIPT, createGate } from './playGate.ts';
 import { getSaveFile } from './saveFolder.ts';
@@ -112,7 +112,7 @@ const tryServer = (build) =>
 let playing;
 /** What `playing` was asked for as, such as a branch, whose latest commit `reload` gets. */
 let playingName = positionals[0] ?? 'HEAD';
-let page;
+let pages;
 let server;
 /** What was built, and waits for the server to say that everyone knows. */
 let prepared;
@@ -120,7 +120,7 @@ let isPreparing = false;
 
 const show = (build) => {
     playing = build;
-    page = readPage(build, ARRIVING_SCRIPT);
+    pages = readPages(build, ARRIVING_SCRIPT);
     console.log(`Playing ${build.title}`);
     if (save && !build.knowsSave) console.log(`It ${NEVER_SAVES}`);
 };
@@ -197,7 +197,7 @@ const answerPage = (request, response) => {
     if (path === '/' || !file.startsWith(dist) || !existsSync(file) || extname(file) === '') {
         // Never kept, because the next build has another one.
         const headers = { 'content-type': 'text/html', 'cache-control': 'no-store' };
-        response.writeHead(200, headers).end(page);
+        response.writeHead(200, headers).end(pages.get(path) ?? pages.get('/'));
         return;
     }
     answerFile(request, response, file);

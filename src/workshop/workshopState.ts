@@ -1,0 +1,121 @@
+import type { Change, FieldValue, NoteSubject, Subject } from '../net/workshopChanges.ts';
+import type { AffixDef } from '../sim/affixes.ts';
+import type { Content } from '../sim/content.ts';
+import type { ItemDef } from '../sim/items.ts';
+import type { DraftedContent } from './applyDraft.ts';
+import { applyDraft } from './applyDraft.ts';
+import { findDef, readField } from './definitionFields.ts';
+import type { Draft } from './draft.ts';
+import { getChangeKey } from './draft.ts';
+import type { Address } from './workshopAddress.ts';
+import { formatAddress } from './workshopAddress.ts';
+import type { Ask } from './workshopConnection.ts';
+
+type Added = Extract<Change, { type: 'add' }>;
+
+/** What every view goes by: the game, the draft of changes to it, and what is open. */
+export interface Workshop {
+    readonly base: Content;
+    readonly draft: Draft;
+    /** The game with the draft applied. */
+    readonly drafted: DraftedContent;
+    readonly address: Address;
+    /** Opens something. `replace` leaves no step to go back to, as for a level or a search. */
+    go(to: Partial<Address>, replace?: boolean): void;
+    /** The address of something else, as it would be opened from here. */
+    link(to: Partial<Address>): string;
+    ask: Ask;
+}
+
+export function createWorkshop(
+    base: Content,
+    draft: Draft,
+    ask: Ask,
+    nav: { getAddress: () => Address; go: (address: Address, replace: boolean) => void },
+): Workshop {
+    let entries: ReturnType<Draft['list']> | undefined;
+    let drafted: DraftedContent | undefined;
+    return {
+        ...{ base, draft, ask },
+        get address() {
+            return nav.getAddress();
+        },
+        get drafted() {
+            if (!drafted || entries !== draft.list()) {
+                entries = draft.list();
+                drafted = applyDraft(
+                    base,
+                    entries.map(({ change }) => change),
+                );
+            }
+            return drafted;
+        },
+        go: (to, replace = false) => nav.go({ ...nav.getAddress(), ...to }, replace),
+        // What was searched for or pinned here says nothing about the next one.
+        link: (to) => formatAddress({ ...nav.getAddress(), search: '', wanted: [], ...to }),
+    };
+}
+
+/** An item or affix as the workshop shows it: with the draft, or as it was if that removes it. */
+export const findShown = (
+    { base, drafted }: Workshop,
+    subject: Subject,
+): ItemDef | AffixDef | undefined => findDef(drafted.content, subject) ?? findDef(base, subject);
+
+/** The content to show something with: the game's own for what the draft removes. */
+export const getContentOf = ({ base, drafted }: Workshop, subject: Subject): Content =>
+    findDef(drafted.content, subject) ? drafted.content : base;
+
+export const isRemoved = ({ base, drafted }: Workshop, subject: Subject): boolean =>
+    !findDef(drafted.content, subject) && findDef(base, subject) !== undefined;
+
+/** How something was added, if the draft adds it. */
+export function findAdded({ base, draft }: Workshop, about: Subject): Added | undefined {
+    if (findDef(base, about)) return undefined;
+    const key = getChangeKey({ type: 'add', about, fields: {}, does: '' });
+    const change = draft.find(key)?.change;
+    return change?.type === 'add' ? change : undefined;
+}
+
+/** What a field was, if the draft has another value for it. */
+export function findBefore(
+    { base, draft }: Workshop,
+    about: Subject,
+    field: string,
+): { from: FieldValue } | undefined {
+    const key = getChangeKey({ type: 'field', about, field, from: null, to: null });
+    const def = findDef(base, about);
+    return draft.find(key) && def ? { from: readField(def, field) } : undefined;
+}
+
+export function setField(workshop: Workshop, about: Subject, field: string, to: FieldValue): void {
+    const added = findAdded(workshop, about);
+    const def = findDef(workshop.base, about);
+    if (added) workshop.draft.set({ ...added, fields: { ...added.fields, [field]: to } });
+    else if (def)
+        workshop.draft.set({ type: 'field', about, field, from: readField(def, field), to });
+}
+
+/** Every change of the draft that is about something. */
+export const listAbout = ({ draft }: Workshop, { type, id }: NoteSubject) =>
+    draft.list().filter(({ change: { about } }) => about.type === type && about.id === id);
+
+/** A name in the code for something new, made from what players call it, that nothing else has. */
+export function createId(name: string, isTaken: (id: string) => boolean): string {
+    const words =
+        name
+            .normalize('NFKD')
+            .replace(/['’\u0300-\u036f]/g, '')
+            .match(/[a-z0-9]+/gi) ?? [];
+    const joined = words
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join('')
+        .slice(0, 48);
+    const plain = /^[a-z]/i.test(joined) ? joined : `New${joined}`;
+    const id = plain.charAt(0).toLowerCase() + plain.slice(1);
+    const isFree = (one: string) => !isTaken(one) && !(one in Object.prototype) && one !== 'new';
+    if (isFree(id)) return id;
+    let count = 2;
+    while (!isFree(`${id}${count}`)) count++;
+    return `${id}${count}`;
+}

@@ -34,6 +34,10 @@ export type TextPart = string | { text: string; keyword: string };
 /** `[[word]]` or `[[shown text|word]]`. Brackets never occur in game text otherwise. */
 const MARKUP = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 
+/** The words that a text marks explicitly, by the keyword each asks for. */
+export const listMarkedWords = (text: string): string[] =>
+    [...text.matchAll(MARKUP)].map(([, shown = '', name]) => name ?? shown);
+
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** What the resistance to a type is called, by the type's name. */

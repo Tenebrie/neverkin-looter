@@ -1,0 +1,234 @@
+// What the item workshop asks for, see `src/workshop`: changes to items and affixes, as data. It
+// sends them to the server, which keeps them for whoever changes the code.
+
+/** What a change is about, by its key in `Content.items` or `Content.affixes`. */
+export interface Subject {
+    type: 'item' | 'affix';
+    id: string;
+}
+
+/** Anything that a note can be pinned to. A place is what items are worn on, as in `ItemDef.wornOn`. */
+export type NoteSubject = Subject | { type: 'place'; id: string };
+
+/** As `AffixDef.tiers`. */
+export interface TierValue {
+    level: number;
+    min: number;
+    max: number;
+}
+
+/** What a field holds, or null if the definition doesn't have it. */
+export type FieldValue =
+    string | number | boolean | readonly string[] | readonly TierValue[] | null;
+
+/** Fields by their path in the definition, such as `image.alt`. */
+export type Fields = Readonly<Record<string, FieldValue>>;
+
+/** Looks at a drawing that the image model made: what to do with it, or nothing but a comment. */
+export type DrawingVerdict = 'choose' | 'reject' | 'comment';
+
+export type Change =
+    /** Plain data in a definition. */
+    | { type: 'field'; about: Subject; field: string; from: FieldValue; to: FieldValue }
+    /**
+     * A line of an affix as tooltips show it, which code makes from its value. `from` and `to` are
+     * what it says for this value, at this item level. An empty `to` removes the line.
+     */
+    | { type: 'text'; about: Subject; from: string; to: string; value: number; level: number }
+    /**
+     * A new item or affix, with what it should do in words. An item starts as a copy of `like`,
+     * without what makes that unique. `text` is an affix's line, with `{value}` for what it rolled.
+     */
+    | { type: 'add'; about: Subject; like?: string; fields: Fields; text?: string; does: string }
+    | { type: 'remove'; about: Subject }
+    | { type: 'note'; about: NoteSubject; note: string }
+    /** Asks for a picture, or for another one. */
+    | { type: 'picture'; about: Subject; note: string }
+    /** About one that was drawn, by its run in `logs/images` and its file there. */
+    | {
+          type: 'drawing';
+          about: Subject;
+          run: string;
+          file: string;
+          verdict: DrawingVerdict;
+          note: string;
+      };
+
+/** One picture that the image model drew of an item. */
+export interface Drawing {
+    run: string;
+    file: string;
+    style: string;
+    seed: number;
+}
+
+/** What the workshop asks the server. It answers each with the same `id`. */
+export type WorkshopRequest =
+    | { type: 'send'; id: number; note: string; changes: readonly Change[] }
+    | { type: 'listDrawings'; id: number; item: string }
+    | { type: 'getDrawing'; id: number; run: string; file: string };
+
+/** What it answers, by what was asked. */
+export interface WorkshopAnswers {
+    /** The folder they are kept in, or null if they couldn't be kept. */
+    send: { name: string | null };
+    listDrawings: { drawings: readonly Drawing[] };
+    /** A data URL, or null if there is no such drawing. */
+    getDrawing: { image: string | null };
+}
+
+/** Where the server takes these requests, beside those of players. */
+export const WORKSHOP_PATH = '/workshop';
+
+const [MAX_TEXT, MAX_NAME, MAX_CHANGES, MAX_LIST] = [4000, 64, 2000, 200];
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+const isText = (value: unknown): value is string =>
+    typeof value === 'string' && value.length <= MAX_TEXT;
+const isNumber = (value: unknown): value is number => Number.isFinite(value);
+const isCount = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0;
+/** A name in content, never one that every object has a property by. */
+const isName = (value: unknown): value is string =>
+    typeof value === 'string' &&
+    value.length <= MAX_NAME &&
+    /^[a-z]\w*$/i.test(value) &&
+    !(value in Object.prototype);
+/** A name of a file or folder, never one that leads elsewhere. */
+export const isFileName = (value: unknown): value is string =>
+    typeof value === 'string' && value.length <= 2 * MAX_NAME && /^\w[\w.-]*$/.test(value);
+
+const isListOf =
+    <T>(isOne: (value: unknown) => value is T) =>
+    (value: unknown): value is T[] =>
+        Array.isArray(value) && value.length <= MAX_LIST && value.every(isOne);
+const isTier = (value: unknown): value is TierValue =>
+    isRecord(value) &&
+    Object.keys(value).length === 3 &&
+    [value.level, value.min, value.max].every(isNumber);
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+const isKind = (value: unknown): value is 'prefix' | 'suffix' =>
+    value === 'prefix' || value === 'suffix';
+
+type Check = (value: unknown) => boolean;
+
+/** Every field that can be edited, with what it may hold besides null. */
+const FIELDS: Readonly<Record<Subject['type'], ReadonlyMap<string, Check>>> = {
+    item: new Map<string, Check>([
+        ['name', isText],
+        ['effect', isText],
+        ['flavor', isText],
+        ['image.alt', isText],
+        ['drop', isNumber],
+        ['weapon.damage.min', isNumber],
+        ['weapon.damage.max', isNumber],
+        ['weapon.speed', isNumber],
+    ]),
+    affix: new Map<string, Check>([
+        ['name', isText],
+        ['kind', isKind],
+        ['family', isText],
+        ['rollsOn', isListOf(isName)],
+        ['tiers', isListOf(isTier)],
+        ['guaranteed', isBoolean],
+        ['grows', isBoolean],
+    ]),
+};
+
+/** Fields that a definition can't do without, so that they are never null. */
+const REQUIRED: ReadonlySet<string> = new Set([
+    'name',
+    'kind',
+    'family',
+    'rollsOn',
+    'tiers',
+    'weapon.damage.min',
+    'weapon.damage.max',
+]);
+
+/** What an item's base adds, each as a field of its own. */
+export const STATS_FIELD = 'stats.';
+
+function getFieldCheck(type: Subject['type'], field: string): Check | undefined {
+    const isStat = type === 'item' && field.startsWith(STATS_FIELD);
+    if (isStat) return isName(field.slice(STATS_FIELD.length)) ? isNumber : undefined;
+    return FIELDS[type].get(field);
+}
+
+function isField(type: Subject['type'], field: unknown, value: unknown): value is FieldValue {
+    if (typeof field !== 'string') return false;
+    const check = getFieldCheck(type, field);
+    return check !== undefined && (value === null ? !REQUIRED.has(field) : check(value));
+}
+
+function toSubject(value: unknown): Subject | undefined {
+    if (!isRecord(value) || !isName(value.id)) return undefined;
+    const { type, id } = value;
+    return type === 'item' || type === 'affix' ? { type, id } : undefined;
+}
+
+/** A copy with nothing but what belongs in it, or undefined for anything malformed. */
+export function toChange(value: unknown): Change | undefined {
+    if (!isRecord(value)) return undefined;
+    const { type, note } = value;
+    const about = toSubject(value.about);
+    if (type === 'note' && isText(note)) {
+        if (about) return { type, about, note };
+        const place = isRecord(value.about) && value.about.type === 'place' && value.about.id;
+        return isName(place) ? { type, about: { type: 'place', id: place }, note } : undefined;
+    }
+    if (!about) return undefined;
+    if (type === 'field') {
+        const { field, from, to } = value;
+        if (!isField(about.type, field, from) || !isField(about.type, field, to)) return undefined;
+        return { type, about, field: field as string, from, to };
+    }
+    if (type === 'text' && about.type === 'affix') {
+        const { from, to, value: rolled, level } = value;
+        if (!isText(from) || !isText(to) || !isNumber(rolled) || !isCount(level)) return undefined;
+        return { type, about, from, to, value: rolled, level };
+    }
+    if (type === 'add') {
+        const { like, fields, text, does } = value;
+        if (!isRecord(fields) || !isText(does)) return undefined;
+        const entries = Object.entries(fields);
+        if (!entries.every(([field, one]) => isField(about.type, field, one))) return undefined;
+        // Only an item is a copy of another, and only an affix has a line of its own.
+        if (about.type === 'item' ? !isName(like) : !isText(text)) return undefined;
+        const rest = about.type === 'item' ? { like: like as string } : { text: text as string };
+        return { type, about, fields: Object.fromEntries(entries) as Fields, does, ...rest };
+    }
+    if (type === 'remove') return { type, about };
+    if (about.type !== 'item' || !isText(note)) return undefined;
+    if (type === 'picture') return { type, about, note };
+    if (type === 'drawing') {
+        const { run, file, verdict } = value;
+        if (!isFileName(run) || !isFileName(file)) return undefined;
+        if (verdict !== 'choose' && verdict !== 'reject' && verdict !== 'comment') return undefined;
+        return { type, about, run, file, verdict, note };
+    }
+    return undefined;
+}
+
+/** Returns undefined for anything malformed, as anyone could send it. */
+export function parseWorkshopRequest(data: unknown): WorkshopRequest | undefined {
+    if (typeof data !== 'string') return undefined;
+    let request: unknown;
+    try {
+        request = JSON.parse(data);
+    } catch {
+        return undefined;
+    }
+    if (!isRecord(request) || !isCount(request.id)) return undefined;
+    const { type, id } = request;
+    if (type === 'listDrawings' && isName(request.item)) return { type, id, item: request.item };
+    if (type === 'getDrawing' && isFileName(request.run) && isFileName(request.file))
+        return { type, id, run: request.run, file: request.file };
+    if (type !== 'send' || !isText(request.note) || !Array.isArray(request.changes))
+        return undefined;
+    if (request.changes.length === 0 || request.changes.length > MAX_CHANGES) return undefined;
+    const changes = request.changes.map(toChange);
+    // All or nothing, as what is left out would never be missed.
+    if (!changes.every((change) => change !== undefined)) return undefined;
+    return { type, id, note: request.note, changes };
+}

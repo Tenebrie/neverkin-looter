@@ -224,6 +224,13 @@ const wornOnOf = (def: Pick<ItemDef, 'wornOn'>): readonly string[] => [def.wornO
 export const getTier = (def: Pick<AffixDef, 'tiers'>, level: number): AffixTier | undefined =>
     def.tiers.filter((tier) => tier.level <= level).at(-1);
 
+/** What an affix comes to on an item of this level, from what it rolled between its tier's limits. */
+export const growValue = (
+    { grows = false }: Pick<AffixDef, 'grows'>,
+    rolled: number,
+    level: number,
+): number => (grows ? Math.max(1, Math.round(rolled * getPowerFactor(level))) : rolled);
+
 /** Whether an affix can be on a kind of item at all, whatever its level. */
 export const canRollOn = (affix: Pick<AffixDef, 'rollsOn'>, def: ItemDef): boolean =>
     affix.rollsOn.some((slot) => wornOnOf(def).includes(slot));
@@ -295,10 +302,7 @@ export function rollItem(
     const used = new Set<string>();
     const add = (id: string, affix: AffixDef, tier: AffixTier) => {
         const rolled = tier.min + random(tier.max - tier.min + 1);
-        const value = affix.grows
-            ? Math.max(1, Math.round(rolled * getPowerFactor(level)))
-            : rolled;
-        affixes.push({ id, value });
+        affixes.push({ id, value: growValue(affix, rolled, level) });
     };
     const rollOne = (kind: AffixKind, families: readonly string[]) => {
         const family = pick(families.filter((one) => !used.has(one)));

@@ -1,0 +1,149 @@
+import { describeAffix } from '../client/statText.ts';
+import type { Change, Subject } from '../net/workshopChanges.ts';
+import type { AffixDef } from '../sim/affixes.ts';
+import type { Content } from '../sim/content.ts';
+import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
+import { findDef, readField, withField } from './definitionFields.ts';
+import { getChangeKey } from './draft.ts';
+import { getLineShape, retellLine } from './lineWording.ts';
+
+/** How a change relates to the game as it is now, which may have gone on since it was made. */
+export type ChangeState =
+    | 'open'
+    /** The game has it already. */
+    | 'done'
+    /** What it changes is no longer what it was, but the change still holds. */
+    | 'moved'
+    /** What it is about is no longer there. */
+    | 'gone';
+
+export type AffixLine = ReturnType<typeof describeAffix>[number];
+
+/** The game with a draft applied, which everything in the workshop goes by. */
+export interface DraftedContent {
+    content: Content;
+    /** By `getChangeKey`. */
+    states: ReadonlyMap<string, ChangeState>;
+    /** What a rolled affix reads as, as `describeAffix` says it, in the words of the draft. */
+    describeLines: (content: Content, item: Item, rolled: RolledAffix) => AffixLine[];
+}
+
+/** The lines of one affix by itself, on an item of this level. */
+export const listLinesOf = (
+    content: Content,
+    id: string,
+    value: number,
+    level: number,
+    describe: DraftedContent['describeLines'] = describeAffix,
+): AffixLine[] => describe(content, { id: 0, kind: '', level }, { id, value });
+
+const isSame = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+
+/** An item that starts as another one, without its story, its picture and what makes it unique. */
+function copyItem(like: ItemDef): ItemDef {
+    const { shape, icon, wornOn, fills, stats, weapon, types, weakType } = like;
+    return {
+        ...{ name: '', shape, icon, wornOn },
+        ...(fills !== undefined && { fills }),
+        ...(stats && { stats }),
+        ...(weapon && { weapon }),
+        ...(types && { types }),
+        ...(weakType && { weakType }),
+    };
+}
+
+/** An affix that says what it should do, and does nothing. */
+const createAffix = (text: string): AffixDef => ({
+    ...{ name: '', kind: 'prefix', family: '', rollsOn: [], tiers: [] },
+    ...(text !== '' && { describe: (value) => text.replaceAll('{value}', `${value}`) }),
+});
+
+export function applyDraft(base: Content, changes: readonly Change[]): DraftedContent {
+    const items: Record<string, ItemDef> = { ...base.items };
+    const affixes: Record<string, AffixDef> = { ...base.affixes };
+    const states = new Map<string, ChangeState>();
+    const texts = new Map<string, Extract<Change, { type: 'text' }>[]>();
+
+    const put = ({ type, id }: Subject, def: ItemDef | AffixDef) => {
+        if (type === 'item') items[id] = def as ItemDef;
+        else affixes[id] = def as AffixDef;
+    };
+    const drop = ({ type, id }: Subject) => {
+        if (type === 'item') delete items[id];
+        else delete affixes[id];
+    };
+
+    const apply = (change: Change): ChangeState => {
+        if (change.type === 'note' && change.about.type === 'place') return 'open';
+        const about = change.about as Subject;
+        const known = findDef(base, about);
+        if (change.type === 'add') {
+            if (known) return 'done';
+            const like = change.like === undefined ? undefined : base.items?.[change.like];
+            if (about.type === 'item' && !like) return 'gone';
+            const start = like ? copyItem(like) : createAffix(change.text ?? '');
+            put(
+                about,
+                Object.entries(change.fields).reduce(
+                    (def, [field, value]) => withField(def, field, value),
+                    start,
+                ),
+            );
+            return 'open';
+        }
+        if (change.type === 'remove') {
+            drop(about);
+            return known ? 'open' : 'done';
+        }
+        // What was added in the draft counts too, such as for a note on it.
+        const def = findDef({ items, affixes }, about) ?? known;
+        if (!def) return 'gone';
+        if (change.type === 'field') {
+            const [part = ''] = change.field.split('.');
+            // Numbers of a weapon alone make none.
+            if (part === 'weapon' && !(def as ItemDef).weapon) return 'gone';
+            const now = readField(def, change.field);
+            if (isSame(now, change.to)) return 'done';
+            put(about, withField(def, change.field, change.to));
+            return isSame(now, change.from) ? 'open' : 'moved';
+        }
+        if (change.type === 'text') {
+            const lines = listLinesOf(base, about.id, change.value, change.level);
+            const has = (text: string) =>
+                lines.some((line) => getLineShape(line.text) === getLineShape(text));
+            if (has(change.from)) {
+                texts.set(about.id, [...(texts.get(about.id) ?? []), change]);
+                return lines.some(({ text }) => text === change.from) ? 'open' : 'moved';
+            }
+            return change.to !== '' && has(change.to) ? 'done' : 'gone';
+        }
+        if (change.type === 'drawing' && change.verdict === 'choose') {
+            const { style, seed } = (def as ItemDef).image ?? {};
+            // Drawings are named by their seed, and runs end with their style.
+            const isShown =
+                seed !== undefined &&
+                change.file === `${about.id}-${seed}.webp` &&
+                change.run.endsWith(`-${style}`);
+            return isShown ? 'done' : 'open';
+        }
+        return 'open';
+    };
+    // First what is new, so that everything else can be about it, and last what goes.
+    const rank = ({ type }: Change) => (type === 'add' ? 0 : type === 'remove' ? 2 : 1);
+    for (const change of changes.toSorted((a, b) => rank(a) - rank(b)))
+        states.set(getChangeKey(change), apply(change));
+
+    return {
+        content: { ...base, items, affixes },
+        states,
+        describeLines: (content, item, rolled) =>
+            describeAffix(content, item, rolled).flatMap((line) => {
+                const edits = texts.get(rolled.id) ?? [];
+                const text = edits
+                    .map((edit) => retellLine(edit, line.text))
+                    .find((told) => told !== undefined);
+                if (text === undefined) return [line];
+                return text.trim() === '' ? [] : [{ ...line, text }];
+            }),
+    };
+}

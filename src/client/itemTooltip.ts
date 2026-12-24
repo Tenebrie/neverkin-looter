@@ -146,13 +146,15 @@ function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): voi
  * Its tooltip. A header with its picture on the left, and its name in the colour of its rarity,
  * where it goes on this body and its base values to the right; then its affixes, prefixes and
  * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed; below a
- * line, what it does beyond them and its story.
+ * line, what it does beyond them and its story. `describeLines` says what each affix reads as, which
+ * the item workshop tries other words for.
  */
-function describeItem(
+export function describeItem(
     content: Content,
     body: BodyDef,
     item: Item,
     wearer: Actor | undefined,
+    describeLines = describeAffix,
 ): HTMLElement {
     const def = getItemDef(content, item.kind);
     const tooltip = document.createElement('div');
@@ -197,7 +199,7 @@ function describeItem(
             // The lines of one affix, whose name shows beside them on request.
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
             group.dataset.name = affix.name;
-            for (const { text, conditional } of describeAffix(content, item, rolled)) {
+            for (const { text, conditional } of describeLines(content, item, rolled)) {
                 const element = line(`affix ${affix.kind}`, '', group);
                 appendKeywordText(element, text, keywords, { asNamed: true });
                 const holds = !wearer || isHolding(content, wearer, item, rolled.id);

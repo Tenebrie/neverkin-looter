@@ -22,6 +22,7 @@ import { poseCommand } from './poseCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
 import { tuneCommand } from './tuneCommand.ts';
+import { workshopCommand } from './workshopCommand.ts';
 
 export interface Terminal {
     readonly isOpen: boolean;
@@ -76,6 +77,7 @@ export function createTerminal(
         createVolumeCommand(getSound),
         createSoundCommand(getSound),
         createDebugCommand(getDebugViews),
+        workshopCommand,
         createHelpCommand(() => getAll()),
         clearCommand,
     ];

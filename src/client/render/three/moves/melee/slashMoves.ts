@@ -13,8 +13,8 @@ export const slash: WeaponMove<MeleeGrip> = {
         blade: [
             { at: -0.35, hand: [0, 0.56, 0.42], other: [0.3, 0.34, -0.24], yaw: -1.5, pitch: 0.55 },
             { at: 0, hand: [0.48, 0.42, 0.16], other: [0.06, 0.2, -0.4], yaw: -0.25, pitch: 0.12 },
-            { at: 0.16, hand: [0.36, 0.34, -0.26], other: [-0.18, 0.2, -0.4], yaw: 1.35 },
-            { at: 0.45, hand: [0.26, 0.3, -0.3], other: [-0.2, 0.18, -0.38], yaw: 1.75, pitch: 0 },
+            { at: 0.16, hand: [0.42, 0.34, -0.24], other: [-0.18, 0.2, -0.4], yaw: 1.35 },
+            { at: 0.45, hand: [0.37, 0.3, -0.27], other: [-0.2, 0.18, -0.38], yaw: 1.75, pitch: 0 },
             ...[
                 { at: -0.35, roll: 1.57 },
                 { at: 0.16, roll: 1.57 },
@@ -38,10 +38,10 @@ export const slash: WeaponMove<MeleeGrip> = {
         deck: [
             { at: -0.35, hand: [0.02, 0.5, 0.44], other: [0.32, 0.3, -0.2], yaw: -1.2, pitch: 0.5 },
             { at: 0, hand: [0.52, 0.42, 0.14], other: [0.04, 0.2, -0.38], yaw: -0.1, pitch: 0.1 },
-            { at: 0.16, hand: [0.36, 0.36, -0.28], other: [-0.2, 0.22, -0.4], yaw: 1.3 },
+            { at: 0.16, hand: [0.42, 0.36, -0.25], other: [-0.2, 0.22, -0.4], yaw: 1.3 },
             {
                 at: 0.45,
-                hand: [0.26, 0.34, -0.32],
+                hand: [0.37, 0.34, -0.28],
                 other: [-0.2, 0.2, -0.38],
                 yaw: 1.7,
                 pitch: 0.1,
@@ -61,8 +61,14 @@ export const slash: WeaponMove<MeleeGrip> = {
                 pitch: 0.3,
             },
             { at: 0, hand: [0.52, 0.42, 0.14], other: [0.04, 0.22, -0.38], yaw: -0.1, pitch: 0 },
-            { at: 0.16, hand: [0.38, 0.36, -0.26], other: [-0.18, 0.24, -0.4], yaw: 1.2 },
-            { at: 0.45, hand: [0.28, 0.34, -0.3], other: [-0.18, 0.22, -0.38], yaw: 1.5, pitch: 0 },
+            { at: 0.16, hand: [0.43, 0.36, -0.24], other: [-0.18, 0.24, -0.4], yaw: 1.2 },
+            {
+                at: 0.45,
+                hand: [0.38, 0.34, -0.27],
+                other: [-0.18, 0.22, -0.38],
+                yaw: 1.5,
+                pitch: 0,
+            },
         ],
     },
 };
@@ -80,7 +86,7 @@ export const backslash: WeaponMove<MeleeGrip> = {
         blade: [
             {
                 at: -0.35,
-                hand: [0.22, 0.44, -0.3],
+                hand: [0.36, 0.44, -0.28],
                 other: [0.02, 0.24, -0.36],
                 yaw: 1.95,
                 pitch: 0.3,
@@ -102,7 +108,7 @@ export const backslash: WeaponMove<MeleeGrip> = {
         ],
         // The back of the hand.
         fist: [
-            { at: -0.35, hand: [0.22, 0.46, -0.26], other: [0.12, 0.36, -0.3] },
+            { at: -0.35, hand: [0.36, 0.46, -0.26], other: [0.12, 0.36, -0.3] },
             { at: 0, hand: [0.5, 0.48, 0.1], other: [0.18, 0.4, -0.24] },
             { at: 0.16, hand: [0.34, 0.46, 0.44], other: [0.22, 0.42, -0.2] },
             { at: 0.45, hand: [0.2, 0.38, 0.42], other: [0.24, 0.42, -0.18] },
@@ -110,7 +116,7 @@ export const backslash: WeaponMove<MeleeGrip> = {
         deck: [
             {
                 at: -0.35,
-                hand: [0.24, 0.42, -0.3],
+                hand: [0.36, 0.42, -0.28],
                 other: [-0.06, 0.24, -0.38],
                 yaw: 1.9,
                 pitch: 0.2,
@@ -131,7 +137,7 @@ export const backslash: WeaponMove<MeleeGrip> = {
             ],
         ],
         needle: [
-            { at: -0.35, hand: [0.24, 0.44, -0.3], other: [0, 0.24, -0.38], yaw: 1.6, pitch: 0.1 },
+            { at: -0.35, hand: [0.36, 0.44, -0.28], other: [0, 0.24, -0.38], yaw: 1.6, pitch: 0.1 },
             { at: 0, hand: [0.52, 0.44, 0.1], other: [0.06, 0.26, -0.38], yaw: 0.2, pitch: 0 },
             { at: 0.16, hand: [0.36, 0.46, 0.44], other: [0.2, 0.28, -0.34], yaw: -0.9 },
             {

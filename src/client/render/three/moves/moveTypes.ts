@@ -65,6 +65,11 @@ export interface Carriage {
     legs: number;
     /** How far a body with four legs goes up on its hind ones, or on its front ones if negative. */
     rear: number;
+    /**
+     * How far a body with four legs strikes out ahead with a front hoof, from 0 to 1: the one on the side
+     * of the weapon, or the other one if negative. It has to `rear` for that.
+     */
+    paw: number;
     /** How far a dress flies out, from 0 to 1. */
     flare: number;
 }
@@ -102,6 +107,8 @@ export interface WeaponMove<OfGrip extends Grip> extends BaseMove {
 /** The same whatever they hold. Long weapons are carried upright meanwhile. */
 export interface FreeMove extends BaseMove {
     moments: readonly Moment[];
+    /** What bodies with four legs do instead, such as using a hoof for it. */
+    onFourLegs?: readonly Moment[];
 }
 export type AnyMove = WeaponMove<MeleeGrip> | WeaponMove<RangedGrip> | FreeMove;
 export type MeleeMoves = Readonly<Record<MeleeMove, WeaponMove<MeleeGrip>>>;

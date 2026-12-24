@@ -11,8 +11,11 @@ export interface Lasts {
     recovery: number;
 }
 
-/** How fast a move still goes while it holds, compared to the parts around it, and how far at most. */
-const HOLD = { speed: 0.25, most: 0.12 };
+/**
+ * How fast a move still goes while it holds, compared to the parts around it, and how far at most. A hold
+ * shorter than `least`, as a share of the wind-up, slows it down less, and without one it flows through.
+ */
+const HOLD = { speed: 0.25, most: 0.12, least: 0.1 };
 /** How much faster than on average a strike is as it hits. */
 const SNAP = 1.7;
 /**
@@ -59,10 +62,11 @@ export function paceMove(
     const [raise = 0, hold = 0, strike = 0] = wanted.map((seconds) =>
         Math.max(SHORTEST * scale, seconds * scale),
     );
-    const slow = Math.min(
-        HOLD.speed * Math.min((1 + ready) / raise, -ready / strike),
-        HOLD.most / hold,
-    );
+    const [raising, striking] = [(1 + ready) / raise, -ready / strike];
+    const slowest = HOLD.speed * Math.min(raising, striking);
+    const flowing = Math.min(getSpeedAt(raising, striking, raise, strike), 2 * striking);
+    const stillness = Math.min(1, times.hold / whole / HOLD.least);
+    const slow = Math.min(flowing + (slowest - flowing) * stillness, HOLD.most / hold);
     const aside = (slow * hold) / 2;
     const hitSpeed = (SNAP * -(ready + aside)) / strike;
     const atHit = { windup: 1 / hitSpeed, recovery: lasts.recovery };

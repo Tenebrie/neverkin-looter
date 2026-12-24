@@ -75,6 +75,17 @@ describe('the pace of a move', () => {
         expect(after(0.4) - after(0.3)).toBeGreaterThan(2 * held);
     });
 
+    it('flows through where it is ready without a hold', () => {
+        const flowing = { raise: 0.2, hold: 0, strike: 0.2, recover: 0.3 };
+        const speeds = Array.from(
+            { length: 38 },
+            (_, index) =>
+                (after((index + 2) / 100, flowing) - after((index + 1) / 100, flowing)) * 100,
+        );
+        // Never slower on the way than half of what it does on average, once it has begun.
+        expect(Math.min(...speeds.slice(4))).toBeGreaterThan(0.5 / 0.4);
+    });
+
     it('is a number also without any wind-up, or any time at all', () => {
         for (const lasts of [
             { windup: 0, recovery: 0.3 },

@@ -9,6 +9,7 @@ import type { DryadLook } from './dryadLooks.ts';
 import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
 import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
+import { aimElbow } from './elbows.ts';
 import type { Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, createLifts, mixBends, reachWithLeg } from './legs.ts';
 import { ramp } from './loftShapes.ts';
@@ -67,6 +68,13 @@ const MID_BACK = 0.27;
 /** Everything below is in the proportions of a person, and she is larger than that. */
 const SIZE = 1.28;
 
+/** Where her front and hind hooves stand, from the middle of her. */
+const HOOVES = { front: 0.32 * SIZE, hind: -0.58 * SIZE };
+/** How far up she is on her hind legs halfway through a turn, at least, so that the others swing around freely. */
+const SPIN_REAR = 0.2;
+/** How a front leg strikes out, see `Carriage.paw`. */
+const PAW = { ahead: 1.2, knee: 0.08 };
+
 /** When each leg swings, as a part of the stride: front left and right, then hind left and right. */
 const LEGS = [
     { x: 0.12, z: -0.15, phase: 0 },
@@ -91,7 +99,7 @@ const createDryadOf =
         figure.scale.setScalar(SIZE);
         /** Lifts her front legs off the ground, while she stands on the others, or the other way around. */
         const rearUp = (angle: number, rise: number) => {
-            const hooves = (angle > 0 ? -0.58 : 0.32) * SIZE;
+            const hooves = angle > 0 ? HOOVES.hind : HOOVES.front;
             figure.rotation.z = angle;
             figure.position.set(hooves * (1 - Math.cos(angle)), rise - hooves * Math.sin(angle), 0);
         };
@@ -205,16 +213,23 @@ const createDryadOf =
             limb.quaternion.setFromUnitVectors(UP, along.normalize());
         };
         /** Bends an arm so that it ends in `hand`, or as far that way as it reaches. */
-        const moveArm = ({ shoulder, bend, limbs }: (typeof arms)[number]) => {
+        const moveArm = (arm: (typeof arms)[number]) => {
+            const { shoulder, limbs } = arm;
             along.subVectors(hand, shoulder).clampLength(0.1, LIMB * 1.98);
             hand.addVectors(shoulder, along);
             const half = shoulder.distanceTo(hand) / 2;
             const out = Math.sqrt(Math.max(0.001, LIMB ** 2 - half ** 2));
-            elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(bend, out);
+            aimElbow(along, arm, hand);
+            elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(along, out);
             stretch(limbs[0], shoulder, elbow);
             stretch(limbs[1], elbow, hand);
         };
 
+        /** How far she is up on her hind legs. A turn is on those as well, unless she kicks out behind her. */
+        const getRearing = ({ rear, spin }: Readonly<Stance>) => {
+            const turned = Math.sin(spin * Math.PI) ** 2;
+            return rear + Math.max(0, SPIN_REAR - Math.abs(rear)) * turned * ramp(rear, -0.1, 0);
+        };
         /** How far she tips forward to lower herself, which running leaves little room for. */
         const getKneeling = ({ sink }: Readonly<Stance>) => {
             const deep = KNEEL.least + sink * KNEEL.deeper;
@@ -226,7 +241,8 @@ const createDryadOf =
         const hands = createWeaponHands(aboveWaist, {
             reach: { shoulder: 0.58, wide: 0.44, arm: LIMB * 2 },
             mostTurns: 1,
-            getTip: (now) => now.rear * 0.6 + getKneeling(now) * BACK_UP + swayed,
+            legs: 4,
+            getTip: (now) => getRearing(now) * 0.6 + getKneeling(now) * BACK_UP + swayed,
             createSpear: () => {
                 const { body: shape } = createSpear({ name: 'spear', color: model.color });
                 const spear = add(new THREE.Group(), shape);
@@ -389,9 +405,15 @@ const createDryadOf =
                         side * 0.36 * look.build.shoulders,
                     );
                 hands.update(pose, step, idleRight, idleLeft, -facing);
-                const { rear } = stance;
+                const rear = getRearing(stance);
                 const spun = stance.spin * Math.PI * 2;
                 turned.rotation.y = turning.left + spun;
+                // Around the hooves that she stands on, which stay where they are.
+                const onFront = ramp(-rear, 0, 0.15);
+                const pivot = HOOVES.hind + (HOOVES.front - HOOVES.hind) * onFront;
+                turned.position
+                    .set(pivot * (1 - Math.cos(spun)), 0, pivot * Math.sin(spun))
+                    .applyAxisAngle(UP, turning.left);
                 rearUp(rear, stance.rise * SIZE);
 
                 // She steps aside rather than turning, and turns a little more when she also goes ahead.
@@ -449,6 +471,10 @@ const createDryadOf =
                         Object.assign(other, { aside: 0, ahead: rear * 2.4 * higher });
                         other.knee = rear * 3.2 * higher;
                         mixBends(bent, other, rearing);
+                        // Straight out from the shoulder, while the other one stays tucked in.
+                        const pawing = Math.max(0, stance.paw * Math.sign(leg.z)) * rearing;
+                        Object.assign(other, { aside: 0, ahead: PAW.ahead, knee: PAW.knee });
+                        mixBends(bent, other, pawing);
                     }
                     bendLeg(leg, bent);
                     if (isPlanted) continue;

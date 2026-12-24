@@ -12,15 +12,15 @@ export const lowShot: WeaponMove<RangedGrip> = {
         { at: 0.4, flare: 0 },
     ],
     hands: {
-        // Steadied over the knee that is up.
+        // Up in front of the eyes in both hands, with the elbow over the knee that is up.
         handgun: [
-            { at: -0.45, hand: [0.34, 0.34, 0.16], other: [0.3, 0.3, -0.2], both: 0.6 },
-            { at: 0, hand: [0.48, 0.36, 0.05], other: [0.36, 0.2, -0.2], both: 1 },
-            { at: 0.07, hand: [0.36, 0.44, 0.08], both: 1 },
-            { at: 0.32, hand: [0.46, 0.36, 0.05], both: 1 },
-            { at: 0.7, hand: [0.46, 0.35, 0.05], other: [0.36, 0.2, -0.2], both: 1 },
+            { at: -0.45, hand: [0.4, 0.5, 0.12], other: [0.3, 0.36, -0.2], both: 0.6 },
+            { at: 0, hand: [0.48, 0.54, 0.05], other: [0.36, 0.2, -0.2], both: 1 },
+            { at: 0.07, hand: [0.36, 0.62, 0.08], both: 1 },
+            { at: 0.32, hand: [0.46, 0.54, 0.05], both: 1 },
+            { at: 0.7, hand: [0.46, 0.53, 0.05], other: [0.36, 0.2, -0.2], both: 1 },
             ...[
-                { at: -0.4, yaw: 0, pitch: -0.1 },
+                { at: -0.4, yaw: 0, pitch: 0 },
                 { at: 0, pitch: 0 },
                 { at: 0.1, pitch: 0.45 },
                 { at: 0.4, pitch: 0.02 },

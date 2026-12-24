@@ -8,6 +8,7 @@ import { dressPerson, JOINTS } from './personShapes.ts';
 import { ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
 import type { Foot, Leg, LegBend, Stand } from './legs.ts';
+import { aimElbow } from './elbows.ts';
 import { bendLeg, createFooting, createLifts, mixBends, reachWithLeg } from './legs.ts';
 import type { Held, WeaponHands } from './weaponHands.ts';
 import { createWeaponHands, STRETCH } from './weaponHands.ts';
@@ -173,7 +174,8 @@ export function createPerson(
         lower: add(chest, 'lowerArm'),
         hand: new THREE.Vector3(),
     }));
-    const moveArm = ({ shoulder, bend, upper, lower, hand }: (typeof arms)[number]) => {
+    const moveArm = (arm: (typeof arms)[number]) => {
+        const { shoulder, upper, lower, hand } = arm;
         // No further than the arm is long.
         reach
             .subVectors(hand, shoulder)
@@ -183,7 +185,8 @@ export function createPerson(
         const out = Math.sqrt(Math.max(0, JOINTS.arm ** 2 - half ** 2));
         // Square to the way the arm reaches, or else its parts would stretch.
         reach.normalize();
-        along.copy(bend).addScaledVector(reach, -bend.dot(reach)).normalize();
+        aimElbow(along, arm, hand);
+        along.addScaledVector(reach, -along.dot(reach)).normalize();
         elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(along, out);
         stretch(upper, shoulder, elbow);
         stretch(lower, elbow, hand);

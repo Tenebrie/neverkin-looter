@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
+import type { LegCount } from './moves/allMoves.ts';
 import { LONG } from './moves/allMoves.ts';
 import type { Stance } from './moves/mover.ts';
 import { createMover, STANCE } from './moves/mover.ts';
@@ -74,6 +75,7 @@ export interface WeaponHandsOptions {
     own?: Held;
     /** See `createMover`. */
     mostTurns?: number;
+    legs?: LegCount;
     /**
      * How far the whole chest is tipped back by something that a person doesn't do, in radians. The
      * weapon makes up for it, as it does for how the chest leans and turns.
@@ -89,7 +91,14 @@ export interface WeaponHandsOptions {
  */
 export function createWeaponHands(
     chest: THREE.Object3D,
-    { reach = PERSON, own, createSpear, getTip, mostTurns = Infinity }: WeaponHandsOptions = {},
+    {
+        reach = PERSON,
+        own,
+        createSpear,
+        getTip,
+        mostTurns = Infinity,
+        legs = 2,
+    }: WeaponHandsOptions = {},
 ) {
     const createPlace = () => {
         const made = new THREE.Group();
@@ -100,7 +109,7 @@ export function createWeaponHands(
     let spear: THREE.Object3D | undefined;
     const spearPlace = createPlace();
     spearPlace.visible = false;
-    const mover = createMover({ mostTurns });
+    const mover = createMover({ mostTurns, legs });
     mover.hold({ main: own?.grip });
     let held: HeldWeapons = {};
     const size = reach.arm / PERSON.arm;

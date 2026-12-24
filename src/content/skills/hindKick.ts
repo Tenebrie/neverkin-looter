@@ -21,8 +21,9 @@ export const hindKick = definePlayerSkill({
     vfx: { cast: 'kick', pose: 'kick' },
 
     scales: { damage: 'attack', tear: 'attack' },
-    windup: 0.3,
-    recovery: 0.32,
+    windup: 0.57,
+    // Short enough for a spear to still find them in the air.
+    recovery: 0.45,
     cooldown: 4,
     moveFactor: 0.4,
     area: { range: RADIUS, arc: toRadians(110) },

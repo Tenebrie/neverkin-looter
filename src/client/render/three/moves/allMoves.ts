@@ -16,6 +16,9 @@ export const allMoves: Readonly<Record<Move, AnyMove>> = {
 export const MOVE_NAMES = Object.keys(allMoves) as Move[];
 export const isMove = (pose: string): pose is Move => Object.hasOwn(allMoves, pose);
 
+/** How many legs a body has. */
+export type LegCount = 2 | 4;
+
 /** Everything a move decides, as single numbers. */
 type Channel =
     | `hand${'X' | 'Y' | 'Z'}`
@@ -101,11 +104,11 @@ function findReady(moments: readonly Moment[]): number {
     return early.length > 0 ? Math.max(...early) : USUAL_READY;
 }
 
-function createClip(move: AnyMove, grip: Grip): Clip | undefined {
+function createClip(move: AnyMove, grip: Grip, legs: LegCount): Clip | undefined {
     const usesWeapon = 'hands' in move;
     const own = usesWeapon
         ? (move.hands as Partial<Record<Grip, readonly Moment[]>>)[grip]
-        : move.moments;
+        : ((legs === 4 ? move.onFourLegs : undefined) ?? move.moments);
     if (!own) return undefined;
     const rest = RESTS[grip];
     const found = new Map<Channel, [number, number][]>();
@@ -146,8 +149,8 @@ function createClip(move: AnyMove, grip: Grip): Clip | undefined {
 const clips = new Map<string, Clip | undefined>();
 
 /** A move as it is done with a weapon held like this. Undefined if such weapons don't do it. */
-export function getClip(name: Move, grip: Grip): Clip | undefined {
-    const key = `${name} ${grip}`;
-    if (!clips.has(key)) clips.set(key, createClip(allMoves[name], grip));
+export function getClip(name: Move, grip: Grip, legs: LegCount = 2): Clip | undefined {
+    const key = `${name} ${grip} ${legs}`;
+    if (!clips.has(key)) clips.set(key, createClip(allMoves[name], grip, legs));
     return clips.get(key);
 }

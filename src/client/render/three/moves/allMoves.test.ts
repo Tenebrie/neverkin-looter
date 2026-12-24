@@ -56,3 +56,16 @@ describe.each(MOVE_NAMES)('%s', (name) => {
         }
     });
 });
+
+it('strikes with one front hoof and then the other, on four legs only', () => {
+    const [right, left] = [getClip('lash', 'fist', 4), getClip('lashBack', 'fist', 4)];
+    const strikeOf = (clip: typeof right) => {
+        const { ats = [], values = [] } = clip?.tracks.paw ?? {};
+        return values[ats.indexOf(0)];
+    };
+    expect(strikeOf(right)).toBe(1);
+    expect(strikeOf(left)).toBe(-1);
+    expect(getClip('lash', 'fist')?.tracks.paw).toBeUndefined();
+    // The others do the same as on two.
+    expect(getClip('whirl', 'fist', 4)).toEqual(getClip('whirl', 'fist'));
+});

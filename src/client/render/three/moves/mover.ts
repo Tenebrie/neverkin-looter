@@ -1,6 +1,6 @@
 import type { Move } from '../../../../sim/vfx.ts';
 import type { ActorView } from '../../renderer.ts';
-import type { Clip } from './allMoves.ts';
+import type { Clip, LegCount } from './allMoves.ts';
 import { getClip, isMove } from './allMoves.ts';
 import type { Lasts, Track } from './moveCurves.ts';
 import { moveAhead, paceMove, sampleTrack } from './moveCurves.ts';
@@ -17,7 +17,16 @@ export const STANCE = {
     ...{ both: 0, turn: 0, lean: 0, bow: 0, sink: 0, shift: 0, step: 0, rise: 0, spin: 0 },
     /** How far the hips turn along with the chest. */
     hips: 0,
-    ...{ raiseRight: 0, kneeRight: 0, raiseLeft: 0, kneeLeft: 0, legs: 0, rear: 0, flare: 0 },
+    ...{
+        raiseRight: 0,
+        kneeRight: 0,
+        raiseLeft: 0,
+        kneeLeft: 0,
+        legs: 0,
+        rear: 0,
+        paw: 0,
+        flare: 0,
+    },
     /** Whether a weapon is being used, from 0 to 1, for those that open up for it. */
     used: 0,
     /** How much of what is in either hand is gone, as it was thrown, from 0 to 1. */
@@ -93,7 +102,10 @@ interface Playing {
  * anything may interrupt anything at any time. A body that can't spin as often as a move says does all of
  * it in `mostTurns`.
  */
-export function createMover({ mostTurns = Infinity }: { mostTurns?: number } = {}) {
+export function createMover({
+    mostTurns = Infinity,
+    legs = 2,
+}: { mostTurns?: number; legs?: LegCount } = {}) {
     const target = { ...STANCE };
     /** The target a frame before, for how fast it moves. */
     const before = { ...STANCE };
@@ -117,11 +129,11 @@ export function createMover({ mostTurns = Infinity }: { mostTurns?: number } = {
     const choose = (name: Move, isLeftsTurn: boolean): Playing | undefined => {
         const isBare = !grips.main && !grips.off;
         const [mainGrip, offGrip] = isBare ? (['fist', 'fist'] as const) : [grips.main, grips.off];
-        const ofMain = getClip(name, mainGrip ?? 'fist');
+        const ofMain = getClip(name, mainGrip ?? 'fist', legs);
         // Without the weapon, it is always the right hand, whatever is in it.
         if (ofMain && !ofMain.usesWeapon) return { asked: name, name, clip: ofMain, isLeft: false };
         const canMain = mainGrip && ofMain;
-        const canOff = offGrip && getClip(name, offGrip);
+        const canOff = offGrip && getClip(name, offGrip, legs);
         // One hand at a time: the one whose turn it is, unless only the other one can do it.
         const isLeft = canOff !== undefined && (canMain === undefined || isLeftsTurn);
         const clip = isLeft ? canOff : canMain;
@@ -133,7 +145,7 @@ export function createMover({ mostTurns = Infinity }: { mostTurns?: number } = {
         const chosen = choose(name, isLeftsTurn);
         if (!chosen || !last || sinceLast > SOON) return chosen;
         if (last.asked !== name || last.isLeft !== chosen.isLeft) return chosen;
-        const next = getClip(last.name, gripOf(chosen.isLeft))?.then;
+        const next = getClip(last.name, gripOf(chosen.isLeft), legs)?.then;
         const following = next && choose(next, isLeftsTurn);
         return following ? { ...following, asked: name } : chosen;
     };
@@ -203,6 +215,7 @@ export function createMover({ mostTurns = Infinity }: { mostTurns?: number } = {
             side * read(tracks.spin, at, lasts, 0) * Math.min(1, mostTurns / Math.max(1, turns));
         to.legs = read(tracks.legs, at, lasts, 0);
         to.rear = read(tracks.rear, at, lasts, 0);
+        to.paw = side * read(tracks.paw, at, lasts, 0);
         const raise = read(tracks.raise, byHips, lasts, 0);
         const knee = read(tracks.knee, byHips, lasts, 0);
         if (isLeft) [to.raiseRight, to.kneeRight] = [raise, knee];

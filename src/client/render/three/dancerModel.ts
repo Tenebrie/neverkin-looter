@@ -481,7 +481,9 @@ function pose(now: Gesture, stance: Stance): void {
             mixInto(left, 0.54, 0.5, -0.16, part);
             mixInto(right, -0.44, 0.44, 0.34, part);
             stance.low = 0.17 * part;
-            stance.lean = 0.42 * part;
+            // Into where she goes, and less so backwards.
+            const ahead = Math.cos(now.way);
+            stance.lean = (ahead > 0 ? 0.42 : 0.24) * ahead * part;
             stance.back = 0.95 * part;
             stance.flare = 0.25 * part;
             break;

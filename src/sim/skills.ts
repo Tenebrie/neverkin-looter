@@ -5,7 +5,7 @@ import { createSelfContext } from './buffs.ts';
 import type { Content, SkillArea, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
-import { aimActor, getTurnTo } from './movement.ts';
+import { aimActor, getTurnTo, toHeading } from './movement.ts';
 import type { Wielder } from './stats.ts';
 import { getReach, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
 import { pickWeapons } from './weapons.ts';
@@ -21,7 +21,17 @@ export interface Action {
     executed: boolean;
     /** The ground position aimed at when it began, or up to now if it still follows the aim. */
     aim: Vec2;
+    /**
+     * Which way it carries its user, if that isn't where they face, see `goesSideways`. From 0 up to a
+     * full turn.
+     */
+    heading?: number;
 }
+
+/** Whether a skill carries its user along while they go on facing their aim, as when they walk. */
+export const goesSideways = ({ carries }: Pick<SkillDef, 'carries'>): boolean =>
+    carries?.by === 'return' ||
+    (carries?.by === 'dash' && carries.steering !== 'none' && carries.steering.by === 'moving');
 
 /** Called when a skill takes effect, with how many ticks late that is. */
 export type OnExecute = (action: Readonly<Action>, ticksLate: number) => void;
@@ -268,7 +278,8 @@ export function isEvading(content: Content, { action }: Actor): boolean {
 /** Starts a skill, if the actor can use it now. */
 function startSkill(content: Content, actor: Actor, skill: SkillName, input: ActorInput): void {
     if (!isReady(content, actor, skill) || !hasNeeds(content, actor, skill)) return;
-    const { interrupts, aimBy, hitsAllAround, carries } = getSkillDef(content, skill);
+    const def = getSkillDef(content, skill);
+    const { interrupts, aimBy, hitsAllAround, carries } = def;
     const place = carries?.by === 'return' ? actor.buffs[carries.to]?.from : undefined;
     if (!canReturn(content, actor, skill)) return;
     if (actor.action && (!interrupts || actor.action.skill === skill)) return;
@@ -281,8 +292,15 @@ function startSkill(content: Content, actor: Actor, skill: SkillName, input: Act
             : { ...(place ?? input.aim) };
     const isSlow = getActorDef(content, actor).turnSpeed !== undefined;
     if (isSlow && !hitsAllAround && getTurnTo(actor, aim) > FACING_SLACK) return;
-    if (!isSlow || !hitsAllAround) aimActor(actor, aim);
-    actor.action = { skill, elapsed: actor.leftover, executed: false, aim };
+    const isSideways = goesSideways(def);
+    if (!isSlow || !hitsAllAround) aimActor(actor, isSideways ? input.aim : aim);
+    const [x, y] = [aim.x - position.x, aim.y - position.y];
+    // Aiming at one's own feet has no direction, so it goes where they face.
+    const heading = Math.hypot(x, y) > 0.01 ? Math.atan2(y, x) : actor.facing;
+    actor.action = {
+        ...{ skill, elapsed: actor.leftover, executed: false, aim },
+        ...(isSideways && { heading: toHeading(heading) }),
+    };
 }
 
 /**

@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { getBodyTurn } from './tippedBodies.ts';
 import type { ActorView } from '../renderer.ts';
 import { createSpring } from './spring.ts';
 import type { CreateShape } from './actorModels.ts';
@@ -421,7 +422,7 @@ const createDryadOf =
                 // Further than anyone can run means that she was put somewhere else.
                 const isWalking = speed > 0.5 && speed < 60;
                 const soften = 1 - Math.exp(-step * 12);
-                const direction = Math.atan2(dz, dx) + body.rotation.y;
+                const direction = Math.atan2(dz, dx) + getBodyTurn(body);
                 const effort = isWalking ? Math.min(1, speed / 6) : 0;
                 ahead += (Math.cos(direction) * effort - ahead) * soften;
                 aside += (Math.sin(direction) * effort - aside) * soften;
@@ -439,7 +440,7 @@ const createDryadOf =
                 else motion.velocity.multiplyScalar(1 - settle);
                 const change = motion.velocity.clone().sub(previous).divideScalar(step);
                 motion.speedUp.lerp(change, settle);
-                const facing = body.rotation.y;
+                const facing = getBodyTurn(body);
                 const forward =
                     motion.speedUp.x * Math.cos(facing) - motion.speedUp.y * Math.sin(facing);
                 const rightward =

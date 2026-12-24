@@ -46,8 +46,8 @@ export const createLeap =
         return ({ position, facing, progress }) => {
             const { x, y } = position;
             if (!landing && Math.hypot(x - last.x, y - last.y) >= SPACING) {
+                const behind = { position, facing: Math.atan2(last.y - y, last.x - x) };
                 last = { x, y };
-                const behind = { position, facing: facing + Math.PI };
                 stage.burst('shards', 4, behind, {
                     speed: [0.5, 3],
                     up: [-0.5, 1.5],

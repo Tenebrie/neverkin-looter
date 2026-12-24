@@ -114,7 +114,12 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
     const slot = getSlotInTurn(content, actor, actor.action.skill, turn);
     // Fists take turns as well.
     const isLeft = slot === undefined ? turn % 2 === 1 : slot === 'offHand';
-    return { name, progress, ...(isLeft && { isLeft }) };
+    const { heading } = actor.action;
+    return {
+        ...{ name, progress },
+        ...(isLeft && { isLeft }),
+        ...(heading !== undefined && { heading }),
+    };
 }
 
 /** The colour of the ghosts that the skill in use leaves behind, if it does. */

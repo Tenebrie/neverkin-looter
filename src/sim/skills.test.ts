@@ -189,7 +189,8 @@ describe('a dodge', () => {
         await run(rollTicks - 2, use(undefined, then));
         expect(hero.position.x).toBeCloseTo(0);
         expect(hero.position.y).toBeCloseTo((-20 * (rollTicks - 1)) / TICK_RATE);
-        expect(hero.facing).toBeCloseTo(-Math.PI / 2);
+        // Still towards the aim, which is far to the right.
+        expect(Math.cos(hero.facing)).toBeGreaterThan(0.9);
         await run(2, use());
         expect(hero.action).toBeNull();
     });
@@ -200,9 +201,25 @@ describe('a dodge', () => {
         await run(rollTicks - 2, use(undefined, right));
         expect(hero.position.x).toBeGreaterThan(0.3);
         expect(-hero.position.y).toBeGreaterThan(hero.position.x * 2);
-        // Turned towards the right, but far from all the way.
-        expect(hero.facing).toBeGreaterThan(-Math.PI / 2 + 0.3);
-        expect(hero.facing).toBeLessThan(-Math.PI / 4);
+        // Its way turned towards the right, but far from all the way.
+        const heading = Math.atan2(hero.velocity.y, hero.velocity.x);
+        expect(heading).toBeGreaterThan(-Math.PI / 2 + 0.3);
+        expect(heading).toBeLessThan(-Math.PI / 4);
+    });
+
+    it.each([
+        ['backwards', { x: -1, y: 0 }],
+        ['sideways', up],
+        ['forwards', right],
+    ])('goes %s, facing wherever the aim is by then', async (_name, move) => {
+        const { hero, run } = setupRoll();
+        await run(1, dodge(move));
+        expect(hero.facing).toBeCloseTo(0);
+        const aim = { x: hero.position.x + 5, y: hero.position.y + 5 };
+        await run(1, { ...use(undefined, move), aim });
+        expect(hero.facing).toBeCloseTo(Math.PI / 4, 1);
+        const { x, y } = hero.velocity;
+        expect(x * move.x + y * move.y).toBeCloseTo(20);
     });
 
     it('goes towards the aim when standing still', async () => {

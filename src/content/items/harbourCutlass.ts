@@ -5,7 +5,10 @@ export const harbourCutlass = defineItem({
     name: 'Harbour Cutlass',
     flavor: 'Meant for boarding ships. These days it mostly opens parcels.',
     image: {
-        alt: "A short ship's cutlass standing upright with the point at the top: a broad, slightly curved steel blade with a single edge, freckled with rust from salt water, and a dented brass bowl guard around a grip wrapped in tarred rope.",
+        alt: "A ship's cutlass standing upright with the point at the top: a broad steel blade, twice as long as the grip, whose single edge sweeps in one smooth curve to the point, freckled with rust from salt water, and a small, dented brass bowl guard close around a grip wrapped in tarred rope.",
+        style: 'facetedFantasy',
+        seed: 5,
+        size: 512,
     },
     wornOn: 'weapon',
     shape: ['#', '#', '#'],

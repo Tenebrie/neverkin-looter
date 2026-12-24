@@ -196,6 +196,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A skill moves its user with `carries`:** a dash, whose speed is a pure function of the time since it
   took effect, or a return to where they got a buff. Clients replay it with their unconfirmed inputs,
   which they couldn't do with the code in `execute`.
+- **Dodges go one way while their user looks another.** `Action.heading` is the way, and the user goes on
+  facing their aim, for every skill that `goesSideways`. Everyone hears the heading, as a body held up by a
+  wall doesn't show it.
 - **Content refers to other content by name, and the types in `names.ts` say what each is a name of.** So a
   skill can't be given where a buff belongs, and `contentNames.test.ts` finds every name written in
   content by its type, also in code, such as `stacksOf('chilled')`, where a wrong one would only ever
@@ -390,8 +393,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   player can be in the game at the same time, so neither has a copy: `World.accounts` holds what each player
   has, and `Actor.account` says which one is theirs. Every action between the bag and an account gives both
   back at once, see `changeLocker` and `trade`, so that nothing is lost or there twice. It only works near
-  someone who offers that screen, on the server too. A client only hears about its own. In the save, the
-  locker and the scrap are optional parts of the player, so older versions keep them without knowing them.
+  someone who offers that screen, on the server too. A client only hears about its own. In the save, each
+  part of an account is optional, so older versions keep it without knowing it.
 - **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen: the bag, the
   locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold. What is carried off a
   shelf stays the shop's until it is put down: only the player's own client knows of it, and `buy` pays and

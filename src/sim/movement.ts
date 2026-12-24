@@ -63,24 +63,31 @@ export function moveActor(
 }
 
 /**
- * Moves one actor forwards by one tick at exactly this speed. Walking goes on from there. `steering`
- * is how quickly moving sideways turns it, in radians per second. Notes what it runs into, see
- * `Actor.impact`.
+ * Bends the way of a dash for one tick: moving sideways to it bends it the most, at this many radians
+ * per second, and moving along it or straight back not at all.
+ */
+export function bendHeading(heading: number, move: Vec2 | undefined, steering: number): number {
+    if (!move || (move.x === 0 && move.y === 0)) return heading;
+    const sideways = Math.sin(Math.atan2(move.y, move.x) - heading);
+    return toHeading(heading + sideways * steering * SECONDS_PER_TICK);
+}
+
+/** The same angle, from 0 up to a full turn, as in `Action.heading`. */
+export const toHeading = (angle: number): number =>
+    ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+
+/**
+ * Moves one actor by one tick at exactly this speed, whichever way it faces. Walking goes on from
+ * there. Notes what it runs into, see `Actor.impact`.
  */
 export function dashActor(
     actor: Actor,
-    move: Vec2 | undefined,
-    { speed, steering = 0 }: { speed: number; steering?: number | undefined },
+    { heading, speed }: { heading: number; speed: number },
     def: ActorDef,
     ground: Ground,
 ): void {
     if (def.fixed) return;
-    if (move && (move.x !== 0 || move.y !== 0)) {
-        const sideways = Math.sin(Math.atan2(move.y, move.x) - actor.facing);
-        const facing = actor.facing + sideways * steering * SECONDS_PER_TICK;
-        actor.facing = Math.atan2(Math.sin(facing), Math.cos(facing));
-    }
-    const ahead = { x: Math.cos(actor.facing), y: Math.sin(actor.facing) };
+    const ahead = { x: Math.cos(heading), y: Math.sin(heading) };
     actor.velocity = { x: ahead.x * speed, y: ahead.y * speed };
     advance(actor, def, ground);
     // Whatever is solid takes away the speed towards it.

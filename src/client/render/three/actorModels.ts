@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { shadeBody } from './shadows.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
+import { tipBody } from './tippedBodies.ts';
 import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
 import { createDryad, createDryadEnby, createDryadMan } from './dryadModel.ts';
 import { createBrute } from './monsters/bruteModel.ts';
@@ -202,13 +203,19 @@ export function placeBody(
     radius: number,
     pose: ActorView['pose'],
 ): void {
-    const { name, progress } = pose ?? { name: 'roll', progress: 0 };
-    tumble(model, position, facing, radius, name === 'roll' ? Math.max(0, progress) : 0);
+    const { name, progress, heading = facing } = pose ?? { name: 'roll', progress: 0 };
     const { body } = model;
+    const roll = name === 'roll' ? Math.max(0, progress) : 0;
+    tumble(model, position, { facing, heading }, radius, roll);
     if (name === 'leap') {
         const part = Math.max(0, progress);
         body.position.y += Math.sin(part * Math.PI) * 1.1;
-        body.rotation.z = Math.cos(part * Math.PI) * 0.35 * Math.min(1, part * 8);
+        const rise = Math.cos(part * Math.PI) * 0.35 * Math.min(1, part * 8);
+        tipBody(body, facing, heading, -rise);
+    } else if (name === 'glide') {
+        // Forwards and backwards she leans by herself, see `dancerModel.ts`.
+        const part = Math.sin(Math.min(1, Math.max(0, progress)) * Math.PI);
+        tipBody(body, facing, heading, part * 0.2 * Math.abs(Math.sin(heading - facing)));
     } else if (name === 'kick') {
         // She turns around, gathers herself, and then strikes all at once.
         const part = 1 + Math.min(0, progress);
@@ -221,11 +228,11 @@ export function placeBody(
     }
 }
 
-/** Rolls the body forwards once, from 0 to 1. */
+/** Rolls the body over once towards `heading`, from 0 to 1. */
 function tumble(
     { body, height }: BuiltActor,
     { x, y }: Vec2,
-    facing: number,
+    { facing, heading }: { facing: number; heading: number },
     radius: number,
     roll: number,
 ): void {
@@ -238,11 +245,11 @@ function tumble(
     const aside = Math.sin(angle) * centre;
     const middle = radius + (centre - radius) * Math.abs(Math.cos(angle));
     body.position.set(
-        x - aside * Math.cos(facing),
+        x - aside * Math.cos(heading),
         middle - Math.cos(angle) * centre,
-        y - aside * Math.sin(facing),
+        y - aside * Math.sin(heading),
     );
-    body.rotation.set(0, -facing, -angle);
+    tipBody(body, facing, heading, angle);
     body.scale.y = curled;
 }
 

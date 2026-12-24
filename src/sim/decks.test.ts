@@ -143,7 +143,7 @@ describe('decks in the sea', () => {
                 const thrown = spawn(start);
                 const [x, y] = [Math.cos(angle) * 300, Math.sin(angle) * 300];
                 for (let i = 0; i < 20; i++) {
-                    dashActor(dashing, undefined, { speed: 40 }, walker, town);
+                    dashActor(dashing, { heading: angle, speed: 40 }, walker, town);
                     dragActor(thrown, { velocity: { x, y }, ticksLeft: 5 }, walker, town);
                     expect(isDry(dashing.position)).toBe(true);
                     expect(isDry(thrown.position)).toBe(true);

@@ -7,6 +7,9 @@ export const lightningStaff = defineItem({
     flavor: 'A lightning rod from a ship that was never struck twice. Once was enough.',
     image: {
         alt: 'A tall staff standing upright, made from the lightning rod of a ship: a shaft of dark, salt-worn wood with a thick copper wire wound around it from end to end, green with age, a white porcelain insulator below the top, and a forked copper tip scorched black, with a small yellow spark between its points.',
+        style: 'facetedFantasy',
+        seed: 3,
+        size: 512,
     },
     wornOn: 'weapon',
     fills: 2,

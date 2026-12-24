@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import type { Cloth } from './cloth.ts';
 import { createCloth } from './cloth.ts';
+import { getBodyTurn } from './tippedBodies.ts';
 import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
 import { createSpring } from './spring.ts';
@@ -27,6 +28,8 @@ export interface Gesture {
     clock: number;
     step: number;
     pose: Pose;
+    /** Which way a dodge goes, seen from where they face. 0 is ahead. */
+    way: number;
     /** From 0, standing, to 1, running. */
     pace: number;
     /** Where the hands go, as seen from the hips, turning with the chest. */
@@ -182,7 +185,17 @@ export function createPerson(
         hairAside: createSpring(1.7, 0.25, 0.6),
     };
     const now: Gesture = {
-        ...{ clock: 0, step: 0, pose: undefined, pace: 0, turn: 0, look: 0, bow: 0, lean: 0 },
+        ...{
+            clock: 0,
+            step: 0,
+            pose: undefined,
+            way: 0,
+            pace: 0,
+            turn: 0,
+            look: 0,
+            bow: 0,
+            lean: 0,
+        },
         weapons: { turn: 0, lean: 0, both: 0, isMoving: false },
         ...{ left: new THREE.Vector3(), right: new THREE.Vector3() },
     };
@@ -196,7 +209,7 @@ export function createPerson(
         const speed = distance / step;
         // Further than anyone can run means that they were put somewhere else.
         const isWalking = speed > 0.5 && speed < 60;
-        const facing = body.rotation.y;
+        const facing = getBodyTurn(body);
         const soften = 1 - Math.exp(-step * 12);
         pace += ((isWalking ? Math.min(1, speed / RUNNING) : 0) - pace) * soften;
 
@@ -265,6 +278,7 @@ export function createPerson(
         now.clock = clock;
         now.step = step;
         now.pose = pose;
+        now.way = pose?.heading === undefined ? 0 : pose.heading + facing;
         now.pace = pace;
         now.turn = heading * 0.25;
         now.look = now.bow = now.lean = 0;

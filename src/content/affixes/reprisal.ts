@@ -79,6 +79,7 @@ export const steadfast = defineAffix({
     grows: true,
     describe: (value) =>
         `Gain +${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,
+    ownBuffs: ['steadfastArmor'],
     react: {
         struck(ctx, { by }) {
             if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;

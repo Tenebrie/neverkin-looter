@@ -391,8 +391,18 @@ export function rollItem(
     const random = (count: number) => Math.min(count - 1, Math.floor(getNextFloat(rng) * count));
     const pick = <T>(list: readonly T[]): T | undefined =>
         list.length === 0 ? undefined : list[random(list.length)];
+    /** False for what nobody asked for, if it would make the item something that a wanted one doesn't go on. */
+    const sparesWanted = (one: ItemDef, id: string, affix: AffixDef) =>
+        !affix.alters ||
+        wanted.includes(id) ||
+        wanted.every((other) => {
+            const def = content.affixes?.[other];
+            return !def || !canRollOn(def, one) || canRollOn(def, alterDef(one, affix));
+        });
     const listCandidates = (one: ItemDef) =>
-        listAffixesFor(content, one).filter(([, affix]) => getTier(affix, level) !== undefined);
+        listAffixesFor(content, one).filter(
+            ([id, affix]) => getTier(affix, level) !== undefined && sparesWanted(one, id, affix),
+        );
     let candidates = listCandidates(def);
     const familiesOf = (kind: AffixKind, only: (affix: AffixDef) => boolean = () => true) => [
         ...new Set(

@@ -17,12 +17,16 @@ const toHealing = (amount: number): Healing => amount as unknown as Healing;
 
 export const amountOf = (healing: Healing): number => healing as unknown as number;
 
-/** What someone restores with something they do, to themselves or anyone else. */
-export const countHealing = (content: Content, healer: Actor, amount: number): Healing =>
-    toHealing(
-        amount *
-            Math.max(0, 1 + getPointShare(content, healer, getStats(content, healer).healingPower)),
-    );
+/** What someone restores with something they do, to themselves or anyone else, and at most so much. */
+export function countHealing(
+    content: Content,
+    healer: Actor,
+    amount: number,
+    most = Infinity,
+): Healing {
+    const share = getPointShare(content, healer, getStats(content, healer).healingPower);
+    return toHealing(Math.min(most, amount * Math.max(0, 1 + share)));
+}
 
 /** What nobody brings about, such as regeneration, or what was counted before and comes over time. */
 export const asItIs = (amount: number): Healing => toHealing(amount);

@@ -131,6 +131,8 @@ export function createRifts(
     loot: Pick<Loot, 'drop'>,
     drops: Pick<MonsterDrops, 'give'>,
     groundFor: (world: World) => Ground,
+    /** Ends whatever carries someone who is about to be somewhere else. */
+    stopCarrying: (actor: Actor) => void,
     /** Called once each time a boss has died, when the next level is open. */
     onCompleted: () => void,
 ) {
@@ -169,6 +171,7 @@ export function createRifts(
         const from = { ...actor.position };
         // Whatever was about to hit them is far away now.
         combat.forget(actor.id);
+        stopCarrying(actor);
         actor.position = { ...to };
         actor.velocity = { x: 0, y: 0 };
         getUsedTo(actor);

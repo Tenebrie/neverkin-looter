@@ -292,3 +292,18 @@ export function distanceToLine(point: Vec2, from: Vec2, to: Vec2): number {
             : 0;
     return Math.hypot(point.x - from.x - x * part, point.y - from.y - y * part);
 }
+
+/**
+ * How far along the way from one point to another a circle first touches a point, as a share of the way,
+ * if it touches it at all. 0 if it does from the start.
+ */
+export function getTouchPart(point: Vec2, from: Vec2, to: Vec2, radius: number): number {
+    const [x, y] = [to.x - from.x, to.y - from.y];
+    const length = Math.hypot(x, y);
+    if (length === 0) return 0;
+    const [dx, dy] = [point.x - from.x, point.y - from.y];
+    const along = (dx * x + dy * y) / length;
+    const aside = (dx * y - dy * x) / length;
+    const before = Math.sqrt(Math.max(0, radius * radius - aside * aside));
+    return Math.max(0, along - before) / length;
+}

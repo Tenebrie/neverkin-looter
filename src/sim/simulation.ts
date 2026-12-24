@@ -202,6 +202,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         loot,
         drops,
         groundFor,
+        (actor) => abilities.stopCarrying(actor),
         () => restockShops(content, world),
     );
     const abilities = createAbilities(

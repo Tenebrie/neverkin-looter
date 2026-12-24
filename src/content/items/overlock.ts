@@ -35,11 +35,14 @@ export const overlock = defineItem({
     theme: { hot: 0xffe6de, main: 0xf0402c, deep: 0x5a0d0a },
     image: {
         alt:
-            'A slender rapier standing upright with the point at the top. Its blade is one long, straight, ' +
-            'polished steel sewing machine needle with a narrow groove along it and an eye near the point, and a ' +
-            'bright red thread runs through the eye and trails down beside the blade. Its guard is made of the ' +
-            'round black hand wheel and the small curled brass thread guides of an old sewing machine, and its ' +
-            'straight grip is wrapped tightly in the same red thread.',
+            'A slender rapier standing upright with the point at the top. Its blade is one very long, thin, round, ' +
+            'polished steel sewing machine needle with an eye near the point. A thick, bright red thread runs ' +
+            'through the eye, winds around the blade in a few wide, loose loops and trails off beside it in a ' +
+            'long curl. Its guard is made of the round black hand wheel and the small curled brass thread guides ' +
+            'of an old sewing machine, and its straight grip is wrapped tightly in the same red thread.',
+        style: 'facetedFantasy',
+        seed: 6,
+        size: 512,
     },
     wornModel: { name: 'overlock', color: 0xd4dae2, trim: 0xe03424 },
     weapon: {

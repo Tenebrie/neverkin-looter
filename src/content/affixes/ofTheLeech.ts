@@ -23,13 +23,9 @@ export const ofTheLeech = defineAffix<Drunk>({
             // A world that started over has its time start over too.
             if (ctx.now - state.since >= 1 || ctx.now < state.since)
                 Object.assign(state, { since: ctx.now, healed: 0 });
-            const healing = Math.min(
-                (amount * ctx.value) / 100,
-                ctx.maxHealthOf(ctx.wearer) * MOST - state.healed,
-            );
-            if (healing <= 0) return;
-            state.healed += healing;
-            ctx.heal(ctx.wearer, healing);
+            const most = ctx.maxHealthOf(ctx.wearer) * MOST - state.healed;
+            if (most <= 0) return;
+            state.healed += ctx.heal(ctx.wearer, (amount * ctx.value) / 100, { most });
         },
     },
 });

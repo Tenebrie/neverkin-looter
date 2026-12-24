@@ -230,6 +230,12 @@ describe('an affix that alters its item', () => {
     });
 });
 
+it('never lets one that nobody asked for push out one that is wanted', () => {
+    const affixes = { burning, ...listPlain('suffix', 3), ofIron: askers.ofIron };
+    const all = rollMany(toContent(affixes), 'rare', 'sword', { wanted: ['ofIron'] });
+    expect(getShare(all, (item) => idsOf(item).includes('ofIron'))).toBe(1);
+});
+
 describe('what an item is with what alters it', () => {
     const content = toContent(both);
     const hot = { id: 1, kind: 'sword', level: 1, affixes: [{ id: 'burning', value: 1 }] };

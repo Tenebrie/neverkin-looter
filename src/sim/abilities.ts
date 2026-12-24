@@ -26,7 +26,7 @@ import {
 import type { Action } from './skills.ts';
 import { getCooldown, getRecharge, getTurn, isDodge, setCooldown } from './skills.ts';
 import type { TieEnd, TieInUse } from './ties.ts';
-import { distanceToLine } from './ties.ts';
+import { distanceToLine, getTouchPart } from './ties.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 
 /**
@@ -398,9 +398,10 @@ export function createAbilities(
                     )
                     .map(({ target, at }) => ({
                         target,
+                        met: getTouchPart(at, from, point, radius + getRadius(content, target)),
                         distance: Math.hypot(at.x - from.x, at.y - from.y),
                     }))
-                    .sort((a, b) => a.distance - b.distance)
+                    .sort((a, b) => a.met - b.met || a.distance - b.distance)
                     .map(({ target }) => target);
             },
             show(center, radius, { variant, unforeseen: isUnforeseen = false } = {}) {
@@ -653,6 +654,23 @@ export function createAbilities(
                 begin(user, { skill, aim }, cast);
                 await finishTurn();
             }
+        },
+
+        /**
+         * Ends a skill that is carrying its user, who is suddenly somewhere else. It would otherwise go on
+         * as if they had run all the way there.
+         */
+        stopCarrying(user: Actor): void {
+            for (const ability of running) {
+                if (ability.user.id !== user.id || !ability.used) continue;
+                if (user.action?.skill !== ability.skill) continue;
+                if (!getSkillDef(content, ability.skill).carries) continue;
+                ability.cancelled = true;
+                running.delete(ability);
+                user.action = null;
+                emit({ type: 'cancel', source: user.id, ability: ability.id });
+            }
+            waiting = waiting.filter(({ ability }) => !ability.cancelled);
         },
 
         /** Stops what a dead or departed actor was doing. */

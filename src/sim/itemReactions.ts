@@ -8,7 +8,7 @@ import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
-import { countHealing } from './healing.ts';
+import { amountOf, countHealing } from './healing.ts';
 import { getWornItems } from './inventory.ts';
 import { TICK_RATE } from './config.ts';
 import type { AffixState } from './items.ts';
@@ -46,8 +46,8 @@ export interface ItemContext {
     opponentsNear(point: Vec2, radius: number): Actor[];
     /** Those on the wearer's side that touch a circle, the wearer too. */
     friendsNear(point: Vec2, radius: number): Actor[];
-    /** With the wearer's Healing Power. */
-    heal(actor: Actor, amount: number): void;
+    /** With the wearer's Healing Power, and no more than `most` with it. Returns how much that is. */
+    heal(actor: Actor, amount: number, options?: { most?: number }): number;
     /**
      * Leaves the effects of this much damage of each type, as if it had landed, but harms nobody.
      * Each type counts as a whole hit of its own, see `AilmentContext.share`.
@@ -179,7 +179,11 @@ export function createItemReactions(
             take: (actor, buff, stacks) => takeBuff(actor, buff, stacks),
             opponentsNear,
             friendsNear: (point, radius) => near(point, radius, true),
-            heal: (actor, amount) => combat().heal(actor, countHealing(content, wearer, amount)),
+            heal(actor, amount, { most } = {}) {
+                const healing = countHealing(content, wearer, amount, most);
+                combat().heal(actor, healing);
+                return amountOf(healing);
+            },
             afflict(target, parts) {
                 const whole: Partial<Record<DamageType, TypePart>> = {};
                 for (const [type, amount] of Object.entries(parts) as [DamageType, number][])

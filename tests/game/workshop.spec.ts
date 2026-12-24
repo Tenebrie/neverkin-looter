@@ -71,3 +71,15 @@ test('a base shows only at the levels it drops at, and a trait opens affixes to 
     await page.getByRole('button', { name: 'Undo Traits' }).click();
     await expect(poised).toHaveCount(0);
 });
+
+test('the game’s terminal opens it in a tab of its own', async ({ page }) => {
+    await page.goto('/?renderer=flat');
+    await page.waitForFunction(() => window.game?.playerId !== undefined);
+    await page.keyboard.press('Backquote');
+    await expect(page.locator('#terminal input')).toBeFocused();
+    await page.keyboard.type('workshop');
+    const opened = page.waitForEvent('popup');
+    await page.keyboard.press('Enter');
+    await expect((await opened).locator('.tabs a', { hasText: 'Affixes' })).toBeVisible();
+    await expect(page.locator('#terminal .output')).toContainText('Opened the item workshop');
+});

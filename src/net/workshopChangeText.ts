@@ -1,7 +1,14 @@
+import { describeRollsOn } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { StatName } from '../sim/stats.ts';
 import { DAMAGE_TYPES, FLAT_STATS, resistanceOf } from '../sim/stats.ts';
-import type { Change, FieldValue, TierValue } from './workshopChanges.ts';
+import type {
+    Change,
+    FieldValue,
+    LevelsValue,
+    RollsOnValue,
+    TierValue,
+} from './workshopChanges.ts';
 import { STATS_FIELD } from './workshopChanges.ts';
 
 // What the item workshop's changes read as, on its page and in what it sends.
@@ -16,24 +23,24 @@ const LABELS: Readonly<Record<string, string>> = {
     'weapon.damage.min': 'Least damage',
     'weapon.damage.max': 'Most damage',
     'weapon.speed': 'Attack speed',
-    'weapon.tags': 'Traits',
+    tags: 'Tags',
+    description: 'Meaning',
     kind: 'Kind',
     family: 'Family',
     rollsOn: 'Rolls on',
-    onWeapons: 'Of weapons',
     tiers: 'Tiers',
     guaranteed: 'Guaranteed',
     grows: 'Grows with level',
 };
 
-/** Where the names of stats come from. */
-export type StatNames = Pick<Content, 'glossary' | 'damageTypes'>;
+/** Where the names of stats and tags come from. */
+export type Names = Pick<Content, 'glossary' | 'damageTypes' | 'itemTags' | 'weaponKinds'>;
 
 const findStat = (field: string): StatName | undefined =>
     field.startsWith(STATS_FIELD) ? (field.slice(STATS_FIELD.length) as StatName) : undefined;
 
 /** What a field is called, such as `Drop weight`, or `Health` for a stat, as tooltips have it. */
-export function getFieldLabel(field: string, { glossary, damageTypes }: StatNames): string {
+export function getFieldLabel(field: string, { glossary, damageTypes }: Names): string {
     const stat = findStat(field);
     if (stat === undefined) return LABELS[field] ?? field;
     const type = DAMAGE_TYPES.find((one) => resistanceOf(one) === stat);
@@ -51,7 +58,6 @@ export function isShare(field: string): boolean {
 /** What it means when a definition leaves a field out, unless that is nothing. */
 const UNSAID: Readonly<Record<string, string>> = {
     dropLevels: 'every level',
-    onWeapons: 'any weapon',
     'weapon.speed': '100%',
     guaranteed: 'no',
     grows: 'no',
@@ -60,6 +66,10 @@ const UNSAID: Readonly<Record<string, string>> = {
 /** A name in the code as words, such as `single wielding` for `singleWielding`. */
 export const toWords = (name: string): string =>
     name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+
+/** What a tag is called, such as `tarot deck`. One that content doesn't know is called as in the code. */
+export const getTagName = ({ itemTags, weaponKinds }: Names, tag: string): string =>
+    itemTags?.[tag]?.name || weaponKinds?.[tag] || toWords(tag);
 
 /** Item levels, of which the last may be open, such as `levels 1–5`. */
 export function describeLevels({ from, to }: { from: number; to?: number }): string {
@@ -72,25 +82,25 @@ const isList = (value: FieldValue): value is readonly string[] | readonly TierVa
 const isTiers = (value: readonly string[] | readonly TierValue[]): value is readonly TierValue[] =>
     typeof value[0] === 'object';
 
-function describeList(value: readonly string[] | readonly TierValue[]): string {
+function describeList(value: readonly string[] | readonly TierValue[], names: Names): string {
     if (value.length === 0) return 'nothing';
-    if (!isTiers(value)) return value.map(toWords).join(', ');
+    if (!isTiers(value)) return value.map((tag) => getTagName(names, tag)).join(', ');
     return value
         .map(({ level, min, max }) => `from level ${level}: ${min}${min === max ? '' : `–${max}`}`)
         .join('; ');
 }
 
 /** What a field holds in words, such as `from level 1: 8–12` for tiers. */
-export function describeField(field: string, value: FieldValue): string {
+export function describeField(field: string, value: FieldValue, names: Names = {}): string {
     if (value === null) return UNSAID[field] ?? 'nothing';
     if (typeof value === 'string') return `“${value}”`;
     if (typeof value === 'boolean') return value ? 'yes' : 'no';
     if (typeof value === 'number')
         return isShare(field) ? `${Number((value * 100).toFixed(4))}%` : `${value}`;
-    // Before the rest, as every list has something called `with`.
-    if (isList(value)) return describeList(value);
-    if ('from' in value) return describeLevels(value);
-    return 'with' in value ? `only ${toWords(value.with)}` : `all but ${toWords(value.without)}`;
+    if (isList(value)) return describeList(value, names);
+    if (field !== 'rollsOn') return describeLevels(value as LevelsValue);
+    const slots = value as RollsOnValue;
+    return describeRollsOn(slots, (name) => getTagName(names, name)) || 'nothing';
 }
 
 /** What was, if the change replaces something, and what it asks for. */
@@ -100,13 +110,13 @@ export interface ChangeText {
     after?: string;
 }
 
-export function describeChange(change: Change, names: StatNames): ChangeText {
+export function describeChange(change: Change, names: Names): ChangeText {
     switch (change.type) {
         case 'field':
             return {
                 title: getFieldLabel(change.field, names),
-                before: describeField(change.field, change.from),
-                after: describeField(change.field, change.to),
+                before: describeField(change.field, change.from, names),
+                after: describeField(change.field, change.to, names),
             };
         case 'text':
             return {
@@ -121,7 +131,7 @@ export function describeChange(change: Change, names: StatNames): ChangeText {
                     .filter(([, value]) => value !== null && value !== '')
                     .map(
                         ([field, value]) =>
-                            `${getFieldLabel(field, names)}: ${describeField(field, value)}`,
+                            `${getFieldLabel(field, names)}: ${describeField(field, value, names)}`,
                     ),
                 ...(text ? [`Line: ${describeField('', text)}`] : []),
                 ...(does ? [`What it should do: ${does}`] : []),

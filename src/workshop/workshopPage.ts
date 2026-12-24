@@ -1,3 +1,4 @@
+import { REPORT } from '../client/bindings.ts';
 import { createKeywordStack } from '../client/keywordStack.ts';
 import { content } from '../content/gameContent.ts';
 import { createAffixGrid } from './affixGrid.ts';
@@ -8,7 +9,10 @@ import { createDraft, STORED_AS } from './draft.ts';
 import { countIssues, createIssuesView } from './issuesView.ts';
 import type { Part } from './pageParts.ts';
 import { fill, isField, make } from './pageParts.ts';
+import { createDraftUpgrade } from './oldDrafts.ts';
 import { rollAgain } from './previewPane.ts';
+import { createProblemReport } from './problemReport.ts';
+import { createTagsView } from './tagsView.ts';
 import type { View } from './workshopAddress.ts';
 import { formatAddress, parseAddress, VIEWS } from './workshopAddress.ts';
 import { createWorkshopConnection } from './workshopConnection.ts';
@@ -16,12 +20,13 @@ import type { Workshop } from './workshopState.ts';
 import { createWorkshop } from './workshopState.ts';
 import './workshop.css';
 
-// The item workshop: a page of its own to browse, check and edit items and affixes. It never changes the
+// The item workshop: a page of its own to browse, check and edit items, affixes and tags. It never changes the
 // code: edits are a draft in this browser, which is sent to the server as a report.
 
 const TITLES: Readonly<Record<View, string>> = {
     items: 'Items',
     affixes: 'Affixes',
+    tags: 'Tags',
     grid: 'Grid',
     issues: 'Issues',
     balance: 'Balance',
@@ -31,6 +36,7 @@ const TITLES: Readonly<Record<View, string>> = {
 const VIEW_PARTS: Readonly<Record<View, (workshop: Workshop) => Part>> = {
     items: (workshop) => createBrowserView(workshop, 'item'),
     affixes: (workshop) => createBrowserView(workshop, 'affix'),
+    tags: createTagsView,
     grid: createAffixGrid,
     issues: createIssuesView,
     balance: createBalanceView,
@@ -41,7 +47,7 @@ const VIEW_PARTS: Readonly<Record<View, (workshop: Workshop) => Part>> = {
 const getDepth = () => (history.state as { depth?: number } | null)?.depth ?? 0;
 
 let address = parseAddress(location.hash);
-const draft = createDraft(localStorage, () => refresh());
+const draft = createDraft(localStorage, () => refresh(), createDraftUpgrade(content));
 const workshop = createWorkshop(content, draft, createWorkshopConnection(), {
     getAddress: () => address,
     go(to, replace) {
@@ -57,8 +63,10 @@ const workshop = createWorkshop(content, draft, createWorkshopConnection(), {
 createKeywordStack(document.body, content);
 const tabs = make('nav', { className: 'tabs' });
 const host = make('div', { className: 'view' });
+const said = make('p', { className: 'said', attributes: { 'aria-live': 'polite' } });
+const problems = createProblemReport(workshop, (text) => (said.textContent = text));
 document.body.append(
-    make('header', { className: 'top' }, make('strong', {}, 'Item workshop'), tabs),
+    make('header', { className: 'top' }, make('strong', {}, 'Item workshop'), tabs, said),
     host,
 );
 
@@ -124,6 +132,11 @@ function goBack(target: EventTarget | null): void {
 
 window.addEventListener('keydown', (event) => {
     const { key, target } = event;
+    if (event.code === REPORT.code) {
+        event.preventDefault();
+        if (!event.repeat) problems.start();
+        return;
+    }
     const isSearch = target instanceof HTMLInputElement && target.type === 'search';
     if (key === 'Escape') {
         event.preventDefault();
@@ -169,3 +182,5 @@ window.addEventListener('storage', ({ key }) => {
 refresh();
 host.querySelector('a.row[aria-current]')?.scrollIntoView({ block: 'center' });
 document.body.dataset.ready = 'true';
+// One that was being written when the page reloaded goes on, with a new picture.
+if (problems.hasDraft) problems.start();

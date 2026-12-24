@@ -173,8 +173,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   marked `unforeseen`, and wait for the server.
 - **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
   stacks, see `SkillDef.followUp`. Both are ordinary skills.
-- **A skill names the weapon it needs, and never an item.** `SkillDef.needs` is a tag: `melee`, `ranged`
-  or a `WeaponDef.kind`. Without a weapon that has it, the skill stays in its slot, and `hasNeeds` refuses
+- **A skill names the weapon it needs, and never an item.** `SkillDef.needs` is a tag, see `getItemTags`:
+  `melee`, `ranged`, a `WeaponDef.kind` or one of `ItemDef.tags`. Without a weapon that has it, the skill stays in its slot, and `hasNeeds` refuses
   it for server, prediction and skill bar alike. Bare hands count as melee.
 - **A skill for several weapons has variations,** which are ordinary skills listed on the first one, see
   `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. A slot's
@@ -355,10 +355,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
   rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
 - **The item workshop only writes reports.** It is a page of its own at `/workshop`, in `src/workshop`,
-  to browse, check and edit items and affixes, and the game never imports from it. Edits are a draft in
+  to browse, check and edit items, affixes and tags, and the game never imports from it. Edits are a draft in
   the browser, which its previews apply to the game's content. Sending the draft makes a folder in
   `logs/workshop`, and whoever applies it changes the source. Its preview is the game's own tooltip, and
-  `canRollOn` and `listAffixesFor` tell it which affixes an item can have.
+  `canRollOn` and `listAffixesFor` tell it which affixes an item can have. F8 reports a problem with the
+  workshop itself, with the game's box and picture. Such a report lies in `logs/reports` too, but has the
+  draft in place of a world.
 - **The server takes the workshop's connections only with `--terminal`,** as for debug commands, because
   they write files and are for whoever works on the game. It also refuses pages from another host than
   its own, because any website that is open in the browser could connect to a server on this computer.

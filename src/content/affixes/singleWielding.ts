@@ -1,15 +1,13 @@
-import { defineAffix } from '../../sim/api.ts';
-import type { WeaponTag } from '../weaponKinds.ts';
+import type { AffixFamily } from '../defineAffix.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 // Single-wielding: for a weapon that wants the other hand empty. Two weapons swing faster and bring twice
 // the affixes, so these have to be worth a hand. Values are in percent.
 
-const TAG: WeaponTag = 'singleWielding';
 const singleWielding = {
-    rollsOn: ['weapon'],
-    onWeapons: { with: TAG },
+    rollsOn: { weapon: ['singleWielding'] },
     tiers: [{ level: 1, min: 12, max: 18 }],
-} as const;
+} as const satisfies AffixFamily;
 const text = 'Gain {stat} while your off-hand is empty.';
 
 export const poised = defineAffix({

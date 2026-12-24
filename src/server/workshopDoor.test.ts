@@ -6,6 +6,7 @@ import { workshopContent } from '../../tests/support/workshopContent.ts';
 import type { Message } from '../net/connection.ts';
 import type { Change } from '../net/workshopChanges.ts';
 import { isOwnPage } from './webSocketServer.ts';
+import { createReportLog, loadReportedWorld } from './reportLog.ts';
 import { createWorkshopDoor } from './workshopDoor.ts';
 import { createWorkshopLog } from './workshopLog.ts';
 
@@ -42,6 +43,7 @@ function ask(request: unknown): unknown {
     createWorkshopDoor(
         log,
         join(folder, 'images'),
+        createReportLog(join(folder, 'reports'), undefined, () => AT, 'abc1234'),
     )({
         send: (data) => {
             said = JSON.parse(data as string);
@@ -62,7 +64,10 @@ const changes: Change[] = [
     { type: 'note', about: { type: 'item', id: 'coat' }, note: 'Longer,\nand darker' },
     {
         ...{ type: 'add', about: { type: 'affix', id: 'lucky' }, text: 'Finds {value} coins.' },
-        ...{ fields: { name: 'Lucky', rollsOn: ['head'] }, does: 'More scrap' },
+        ...{
+            fields: { name: 'Lucky', rollsOn: { head: ['light', 'sword'], hand: 'any' } },
+            does: 'More scrap',
+        },
     },
 ];
 
@@ -90,7 +95,7 @@ A better coat
 ## Lucky, affix \`lucky\`
 
 - **New affix:** Name: “Lucky”
-  Rolls on: head
+  Rolls on: head (light or sword), hand
   Line: “Finds {value} coins.”
   What it should do: More scrap
 `);
@@ -101,6 +106,25 @@ A better coat
 it('says so when nothing could be kept', () => {
     writeFileSync(join(folder, 'workshop'), 'a file in the way');
     expect(ask({ type: 'send', id: 1, note: '', changes })).toEqual({ id: 1, name: null });
+});
+
+it('keeps a problem with the workshop among the reports, with the draft and without a world', () => {
+    const client = {
+        ...{ url: 'http://localhost:3000/workshop#/affixes/lucky', window: '1728x909' },
+        ...{ pixelRatio: 2, browser: 'A browser', errors: [] },
+    };
+    const draft = [{ change: changes[0], sentIn: 'a-folder' }, { change: changes[2] }];
+    const image = `data:image/jpeg;base64,${Buffer.from('picture').toString('base64')}`;
+    const report = { type: 'report', id: 3, note: 'Tags overlap', image, client, draft };
+    const name = '2026-12-24_09-05-07-tags-overlap';
+    expect(ask(report)).toEqual({ id: 3, name });
+    const saved = join(folder, 'reports', name);
+    expect(readdirSync(saved).sort()).toEqual(['report.json', 'screenshot.jpg']);
+    expect(readFileSync(join(saved, 'screenshot.jpg'), 'utf8')).toBe('picture');
+    expect(JSON.parse(readFileSync(join(saved, 'report.json'), 'utf8'))).toEqual({
+        ...{ from: 'workshop', note: 'Tags overlap', commit: 'abc1234', client, draft },
+    });
+    expect(() => loadReportedWorld(saved)).toThrow('has no world to load');
 });
 
 it('writes nothing for a request that makes no sense', () => {

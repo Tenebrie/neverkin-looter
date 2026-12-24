@@ -8,8 +8,6 @@ import { describeLevels, toWords } from '../net/workshopChangeText.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getDropWeight } from '../sim/items.ts';
 import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
-import { hasTag } from '../sim/weapons.ts';
-import type { WeaponDef } from '../sim/weapons.ts';
 
 // How the workshop sorts items and affixes. Which affixes an item can have, only `src/sim/affixes.ts`
 // says.
@@ -65,25 +63,6 @@ export const fitLevel = (def: Pick<ItemDef, 'dropLevels'>, wanted: number): numb
 /** The highest level that an item drops at, where the most affixes are open to it. */
 export const getTopLevel = (def: Pick<ItemDef, 'dropLevels'>): number =>
     listLevels(def).at(-1) ?? HIGHEST_ITEM_LEVEL;
-
-/** Every tag that a weapon has, from its kind to its traits. */
-export const listTagsOf = (weapon: WeaponDef): string[] =>
-    [
-        ...new Set([
-            ...[weapon.kind, weapon.fights, 'melee', 'ranged', weapon.power],
-            ...(weapon.tags ?? []),
-        ]),
-    ].filter((tag) => hasTag(weapon, tag));
-
-/** Every tag that some weapon has. */
-export const listWeaponTags = (content: Pick<Content, 'items'>): string[] => [
-    ...new Set(listItems(content).flatMap(([, { weapon }]) => (weapon ? listTagsOf(weapon) : []))),
-];
-
-/** Every trait that some weapon has beside its kind. */
-export const listTraits = (content: Pick<Content, 'items'>): string[] => [
-    ...new Set(listItems(content).flatMap(([, { weapon }]) => weapon?.tags ?? [])),
-];
 
 /** The bases below and above one, of which the higher is worked out from the lower. */
 export function findRelatedBases(content: Pick<Content, 'items'>, id: string) {

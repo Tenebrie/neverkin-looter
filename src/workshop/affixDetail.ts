@@ -8,13 +8,13 @@ import {
     createSwitchField,
     createTextField,
     createTiersField,
-    createWeaponsField,
 } from './fieldEditors.ts';
 import { describeRange } from './itemDetail.ts';
 import { createLineEditors } from './lineEditors.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
 import { listItemsWith } from './previewPane.ts';
+import { createRollsOnField } from './rollsOnField.ts';
 import { createHeading, makeSection } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
 import { findAdded, findShown, getContentOf } from './workshopState.ts';
@@ -58,13 +58,6 @@ export function createAffixDetail(workshop: Workshop, about: Subject): Part {
     const listFamilies = () => [
         ...new Set(listAffixes(workshop.drafted.content).map(([, { family }]) => family)),
     ];
-    // Whatever affixes roll on in the code, and wherever items are worn.
-    const listTargets = () => [
-        ...new Set([
-            ...listPlaces(workshop.drafted.content),
-            ...listAffixes(workshop.base).flatMap(([, { rollsOn }]) => rollsOn),
-        ]),
-    ];
     const heading = createHeading(workshop, about, () => {
         const affix = findShown(workshop, about) as AffixDef | undefined;
         if (!affix) return [];
@@ -85,14 +78,10 @@ export function createAffixDetail(workshop: Workshop, about: Subject): Part {
     const rules = [
         createChoiceField({
             ...{ ...options, field: 'kind' },
-            getChoices: () => ['prefix', 'suffix'],
+            choices: ['prefix', 'suffix'],
         }),
         createTextField({ ...options, field: 'family', suggestions: listFamilies }),
-        createChoiceField({
-            ...{ ...options, field: 'rollsOn', list: 'needed' },
-            getChoices: listTargets,
-        }),
-        createWeaponsField(options),
+        createRollsOnField(options),
         createTiersField(options),
         createSwitchField({ ...options, field: 'grows' }),
         createSwitchField({ ...options, field: 'guaranteed' }),

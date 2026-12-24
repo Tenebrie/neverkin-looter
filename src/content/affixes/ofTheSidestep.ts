@@ -1,4 +1,4 @@
-import { defineAffix } from '../../sim/api.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 /** How long it lasts after a dodge, in seconds. */
 const READIED = 1.5;
@@ -11,7 +11,7 @@ export const ofTheSidestep = defineAffix({
     name: 'of the Sidestep',
     kind: 'suffix',
     family: 'sidestep',
-    rollsOn: ['feet', 'hooves', 'legs', 'hands', 'weapon'],
+    rollsOn: { feet: 'any', hooves: 'any', legs: 'any', hands: 'any', weapon: 'any' },
     tiers: [{ level: 1, min: 25, max: 25 }],
     afterDodge: {
         text: `Gain {stat} for ${READIED} s after dodging.`,

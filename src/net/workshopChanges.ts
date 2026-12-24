@@ -1,9 +1,12 @@
-// What the item workshop asks for, see `src/workshop`: changes to items and affixes, as data. It
+import type { AffixDef } from '../sim/affixes.ts';
+import { JPEG_DATA_URL } from './protocol.ts';
+
+// What the item workshop asks for, see `src/workshop`: changes to items, affixes and tags, as data. It
 // sends them to the server, which keeps them for whoever changes the code.
 
-/** What a change is about, by its key in `Content.items` or `Content.affixes`. */
+/** What a change is about, by its key in `Content.items`, `Content.affixes` or `Content.itemTags`. */
 export interface Subject {
-    type: 'item' | 'affix';
+    type: 'item' | 'affix' | 'tag';
     id: string;
 }
 
@@ -23,8 +26,7 @@ export interface LevelsValue {
     to?: number;
 }
 
-/** As `AffixDef.onWeapons`. */
-export type WeaponsValue = { with: string } | { without: string };
+export type RollsOnValue = AffixDef['rollsOn'];
 
 /** What a field holds, or null if the definition doesn't have it. */
 export type FieldValue =
@@ -34,7 +36,7 @@ export type FieldValue =
     | readonly string[]
     | readonly TierValue[]
     | LevelsValue
-    | WeaponsValue
+    | RollsOnValue
     | null;
 
 /** Fields by their path in the definition, such as `image.alt`. */
@@ -52,8 +54,8 @@ export type Change =
      */
     | { type: 'text'; about: Subject; from: string; to: string; value: number; level: number }
     /**
-     * A new item or affix, with what it should do in words. An item starts as a copy of `like`,
-     * without what makes that unique. `text` is an affix's line, with `{value}` for what it rolled.
+     * Something new, with what it should do in words. An item starts as a copy of `like`, without what
+     * makes that unique. `text` is an affix's line, with `{value}` for what it rolled.
      */
     | { type: 'add'; about: Subject; like?: string; fields: Fields; text?: string; does: string }
     | { type: 'remove'; about: Subject }
@@ -78,9 +80,41 @@ export interface Drawing {
     seed: number;
 }
 
+/** A change in the draft, and the folder that it was sent in, once it was. */
+export interface DraftEntry {
+    change: Change;
+    sentIn?: string;
+}
+
+/** An error on the page, as `collectPageErrors` keeps it. */
+export interface ReportedError {
+    at: string;
+    message: string;
+    times?: number;
+    stack?: string;
+}
+
+/** A problem with the workshop itself, reported as those in the game are. */
+export interface WorkshopReport {
+    note: string;
+    /** A JPEG data URL of the page, unless it couldn't be drawn, for which `captureError` has the reason. */
+    image?: string;
+    client: {
+        /** With the view and what is chosen in it, see `Address`. */
+        url: string;
+        window: string;
+        pixelRatio: number;
+        browser: string;
+        errors: readonly ReportedError[];
+        captureError?: string;
+    };
+    draft: readonly DraftEntry[];
+}
+
 /** What the workshop asks the server. It answers each with the same `id`. */
 export type WorkshopRequest =
     | { type: 'send'; id: number; note: string; changes: readonly Change[] }
+    | ({ type: 'report'; id: number } & WorkshopReport)
     | { type: 'listDrawings'; id: number; item: string }
     | { type: 'getDrawing'; id: number; run: string; file: string };
 
@@ -88,6 +122,8 @@ export type WorkshopRequest =
 export interface WorkshopAnswers {
     /** The folder they are kept in, or null if they couldn't be kept. */
     send: { name: string | null };
+    /** The same. */
+    report: { name: string | null };
     listDrawings: { drawings: readonly Drawing[] };
     /** A data URL, or null if there is no such drawing. */
     getDrawing: { image: string | null };
@@ -96,7 +132,9 @@ export interface WorkshopAnswers {
 /** Where the server takes these requests, beside those of players. */
 export const WORKSHOP_PATH = '/workshop';
 
-const [MAX_TEXT, MAX_NAME, MAX_CHANGES, MAX_LIST] = [4000, 64, 2000, 200];
+/** No text in a request is longer. */
+export const MAX_TEXT = 4000;
+const [MAX_NAME, MAX_CHANGES, MAX_LIST] = [64, 2000, 200];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -127,10 +165,14 @@ const isLevels = (value: unknown): value is LevelsValue =>
     Object.keys(value).every((key) => key === 'from' || key === 'to') &&
     isCount(value.from) &&
     (!('to' in value) || (isCount(value.to) && value.to >= value.from));
-const isWeapons = (value: unknown): value is WeaponsValue =>
+const isRollsOn = (value: unknown): value is RollsOnValue =>
     isRecord(value) &&
-    Object.keys(value).length === 1 &&
-    isName('with' in value ? value.with : value.without);
+    Object.keys(value).length <= MAX_LIST &&
+    Object.entries(value).every(
+        ([slot, rule]) =>
+            isName(slot) &&
+            (rule === 'any' || (Array.isArray(rule) && rule.length > 0 && isListOf(isName)(rule))),
+    );
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isKind = (value: unknown): value is 'prefix' | 'suffix' =>
     value === 'prefix' || value === 'suffix';
@@ -146,7 +188,7 @@ const FIELDS: Readonly<Record<Subject['type'], ReadonlyMap<string, Check>>> = {
         ['image.alt', isText],
         ['drop', isNumber],
         ['dropLevels', isLevels],
-        ['weapon.tags', isListOf(isName)],
+        ['tags', isListOf(isName)],
         ['weapon.damage.min', isNumber],
         ['weapon.damage.max', isNumber],
         ['weapon.speed', isNumber],
@@ -155,11 +197,14 @@ const FIELDS: Readonly<Record<Subject['type'], ReadonlyMap<string, Check>>> = {
         ['name', isText],
         ['kind', isKind],
         ['family', isText],
-        ['rollsOn', isListOf(isName)],
-        ['onWeapons', isWeapons],
+        ['rollsOn', isRollsOn],
         ['tiers', isListOf(isTier)],
         ['guaranteed', isBoolean],
         ['grows', isBoolean],
+    ]),
+    tag: new Map<string, Check>([
+        ['name', isText],
+        ['description', isText],
     ]),
 };
 
@@ -170,6 +215,7 @@ const REQUIRED: ReadonlySet<string> = new Set([
     'family',
     'rollsOn',
     'tiers',
+    'description',
     'weapon.damage.min',
     'weapon.damage.max',
 ]);
@@ -192,7 +238,7 @@ function isField(type: Subject['type'], field: unknown, value: unknown): value i
 function toSubject(value: unknown): Subject | undefined {
     if (!isRecord(value) || !isName(value.id)) return undefined;
     const { type, id } = value;
-    return type === 'item' || type === 'affix' ? { type, id } : undefined;
+    return type === 'item' || type === 'affix' || type === 'tag' ? { type, id } : undefined;
 }
 
 /** A copy with nothing but what belongs in it, or undefined for anything malformed. */
@@ -222,9 +268,15 @@ export function toChange(value: unknown): Change | undefined {
         const entries = Object.entries(fields);
         if (!entries.every(([field, one]) => isField(about.type, field, one))) return undefined;
         // Only an item is a copy of another, and only an affix has a line of its own.
-        if (about.type === 'item' ? !isName(like) : !isText(text)) return undefined;
-        const rest = about.type === 'item' ? { like: like as string } : { text: text as string };
-        return { type, about, fields: Object.fromEntries(entries) as Fields, does, ...rest };
+        const change = {
+            type,
+            about,
+            fields: Object.fromEntries(entries) as Fields,
+            does,
+        } as const;
+        if (about.type === 'tag') return change;
+        if (about.type === 'item') return isName(like) ? { ...change, like } : undefined;
+        return isText(text) ? { ...change, text } : undefined;
     }
     if (type === 'remove') return { type, about };
     if (about.type !== 'item' || !isText(note)) return undefined;
@@ -236,6 +288,51 @@ export function toChange(value: unknown): Change | undefined {
         return { type, about, run, file, verdict, note };
     }
     return undefined;
+}
+
+/** A list with every entry made sure of, or undefined if any is malformed. */
+function toAll<T>(value: unknown, most: number, toOne: (one: unknown) => T | undefined) {
+    if (!Array.isArray(value) || value.length > most) return undefined;
+    const all = value.map(toOne);
+    return all.every((one) => one !== undefined) ? all : undefined;
+}
+
+function toDraftEntry(value: unknown): DraftEntry | undefined {
+    if (!isRecord(value)) return undefined;
+    const { sentIn } = value;
+    const change = toChange(value.change);
+    if (!change || (sentIn !== undefined && !isText(sentIn))) return undefined;
+    return { change, ...(sentIn !== undefined && { sentIn }) };
+}
+
+function toReportedError(value: unknown): ReportedError | undefined {
+    if (!isRecord(value)) return undefined;
+    const { at, message, times, stack } = value;
+    if (!isText(at) || !isText(message)) return undefined;
+    if ((times !== undefined && !isCount(times)) || (stack !== undefined && !isText(stack)))
+        return undefined;
+    return { at, message, ...(times !== undefined && { times }), ...(stack && { stack }) };
+}
+
+function toWorkshopReport(value: Record<string, unknown>): WorkshopReport | undefined {
+    const { note, image, client } = value;
+    if (!isText(note) || !isRecord(client)) return undefined;
+    if (image !== undefined && !(typeof image === 'string' && image.startsWith(JPEG_DATA_URL)))
+        return undefined;
+    const { url, window, pixelRatio, browser, captureError } = client;
+    const errors = toAll(client.errors, MAX_LIST, toReportedError);
+    const draft = toAll(value.draft, MAX_CHANGES, toDraftEntry);
+    if (!errors || !draft || !isNumber(pixelRatio)) return undefined;
+    if (!isText(url) || !isText(window) || !isText(browser)) return undefined;
+    if (captureError !== undefined && !isText(captureError)) return undefined;
+    return {
+        ...{ note, draft },
+        ...(image !== undefined && { image }),
+        client: {
+            ...{ url, window, pixelRatio, browser, errors },
+            ...(captureError !== undefined && { captureError }),
+        },
+    };
 }
 
 /** Returns undefined for anything malformed, as anyone could send it. */
@@ -252,11 +349,13 @@ export function parseWorkshopRequest(data: unknown): WorkshopRequest | undefined
     if (type === 'listDrawings' && isName(request.item)) return { type, id, item: request.item };
     if (type === 'getDrawing' && isFileName(request.run) && isFileName(request.file))
         return { type, id, run: request.run, file: request.file };
-    if (type !== 'send' || !isText(request.note) || !Array.isArray(request.changes))
-        return undefined;
-    if (request.changes.length === 0 || request.changes.length > MAX_CHANGES) return undefined;
-    const changes = request.changes.map(toChange);
+    if (type === 'report') {
+        const report = toWorkshopReport(request);
+        return report && { type, id, ...report };
+    }
+    if (type !== 'send' || !isText(request.note)) return undefined;
     // All or nothing, as what is left out would never be missed.
-    if (!changes.every((change) => change !== undefined)) return undefined;
+    const changes = toAll(request.changes, MAX_CHANGES, toChange);
+    if (!changes || changes.length === 0) return undefined;
     return { type, id, note: request.note, changes };
 }

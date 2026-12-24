@@ -5,12 +5,12 @@ import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
 // What is open in the workshop, which its address holds behind the `#`, so that a reload or a link
 // leads back there.
 
-export const VIEWS = ['items', 'affixes', 'grid', 'issues', 'balance', 'changes'] as const;
+export const VIEWS = ['items', 'affixes', 'tags', 'grid', 'issues', 'balance', 'changes'] as const;
 export type View = (typeof VIEWS)[number];
 
 export interface Address {
     view: View;
-    /** The item or affix that is open, or the place whose bases are compared. */
+    /** The item, affix or tag that is open, or the place whose bases are compared. */
     id: string | undefined;
     search: string;
     // The item that shows as a preview.

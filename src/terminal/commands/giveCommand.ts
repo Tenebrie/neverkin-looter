@@ -1,5 +1,6 @@
 import {
     canRollOn,
+    describeRollsOn,
     getRarity,
     getItemName,
     getTier,
@@ -7,6 +8,7 @@ import {
     rollItem,
 } from '../../sim/affixes.ts';
 import { getItemDef } from '../../sim/items.ts';
+import { getItemTags } from '../../sim/itemTags.ts';
 import { HIGHEST_ITEM_LEVEL, getItemLevel } from '../../sim/monsterDrops.ts';
 import { affix, item, number, rarity as rarityType } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
@@ -37,10 +39,10 @@ export const giveCommand = defineWorldCommand({
             const its = content.affixes?.[id];
             if (!its) continue;
             if (!canRollOn(its, def)) {
-                const { onWeapons } = its;
-                const tag = onWeapons && Object.entries(onWeapons).flat().join(' the tag ');
+                const tags = getItemTags(def);
+                const has = tags.length > 0 ? ` and has the tags ${tags.join(', ')}` : '';
                 throw new CommandError(
-                    `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}. It goes on ${its.rollsOn.join(', ')}${tag ? `, and of weapons only on those ${tag}` : ''}`,
+                    `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}${has}. It goes on ${describeRollsOn(its.rollsOn)}`,
                 );
             }
             if (!getTier(its, level))

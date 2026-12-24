@@ -1,20 +1,21 @@
-import { describeField, getFieldLabel, isShare, toWords } from '../net/workshopChangeText.ts';
+import { describeField, getFieldLabel, getTagName, isShare } from '../net/workshopChangeText.ts';
 import type {
     FieldValue,
     LevelsValue,
     NoteSubject,
     Subject,
     TierValue,
-    WeaponsValue,
 } from '../net/workshopChanges.ts';
-import { canRollOn } from '../sim/affixes.ts';
-import { LEVELS, listItems, listWeaponTags, toTitle } from './catalogue.ts';
+import { getWeaponTags } from '../sim/itemTags.ts';
+import type { ItemDef } from '../sim/items.ts';
+import { LEVELS } from './catalogue.ts';
 import { readField } from './definitionFields.ts';
 import { getChangeKey } from './draft.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make, makeChoices } from './pageParts.ts';
+import { listOwnTags } from './tagCatalogue.ts';
 import type { Workshop } from './workshopState.ts';
-import { findAdded, findBefore, findShown, setField } from './workshopState.ts';
+import { findAdded, findBefore, findShown, getNames, setField } from './workshopState.ts';
 
 // Rows that edit something: what it is called, the field, and what was there before an edit.
 
@@ -60,19 +61,19 @@ function show(field: Field, text: string): void {
     if (document.activeElement !== field && field.value !== text) field.value = text;
 }
 
-interface FieldOptions {
+export interface FieldOptions {
     workshop: Workshop;
     about: Subject;
     field: string;
 }
 
-const readShown = ({ workshop, about, field }: FieldOptions): FieldValue => {
+export const readShown = ({ workshop, about, field }: FieldOptions): FieldValue => {
     const def = findShown(workshop, about);
     return def ? readField(def, field) : null;
 };
 
 /** A row for one field, whose control `create` makes and `update` shows a value in. */
-function createFieldRow(
+export function createFieldRow(
     options: FieldOptions,
     control: HTMLElement,
     update: (value: FieldValue) => void,
@@ -88,7 +89,7 @@ function createFieldRow(
         element: row.element,
         refresh() {
             const before = findBefore(workshop, about, field);
-            row.setBefore(before && describeField(field, before.from));
+            row.setBefore(before && describeField(field, before.from, getNames(workshop)));
             update(readShown(options));
         },
     };
@@ -100,7 +101,7 @@ export function createTextField(
 ): Part {
     const { workshop, about, field, rows = 1, suggestions } = options;
     const label = getFieldLabel(field, workshop.base);
-    const isNeeded = field === 'name' || field === 'family';
+    const isNeeded = ['name', 'family', 'description'].includes(field);
     const names = { name: field, ariaLabel: label, autocomplete: 'off' } as const;
     const input: Field =
         rows > 1 ? make('textarea', { ...names, rows }) : make('input', { ...names, type: 'text' });
@@ -156,45 +157,64 @@ export function createSwitchField(options: FieldOptions): Part {
     return createFieldRow(options, control, (value) => void (input.checked = value === true));
 }
 
-/** Of a few values: one, or as many as one likes with `list`, which may do without any. */
-export function createChoiceField(
-    options: FieldOptions & {
-        getChoices: () => readonly string[];
-        list?: 'needed' | 'optional';
-        toText?: (choice: string) => string;
-    },
-): Part {
-    const { workshop, about, field, getChoices, list, toText } = options;
+/** One of a few values. */
+export function createChoiceField(options: FieldOptions & { choices: readonly string[] }): Part {
+    const { workshop, about, field, choices } = options;
+    const label = getFieldLabel(field, workshop.base);
     const control = make('div', { className: 'control' });
     return createFieldRow(options, control, (value) => {
-        const chosen = Array.isArray(value)
-            ? (value as readonly string[])
-            : value === null
-              ? []
-              : [`${value as string}`];
         const choose = (one: string) => {
             workshop.draft.settle();
-            if (!list) return setField(workshop, about, field, one);
-            const isOut = chosen.includes(one);
-            const next = isOut ? chosen.filter((other) => other !== one) : [...chosen, one];
-            // Their order means nothing, so the same ones again are no change.
-            const from = findBefore(workshop, about, field)?.from;
-            const isAsBefore =
-                Array.isArray(from) &&
-                from.length === next.length &&
-                next.every((other) => (from as readonly string[]).includes(other));
-            const isNone = next.length === 0 && list === 'optional';
-            setField(workshop, about, field, isAsBefore ? from : isNone ? null : next);
+            setField(workshop, about, field, one);
         };
-        const all = [...new Set([...getChoices(), ...chosen])];
+        fill(
+            control,
+            makeChoices(label, choices, (one) => one === value, choose),
+        );
+    });
+}
+
+/** What an item is, for skills and affixes to ask for: the tags it was given, and what its weapon says. */
+export function createTagsField(options: Omit<FieldOptions, 'field'>): Part {
+    const all = { ...options, field: 'tags' };
+    const { workshop, about } = options;
+    const control = make('div', { className: 'control tags' });
+    return createFieldRow(all, control, (value) => {
+        const { content } = workshop.drafted;
+        const chosen = (value ?? []) as readonly string[];
+        const choose = (one: string) => {
+            workshop.draft.settle();
+            const next = chosen.includes(one)
+                ? chosen.filter((other) => other !== one)
+                : [...chosen, one];
+            setField(workshop, about, all.field, next.length > 0 ? next : null);
+        };
+        const getName = (tag: string) => getTagName(content, tag);
+        const fromWeapon = getWeaponTags((findShown(workshop, about) ?? {}) as Partial<ItemDef>);
         fill(
             control,
             makeChoices(
-                getFieldLabel(field, workshop.base),
-                all,
+                getFieldLabel(all.field, workshop.base),
+                // One that was removed since is here to be taken off.
+                [...new Set([...listOwnTags(content), ...chosen])],
                 (one) => chosen.includes(one),
                 choose,
-                toText,
+                getName,
+            ),
+            fromWeapon.length > 0 &&
+                make(
+                    'span',
+                    { className: 'about' },
+                    `and from the weapon: ${fromWeapon.map(getName).join(', ')}`,
+                ),
+            make(
+                'a',
+                {
+                    className: 'about',
+                    href: workshop.link({ view: 'tags', id: undefined }),
+                    dataset: { key: 'edit tags' },
+                },
+                'Edit tags',
             ),
         );
     });
@@ -203,60 +223,6 @@ export function createChoiceField(
 /** Something to choose from a list, whose first choice is that the definition says nothing. */
 const makeOption = (value: string, text: string, isChosen: boolean) =>
     make('option', { value, selected: isChosen }, text);
-
-/** Which weapons an affix rolls on, by a tag that they have or don't have. */
-export function createWeaponsField(options: Omit<FieldOptions, 'field'>): Part {
-    const all = { ...options, field: 'onWeapons' };
-    const { workshop, about } = options;
-    const label = getFieldLabel(all.field, workshop.base);
-    const select = make('select', { name: all.field, ariaLabel: label });
-    select.onchange = () => {
-        workshop.draft.settle();
-        const [how = '', tag = ''] = select.value.split(' ');
-        const rules: Record<string, WeaponsValue> = {
-            with: { with: tag },
-            without: { without: tag },
-        };
-        setField(workshop, about, all.field, rules[how] ?? null);
-    };
-    const control = make('div', { className: 'control' }, select);
-    return createFieldRow(all, control, (value) => {
-        const rule = value as WeaponsValue | null;
-        const chosen = rule && ('with' in rule ? `with ${rule.with}` : `without ${rule.without}`);
-        const { content } = workshop.drafted;
-        const tags = [
-            ...new Set([
-                ...listWeaponTags(content),
-                ...(chosen === null ? [] : [chosen.replace(/^\w+ /, '')]),
-            ]),
-        ];
-        const makeGroup = (how: string, title: string) =>
-            make(
-                'optgroup',
-                { label: title },
-                ...tags.map((tag) =>
-                    makeOption(
-                        `${how} ${tag}`,
-                        `${title} ${toWords(tag)}`,
-                        chosen === `${how} ${tag}`,
-                    ),
-                ),
-            );
-        fill(
-            select,
-            makeOption('', 'Any weapon', chosen === null),
-            makeGroup('with', 'Only'),
-            makeGroup('without', 'All but'),
-        );
-        // It says nothing about anything that rolls on no weapon.
-        const rollsOn = readShown({ ...options, field: 'rollsOn' }) as readonly string[] | null;
-        select.disabled =
-            rule === null &&
-            !listItems(content).some(
-                ([, def]) => def.weapon && canRollOn({ rollsOn: rollsOn ?? [] }, def),
-            );
-    });
-}
 
 /** The item levels at which something drops. */
 export function createLevelsField(options: Omit<FieldOptions, 'field'>): Part {
@@ -287,24 +253,6 @@ export function createLevelsField(options: Omit<FieldOptions, 'field'>): Part {
         );
     });
 }
-
-/** A row that only says something, which follows from what is edited elsewhere. */
-export function createFactRow(label: string, read: () => string): Part {
-    const text = make('div', { className: 'fact' });
-    const element = make(
-        'div',
-        { className: 'field' },
-        make('span', { className: 'caption' }, label),
-        text,
-    );
-    return { element, refresh: () => void (text.textContent = read()) };
-}
-
-/** What a weapon is besides its kind, which skills and affixes can ask for. */
-export const createTraitsField = (
-    options: Omit<FieldOptions, 'field'> & { getChoices: () => readonly string[] },
-): Part =>
-    createChoiceField({ ...options, field: 'weapon.tags', list: 'optional', toText: toTitle });
 
 /** The tiers of an affix, a line for each. */
 export function createTiersField(options: Omit<FieldOptions, 'field'>): Part {

@@ -12,7 +12,6 @@ import {
     fitLevel,
     getTopLevel,
     listLevels,
-    listTagsOf,
 } from './catalogue.ts';
 
 describe('the levels of an item', () => {
@@ -33,15 +32,6 @@ describe('the levels of an item', () => {
         expect([low, high, {}].map((def) => fitLevel(def, 3))).toEqual([3, 6, 3]);
         expect([low, high, {}].map((def) => fitLevel(def, 7))).toEqual([5, 7, 7]);
     });
-});
-
-it('lists every tag of a weapon once', () => {
-    const { weapon } = content.items?.blade ?? {};
-    if (!weapon) throw new Error('The content of these tests has changed');
-    expect(listTagsOf(weapon)).toEqual(['sword', 'melee', 'attack']);
-    expect(listTagsOf({ ...weapon, fights: 'mixed', tags: ['light', 'melee'] })).toEqual([
-        ...['sword', 'mixed', 'melee', 'ranged', 'attack', 'light'],
-    ]);
 });
 
 it('knows which base another was worked out from', () => {
@@ -66,11 +56,18 @@ describe('fields in words', () => {
     it('say what they mean, also when there is nothing', () => {
         expect(describeField('stats.haste', 0.06)).toBe('6%');
         expect(describeField('stats.fireResistance', 10)).toBe('10');
-        expect(describeField('onWeapons', { with: 'singleWielding' })).toBe('only single wielding');
-        expect(describeField('onWeapons', { without: 'ranged' })).toBe('all but ranged');
-        expect(describeField('onWeapons', null)).toBe('any weapon');
         expect(describeField('dropLevels', { from: 6 })).toBe('level 6 and up');
         expect(describeField('dropLevels', null)).toBe('every level');
-        expect(describeField('rollsOn', ['head', 'mainHand'])).toBe('head, main hand');
+        const names = {
+            itemTags: { light: { name: 'feather-light', description: '' } },
+            weaponKinds: { tarotDeck: 'tarot deck' },
+        };
+        const rollsOn = { mainHand: ['tarotDeck', 'light'], head: 'any' } as const;
+        expect(describeField('rollsOn', rollsOn, names)).toBe(
+            'main hand (tarot deck or feather-light), head',
+        );
+        expect(describeField('rollsOn', {})).toBe('nothing');
+        expect(describeField('tags', ['light', 'oddOne'], names)).toBe('feather-light, odd one');
+        expect(describeField('tags', null)).toBe('nothing');
     });
 });

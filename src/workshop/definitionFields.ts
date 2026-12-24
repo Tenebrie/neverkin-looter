@@ -2,8 +2,12 @@ import type { FieldValue, Subject } from '../net/workshopChanges.ts';
 import type { AffixDef } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
+import type { ItemTagDef } from '../sim/itemTags.ts';
 
 // Reads and changes plain data in definitions by path, such as `image.alt`.
+
+/** Anything that the workshop changes. */
+export type Definition = ItemDef | AffixDef | ItemTagDef;
 
 type Tree = Readonly<Record<string, unknown>>;
 
@@ -13,8 +17,20 @@ const isTree = (value: unknown): value is Tree => typeof value === 'object' && v
 const getOwn = (tree: unknown, name: string): unknown =>
     isTree(tree) && Object.hasOwn(tree, name) ? tree[name] : undefined;
 
+/** With names in the same order, and lists of them too, as that means nothing in either. */
+const sortNames = (_: string, value: unknown): unknown => {
+    if (Array.isArray(value))
+        return value.every((one) => typeof one === 'string') ? value.toSorted() : value;
+    if (!isTree(value)) return value;
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
+};
+
+/** Whether two values of a field mean the same. */
+export const isSameValue = (one: FieldValue, other: FieldValue): boolean =>
+    JSON.stringify(one, sortNames) === JSON.stringify(other, sortNames);
+
 /** What a field holds, or null if the definition doesn't have it. */
-export const readField = (def: ItemDef | AffixDef, field: string): FieldValue =>
+export const readField = (def: Definition, field: string): FieldValue =>
     (field.split('.').reduce<unknown>(getOwn, def) as FieldValue | undefined) ?? null;
 
 function setIn(tree: Tree, [name = '', ...rest]: readonly string[], value: FieldValue): Tree {
@@ -29,16 +45,17 @@ function setIn(tree: Tree, [name = '', ...rest]: readonly string[], value: Field
 }
 
 /** A copy of a definition with another value in one field. */
-export const withField = <Def extends ItemDef | AffixDef>(
+export const withField = <Def extends Definition>(
     def: Def,
     field: string,
     value: FieldValue,
 ): Def => setIn(def as unknown as Tree, field.split('.'), value) as unknown as Def;
 
 export const findDef = (
-    { items, affixes }: Pick<Content, 'items' | 'affixes'>,
+    { items, affixes, itemTags }: Pick<Content, 'items' | 'affixes' | 'itemTags'>,
     { type, id }: Subject,
-): ItemDef | AffixDef | undefined => {
-    const defs = (type === 'item' ? items : affixes) ?? {};
+): Definition | undefined => {
+    const defs: Readonly<Record<string, Definition>> =
+        { item: items, affix: affixes, tag: itemTags }[type] ?? {};
     return Object.hasOwn(defs, id) ? defs[id] : undefined;
 };

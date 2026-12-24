@@ -1,4 +1,5 @@
 /** The part of the engine that content may use. Keep it small: everything here is a promise. */
+export type { ItemTagDef } from './itemTags.ts';
 export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai.ts';
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';

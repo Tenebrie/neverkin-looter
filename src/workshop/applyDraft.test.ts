@@ -38,28 +38,39 @@ describe('fields', () => {
         expect(base.items?.coat).toMatchObject({ name: 'Coat', stats: { armor: 4 } });
     });
 
-    it('of a weapon decide which affixes it can have', () => {
-        const needsLight: Change[] = [
+    it('let a new tag open an affix to an item, whichever comes first', () => {
+        const changes: Change[] = [
             {
                 ...{ type: 'field', about: affix('sturdy'), field: 'rollsOn' },
-                ...{ from: ['chest', 'head'], to: ['hand'] },
+                ...{ from: { chest: 'any', head: 'any' }, to: { chest: ['light'], head: 'any' } },
             },
             {
-                ...{ type: 'field', about: affix('sturdy'), field: 'onWeapons' },
-                ...{ from: null, to: { with: 'light' } },
+                ...{ type: 'field', about: item('coat'), field: 'tags' },
+                ...{ from: null, to: ['light'] },
+            },
+            {
+                ...{ type: 'add', about: { type: 'tag', id: 'light' }, does: '' },
+                fields: { name: 'light', description: 'Weighs little.' },
             },
         ];
-        const light: Change = {
-            ...{ type: 'field', about: item('blade'), field: 'weapon.tags' },
-            ...{ from: null, to: ['light'] },
+        const list = (id: string, some: readonly Change[]) => {
+            const { content } = applyDraft(base, some);
+            const def = content.items?.[id];
+            return def && listAffixesFor(content, def).map(([one]) => one);
         };
-        const list = (changes: readonly Change[]) => {
-            const { content } = applyDraft(base, changes);
-            const { blade } = content.items ?? {};
-            return blade && listAffixesFor(content, blade).map(([id]) => id);
-        };
-        expect(list(needsLight)).toEqual([]);
-        expect(list([...needsLight, light])).toEqual(['sturdy']);
+        expect(list('coat', changes.slice(0, 1))).not.toContain('sturdy');
+        expect(list('coat', changes)).toContain('sturdy');
+        expect(list('vest', changes)).not.toContain('sturdy');
+        expect(list('hat', changes)).toContain('sturdy');
+        const { content, states } = applyDraft(base, changes);
+        expect(content.itemTags?.light).toEqual({ name: 'light', description: 'Weighs little.' });
+        expect([...states.values()]).toEqual(['open', 'open', 'open']);
+    });
+
+    it('are the same in another order, where that means nothing', () => {
+        const change = { type: 'field', about: affix('sturdy'), field: 'rollsOn' } as const;
+        const to = { head: 'any', chest: 'any' } as const;
+        expect(apply({ ...change, from: {}, to }).state).toBe('done');
     });
 
     it('are left out once taken away', () => {
@@ -116,7 +127,13 @@ describe('adding and removing', () => {
         const tiers = [{ level: 1, min: 7, max: 7 }];
         const { content, describeLines } = apply({
             ...{ type: 'add', about: affix('lucky'), does: '', text: 'Finds {value} coins.' },
-            fields: { name: 'Lucky', kind: 'prefix', family: 'luck', rollsOn: ['head'], tiers },
+            fields: {
+                name: 'Lucky',
+                kind: 'prefix',
+                family: 'luck',
+                rollsOn: { head: 'any' },
+                tiers,
+            },
         });
         const rolled = rollItem(content, 'hat', 1, 'magic', createRng(1), { wanted: ['lucky'] });
         expect(rolled.affixes).toContainEqual({ id: 'lucky', value: 7 });

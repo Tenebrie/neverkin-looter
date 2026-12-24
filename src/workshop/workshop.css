@@ -216,6 +216,12 @@ th {
     font-size: 13px;
 }
 
+.said {
+    margin-left: auto;
+    color: var(--quiet);
+    font-size: 13px;
+}
+
 .view,
 .view > * {
     height: 100%;
@@ -439,14 +445,35 @@ section > h2 {
     align-items: center;
 }
 
-.fact {
-    padding-top: 4px;
-}
-
 .choices {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+}
+
+.control.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+}
+
+/* What an affix asks for in each of its slots. */
+.tag-groups {
+    display: grid;
+    gap: 4px;
+    grid-column: 2 / -1;
+}
+
+.tag-group {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+}
+
+.tag-rows .field {
+    padding: 6px 0;
 }
 
 .tiers {
@@ -649,6 +676,86 @@ section > h2 {
 
 .grid-view .which {
     margin-left: 6px;
+}
+
+/* Every tag. */
+
+.tags-view section:first-child {
+    margin-top: 0;
+}
+
+.new-tag {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 480px) auto;
+    gap: 8px;
+    justify-content: start;
+    margin-top: 10px;
+}
+
+.own-tags {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+    gap: 12px;
+    max-width: 1300px;
+    margin-top: 6px;
+}
+
+.tag {
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.tag h1 {
+    font-size: 16px;
+}
+
+.tag .field {
+    grid-template-columns: 72px minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+.tag > .help {
+    min-height: 1.45em;
+}
+
+.tags-view [data-current] {
+    border-color: var(--accent);
+}
+
+.uses {
+    display: grid;
+    gap: 2px;
+    padding: 4px 0;
+}
+
+.uses summary {
+    width: max-content;
+    cursor: pointer;
+}
+
+.uses .empty summary {
+    list-style: none;
+}
+
+.weapon-tags {
+    margin-top: 6px;
+}
+
+.weapon-tags :is(th, td) {
+    padding: 5px 24px 5px 0;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+}
+
+.weapon-tags .uses {
+    grid-template-columns: 220px auto;
+    padding: 0;
+}
+
+.weapon-tags .uses > .links {
+    grid-column: auto;
+    padding: 0;
 }
 
 /* What is wrong. */

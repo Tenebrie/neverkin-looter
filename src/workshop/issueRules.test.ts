@@ -6,11 +6,15 @@ import { applyDraft } from './applyDraft.ts';
 import { issueRules } from './issueRules.ts';
 
 /** What a rule finds, as `<what it is about>: <text>`. */
-function find(rule: string, { items, affixes }: Pick<Content, 'items' | 'affixes'> = {}) {
+function find(
+    rule: string,
+    { items, affixes, itemTags = {} }: Pick<Content, 'items' | 'affixes' | 'itemTags'> = {},
+) {
     const content = {
         ...base,
         items: { ...base.items, ...items },
         affixes: { ...base.affixes, ...affixes },
+        itemTags,
     };
     const found = issueRules.find(({ id }) => id === rule)?.find(applyDraft(content, []));
     return found?.map(({ about, text }) => `${about.id}: ${text}`);
@@ -31,7 +35,7 @@ it('finds places with too few families for a legendary', () => {
 });
 
 it('finds affixes that nothing can roll', () => {
-    const lost = { ...sturdy, rollsOn: ['tail'] };
+    const lost = { ...sturdy, rollsOn: { tail: 'any' as const } };
     const late = { ...sturdy, tiers: [{ level: 99, min: 1, max: 1 }] };
     expect(find('rollsNowhere')).toEqual([]);
     expect(find('rollsNowhere', { affixes: { lost, late } })).toEqual([
@@ -56,7 +60,7 @@ it('finds items without a picture, a model or, for uniques, flavour', () => {
 it('finds marked words that nothing explains', () => {
     const sworn = { ...coat, effect: 'Gives [[honour]] and [[armors]].' };
     const odd = defineAffix({
-        ...{ name: 'Odd', kind: 'prefix', family: 'odd', rollsOn: ['chest'] },
+        ...{ name: 'Odd', kind: 'prefix', family: 'odd', rollsOn: { chest: 'any' } },
         tiers: [{ level: 1, min: 1, max: 1 }],
         describe: () => 'Leaves [[some|dust]].',
     });
@@ -76,6 +80,27 @@ it('finds affixes that share a word, apart from little ones', () => {
     ]);
 });
 
+it('finds tags that nothing has or asks for, and affixes that ask in vain', () => {
+    const itemTags = { light: { name: 'light', description: '' } };
+    const lightCoat = { ...coat, tags: ['light'] };
+    const airy = { ...sturdy, rollsOn: { chest: ['light'] } as const };
+    const vain = { ...sturdy, rollsOn: { head: ['light', 'sword'], hand: ['sword'] } as const };
+    expect(find('uselessTags', { itemTags })).toEqual([
+        'light: No item has it. No affix or skill asks for it',
+    ]);
+    expect(find('uselessTags', { itemTags, affixes: { airy } })).toEqual(['light: No item has it']);
+    const both = { itemTags, items: { coat: lightCoat }, affixes: { airy } };
+    expect(find('uselessTags', both)).toEqual([]);
+    expect(find('askedInVain', both)).toEqual([]);
+    // On a coat is not on a hat.
+    expect(find('askedInVain', { ...both, affixes: { vain } })).toEqual([
+        'vain: Nothing on Head is “light”',
+        'vain: Nothing on Head is “sword”',
+    ]);
+    expect(find('unknownTags', both)).toEqual([]);
+    expect(find('unknownTags', { items: { coat: lightCoat } })).toEqual(['coat: “light”']);
+});
+
 it('goes by the levels that an item drops at', () => {
     const early = { ...coat, dropLevels: { from: 1, to: 5 } };
     const late = { ...coat, dropLevels: { from: 6 }, stats: { armor: 40 } };
@@ -90,7 +115,11 @@ it('goes by the levels that an item drops at', () => {
         'robe: 176.0 points on Chest at levels 1–5, where the middle is 17.6',
     ]);
     // What an item needs a higher level for than it ever has, it can't have.
-    const lateTier = { ...sturdy, rollsOn: ['tail'], tiers: [{ level: 6, min: 1, max: 1 }] };
+    const lateTier = {
+        ...sturdy,
+        rollsOn: { tail: 'any' as const },
+        tiers: [{ level: 6, min: 1, max: 1 }],
+    };
     const tail = { ...early, wornOn: 'tail' };
     expect(find('rollsNowhere', { items: { tail }, affixes: { lateTier } })).toEqual([
         'lateTier: No tier up to level 5, the highest of what can have it',

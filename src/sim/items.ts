@@ -98,6 +98,8 @@ export interface ItemDef {
     stats?: StatLine;
     /** Makes it a weapon, which skills can use. */
     weapon?: WeaponDef;
+    /** What else it is, for skills and affixes to ask for, see `getItemTags`. By `Content.itemTags`. */
+    tags?: readonly string[];
     /**
      * What it aligns its wearer with: 0.3 fire makes 30% of what they deal fire. Those of all items
      * add up, see `getDamageMix`.

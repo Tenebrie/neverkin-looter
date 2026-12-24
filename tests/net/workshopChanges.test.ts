@@ -4,6 +4,7 @@ import { parseWorkshopRequest } from '../../src/net/workshopChanges.ts';
 
 const coat = { type: 'item', id: 'coat' } as const;
 const sturdy = { type: 'affix', id: 'sturdy' } as const;
+const light = { type: 'tag', id: 'light' } as const;
 const tiers = [{ level: 1, min: 2, max: 3 }];
 const send = (...changes: unknown[]) =>
     parseWorkshopRequest(JSON.stringify({ type: 'send', id: 1, note: 'New names', changes }));
@@ -13,16 +14,18 @@ const good: Change[] = [
     { type: 'field', about: coat, field: 'stats.armor', from: null, to: 3 },
     { type: 'field', about: sturdy, field: 'tiers', from: tiers, to: [] },
     { type: 'field', about: coat, field: 'dropLevels', from: { from: 1, to: 5 }, to: { from: 6 } },
-    { type: 'field', about: coat, field: 'weapon.tags', from: null, to: ['light'] },
+    { type: 'field', about: coat, field: 'tags', from: null, to: ['light'] },
     {
-        ...{ type: 'field', about: sturdy, field: 'onWeapons' },
-        ...{ from: { with: 'light' }, to: { without: 'light' } },
+        ...{ type: 'field', about: sturdy, field: 'rollsOn' },
+        ...{ from: { head: 'any' }, to: { head: 'any', hand: ['sword', 'light'] } },
     },
-    { type: 'field', about: sturdy, field: 'rollsOn', from: ['head'], to: ['head', 'chest'] },
+    { type: 'field', about: light, field: 'description', from: 'Light.', to: 'Weighs little.' },
     { type: 'text', about: sturdy, from: 'Blocks 3', to: '', value: 3, level: 1 },
     { type: 'add', about: coat, like: 'vest', fields: { name: 'Coat' }, does: 'Warms' },
     { type: 'add', about: sturdy, text: 'Blocks {value}', fields: { tiers }, does: '' },
+    { type: 'add', about: light, fields: { name: 'light', description: '' }, does: '' },
     { type: 'remove', about: sturdy },
+    { type: 'remove', about: light },
     { type: 'note', about: coat, note: 'Too long' },
     { type: 'note', about: { type: 'place', id: 'head' }, note: 'Needs more' },
     { type: 'picture', about: coat, note: 'In red' },
@@ -32,8 +35,10 @@ const good: Change[] = [
     },
 ];
 
+/** The first of these that is of a type. */
+const find = (type: Change['type']) => good.find((change) => change.type === type);
 const levels = { type: 'field', about: coat, field: 'dropLevels', from: null };
-const weapons = { type: 'field', about: sturdy, field: 'onWeapons', from: null };
+const rolls = { type: 'field', about: sturdy, field: 'rollsOn', from: {} };
 
 describe('what the workshop sends', () => {
     it('arrives as it was sent', () => {
@@ -60,14 +65,20 @@ describe('what the workshop sends', () => {
         ['a tier without an end', { ...good[2], to: [{ level: 1, min: 2 }] }],
         ['levels that end before they start', { ...levels, to: { from: 6, to: 5 } }],
         ['levels with something else', { ...levels, to: { from: 6, by: 2 } }],
-        ['a tag both needed and ruled out', { ...weapons, to: { with: 'a', without: 'b' } }],
-        ['a tag that is no name', { ...weapons, to: { with: 'a b' } }],
-        ['a line of an item', { ...good[7], about: coat }],
-        ['an added field that isn’t one', { ...good[8], fields: { react: 'x' } }],
-        ['an item like nothing', { ...good[8], like: undefined }],
-        ['a picture of an affix', { ...good[13], about: sturdy }],
-        ['a drawing from elsewhere', { ...good[14], file: '../../world.json' }],
-        ['a verdict that there isn’t', { ...good[14], verdict: 'burn' }],
+        ['a tag that is no name', { ...rolls, to: { hand: ['a b'] } }],
+        ['a list of no tags', { ...rolls, to: { hand: [] } }],
+        ['a rule that there isn’t', { ...rolls, to: { hand: 'all' } }],
+        ['a list of slots', { ...rolls, to: ['hand'] }],
+        ['a slot that every object has', { ...rolls, to: { constructor: 'any' } }],
+        ['a tag without a meaning', { ...rolls, about: light, field: 'description', to: null }],
+        ['tags on a tag', { ...rolls, about: light, field: 'tags', to: ['a'] }],
+        ['a picture of a tag', { type: 'picture', about: light, note: '' }],
+        ['a line of an item', { ...find('text'), about: coat }],
+        ['an added field that isn’t one', { ...find('add'), fields: { react: 'x' } }],
+        ['an item like nothing', { ...find('add'), like: undefined }],
+        ['a picture of an affix', { ...find('picture'), about: sturdy }],
+        ['a drawing from elsewhere', { ...find('drawing'), file: '../../world.json' }],
+        ['a verdict that there isn’t', { ...find('drawing'), verdict: 'burn' }],
     ])('is refused as a whole with %s in it', (_, change) => {
         expect(send(good[0], change)).toBeUndefined();
     });
@@ -77,6 +88,38 @@ describe('what the workshop sends', () => {
         for (const text of ['', 'null', '[]', '{"type":"send","id":1}', '{"type":"other","id":1}'])
             expect(parseWorkshopRequest(text)).toBeUndefined();
         expect(parseWorkshopRequest(new Uint8Array(3))).toBeUndefined();
+    });
+
+    it('reports a problem with the page and the draft, or not at all', () => {
+        const error = { at: '2026-12-24T09:05:07Z', message: 'Oh no', times: 2, stack: 'at x' };
+        const client = {
+            ...{ url: 'http://localhost/workshop#/tags', window: '800x600', pixelRatio: 1 },
+            ...{ browser: 'A browser', errors: [error] },
+        };
+        const draft = [{ change: good[0], sentIn: 'a-folder' }, { change: good[1] }];
+        const image = 'data:image/jpeg;base64,AAAA';
+        const report = { type: 'report', id: 1, note: 'It broke', image, client, draft };
+        const parse = (request: object) => parseWorkshopRequest(JSON.stringify(request));
+        expect(parse(report)).toEqual(report);
+        const why = { ...client, captureError: 'Too large' };
+        const blind = { type: 'report', id: 1, note: 'It broke', client: why, draft };
+        expect(parse(blind)).toEqual(blind);
+        const messy = { ...report, world: {}, client: { ...client, cookies: 'x' } };
+        expect(parse(messy)).toEqual(report);
+        for (const wrong of [
+            { note: undefined },
+            { image: 'data:image/png;base64,AAAA' },
+            { client: undefined },
+            { client: { ...client, url: 3 } },
+            { client: { ...client, errors: [{ ...error, stack: 'x'.repeat(5000) }] } },
+            { draft: undefined },
+            { draft: [{ change: { type: 'run' } }] },
+            { draft: [{ change: good[0], sentIn: 3 }] },
+        ])
+            expect(
+                parse({ ...report, ...wrong }),
+                JSON.stringify(wrong).slice(0, 80),
+            ).toBeUndefined();
     });
 
     it('asks for drawings only by names', () => {

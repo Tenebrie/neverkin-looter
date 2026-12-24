@@ -1,10 +1,11 @@
-import type { Fields, Subject } from '../net/workshopChanges.ts';
+import type { Fields } from '../net/workshopChanges.ts';
 import { isUnique } from '../sim/affixes.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { groupItems, listAffixes, toTitle } from './catalogue.ts';
 import { findDef } from './definitionFields.ts';
 import type { Part } from './pageParts.ts';
 import { make } from './pageParts.ts';
+import type { ListedType } from './subjectParts.ts';
 import { viewOf } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
 import { createId } from './workshopState.ts';
@@ -15,21 +16,21 @@ const makeRow = (label: string, field: HTMLElement) =>
 /** What a new base starts from. Nothing of a unique's story. */
 const copyFields = (
     name: string,
-    { stats = {}, weapon, drop = 1, dropLevels }: ItemDef,
+    { stats = {}, weapon, tags, drop = 1, dropLevels }: ItemDef,
 ): Fields => ({
     ...{ name, drop },
     ...(dropLevels && { dropLevels }),
+    ...(tags && { tags }),
     ...Object.fromEntries(Object.entries(stats).map(([stat, value]) => [`stats.${stat}`, value])),
     ...(weapon && {
         'weapon.damage.min': weapon.damage.min,
         'weapon.damage.max': weapon.damage.max,
         ...(weapon.speed !== undefined && { 'weapon.speed': weapon.speed }),
-        ...(weapon.tags && { 'weapon.tags': weapon.tags }),
     }),
 });
 
 /** Asks for just enough to have something to edit: the rest is changed on its own page. */
-export function createNewSubjectForm(workshop: Workshop, type: Subject['type']): Part {
+export function createNewSubjectForm(workshop: Workshop, type: ListedType): Part {
     const { base, drafted, draft } = workshop;
     const name = make('input', { type: 'text', name: 'name', required: true, autocomplete: 'off' });
     const does = make('textarea', { name: 'does', rows: 4 });
@@ -91,7 +92,7 @@ export function createNewSubjectForm(workshop: Workshop, type: Subject['type']):
         const change = { type: 'add', about, does: does.value } as const;
         if (type === 'affix') {
             const fields = {
-                ...{ name: name.value, kind: kind.value, family: family.value, rollsOn: [] },
+                ...{ name: name.value, kind: kind.value, family: family.value, rollsOn: {} },
                 tiers: [{ level: 1, min: 1, max: 1 }],
             };
             draft.set({ ...change, fields, text: text.value });

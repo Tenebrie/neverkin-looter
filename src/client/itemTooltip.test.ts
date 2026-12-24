@@ -156,7 +156,7 @@ it('judges what isn’t worn as if it was put on now', () => {
         items: { foil: { ...look, name: 'Foil' }, pike: { ...look, name: 'Pike', fills: 2 } },
         affixes: {
             alone: defineAffix({
-                ...{ name: 'Alone', kind: 'prefix', family: 'a', rollsOn: ['weapon'] },
+                ...{ name: 'Alone', kind: 'prefix', family: 'a', rollsOn: { weapon: 'any' } },
                 tiers: [{ level: 1, min: 1, max: 1 }],
                 when: {
                     text: 'Alone',

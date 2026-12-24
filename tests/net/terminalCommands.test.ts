@@ -45,9 +45,9 @@ const content: Content = {
     },
     items: { cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] } },
     affixes: {
-        warm: createAffix({ kind: 'prefix', family: 'warmth', rollsOn: ['head'] }),
-        ofSun: createAffix({ kind: 'suffix', family: 'sun', rollsOn: ['head'] }),
-        ofMud: createAffix({ kind: 'suffix', family: 'mud', rollsOn: ['feet'] }),
+        warm: createAffix({ kind: 'prefix', family: 'warmth', rollsOn: { head: 'any' } }),
+        ofSun: createAffix({ kind: 'suffix', family: 'sun', rollsOn: { head: 'any' } }),
+        ofMud: createAffix({ kind: 'suffix', family: 'mud', rollsOn: { feet: 'any' } }),
     },
     buffs: {
         blessed: { maxStacks: 5, seconds: 8 },

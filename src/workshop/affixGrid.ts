@@ -1,6 +1,6 @@
 import type { AffixKind } from '../sim/affixes.ts';
 import { RARITIES } from '../sim/affixes.ts';
-import { describeField } from '../net/workshopChangeText.ts';
+import { getTagName } from '../net/workshopChangeText.ts';
 import {
     countFamilies,
     getCoverage,
@@ -19,8 +19,17 @@ import type { Workshop } from './workshopState.ts';
 const COVERAGE = {
     all: { mark: '●', text: 'everything' },
     some: { mark: '◐', text: 'some items' },
+    /** It rolls there, but nothing has what it asks for. */
+    vain: { mark: '○', text: 'nothing yet' },
     none: { mark: '', text: '' },
 } as const;
+
+/** As many as fit in a column, such as `sword or rapier +2`. */
+const NAMES_SHOWN = 2;
+const shorten = (names: readonly string[]): string => {
+    const more = names.length - NAMES_SHOWN;
+    return `${names.slice(0, NAMES_SHOWN).join(' or ')}${more > 0 ? ` +${more}` : ''}`;
+};
 
 /** Every affix by where it rolls, and how many families each place has. */
 export function createAffixGrid(workshop: Workshop): Part {
@@ -84,19 +93,26 @@ export function createAffixGrid(workshop: Workshop): Part {
                                         ),
                                     ),
                                     ...places.map((place) => {
-                                        const coverage = getCoverage(content, affix, place);
-                                        const { mark, text } = COVERAGE[coverage];
-                                        const on = `${affix.name}: ${text} on ${toTitle(place)}`;
-                                        const which =
-                                            coverage === 'some' &&
-                                            affix.onWeapons &&
-                                            describeField('onWeapons', affix.onWeapons);
+                                        const rule = affix.rollsOn[place];
+                                        const covered = getCoverage(content, affix, place);
+                                        const { mark, text } =
+                                            COVERAGE[covered === 'none' && rule ? 'vain' : covered];
+                                        const tags = (
+                                            rule === undefined || rule === 'any' ? [] : rule
+                                        ).map((tag) => getTagName(content, tag));
+                                        const asked =
+                                            tags.length > 0 ? `, if ${tags.join(' or ')}` : '';
+                                        const on = `${affix.name}: ${text} on ${toTitle(place)}${asked}`;
                                         return make(
                                             'td',
                                             { title: text && on },
                                             mark,
-                                            which &&
-                                                make('span', { className: 'about which' }, which),
+                                            tags.length > 0 &&
+                                                make(
+                                                    'span',
+                                                    { className: 'about which' },
+                                                    shorten(tags),
+                                                ),
                                         );
                                     }),
                                 ),
@@ -139,7 +155,7 @@ export function createAffixGrid(workshop: Workshop): Part {
                 make(
                     'p',
                     { className: 'help' },
-                    `● rolls on everything there, ◐ on some of it. Families are counted for each item there, from the fewest to the most. A legendary needs ${needed} families of each kind, and a place with fewer is marked.`,
+                    `● rolls on everything there, ◐ on some of it and ○ on nothing yet, with the tags that it asks for. Families are counted for each item there, from the fewest to the most. A legendary needs ${needed} families of each kind, and a place with fewer is marked.`,
                 ),
             );
         },

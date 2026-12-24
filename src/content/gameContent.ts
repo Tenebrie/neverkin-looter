@@ -9,6 +9,7 @@ import { dropTable } from './dropTable.ts';
 import { entities } from './allEntities.ts';
 import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
+import { itemTags } from './itemTags.ts';
 import { levelTable } from './levelTable.ts';
 import { props } from './allProps.ts';
 import { unitRanks } from './monsterPacks.ts';
@@ -31,6 +32,7 @@ export const content = {
     entities,
     props,
     items,
+    itemTags,
     affixes,
     rareNames,
     weaponKinds,

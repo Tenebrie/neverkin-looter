@@ -409,7 +409,10 @@ function getHeldWeapons(content: Content, actor: Wielder) {
         .map((item) => ({ def: getItemDef(content, item.kind), place: placeOf(item) }))
         .filter((one): one is { def: WeaponItemDef; place: number } => !!one.def.weapon)
         .sort((a, b) => a.place - b.place)
-        .map(({ def, place }) => ({ def, weapon: def.weapon, slot: slots[place]?.name }));
+        .map(({ def, place }) => ({
+            ...{ def, weapon: def.weapon, slot: slots[place]?.name },
+            ...(def.tags && { tags: def.tags }),
+        }));
 }
 
 /** The weapons it holds, the main hand first. */

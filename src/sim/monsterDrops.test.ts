@@ -49,7 +49,7 @@ const affix = (kind: 'prefix' | 'suffix', family: string) => ({
     name: family,
     kind,
     family,
-    rollsOn: ['head'],
+    rollsOn: { head: 'any' } as const,
     tiers: [{ level: 1, min: 1, max: 3 }],
 });
 const body = { radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 10 };

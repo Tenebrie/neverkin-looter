@@ -42,17 +42,22 @@ export const workshopContent: Content = {
     },
     affixes: {
         sturdy: defineAffix({
-            ...{ name: 'Sturdy', kind: 'prefix', family: 'guard', rollsOn: ['chest', 'head'] },
+            ...{
+                name: 'Sturdy',
+                kind: 'prefix',
+                family: 'guard',
+                rollsOn: { chest: 'any', head: 'any' },
+            },
             tiers: [{ level: 1, min: 10, max: 20 }],
             describe: (value) => `Blocks ${value} damage every 6 s, with [[armor]].`,
         }),
         nimble: defineAffix({
-            ...{ name: 'Nimble', kind: 'prefix', family: 'speed', rollsOn: ['chest'] },
+            ...{ name: 'Nimble', kind: 'prefix', family: 'speed', rollsOn: { chest: 'any' } },
             tiers: [{ level: 1, min: 5, max: 5 }],
             stats: (value) => ({ haste: value / 100 }),
         }),
         ofRest: defineAffix({
-            ...{ name: 'of Rest', kind: 'suffix', family: 'rest', rollsOn: ['chest'] },
+            ...{ name: 'of Rest', kind: 'suffix', family: 'rest', rollsOn: { chest: 'any' } },
             tiers: [{ level: 5, min: 1, max: 3 }],
             stats: (value) => ({ health: value }),
         }),

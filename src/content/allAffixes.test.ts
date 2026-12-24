@@ -4,14 +4,15 @@ import type { AffixDef } from '../sim/affixes.ts';
 import { getAffixDef, getRarity, listAffixesFor, RARITIES, rollItem } from '../sim/affixes.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
+import { getWeaponTags, hasTag } from '../sim/itemTags.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
-import { hasTag } from '../sim/weapons.ts';
 import { affixes } from './allAffixes.ts';
 import { items } from './allItems.ts';
 import { outfits } from './allOutfits.ts';
 import type { Wearable } from './defineItem.ts';
 import { content } from './gameContent.ts';
+import { itemTags } from './itemTags.ts';
 
 const WEARABLES: readonly Wearable[] = [
     'head',
@@ -28,7 +29,7 @@ const WEARABLES: readonly Wearable[] = [
 it('rolls only on what can be worn, from the first level, with a word that says what it is', () => {
     for (const [id, def] of Object.entries(affixes)) {
         expect(
-            def.rollsOn.every((slot) => WEARABLES.includes(slot as Wearable)),
+            Object.keys(def.rollsOn).every((slot) => WEARABLES.includes(slot as Wearable)),
             id,
         ).toBe(true);
         expect(def.tiers[0]?.level, id).toBe(1);
@@ -50,18 +51,23 @@ it('reaches three prefix families and three suffix families on every item', () =
     }
 });
 
-it('names only tags that some weapon has', () => {
-    const weapons = Object.values(items as Record<string, ItemDef>).flatMap(({ weapon }) =>
-        weapon ? [weapon] : [],
-    );
-    for (const [id, { onWeapons }] of Object.entries(affixes as Record<string, AffixDef>)) {
-        if (!onWeapons) continue;
-        const tag = 'with' in onWeapons ? onWeapons.with : onWeapons.without;
-        expect(
-            weapons.some((weapon) => hasTag(weapon, tag)),
-            id,
-        ).toBe(true);
-    }
+it('asks only for tags that some item in that slot has', () => {
+    const all = Object.values(items as Record<string, ItemDef>);
+    for (const [id, { rollsOn }] of Object.entries(affixes as Record<string, AffixDef>))
+        for (const [slot, rule = 'any'] of Object.entries(rollsOn))
+            for (const tag of rule === 'any' ? [] : rule)
+                expect(
+                    all.some((def) => [def.wornOn].flat().includes(slot) && hasTag(def, tag)),
+                    `${id}: ${tag} on ${slot}`,
+                ).toBe(true);
+});
+
+it('gives items only tags that it explains, and none that weapons have anyway', () => {
+    const all = Object.values(items as Record<string, ItemDef>);
+    const given = all.flatMap(({ tags = [] }) => tags);
+    expect(given.filter((tag) => !Object.hasOwn(itemTags, tag))).toEqual([]);
+    const derived = all.flatMap(getWeaponTags);
+    expect(Object.keys(itemTags).filter((tag) => derived.includes(tag))).toEqual([]);
 });
 
 it('rolls every piece as legendary, gives feet and hooves movement first, and says what every affix does', () => {

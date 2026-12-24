@@ -1,4 +1,4 @@
-import type { ChangeText, StatNames } from '../net/workshopChangeText.ts';
+import type { ChangeText, Names } from '../net/workshopChangeText.ts';
 import { describeChange } from '../net/workshopChangeText.ts';
 import type { Change, NoteSubject } from '../net/workshopChanges.ts';
 import type { Content } from '../sim/content.ts';
@@ -16,7 +16,7 @@ export interface WorkshopLog {
  */
 export const createWorkshopLog = (
     folder: string,
-    content: Pick<Content, 'items' | 'affixes'> & StatNames,
+    content: Pick<Content, 'items' | 'affixes'> & Names,
     getCommit: () => string | undefined = () => undefined,
     now = () => new Date(),
 ): WorkshopLog => ({
@@ -48,16 +48,17 @@ function writeChanges(
     note: string,
     commit: string | undefined,
     changes: readonly Change[],
-    content: Pick<Content, 'items' | 'affixes'> & StatNames,
+    content: Pick<Content, 'items' | 'affixes'> & Names,
 ): string {
-    const { items = {}, affixes = {} } = content;
+    const { items = {}, affixes = {}, itemTags = {} } = content;
+    const defs = { item: items, affix: affixes, tag: itemTags, place: {} };
     const getHeading = ({ type, id }: NoteSubject) => {
         const added = changes.find(
             (change) =>
                 change.type === 'add' && change.about.type === type && change.about.id === id,
         );
         const given = added?.type === 'add' ? added.fields.name : undefined;
-        const known = type === 'item' ? items[id]?.name : affixes[id]?.name;
+        const known = (defs[type] as Readonly<Record<string, { name: string }>>)[id]?.name;
         const name = known ?? (typeof given === 'string' ? given : undefined);
         return `## ${name === undefined ? '' : `${name}, `}${type} \`${id}\``;
     };

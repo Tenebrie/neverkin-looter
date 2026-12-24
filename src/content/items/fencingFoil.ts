@@ -17,9 +17,10 @@ export const fencingFoil = defineItem({
         'M10 53 L14 53 L14 66 L15 66 L15 69 L9 69 L9 66 L10 66 Z',
     wornModel: { name: 'rapier', color: 0xc8ccd2, trim: 0xb0443c },
     weapon: {
-        ...{ kind: 'rapier', fights: 'melee', power: 'attack', tags: ['singleWielding'] },
+        ...{ kind: 'rapier', fights: 'melee', power: 'attack' },
         damage: { min: 7, max: 9 },
         speed: 1.2,
     },
+    tags: ['singleWielding'],
     weakType: 'physical',
 });

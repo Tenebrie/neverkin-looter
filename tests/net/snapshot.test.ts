@@ -48,7 +48,7 @@ const content: Content = {
             name: 'of the Tally',
             kind: 'suffix',
             family: 'tally',
-            rollsOn: ['hands'],
+            rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 1, max: 1 }],
             state: { count: 0, seen: [] },
             shown: ['count'],

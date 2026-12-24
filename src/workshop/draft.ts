@@ -1,12 +1,7 @@
-import type { Change } from '../net/workshopChanges.ts';
+import type { Change, DraftEntry } from '../net/workshopChanges.ts';
 import { toChange } from '../net/workshopChanges.ts';
+import { isSameValue } from './definitionFields.ts';
 import { getLineShape } from './lineWording.ts';
-
-/** A change in the draft, and the folder that it was sent in, once it was. */
-export interface DraftEntry {
-    change: Change;
-    sentIn?: string;
-}
 
 /** Where the browser keeps it, which tells other tabs apart that change it. */
 export const STORED_AS = 'entailorment-workshop';
@@ -26,24 +21,26 @@ export function getChangeKey(change: Change): string {
 /** Whether it asks for nothing, such as a field that is again as it was. */
 function isIdle(change: Change): boolean {
     if (change.type === 'field' || change.type === 'text')
-        return JSON.stringify(change.from) === JSON.stringify(change.to);
+        return isSameValue(change.from, change.to);
     if (change.type === 'note') return change.note.trim() === '';
     return change.type === 'drawing' && change.verdict === 'comment' && change.note.trim() === '';
 }
 
-function readEntries(stored: string | null): DraftEntry[] {
+/** Turns what an earlier version of the workshop kept into what it would keep now. */
+export type UpgradeEntries = (entries: readonly unknown[]) => readonly unknown[];
+
+function readEntries(stored: string | null, upgrade: UpgradeEntries): DraftEntry[] {
     try {
         const entries: unknown = JSON.parse(stored ?? '[]');
         if (!Array.isArray(entries)) return [];
-        return (entries as (Partial<Record<keyof DraftEntry, unknown>> | null)[]).flatMap(
-            (entry): DraftEntry[] => {
-                // An earlier version of the workshop may have kept something else.
-                const change = toChange(entry?.change);
-                const sentIn = entry?.sentIn;
-                if (!change) return [];
-                return [{ change, ...(typeof sentIn === 'string' && { sentIn }) }];
-            },
-        );
+        const now = upgrade(entries) as readonly (Record<string, unknown> | null)[];
+        return now.flatMap((entry): DraftEntry[] => {
+            // Nothing says that this is what was kept.
+            const change = toChange(entry?.change);
+            const sentIn = entry?.sentIn;
+            if (!change || isIdle(change)) return [];
+            return [{ change, ...(typeof sentIn === 'string' && { sentIn }) }];
+        });
     } catch {
         return [];
     }
@@ -56,8 +53,9 @@ function readEntries(stored: string | null): DraftEntry[] {
 export function createDraft(
     storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
     onChange: () => void = () => {},
+    upgrade: UpgradeEntries = (entries) => entries,
 ) {
-    let entries = readEntries(storage.getItem(STORED_AS));
+    let entries = readEntries(storage.getItem(STORED_AS), upgrade);
     /** What there was before each step. */
     const steps: (readonly DraftEntry[])[] = [];
     /** The change that is still being typed, whose letters are one step together. */
@@ -77,7 +75,16 @@ export function createDraft(
         typing = key;
         replace(next);
     };
-    const without = (key: string) => entries.filter(({ change }) => getChangeKey(change) !== key);
+    const without = (some: readonly DraftEntry[], key: string) =>
+        some.filter(({ change }) => getChangeKey(change) !== key);
+    /** These with a change in place of an earlier one of the same. One that asks for nothing goes. */
+    const withChange = (some: readonly DraftEntry[], change: Change): DraftEntry[] => {
+        const key = getChangeKey(change);
+        const at = some.findIndex((entry) => getChangeKey(entry.change) === key);
+        if (isIdle(change)) return without(some, key);
+        // In its place, so that a list of them doesn't move while one is typed.
+        return at >= 0 ? some.with(at, { change }) : [...some, { change }];
+    };
 
     return {
         list: (): readonly DraftEntry[] => entries,
@@ -85,15 +92,13 @@ export function createDraft(
             entries.find(({ change }) => getChangeKey(change) === key),
         /** Makes a change, in place of an earlier one of the same. One that asks for nothing goes. */
         set(change: Change): void {
-            const key = getChangeKey(change);
-            const at = entries.findIndex((entry) => getChangeKey(entry.change) === key);
-            if (isIdle(change)) {
-                if (at >= 0) step(without(key), key);
-                return;
-            }
-            // In its place, so that a list of them doesn't move while one is typed.
-            if (at >= 0) step(entries.with(at, { change }), key);
-            else step([...entries, { change }], key);
+            const next = withChange(entries, change);
+            if (isIdle(change) && next.length === entries.length) return;
+            step(next, getChangeKey(change));
+        },
+        /** Makes several that belong together, and takes back some, as one step. */
+        replaceAll(changes: readonly Change[], gone: readonly string[] = []): void {
+            step(changes.reduce(withChange, gone.reduce(without, [...entries])));
         },
         /** Takes back these changes, whenever they were made. */
         remove(...keys: readonly string[]): void {
@@ -125,7 +130,7 @@ export function createDraft(
         },
         /** Reads what another tab has kept. */
         reload(): void {
-            entries = readEntries(storage.getItem(STORED_AS));
+            entries = readEntries(storage.getItem(STORED_AS), upgrade);
             steps.length = 0;
             typing = undefined;
             onChange();

@@ -1,3 +1,4 @@
+import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
 import type { AffixDef, RareNames } from './affixes.ts';
@@ -57,6 +58,8 @@ export interface Content {
     rareNames?: RareNames;
     /** What each kind of weapon is called in the middle of a sentence, by `WeaponDef.kind`. */
     weaponKinds?: Readonly<Record<string, string>>;
+    /** The tags that items can be given, see `ItemDef.tags`. */
+    itemTags?: Readonly<Record<string, ItemTagDef>>;
     /** What each type of damage is called and looks like. */
     damageTypes?: Readonly<Record<DamageType, DamageTypeDef>>;
     /** Words that tooltips explain and that no other definition owns, such as stats. */
@@ -304,7 +307,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
 
     // The rules.
     /**
-     * The tag of the weapon it takes: `melee`, `ranged` or a `WeaponDef.kind`. Bare hands count as
+     * The tag of the weapon it takes, see `getItemTags`, such as `melee` or its kind. Bare hands count as
      * melee. It only uses the weapons that have the tag, and can't be used without any.
      */
     needs?: string;

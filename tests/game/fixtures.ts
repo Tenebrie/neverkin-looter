@@ -112,8 +112,12 @@ export const test = base.extend<Fixtures>({
     },
     serverUrl: async ({ game }, use, testInfo) => {
         const server = await serve(game, '127.0.0.1', 0);
+        const reports = createReportLog(testInfo.outputPath('reports'));
         const sent = createWorkshopLog(testInfo.outputPath('workshop'), content);
-        server.open(WORKSHOP_PATH, createWorkshopDoor(sent, testInfo.outputPath('images')));
+        server.open(
+            WORKSHOP_PATH,
+            createWorkshopDoor(sent, testInfo.outputPath('images'), reports),
+        );
         await use(`ws://127.0.0.1:${server.port}`);
         await server.close();
     },

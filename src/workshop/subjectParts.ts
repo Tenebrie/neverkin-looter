@@ -7,9 +7,13 @@ import { fill, make } from './pageParts.ts';
 import type { Workshop } from './workshopState.ts';
 import { findAdded, findShown, isRemoved, listAbout } from './workshopState.ts';
 
-// What the views of items and of affixes have in common.
+// What the views of items, of affixes and of tags have in common.
 
-export const viewOf = ({ type }: Subject) => (type === 'item' ? 'items' : 'affixes');
+/** What has a list and a page for each one. */
+export type ListedType = Exclude<Subject['type'], 'tag'>;
+
+const VIEWS_OF = { item: 'items', affix: 'affixes', tag: 'tags' } as const;
+export const viewOf = ({ type }: Subject) => VIEWS_OF[type];
 
 export const linkTo = (workshop: Workshop, about: NoteSubject): string =>
     about.type === 'place'
@@ -37,6 +41,8 @@ export function createHeading(
     workshop: Workshop,
     about: Subject,
     describe: () => readonly string[],
+    /** Does the removing, where more has to go than what it is about. */
+    onRemove?: () => void,
 ): Part {
     const element = make('header', { className: 'detail-heading' });
     return {
@@ -48,6 +54,7 @@ export function createHeading(
                 workshop.draft.settle();
                 if (mark === 'removed')
                     workshop.draft.remove(getChangeKey({ type: 'remove', about }));
+                else if (onRemove) onRemove();
                 else if (mark === 'added') {
                     const keys = listAbout(workshop, about).map(({ change }) =>
                         getChangeKey(change),

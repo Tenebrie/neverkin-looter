@@ -1,13 +1,14 @@
 import type { Change, FieldValue, NoteSubject, Subject } from '../net/workshopChanges.ts';
-import type { AffixDef } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { DraftedContent } from './applyDraft.ts';
 import { applyDraft } from './applyDraft.ts';
-import { fitLevel } from './catalogue.ts';
+import { fitLevel, listAffixes, listItems } from './catalogue.ts';
+import type { Definition } from './definitionFields.ts';
 import { findDef, readField } from './definitionFields.ts';
 import type { Draft } from './draft.ts';
 import { getChangeKey } from './draft.ts';
+import { isAskedFor, withoutTag } from './tagCatalogue.ts';
 import type { Address } from './workshopAddress.ts';
 import { formatAddress } from './workshopAddress.ts';
 import type { Ask } from './workshopConnection.ts';
@@ -57,11 +58,9 @@ export function createWorkshop(
     };
 }
 
-/** An item or affix as the workshop shows it: with the draft, or as it was if that removes it. */
-export const findShown = (
-    { base, drafted }: Workshop,
-    subject: Subject,
-): ItemDef | AffixDef | undefined => findDef(drafted.content, subject) ?? findDef(base, subject);
+/** An item, affix or tag as the workshop shows it: with the draft, or as it was if that removes it. */
+export const findShown = ({ base, drafted }: Workshop, subject: Subject): Definition | undefined =>
+    findDef(drafted.content, subject) ?? findDef(base, subject);
 
 /**
  * The item level that something is shown at. An item only at those it drops at, so that opening a base
@@ -76,6 +75,12 @@ export function getLevel(workshop: Workshop, about: Subject): number {
 /** The content to show something with: the game's own for what the draft removes. */
 export const getContentOf = ({ base, drafted }: Workshop, subject: Subject): Content =>
     findDef(drafted.content, subject) ? drafted.content : base;
+
+/** What texts about changes take names from, also of a tag that the draft removes. */
+export const getNames = ({ base, drafted }: Workshop): Content => ({
+    ...drafted.content,
+    itemTags: { ...base.itemTags, ...drafted.content.itemTags },
+});
 
 export const isRemoved = ({ base, drafted }: Workshop, subject: Subject): boolean =>
     !findDef(drafted.content, subject) && findDef(base, subject) !== undefined;
@@ -99,12 +104,55 @@ export function findBefore(
     return draft.find(key) && def ? { from: readField(def, field) } : undefined;
 }
 
-export function setField(workshop: Workshop, about: Subject, field: string, to: FieldValue): void {
+/** What gives a field another value, or nothing if there is nothing to change. */
+function createFieldChange(
+    workshop: Workshop,
+    about: Subject,
+    field: string,
+    to: FieldValue,
+): Change | undefined {
     const added = findAdded(workshop, about);
+    if (added) return { ...added, fields: { ...added.fields, [field]: to } };
     const def = findDef(workshop.base, about);
-    if (added) workshop.draft.set({ ...added, fields: { ...added.fields, [field]: to } });
-    else if (def)
-        workshop.draft.set({ type: 'field', about, field, from: readField(def, field), to });
+    return def && { type: 'field', about, field, from: readField(def, field), to };
+}
+
+export function setField(workshop: Workshop, about: Subject, field: string, to: FieldValue): void {
+    const change = createFieldChange(workshop, about, field, to);
+    if (change) workshop.draft.set(change);
+}
+
+/** Removes a tag, and takes it off everything that has it or asks for it, all as one step. */
+export function removeTag(workshop: Workshop, id: string): void {
+    const about: Subject = { type: 'tag', id };
+    const { content } = workshop.drafted;
+    const uses = [
+        ...listItems(content).flatMap(([item, { tags }]) => {
+            if (!tags?.includes(id)) return [];
+            const rest = tags.filter((tag) => tag !== id);
+            const to = rest.length > 0 ? rest : null;
+            return [createFieldChange(workshop, { type: 'item', id: item }, 'tags', to)];
+        }),
+        ...listAffixes(content).flatMap(([affix, { rollsOn }]) =>
+            Object.values(rollsOn).some((rule) => isAskedFor(rule, id))
+                ? [
+                      createFieldChange(
+                          workshop,
+                          { type: 'affix', id: affix },
+                          'rollsOn',
+                          withoutTag(rollsOn, id),
+                      ),
+                  ]
+                : [],
+        ),
+    ].filter((change) => change !== undefined);
+    // One that only the draft has goes with all that was said about it.
+    const isAdded = findAdded(workshop, about) !== undefined;
+    const said = listAbout(workshop, about).map(({ change }) => getChangeKey(change));
+    workshop.draft.replaceAll(
+        isAdded ? uses : [...uses, { type: 'remove', about }],
+        isAdded ? said : [],
+    );
 }
 
 /** Every change of the draft that is about something. */

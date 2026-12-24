@@ -75,9 +75,10 @@ function getCommit(): string | undefined {
 }
 
 const stats = createStatsLog('logs/stats.jsonl');
+const reports = createReportLog('logs/reports', stats.note, undefined, getCommit());
 const monitor = {
     ...stats,
-    ...createReportLog('logs/reports', stats.note, undefined, getCommit()),
+    saveReport: reports.saveReport,
     ...createSoundVoteLog('logs/soundVotes.jsonl'),
 };
 // Lets players use commands, which `npm run dev` and `npm run play` do. Off by default.
@@ -105,7 +106,11 @@ const running = await serve(game, host, port, stats);
 if (takesCommands)
     running.open(
         WORKSHOP_PATH,
-        createWorkshopDoor(createWorkshopLog('logs/workshop', content, getCommit), 'logs/images'),
+        createWorkshopDoor(
+            createWorkshopLog('logs/workshop', content, getCommit),
+            'logs/images',
+            reports,
+        ),
     );
 console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);

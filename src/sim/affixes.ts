@@ -9,7 +9,7 @@ import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import type { DamageMix, DamageType, StatLine } from './stats.ts';
 import { DAMAGE_TYPES } from './stats.ts';
-import { hasTag } from './weapons.ts';
+import { hasTag } from './itemTags.ts';
 import type { Actor, World } from './world.ts';
 
 // Rarity, affixes and what they remember. The affixes themselves live in content.
@@ -96,17 +96,28 @@ export type AffixReactions<State extends AffixState> = {
     [Name in keyof ItemReactions]?: (ctx: AffixContext<State>, ...args: ReactionArgs<Name>) => void;
 };
 
-/** Everything about an affix. The simulation knows none of them by name. */
-export interface AffixDef<State extends AffixState = AffixState> {
+/** What an affix asks of an item: nothing, or at least one of these tags, see `getItemTags`. */
+export type SlotRule<Tag extends string = string> = 'any' | readonly [Tag, ...Tag[]];
+
+/**
+ * Everything about an affix. The simulation knows none of them by name. Content says which `Slot`s and
+ * `Tag`s it has.
+ */
+export interface AffixDef<
+    State extends AffixState = AffixState,
+    Slot extends string = string,
+    Tag extends string = string,
+> {
     /** Its word in the item's name, such as `Honed` or `of the Sidestep`. */
     name: string;
     kind: AffixKind;
     /** An item has one of each family at most. Its members are choices of equal worth. */
     family: string;
-    /** What it rolls on, as in `ItemDef.wornOn`. */
-    rollsOn: readonly string[];
-    /** Of the weapons that it rolls on, only those with a tag, or only those without it, see `hasTag`. */
-    onWeapons?: { with: string } | { without: string };
+    /**
+     * What it rolls on, as in `ItemDef.wornOn`, and what it asks of an item there. Each slot stands for
+     * itself, so that `{ weapon: ['sword', 'rapier'], hands: 'any' }` is on every pair of gloves.
+     */
+    rollsOn: Readonly<Partial<Record<Slot, SlotRule<Tag>>>>;
     /** On what it rolls on, the first prefix is always one of its family. */
     guaranteed?: boolean;
     /**
@@ -236,17 +247,29 @@ export const growValue = (
     level: number,
 ): number => (grows ? Math.max(1, Math.round(rolled * getPowerFactor(level))) : rolled);
 
-/** Whether an affix can be on a kind of item at all, whatever its level. */
-export function canRollOn(
-    { rollsOn, onWeapons }: Pick<AffixDef, 'rollsOn' | 'onWeapons'>,
-    def: Pick<ItemDef, 'wornOn' | 'weapon'>,
-): boolean {
-    if (!rollsOn.some((slot) => wornOnOf(def).includes(slot))) return false;
-    if (!onWeapons || !def.weapon) return true;
-    return 'with' in onWeapons
-        ? hasTag(def.weapon, onWeapons.with)
-        : !hasTag(def.weapon, onWeapons.without);
-}
+/** Whether an affix can be on a kind of item at all, whatever its level: in any slot that it is worn on. */
+export const canRollOn = (
+    { rollsOn }: Pick<AffixDef, 'rollsOn'>,
+    def: Pick<ItemDef, 'wornOn' | 'weapon' | 'tags'>,
+): boolean =>
+    Object.entries(rollsOn).some(
+        ([slot, rule = 'any']) =>
+            wornOnOf(def).includes(slot) &&
+            (rule === 'any' || rule.some((tag) => hasTag(def, tag))),
+    );
+
+/** What an affix rolls on in words, such as `weapon (sword or rapier), hands`. */
+export const describeRollsOn = (
+    rollsOn: AffixDef['rollsOn'],
+    getName: (slotOrTag: string) => string = String,
+): string =>
+    Object.entries(rollsOn)
+        .map(([slot, rule = 'any']) =>
+            rule === 'any'
+                ? getName(slot)
+                : `${getName(slot)} (${rule.map((tag) => getName(tag)).join(' or ')})`,
+        )
+        .join(', ');
 
 /** Every affix that a kind of item can have at some level, with its id. */
 export const listAffixesFor = (

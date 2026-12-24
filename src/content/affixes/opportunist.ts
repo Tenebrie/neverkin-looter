@@ -1,4 +1,5 @@
-import { defineAffix } from '../../sim/api.ts';
+import type { AffixFamily } from '../defineAffix.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 // Opportunist: stronger against an enemy that already has a status, decided as each hit lands, so
 // that a hit which leaves the first status doesn't count it yet. Precision and ferocity count in
@@ -7,8 +8,8 @@ import { defineAffix } from '../../sim/api.ts';
 const opportunist = {
     kind: 'prefix',
     family: 'opportunist',
-    rollsOn: ['weapon', 'hands', 'head'],
-} as const;
+    rollsOn: { weapon: 'any', hands: 'any', head: 'any' },
+} as const satisfies AffixFamily;
 
 export const keenEyed = defineAffix({
     ...opportunist,

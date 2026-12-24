@@ -66,8 +66,12 @@ Built (2026-12-22) with the first set of `affixes.md`:
   their gear at every level. The next base is the upgrade: weapons have one for levels 1 to 5 and one
   from 6 on, see `defineHigherBase`. Only the one for the level drops, is sold or comes out of a bet
   (`ItemDef.dropLevels`), and those that players own stay as they are.
-- **Affixes can ask for a weapon's tags** (`AffixDef.onWeapons`): its kind, melee or ranged, attack or
-  spell, and traits such as single-wielding. `canRollOn` is the only place that decides.
+- **An affix asks for tags in each slot by itself** (`AffixDef.rollsOn`): any item there, or one with at
+  least one of the tags in a list. An item worn on several slots needs only one that allows the affix.
+  `canRollOn` is the only place that decides.
+- **Any item can be given tags** (`ItemDef.tags`), such as single-wielding, from the list in
+  `src/content/itemTags.ts`. Weapons also have some for being what they are: their kind, melee or
+  ranged, attack or spell. `getItemTags` gives both together, and nothing writes the latter down twice.
 - **Conditions are pure,** of facts the simulation keeps about the wearer (how long it has stood
   still or moved, since its dodge, its health), and are asked whenever stats are.
 - **An affix may remember things,** such as which enemies it has hit, in a state it declares with

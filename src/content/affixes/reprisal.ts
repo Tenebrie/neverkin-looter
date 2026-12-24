@@ -1,5 +1,6 @@
 import type { BuffDef } from '../../sim/api.ts';
-import { defineAffix } from '../../sim/api.ts';
+import type { AffixFamily } from '../defineAffix.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 // Reprisal: answers a monster that hits the wearer up close. What a hit came from isn't known, so
 // "in melee" is a hit from a monster within reach.
@@ -13,8 +14,8 @@ const REVENGE = '*[[Revenge (Melee)]]:*';
 const reprisal = {
     kind: 'prefix',
     family: 'reprisal',
-    rollsOn: ['torso', 'legs', 'back', 'waist', 'feet', 'hooves'],
-} as const;
+    rollsOn: { torso: 'any', legs: 'any', back: 'any', waist: 'any', feet: 'any', hooves: 'any' },
+} as const satisfies AffixFamily;
 
 /** The share of the wearer's armor that the spikes add. */
 const SPIKE_ARMOR = 0.2;

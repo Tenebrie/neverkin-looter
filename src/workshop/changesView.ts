@@ -1,15 +1,14 @@
 import { describeChange } from '../net/workshopChangeText.ts';
-import type { Change, NoteSubject } from '../net/workshopChanges.ts';
+import type { Change, DraftEntry, NoteSubject } from '../net/workshopChanges.ts';
 import type { ChangeState } from './applyDraft.ts';
 import { toTitle } from './catalogue.ts';
 import { findDef, readField } from './definitionFields.ts';
-import type { DraftEntry } from './draft.ts';
 import { getChangeKey } from './draft.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
 import { linkTo } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { findShown } from './workshopState.ts';
+import { findShown, getNames } from './workshopState.ts';
 
 const STATES: Readonly<Record<ChangeState, string>> = {
     open: '',
@@ -82,7 +81,7 @@ export function createChangesView(workshop: Workshop): Part {
         about.type === 'place' ? toTitle(about.id) : findShown(workshop, about)?.name || about.id;
     const makeEntry = ({ change }: DraftEntry) => {
         const key = getChangeKey(change);
-        const { title, before, after } = describeChange(change, workshop.base);
+        const { title, before, after } = describeChange(change, getNames(workshop));
         const state = workshop.drafted.states.get(key) ?? 'open';
         return make(
             'div',

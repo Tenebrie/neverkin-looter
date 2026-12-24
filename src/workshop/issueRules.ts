@@ -1,5 +1,5 @@
 import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts';
-import { describeLevels } from '../net/workshopChangeText.ts';
+import { describeLevels, getTagName } from '../net/workshopChangeText.ts';
 import type { NoteSubject } from '../net/workshopChanges.ts';
 import type { AffixKind } from '../sim/affixes.ts';
 import { canRollOn, growValue, isUnique, RARITIES } from '../sim/affixes.ts';
@@ -17,6 +17,12 @@ import {
     toTitle,
 } from './catalogue.ts';
 import { getStatWorth, measureItem } from './itemMeasures.ts';
+import {
+    listAffixesAsking,
+    listItemsTagged,
+    listOwnTags,
+    listSkillsNeeding,
+} from './tagCatalogue.ts';
 
 export interface Issue {
     about: NoteSubject;
@@ -218,11 +224,64 @@ const farBudget: IssueRule = {
     },
 };
 
+const uselessTags: IssueRule = {
+    id: 'uselessTags',
+    title: 'Tags that change nothing',
+    help: 'A tag needs an item that has it, and an affix or a skill that asks for it. Those that weapons have anyway don’t count.',
+    find: ({ content }) =>
+        listOwnTags(content).flatMap((id): Issue[] => {
+            const isAsked =
+                listAffixesAsking(content, id).length + listSkillsNeeding(content, id).length > 0;
+            const lacks = [
+                listItemsTagged(content, id).length > 0 ? '' : 'No item has it',
+                isAsked ? '' : 'No affix or skill asks for it',
+            ].filter(Boolean);
+            return lacks.length > 0 ? [{ about: { type: 'tag', id }, text: lacks.join('. ') }] : [];
+        }),
+};
+
+const askedInVain: IssueRule = {
+    id: 'askedInVain',
+    title: 'Affixes that ask for what nothing has',
+    help: 'An affix asks for a tag that no item in that slot has.',
+    find: ({ content }) =>
+        listAffixes(content).flatMap(([id, { rollsOn }]) =>
+            Object.entries(rollsOn).flatMap(([slot, rule = 'any']) =>
+                (rule === 'any' ? [] : rule)
+                    .filter(
+                        (tag) =>
+                            !listItemsTagged(content, tag).some(([, def]) =>
+                                getPlaces(def).includes(slot),
+                            ),
+                    )
+                    .map((tag) => ({
+                        about: { type: 'affix' as const, id },
+                        text: `Nothing on ${toTitle(slot)} is “${getTagName(content, tag)}”`,
+                    })),
+            ),
+        ),
+};
+
+const unknownTags: IssueRule = {
+    id: 'unknownTags',
+    title: 'Tags that there aren’t',
+    help: 'An item has a tag that isn’t on the list of tags, such as one whose adding was taken back.',
+    find: ({ content }) =>
+        listItems(content).flatMap(([id, { tags = [] }]) =>
+            tags
+                .filter((tag) => !listOwnTags(content).includes(tag))
+                .map((tag) => ({ about: { type: 'item' as const, id }, text: `“${tag}”` })),
+        ),
+};
+
 export const issueRules: readonly IssueRule[] = [
     tooFewFamilies,
     rollsNowhere,
     missingParts,
     unknownKeywords,
     sameWord,
+    uselessTags,
+    askedInVain,
+    unknownTags,
     farBudget,
 ];

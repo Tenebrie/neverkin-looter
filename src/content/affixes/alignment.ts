@@ -1,5 +1,5 @@
 import type { DamageType } from '../../sim/api.ts';
-import { defineAffix } from '../../sim/api.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 // Alignment: moves what the wearer deals to one type, rather than adding to it. A weapon's own type
 // is weak and only fills what is left, so three of these make a spear 90% static. Values are in
@@ -10,7 +10,7 @@ const align = (name: string, type: DamageType) =>
         name,
         kind: 'prefix',
         family: 'alignment',
-        rollsOn: ['weapon', 'hands'],
+        rollsOn: { weapon: 'any', hands: 'any' },
         tiers: [{ level: 1, min: 30, max: 30 }],
         types: (value) => ({ [type]: value / 100 }),
     });

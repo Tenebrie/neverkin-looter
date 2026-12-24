@@ -1,5 +1,5 @@
 import type { AffixState } from '../../sim/api.ts';
-import { defineAffix } from '../../sim/api.ts';
+import { defineAffix } from '../defineAffix.ts';
 
 /** The most it heals in a second. */
 const MOST = 4;
@@ -11,7 +11,7 @@ export const ofTheLeech = defineAffix<Drunk>({
     name: 'of the Leech',
     kind: 'suffix',
     family: 'leech',
-    rollsOn: ['weapon', 'hands', 'head'],
+    rollsOn: { weapon: 'any', hands: 'any', head: 'any' },
     tiers: [{ level: 1, min: 3, max: 3 }],
     describe: (value) => `${value}% of damage dealt comes back as health, up to ${MOST} a second.`,
     state: { since: 0, healed: 0 },

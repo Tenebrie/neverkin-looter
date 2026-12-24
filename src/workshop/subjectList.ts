@@ -1,7 +1,8 @@
-import type { Subject } from '../net/workshopChanges.ts';
+import { describeField, getTagName } from '../net/workshopChangeText.ts';
 import type { AffixDef } from '../sim/affixes.ts';
 import { isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
+import { getItemTags } from '../sim/itemTags.ts';
 import {
     describeDropLevels,
     findOutfit,
@@ -9,7 +10,6 @@ import {
     groupByFamily,
     groupItems,
     listAffixes,
-    listTagsOf,
     matches,
     toTitle,
 } from './catalogue.ts';
@@ -17,6 +17,7 @@ import { listLinesOf } from './applyDraft.ts';
 import { getTopValue } from './lineEditors.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
+import type { ListedType } from './subjectParts.ts';
 import { getMark, makeThumbnail, viewOf } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
 
@@ -49,7 +50,7 @@ function listItemGroups(content: Content, search: string): Group[] {
                     search,
                     ...[id, def.name, def.effect, def.flavor, ...getPlaces(def)],
                     isUnique(def) ? 'unique' : '',
-                    ...(def.weapon ? listTagsOf(def.weapon).map(toTitle) : []),
+                    ...getItemTags(def).map((tag) => getTagName(content, tag)),
                 ),
             )
             .map(([id, def]) => ({
@@ -73,7 +74,7 @@ function listAffixGroups(workshop: Workshop, content: Content, search: string): 
             affix.name,
             affix.kind,
             affix.family,
-            ...affix.rollsOn,
+            describeField('rollsOn', affix.rollsOn, content),
             readLines(id, affix),
         ),
     );
@@ -84,7 +85,7 @@ function listAffixGroups(workshop: Workshop, content: Content, search: string): 
 }
 
 /** Every item or affix in groups, with a search, and a way to add one. */
-export function createSubjectList(workshop: Workshop, type: Subject['type']): Part {
+export function createSubjectList(workshop: Workshop, type: ListedType): Part {
     const search = make('input', {
         ...{ type: 'search', name: 'search', placeholder: 'Search  /', ariaLabel: 'Search' },
         autocomplete: 'off',

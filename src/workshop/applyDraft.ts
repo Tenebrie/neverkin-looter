@@ -3,7 +3,9 @@ import type { Change, Subject } from '../net/workshopChanges.ts';
 import type { AffixDef } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
-import { findDef, readField, withField } from './definitionFields.ts';
+import type { ItemTagDef } from '../sim/itemTags.ts';
+import type { Definition } from './definitionFields.ts';
+import { findDef, isSameValue, readField, withField } from './definitionFields.ts';
 import { getChangeKey } from './draft.ts';
 import { getLineShape, retellLine } from './lineWording.ts';
 
@@ -37,16 +39,15 @@ export const listLinesOf = (
     describe: DraftedContent['describeLines'] = describeAffix,
 ): AffixLine[] => describe(content, { id: 0, kind: '', level }, { id, value });
 
-const isSame = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
-
 /** An item that starts as another one, without its story, its picture and what makes it unique. */
 function copyItem(like: ItemDef): ItemDef {
-    const { shape, icon, wornOn, fills, stats, weapon, types, weakType } = like;
+    const { shape, icon, wornOn, fills, stats, weapon, tags, types, weakType } = like;
     return {
         ...{ name: '', shape, icon, wornOn },
         ...(fills !== undefined && { fills }),
         ...(stats && { stats }),
         ...(weapon && { weapon }),
+        ...(tags && { tags }),
         ...(types && { types }),
         ...(weakType && { weakType }),
     };
@@ -54,24 +55,23 @@ function copyItem(like: ItemDef): ItemDef {
 
 /** An affix that says what it should do, and does nothing. */
 const createAffix = (text: string): AffixDef => ({
-    ...{ name: '', kind: 'prefix', family: '', rollsOn: [], tiers: [] },
+    ...{ name: '', kind: 'prefix', family: '', rollsOn: {}, tiers: [] },
     ...(text !== '' && { describe: (value) => text.replaceAll('{value}', `${value}`) }),
 });
+
+const NEW_TAG: ItemTagDef = { name: '', description: '' };
 
 export function applyDraft(base: Content, changes: readonly Change[]): DraftedContent {
     const items: Record<string, ItemDef> = { ...base.items };
     const affixes: Record<string, AffixDef> = { ...base.affixes };
+    const itemTags: Record<string, ItemTagDef> = { ...base.itemTags };
+    const all: Record<Subject['type'], Record<string, Definition>> = {
+        ...{ item: items, affix: affixes, tag: itemTags },
+    };
     const states = new Map<string, ChangeState>();
     const texts = new Map<string, Extract<Change, { type: 'text' }>[]>();
 
-    const put = ({ type, id }: Subject, def: ItemDef | AffixDef) => {
-        if (type === 'item') items[id] = def as ItemDef;
-        else affixes[id] = def as AffixDef;
-    };
-    const drop = ({ type, id }: Subject) => {
-        if (type === 'item') delete items[id];
-        else delete affixes[id];
-    };
+    const put = ({ type, id }: Subject, def: Definition) => void (all[type][id] = def);
 
     const apply = (change: Change): ChangeState => {
         if (change.type === 'note' && change.about.type === 'place') return 'open';
@@ -81,10 +81,14 @@ export function applyDraft(base: Content, changes: readonly Change[]): DraftedCo
             if (known) return 'done';
             const like = change.like === undefined ? undefined : base.items?.[change.like];
             if (about.type === 'item' && !like) return 'gone';
-            const start = like ? copyItem(like) : createAffix(change.text ?? '');
+            const start = like
+                ? copyItem(like)
+                : about.type === 'tag'
+                  ? NEW_TAG
+                  : createAffix(change.text ?? '');
             put(
                 about,
-                Object.entries(change.fields).reduce(
+                Object.entries(change.fields).reduce<Definition>(
                     (def, [field, value]) => withField(def, field, value),
                     start,
                 ),
@@ -92,20 +96,20 @@ export function applyDraft(base: Content, changes: readonly Change[]): DraftedCo
             return 'open';
         }
         if (change.type === 'remove') {
-            drop(about);
+            delete all[about.type][about.id];
             return known ? 'open' : 'done';
         }
         // What was added in the draft counts too, such as for a note on it.
-        const def = findDef({ items, affixes }, about) ?? known;
+        const def = findDef({ items, affixes, itemTags }, about) ?? known;
         if (!def) return 'gone';
         if (change.type === 'field') {
             const [part = ''] = change.field.split('.');
             // Numbers of a weapon alone make none.
             if (part === 'weapon' && !(def as ItemDef).weapon) return 'gone';
             const now = readField(def, change.field);
-            if (isSame(now, change.to)) return 'done';
+            if (isSameValue(now, change.to)) return 'done';
             put(about, withField(def, change.field, change.to));
-            return isSame(now, change.from) ? 'open' : 'moved';
+            return isSameValue(now, change.from) ? 'open' : 'moved';
         }
         if (change.type === 'text') {
             const lines = listLinesOf(base, about.id, change.value, change.level);
@@ -134,7 +138,7 @@ export function applyDraft(base: Content, changes: readonly Change[]): DraftedCo
         states.set(getChangeKey(change), apply(change));
 
     return {
-        content: { ...base, items, affixes },
+        content: { ...base, items, affixes, itemTags },
         states,
         describeLines: (content, item, rolled) =>
             describeAffix(content, item, rolled).flatMap((line) => {

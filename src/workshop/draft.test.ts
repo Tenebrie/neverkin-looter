@@ -60,6 +60,15 @@ describe('the draft', () => {
         expect(draft.undo()).toBe(false);
     });
 
+    it('makes several changes in one step, and takes back others with them', () => {
+        const draft = createDraft(storage);
+        draft.set(note('Too long'));
+        draft.replaceAll([rename('Cloak'), rename('Cape')], [getChangeKey(note(''))]);
+        expect(list(draft)).toEqual([rename('Cape')]);
+        draft.undo();
+        expect(list(draft)).toEqual([note('Too long')]);
+    });
+
     it('remembers what was sent until it changes again', () => {
         const draft = createDraft(storage);
         draft.set(rename('Cloak'));

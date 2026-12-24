@@ -16,20 +16,16 @@ import {
     findRelatedBases,
     getPlaces,
     groupByFamily,
-    listTagsOf,
-    listTraits,
     toTitle,
 } from './catalogue.ts';
-import { toWords } from '../net/workshopChangeText.ts';
 import { createDrawingsPane } from './drawingsPane.ts';
 import {
     createAddedFields,
     createNoteField,
     createNumberField,
-    createFactRow,
     createLevelsField,
     createTextField,
-    createTraitsField,
+    createTagsField,
 } from './fieldEditors.ts';
 import { readPlain } from './lineWording.ts';
 import type { Part } from './pageParts.ts';
@@ -284,17 +280,9 @@ export function createItemDetail(workshop: Workshop, about: Subject): Part {
                   createNumberField({ ...options, field: 'weapon.damage.min', isNeeded: true }),
                   createNumberField({ ...options, field: 'weapon.damage.max', isNeeded: true }),
                   createNumberField({ ...options, field: 'weapon.speed', unsaid: '100' }),
-                  createTraitsField({
-                      ...options,
-                      // Those in the game stay to choose, also once a draft takes them from the last one.
-                      getChoices: () => listTraits(workshop.base),
-                  }),
-                  createFactRow('All its tags', () => {
-                      const { weapon } = (findShown(workshop, about) ?? {}) as Partial<ItemDef>;
-                      return weapon ? listTagsOf(weapon).map(toWords).join(', ') : '';
-                  }),
               ]
             : []),
+        createTagsField(options),
         stats,
         createNumberField({ ...options, field: 'drop' }),
         createLevelsField(options),

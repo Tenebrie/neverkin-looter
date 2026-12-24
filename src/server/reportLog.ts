@@ -3,6 +3,7 @@ import { to4SwordsAndRapiers } from './migrations/to4SwordsAndRapiers.ts';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { JPEG_DATA_URL } from '../net/protocol.ts';
+import type { WorkshopReport } from '../net/workshopChanges.ts';
 import type { Account } from '../sim/accounts.ts';
 import type { World } from '../sim/world.ts';
 import type { IssueReport, Monitor } from './game.ts';
@@ -11,12 +12,16 @@ import type { IssueReport, Monitor } from './game.ts';
 const NAME_WORDS = 5;
 const NAME_LETTERS = 40;
 
+/** Where a report without a world is from, as its `report.json` says. */
+const WORKSHOP = 'workshop';
+
 /** JSON has no `Infinity`, which buffs that never run out have, so such numbers are written as this. */
 const NON_FINITE = '$number';
 
 /**
  * Keeps each report in a folder of its own, named after its time and note: `screenshot.jpg`,
- * `report.json` with what is known about it, and `world.json` to load with `loadReportedWorld`.
+ * `report.json` with what is known about it, and `world.json` to load with `loadReportedWorld`. Those
+ * from the item workshop have no world, and say that they are from there.
  * `commit` is what the server runs, which tells a report on something since fixed from a new one.
  * `mark` is told the name and note of each, so that measurements around it can be found.
  */
@@ -25,29 +30,38 @@ export function createReportLog(
     mark: (entry: object) => void = () => {},
     now = () => new Date(),
     commit?: string,
-): Required<Pick<Monitor, 'saveReport'>> {
+): Required<Pick<Monitor, 'saveReport'>> & {
+    saveWorkshopReport(report: WorkshopReport): string | undefined;
+} {
+    const keep = (note: string, image: string | undefined, files: Record<string, string>) => {
+        try {
+            const name = keepInFolder(folder, now(), note, {
+                ...(image !== undefined && {
+                    'screenshot.jpg': Buffer.from(image.slice(JPEG_DATA_URL.length), 'base64'),
+                }),
+                ...files,
+            });
+            mark({ report: name, note });
+            return name;
+        } catch (error) {
+            console.warn('Could not save a report:', (error as Error).message);
+            return undefined;
+        }
+    };
     return {
         saveReport({ note, image, client, ui, player, tick, events, commands, world }) {
             // At once, as the world goes on.
-            const files = {
+            return keep(note, image, {
                 'report.json': stringifyData(
                     { note, commit, player, tick, client, ui, commands, events },
                     2,
                 ),
                 'world.json': stringifyData(world),
-            };
-            try {
-                const picture = Buffer.from(image.slice(JPEG_DATA_URL.length), 'base64');
-                const name = keepInFolder(folder, now(), note, {
-                    'screenshot.jpg': picture,
-                    ...files,
-                });
-                mark({ report: name, note });
-                return name;
-            } catch (error) {
-                console.warn('Could not save a report:', (error as Error).message);
-                return undefined;
-            }
+            });
+        },
+        saveWorkshopReport({ note, image, client, draft }) {
+            const about = { from: WORKSHOP, note, commit, client, draft };
+            return keep(note, image, { 'report.json': stringifyData(about, 2) });
         },
     };
 }
@@ -59,6 +73,14 @@ export function createReportLog(
 export function loadReportedWorld(path: string): World {
     const isFolder = statSync(path).isDirectory();
     const worldFile = isFolder ? join(path, 'world.json') : path;
+    const about = join(isFolder ? path : dirname(path), 'report.json');
+    const known = existsSync(about)
+        ? (parseData(readFileSync(about, 'utf8')) as Partial<IssueReport> & { from?: string })
+        : {};
+    if (known.from === WORKSHOP)
+        throw new Error(
+            `${path} is a report from the item workshop, which has no world to load. Its report.json has the address and the draft`,
+        );
     // Items that became others since then, wherever they are.
     const { world: renamed } = to4SwordsAndRapiers.migrate({
         world: parseData(readFileSync(worldFile, 'utf8')) as JsonRecord,
@@ -72,10 +94,7 @@ export function loadReportedWorld(path: string): World {
                 { ...account, clothes: (account as Partial<Account>).clothes ?? {} },
             ]),
         );
-    const about = join(isFolder ? path : dirname(path), 'report.json');
-    if (!existsSync(about)) return world;
-    const { player } = parseData(readFileSync(about, 'utf8')) as Partial<IssueReport>;
-    const reporter = world.actors.find(({ id }) => id === player?.id);
+    const reporter = world.actors.find(({ id }) => id === known.player?.id);
     if (reporter) world.actors = [reporter, ...world.actors.filter((actor) => actor !== reporter)];
     return world;
 }

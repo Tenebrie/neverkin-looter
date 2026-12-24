@@ -1,6 +1,6 @@
 import type { Content } from '../sim/content.ts';
 import { getActorDefOfKind, listPlayerKinds } from '../sim/content.ts';
-import { RARITIES } from '../sim/affixes.ts';
+import { describeRollsOn, RARITIES } from '../sim/affixes.ts';
 import type { Rarity } from '../sim/affixes.ts';
 import { CommandError } from './commandError.ts';
 import type { Argument, Vocabulary } from './defineCommand.ts';
@@ -102,7 +102,7 @@ export const affix = oneOf(
     'affix',
     fromRecord(
         ({ affixes }) => affixes,
-        ({ name, kind, rollsOn }) => `${name}, ${kind} on ${rollsOn.join(', ')}`,
+        ({ name, kind, rollsOn }) => `${name}, ${kind} on ${describeRollsOn(rollsOn)}`,
     ),
 );
 

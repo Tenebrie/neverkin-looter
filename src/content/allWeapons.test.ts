@@ -46,8 +46,9 @@ it('hits harder with the base of higher levels, at the same speed and in the sam
         if (!low || !high) throw new Error(`${kind} lacks a base`);
         expect(high.weapon.damage.min, kind).toBeGreaterThan(low.weapon.damage.min);
         expect(high.name).not.toBe(low.name);
-        const { speed, tags, fights } = low.weapon;
-        expect(high.weapon).toMatchObject({ speed, fights, ...(tags && { tags }) });
+        const { speed, fights } = low.weapon;
+        expect(high.weapon).toMatchObject({ speed, fights });
+        expect(high.tags).toEqual(low.tags);
         expect(high.fills).toBe(low.fills);
     }
 });

@@ -39,6 +39,15 @@ export interface CueDef<Name extends string = string> {
 const HOOF = { loudness: -12, pitch: 3, variation: 3, voices: 3 };
 const STEP = { loudness: -14, pitch: 3, variation: 3, voices: 3 };
 
+const SWING: CueDef<never> = {
+    candidates: ['swing-hollowRod8', 'swing-mediumQuick', 'swing-poleSwish2'],
+    ...{ loudness: -7, pitch: 4, variation: 2.5, voices: 4 },
+};
+/** All that hits have in common, apart from their sounds. */
+const HIT = {
+    ...{ loudness: -4, pitch: 3, variation: 2, voices: 5, isSudden: true },
+    layers: [{ cue: 'thump', loudness: -8 }],
+} as const;
 const SLAM: CueDef<'thump'> = {
     candidates: ['slam-body1', 'slam-body2', 'slam-doorKick2323', 'slam-hugeStomp'],
     ...{ loudness: 2, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
@@ -55,17 +64,48 @@ const ZAP: CueDef<never> = {
  * for everything that has no sounds of its own, so new skills and weapons are never silent.
  */
 const STRIKE_CUES = {
-    swing: {
-        candidates: ['swing-hollowRod8', 'swing-mediumQuick', 'swing-poleSwish2'],
-        ...{ loudness: -7, pitch: 4, variation: 2.5, voices: 4 },
-    },
+    swing: SWING,
     hit: {
         candidates: ['hit-quickStab3', 'hit-swordCut1', 'hit-swordKill2'],
-        ...{ loudness: -4, pitch: 3, variation: 2, voices: 5, isSudden: true },
-        layers: [{ cue: 'thump', loudness: -8 }],
+        ...HIT,
     },
     /** Something heavy lands on someone. */
     slam: SLAM,
+    bladeSwing: {
+        ...SWING,
+        candidates: [
+            ...['bladeSwing-metal1', 'bladeSwing-metal3', 'bladeSwing-metal4'],
+            ...['bladeSwing-metal5'],
+        ],
+    },
+    bladeHit: {
+        candidates: [
+            ...['hit-swordCut1', 'hit-swordKill2', 'bladeHit-swordKill1'],
+            ...['bladeHit-swordKill4', 'bladeHit-swordKill5'],
+        ],
+        ...HIT,
+    },
+    pointSwing: {
+        ...SWING,
+        candidates: [
+            ...['pointSwing-fencing59418', 'pointSwing-fencing59419'],
+            ...['pointSwing-fencing59422'],
+        ],
+    },
+    pointHit: {
+        candidates: [
+            ...['hit-quickStab3', 'pointHit-knifeStab58412', 'pointHit-knifeImpact1'],
+            ...['pointHit-spearArrow'],
+        ],
+        ...HIT,
+    },
+    bluntSwing: {
+        ...SWING,
+        candidates: ['bluntSwing-dark1', 'bluntSwing-dark2', 'bluntSwing-dark3'],
+    },
+    bluntHit: { candidates: ['bluntHit-club1', 'bluntHit-club2', 'bluntHit-club4'], ...HIT },
+    /** Lighter than those of clubs, which it would borrow otherwise. */
+    hoofSwing: SWING,
     /** Also for many of them in a row. */
     hoofHit: {
         candidates: [
@@ -80,7 +120,12 @@ const STRIKE_CUES = {
         candidates: ['shot-pistol57236', 'shot-revolverClose3'],
         ...{ loudness: 1, pitch: 0.7, variation: 1, voices: 3, isSudden: true },
     },
+    shotHit: {
+        candidates: ['shotHit-body54388', 'shotHit-body54389', 'shotHit-human2181'],
+        ...HIT,
+    },
     magicSwing: ZAP,
+    magicHit: { candidates: ['magicHit-flame1', 'magicHit-flame3', 'magicHit-flame4'], ...HIT },
 } as const satisfies Readonly<
     Record<StrikeMoment, CueDef<'thump'>> & Partial<Record<CellName, CueDef<'thump'>>>
 >;
@@ -107,7 +152,15 @@ const OTHER_CUES = defineCues({
     },
     // Steps, by feet and by what is under them, see `getFootfallCue`.
     hoofWood: { candidates: ['hoofWood-thunk1', 'hoofWood-thunk3', 'hoofWood-thunk5'], ...HOOF },
-    hoofMetal: { candidates: ['hoofMetal-plate1', 'hoofMetal-plate5'], ...HOOF },
+    hoofMetal: {
+        candidates: [
+            'hoofMetal-plate1',
+            'hoofMetal-plate5',
+            'hoofMetal-boots4',
+            'hoofMetal-boots7',
+        ],
+        ...HOOF,
+    },
     hoofStone: {
         candidates: ['hoofStone-cobble1', 'hoofStone-cobble2', 'hoofStone-cobble3'],
         ...HOOF,

@@ -172,13 +172,13 @@ it('hears each strike of a flurry swing, and then land if there is someone', () 
         return hear({ events });
     };
     // Each lands on a tenth, and swings a little before.
-    expect(goOn(0.45)).toEqual(['swing own']);
+    expect(goOn(0.45)).toEqual(['hoofSwing own']);
     expect(goOn(0.5, hit(self, wolf))).toEqual(['hoofHit own']);
-    expect(goOn(0.52)).toEqual(['swing own']);
+    expect(goOn(0.52)).toEqual(['hoofSwing own']);
     expect(goOn(0.6, hit(self, wolf))).toEqual(['hoofHit own']);
-    expect(goOn(0.62)).toEqual(['swing own']);
+    expect(goOn(0.62)).toEqual(['hoofSwing own']);
     expect(goOn(0.7)).toEqual([]);
-    expect(goOn(0.72)).toEqual(['swing own']);
+    expect(goOn(0.72)).toEqual(['hoofSwing own']);
 });
 
 it('hears shots by the weapon that they come from', () => {
@@ -210,9 +210,9 @@ describe('what strikes', () => {
     });
 
     it('is what the skill says instead, and how hard, also when critical', () => {
-        expect(strikeWith('axe', 'kick')).toEqual(['swing friend', 'hoofSlam friend']);
+        expect(strikeWith('axe', 'kick')).toEqual(['hoofSwing friend', 'hoofSlam friend']);
         const critical = strikeWith('axe', 'kick', { critical: true });
-        expect(critical).toEqual(['swing friend', 'critical friend', 'hoofSlam friend']);
+        expect(critical).toEqual(['hoofSwing friend', 'critical friend', 'hoofSlam friend']);
         expect(strikeWith('axe', 'hack', { critical: true })).toEqual([
             'bladeSwing friend',
             'critical friend',

@@ -24,6 +24,12 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'hoofWood-thunk1': [{ raw: 'woodThunk1' }, { raw: 'woodThunk3', ...SECOND_BEAT }],
     'hoofWood-thunk3': [{ raw: 'woodThunk3' }, { raw: 'woodThunk5', ...SECOND_BEAT }],
     'hoofWood-thunk5': [{ raw: 'woodThunk5' }, { raw: 'woodThunk1', ...SECOND_BEAT }],
+    // Without a click before the stab.
+    'pointHit-knifeStab58412': [{ raw: 'knifeStab58412', cut: { from: 0.075, seconds: 0.19 } }],
+    // Slow swings, from shortly before they are loudest, or else they would be heard after they land.
+    'bluntSwing-dark1': [{ raw: 'weaponDark1', cut: { from: 0.1, seconds: 0.4 } }],
+    'bluntSwing-dark2': [{ raw: 'weaponDark2', cut: { from: 0.06, seconds: 0.45 } }],
+    'bluntSwing-dark3': [{ raw: 'weaponDark3', cut: { from: 0.09, seconds: 0.42 } }],
     // Nobody seems to have recorded hooves on metal: a hoof, and a plate that rings under it.
     'hoofMetal-plate1': [{ raw: 'horseHoof1' }, { raw: 'metalBoot1' }],
     'hoofMetal-plate5': [{ raw: 'horseHoof4' }, { raw: 'metalBoot5' }],

@@ -4,6 +4,16 @@ import type { SoundOpinion, SoundVerdict } from '../../net/protocol.ts';
 const VERDICTS_STORED_AS = 'entailorment-sound-votes';
 const COMMENTS_STORED_AS = 'entailorment-sound-comments';
 
+/** Whether another tab has changed what is kept here, by the key of its `storage` event. */
+export const isAboutVotes = (key: string | null): boolean =>
+    key === VERDICTS_STORED_AS || key === COMMENTS_STORED_AS;
+
+/** What can be said about a sound with one press. */
+export const VERDICT_CHOICES = [
+    { verdict: 'out', label: 'Not that one' },
+    { verdict: 'more', label: 'More like that' },
+] as const satisfies readonly { verdict: SoundVerdict; label: string }[];
+
 /** What the player thinks of sounds, by their names, kept in `storage`. */
 export function createSoundVotes(
     storage: Pick<Storage, 'getItem' | 'setItem'>,
@@ -17,8 +27,8 @@ export function createSoundVotes(
             return new Map();
         }
     };
-    const verdicts = load<SoundVerdict>(VERDICTS_STORED_AS);
-    const comments = load<string>(COMMENTS_STORED_AS);
+    let verdicts = load<SoundVerdict>(VERDICTS_STORED_AS);
+    let comments = load<string>(COMMENTS_STORED_AS);
 
     const get = (sound: string): SoundOpinion => ({
         verdict: verdicts.get(sound) ?? 'none',
@@ -36,6 +46,11 @@ export function createSoundVotes(
 
     return {
         get,
+        /** Reads what another tab has kept. */
+        reload(): void {
+            verdicts = load(VERDICTS_STORED_AS);
+            comments = load(COMMENTS_STORED_AS);
+        },
         isOut: (sound: string): boolean => verdicts.get(sound) === 'out',
         /** The same verdict again takes it back. */
         toggle(sound: string, verdict: SoundVerdict): void {

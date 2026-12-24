@@ -13,8 +13,8 @@ const isSteady = process.env.STEADY_PAGES === '1';
 prepareGameSounds();
 
 /**
- * The styles of the game's page, for the item workshop, which shows the game's own tooltips. So those
- * look the same in both without being written twice.
+ * The styles of the game's page, for its fonts in the tools, and for the item workshop, which shows the
+ * game's own tooltips. So those look the same in both without being written twice.
  */
 const readGameStyles = (): string =>
     /<style>(.*)<\/style>/s.exec(readFileSync('./index.html', 'utf8'))?.[1] ?? '';
@@ -24,14 +24,18 @@ const cardGatePort = process.env.CARD_GATE_PORT;
 
 export default defineConfig(({ command }) => ({
     source: {
-        entry: { index: './src/client/main.ts', workshop: './src/workshop/workshopPage.ts' },
+        entry: {
+            index: './src/client/main.ts',
+            workshop: './src/workshop/workshopPage.ts',
+            sounds: './src/soundLibrary/soundPage.ts',
+        },
         // Known in advance, so that a game without sounds asks for none.
         define: { SOUND_FILES: JSON.stringify(listSounds()) },
     },
     html: {
         template: ({ entryName }) => `./${entryName}.html`,
         templateParameters: (_, { entryName }) =>
-            entryName === 'workshop' ? { gameStyles: readGameStyles() } : {},
+            entryName === 'index' ? {} : { gameStyles: readGameStyles() },
     },
     server: {
         host: 'localhost',

@@ -76,7 +76,10 @@ it('tooltips say which weapon a skill needs, or any of its variations', () => {
             deal: { ...skill, needs: 'tarotDeck' },
             cut: { ...skill, needs: 'axe' },
         },
-        weaponKinds: { axe: 'axe', tarotDeck: 'tarot deck' },
+        weaponKinds: {
+            axe: { name: 'axe', strikes: 'blade' },
+            tarotDeck: { name: 'tarot deck', strikes: 'blade' },
+        },
     };
     expect(describeNeeds(content, 'shoot')).toBe('Needs a ranged weapon');
     expect(describeNeeds(content, 'chop')).toBe('Needs an axe or a tarot deck');

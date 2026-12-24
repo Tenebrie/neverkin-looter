@@ -18,6 +18,7 @@ import type { SoundControls } from './soundCommands.ts';
 import type { DebugViews } from './debugCommand.ts';
 import { createDebugCommand } from './debugCommand.ts';
 import { createSoundCommand, createVolumeCommand } from './soundCommands.ts';
+import { soundsCommand } from './soundsCommand.ts';
 import { poseCommand } from './poseCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
@@ -78,6 +79,7 @@ export function createTerminal(
         createSoundCommand(getSound),
         createDebugCommand(getDebugViews),
         workshopCommand,
+        soundsCommand,
         createHelpCommand(() => getAll()),
         clearCommand,
     ];

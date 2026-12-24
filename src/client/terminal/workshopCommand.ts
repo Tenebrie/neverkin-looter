@@ -1,4 +1,4 @@
-import { CommandError } from '../../terminal/commandError.ts';
+import { openPage } from './openPage.ts';
 import { definePageCommand } from './pageCommand.ts';
 
 /** Where the item workshop is, a page of its own, see `src/workshop`. */
@@ -12,10 +12,7 @@ export const workshopCommand = definePageCommand({
     ],
     examples: ['workshop'],
     run() {
-        if (!window.open(WORKSHOP_ADDRESS, '_blank'))
-            throw new CommandError(
-                `The browser blocked the tab. Open ${WORKSHOP_ADDRESS} yourself.`,
-            );
+        openPage(WORKSHOP_ADDRESS);
         return 'Opened the item workshop in a new tab';
     },
 });

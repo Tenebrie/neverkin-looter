@@ -1,6 +1,16 @@
 import type { AffixDef } from '../sim/affixes.ts';
 import type { DamageType } from '../sim/stats.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
+import {
+    isCount,
+    isName,
+    isNumber,
+    isRecord,
+    isText,
+    MAX_NAME,
+    parseRequest,
+    toAll,
+} from './messageChecks.ts';
 import { JPEG_DATA_URL } from './protocol.ts';
 
 // What the item workshop asks for, see `src/workshop`: changes to items, affixes, tags and keywords, as
@@ -142,22 +152,8 @@ export interface WorkshopAnswers {
 /** Where the server takes these requests, beside those of players. */
 export const WORKSHOP_PATH = '/workshop';
 
-/** No text in a request is longer. */
-export const MAX_TEXT = 4000;
-const [MAX_NAME, MAX_CHANGES, MAX_LIST] = [64, 2000, 200];
+const [MAX_CHANGES, MAX_LIST] = [2000, 200];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value);
-const isText = (value: unknown): value is string =>
-    typeof value === 'string' && value.length <= MAX_TEXT;
-const isNumber = (value: unknown): value is number => Number.isFinite(value);
-const isCount = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0;
-/** A name in content, never one that every object has a property by. */
-const isName = (value: unknown): value is string =>
-    typeof value === 'string' &&
-    value.length <= MAX_NAME &&
-    /^[a-z]\w*$/i.test(value) &&
-    !(value in Object.prototype);
 /** A name of a file or folder, never one that leads elsewhere. */
 export const isFileName = (value: unknown): value is string =>
     typeof value === 'string' && value.length <= 2 * MAX_NAME && /^\w[\w.-]*$/.test(value);
@@ -320,13 +316,6 @@ export function toChange(value: unknown): Change | undefined {
     return undefined;
 }
 
-/** A list with every entry made sure of, or undefined if any is malformed. */
-function toAll<T>(value: unknown, most: number, toOne: (one: unknown) => T | undefined) {
-    if (!Array.isArray(value) || value.length > most) return undefined;
-    const all = value.map(toOne);
-    return all.every((one) => one !== undefined) ? all : undefined;
-}
-
 function toDraftEntry(value: unknown): DraftEntry | undefined {
     if (!isRecord(value)) return undefined;
     const { sentIn } = value;
@@ -367,14 +356,8 @@ function toWorkshopReport(value: Record<string, unknown>): WorkshopReport | unde
 
 /** Returns undefined for anything malformed, as anyone could send it. */
 export function parseWorkshopRequest(data: unknown): WorkshopRequest | undefined {
-    if (typeof data !== 'string') return undefined;
-    let request: unknown;
-    try {
-        request = JSON.parse(data);
-    } catch {
-        return undefined;
-    }
-    if (!isRecord(request) || !isCount(request.id)) return undefined;
+    const request = parseRequest(data);
+    if (!request) return undefined;
     const { type, id } = request;
     if (type === 'listDrawings' && isName(request.item)) return { type, id, item: request.item };
     if (type === 'getDrawing' && isFileName(request.run) && isFileName(request.file))

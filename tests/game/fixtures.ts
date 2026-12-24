@@ -10,7 +10,10 @@ import type { Item } from '../../src/sim/items.ts';
 import type { ItemDrop } from '../../src/sim/loot.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createReportLog } from '../../src/server/reportLog.ts';
+import { createSoundChangeLog } from '../../src/server/soundChangeLog.ts';
+import { createSoundDoor } from '../../src/server/soundDoor.ts';
 import { createSoundVoteLog } from '../../src/server/soundVoteLog.ts';
+import { SOUNDS_PATH } from '../../src/net/soundChanges.ts';
 import { WORKSHOP_PATH } from '../../src/net/workshopChanges.ts';
 import { serve } from '../../src/server/webSocketServer.ts';
 import { createWorkshopDoor } from '../../src/server/workshopDoor.ts';
@@ -37,7 +40,8 @@ interface Fixtures {
     changes: Partial<Content>;
     /**
      * The game on this test's own server. In the folder `test.info().outputPath()`, its reports go to
-     * `reports`, what the item workshop sends to `workshop`, and votes on sounds to `soundVotes.jsonl`.
+     * `reports`, what the item workshop sends to `workshop`, what the sound library sends to `sounds`,
+     * and votes on sounds to `soundVotes.jsonl`.
      */
     game: Game;
     serverUrl: string;
@@ -117,6 +121,13 @@ export const test = base.extend<Fixtures>({
         server.open(
             WORKSHOP_PATH,
             createWorkshopDoor(sent, testInfo.outputPath('images'), reports),
+        );
+        server.open(
+            SOUNDS_PATH,
+            createSoundDoor(
+                createSoundChangeLog(testInfo.outputPath('sounds')),
+                createSoundVoteLog(testInfo.outputPath('soundVotes.jsonl')),
+            ),
         );
         await use(`ws://127.0.0.1:${server.port}`);
         await server.close();

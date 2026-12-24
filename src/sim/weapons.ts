@@ -1,8 +1,17 @@
 import type { ItemDef } from './items.ts';
 import { hasTag } from './itemTags.ts';
 import type { Power } from './stats.ts';
+import type { StrikeMaterial } from './strikes.ts';
 
 // What weapons are, and which of them a skill uses. What they come to is in `stats.ts`.
+
+/** What all weapons of a kind have in common, see `Content.weaponKinds`. */
+export interface WeaponKindDef {
+    /** What it is called in the middle of a sentence. */
+    name: string;
+    /** What it sounds like when it strikes, unless a skill says otherwise, see `SkillVfx.strike`. */
+    strikes: StrikeMaterial;
+}
 
 /** What makes an item a weapon. */
 export interface WeaponDef {

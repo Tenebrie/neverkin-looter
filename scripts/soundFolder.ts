@@ -9,8 +9,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { CueDef } from '../src/client/sound/cues.ts';
-import { CUES } from '../src/client/sound/cues.ts';
+import { isSudden } from '../src/client/sound/cues.ts';
 import { getMainCheckout } from './mainCheckout.ts';
 import { makeGameReady, readWav, writeWav } from './soundFile.ts';
 import type { SoundPart } from './soundRecipes.ts';
@@ -19,7 +18,7 @@ import { mixParts, RECIPES } from './soundRecipes.ts';
 // The bought sounds, whose licence forbids passing them on, so git ignores both folders: the raw files
 // in the main checkout, and what the game plays in each worktree.
 
-/** Such as `hit-swordCut1.wav`. The first word is a key into `CUES`, see `src/client/sound/cues.ts`. */
+/** Such as `hit-swordCut1.wav`, see `CueDef.candidates` in `src/client/sound/cues.ts`. */
 const FILE = /^([a-z][a-zA-Z]*-[a-zA-Z0-9]+)\.wav$/;
 /** What each file was made from, so that only changes are made again. */
 const STAMPS = 'prepared.json';
@@ -34,12 +33,6 @@ export function listSounds(folder = GAME_SOUNDS): string[] {
         .flatMap((file) => FILE.exec(file)?.[1] ?? [])
         .sort();
 }
-
-/** Whether the cue of a file wants it to strike at once. */
-const isSudden = (name: string): boolean => {
-    const cues: Readonly<Record<string, CueDef>> = CUES;
-    return cues[name.split('-')[0] ?? '']?.isSudden === true;
-};
 
 /** What goes into a file besides the raw one: the code that makes it. */
 const readCode = () =>

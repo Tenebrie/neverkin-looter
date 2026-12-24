@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { content } from '../content/gameContent.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
+import { SOUNDS_PATH } from '../net/soundChanges.ts';
 import { WORKSHOP_PATH } from '../net/workshopChanges.ts';
 import { forgetTransientStates } from '../sim/affixes.ts';
 import { getHighestLevel } from '../sim/levels.ts';
@@ -10,6 +11,8 @@ import type { Game } from './game.ts';
 import { createGame } from './game.ts';
 import { createReportLog, loadReportedWorld } from './reportLog.ts';
 import { createSaveFile } from './saveFile.ts';
+import { createSoundChangeLog } from './soundChangeLog.ts';
+import { createSoundDoor } from './soundDoor.ts';
 import { createSoundVoteLog } from './soundVoteLog.ts';
 import { createStatsLog } from './statsLog.ts';
 import { serve } from './webSocketServer.ts';
@@ -76,10 +79,11 @@ function getCommit(): string | undefined {
 
 const stats = createStatsLog('logs/stats.jsonl');
 const reports = createReportLog('logs/reports', stats.note, undefined, getCommit());
+const soundVotes = createSoundVoteLog('logs/soundVotes.jsonl');
 const monitor = {
     ...stats,
     saveReport: reports.saveReport,
-    ...createSoundVoteLog('logs/soundVotes.jsonl'),
+    ...soundVotes,
 };
 // Lets players use commands, which `npm run dev` and `npm run play` do. Off by default.
 const takesCommands = process.argv.includes('--terminal');
@@ -102,8 +106,8 @@ function stop() {
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stop);
 
 const running = await serve(game, host, port, stats);
-// The item workshop is for whoever works on the game, as the terminal is.
-if (takesCommands)
+// The item workshop and the sound library are for whoever works on the game, as the terminal is.
+if (takesCommands) {
     running.open(
         WORKSHOP_PATH,
         createWorkshopDoor(
@@ -112,6 +116,11 @@ if (takesCommands)
             reports,
         ),
     );
+    running.open(
+        SOUNDS_PATH,
+        createSoundDoor(createSoundChangeLog('logs/sounds', getCommit), soundVotes),
+    );
+}
 console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);
 if (riftLevel > 1) console.log(`Rifts are open up to level ${riftLevel}`);

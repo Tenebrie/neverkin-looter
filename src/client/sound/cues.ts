@@ -1,3 +1,6 @@
+import type { StrikeMoment } from '../../sim/strikes.ts';
+import type { CellName } from './strikeCells.ts';
+
 // Every sound of the game, by what it is for. All loudness is in dB, and 0 is as loud as a file is
 // after `npm run dev` has levelled it. How they are chosen and mixed is in `docs/soundPlan.md`.
 
@@ -10,8 +13,9 @@ export type Importance = keyof typeof IMPORTANCE;
 
 export interface CueDef<Name extends string = string> {
     /**
-     * Sounds that would do, which play in turn until they are voted out. The file of each is called
-     * after the cue and it, such as `hit-swordCut1.wav`.
+     * Sounds that would do, which play in turn until they are voted out, by the names of their files
+     * without the ending. Each is named after the cue that it was found for, which it keeps in others,
+     * as votes go by it.
      */
     candidates: readonly string[];
     /** Compared with other cues of the same importance. */
@@ -32,102 +36,129 @@ export interface CueDef<Name extends string = string> {
     ducks?: { by: number; seconds: number };
 }
 
-const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>>>) => cues;
-
 const HOOF = { loudness: -12, pitch: 1.5, variation: 2, voices: 3 };
 const STEP = { loudness: -14, pitch: 2, variation: 2, voices: 3 };
 
-export const CUES = defineCues({
+const SLAM: CueDef<'thump'> = {
+    candidates: ['slam-body1', 'slam-body2', 'slam-doorKick2323', 'slam-hugeStomp'],
+    ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },
+    layers: [{ cue: 'thump', loudness: 1 }],
+    ducks: { by: -5, seconds: 0.12 },
+};
+const ZAP: CueDef<never> = {
+    candidates: ['zap-electrical32041', 'zap-electricalShort'],
+    ...{ loudness: -6, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
+};
+
+/**
+ * What strikes sound like, by when it is heard and what strikes, see `strikeCells.ts`. The first three are
+ * for everything that has no sounds of its own, so new skills and weapons are never silent.
+ */
+const STRIKE_CUES = {
     swing: {
-        candidates: ['hollowRod8', 'mediumQuick', 'poleSwish2'],
+        candidates: ['swing-hollowRod8', 'swing-mediumQuick', 'swing-poleSwish2'],
         ...{ loudness: -9, pitch: 2, variation: 2, voices: 4 },
     },
     hit: {
-        candidates: ['quickStab3', 'swordCut1', 'swordKill2'],
+        candidates: ['hit-quickStab3', 'hit-swordCut1', 'hit-swordKill2'],
         ...{ loudness: -4, pitch: 1.5, variation: 1.5, voices: 5, isSudden: true },
         layers: [{ cue: 'thump', loudness: -8 }],
     },
-    /** A hoof or a fist, for many of them in a row. */
-    punch: {
-        candidates: ['bodyHard2395', 'boxingGlove', 'sparGlove499', 'sparGlove504'],
+    /** Something heavy lands on someone. */
+    slam: SLAM,
+    /** Also for many of them in a row. */
+    hoofHit: {
+        candidates: [
+            ...['punch-bodyHard2395', 'punch-boxingGlove'],
+            ...['punch-sparGlove499', 'punch-sparGlove504'],
+        ],
         ...{ loudness: -3, pitch: 2, variation: 2, voices: 6, isSudden: true },
     },
-    /** Something heavy lands on someone, such as both hind hooves. */
-    slam: {
-        candidates: ['body1', 'body2', 'doorKick2323', 'hugeStomp'],
-        ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },
-        layers: [{ cue: 'thump', loudness: 1 }],
-        ducks: { by: -5, seconds: 0.12 },
+    /** Such as both hind hooves. */
+    hoofSlam: SLAM,
+    shotSwing: {
+        candidates: ['shot-pistol57236', 'shot-revolverClose3'],
+        ...{ loudness: 1, pitch: 0.7, variation: 1, voices: 3, isSudden: true },
     },
+    magicSwing: ZAP,
+} as const satisfies Readonly<
+    Record<StrikeMoment, CueDef<'thump'>> & Partial<Record<CellName, CueDef<'thump'>>>
+>;
+
+const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>>>) => cues;
+
+const OTHER_CUES = defineCues({
     critical: {
-        candidates: ['boneSnap2', 'crackBlood1', 'hammerCrunch3'],
+        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
         ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: 2 }],
         ducks: { by: -6, seconds: 0.12 },
     },
     /** The weight under others. Never heard alone. */
     thump: {
-        candidates: ['bodyHard612', 'punchSub4'],
+        candidates: ['thump-bodyHard612', 'thump-punchSub4'],
         ...{ loudness: 0, pitch: 1, variation: 1, voices: 4, isSudden: true },
     },
-    /** For firearms. */
-    shot: {
-        candidates: ['pistol57236', 'revolverClose3'],
-        ...{ loudness: 1, pitch: 0.7, variation: 1, voices: 3, isSudden: true },
-    },
     /** Static damage. */
-    zap: {
-        candidates: ['electrical32041', 'electricalShort'],
-        ...{ loudness: -6, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
-    },
+    zap: ZAP,
     ratDeath: {
-        candidates: ['squeak2790', 'squeak2791'],
+        candidates: ['ratDeath-squeak2790', 'ratDeath-squeak2791'],
         ...{ loudness: -2, pitch: 3, variation: 2, voices: 3 },
     },
     // Steps, by feet and by what is under them, see `getFootfallCue`.
-    hoofWood: { candidates: ['thunk1', 'thunk3', 'thunk5'], ...HOOF },
-    hoofMetal: { candidates: ['plate1', 'plate5'], ...HOOF },
-    hoofStone: { candidates: ['cobble1', 'cobble2', 'cobble3'], ...HOOF },
-    stepWood: { candidates: ['deck8', 'house6'], ...STEP },
-    stepMetal: { candidates: ['plate1', 'plate5', 'plate9'], ...STEP },
-    stepStone: { candidates: ['cobble5', 'cobble16'], ...STEP },
+    hoofWood: { candidates: ['hoofWood-thunk1', 'hoofWood-thunk3', 'hoofWood-thunk5'], ...HOOF },
+    hoofMetal: { candidates: ['hoofMetal-plate1', 'hoofMetal-plate5'], ...HOOF },
+    hoofStone: {
+        candidates: ['hoofStone-cobble1', 'hoofStone-cobble2', 'hoofStone-cobble3'],
+        ...HOOF,
+    },
+    stepWood: { candidates: ['stepWood-deck8', 'stepWood-house6'], ...STEP },
+    stepMetal: {
+        candidates: ['stepMetal-plate1', 'stepMetal-plate5', 'stepMetal-plate9'],
+        ...STEP,
+    },
+    stepStone: { candidates: ['stepStone-cobble5', 'stepStone-cobble16'], ...STEP },
     dodge: {
-        candidates: ['clothJump5', 'clothJump7'],
+        candidates: ['dodge-clothJump5', 'dodge-clothJump7'],
         ...{ loudness: -6, pitch: 1.5, variation: 1, voices: 2 },
     },
     loot: {
-        candidates: ['coinSingle', 'metalQuarter'],
+        candidates: ['loot-coinSingle', 'loot-metalQuarter'],
         ...{ loudness: -7, pitch: 1.5, variation: 1.5, voices: 3 },
     },
     rare: {
-        candidates: ['crystalGrab2', 'crystalShatter3', 'crystalUse'],
+        candidates: ['rare-crystalGrab2', 'rare-crystalShatter3', 'rare-crystalUse'],
         ...{ loudness: 0, pitch: 0, variation: 0, voices: 2 },
     },
     /** A bet at the gambler's table. */
     dice: {
-        candidates: ['tableThrow4', 'hardRoll'],
+        candidates: ['dice-tableThrow4', 'dice-hardRoll'],
         ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
     },
     warning: {
-        candidates: ['darkCast9', 'reverseLow'],
+        candidates: ['warning-darkCast9', 'warning-reverseLow'],
         ...{ loudness: 1, pitch: 0.5, variation: 0, voices: 2 },
         spacing: 0.3,
         ducks: { by: -8, seconds: 0.35 },
     },
     portal: {
-        candidates: ['deepVanish', 'slowDeep'],
+        candidates: ['portal-deepVanish', 'portal-slowDeep'],
         ...{ loudness: -2, pitch: 0.5, variation: 0, voices: 2 },
     },
     levelUp: {
-        candidates: ['cardGrand3', 'tonalStinger4'],
+        candidates: ['levelUp-cardGrand3', 'levelUp-tonalStinger4'],
         ...{ loudness: 0, pitch: 0, variation: 0, voices: 1 },
     },
 });
 
-export type CueName = keyof typeof CUES;
+const ALL_CUES = { ...STRIKE_CUES, ...OTHER_CUES };
+
+export type CueName = keyof typeof ALL_CUES;
 export type Cues = Readonly<Record<CueName, CueDef<CueName>>>;
+export const CUES: Cues = ALL_CUES;
 
 export const CUE_NAMES = Object.keys(CUES) as CueName[];
 
-/** The name of a candidate's file, without its ending. Votes go by it. */
-export const getSoundName = (cue: string, candidate: string): string => `${cue}-${candidate}`;
+/** Whether a sound has to strike at once, as any of the cues that use it asks for. */
+export const isSudden = (sound: string, cues: Readonly<Record<string, CueDef>> = CUES): boolean =>
+    Object.values(cues).some((def) => def.isSudden && def.candidates.includes(sound));

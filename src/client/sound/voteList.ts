@@ -6,12 +6,7 @@ import type { CueName } from './cues.ts';
 import type { GameSound } from './gameSound.ts';
 import type { HeardSound } from './lastHeard.ts';
 import { HEARD_WITHIN } from './lastHeard.ts';
-
-/** What can be said about a sound, by the numbers 1 and 2. The next number plays it. */
-const VERDICTS = [
-    { verdict: 'out', label: 'Not that one' },
-    { verdict: 'more', label: 'More like that' },
-] as const;
+import { VERDICT_CHOICES } from './soundVotes.ts';
 
 /**
  * A list of what was heard lately and how often, opened with `SOUND_VOTES`, to throw sounds out or ask for
@@ -48,7 +43,7 @@ export function createVoteList(
         const one = heard[row];
         if (!one) return;
         chosen = row;
-        const verdict = VERDICTS[column]?.verdict;
+        const verdict = VERDICT_CHOICES[column]?.verdict;
         if (verdict) sound.vote(one.sound, verdict);
         else sound.playAlone(one.cue as CueName, one.sound);
         draw();
@@ -99,16 +94,16 @@ export function createVoteList(
             line.toggleAttribute('data-chosen', row === chosen);
             const now = sound.listCandidates(cue as CueName).find((one) => one.sound === name);
             line.dataset.verdict = now?.verdict ?? 'none';
-            createButton(line, row, VERDICTS.length, '▶').setAttribute(
+            createButton(line, row, VERDICT_CHOICES.length, '▶').setAttribute(
                 'aria-label',
                 `Play ${name}`,
             );
             create('count', line, `${count}×`);
             const names = create('names', line);
             create('cue', names, cue);
-            create('candidate', names, name.slice(cue.length + 1));
+            create('candidate', names, name.slice(name.indexOf('-') + 1));
             create('rest', names, describeRest(cue));
-            VERDICTS.forEach(({ verdict, label }, column) => {
+            VERDICT_CHOICES.forEach(({ verdict, label }, column) => {
                 const button = createButton(line, row, column, label);
                 button.dataset.verdict = verdict;
                 button.setAttribute('aria-pressed', `${now?.verdict === verdict}`);
@@ -152,7 +147,7 @@ export function createVoteList(
                 chosen = Math.max(0, Math.min(heard.length - 1, next));
                 draw();
                 box.querySelector('[data-chosen]')?.scrollIntoView({ block: 'nearest' });
-            } else if (number > 0 && number <= VERDICTS.length + 1) {
+            } else if (number > 0 && number <= VERDICT_CHOICES.length + 1) {
                 if (!event.repeat) act(chosen, number - 1);
             } else return;
             event.stopImmediatePropagation();

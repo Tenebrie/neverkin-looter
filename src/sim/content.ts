@@ -36,6 +36,7 @@ import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
 import type { ActorVfx, SkillVfx, VesselDef } from './vfx.ts';
+import type { WeaponKindDef } from './weapons.ts';
 import type { Actor, ActorIdentity, ActorInput, Gender, World } from './world.ts';
 
 /**
@@ -66,8 +67,8 @@ export interface Content {
     affixes?: Readonly<Record<string, AffixDef>>;
     /** The words that rares are named with. */
     rareNames?: RareNames;
-    /** What each kind of weapon is called in the middle of a sentence, by `WeaponDef.kind`. */
-    weaponKinds?: Readonly<Record<string, string>>;
+    /** The kinds of weapons, by `WeaponDef.kind`. */
+    weaponKinds?: Readonly<Record<string, WeaponKindDef>>;
     /** The tags that items can be given, see `ItemDef.tags`. */
     itemTags?: Readonly<Record<string, ItemTagDef>>;
     /** What each type of damage is called and looks like. */

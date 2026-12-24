@@ -1,0 +1,137 @@
+/* What only the sound library has. The rest is as in the item workshop, see `workshop.css`. */
+
+.in-fight {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.sound-library {
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+}
+
+.cues h2 {
+    margin: 0 0 6px;
+}
+
+.cues .help {
+    margin: 6px 0 20px;
+}
+
+.strikes {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.strikes th {
+    padding: 3px 8px;
+    color: var(--quiet);
+}
+
+.strikes td,
+.others {
+    padding: 1px;
+}
+
+.cues a {
+    display: block;
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--raised);
+    white-space: nowrap;
+}
+
+.cues a[data-borrowed] {
+    background: none;
+    color: var(--quiet);
+}
+
+.cues a[data-edited] {
+    color: var(--edited);
+}
+
+.cues a[data-silent] {
+    color: var(--bad);
+}
+
+.cues a[aria-current] {
+    border-color: var(--accent);
+}
+
+.other {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    align-items: center;
+    padding: 1px 0 1px 8px;
+}
+
+.chosen,
+.cue-detail {
+    display: grid;
+    gap: 16px;
+}
+
+.setting {
+    display: grid;
+    grid-template-columns: 80px minmax(120px, 320px) 110px auto;
+    gap: 12px;
+    align-items: center;
+    justify-content: start;
+}
+
+.setting input {
+    padding: 0;
+    accent-color: var(--accent);
+}
+
+.candidates {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+}
+
+.candidate {
+    display: grid;
+    grid-template-columns: auto minmax(130px, 1fr) auto auto minmax(90px, 200px) 92px 92px auto;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+}
+
+.candidate button {
+    white-space: nowrap;
+}
+
+.candidate .names {
+    display: grid;
+    overflow-wrap: anywhere;
+}
+
+.candidate[data-verdict='out'] .name {
+    color: var(--quiet);
+    text-decoration: line-through;
+}
+
+.candidate button[data-verdict='out'][aria-pressed='true'] {
+    border-color: var(--bad);
+    background: #4a2226;
+}
+
+/* Always as high as a line, so that nothing moves as something is heard. */
+.heard {
+    min-height: 1.45em;
+    color: var(--quiet);
+}
+
+/* Below, as there is no room for it beside the button. */
+.chosen .send {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.chosen .answer {
+    grid-column: 1 / -1;
+}

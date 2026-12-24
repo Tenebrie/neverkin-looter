@@ -14,7 +14,7 @@ export const hoofboop = definePlayerSkill({
         'M15.4 9 Q19.4 13 19 18.4 Q18.4 22 15.2 22 Q12.8 21.8 12.8 19.4 L12.8 11.6 Q13.4 9.4 15.4 9 Z ' +
         'M11.2 1 L12.8 1 L12.8 6.4 L11.2 6.4 Z M3.8 3.6 L5 2.6 L8.4 6.4 L7.2 7.4 Z M20.2 3.6 L19 2.6 L15.6 6.4 L16.8 7.4 Z',
     theme: LEAF_THEME,
-    vfx: { cast: 'boop', pose: 'boop' },
+    vfx: { cast: 'boop', strike: { material: 'hoof' }, pose: 'boop' },
     section: 'utility',
 
     scales: { damage: 'attack' },

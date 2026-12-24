@@ -1,0 +1,100 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import type { Message } from '../net/connection.ts';
+import type { SoundChange } from '../net/soundChanges.ts';
+import { createSoundChangeLog } from './soundChangeLog.ts';
+import { createSoundDoor } from './soundDoor.ts';
+import { createSoundVoteLog } from './soundVoteLog.ts';
+
+const AT = new Date(2026, 11, 24, 9, 5, 7);
+let folder: string;
+beforeEach(() => (folder = mkdtempSync(join(tmpdir(), 'entailorment-sounds-'))));
+afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+/** What the server says to one request, or whether it closed the connection. */
+function ask(request: unknown): unknown {
+    const now = () => AT;
+    let said: unknown;
+    let hear: (data: Message) => void = () => {};
+    createSoundDoor(
+        createSoundChangeLog(join(folder, 'sounds'), () => 'abc1234', now),
+        createSoundVoteLog(join(folder, 'votes.jsonl'), now),
+    )({
+        send: (data) => {
+            said = JSON.parse(data as string);
+        },
+        close: () => (said = 'closed'),
+        onMessage: (handler) => (hear = handler),
+        onClose: () => {},
+    });
+    hear(JSON.stringify(request));
+    return said;
+}
+
+const quieter: SoundChange = {
+    ...{ type: 'setting', cue: 'hoofSlam', setting: 'loudness', from: 2, to: -1.5 },
+};
+const moved: SoundChange = {
+    ...{ type: 'cues', sound: 'punch-boxingGlove', from: ['hoofHit'], to: ['bluntHit', 'hoofHit'] },
+};
+const wider: SoundChange = { ...quieter, setting: 'pitch', from: 1, to: 2 };
+
+it('keeps what is sent, exactly and to read', () => {
+    const name = '2026-12-24_09-05-07-heavier-hooves';
+    const changes = [quieter, moved, wider];
+    expect(ask({ type: 'send', id: 8, note: 'Heavier hooves', changes })).toEqual({ id: 8, name });
+    const read = (file: string) => readFileSync(join(folder, 'sounds', name, file), 'utf8');
+    expect(JSON.parse(read('changes.json'))).toEqual({
+        ...{ note: 'Heavier hooves', commit: 'abc1234', at: AT.toISOString() },
+        changes,
+    });
+    expect(read('changes.md')).toBe(`# From the sound library
+
+3 changes, made on commit abc1234.
+
+Heavier hooves
+
+## \`hoofSlam\`
+
+- **Loudness:** 2 dB → −1.5 dB
+- **Pitch:** ±1 semitones → ±2 semitones
+
+## \`punch-boxingGlove\`
+
+- **Used for:** hoofHit → bluntHit, hoofHit
+`);
+});
+
+it('says so when nothing could be kept', () => {
+    writeFileSync(join(folder, 'sounds'), 'a file in the way');
+    expect(ask({ type: 'send', id: 1, note: '', changes: [moved] })).toEqual({ id: 1, name: null });
+});
+
+it('keeps votes with those from the game', () => {
+    const vote = { sound: 'hit-swordCut1', verdict: 'out', comment: 'Too wet' };
+    expect(ask({ type: 'vote', id: 2, ...vote })).toEqual({ id: 2, isKept: true });
+    const line: unknown = JSON.parse(readFileSync(join(folder, 'votes.jsonl'), 'utf8'));
+    expect(line).toEqual({ at: AT.toISOString(), ...vote });
+});
+
+it('writes nothing for a request that makes no sense', () => {
+    const wrong = [
+        { ...quieter, to: 80 },
+        { ...quieter, to: null },
+        { ...quieter, setting: 'voices' },
+        { ...quieter, cue: '__proto__' },
+        { ...moved, sound: '../../save' },
+        { ...moved, to: ['hoofHit', 'hoofHit'] },
+        { type: 'run' },
+    ];
+    for (const change of wrong)
+        expect(ask({ type: 'send', id: 1, note: '', changes: [quieter, change] })).toBe('closed');
+    expect(ask({ type: 'send', id: 1, note: '', changes: [] })).toBe('closed');
+    expect(ask({ type: 'send', note: '', changes: [quieter] })).toBe('closed');
+    const vote = { type: 'vote', id: 1, sound: 'hit-a', verdict: 'out', comment: '' };
+    expect(ask({ ...vote, verdict: 'maybe' })).toBe('closed');
+    expect(ask({ ...vote, comment: 'a'.repeat(301) })).toBe('closed');
+    expect(readdirSync(folder)).toEqual([]);
+});

@@ -8,19 +8,19 @@ const plain = { loudness: 0, pitch: 0, variation: 0, voices: 2 };
 const cues: Record<Name, CueDef<Name>> = {
     hit: {
         ...plain,
-        candidates: ['a', 'b', 'c'],
+        candidates: ['hit-a', 'hit-b', 'hit-c'],
         loudness: -2,
         layers: [{ cue: 'thump', loudness: -9 }],
     },
     critical: {
         ...plain,
-        candidates: ['a'],
+        candidates: ['critical-a'],
         layers: [{ cue: 'thump', loudness: 0 }],
         ducks: { by: -6, seconds: 0.1 },
     },
-    thump: { ...plain, candidates: ['a'], voices: 9 },
-    warning: { ...plain, candidates: ['a'], spacing: 0.5 },
-    crowd: { ...plain, candidates: ['a'], voices: 99 },
+    thump: { ...plain, candidates: ['thump-a'], voices: 9 },
+    warning: { ...plain, candidates: ['warning-a'], spacing: 0.5 },
+    crowd: { ...plain, candidates: ['crowd-a'], voices: 99 },
 };
 
 /** Everything that was started and not stopped, also what has ended by itself since. */

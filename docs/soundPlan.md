@@ -120,6 +120,16 @@ whether the method works, before there is any system to regret.
   files, start `dev` again.
 - `src/client/sound/cues.ts` says what there is to hear and how loud, `soundTriggers.ts` what sets it off,
   `voices.ts` what is heard of it, and `mixGraph.ts` how it is mixed. Music has a way in, and nothing in it.
+- **Strikes are a table** of what happens (`swing`, `hit`, `slam`) by what strikes (`blade`, `point`, `blunt`,
+  `hoof`, `shot`, `magic`), see `strikeCells.ts`. Each kind of weapon says its material in `weaponKinds.ts`,
+  and a skill that strikes with something else, or harder, says so in `SkillVfx.strike`. A cell without
+  sounds borrows those of the closest material, or else the ones for any, so new skills and weapons need
+  nothing of their own. Unique sounds are extras.
+- `sounds` in the terminal, or `/sounds`, opens the sound library: the table and every other cue, to be
+  heard in several situations and adjusted. What the user sends becomes a folder in `logs/sounds/`, with
+  `changes.json` and `changes.md`. Apply them in `cues.ts`. Votes there count as those with F7 do.
+- A sound keeps the name of its file wherever it is used, such as `punch-boxingGlove` for hooves, as votes
+  go by it.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
   counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` and `sound` in the terminal set the loudness and play a cue.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.

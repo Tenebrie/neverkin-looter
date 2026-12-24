@@ -3,12 +3,13 @@ import tseslint from 'typescript-eslint';
 
 const simOnly = 'Game rules and content must stay deterministic and self-contained.';
 
-const noWorkshop = {
-    regex: '/workshop/',
-    message: 'The game never depends on the item workshop, which is a tool for making it.',
+const noTools = {
+    regex: '/(workshop|soundLibrary)/',
+    message:
+        'The game never depends on the item workshop or the sound library, tools for making it.',
 };
 const restrictImports = (...patterns) => ({
-    '@typescript-eslint/no-restricted-imports': ['error', { patterns: [noWorkshop, ...patterns] }],
+    '@typescript-eslint/no-restricted-imports': ['error', { patterns: [noTools, ...patterns] }],
 });
 
 const noThree = {
@@ -104,6 +105,24 @@ export default defineConfig(
             regex: '/(server|terminal)/',
             message: 'The workshop only talks to the server through src/net.',
         }),
+    },
+    {
+        // It looks and drafts like the workshop, so it shares those parts.
+        files: ['src/soundLibrary/**/*.ts'],
+        rules: {
+            '@typescript-eslint/no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        noThree,
+                        {
+                            regex: '/(server|terminal)/',
+                            message: 'The sound library only talks to the server through src/net.',
+                        },
+                    ],
+                },
+            ],
+        },
     },
     {
         files: ['src/net/**/*.ts'],

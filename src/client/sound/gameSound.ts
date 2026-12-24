@@ -3,24 +3,15 @@ import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { CueName } from './cues.ts';
-import { CUES, getSoundName } from './cues.ts';
+import { CUES } from './cues.ts';
 import type { HeardSound } from './lastHeard.ts';
 import { createLastHeard } from './lastHeard.ts';
-import { createMixer, createSilentMixer } from './mixer.ts';
+import { createPageMixer } from './pageMixer.ts';
 import type { HeardFrame } from './soundTriggers.ts';
 import { createSoundTriggers } from './soundTriggers.ts';
-import { createSoundVotes } from './soundVotes.ts';
+import { createSoundVotes, isAboutVotes } from './soundVotes.ts';
 import type { CueCall } from './voices.ts';
 import { createVoices, fadeByDistance } from './voices.ts';
-
-/** The sounds that were there when the client was built, see `rsbuild.config.ts`. */
-declare const SOUND_FILES: readonly string[];
-
-const VOLUME_STORED_AS = 'entailorment-volume';
-const USUAL_VOLUME = 70;
-
-/** Twice as many percent are about twice as loud to us. */
-const toLoudness = (percent: number): number => (percent / 100) ** 2;
 
 /** Where a candidate stands: whether its file is there, and what the player thinks of it. */
 export interface CandidateStatus extends SoundOpinion {
@@ -55,12 +46,6 @@ export interface GameSound {
     readonly counts: Readonly<Partial<Record<CueName, number>>>;
 }
 
-function readVolume(): number {
-    const stored = localStorage.getItem(VOLUME_STORED_AS);
-    const volume = stored === null ? NaN : Number(stored);
-    return volume >= 0 && volume <= 100 ? volume : USUAL_VOLUME;
-}
-
 export function createGameSound(
     content: Content,
     {
@@ -72,22 +57,17 @@ export function createGameSound(
         onVote: (sound: string, opinion: SoundOpinion) => void;
     },
 ): GameSound {
-    let volume = readVolume();
-    let isAside = false;
-    const applyVolume = () => mixer.setVolume(isAside ? 0 : toLoudness(volume));
-    // Nobody listens to a browser that a script controls, such as in tests and photo scenes.
-    const isSilent = navigator.webdriver;
-    const mixer = isSilent
-        ? createSilentMixer()
-        : createMixer(SOUND_FILES, { all: toLoudness(volume), music: 1 });
+    const page = createPageMixer();
+    const { mixer } = page;
     const votes = createSoundVotes(localStorage, onVote);
     const voices = createVoices(CUES, mixer, votes.isOut);
     const lastHeard = createLastHeard();
     const counts: Partial<Record<CueName, number>> = {};
 
-    // Before anything that keeps presses to itself.
-    for (const type of ['pointerdown', 'keydown'] as const)
-        window.addEventListener(type, () => mixer.unlock(), { capture: true });
+    // Votes given on the page of the sound library count here at once.
+    window.addEventListener('storage', ({ key }) => {
+        if (isAboutVotes(key)) votes.reload();
+    });
 
     const now = () => performance.now() / 1000;
     let focus: Vec2 = { x: 0, y: 0 };
@@ -126,29 +106,21 @@ export function createGameSound(
         },
         playAlone: (cue, sound) => voices.playAlone(cue, sound, now()),
         get volume() {
-            return volume;
+            return page.volume;
         },
         set volume(wanted) {
-            volume = wanted;
-            localStorage.setItem(VOLUME_STORED_AS, `${volume}`);
-            applyVolume();
+            page.volume = wanted;
         },
-        setAside(isIt) {
-            isAside = isIt;
-            applyVolume();
-        },
+        setAside: (isAside) => page.setAside(isAside),
         listHeard: () => lastHeard.list(gameTime),
         listCandidates: (cue) =>
-            CUES[cue].candidates.map((candidate) => {
-                const sound = getSoundName(cue, candidate);
-                const isThere = isSilent || SOUND_FILES.includes(sound);
-                return { sound, isThere, ...votes.get(sound) };
-            }),
+            CUES[cue].candidates.map((sound) => ({
+                ...{ sound, isThere: page.isThere(sound) },
+                ...votes.get(sound),
+            })),
         vote: (sound, verdict) => votes.toggle(sound, verdict),
         comment: (sound, text) => votes.comment(sound, text),
-        forgetVotes: (cue) =>
-            CUES[cue].candidates.filter((candidate) => votes.clear(getSoundName(cue, candidate)))
-                .length,
+        forgetVotes: (cue) => CUES[cue].candidates.filter((sound) => votes.clear(sound)).length,
         counts,
     };
 }

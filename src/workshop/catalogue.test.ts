@@ -60,7 +60,7 @@ describe('fields in words', () => {
         expect(describeField('dropLevels', null)).toBe('every level');
         const names = {
             itemTags: { light: { name: 'feather-light', description: '' } },
-            weaponKinds: { tarotDeck: 'tarot deck' },
+            weaponKinds: { tarotDeck: { name: 'tarot deck', strikes: 'blade' } } as const,
         };
         const rollsOn = { mainHand: ['tarotDeck', 'light'], head: 'any' } as const;
         expect(describeField('rollsOn', rollsOn, names)).toBe(

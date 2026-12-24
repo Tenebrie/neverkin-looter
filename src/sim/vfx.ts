@@ -2,6 +2,7 @@
 // the renderer knows what it looks like. The simulation ignores it. It is here so that one definition can describe everything.
 
 import type { BuffName } from './names.ts';
+import type { SkillStrike } from './strikes.ts';
 import type { Theme } from './theme.ts';
 
 /**
@@ -128,8 +129,8 @@ export interface SkillVfx {
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
     trail?: 'afterimage' | 'hooves' | 'boxing';
-    /** What its hits sound like, if not like a weapon. */
-    hitsLike?: 'punch' | 'slam';
+    /** What it strikes with and how hard, for its sounds. Without it, it sounds like the weapon in use. */
+    strike?: SkillStrike;
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */
     ghosts?: boolean;
     /** What the user's body does while it winds up and recovers. */

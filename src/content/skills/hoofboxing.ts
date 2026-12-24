@@ -16,7 +16,7 @@ export const hoofboxing = definePlayerSkill({
         'M12 14 L14 17.6 Q12.4 19.4 10 18.8 L8 15 Q9.4 13 12 14 Z ' +
         'M1.5 5 L10 6.2 L10 7.4 L1.5 6.6 Z M3.5 9.4 L9.6 10 L9.6 11.2 L3.5 11 Z M1 13.6 L6.4 13.8 L6.4 15 L1 15.2 Z M3 18 L7 17.4 L7.4 18.6 L3 19.6 Z',
     theme: LEAF_THEME,
-    vfx: { trail: 'boxing', hitsLike: 'punch', pose: 'hoofDrum' },
+    vfx: { trail: 'boxing', strike: { material: 'hoof' }, pose: 'hoofDrum' },
     section: 'attack',
 
     scales: { damage: 'attack', deeper: 'attack' },

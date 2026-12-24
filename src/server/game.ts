@@ -125,7 +125,8 @@ export interface Monitor {
 
 /** What a player thinks of a sound, by the name of its file. */
 export interface SoundVote extends SoundOpinion {
-    player: number;
+    /** Missing if it was given on the page of the sound library, where nobody plays. */
+    player?: number;
     sound: string;
 }
 

@@ -1,5 +1,5 @@
 import type { CueDef, Importance } from './cues.ts';
-import { getSoundName, IMPORTANCE } from './cues.ts';
+import { IMPORTANCE } from './cues.ts';
 
 /** Within this many seconds, several of a cue are one that is a little louder. */
 const MERGE_SECONDS = 0.03;
@@ -85,8 +85,9 @@ export function createVoices<Name extends string>(
         const from = turns.get(cue) ?? 0;
         for (let step = 0; step < candidates.length; step++) {
             const index = (from + step) % candidates.length;
-            const sound = getSoundName(cue, candidates[index] ?? '');
-            if (isOut(sound) || speaker.getSeconds(sound) === undefined) continue;
+            const sound = candidates[index];
+            if (sound === undefined || isOut(sound) || speaker.getSeconds(sound) === undefined)
+                continue;
             turns.set(cue, index + 1);
             return sound;
         }

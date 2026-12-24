@@ -38,6 +38,15 @@ export interface SoundOpinion {
 /** How long such a comment can be. */
 export const MAX_SOUND_COMMENT = 300;
 
+/** A copy of an opinion, or undefined if it is malformed. */
+export function toSoundOpinion(value: Record<string, unknown>): SoundOpinion | undefined {
+    const verdict = SOUND_VERDICTS.find((one) => one === value.verdict);
+    const { comment } = value;
+    if (!verdict || typeof comment !== 'string' || comment.length > MAX_SOUND_COMMENT)
+        return undefined;
+    return { verdict, comment };
+}
+
 /** What someone chooses for a new character. */
 export interface NewCharacter {
     name: string;
@@ -208,10 +217,8 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'stats', stats: message.stats };
     }
     if (message.type === 'soundVote' && isName(message.sound)) {
-        const { sound, comment } = message;
-        const verdict = SOUND_VERDICTS.find((one) => one === message.verdict);
-        if (typeof comment !== 'string' || comment.length > MAX_SOUND_COMMENT) return undefined;
-        return verdict && { type: 'soundVote', sound, verdict, comment };
+        const opinion = toSoundOpinion(message);
+        return opinion && { type: 'soundVote', sound: message.sound, ...opinion };
     }
     if (
         message.type === 'report' &&

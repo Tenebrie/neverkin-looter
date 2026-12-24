@@ -27,7 +27,10 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     // Nobody seems to have recorded hooves on metal: a hoof, and a plate that rings under it.
     'hoofMetal-plate1': [{ raw: 'horseHoof1' }, { raw: 'metalBoot1' }],
     'hoofMetal-plate5': [{ raw: 'horseHoof4' }, { raw: 'metalBoot5' }],
-    'hoofMetal-grate': [{ raw: 'horseHoof4' }, { raw: 'stepMetal-grate', loudness: -4 }],
+    'stepMetal-plate1': [{ raw: 'metalBoot1' }],
+    'stepMetal-plate5': [{ raw: 'metalBoot5' }],
+    // The bright one is piercing on its own, so it is only the edge of a deep one.
+    'portal-deepVanish': [{ raw: 'portal-slowDeep' }, { raw: 'vanishQuick6', loudness: -14 }],
     // The clearest steps of a horse that walks by.
     'hoofStone-cobble1': [
         { raw: 'horseCobble', cut: { from: 2.67, seconds: 0.25 } },

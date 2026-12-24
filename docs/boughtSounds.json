@@ -42,11 +42,25 @@
         "page": "https://splice.com/sounds/sample/68acb197c30821370708cf8c1e38dc6a21f1f0189af3b0df1384c6914a2159bb/esm-mu-fx-foley-cloth-whoosh-dash-medium-movement-rustling-jump-05-wav",
         "id": "c7fbd385-5369-42d2-ab78-4cc602ce020f"
     },
+    "dodge-clothJump7": {
+        "file": "ESM_MU_FX_foley_cloth_whoosh_dash_medium_movement_rustling_jump_07.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/e6347374fe00b1028f055555ed3524b73dacc274aef1fa2c5aa7c156c2d7126a/esm-mu-fx-foley-cloth-whoosh-dash-medium-movement-rustling-jump-07-wav",
+        "id": "67b43f69-54bf-47fd-8edf-2082b7a5b59c"
+    },
     "dodge-clothQuick8": {
         "file": "ESM_MU_FX_foley_cloth_whoosh_organic_basic_small_quick_swoosh_08.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/0d785d3d2d0b12fc27e7e5a716884ee9cb06f19a926e2b0362a86459464eb75a/esm-mu-fx-foley-cloth-whoosh-organic-basic-small-quick-swoosh-08-wav",
-        "id": "48d7a462-119b-4014-a03d-920482127572"
+        "id": "48d7a462-119b-4014-a03d-920482127572",
+        "rejected": "Too different from the one that was liked, for the same skill"
+    },
+    "dodge-clothShuffle2": {
+        "file": "ESM_MU_FX_foley_cloth_whoosh_dash_short_movement_rustling_shuffle_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/6e6db9e0bc477fb60e096cc8ddaa93117966e3dafc54a7d889aabbec08b43f4d/esm-mu-fx-foley-cloth-whoosh-dash-short-movement-rustling-shuffle-02-wav",
+        "id": "3880cd19-5bb0-4294-9230-36e555844f10",
+        "rejected": "Shorter and brighter than the one that was liked"
     },
     "hit-quickStab3": {
         "file": "ESM_CH_fx_impact_gore_punch_quick_stab_splatter_03.wav",
@@ -120,17 +134,25 @@
         "page": "https://splice.com/sounds/sample/a30e5ae2964dbdef5ae6c504629826b08bddbb4f380a6b528b8fc1371a2fb758/esm-fg2-fx-footsteps-one-shot-metal-human-boots-dense-heel-toe-05-wav",
         "id": "e7111f9f-952f-45b5-a4f1-99517f266d5f"
     },
+    "portal-deepWhip": {
+        "file": "ESM_Deep_LFE_Whoosh_Whip_Short_Organic_Foley_Sound_Design_Post_Production_Element_Accent.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/c5a21d5d55c2b48711fccc6ee61a1018983df5b6aef56f8b2922f91367ba92b8/esm-deep-lfe-whoosh-whip-short-organic-foley-sound-design-post-production-element-accent-wav",
+        "id": "4fd21c0f-81b0-458e-9f81-458f396993cb",
+        "rejected": "So low that most speakers play none of it"
+    },
+    "portal-slowDeep": {
+        "file": "ESM_Slow_Deep_Whoosh_Explainer_Video__Mobile_App_Game_Swish_Swoosh_Movement.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/98366a4085c9debfbac137e0001c73550edf27da66a79a1a68cb15237dc55dfd/esm-slow-deep-whoosh-explainer-video-mobile-app-game-swish-swoosh-movement-wav",
+        "id": "582ebdce-65b0-4c74-80e5-08a39a312ab6"
+    },
     "portal-vanishEcho3": {
         "file": "ESM_AG_Cinematic_FX_movement_one_shot_teleport_warp_vanish_echo_fade_03.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/43f64fda69584b0e6435f847c18f6a5fd9292a85aedab186eb69755e5c827563/esm-ag-cinematic-fx-movement-one-shot-teleport-warp-vanish-echo-fade-03-wav",
-        "id": "383b3b12-113d-4852-9f7b-86c80c7ccf8b"
-    },
-    "portal-vanishQuick6": {
-        "file": "ESM_AG_Cinematic_FX_movement_one_shot_teleport_warp_vanish_quick_06.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/81d4953f2f58ae19f6fb05374fd0f703be3ec821b6a2fd037a931fd89a67d53c/esm-ag-cinematic-fx-movement-one-shot-teleport-warp-vanish-quick-06-wav",
-        "id": "3aa1b039-502d-4def-8e9b-efee97289a35"
+        "id": "383b3b12-113d-4852-9f7b-86c80c7ccf8b",
+        "rejected": "Too long and too piercing"
     },
     "rare-crystalGrab2": {
         "file": "ESM_GB_fx_foley_one_shot_magshim_crystal_grab_02_impact_energy_boost.wav",
@@ -178,7 +200,8 @@
         "file": "FF_HN_foley_footsteps_metal_grate_step_single.wav",
         "maker": "Field & Foley",
         "page": "https://splice.com/sounds/sample/6d1923d946cce65a5836dfaec9a9a883839fe50ae0c058ccda00e137b0a3ed17/ff-hn-foley-footsteps-metal-grate-step-single-wav",
-        "id": "4143d372-b746-4f00-9fde-2d2cb21a21a6"
+        "id": "4143d372-b746-4f00-9fde-2d2cb21a21a6",
+        "rejected": "A grate that creaks as if opened, rather than a step"
     },
     "stepMetal-plate9": {
         "file": "ESM_FG2_FX_footsteps_one_shot_metal_human_boots_dense_heel_toe_09.wav",
@@ -240,17 +263,37 @@
         "page": "https://splice.com/sounds/sample/12ed7b715994850cd8f21afdbcddf5b7dec4f5e717c558766ceebf52cba2c42f/brs-punch-sub-04-wav",
         "id": "bd546256-077d-4940-816f-b653c5846834"
     },
+    "vanishQuick6": {
+        "file": "ESM_AG_Cinematic_FX_movement_one_shot_teleport_warp_vanish_quick_06.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/81d4953f2f58ae19f6fb05374fd0f703be3ec821b6a2fd037a931fd89a67d53c/esm-ag-cinematic-fx-movement-one-shot-teleport-warp-vanish-quick-06-wav",
+        "id": "3aa1b039-502d-4def-8e9b-efee97289a35"
+    },
     "warning-bassDrum3": {
         "file": "ESM_Cinematic_Bass_Drum_Deep_Impact3_SHort_Heavy_Source_SoundDesign_Epic_Huge.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/5bf367065ead7c46d0db49d1f0ad0ed1fc5c43907886d4d039b6056027d7bf59/esm-cinematic-bass-drum-deep-impact3-short-heavy-source-sounddesign-epic-huge-wav",
-        "id": "296b5dfa-075c-4452-b873-a9e244930645"
+        "id": "296b5dfa-075c-4452-b873-a9e244930645",
+        "rejected": "A drum, which is no warning"
+    },
+    "warning-darkCast9": {
+        "file": "ESM_MMO_Game_Magic_Designed_Dark_Cast_09.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/3c481fbb31e51c9a12a9ec6d77e5d776aeba767738a5a78bbef70d6f056cd979/esm-mmo-game-magic-designed-dark-cast-09-wav",
+        "id": "c3e37311-6189-4c4d-8b06-87e0404e156d"
+    },
+    "warning-reverseLow": {
+        "file": "TELYKAST_short_reverse_low_rev.wav",
+        "maker": "Splice",
+        "page": "https://splice.com/sounds/sample/ab3d5fa2f794570c1b127d714941cf2963a0197ec16a07f2bd33689d2d0a4b0e/telykast-short-reverse-low-rev-wav",
+        "id": "9b61b07d-956d-4327-b199-3dd8bcc4242b"
     },
     "warning-tenseDrum": {
         "file": "ESM_GT_cinematic_fx_tonal_drum_tense_single_hit_foley.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/cf7b9dcf2946729d96e5f81856d9ed83559e8f2ca94658157eddf8586a28165f/esm-gt-cinematic-fx-tonal-drum-tense-single-hit-foley-wav",
-        "id": "db6f1384-5125-439c-ae5d-60a02252c7c0"
+        "id": "db6f1384-5125-439c-ae5d-60a02252c7c0",
+        "rejected": "A drum, which is no warning"
     },
     "woodThunk1": {
         "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_01.wav",

@@ -74,13 +74,13 @@ export const CUES = defineCues({
     },
     // Steps, by feet and by what is under them, see `getFootfallCue`.
     hoofWood: { candidates: ['thunk1', 'thunk3', 'thunk5'], ...HOOF },
-    hoofMetal: { candidates: ['plate1', 'plate5', 'grate'], ...HOOF },
+    hoofMetal: { candidates: ['plate1', 'plate5'], ...HOOF },
     hoofStone: { candidates: ['cobble1', 'cobble2', 'cobble3'], ...HOOF },
     stepWood: { candidates: ['deck8', 'house6'], ...STEP },
-    stepMetal: { candidates: ['plate9', 'grate'], ...STEP },
+    stepMetal: { candidates: ['plate1', 'plate5', 'plate9'], ...STEP },
     stepStone: { candidates: ['cobble5', 'cobble16'], ...STEP },
     dodge: {
-        candidates: ['clothJump5', 'clothQuick8'],
+        candidates: ['clothJump5', 'clothJump7'],
         ...{ loudness: -6, pitch: 1.5, variation: 1, voices: 2 },
     },
     loot: {
@@ -97,13 +97,13 @@ export const CUES = defineCues({
         ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
     },
     warning: {
-        candidates: ['bassDrum3', 'tenseDrum'],
+        candidates: ['darkCast9', 'reverseLow'],
         ...{ loudness: 1, pitch: 0.5, variation: 0, voices: 2 },
         spacing: 0.3,
         ducks: { by: -8, seconds: 0.35 },
     },
     portal: {
-        candidates: ['vanishEcho3', 'vanishQuick6'],
+        candidates: ['deepVanish', 'slowDeep'],
         ...{ loudness: -2, pitch: 0.5, variation: 0, voices: 2 },
     },
     levelUp: {

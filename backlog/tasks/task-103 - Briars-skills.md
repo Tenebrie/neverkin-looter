@@ -1,0 +1,42 @@
+---
+id: TASK-103
+title: 'Briar’s skills'
+status: Ideas
+assignee: []
+created_date: '2026-12-24T16:57:00Z'
+updated_date: '2026-12-24T16:57:00Z'
+labels: []
+milestone: m-1
+dependencies:
+  - TASK-102
+priority: high
+type: feature
+ordinal: 58500
+workflow_history:
+  - at: '2026-12-24T16:57:00Z'
+    status: Ideas
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The user's ideas for the Sentinel, whose canonical name is Briar, from 2026-12-24. Still being discussed. The descriptions are functional rather than copy text, and the names aren't final. What is in [brackets] needs a good synonym.
+
+"Strongly" is about 100% of the stat, "weakly" about 50% or less, and without a modifier it is in between, around 70 to 80. What isn't damage scales accordingly.
+
+### Builders
+
+Generally lower damage and scaling than the other skills. Their primary job is to generate resource and set up the enemy for other skills.
+
+**Aerial Slam / Aerial [Shot].** Perform a quick three-strike combo with your current weapon, with the third attack being stronger and having a larger area. Each hit restores 1 sap, last hit restores 3. The third hit in melee is a slower ground slam that knocks the enemies up. In ranged: up and knockback. The enemies resist the air component on repeated applications, which needs a talk about how enemies resist statuses in general. The damage scales with AD and weakly with SP. The resource generation scales very weakly with SP.
+
+**[Open slot].** For the lead developer to suggest.
+
+### Spenders
+
+**Guardian's Fury.** Hold the button to continuously slash the enemies in front of you, dealing damage to all enemies and spending sap to maintain it. Starting at 5 sap per slash, it increases by 1 for each slash, but the area of the attack is also a percentage more for each next slash. The damage in the whole area scales with AD and weakly with SP, the range bonus weakly with SP. The far edge of the slice (narrow edge) has a damage bonus that scales strongly with SP.
+
+**Pinning Spear.** Toss an ethereal spear at the enemy. Basically good as it is now, but it can be a resource spender and doesn't need charges or a cooldown. Scales strongly with SP, and also strongly with AD if the weapon is a spear. 10 sap per toss.
+
+**Natural Nuisance.** A ranged cast that summons roots covered in thorns under the enemy. Small area, which scales with SP. Damage scales strongly with the thorns value (the stat that deals damage to the attacker on hit) and normally with SP. In addition to the normal status application, adds flat bleed application that scales with AD.
+<!-- SECTION:DESCRIPTION:END -->

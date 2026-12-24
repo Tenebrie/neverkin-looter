@@ -1,10 +1,10 @@
 ---
 id: TASK-96
 title: 'Item workshop'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-24T02:04:00Z'
-updated_date: '2026-12-24T04:49:00Z'
+updated_date: '2026-12-24T05:21:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -17,6 +17,8 @@ workflow_history:
     status: Acceptance
   - at: '2026-12-24T04:49:00Z'
     status: In Progress
+  - at: '2026-12-24T05:21:00Z'
+    status: Done
 ---
 
 ## Description

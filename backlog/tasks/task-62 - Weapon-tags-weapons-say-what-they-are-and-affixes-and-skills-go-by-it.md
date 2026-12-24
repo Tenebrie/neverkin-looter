@@ -1,10 +1,10 @@
 ---
 id: TASK-62
 title: 'Weapon tags: weapons say what they are, and affixes and skills go by it'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-23T01:13:38Z'
-updated_date: '2026-12-24T02:22:00Z'
+updated_date: '2026-12-24T05:21:00Z'
 field_updated_at:
   content: '2026-12-23T12:09:02.368Z'
 labels: []
@@ -21,6 +21,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T02:22:00Z'
     status: Acceptance
+  - at: '2026-12-24T05:21:00Z'
+    status: Done
 ---
 
 ## Description

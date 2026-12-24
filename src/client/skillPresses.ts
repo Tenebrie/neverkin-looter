@@ -25,18 +25,19 @@ export function createSkillPresses() {
         },
         /**
          * The one pressed last of those that are ready and still remembered, or held. Call once per tick.
-         * `isBusy` is whether another skill is going on.
+         * `mustWait` is whether the skill that is going on has to end before this one can start.
          */
         take(
             isReady: (slot: SkillSlot) => boolean,
             isHeld: (slot: SkillSlot) => boolean,
-            isBusy: boolean,
+            mustWait: (slot: SkillSlot) => boolean,
         ): SkillSlot | undefined {
             const wanted = recent.find(
                 ({ slot, ticksLeft }) => (ticksLeft > 0 || isHeld(slot)) && isReady(slot),
             );
             for (const press of recent) {
-                if (isBusy && press.patience > 0 && isReady(press.slot)) press.patience--;
+                if (mustWait(press.slot) && press.patience > 0 && isReady(press.slot))
+                    press.patience--;
                 else press.ticksLeft--;
             }
             return wanted?.slot;

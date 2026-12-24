@@ -21,7 +21,9 @@ test('the terminal opens, completes and runs a command, and remembers it', async
 
     // Tab takes the first, the arrows go through the list.
     await page.keyboard.type('spaw');
-    await expect(options).toHaveText(['spawn']);
+    // It can be no other command, so what comes after it is there already.
+    await expect(options.first()).toHaveText('spawn');
+    await expect(options.filter({ hasText: 'swarmRat' })).toHaveCount(1);
     await page.keyboard.press('Tab');
     await expect(field).toHaveValue('spawn ');
     await page.keyboard.type('swrat');

@@ -120,9 +120,11 @@ export function createTerminalWindow(
             !completion || (completion.suggestions.length === 0 && completion.usage === undefined);
         if (completion && completion !== drawn) {
             options.replaceChildren();
-            completion.suggestions.forEach(({ value, note = '' }, index) => {
+            completion.suggestions.forEach(({ value, of, note = '' }, index) => {
                 const option = create('option', options);
-                create('value', option, value);
+                const shown = create('value', option);
+                if (of !== undefined) create('of', shown, of);
+                shown.append(value);
                 create('note', option, note);
                 // Before the field loses its focus.
                 option.addEventListener('pointerdown', (event) => {

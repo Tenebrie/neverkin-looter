@@ -125,7 +125,6 @@ describe('running a line', () => {
 
 describe('completing', () => {
     it('offers commands, then what each argument can be, then flags', () => {
-        expect(suggest('p')).toEqual(['paint']);
         expect(suggest('paint ')).toEqual(animals.map(({ value }) => value));
         expect(suggest('paint rat')).toEqual(['swarmRat', 'quillRat']);
         expect(suggest('paint runt ')).toEqual([
@@ -135,6 +134,23 @@ describe('completing', () => {
         expect(suggest('paint --coats 2 --spots red runt --')).toEqual(['--spots', '--dry']);
         expect(suggest('paint runt --spots ')).toEqual(['red', 'sky blue']);
         expect(suggest('unknown ')).toEqual([]);
+    });
+
+    it('goes on after a command as soon as it can be no other', () => {
+        const names = animals.map(({ value }) => value);
+        for (const line of ['p', 'pai']) expect(suggest(line)).toEqual(['paint', ...names]);
+        expect(suggest('paint')).toEqual(names);
+        // Of two that start alike, it is the one that is typed out.
+        const pairs = [paint, define({ name: 'paints', help: 'More', run: () => [] })];
+        const of = (line: string) => complete(line, line.length, pairs, known);
+        expect(of('pai').suggestions.map(({ value }) => value)).toEqual(['paint', 'paints']);
+        expect(of('paint').suggestions).toHaveLength(names.length);
+        const rat = of('paint').suggestions[1];
+        if (!rat) throw new Error('Nothing to take');
+        expect(takeSuggestion('paint', of('paint'), rat).line).toBe('paint quillRat ');
+        expect(takeSuggestion('pai', complete('pai', 3, commands, known), rat).line).toBe(
+            'paint quillRat ',
+        );
     });
 
     it('says what is expected where there is nothing to offer', () => {

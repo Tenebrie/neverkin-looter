@@ -16,7 +16,7 @@ const run = (ticks: number, { isBusy = false, ready = [ATTACK, KICK] as SkillSlo
         presses.take(
             (slot) => ready.includes(slot),
             (slot) => held.includes(slot),
-            isBusy,
+            () => isBusy,
         ),
     );
 

@@ -41,9 +41,12 @@ export interface Input {
     /**
      * The skill slot wanted this tick, if any. Of several, the one pressed last that is ready. So a
      * held attack goes on by itself after another skill, and a tap waits for the one that goes on, which
-     * `isBusy` says. Call once per tick.
+     * `mustWait` says. Call once per tick.
      */
-    skill(isReady: (slot: SkillSlot) => boolean, isBusy: boolean): SkillSlot | undefined;
+    skill(
+        isReady: (slot: SkillSlot) => boolean,
+        mustWait: (slot: SkillSlot) => boolean,
+    ): SkillSlot | undefined;
     /** Call when a slot's skill has started, so that one press never starts it twice. */
     used(slot: SkillSlot): void;
     /** The skill slots whose keys went down since the last call, whether they can be used or not. */
@@ -143,8 +146,8 @@ export function createInput(takesClick: () => boolean = () => false): Input {
             pointer = to;
         },
         isHeld: (codes) => codes.some((code) => held.has(code)),
-        skill(isReady, isBusy) {
-            const wanted = skillPresses.take(isReady, isSkillHeld, isBusy);
+        skill(isReady, mustWait) {
+            const wanted = skillPresses.take(isReady, isSkillHeld, mustWait);
             return isOverUi() ? undefined : wanted;
         },
         used: (slot) => skillPresses.used(slot),

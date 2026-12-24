@@ -3,6 +3,8 @@ import { CommandError } from './commandError.ts';
 /** Something that can be typed, and what it is. */
 export interface Suggestion {
     value: string;
+    /** The command it belongs to, if that isn't typed out yet. */
+    of?: string;
     /** A few words about it, such as the name that players see. */
     note?: string;
 }

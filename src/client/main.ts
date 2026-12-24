@@ -18,7 +18,7 @@ import { findRoomFor, getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import { getItemDef } from '../sim/items.ts';
 import { planTrade } from '../sim/trading.ts';
-import type { Actor, Vec2 } from '../sim/world.ts';
+import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
 import { createVesselBar } from './bar/vesselBar.ts';
@@ -31,6 +31,7 @@ import { createCharacterStage } from './characterStage.ts';
 import { getChosenClass } from './chosenClass.ts';
 import { guardDoubleClicks } from './clickGuard.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
+import { createFight } from './fight.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -80,7 +81,7 @@ import { createWalkToGoal, getDropDestination, getEntityDestination } from './wa
 import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
-import { isSkillReady } from './skillReadiness.ts';
+import { isSkillReady, mustWait } from './skillReadiness.ts';
 
 declare global {
     interface Window {
@@ -332,7 +333,10 @@ const dropLabels = createDropLabels(
     document.body,
     (id) => {
         // There they are only read about.
-        if (!menu.isOpen) pickUp(id, inventory.isOpen);
+        if (menu.isOpen) return;
+        // Going there is what the player wants now, rather than what they pressed before.
+        input.forget();
+        pickUp(id, inventory.isOpen);
     },
     createItemTooltip(document.body, content, GROUND_TOOLTIP),
 );
@@ -434,6 +438,7 @@ function goBack() {
 setInterval(goBack, 1000);
 
 const lockOn = createLockOn();
+const fight = createFight(content);
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
 /** Where the pointer is for the world, which it leaves as it is while the terminal dims it. */
@@ -519,6 +524,9 @@ window.addEventListener(
     { passive: true },
 );
 
+/** What was asked for in the last tick, and what was in use after it. */
+let asked: { slot: SkillSlot; during: string | undefined } | undefined;
+
 const advance = createFixedStep(() => {
     const { player } = session;
     if (!player) return;
@@ -537,9 +545,12 @@ const advance = createFixedStep(() => {
         session.tick({ move: { x: 0, y: 0 }, aim, ...(item && { item }) });
         return;
     }
+    // The server can start it before we would, such as when it knows that the last one was interrupted.
+    if (asked && player.action?.skill !== asked.during && isInUse(content, player, asked.slot))
+        input.used(asked.slot);
     const skill = input.skill(
         (slot) => isSkillReady(content, player, slot),
-        player.action !== null,
+        (slot) => mustWait(content, player, slot),
     );
     // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
@@ -593,6 +604,7 @@ const advance = createFixedStep(() => {
         ...(item && { item }),
     });
     const { action } = player;
+    asked = skill === undefined ? undefined : { slot: skill, during: action?.skill };
     if (skill === undefined || action === before) return;
     if (isInUse(content, player, skill)) {
         input.used(skill);
@@ -762,6 +774,7 @@ function frame(time: number) {
         readAt = { ...pointer };
         const shown = session.frame(elapsed, amount);
         viewBuilder.record(shown.events, shown.time, player.id);
+        const isFighting = fight.update(player, shown.actors, shown.events, shown.time);
         for (const event of shown.events)
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
@@ -860,6 +873,7 @@ function frame(time: number) {
             const top = renderer.toScreen(position, BAG_HEIGHT);
             return { ...middle, radius: Math.max(28, (middle.y - top.y) * 4.5) };
         };
+        const isPeeking = input.isHeld(PEEK_ITEM_NAMES.codes);
         dropLabels.show(
             drops.flatMap((drop) =>
                 isInSight(drop.position)
@@ -886,7 +900,8 @@ function frame(time: number) {
             {
                 isAiming: pointedAt !== undefined,
                 isBusy: isHeld || lockedOn !== undefined,
-                isNameless: !areItemsNamed && !input.isHeld(PEEK_ITEM_NAMES.codes),
+                isFighting: isFighting && !isPeeking,
+                isNameless: !areItemsNamed && !isPeeking,
             },
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));

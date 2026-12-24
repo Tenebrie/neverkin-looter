@@ -3,6 +3,15 @@ import { getSkillDef } from '../sim/content.ts';
 import { getCharges, getNextSkill, hasNeeds, isInUse } from '../sim/skills.ts';
 import type { Actor, SkillSlot } from '../sim/world.ts';
 
+/** Whether a press for this slot waits for the end of what is going on, however long that takes. */
+export function mustWait(content: Content, player: Actor, slot: SkillSlot): boolean {
+    if (!player.action) return false;
+    // One that moving ends may never get to its end, and what was meant for its start is stale by then.
+    // Tapping a channel's own key again only keeps it going.
+    const { interruptible, channel } = getSkillDef(content, player.action.skill);
+    return !interruptible && !(channel && isInUse(content, player, slot));
+}
+
 /** Whether a press for this slot would start something now, or as soon as what is going on ends. */
 export function isSkillReady(content: Content, player: Actor, slot: SkillSlot): boolean {
     const own = isInUse(content, player, slot) ? player.action?.skill : undefined;

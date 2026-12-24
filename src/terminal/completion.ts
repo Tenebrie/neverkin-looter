@@ -17,6 +17,19 @@ export interface Completion {
     expected?: string;
 }
 
+/** The command that is typed out, or the only one that starts like this. */
+function findOnly<Named extends { name: string }>(
+    typed: string,
+    commands: readonly Named[],
+): Named | undefined {
+    if (typed === '') return undefined;
+    const possible = commands.filter(({ name }) => name.startsWith(typed));
+    return (
+        commands.find(({ name }) => name === typed) ??
+        (possible.length === 1 ? possible[0] : undefined)
+    );
+}
+
 /** Works out what the word at the cursor could become. Pure, so it can be asked at every key. */
 export function complete(
     line: string,
@@ -36,8 +49,16 @@ export function complete(
     const [name, ...given] = before;
 
     if (name === undefined) {
+        const asked = readName(typed);
         const options = available.map((one) => ({ value: one.name, note: one.help }));
-        return { ...place, suggestions: findMatches(readName(typed), options) };
+        const meant = findOnly(asked, available);
+        // Before the first letter or in the middle of a word, nobody has decided on one yet.
+        if (!meant || rest > 0) return { ...place, suggestions: findMatches(asked, options) };
+        // There is only one that it can become, so what comes after it can be taken right away.
+        const next = complete(`${meant.name} `, meant.name.length + 1, commands, known);
+        const own = meant.name === asked ? [] : [{ value: meant.name, note: meant.help }];
+        const after = next.suggestions.map((one) => ({ ...one, of: meant.name }));
+        return { ...next, ...place, suggestions: [...own, ...after] };
     }
     const command = available.find((one) => one.name === readName(name));
     if (!command) return { ...place, suggestions: [] };
@@ -91,10 +112,10 @@ export function complete(
 export function takeSuggestion(
     line: string,
     { from, to }: Pick<Completion, 'from' | 'to'>,
-    { value }: Suggestion,
+    { value, of }: Suggestion,
 ): { line: string; cursor: number } {
     const after = line.slice(to);
-    const start = `${line.slice(0, from)}${quoteWord(value)}`;
+    const start = `${line.slice(0, from)}${of === undefined ? '' : `${of} `}${quoteWord(value)}`;
     const spaced = after.startsWith(' ') ? start : `${start} `;
     return { line: spaced + after, cursor: start.length + 1 };
 }

@@ -1813,6 +1813,11 @@
                 min-width: 16ch;
                 color: #eef2ff;
             }
+            #terminal .option .of {
+                display: inline;
+                margin-right: 0.6ch;
+                opacity: 0.5;
+            }
             #terminal .option .note {
                 overflow: hidden;
                 color: #8f97bd;
@@ -2858,6 +2863,12 @@
             }
             #drop-labels[data-nameless] .bag {
                 visibility: visible;
+            }
+            #drop-labels {
+                transition: opacity 0.25s;
+            }
+            #drop-labels[data-fighting] {
+                opacity: 0.55;
             }
             #drop-labels[data-busy] :is(.drop-label, .bag, .between) {
                 pointer-events: none;

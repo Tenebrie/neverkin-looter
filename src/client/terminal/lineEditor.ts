@@ -47,7 +47,10 @@ export function createLineEditor(
         marked = undefined;
         const found = complete(line, cursor);
         const [only, ...others] = found.suggestions;
-        const isTyped = others.length === 0 && only?.value === line.slice(found.from, found.to);
+        const isTyped =
+            others.length === 0 &&
+            only?.of === undefined &&
+            only?.value === line.slice(found.from, found.to);
         completion = isTyped ? { ...found, suggestions: [] } : found;
     };
     const set = (text: string, at = text.length) => {

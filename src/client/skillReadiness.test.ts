@@ -4,7 +4,7 @@ import { isInUse, updateAction } from '../sim/skills.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { createSkillPresses } from './skillPresses.ts';
-import { isSkillReady } from './skillReadiness.ts';
+import { isSkillReady, mustWait } from './skillReadiness.ts';
 
 // Presses as `main.ts` takes them each tick, for someone who holds the attack all the while.
 
@@ -43,7 +43,7 @@ function play(isAttackHeld = true) {
             const skill = presses.take(
                 (slot: SkillSlot) => isSkillReady(content, hero, slot),
                 (slot) => isAttackHeld && slot === 0,
-                hero.action !== null,
+                (slot) => mustWait(content, hero, slot),
             );
             const before = hero.action;
             const input = { move: { x: 0, y: 0 }, aim: { x: 5, y: 0 } };

@@ -5,55 +5,50 @@ import type { BuffName } from './names.ts';
 import type { Theme } from './theme.ts';
 
 /**
- * What weapons do, each kind in a way of its own, see `weaponMoves.ts`: every melee weapon the first
- * four, and every ranged one the rest.
+ * What anyone with two arms can do, on any body. Each is data in a file of its own, in a folder by kind in
+ * `src/client/render/three/moves`, and a name without data doesn't compile. Every melee weapon does all
+ * melee moves, and every ranged one all ranged moves. `free` ones work with anything in the hands, or
+ * nothing, and are for skills that don't use the weapon.
  */
-export const WEAPON_MOVES = [
-    'thrust',
-    'slash',
-    'overhead',
-    'powerStrike',
-    'quickShot',
-    'wideShot',
-    'powerShot',
-] as const;
-export type WeaponMove = (typeof WEAPON_MOVES)[number];
+export const MOVES = {
+    melee: ['thrust', 'slash', 'backslash', 'overhead', 'powerStrike', 'jab', 'lowJab', 'lunge'],
+    ranged: ['quickShot', 'wideShot', 'wideShotBack', 'powerShot'],
+    free: [
+        'deal',
+        'flourish',
+        'lash',
+        'lashBack',
+        'wideLash',
+        'stitch',
+        'pirouette',
+        'curtsy',
+        'invite',
+        'glide',
+        'toss',
+        'kick',
+        'leap',
+    ],
+} as const;
+export type MoveKind = keyof typeof MOVES;
+export type MeleeMove = (typeof MOVES.melee)[number];
+export type RangedMove = (typeof MOVES.ranged)[number];
+export type FreeMove = (typeof MOVES.free)[number];
+export type Move = MeleeMove | RangedMove | FreeMove;
+export const ALL_MOVES: readonly Move[] = [...MOVES.melee, ...MOVES.ranged, ...MOVES.free];
 
+/** What a body does: a move, or something that only some monsters do, or a roll. */
 export type Pose =
     | 'roll'
     | 'swipe'
     | 'embrace'
     | 'erupt'
-    | 'leap'
-    | 'kick'
-    | 'jab'
-    | 'lunge'
-    | 'toss'
-    /** A card, flicked straight ahead. */
-    | 'deal'
-    /** A wide sweep with a whole hand of cards. */
-    | 'flourish'
     | 'spit'
     | 'smash'
     /** Up on its hind legs, and down with its teeth. */
     | 'rear'
     /** Its back turned and its spines raised, and then shaken loose. */
     | 'bristle'
-    /** One arm drawn across, and thrown out ahead, with something long in its hand. */
-    | 'lash'
-    /** The same with both arms and half a turn. */
-    | 'wideLash'
-    /** A needle, thrown with two fingers. */
-    | 'stitch'
-    /** Two rounds on the toes, arms up. */
-    | 'pirouette'
-    /** A deep curtsy, arms wide, and slowly up again. */
-    | 'curtsy'
-    /** An arm held out to a partner. */
-    | 'invite'
-    /** Along the ground on one foot, the other one far behind. */
-    | 'glide'
-    | WeaponMove;
+    | Move;
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 

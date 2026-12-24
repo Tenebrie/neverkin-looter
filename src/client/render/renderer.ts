@@ -295,9 +295,16 @@ export interface ActorView {
     /**
      * What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. `isLeft` is
      * set if it is the left hand's turn, for what either hand can do. `heading` is which way a dodge
-     * goes, if that isn't where the body faces.
+     * goes, if that isn't where the body faces. `lasts` is how many seconds it takes before and after it
+     * takes effect, for moves, which are smooth in time.
      */
-    pose?: { name: Pose; progress: number; isLeft?: boolean; heading?: number };
+    pose?: {
+        name: Pose;
+        progress: number;
+        isLeft?: boolean;
+        heading?: number;
+        lasts?: { windup: number; recovery: number };
+    };
     /** How high it is above the ground, in world units. */
     lift?: number;
     /** Compared with others of its kind. */

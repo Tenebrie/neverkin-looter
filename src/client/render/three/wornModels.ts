@@ -12,6 +12,7 @@ import {
 } from './garments/garmentShapes.ts';
 import type { Garment } from './personShapes.ts';
 import type { HeldWeapons } from './weaponHands.ts';
+import type { WeaponShape } from './weapons/weaponParts.ts';
 import { weaponModels } from './weaponShapes.ts';
 import type { Paint } from './loftShapes.ts';
 import {
@@ -157,6 +158,35 @@ function buildPainted(
         object.add(new THREE.Mesh(mergeShapes(shine), bright));
     }
     return { object, materials: [material] };
+}
+
+/** How far apart cards lie in a hand of them, in metres, and how far spread they are at rest. */
+const FAN = { gap: 0.011, atRest: 0.22 };
+
+/** A weapon, and how it opens up while it is used, if it does. */
+function buildWeapon(
+    createMaterial: CreateMaterial,
+    { body, shine, fan }: WeaponShape,
+): BuiltWorn & { open?: (used: number) => void } {
+    const built = buildPainted(createMaterial, [body], shine ? [shine] : []);
+    if (!fan) return built;
+    const cards = fan.cards.map((card, index) => {
+        const made = buildPainted(createMaterial, [card.body], card.shine ? [card.shine] : []);
+        made.object.position.z = (index - (fan.cards.length - 1) / 2) * FAN.gap;
+        built.object.add(made.object);
+        return made;
+    });
+    const open = (used: number) => {
+        const spread = FAN.atRest + (1 - FAN.atRest) * used;
+        for (const [index, { object }] of cards.entries())
+            object.rotation.z = (index / Math.max(1, cards.length - 1) - 0.5) * fan.angle * spread;
+    };
+    open(0);
+    return {
+        ...built,
+        materials: [...built.materials, ...cards.flatMap((one) => one.materials)],
+        open,
+    };
 }
 
 /** A band of cloth around the head, with a rod wound in copper that has a spark at its tip. */
@@ -320,9 +350,8 @@ export function dressActor(
             const isOff = slot === 'offHand';
             const hand = model.anchors?.[isOff ? 'offHand' : 'mainHand'];
             if (!hand) return [];
-            held[isOff ? 'off' : 'main'] = weapon;
-            const { body, shine } = weapon.create(wornModel);
-            const built = buildPainted(createMaterial, [body], shine ? [shine] : []);
+            const built = buildWeapon(createMaterial, weapon.create(wornModel));
+            held[isOff ? 'off' : 'main'] = { ...weapon, open: built.open };
             hand.add(built.object);
             return [built];
         }

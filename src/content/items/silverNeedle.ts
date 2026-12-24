@@ -15,6 +15,7 @@ export const silverNeedle = defineItem({
     drop: 1,
     dropLevels: FIRST_LEVELS,
     icon: 'M19 1 C21.5 1.5 22.5 4 21.5 6.5 L20 9 L3.5 45 L2 47 L2.2 44.5 L16 6 C16.8 3 17.5 1 19 1 Z M19 3.5 C18 5 17.8 7 18.4 8 C19.6 7.4 20.4 5 19 3.5 Z M17 9 C8 12 6 20 13 24 C19 28 17 35 9 37 C15 33 15 29 10 26 C3 21 6 11 17 7.5 Z',
+    wornModel: { name: 'silverNeedle', color: 0xc9ced6, trim: 0xd9d2c4 },
     weapon: {
         ...{ kind: 'needle', fights: 'mixed', power: 'attack' },
         damage: { min: 3, max: 4 },

@@ -74,8 +74,9 @@ Where this differs from the user's parts, those hold. The user has seen the entr
   count, so a sword and a pistol allow both kinds of skills. If both variations fit, the main hand
   decides. Two similar weapons may take turns.
 - **Any weapon gives a working bar.** Each class can build and spend with melee and with ranged, by two variations or by a skill that takes any weapon, which a test checks. A skill that doesn't fit the weapon stays on the bar, greyed out, and says why.
-- **Animations go by grip.** Weapons that are held alike share them, and the arms are shared by all bodies
-  that have two.
+- **Animations go by grip.** Weapons that are held alike share them: blades, poles, fists, handguns, staffs,
+  decks and needles. The last two are mixed, and do melee and ranged ones. Every move plays on every body
+  that has two arms, also those that a class brings, and each body translates them for its legs.
 - **No mana, but one resource per class, as in Diablo 3** (agreed 2026-12-23, "one\*"). Builders fill it
   and spenders spend it. All three classes nearly work like this already, with cards, sap and ribbons.
   Items that suit every class speak of roles, such as "your spenders …", rather than of a resource.

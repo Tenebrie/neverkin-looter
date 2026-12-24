@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import type { Move } from '../../../../sim/vfx.ts';
+import { allMoves, getClip, MOVE_NAMES } from './allMoves.ts';
+import { freeMoves } from './freeMoves.ts';
+import { meleeMoves } from './meleeMoves.ts';
+import type { Grip, Moment } from './moveTypes.ts';
+import { GRIPS } from './moveTypes.ts';
+import { rangedMoves } from './rangedMoves.ts';
+
+const listNames = (moves: object) => Object.keys(moves) as Move[];
+const MOVES = {
+    melee: listNames(meleeMoves),
+    ranged: listNames(rangedMoves),
+    free: listNames(freeMoves),
+};
+
+const ALL_GRIPS = Object.keys(GRIPS) as Grip[];
+
+it.each(ALL_GRIPS)(
+    'has every move of its kinds for a %s, and every one without a weapon',
+    (grip) => {
+        const kinds: readonly string[] = GRIPS[grip];
+        for (const kind of ['melee', 'ranged'] as const)
+            for (const move of MOVES[kind])
+                expect(getClip(move, grip) !== undefined, move).toBe(kinds.includes(kind));
+        for (const move of MOVES.free) expect(getClip(move, grip), move).toBeDefined();
+    },
+);
+
+describe.each(MOVE_NAMES)('%s', (name) => {
+    const move = allMoves[name];
+    const parts: (readonly Moment[])[] =
+        'hands' in move ? [move.body, ...Object.values(move.hands)] : [move.moments];
+
+    it('says each thing once for each moment, within the move', () => {
+        for (const moments of parts) {
+            const said = moments.flatMap(({ at, ...rest }) =>
+                Object.keys(rest).map((channel) => `${channel} at ${at}`),
+            );
+            expect(said).toEqual([...new Set(said)]);
+            for (const { at } of moments) expect(Math.abs(at)).toBeLessThanOrEqual(1);
+        }
+    });
+
+    it('is followed by something that the same hands can do', () => {
+        for (const grip of ALL_GRIPS) {
+            const clip = getClip(name, grip);
+            if (clip?.then) expect(getClip(clip.then, grip), grip).toBeDefined();
+        }
+    });
+
+    it('turns around itself by whole turns, so that it ends facing where it began', () => {
+        for (const grip of ALL_GRIPS) {
+            const turns = getClip(name, grip)?.tracks.spin?.values.at(-1) ?? 0;
+            expect(turns % 1).toBeCloseTo(0);
+        }
+    });
+});

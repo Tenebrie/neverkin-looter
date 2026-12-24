@@ -512,6 +512,17 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.
+- **A move is data, and no body knows it.** `render/three/moves` has them by kind: with a melee weapon, with
+  a ranged one, or without. A move says where hands and weapon are at a few moments, by grip, and what the
+  whole body does, in a few channels such as `sink` and `step`. Each body translates those: a cervitaur
+  kneels with her front legs where a person bends their knees. The names are in `MOVES` in `src/sim/vfx.ts`,
+  and one without data doesn't compile.
+- **One place brings moves together,** `mover.ts`. Whenever what is shown and what should be shown differ, the
+  difference keeps its speed and fades out before the hit. So moves needn't know what comes before or after
+  them, and anything can interrupt anything. A move may name what follows it when it is used again soon,
+  which every client works out by itself.
+- **Legs stand on the ground by themselves.** Feet stay where they are in the world and step after the body,
+  and running takes over from a move's legs unless the move keeps them.
 - **Garments are cut for humans, and fitted to other bodies.** `dryadClothes.ts` moves each one to
   where that part of a cervitaur is, and lays its cloth over the deer. Hooves and backs have garments
   of their own.

@@ -28,8 +28,11 @@ const LENGTH = 0.86;
 /** Moved further than this in one frame, in metres, she was put somewhere else. */
 const TELEPORT = 1.6;
 const MAX_STEP = 1 / 90;
-/** How far a leg keeps silk away. */
-const LEG_ROOM = 0.13;
+/**
+ * How far a leg keeps silk away: around it, above and below it, and at most. From `free` on, in metres
+ * from the hips, a leg is out in the open, as in a glide, and the silk falls away from it.
+ */
+const LEG_ROOM = { wide: 0.13, high: 0.3, most: 0.22, free: 0.62 };
 
 /** Between two of her colours, by where a petal is. */
 const PEARL = new THREE.Color(0xf4f4ff);
@@ -255,13 +258,23 @@ function createPetal(petal: number, material: THREE.Material) {
                     at.x = cx + ((at.x - cx) * least) / reach;
                     at.z = cz + ((at.z - cz) * least) / reach;
                 }
+                // Legs lift it from inside. Only outwards, or a knee would push what is behind it in.
                 for (const leg of legs) {
-                    if (Math.abs(leg.y - at.y) > 0.16) continue;
-                    const [x, z] = [at.x - leg.x, at.z - leg.z];
-                    const near = Math.hypot(x, z);
-                    if (near >= LEG_ROOM || near < 0.001) continue;
-                    at.x += (x / near) * (LEG_ROOM - near);
-                    at.z += (z / near) * (LEG_ROOM - near);
+                    const level = (leg.y - at.y) / LEG_ROOM.high;
+                    const [x, z] = [leg.x - cx, leg.z - cz];
+                    const far = Math.hypot(x, z);
+                    if (Math.abs(level) >= 1 || far < 0.001 || far >= LEG_ROOM.free) continue;
+                    const along = ((at.x - cx) * x + (at.z - cz) * z) / far;
+                    const aside = ((at.x - cx) * z - (at.z - cz) * x) / far;
+                    const inside = Math.min(1, (LEG_ROOM.free - far) / 0.15);
+                    const room = LEG_ROOM.wide * (1 - level * level) * inside;
+                    if (along <= 0 || Math.abs(aside) >= room) continue;
+                    const over = far + Math.sqrt(room * room - aside * aside) - along;
+                    if (over <= 0) continue;
+                    // Softly up to the most, so that a deep lunge lifts the silk instead of folding it.
+                    const pushed = (LEG_ROOM.most * (1 - Math.exp(-over / LEG_ROOM.most))) / far;
+                    at.x += x * pushed;
+                    at.z += z * pushed;
                 }
                 at.y = Math.max(ground + 0.03 + 0.01 * petal, at.y);
             }

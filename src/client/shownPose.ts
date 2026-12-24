@@ -1,11 +1,11 @@
 import type { WeaponName } from '../sim/models.ts';
-import type { WeaponMove } from '../sim/vfx.ts';
+import type { Move } from '../sim/vfx.ts';
 import type { ActorView } from './render/renderer.ts';
 
 /** What our character is shown doing instead of what they do, to look at how it moves. */
 export interface ShownPose {
     /** Only holding it, if missing. */
-    move?: WeaponMove | undefined;
+    move?: Move | undefined;
     weapon?: WeaponName | undefined;
     /** In the left hand. */
     isLeft?: boolean;
@@ -13,8 +13,12 @@ export interface ShownPose {
     progress?: number | undefined;
 }
 
-/** How long a move takes that is shown again and again, in seconds, with a rest after it. */
-const LOOP = { move: 1.6, rest: 0.5 };
+/**
+ * How long a move takes that is shown again and again, in seconds, with a rest after it. It is long
+ * enough that the same move follows, instead of the one that goes on with it.
+ */
+const LOOP = { move: 1.6, rest: 0.9 };
+const LASTS = { windup: LOOP.move / 2, recovery: LOOP.move / 2 };
 /** The colours that weapons are shown in. */
 const COLORS: Readonly<Record<WeaponName, number>> = {
     sword: 0xb8bcc4,
@@ -29,6 +33,10 @@ const COLORS: Readonly<Record<WeaponName, number>> = {
     rivetGun: 0xd0a02c,
     staff: 0x5a4632,
     pylonStaff: 0x8f989f,
+    tarotDeck: 0x171b26,
+    gildedArcana: 0x17121f,
+    silverNeedle: 0xc9ced6,
+    sailmakersNeedle: 0x3a4a5e,
 };
 
 /** For the terminal's `pose`, which sets what is `shown`. Only the picture changes. */
@@ -60,7 +68,10 @@ export const createShownPose = () => {
                           },
                       ]
                     : worn,
-                ...(move && now !== undefined && { pose: { name: move, progress: now, isLeft } }),
+                ...(move &&
+                    now !== undefined && {
+                        pose: { name: move, progress: now, isLeft, lasts: LASTS },
+                    }),
             };
         },
     };

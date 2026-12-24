@@ -1,6 +1,4 @@
 import * as THREE from 'three/webgpu';
-import { getBodyTurn } from './tippedBodies.ts';
-import type { ActorView } from '../renderer.ts';
 import { createSpring } from './spring.ts';
 import type { CreateShape } from './actorModels.ts';
 import type { Cloth } from './cloth.ts';
@@ -11,72 +9,31 @@ import type { DryadLook } from './dryadLooks.ts';
 import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
 import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
-import type { HeldWeapons } from './weaponHands.ts';
+import type { Leg, LegBend, Stand } from './legs.ts';
+import { bendLeg, createFooting, createLifts, mixBends, reachWithLeg } from './legs.ts';
+import { ramp } from './loftShapes.ts';
+import { createTurning } from './turning.ts';
 import { createWeaponHands } from './weaponHands.ts';
-import { getHold } from './weaponMoves.ts';
+import { createSpear } from './weaponShapes.ts';
 
 type Place = readonly [number, number, number];
-type Pose = NonNullable<ActorView['pose']>;
 
 /** How far the legs swing, and how much ground a full stride covers. Steps aside are shorter. */
 const STRIDE = { ahead: { angle: 0.75, length: 3.3 }, aside: { angle: 0.45, length: 2.2 } };
 /** The length of an upper or a lower arm. */
 const LIMB = 0.37;
 const UP = new THREE.Vector3(0, 1, 0);
-/** `grip` is where a hand holds the shaft. Without one, it slides. */
-const ARMS: readonly { shoulder: THREE.Vector3; bend: THREE.Vector3; grip?: number }[] = [
+/** Her right arm and her left one, and which way their elbows point. */
+const ARMS: readonly { shoulder: THREE.Vector3; bend: THREE.Vector3 }[] = [
     {
         shoulder: new THREE.Vector3(0, 0.58, 0.22),
         bend: new THREE.Vector3(-0.5, -0.5, 0.7).normalize(),
-        grip: -0.4,
     },
     {
         shoulder: new THREE.Vector3(0, 0.58, -0.22),
         bend: new THREE.Vector3(0, -0.7, -0.7).normalize(),
     },
 ];
-/** How far her hands push the spear out and pull it back, and how much her body helps. */
-const JAB = { push: 0.5, pull: 0.2, turn: 0.22, lean: 0.06 };
-const LUNGE = { push: 0.62, pull: 0.45, turn: 0.5, lean: 0.24 };
-
-/** From -1 for drawn back to 1 for fully out. It is most of the way there when it hits. */
-function getReach({ name, progress }: Pose): number {
-    const atHit = 0.75;
-    if (progress < 0) {
-        const part = 1 + progress;
-        if (name !== 'lunge') return part * atHit;
-        return part < 0.6 ? -part / 0.6 : -1 + ((part - 0.6) / 0.4) * (1 + atHit);
-    }
-    if (progress < 0.1) return atHit + (progress / 0.1) * (1 - atHit);
-    // It stays in whatever it hit for a moment.
-    const back = Math.max(0, (progress - 0.35) / 0.65);
-    return 1 - back * back * (3 - 2 * back);
-}
-
-/** Whether a pose is one of those that weapons bring, rather than her own ways with a spear. */
-const isWeaponMove = (pose: Pose | undefined): boolean =>
-    pose !== undefined &&
-    pose.name !== 'jab' &&
-    pose.name !== 'lunge' &&
-    getHold('pole', pose.name, pose.progress) !== undefined;
-
-/** How far she rears up for a throw. It is the highest right before. */
-function getRear(pose: Pose | undefined): number {
-    if (pose?.name !== 'toss') return 0;
-    const { progress } = pose;
-    const part = progress < 0 ? 1 + progress : Math.max(0, 1 - progress / 0.55);
-    return 0.45 * part * part * (3 - 2 * part);
-}
-
-/** What her hind legs do in a kick: -1 is pulled up, and 1 is stretched out behind her. */
-function getKick(pose: Pose | undefined): number {
-    if (pose?.name !== 'kick') return 0;
-    const { progress } = pose;
-    if (progress >= 0) return Math.min(1, (1 - progress) / 0.6);
-    const part = 1 + progress;
-    return part < 0.7 ? -part / 0.7 : -1 + ((part - 0.7) / 0.3) * 2;
-}
-
 /**
  * How her tail sits, turned up from straight back, and how its flicks go: each lasts `flick`
  * seconds, and the next comes `gap` to `gap + spread` seconds later.
@@ -89,7 +46,14 @@ function scatter(seed: number): number {
     return hash - Math.floor(hash);
 }
 
+/** How high her legs begin, how long their upper part is, and the lower part of front and hind ones. */
 const HIP = 0.98;
+const THIGH = 0.46;
+const SHINS = { front: 0.5215, hind: 0.531 };
+/** How quickly she turns to where she faces, per second. There is more of her to turn than of a person. */
+const TURNING = 17;
+/** Lowering herself, she only bends her front legs, and this much of it reaches her withers. */
+const KNEEL = 0.8;
 /** Where her upper body joins the deer, as seen from the deer. */
 const WAIST = DEER_WAIST;
 /** Where her spine bends, above her waist. */
@@ -119,14 +83,17 @@ const createDryadOf =
         upper.position.copy(WAIST).add(deer.position);
         const figure = new THREE.Group();
         figure.scale.setScalar(SIZE);
-        /** Lifts her front legs off the ground, while she stands on the others. */
-        const rearUp = (angle: number) => {
-            const hooves = -0.58 * SIZE;
+        /** Lifts her front legs off the ground, while she stands on the others, or the other way around. */
+        const rearUp = (angle: number, rise: number) => {
+            const hooves = (angle > 0 ? -0.58 : 0.32) * SIZE;
             figure.rotation.z = angle;
-            figure.position.set(hooves * (1 - Math.cos(angle)), -hooves * Math.sin(angle), 0);
+            figure.position.set(hooves * (1 - Math.cos(angle)), rise - hooves * Math.sin(angle), 0);
         };
         figure.add(deer, upper);
-        body.add(figure);
+        // Turns with all of her in it, while the body already faces where she aims.
+        const turned = new THREE.Group();
+        turned.add(figure);
+        body.add(turned);
 
         // One material for all of her: her colours are painted on her shapes, see `dryadShapes.ts`.
         const painted = createMaterial(0xffffff);
@@ -166,7 +133,7 @@ const createDryadOf =
             const shin = new THREE.Group();
             const isHind = x < 0;
             thigh.position.set(x, HIP, z);
-            shin.position.y = -0.46;
+            shin.position.y = -THIGH;
             thigh.add(shin);
             deer.add(thigh);
             add(thigh, thighShape);
@@ -176,7 +143,8 @@ const createDryadOf =
                 own: shinShape,
                 place: isHind ? 'hindHooves' : 'frontHooves',
             });
-            return { thigh, shin, phase, isHind };
+            const leg: Leg = { thigh, shin, upper: THIGH, lower: SHINS[isHind ? 'hind' : 'front'] };
+            return { ...leg, x, z, phase, isHind };
         });
 
         // The woman. Bark for armour, leaves for hair.
@@ -208,12 +176,6 @@ const createDryadOf =
         head.add(hair);
         add(hair, shapes.hair);
 
-        // Both hands on the spear, which points where she aims.
-        const spear = new THREE.Group();
-        spear.position.set(0.35, 0.3, 0.26);
-        spear.rotation.z = 0.06;
-        aboveWaist.add(spear);
-        add(spear, shapes.spear);
         const createLimb = (part: 'upperArm' | 'lowerArm') => {
             const mesh = add(aboveWaist, shapes[part]);
             dressable.push({ part, mesh, own: shapes[part] });
@@ -236,51 +198,6 @@ const createDryadOf =
             limb.scale.y = along.length() / LIMB;
             limb.quaternion.setFromUnitVectors(UP, along.normalize());
         };
-        /** Moves the spear, and both arms along with it. `reach` is from -1, drawn back, to 1. */
-        const holdSpear = (reach: number, isLunge: boolean, side: number) => {
-            const { push, pull, turn, lean } = isLunge ? LUNGE : JAB;
-            const isHigh = isLunge ? 0 : side * Math.abs(reach);
-            upper.rotation.y = turn * reach;
-            head.rotation.y = -upper.rotation.y;
-            spear.position.set(
-                0.35 + reach * (reach > 0 ? push : pull),
-                0.3 + isHigh * 0.09,
-                0.26 - Math.max(0, reach) * 0.1,
-            );
-            // Her shoulders turn, but the point stays on the target.
-            spear.rotation.set(
-                0,
-                -upper.rotation.y,
-                0.06 - isHigh * 0.07 + lean * Math.max(0, reach),
-            );
-            spear.scale.setScalar(1);
-            moveArms(0.6 + 0.15 * reach);
-        };
-        /** Raises the spear over her shoulder and throws it. Then a new one grows in her hands. */
-        const tossSpear = (progress: number, rear: number) => {
-            const raised = progress < 0 ? Math.min(1, (1 + progress) * 1.3) : 0;
-            const followed = progress < 0 ? 0 : Math.max(0, 1 - progress / 0.5);
-            upper.rotation.y = -0.45 * raised + 0.5 * followed;
-            head.rotation.y = -upper.rotation.y;
-            spear.position.set(
-                0.35 - 0.4 * raised + 0.3 * followed,
-                0.3 + 0.55 * raised + 0.2 * followed,
-                0.26 + 0.06 * raised,
-            );
-            spear.rotation.set(0, -upper.rotation.y, 0.06 - rear * 0.6);
-            const grown = Math.min(1, Math.max(0, (progress - 0.3) / 0.5));
-            spear.scale.setScalar(progress < 0 ? 1 : Math.max(0.001, grown));
-            moveArms(0.6);
-        };
-        /** Puts both hands where the spear is. `front` is how far ahead of her the first one is. */
-        const moveArms = (front: number) => {
-            for (const arm of arms) {
-                // The front hand guides the shaft as it slides through, and the other one pushes.
-                const at = arm.grip ?? front - spear.position.x;
-                hand.set(at, 0, 0).applyEuler(spear.rotation).add(spear.position);
-                moveArm(arm);
-            }
-        };
         /** Bends an arm so that it ends in `hand`, or as far that way as it reaches. */
         const moveArm = ({ shoulder, bend, limbs }: (typeof arms)[number]) => {
             along.subVectors(hand, shoulder).clampLength(0.1, LIMB * 1.98);
@@ -291,43 +208,49 @@ const createDryadOf =
             stretch(limbs[0], shoulder, elbow);
             stretch(limbs[1], elbow, hand);
         };
-        holdSpear(0, false, 1);
 
-        // Any other weapon, which she holds as people do.
-        const weapons = createWeaponHands(aboveWaist, { shoulder: 0.58, arm: LIMB * 2 });
-        /** Whether it is a spear, or anything held like one, which she has a way of her own with. */
-        let hasSpear = false;
+        /** How far she leans back from running and speeding up, which weapons make up for. */
+        let swayed = 0;
+        // Weapons and moves are the same as for people, on longer arms.
+        const hands = createWeaponHands(aboveWaist, {
+            reach: { shoulder: 0.58, wide: 0.44, arm: LIMB * 2 },
+            mostTurns: 1,
+            getTip: ({ rear }) => rear * 0.6 + swayed,
+            createSpear: () => {
+                const { body: shape } = createSpear({ name: 'spear', color: model.color });
+                const spear = add(new THREE.Group(), shape);
+                spear.castShadow = spear.receiveShadow = true;
+                return spear;
+            },
+        });
+        const { stance } = hands;
+        const [idleRight, idleLeft] = [new THREE.Vector3(), new THREE.Vector3()];
         const ends = [new THREE.Vector3(), new THREE.Vector3()] as const;
-        const hold = (held: HeldWeapons) => {
-            weapons.hold(held);
-            hasSpear = held.main?.grip === 'pole';
-        };
-        /** Puts her hands where her weapons are, or else to her sides. Returns how far she leans. */
-        const holdWeapons = (
-            pose: ActorView['pose'],
-            clock: number,
-            step: number,
-            pace: number,
-        ) => {
-            const stance = weapons.update(pose, step);
-            upper.rotation.y = stance.turn;
-            head.rotation.y = -stance.turn;
-            arms.forEach((arm, index) => {
-                const isRight = index === 0;
-                const side = isRight ? 1 : -1;
-                const swing = Math.sin(stride * Math.PI * 2) * pace * side * 0.14;
-                hand.set(
-                    0.1 + 0.08 * pace + swing,
-                    0.02 + 0.16 * pace + Math.sin(clock * 1.1 + side) * 0.006,
-                    side * 0.36 * look.build.shoulders,
-                );
-                const wanted = isRight ? stance.right : stance.left;
-                if (wanted) hand.lerp(wanted, isRight ? 1 : stance.both || 1);
+        /** Puts her hands where her weapons are, or else to her sides. */
+        const holdWeapons = () => {
+            for (const [index, arm] of arms.entries()) {
+                hand.copy(index === 0 ? hands.right : hands.left);
                 moveArm(arm);
                 ends[index]?.copy(hand);
-            });
-            weapons.place(...ends);
-            return stance.lean;
+            }
+            hands.place(...ends);
+        };
+
+        // Her hooves, which stay where they are while she stands.
+        const spots = legs.map(({ x, z }) => ({ x: x + deer.position.x, z }));
+        const footing = createFooting(spots);
+        const stand: Stand = { x: 0, z: 0, turn: 0, size: SIZE };
+        const turning = createTurning(body);
+        const liftHoof = createLifts(legs.length);
+        const [hoof, toDeer] = [new THREE.Vector3(), new THREE.Matrix4()];
+        const [bent, other]: [LegBend, LegBend] = [
+            { aside: 0, ahead: 0, knee: 0 },
+            { aside: 0, ahead: 0, knee: 0 },
+        ];
+        /** How far a hoof steps for a move: the front one on the side of the weapon goes first. */
+        const getStep = (isHind: boolean, z: number) => {
+            const ahead = Math.sign(z) * stance.step;
+            return isHind ? stance.shift * 0.5 : ahead > 0 ? ahead * 0.55 : ahead * 0.2;
         };
 
         // What she wears. It is cut for people, and `dryadClothes.ts` fits it to her.
@@ -366,11 +289,6 @@ const createDryadOf =
             for (const { mesh } of cloths) deer.add(mesh);
         };
 
-        let reach = 0;
-        let isLunge = false;
-        /** Jabs go high and low in turns. */
-        let side = -1;
-        let lastProgress = 1;
         /** When her tail last flicked, and when it will next. */
         const flick = { at: -Infinity, next: 1.5, count: 0 };
         let last: { x: number; z: number } | undefined;
@@ -409,8 +327,8 @@ const createDryadOf =
         return {
             body,
             materials: [painted],
-            anchors: { head: hatPlace, back, ...weapons.places },
-            hold,
+            anchors: { head: hatPlace, back, ...hands.places },
+            hold: hands.hold,
             wear,
             sway(clock, step, flash, pose) {
                 const { x, z } = body.position;
@@ -422,7 +340,9 @@ const createDryadOf =
                 // Further than anyone can run means that she was put somewhere else.
                 const isWalking = speed > 0.5 && speed < 60;
                 const soften = 1 - Math.exp(-step * 12);
-                const direction = Math.atan2(dz, dx) + getBodyTurn(body);
+                const quick = Math.max(TURNING, hands.mover.playing ? hands.mover.fade : 0);
+                const facing = turning.update(step, quick);
+                const direction = Math.atan2(dz, dx) + facing;
                 const effort = isWalking ? Math.min(1, speed / 6) : 0;
                 ahead += (Math.cos(direction) * effort - ahead) * soften;
                 aside += (Math.sin(direction) * effort - aside) * soften;
@@ -440,43 +360,91 @@ const createDryadOf =
                 else motion.velocity.multiplyScalar(1 - settle);
                 const change = motion.velocity.clone().sub(previous).divideScalar(step);
                 motion.speedUp.lerp(change, settle);
-                const facing = getBodyTurn(body);
                 const forward =
                     motion.speedUp.x * Math.cos(facing) - motion.speedUp.y * Math.sin(facing);
                 const rightward =
                     motion.speedUp.x * Math.sin(facing) + motion.speedUp.y * Math.cos(facing);
 
+                const swing = Math.sin(stride * Math.PI * 2) * pace;
+                for (const [side, idle] of [
+                    [1, idleRight],
+                    [-1, idleLeft],
+                ] as const)
+                    idle.set(
+                        0.1 + 0.08 * pace + swing * side * 0.14,
+                        0.02 + 0.16 * pace + Math.sin(clock * 1.1 + side) * 0.006,
+                        side * 0.36 * look.build.shoulders,
+                    );
+                hands.update(pose, step, idleRight, idleLeft, -facing);
+                const { rear } = stance;
+                const spun = stance.spin * Math.PI * 2;
+                turned.rotation.y = turning.left + spun;
+                rearUp(rear, stance.rise * SIZE);
+
                 // She steps aside rather than turning, and turns a little more when she also goes ahead.
-                deer.rotation.y = -aside * (0.25 + 0.45 * ahead);
+                deer.rotation.y = -aside * (0.25 + 0.45 * ahead) + stance.hips * 0.12 * (1 - pace);
                 deer.rotation.x = aside * 0.1;
                 const bounce = Math.sin(stride * Math.PI * 2);
-                deer.position.y = bounce * 0.05 * pace;
-                deer.rotation.z = bounce * 0.05 * ahead;
+                // Down in front, around her hips, which stay where they are.
+                const kneeling = Math.min(0.5, stance.sink * KNEEL * (1 - pace * 0.7));
+                deer.rotation.z = bounce * 0.05 * ahead - kneeling;
+                deer.position.set(
+                    0.2 - 0.78 * (1 - Math.cos(kneeling)) - HIP * Math.sin(kneeling),
+                    bounce * 0.05 * pace +
+                        HIP * (1 - Math.cos(kneeling)) -
+                        0.78 * Math.sin(kneeling),
+                    0,
+                );
+                deer.position.x += stance.shift * 0.5 * (1 - pace);
+                deer.updateMatrix();
+                toDeer.copy(deer.matrix).invert();
 
-                const rear = getRear(pose);
-                rearUp(rear);
-                const kick = getKick(pose);
-                for (const { thigh, shin, phase, isHind } of legs) {
+                Object.assign(stand, { x, z, turn: facing });
+                const isPlanted = pace < 0.12;
+                if (isPlanted) footing.update(stand, step);
+                /** Her hind legs kick once her haunches are up. */
+                const kicking = ramp(-rear, 0, 0.06);
+                const rearing = ramp(rear, 0, 0.12);
+                for (const [index, leg] of legs.entries()) {
+                    const { phase, isHind } = leg;
+                    const spot = (isPlanted ? footing.feet : spots)[index] ?? { x: 0, z: 0 };
+                    const wanted = getStep(isHind, leg.z);
+                    const up = ('lift' in spot ? spot.lift : 0) + liftHoof(index, wanted, step);
+                    hoof.set(spot.x + wanted, up, spot.z)
+                        .applyMatrix4(toDeer)
+                        .sub(leg.thigh.position);
+                    reachWithLeg(leg, hoof.x, hoof.y, hoof.z, bent);
+
                     const angle = (stride + phase) * Math.PI * 2;
-                    const swing = Math.sin(angle);
+                    const swung = Math.sin(angle);
                     // Bent while it swings to where she is going, and straight while it carries her.
                     const lifted = Math.max(0, Math.cos(angle)) * pace;
-                    const bend = isHind ? 0.3 + lifted * 0.9 : lifted * 1.2;
-                    thigh.rotation.x = -swing * STRIDE.aside.angle * aside;
                     // Stepping aside, the knee comes up, or else the hoof would only fold backwards.
                     const knee = lifted * 0.6 * Math.abs(aside);
-                    thigh.rotation.z =
-                        swing * STRIDE.ahead.angle * ahead + knee + (isHind ? 0.16 : 0);
-                    shin.rotation.z = -bend;
-                    if (!isHind) {
-                        thigh.rotation.z += rear * 2.4;
-                        shin.rotation.z -= rear * 3.2;
-                    } else if (kick !== 0) {
-                        const [hip, hock] = kick > 0 ? [-1.5, 0] : [0.5, -1.5];
-                        const part = Math.abs(kick);
-                        thigh.rotation.z += (hip - thigh.rotation.z) * part;
-                        shin.rotation.z += (hock - shin.rotation.z) * part;
+                    other.aside = -swung * STRIDE.aside.angle * aside;
+                    other.ahead = swung * STRIDE.ahead.angle * ahead + knee + (isHind ? 0.16 : 0);
+                    other.knee = isHind ? 0.3 + lifted * 0.9 : lifted * 1.2;
+                    mixBends(bent, other, Math.min(1, pace * 1.6));
+                    if (isHind) {
+                        const raise = stance.raiseLeft + stance.raiseRight;
+                        Object.assign(other, { aside: 0, ahead: raise });
+                        other.knee = stance.kneeLeft + stance.kneeRight;
+                        mixBends(bent, other, kicking);
+                    } else {
+                        // The one that would step ahead is pulled up higher.
+                        const higher = leg.z > 0 ? 1.1 : 0.9;
+                        Object.assign(other, { aside: 0, ahead: rear * 2.4 * higher });
+                        other.knee = rear * 3.2 * higher;
+                        mixBends(bent, other, rearing);
                     }
+                    bendLeg(leg, bent);
+                    if (isPlanted) continue;
+                    // Where her hooves are at the end of a run is where they stay.
+                    hoof.set(0, -leg.lower, 0).applyEuler(leg.shin.rotation);
+                    hoof.y -= THIGH;
+                    hoof.applyEuler(leg.thigh.rotation).add(leg.thigh.position);
+                    hoof.applyMatrix4(deer.matrix);
+                    footing.put(index, hoof.x, hoof.z, stand);
                 }
                 // Running leaves her breathing deeper and faster for a while.
                 motion.winded +=
@@ -490,7 +458,6 @@ const createDryadOf =
 
                 // The waist sits on the withers, wherever the deer's bounce and sway take them. Her
                 // spine takes up some of the bounce, a moment late.
-                deer.updateMatrix();
                 upper.position.copy(WAIST).applyMatrix4(deer.matrix);
                 const rise = (upper.position.y - motion.lastWithers) / step;
                 const lift = Math.max(-40, Math.min(40, (rise - motion.rise) / step));
@@ -510,46 +477,43 @@ const createDryadOf =
                     motion.velocity.x * Math.sin(facing) + motion.velocity.y * Math.cos(facing);
                 const tilt = motion.tilt.update(sideways * 0.02 + shift * 0.025, 0, step);
                 const chestLean = motion.chestLean.update(lean * 0.8, 0, step);
+                swayed = lean + chestLean;
                 const chestTilt = motion.chestTilt.update(tilt * 0.8, 0, step);
                 upper.rotation.x = deer.rotation.x * 0.6 + tilt;
                 chest.rotation.x = chestTilt;
                 // Only her head is pushed around by the motion, and catches up again.
                 const nod = motion.nod.update(0, lift * 0.2, step);
-                if (pose?.name === 'jab' || pose?.name === 'lunge') {
-                    if (pose.progress < lastProgress) side = -side;
-                    lastProgress = pose.progress;
-                    isLunge = pose.name === 'lunge';
-                    reach = getReach(pose);
-                } else {
-                    lastProgress = 1;
-                    reach *= Math.exp(-step * 18);
-                }
-                const isTossing = pose?.name === 'toss';
-                const isOwnWay = isTossing || (hasSpear && !isWeaponMove(pose));
-                spear.visible = isOwnWay;
-                weapons.places.mainHand.visible = !isOwnWay;
-                weapons.places.offHand.visible = !isTossing;
-                let spearLean = (isLunge ? LUNGE : JAB).lean * Math.max(0, reach);
-                if (isTossing) tossSpear(pose.progress, rear);
-                else if (isOwnWay) holdSpear(reach, isLunge, side);
-                else spearLean = holdWeapons(pose, clock, step, pace);
-                upper.rotation.z = lean + flash * 0.2 - spearLean - rear * 0.4;
+                holdWeapons();
+                upper.rotation.y = stance.turn;
+                upper.rotation.z =
+                    lean +
+                    flash * 0.2 -
+                    stance.lean * (1 - kicking * 0.8) +
+                    kneeling * 0.6 -
+                    rear * 0.4;
                 chest.rotation.z = chestLean + breath * 0.012;
                 // Her shoulders turn a little with each stride, against her hips.
                 const twist = Math.sin((stride + 0.15) * Math.PI * 2) * 0.06 * pace;
                 chest.rotation.y = twist;
                 // Her head keeps steadier than her body, so that she can see where she goes.
-                head.rotation.y -= twist * 0.8;
+                head.rotation.y =
+                    -stance.turn - twist * 0.8 - Math.sin(spun) * 0.8 - turning.left * 0.35;
                 head.rotation.z =
-                    breath * 0.01 + 0.06 * pace - (lean + chestLean) * 0.5 + nod + give * 1.5;
+                    stance.lean * 0.7 -
+                    stance.bow -
+                    rear * 0.3 +
+                    breath * 0.01 +
+                    0.06 * pace -
+                    (lean + chestLean) * 0.5 +
+                    nod +
+                    give * 1.5;
                 head.rotation.x = -(tilt + chestTilt) * 0.5 - deer.rotation.x * 0.4;
                 // Her hair is swept back by running, and swings behind every move of her head.
-                const swing = motion.hair.update(
+                hair.rotation.z = motion.hair.update(
                     0.55 * (1 - pace) - 0.25 * pace,
                     lift * 0.9 - forward * 0.6 + motion.nod.velocity * 20,
                     step,
                 );
-                hair.rotation.z = swing;
                 hair.rotation.x = motion.hairAside.update(-tilt * 0.8, rightward * 0.5, step);
                 // Her tail is never quite still: it sways, rises as she runs, and flicks now and then, at
                 // times that never quite repeat.

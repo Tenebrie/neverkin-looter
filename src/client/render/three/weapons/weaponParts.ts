@@ -10,6 +10,11 @@ export interface WeaponShape {
     body: THREE.BufferGeometry;
     /** Shines by itself. */
     shine?: THREE.BufferGeometry;
+    /**
+     * What it is a hand of, such as cards, from the first to the last. They spread around the grip as it
+     * is used, over an `angle` in radians.
+     */
+    fan?: { cards: readonly Omit<WeaponShape, 'fan'>[]; angle: number };
 }
 
 const paint = new THREE.Color();

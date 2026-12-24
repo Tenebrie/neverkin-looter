@@ -156,6 +156,9 @@ export const slackwaterProps = {
     /** A mast of the gate and its strut, 1.6 to either side of its middle and 0.8 behind it. */
     riftGatePost: { solid: { width: 0.5, depth: 2.2 } },
 
+    /** Behind the market, for the choir of `frogChoir.ts`. */
+    choirRaft: { model: kit('choirRaft') },
+
     /** The rest of the city, across the canals, where nobody walks. Quays face the town. */
     cityNorthPlain: { model: { ...kit('cityNorthPlain'), light: cityLamp } },
     cityNorthBoat: { model: { ...kit('cityNorthBoat'), light: cityLamp } },

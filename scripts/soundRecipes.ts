@@ -35,6 +35,11 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'hoofMetal-plate5': [{ raw: 'horseHoof4' }, { raw: 'metalBoot5' }],
     'stepMetal-plate1': [{ raw: 'metalBoot1' }],
     'stepMetal-plate5': [{ raw: 'metalBoot5' }],
+    // A frog who can hold a note.
+    'frogNote-kalimbaRibbit': [
+        { raw: 'kalimbaSoftC2', cut: { from: 0, seconds: 1.8 } },
+        { raw: 'frogRibbit1', loudness: -7 },
+    ],
     // The bright one is piercing on its own, so it is only the edge of a deep one.
     'portal-deepVanish': [{ raw: 'portal-slowDeep' }, { raw: 'vanishQuick6', loudness: -14 }],
     // The clearest steps of a horse that walks by.

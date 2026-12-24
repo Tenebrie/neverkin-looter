@@ -112,8 +112,15 @@ export interface TownspersonModel extends StillModelBase {
     who: TownspersonName;
 }
 
+/** A frog who sings. */
+export interface FrogModel extends StillModelBase {
+    name: 'frog';
+    /** What it sings, in semitones above the lowest of them. */
+    note: number;
+}
+
 /** Anything that stands still: props, and entities that aren't actors. */
-export type StillModel = DrawnModel | FileModel | TownspersonModel;
+export type StillModel = DrawnModel | FileModel | TownspersonModel | FrogModel;
 
 /** Clothes that take the shape of whoever wears them. Several items may share one, in other colours. */
 export type GarmentName =

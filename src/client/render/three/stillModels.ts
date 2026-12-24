@@ -1,5 +1,6 @@
 import type { StillModel } from '../renderer.ts';
 import { file } from './models/fileModel.ts';
+import { frog } from './models/frogModel.ts';
 import type { BuildContext, BuildModel, BuiltModel } from './modelParts.ts';
 import { portal } from './models/portalModel.ts';
 import { statue } from './models/statueModel.ts';
@@ -14,6 +15,7 @@ const stillModels: Builders = {
     portal,
     statue,
     file,
+    frog,
     townsperson,
 };
 

@@ -122,6 +122,12 @@
         "id": "3880cd19-5bb0-4294-9230-36e555844f10",
         "rejected": "Shorter and brighter than the one that was liked"
     },
+    "frogRibbit1": {
+        "file": "ESM_GT_cinematic_fx_animals_frog_ribbit_01_foley.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/12f7c02e8e2b8948f8b72f3d137c05acc536d67033723b4922fb8d05e4857ad9/esm-gt-cinematic-fx-animals-frog-ribbit-01-foley-wav",
+        "id": "3e3bc43d-ab9d-4e15-892a-18116e2a744d"
+    },
     "hit-quickStab3": {
         "file": "ESM_CH_fx_impact_gore_punch_quick_stab_splatter_03.wav",
         "maker": "Epic Stock Media",
@@ -169,6 +175,12 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/54a203410ae46851dacee31a1b4a67ec6831e7e16b9152fd8e6c3e61f6d49473/esm-fg-fx-one-shot-foley-footsteps-hooves-horse-4-wav",
         "id": "8cad164e-0e01-4dfd-97e4-459b244c632e"
+    },
+    "kalimbaSoftC2": {
+        "file": "TL_Kalimba_OneShots_C2_SoftTape_Kalimba_01.wav",
+        "maker": "Touch Loops",
+        "page": "https://splice.com/sounds/sample/68af0c44a201e7ae155b3636b63d19d79d86ffe9af66ad6900310013881b26c9/tl-kalimba-oneshots-c2-softtape-kalimba-01-wav",
+        "id": "9e338450-5010-489c-8e66-23a1c0130fb4"
     },
     "knifeStab58412": {
         "file": "KnifeStab_BW.58412.wav",

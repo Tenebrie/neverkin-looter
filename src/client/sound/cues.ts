@@ -188,6 +188,11 @@ const OTHER_CUES = defineCues({
         candidates: ['dice-tableThrow4', 'dice-hardRoll'],
         ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
     },
+    /** One of the choir, at the pitch of its note. */
+    frogNote: {
+        candidates: ['frogNote-kalimbaRibbit'],
+        ...{ loudness: -3, pitch: 0, variation: 0.5, voices: 6 },
+    },
     warning: {
         candidates: ['warning-darkCast9', 'warning-reverseLow'],
         ...{ loudness: 1, pitch: 0.5, variation: 0, voices: 2 },

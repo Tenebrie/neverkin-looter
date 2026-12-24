@@ -328,6 +328,8 @@ export function createRifts(
                 return;
             }
             touching.set(actor.id, now.entity.id);
+            const { kind, position } = now.entity;
+            emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
             now.def.touch?.(contextFor(actor, now.entity));
         },
 

@@ -61,7 +61,13 @@ export interface HeardFrame {
 }
 
 /** Told what can be heard, how much it matters to us, and where it is. */
-export type OnCue = (cue: CueName, importance: Importance, position: Vec2) => void;
+export type OnCue = (
+    cue: CueName,
+    importance: Importance,
+    position: Vec2,
+    /** How much higher than usual it is, in semitones. */
+    note?: number,
+) => void;
 
 /**
  * Finds what can be heard in what is shown, so that sound and picture come together. The simulation and
@@ -204,6 +210,10 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             onCue('dice', importance, event.position);
             const cue = BET_CUES[event.rarity];
             if (cue) onCue(cue, importance, event.position);
+        } else if (event.type === 'use') {
+            const { model } = content.entities?.[event.kind] ?? {};
+            const importance = event.actor === self ? 'own' : 'friend';
+            if (model?.name === 'frog') onCue('frogNote', importance, event.position, model.note);
         } else if (event.type === 'levelUp') {
             const { actor, position } = event;
             onCue('levelUp', actor === self ? 'own' : 'friend', find(actor)?.position ?? position);

@@ -32,12 +32,15 @@ export interface CueCall<Name extends string> {
     fade: number;
     /** Where it is, from -1 on the left to 1 on the right. */
     pan: number;
+    /** How much higher than usual it is, in semitones, for what has a tune. */
+    note?: number | undefined;
 }
 
 /** A sound that is playing. */
 export interface Voice {
     readonly cue: string;
     readonly sound: string;
+    readonly note: number;
     /** How fast it plays, which is also how high. */
     readonly rate: number;
     /** How much louder its highs are, in dB. Less than 0 is duller. */
@@ -134,7 +137,7 @@ export function createVoices<Name extends string>(
     };
 
     const play = (
-        { cue, importance, fade, pan }: CueCall<Name>,
+        { cue, importance, fade, pan, note = 0 }: CueCall<Name>,
         now: number,
         extra: number,
         isInFront: boolean,
@@ -142,7 +145,7 @@ export function createVoices<Name extends string>(
         const def = cues[cue];
         const loudness = IMPORTANCE[importance] + def.loudness + fade + extra;
         if (loudness < AUDIBLE) return undefined;
-        const last = playing.findLast((voice) => voice.cue === cue);
+        const last = playing.findLast((voice) => voice.cue === cue && voice.note === note);
         const since = last ? now - last.startedAt : Infinity;
         if (last && since < MERGE_SECONDS) {
             const boost = (count: number) =>
@@ -162,9 +165,9 @@ export function createVoices<Name extends string>(
         const others = playing.filter((voice) => voice.cue === cue);
         if (!makeRoom(others, def.voices, importance)) return undefined;
         if (!makeRoom(playing, MAX_VOICES, importance)) return undefined;
-        const rate = 2 ** (vary(cue, 'pitch', def.pitch) / 12);
+        const rate = 2 ** ((note + vary(cue, 'pitch', def.pitch)) / 12);
         const voice: Voice = {
-            ...{ cue, sound, rate, pan, isInFront, importance, count: 1, startedAt: now },
+            ...{ cue, sound, note, rate, pan, isInFront, importance, count: 1, startedAt: now },
             tone: vary(cue, 'tone', def.pitch * TONE_PER_SEMITONE),
             loudness: loudness + vary(cue, 'loudness', def.variation),
             endsAt: now + seconds / rate,
@@ -187,6 +190,7 @@ export function createVoices<Name extends string>(
                 ...{
                     cue,
                     sound,
+                    note: 0,
                     rate: 1,
                     tone: 0,
                     pan: 0,

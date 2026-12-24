@@ -29,6 +29,7 @@ export const natureReserve = definePlayerSkill({
     icon: ICON,
     theme: BRAMBLE_THEME,
     vfx: { pose: 'raise', flight: 'brambles' },
+    section: 'utility',
 
     adds: { radius: { spell: 0.05 }, thorns: { thorns: 1 } },
     windup: 0.26,

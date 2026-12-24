@@ -70,6 +70,11 @@ export interface Carriage {
      * of the weapon, or the other one if negative. It has to `rear` for that.
      */
     paw: number;
+    /**
+     * How much both of them go like on a small punching bag, from 0 to 1, for as long as it lasts. Of two legs,
+     * the fists do.
+     */
+    drum: number;
     /** How far a dress flies out, from 0 to 1. */
     flare: number;
 }

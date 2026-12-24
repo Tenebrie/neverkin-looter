@@ -6,31 +6,40 @@ import { between, createStream } from '../stage.ts';
 const HEIGHT = 1.75;
 const LENGTH = 2.4;
 
-/** `thick` is that of the spear, and `shake` how much the camera feels it. */
+/** `thick` is that of the streak, and `shake` how much the camera feels it. */
 interface ThrustStyle {
     sparks: number;
     thick: number;
     shake: number;
 }
-export const jab: ThrustStyle = { sparks: 6, thick: 0.12, shake: 0 };
-export const lunge: ThrustStyle = { sparks: 18, thick: 0.24, shake: 0.2 };
+export const jab: ThrustStyle = { sparks: 7, thick: 0.07, shake: 0 };
+export const lunge: ThrustStyle = { sparks: 18, thick: 0.13, shake: 0.2 };
 
-/** Her spear, reaching further than it should. It moves along with her. */
+/** How much of its time the streak takes to get all the way out. */
+const OUT = 0.3;
+/** How far back along the weapon it begins, so that it belongs to it: a part of its length, and at most in metres. */
+const BACK = { part: 0.4, most: 0.7 };
+
+/**
+ * What a weapon leaves in the air as it pokes at someone: a streak that goes on from where it ends, whichever
+ * weapon it is and wherever it points, out to where it hits. It stays with the weapon.
+ */
 export const createThrust =
     (stage: Stage, { sparks, thick, shake }: ThrustStyle): Effect =>
     (effect) => {
         const { position, facing, radius, theme } = effect;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
-        const end = { x: position.x + x * radius * 0.85, y: position.y + z * radius * 0.85 };
+        const reached = { x: position.x + x * radius * 0.9, y: position.y + z * radius * 0.9 };
+        const from = stage.getWeaponEnd(effect)?.tip.y ?? HEIGHT;
         if (shake > 0) {
             stage.shake(effect, shake);
-            stage.flash({ theme, position: end }, 30, 0.2, 8);
+            stage.flash({ theme, position: reached }, 30, 0.2, 8);
         }
         stage.burst(
             'sparks',
             sparks,
-            { position: end, facing },
+            { position: reached, facing },
             {
                 speed: [3, 9],
                 up: [-0.5, 2],
@@ -38,25 +47,42 @@ export const createThrust =
                 life: [0.12, 0.3],
                 size: [0.025, 0.05],
                 spread: 0.7,
-                height: HEIGHT,
+                height: from,
                 drag: 5,
                 stretch: 0.04,
             },
         );
-        return ({ position: at, progress }) => {
-            // It has already hit, so it starts far out.
-            const out = progress < 0.15 ? 0.6 + (progress / 0.15) * 0.4 : 1;
-            const fading = Math.max(0, (progress - 0.35) / 0.65);
-            const tip = radius * (0.55 + 0.45 * out * (1 - fading * 0.6));
-            const middle = tip - LENGTH / 2;
-            stage.spears.add(
-                [at.x + x * middle, HEIGHT, at.y + z * middle, LENGTH],
-                [facing, 0, thick * (1 - fading), 1.3],
-                hot,
-                main,
-            );
-            const glow = rgb(theme.main, (1 - fading) * thick * 5);
-            stage.glows.add([at.x + x * tip, HEIGHT, at.y + z * tip, 0.5], glow);
+        return (now) => {
+            const end = stage.getWeaponEnd(now);
+            const { x: startX, z: startZ } = end?.tip ?? {
+                x: now.position.x + x * radius * 0.6,
+                z: now.position.y + z * radius * 0.6,
+            };
+            const height = end?.tip.y ?? HEIGHT;
+            // A weapon that points elsewhere by now, such as on its way back, has nothing more to leave.
+            const along = end?.along ?? { x, y: 0, z };
+            const straight = Math.max(0, along.x * x + along.z * z);
+            const gone = (startX - now.position.x) * x + (startZ - now.position.y) * z;
+            const left = Math.max(0.35, radius - gone);
+            const { progress } = now;
+            const out = Math.min(1, progress / OUT);
+            const fading = Math.min(1, Math.max(0, (progress - OUT * 0.5) / 0.5));
+            const strength = straight ** 4 * (1 - fading);
+            if (strength <= 0.01) return;
+            // Its tail stays at the weapon while its head shoots out, and then follows it.
+            const head = left * (0.35 + 0.65 * out);
+            const back = Math.min(BACK.most, (end?.length ?? 0) * BACK.part);
+            const tail = -back + (back + left) * fading;
+            const length = Math.max(0.2, head - tail);
+            const middle = tail + length / 2;
+            const at = [
+                startX + along.x * middle,
+                height + along.y * middle,
+                startZ + along.z * middle,
+            ] as const;
+            const [yaw, pitch] = [Math.atan2(along.z, along.x), Math.asin(along.y)];
+            stage.thorns.add([...at, length], [yaw, pitch, thick * strength, 1.5], hot, main);
+            stage.glows.add([startX, height, startZ, 0.45], rgb(theme.hot, strength * thick * 9));
         };
     };
 

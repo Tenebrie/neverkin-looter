@@ -57,6 +57,7 @@ const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> => ({
     impact: { luck: 77, share: 1 },
     spin: 2,
     inventory: { bag: [], worn: {} },
+    chosenSkills: { 0: 'jab' },
     account: 9,
     memory: { seen: true },
     composure: { shaken: 1 },

@@ -80,16 +80,17 @@ const TIES = 128;
 const OWN_WHO = 256;
 const OWN_ACCOUNT = 512;
 
-/** Who a player is, apart from their class, as text. Empty for everyone else. */
-function describeWho({ name, body, gender }: Actor): string {
+/** Who a player is and which skills they chose, apart from their class, as text. Empty for everyone else. */
+function describeWho({ name, body, gender, chosenSkills }: Actor): string {
     const who: Who = {
         ...(name !== undefined && { name }),
         ...(body !== undefined && { body }),
         ...(gender && { gender }),
+        ...(chosenSkills && { chosenSkills }),
     };
     return Object.keys(who).length > 0 ? JSON.stringify(who) : '';
 }
-type Who = Pick<Actor, 'name' | 'body' | 'gender'>;
+type Who = Pick<Actor, 'name' | 'body' | 'gender' | 'chosenSkills'>;
 const readWho = (text: string): Who => (text === '' ? {} : (JSON.parse(text) as Who));
 
 /** What an item rolled, as text, and what it remembers if given. Empty for a plain item. */

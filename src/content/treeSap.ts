@@ -20,20 +20,17 @@ export const gainSapWhenHurt = (ctx: ActorContext, { amount }: TakenHit): void =
 export const gainSapForFriend = (ctx: ActorContext, { amount }: TakenHit): void =>
     ctx.give('sap', Math.ceil(amount * PER_DAMAGE.friend));
 
-/** A builder gives sap for this many of the enemies it hits. More in a crowd would fill her up at once. */
-const MOST_TAPPED = 5;
-
 /**
- * Sap for every hit that landed. A part of one is given by chance, so that a little spell power is worth
- * something too.
+ * Sap for an attack that hit anyone, however many: a crowd would fill her up at once. A part of one is given
+ * by chance, so that a little spell power is worth something too.
  */
 export function gainSap(
     { user, give, random }: Pick<SkillContext, 'user' | 'give' | 'random'>,
-    perHit: number,
+    sap: number,
     hits: readonly boolean[],
 ): void {
-    const count = Math.min(MOST_TAPPED, hits.filter((landed) => landed).length);
-    const stacks = Math.floor(perHit * count + random());
+    if (!hits.includes(true)) return;
+    const stacks = Math.floor(sap + random());
     if (stacks > 0) give(user, 'sap', { stacks });
 }
 
@@ -57,7 +54,7 @@ export const sapBuffs = {
     sap: {
         name: 'Tree Sap',
         description:
-            'What your other skills cost. Hit enemies with Aerial Slam and Hoofboop to get it. It also rises slowly by itself, and when you or another ally are hurt.',
+            'What your other skills cost. Hit enemies with Aerial Slam and Hoofboxing to get it. It also rises slowly by itself, and when you or another ally are hurt.',
         theme: SAP_THEME,
         tile: 'gauge',
         maxStacks: SAP_LIMIT,

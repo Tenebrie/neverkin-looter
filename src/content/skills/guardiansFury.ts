@@ -30,6 +30,7 @@ export const guardiansFury = definePlayerSkill({
         cast: 'slash',
         pose: { melee: 'slash', ranged: 'wideShot', otherwise: 'castBack' },
     },
+    section: 'power',
 
     scales: { damage: 'attack', edge: 'spell' },
     adds: { damage: { spell: 0.5 }, growth: { spell: 0.1 } },

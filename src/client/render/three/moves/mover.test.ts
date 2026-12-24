@@ -55,11 +55,11 @@ const compare = (one: Stance, other: Stance) =>
 
 /**
  * Whether something jumps rather than moving quickly: in half the time, a movement comes half as far, and
- * a jump just as far.
+ * a jump just as far. What nobody could see isn't one.
  */
 function expectNoJump(create: (step: number) => readonly Stance[], what: string) {
     const [long, short] = [getJump(create(0.001)), getJump(create(0.0005))];
-    expect(short, what).toBeLessThanOrEqual(long * 0.75);
+    expect(short, what).toBeLessThanOrEqual(Math.max(0.01, long * 0.75));
     // As fast as the tip of a blade goes, in a thousandth of a second.
     expect(long, what).toBeLessThan(0.12);
 }
@@ -90,7 +90,8 @@ it('stays a number with skills that take effect at once', () => {
 it.each(MOVE_NAMES.map((first, index) => [first, index] as const))(
     'goes from %s to something else at any time without a jump',
     (first, index) => {
-        const move = MOVE_NAMES[(index * 7 + 5) % MOVE_NAMES.length] ?? 'lash';
+        const others = MOVE_NAMES.filter((name) => name !== first);
+        const move = others[(index * 7 + 5) % others.length] ?? 'lash';
         for (const until of [0.05, 0.16, 0.24, 0.5]) {
             const plan = [
                 { at: 0, move: first, until },

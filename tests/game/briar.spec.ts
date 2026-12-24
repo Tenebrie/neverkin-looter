@@ -60,7 +60,7 @@ for (const renderer of ['three', 'flat']) {
         briar.health = 40;
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         await untilFree(page);
-        await page.keyboard.press('Digit4');
+        await page.keyboard.press('Digit1');
         await expect.poll(() => 'sapflowing' in briar.buffs).toBe(true);
         await photograph('sapflow');
         await expect.poll(() => briar.health).toBeGreaterThan(60);

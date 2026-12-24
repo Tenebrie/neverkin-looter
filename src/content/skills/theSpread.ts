@@ -75,6 +75,7 @@ export const theSpread = definePlayerSkill({
         explosion: 'burst',
         variants: CARD_VARIANTS,
     },
+    section: 'power',
 
     scales: { tower: 'spell', death: 'spell', moon: 'spell' },
     windup: 0.18,

@@ -756,6 +756,136 @@
             #choice[data-long] .note {
                 grid-column: 3;
             }
+            /* Which skill is in which slot, over the skill bar, which stays in sight. See `skillMenu.ts`. */
+            #skill-menu:not([hidden]) {
+                position: fixed;
+                inset: 0;
+                z-index: var(--layer-panels);
+                --hue: #8f88b4;
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                font-variant-numeric: lining-nums;
+                text-shadow: 0 1px 2px #04020c;
+                pointer-events: none;
+            }
+            /* Not moved by a transform, which its tooltips would go by instead of the window. */
+            #skill-menu .panel {
+                position: absolute;
+                inset: 3vh 0 max(23vh, 215px);
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box;
+                width: min(66em, 94vw);
+                margin: auto;
+                padding: 1.6em 2.4em;
+                pointer-events: auto;
+            }
+            #skill-menu[data-unpainted] .panel {
+                border-radius: 12px;
+                background: #17112aee;
+            }
+            #skill-menu .title {
+                font: 700 2.3em/1.1 var(--names);
+            }
+            #skill-menu .slots {
+                display: flex;
+                justify-content: center;
+                gap: 1em;
+                margin: 0.4em 0 1.2em;
+            }
+            #skill-menu .place {
+                display: grid;
+                justify-items: center;
+                width: 4.6em;
+                padding: 0.7em 0 0.35em;
+            }
+            #skill-menu .tile {
+                display: grid;
+                place-items: center;
+                width: 3em;
+                height: 3em;
+            }
+            #skill-menu .tile > svg,
+            #skill-menu .held-skill svg {
+                width: 2.5em;
+                height: 2.5em;
+                fill: var(--hot);
+                filter: drop-shadow(0 1px 3px #04020c);
+            }
+            #skill-menu .key {
+                min-height: 1.35em;
+                color: #b9b0c8;
+                font-weight: 700;
+                font-size: 0.9em;
+                text-align: right;
+            }
+            #skill-menu .list {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                scrollbar-width: thin;
+                scrollbar-color: #8f88b466 transparent;
+            }
+            #skill-menu .line {
+                height: 0.25em;
+            }
+            #skill-menu .section {
+                padding-bottom: 0.15em;
+                color: #b9b0c8;
+                font: italic 500 1.2em/1.2 var(--names);
+            }
+            #skill-menu .entries {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.6em 1.2em;
+                margin: 0.5em 0 1.1em;
+            }
+            #skill-menu .entry {
+                display: grid;
+                grid-template-columns: auto 1fr 2.8em;
+                column-gap: 0.8em;
+                align-items: start;
+                padding: 0.6em 0.8em;
+            }
+            #skill-menu :is(.entry, .place[data-skill]) {
+                cursor: var(--cursor-hand);
+            }
+            #skill-menu .texts .name {
+                font: 700 1.3em/1.15 var(--names);
+            }
+            #skill-menu .texts .description {
+                color: #cfc8d8;
+            }
+            #skill-menu .texts .lock {
+                color: #ffd98a;
+                font-weight: 600;
+            }
+            #skill-menu .entry[data-locked] > .tile > svg {
+                opacity: 0.45;
+            }
+            #skill-menu .tooltip {
+                position: fixed;
+                bottom: auto;
+                background: rgb(12 10 26 / 98%);
+                transform: none;
+                text-align: left;
+                text-shadow: none;
+            }
+            /* Those in the way of a skill that is on its way. */
+            #skill-menu[data-dragging] .tooltip {
+                display: none;
+            }
+            #skill-menu .held-skill {
+                position: fixed;
+                left: 0;
+                top: 0;
+                filter: drop-shadow(0 0 7px var(--main)) drop-shadow(0 4px 6px #000);
+            }
+            #skill-menu .held-skill svg {
+                display: block;
+                width: 3.4em;
+                height: 3.4em;
+            }
             .slot .seconds {
                 position: absolute;
                 inset: 0;
@@ -799,8 +929,7 @@
                 font-size: 12px;
                 text-shadow: 0 1px 3px #000;
             }
-            .slot .tooltip,
-            .buff .tooltip {
+            :is(.slot, .buff, .tile) .tooltip {
                 position: absolute;
                 left: 50%;
                 bottom: calc(100% + 12px);
@@ -822,8 +951,7 @@
                 pointer-events: none;
             }
             /* Over the gap below, so that the pointer can move up to its keywords. */
-            .slot .tooltip::after,
-            .buff .tooltip::after {
+            :is(.slot, .buff) .tooltip::after {
                 content: '';
                 position: absolute;
                 inset: 100% 0 auto;
@@ -834,8 +962,7 @@
                 left: 0;
                 transform: none;
             }
-            .slot:hover .tooltip,
-            .buff:hover .tooltip,
+            :is(.slot, .buff, .tile):hover .tooltip,
             .tooltip[data-locked],
             .tooltip[data-held] {
                 visibility: visible;
@@ -847,10 +974,7 @@
              * Once it is pinned, see tooltipPin.ts, it takes the
              * pointer, so that its keywords can be clicked, and its border brightens to say so.
              */
-            .slot .tooltip[data-pinned],
-            .buff .tooltip[data-pinned],
-            .slot .tooltip[data-held],
-            .buff .tooltip[data-held] {
+            :is(.slot, .buff, .tile) .tooltip:is([data-pinned], [data-held]) {
                 border-color: var(--hot);
                 box-shadow:
                     0 0 0 1px color-mix(in srgb, var(--hot) 35%, transparent),
@@ -3084,7 +3208,7 @@
                 }
             }
             /* At text size, among words. Last, so that no rule for icons on tiles wins. */
-            .tooltip svg.inline-icon {
+            svg.inline-icon {
                 position: static;
                 display: inline-block;
                 width: 1.05em;

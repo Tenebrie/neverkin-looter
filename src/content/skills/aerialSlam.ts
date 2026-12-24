@@ -7,11 +7,11 @@ const STRIKES = 2;
 /** What Aerial Slam and Aerial Volley have in common, for each hit but the third. */
 export const STRIKE = {
     damage: 1.5,
-    sap: 1,
+    sap: 5,
     adds: { damage: { spell: 0.5 }, sap: { spell: 0.02 } },
 } as const;
 /** What the third one deals and brings. */
-export const FINISH = { damage: 2.6, sap: 3 } as const;
+export const FINISH = { damage: 2.6, sap: 10 } as const;
 
 export const SPEAR_ICON = 'M2 20.5 L14 8.5 L12.5 7 L22 2 L17 11.5 L15.5 10 L3.5 22 Z';
 
@@ -23,10 +23,11 @@ export const everyThirdIs = (skill: string) => ({ skill, buff: 'rhythm', stacks:
 export const aerialSlam = definePlayerSkill({
     name: 'Aerial Slam',
     description: ({ damage, sap }) =>
-        `Strike for ${damage} damage. Every third strike is a slam that deals ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that around where it lands, and throws enemies up: they are Airborne.\nEach enemy hit gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the slam.`,
+        `Strike for ${damage} damage. Every third strike is a slam that deals ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that around where it lands, and throws enemies up: they are Airborne.\nHitting anyone gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the slam.`,
     icon: SPEAR_ICON,
     theme: LEAF_THEME,
     vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
+    section: 'attack',
 
     needs: 'melee',
     variations: ['aerialVolley'],

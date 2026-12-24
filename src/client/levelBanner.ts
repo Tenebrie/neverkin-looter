@@ -1,22 +1,29 @@
 import type { Content, SkillDef } from '../sim/content.ts';
-import { getSkillDef } from '../sim/content.ts';
-import { getSkillIn, getSlotLevel } from '../sim/skills.ts';
+import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getOpeningLevel } from '../sim/levels.ts';
+import { getSkillChoice, listChoosableSkills, OPEN_SLOTS } from '../sim/skillChoice.ts';
+import { getVariation } from '../sim/skills.ts';
 import type { Wielder } from '../sim/wornAffixes.ts';
-import { SLOTS } from './bindings.ts';
+import { SKILLS, SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
 
-/** The skills that open for someone on the way from one level to another, with their keys. */
+/**
+ * The skills that open for someone on the way from one level to another, with their keys. For one that is in no
+ * slot, it is the key of the list, to go and put it in one.
+ */
 export function getOpenedSkills(
     content: Content,
     actor: Wielder,
     from: number,
     level: number,
 ): { key: string; name: string; def: SkillDef }[] {
-    return SLOTS.flatMap(({ slot, label }) => {
-        const skill = getSkillIn(content, actor, slot);
-        if (skill === undefined) return [];
-        const opensAt = getSlotLevel(content, actor, slot);
+    const choice = getSkillChoice(content, actor);
+    return listChoosableSkills(content, actor).flatMap((listed) => {
+        const opensAt = getOpeningLevel(getActorDef(content, actor), listed);
         if (opensAt <= from || opensAt > level) return [];
+        const slot = OPEN_SLOTS.find((other) => choice[other] === listed);
+        const { label } = SLOTS.find((binding) => binding.slot === slot) ?? SKILLS;
+        const skill = getVariation(content, actor, listed);
         const def = getSkillDef(content, skill);
         return [{ key: label, name: def.name ?? skill, def }];
     });

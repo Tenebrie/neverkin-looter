@@ -15,15 +15,11 @@ export interface ButtonPlace {
     x: number;
     y: number;
     size: number;
-    /** Not there at all for a class without a skill in it. */
-    isExtra?: boolean;
     /** How brightly the mist around it lights up when it is used. */
     light: number;
 }
 
 const SMALL = { y: 132, size: 52 };
-/** In a row above the others. */
-const EXTRA = { y: 78, size: 42, light: 0.8, isExtra: true } as const;
 
 /**
  * From left to right: attacks, the ultimate in the middle, and what helps yourself. Basic attacks are
@@ -37,9 +33,6 @@ export const BUTTONS: readonly ButtonPlace[] = [
     { slot: 2, x: 506, ...SMALL, light: 0.8 },
     { slot: 'dodge', x: 566, ...SMALL, light: 0.7 },
     { slot: 4, x: 626, ...SMALL, light: 1 },
-    { slot: 5, x: 506, ...EXTRA },
-    { slot: 6, x: 566, ...EXTRA },
-    { slot: 7, x: 626, ...EXTRA },
 ];
 export const BUTTON_COUNT = BUTTONS.length;
 /** Round, and larger than the others. */

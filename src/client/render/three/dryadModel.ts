@@ -14,6 +14,7 @@ import type { Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
 import { ramp } from './loftShapes.ts';
 import type { Stance } from './moves/mover.ts';
+import { getDrumBeat } from './moves/mover.ts';
 import { createTurning } from './turning.ts';
 import { createWeaponHands, STRETCH } from './weaponHands.ts';
 import { createSpear } from './weaponShapes.ts';
@@ -69,6 +70,8 @@ const CROUCH = { bySink: 0.35, byRear: 0.22, most: 0.15 };
 const RELAXED = 0.025;
 /** How a front leg strikes out, see `Carriage.paw`. */
 const PAW = { ahead: 1.2, knee: 0.08 };
+/** How both of them do in turn, see `Carriage.drum`: around how far ahead, how far they go up and down, and how far their knees bend. */
+const DRUM = { ahead: 1.3, up: 0.16, knee: 1.25 };
 
 /** When each leg swings, as a part of the stride: front left and right, then hind left and right. */
 const LEGS = [
@@ -465,6 +468,10 @@ const createDryadOf =
                         const pawing = Math.max(0, stance.paw * Math.sign(leg.z)) * rearing;
                         Object.assign(other, { aside: 0, ahead: PAW.ahead, knee: PAW.knee });
                         mixBends(bent, other, pawing);
+                        const { out, up } = getDrumBeat(clock, leg.z);
+                        Object.assign(other, { aside: 0, ahead: DRUM.ahead + DRUM.up * up });
+                        other.knee = DRUM.knee * (1 - out) + PAW.knee * out;
+                        mixBends(bent, other, stance.drum * rearing);
                     }
                     bendLeg(leg, bent);
                     if (isPlanted) continue;

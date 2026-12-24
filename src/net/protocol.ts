@@ -1,6 +1,8 @@
 import type { Verdict } from '../sim/combat.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import type { Rift, RiftStatus } from '../sim/rift.ts';
+import type { SkillChoice } from '../sim/skillChoice.ts';
+import { OPEN_SLOTS } from '../sim/skillChoice.ts';
 import type { ActorInput, Gender, SkillSlot, Vec2 } from '../sim/world.ts';
 import { GENDERS } from '../sim/world.ts';
 import { toCharacterName } from './characterName.ts';
@@ -223,10 +225,13 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'report', note, image, client, ...(ui && { ui }) };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-        const { move, aim, ally, skill, interact, choice, item, saw, verdicts } = message.input;
+        const { move, aim, ally, skill, interact, choice, item, skillChoice, saw, verdicts } =
+            message.input;
         if (!isVec2(move) || !isVec2(aim)) return undefined;
         const action = item === undefined ? undefined : toItemAction(item);
         if (item !== undefined && !action) return undefined;
+        const chosen = skillChoice === undefined ? undefined : toSkillChoice(skillChoice);
+        if (skillChoice !== undefined && !chosen) return undefined;
         if (ally !== undefined && !isCount(ally)) return undefined;
         if (skill !== undefined && !isSkillSlot(skill)) return undefined;
         if (choice !== undefined && !isCount(choice)) return undefined;
@@ -243,6 +248,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
                 ...(interact === true && { interact }),
                 ...(choice !== undefined && { choice }),
                 ...(action && { item: action }),
+                ...(chosen && { skillChoice: chosen }),
                 ...(saw !== undefined && { saw: saw as number }),
                 ...(verdicts && { verdicts }),
             },
@@ -271,6 +277,14 @@ function toNewCharacter(value: unknown): NewCharacter | undefined {
     const { class: kind, body } = value;
     if (name === undefined || !gender || !isName(kind) || !isName(body)) return undefined;
     return { name, class: kind, body, gender };
+}
+
+/** A copy with nothing but the slots. Whether someone can have those skills is up to the game. */
+function toSkillChoice(value: unknown): SkillChoice | undefined {
+    if (!isRecord(value)) return undefined;
+    const filled = OPEN_SLOTS.filter((slot) => Object.hasOwn(value, slot));
+    if (!filled.every((slot) => isName(value[slot]))) return undefined;
+    return Object.fromEntries(filled.map((slot) => [slot, value[slot]]));
 }
 
 /** Counters are sent back as 32 bits. */

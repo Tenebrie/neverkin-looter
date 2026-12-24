@@ -198,6 +198,8 @@ export const EFFECT_SECONDS = {
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
     hooves: 0.55,
+    /** Many hits at once, for as long as it is shown. */
+    boxing: 0,
     /** Its first part follows whoever leaps, and the rest is their landing. */
     leap: 0.6,
     /** A ribbon between `origin` and `position`, whose height is `height`. */
@@ -241,6 +243,8 @@ export interface EffectView {
     radius: number;
     /** Of whoever it is on, if anyone. */
     height?: number;
+    /** Whom it moves along with, by id, for what comes from the weapon in their hand. */
+    follows?: number;
     /** The full angle, in radians. */
     arc: number;
     /** From 0 to 1. */

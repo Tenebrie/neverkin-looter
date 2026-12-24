@@ -1,3 +1,4 @@
+import type { SkillChoice } from './skillChoice.ts';
 import type { BuffName, SkillName } from './names.ts';
 import type { Account } from './accounts.ts';
 import { createFreshFields } from './actorFields.ts';
@@ -163,6 +164,8 @@ export interface Actor extends Entity {
     gender?: Gender;
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;
+    /** What a player has put in their slots. As their class lists it, if missing. Replaced, never changed. */
+    chosenSkills?: SkillChoice;
     /** Which of `World.accounts` is theirs. Someone's characters share one. */
     account?: number;
     /** See `ActorDef.memory`. Clients don't hear about it. */
@@ -197,6 +200,8 @@ export interface ActorInput {
     choice?: number;
     /** Something done with items. */
     item?: ItemAction;
+    /** What the player wants in their slots from now on, all of them. */
+    skillChoice?: SkillChoice;
     /** Which tick was on the player's screen. What they hit is judged by where things were then. */
     saw?: number;
     /** Answers to `incoming` events. The position is the one after this input. */

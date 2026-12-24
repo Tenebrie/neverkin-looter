@@ -16,8 +16,6 @@ export interface MoveTimes {
 const QUICK: MoveTimes = { raise: 0.16, hold: 0.05, strike: 0.09, recover: 0.32 };
 const USUAL: MoveTimes = { raise: 0.18, hold: 0.1, strike: 0.1, recover: 0.36 };
 const HEAVY: MoveTimes = { raise: 0.26, hold: 0.16, strike: 0.1, recover: 0.5 };
-/** One after another, without a rest. */
-const BOXING: MoveTimes = { raise: 0.1, hold: 0.02, strike: 0.08, recover: 0.22 };
 /** Several strikes, or a whole turn, all of it after the first hit. */
 const LONG: MoveTimes = { ...USUAL, recover: 0.72 };
 /** Something gentle, which nobody snaps at. */
@@ -55,9 +53,8 @@ export const moveTimes: Readonly<Record<Move, MoveTimes>> = {
     lash: USUAL,
     lashBack: USUAL,
     wideLash: USUAL,
-    boop: BOXING,
-    boopRight: BOXING,
-    boopLeft: BOXING,
+    boop: { ...USUAL, raise: 0.26, recover: 0.32 },
+    hoofDrum: USUAL,
     stitch: QUICK,
     pirouette: LONG,
     curtsy: { ...SOFT, recover: 0.8 },

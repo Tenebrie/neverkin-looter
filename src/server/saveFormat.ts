@@ -206,17 +206,20 @@ export function readCharacter(value: JsonRecord): {
     unread: Json[];
     leftOver: Json[];
 } {
-    const { id, name, class: kind, body, gender, experience, items } = value;
+    const { id, name, class: kind, body, gender, experience, skills, items } = value;
     const { read, unread } = sortOut(Array.isArray(items) ? items : [], readItem);
     const isRight =
         typeof experience === 'number' && Number.isFinite(experience) && experience >= 0;
     const known = GENDERS.find((one) => one === gender);
+    const areSkills =
+        isRecord(skills) && Object.entries(skills).every((entry) => entry.every(isName));
     const isNamed = typeof name === 'string' && name.trim() !== '';
     const odd = {
         ...(!isRight && { experience: experience ?? null }),
         ...(name !== undefined && !isNamed && { name }),
         ...(body !== undefined && !isName(body) && { body }),
         ...(gender !== undefined && !known && { gender }),
+        ...(skills !== undefined && !areSkills && { skills }),
     };
     return {
         character: {
@@ -226,6 +229,7 @@ export function readCharacter(value: JsonRecord): {
             ...(isName(body) && { body }),
             ...(known && { gender: known }),
             experience: isRight ? experience : 0,
+            ...(areSkills && { skills: skills as Record<string, string> }),
             items: read,
         },
         unread,

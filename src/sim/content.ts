@@ -332,6 +332,13 @@ export interface ReturnDef {
     to: BuffName;
 }
 
+/**
+ * What a skill is to whoever picks one: what they do all the time, what they save up for, what helps, or
+ * what gets them somewhere.
+ */
+export const SKILL_SECTIONS = ['attack', 'power', 'utility', 'movement'] as const;
+export type SkillSection = (typeof SKILL_SECTIONS)[number];
+
 /** Everything about a skill, in one place. The simulation only uses the rules. */
 export interface SkillDef<Values extends SkillValues = SkillValues> {
     // What players see.
@@ -378,6 +385,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     windup: number;
     /** Goes by where the user aims when it takes effect, rather than when it began. */
     followsAim?: boolean;
+    /** Where a player finds it among the skills of their class. */
+    section?: SkillSection;
     /** Seconds after it takes effect before the user can act again. */
     recovery: number;
     /**

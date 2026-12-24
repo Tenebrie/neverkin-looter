@@ -1,6 +1,6 @@
 import type { FreeMove as FreeMoveName } from '../../../../sim/vfx.ts';
 import { kick, leap, toss } from './free/athleticMoves.ts';
-import { boop, boopLeft, boopRight } from './free/boxingMoves.ts';
+import { boop, hoofDrum } from './free/boxingMoves.ts';
 import { deal, flourish } from './free/cardMoves.ts';
 import { cast, castBack, castOnSelf, channel, raise } from './free/castMoves.ts';
 import { curtsy, glide, invite, pirouette } from './free/danceMoves.ts';
@@ -17,8 +17,7 @@ export const freeMoves: Readonly<Record<FreeMoveName, FreeMove>> = {
     lashBack,
     wideLash,
     boop,
-    boopRight,
-    boopLeft,
+    hoofDrum,
     stitch,
     pirouette,
     curtsy,

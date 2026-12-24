@@ -4,7 +4,7 @@ title: 'Briar’s skills'
 status: Acceptance
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-24T17:26:00Z'
+updated_date: '2026-12-24T18:06:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -58,7 +58,17 @@ The user's answers, 2026-12-24:
 ### What the first version decided
 
 - Impaled is the stack of spears, up to 5. Pinned is only for airborne enemies. Hind Kick kicks all spears out, for damage each.
-- Passive sap is 1 per second. A builder gives sap for at most 5 enemies per hit.
+- Passive sap is 1 per second. A builder gives sap once per attack, however many enemies it hits.
 - The lead developer chose the costs that the user didn't name: 15 sap for Natural Nuisance, 25 sap and a 12 s cooldown for Nature Reserve.
-- Nothing is balanced yet, and there is no choice of skills, so all of them are on the bar.
+- Nothing is balanced yet, and which skills are on the bar is up to the player.
+
+### After the first playtest
+
+The user's feedback, 2026-12-24, all of it built and waiting for the next playtest on the same branch:
+
+- **Aerial Slam** gives 5 sap per hit, and 10 for the third. Its effect comes out of the weapon in her hand.
+- **Hoofboxing** is what Hoofboop was: a channel with many hits, during which she stands still and is slow.
+- **Hoofboop** is a single kick that stuns, with a cooldown. Its numbers are the lead developer's.
+- **Taps** go to whatever the pointer was on, wherever it goes afterwards. This holds for every class.
+- **The skill menu,** with K or from the pause menu: skills are dragged into 7 slots, with room for 9. The game goes on while it is open.
 <!-- SECTION:DESCRIPTION:END -->

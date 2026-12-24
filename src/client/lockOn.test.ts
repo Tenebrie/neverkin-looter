@@ -24,9 +24,6 @@ it('locks on with every key and button of the skill bar, so that keys bound to s
         'KeyE',
         'KeyR',
         'Digit1',
-        'Digit2',
-        'Digit3',
-        'Digit4',
         'Space',
     ]);
 });

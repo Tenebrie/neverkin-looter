@@ -64,6 +64,8 @@ export interface SavedCharacter {
     gender?: Gender;
     /** In total, which decides the level. */
     experience: number;
+    /** What is in each of their slots. As their class lists it, if missing. */
+    skills?: Record<string, string>;
     items: SavedItem[];
 }
 
@@ -185,6 +187,7 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
         gender: player.gender,
         experience: player.experience,
         inventory: player.inventory,
+        chosenSkills: player.chosenSkills,
     };
     const { name, body, gender, experience = 0, inventory = EMPTY_INVENTORY } = parts;
     const { bag, worn, held }: PartsOf<Inventory> = {
@@ -200,6 +203,7 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
         ...(body !== undefined && { body }),
         ...(gender && { gender }),
         experience,
+        ...(parts.chosenSkills && { skills: { ...parts.chosenSkills } }),
         items: [
             ...getWornItems(inventory).map((item) => ({
                 ...recordItem(content, item),

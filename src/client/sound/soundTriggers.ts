@@ -35,6 +35,9 @@ const CAST_CUES: Readonly<Partial<Record<NonNullable<SkillVfx['cast']>, CueName>
     pirouette: 'swing',
 };
 
+/** While hooves or fists go like on a punching bag, there is one of these every so many ticks. */
+const DRUM_TICKS = 11;
+
 /** Shorter warnings than this come too often to be heard, as the claws of a crowd do. */
 const SHORTEST_WARNING = 0.6;
 /** A warning this close to its area is meant for us, in world units. */
@@ -79,6 +82,9 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
     const flying = new Set<number>();
     /** How far monsters were with their skills when last seen, to tell when one begins. */
     const windups = new Map<number, { skill: string; elapsed: number }>();
+
+    /** How many swings of a flurry have been heard, by who is at it. */
+    const drummed = new Map<number, number>();
 
     const isMonster = (kind: string) => findActorDefOfKind(content, kind)?.team === 'monsters';
 
@@ -183,6 +189,20 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
         warn(position, area.range, player);
     };
 
+    /** Skills that hit many times are heard for as long as they go on, also in the empty air. */
+    const hearFlurry = ({ id, action, kind, position }: Actor, self: number) => {
+        const isAtIt =
+            action?.executed === true &&
+            getSkillVfx(content, action.skill, kind).trail === 'boxing';
+        if (!isAtIt) {
+            drummed.delete(id);
+            return;
+        }
+        const count = Math.floor(action.elapsed / DRUM_TICKS);
+        if (drummed.get(id) !== count) onCue('swing', getImportance(id, kind, self), position);
+        drummed.set(id, count);
+    };
+
     const hearLanding = (drops: readonly DropView[], items: readonly ItemDrop[], self: number) => {
         // Those picked up in the air never land.
         if (flying.size > drops.length) {
@@ -208,7 +228,8 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
             for (const event of events) hearEvent(event, self, player, find);
             for (const actor of actors) {
                 if (getActorDef(content, actor).team === 'monsters') hearWindup(actor, player);
-                else
+                else {
+                    hearFlurry(actor, self);
                     footfalls.update(actor, time, (feet, { id, kind, position }) =>
                         onCue(
                             getFootfallCue(feet, findSurface(rift, position)),
@@ -216,6 +237,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
                             position,
                         ),
                     );
+                }
             }
             if (windups.size > actors.length)
                 for (const id of windups.keys()) if (!find(id)) windups.delete(id);

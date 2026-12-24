@@ -25,6 +25,7 @@ export const STANCE = {
         legs: 0,
         rear: 0,
         paw: 0,
+        drum: 0,
         flare: 0,
     },
     /** Whether a weapon is being used, from 0 to 1, for those that open up for it. */
@@ -62,6 +63,17 @@ function getLeanShare(pose: NonNullable<ActorView['pose']>, facing: number): num
     if (pose.heading === undefined) return 1;
     const ahead = Math.cos(pose.heading - facing);
     return ahead > 0 ? ahead : ahead * 0.57;
+}
+
+/** How often each hoof or fist hits a second while it drums, see `Carriage.drum`. */
+const DRUMMING = 6.5;
+/**
+ * Where a hoof or a fist is while it drums, `side` being 1 or -1: how far out ahead, from 0 to 1, and how far up
+ * or down on its way around, from -1 to 1. One is out while the other comes back.
+ */
+export function getDrumBeat(clock: number, side: number): { out: number; up: number } {
+    const angle = clock * DRUMMING * Math.PI * 2 + (side > 0 ? 0 : Math.PI);
+    return { out: 0.5 + 0.5 * Math.sin(angle), up: Math.cos(angle) };
 }
 
 /** Between two numbers, softly at both ends. */
@@ -216,6 +228,7 @@ export function createMover({
         to.legs = read(tracks.legs, at, lasts, 0);
         to.rear = read(tracks.rear, at, lasts, 0);
         to.paw = side * read(tracks.paw, at, lasts, 0);
+        to.drum = read(tracks.drum, at, lasts, 0);
         const raise = read(tracks.raise, byHips, lasts, 0);
         const knee = read(tracks.knee, byHips, lasts, 0);
         if (isLeft) [to.raiseRight, to.kneeRight] = [raise, knee];

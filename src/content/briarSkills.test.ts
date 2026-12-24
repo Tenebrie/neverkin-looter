@@ -62,22 +62,38 @@ it.each([
     expect(events.some((event) => event.type === 'explosion')).toBe(true);
 });
 
-it('gets sap for enemies hit, but not for a whole crowd of them', async () => {
+it.each([
+    ['ashSpear', 'aerialSlam'],
+    ['lightningStaff', 'aerialVolley'],
+])('gets 5 sap for each hit of %s and 10 for the third, however many are hit', async (weapon) => {
     const gain = async (count: number) => {
         const spots = Array.from({ length: count }, (_, i) => [2 + i * 0.05, 0] as const);
-        const { run, sapOf } = setUp(spots, 'ashSpear', 0);
-        await run(1 / 60, 0);
-        await run(0.5);
-        return sapOf();
+        const { briar, run, sapOf } = setUp(spots, weapon, 0);
+        const gains: number[] = [];
+        for (let attack = 0; attack < 3; attack++) {
+            const before = sapOf();
+            await run(1 / 60, 0);
+            for (let i = 0; i < 120 && briar.action; i++) await run(1 / 60);
+            gains.push(sapOf() - before);
+        }
+        return gains;
     };
-    expect(await gain(0)).toBe(0);
-    expect(await gain(1)).toBeGreaterThanOrEqual(1);
-    expect(await gain(12)).toBeLessThanOrEqual(6);
+    // One more may have risen by itself meanwhile.
+    for (const count of [1, 8]) {
+        const [first = 0, second = 0, third = 0] = await gain(count);
+        for (const [got, wanted] of [
+            [first, 5],
+            [second, 5],
+            [third, 10],
+        ] as const)
+            expect([wanted, wanted + 1, wanted + 2]).toContain(got);
+    }
+    expect(Math.max(...(await gain(0)))).toBeLessThanOrEqual(2);
 });
 
-it('boops only the closest enemy, harder and for more sap with spears in them', async () => {
-    const boop = async (spears: number) => {
-        const { briar, dummies, run, slotOf, lostBy, sapOf } = setUp(
+it('boxes the closest enemy many times while held, harder and for more sap with spears in them', async () => {
+    const box = async (spears: number) => {
+        const { briar, dummies, events, run, slotOf, lostBy, sapOf } = setUp(
             [
                 [2.6, 0.3],
                 [1.8, 0],
@@ -86,16 +102,38 @@ it('boops only the closest enemy, harder and for more sap with spears in them', 
             0,
         );
         const [far, near] = dummies;
-        if (near && spears > 0) giveBuff(content, near, 'impaled', briar.id, { stacks: spears });
-        await run(1 / 60, slotOf('hoofboop'));
-        await run(0.4);
+        const slot = slotOf('hoofboxing');
+        await run(0.3, slot);
+        for (let i = 0; i < 90; i++) {
+            if (near && spears > 0)
+                giveBuff(content, near, 'impaled', briar.id, { stacks: spears });
+            await run(1 / 60, slot);
+        }
+        const hits = events.filter((e) => e.type === 'hit' && e.target === near?.id).length;
         expect(lostBy(far)).toBe(0);
-        return { lost: lostBy(near), sap: sapOf() };
+        // She stays up for as long as the key is down, and no longer.
+        expect(briar.action?.skill).toBe('hoofboxing');
+        await run(1);
+        expect(briar.action).toBeNull();
+        return { hits, each: lostBy(near) / hits, sap: sapOf() };
     };
-    const [plain, deep] = [await boop(0), await boop(4)];
-    expect(plain.lost).toBeGreaterThan(0);
-    expect(deep.lost).toBeGreaterThan(plain.lost * 1.3);
-    expect(deep.sap - plain.sap).toBe(4);
+    const [plain, deep] = [await box(0), await box(4)];
+    expect(plain.hits).toBeGreaterThan(8);
+    expect(deep.each).toBeGreaterThan(plain.each * 1.3);
+    expect(deep.sap).toBeGreaterThan(plain.sap + 4);
+});
+
+it('stuns the closest enemy with a single boop, which has to come back first', async () => {
+    const { briar, dummies, run, slotOf, lostBy, countHits } = setUp([
+        [2.6, 0.3],
+        [1.8, 0],
+    ]);
+    const [far, near] = dummies;
+    await run(1.5, slotOf('hoofboop'));
+    expect(countHits()).toBe(1);
+    expect(lostBy(near)).toBeGreaterThan(0);
+    expect(far?.buffs).not.toHaveProperty('stunned');
+    expect(briar.cooldowns).toHaveProperty('hoofboop');
 });
 
 it('slashes wider and for more sap each time while held, until the sap runs out', async () => {

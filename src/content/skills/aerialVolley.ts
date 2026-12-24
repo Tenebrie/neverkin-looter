@@ -13,10 +13,11 @@ export const THORN_ICON =
 export const aerialVolley = definePlayerSkill({
     name: 'Aerial Volley',
     description: ({ damage, sap }) =>
-        `Shoot a thorn that deals ${damage} damage to the first enemy in its way. Every third one bursts for ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that, and throws everyone near it up and back: they are Airborne.\nEach enemy hit gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the burst.`,
+        `Shoot a thorn that deals ${damage} damage to the first enemy in its way. Every third one bursts for ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that, and throws everyone near it up and back: they are Airborne.\nHitting anyone gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the burst.`,
     icon: THORN_ICON,
     theme: LEAF_THEME,
     vfx: { cast: 'thorn', castLands: true, pose: 'quickShot' },
+    section: 'attack',
 
     needs: 'ranged',
     scales: { damage: 'weapon' },

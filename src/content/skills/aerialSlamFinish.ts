@@ -7,7 +7,7 @@ import { FINISH, SPEAR_ICON } from './aerialSlam.ts';
 export const aerialSlamFinish = definePlayerSkill({
     name: 'Aerial Slam',
     description: ({ damage, sap }) =>
-        `Slam the ground for ${damage} damage. Enemies hit are Airborne, and each gives ${sap} sap.`,
+        `Slam the ground for ${damage} damage. Enemies hit are Airborne. Hitting anyone gives ${sap} sap.`,
     icon: SPEAR_ICON,
     theme: LEAF_THEME,
     vfx: { pose: 'overhead', explosion: 'slam' },

@@ -34,6 +34,7 @@ import { aerialVolley } from './skills/aerialVolley.ts';
 import { aerialVolleyFinish } from './skills/aerialVolleyFinish.ts';
 import { guardiansFury } from './skills/guardiansFury.ts';
 import { hoofboop } from './skills/hoofboop.ts';
+import { hoofboxing } from './skills/hoofboxing.ts';
 import { naturalNuisance } from './skills/naturalNuisance.ts';
 import { natureReserve } from './skills/natureReserve.ts';
 import { spit } from './skills/spit.ts';
@@ -63,6 +64,7 @@ export const skills = {
     aerialVolley,
     aerialVolleyFinish,
     hoofboop,
+    hoofboxing,
     guardiansFury,
     naturalNuisance,
     natureReserve,

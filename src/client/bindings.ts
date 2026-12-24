@@ -12,8 +12,6 @@ export interface SkillBinding extends Binding {
     /** More keys for the same, such as for a trackpad without a right click. */
     otherCodes?: readonly string[];
     slot: SkillSlot;
-    /** Holding it down doesn't use the skill again. */
-    once?: boolean;
 }
 
 /** Many Macs are played with a trackpad, where C is easier than a right click. Only labels differ. */
@@ -32,14 +30,11 @@ export const SLOTS: readonly SkillBinding[] = [
     { code: 'KeyE', label: 'E', slot: 2 },
     { code: 'KeyR', label: 'R', slot: 3 },
     { code: 'Digit1', label: '1', slot: 4 },
-    { code: 'Digit2', label: '2', slot: 5 },
-    { code: 'Digit3', label: '3', slot: 6 },
-    { code: 'Digit4', label: '4', slot: 7 },
-    { code: 'Space', label: 'Space', slot: 'dodge', once: true },
+    { code: 'Space', label: 'Space', slot: 'dodge' },
 ];
 
 /** Returns to the town. */
-export const RECALL: SkillBinding = { code: 'KeyT', label: 'T', slot: 'recall', once: true };
+export const RECALL: SkillBinding = { code: 'KeyT', label: 'T', slot: 'recall' };
 /** Uses the closest object, or picks up the closest item. */
 export const INTERACT: Binding = { code: 'KeyF', label: 'F' };
 /** Open and close the inventory. */
@@ -47,6 +42,8 @@ export const INVENTORY: readonly Binding[] = [
     { code: 'KeyI', label: 'I' },
     { code: 'KeyB', label: 'B' },
 ];
+/** Opens and closes the list of skills. */
+export const SKILLS: Binding = { code: 'KeyK', label: 'K' };
 /** Turn what is held, while the inventory is open, by quarter turns clockwise. The wheel does too. */
 export const TURN: readonly (Binding & { turns: number })[] = [
     { code: 'KeyQ', label: 'Q', turns: 3 },

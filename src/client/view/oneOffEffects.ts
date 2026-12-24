@@ -64,7 +64,11 @@ export function createOneOffEffects(
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
                 const { facing = 0, arc = FULL_CIRCLE, origin, height } = effect;
-                const from = { ...(origin && { origin }), ...(height && { height }) };
+                const from = {
+                    ...(origin && { origin }),
+                    ...(height && { height }),
+                    ...(effect.follow && { follows: effect.follow.actor }),
+                };
                 const progress = getProgress(startedAt, ticks, time);
                 return { id, style, theme, position, facing, radius, arc, progress, ...from };
             });

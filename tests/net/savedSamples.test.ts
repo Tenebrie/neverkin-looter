@@ -107,7 +107,7 @@ const drop: Complete<SavedDrop> = { item, x: 1.5, y: 2, unidentified: true };
 const world: Complete<SavedWorld> = { openRiftLevel: 2, discovered: ['crown'], drops: [drop] };
 const character: Complete<SavedCharacter> = {
     ...{ id: 'first', name: 'Wren', class: 'hero', body: 'human', gender: 'nonbinary' },
-    ...{ experience: 1.5, items: [item] },
+    ...{ experience: 1.5, skills: { dodge: 'roll' }, items: [item] },
 };
 
 type Shape = string | { [part: string]: Shape } | Shape[];
@@ -130,6 +130,8 @@ function mergeShapes(a: Shape, b: Shape): Shape {
 function describeShape(value: unknown, part = ''): Shape {
     // Its parts are named after affixes, and each has its own.
     if (part === 'state') return 'state';
+    // Its parts are named after slots, of which any may be empty.
+    if (part === 'skills') return 'skills';
     // Those on the ground are like those that players have, but for where they are.
     if (part === 'item') return 'item';
     if (Array.isArray(value)) {
@@ -180,7 +182,12 @@ describe('the format', () => {
         });
         record.recordPlayer('me', 'first', {
             ...{ kind: 'hero', experience: 1.5 },
-            ...{ name: 'Wren', body: 'human', gender: 'nonbinary' },
+            ...{
+                name: 'Wren',
+                body: 'human',
+                gender: 'nonbinary',
+                chosenSkills: { dodge: 'roll' },
+            },
             inventory: { worn: { head: cap(1) }, bag: [{ item: cap(2), x: 0, y: 0, turns: 0 }] },
         });
         const position = { x: 1, y: 1 };

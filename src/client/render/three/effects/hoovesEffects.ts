@@ -1,7 +1,7 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
-import { between } from '../stage.ts';
+import { between, createStream } from '../stage.ts';
 
 const DUST = 0x9c8a70;
 /** Between two clouds of dust, in world units. */
@@ -85,6 +85,77 @@ export const createBoop =
                 hot,
                 main,
             );
+        };
+    };
+
+/** How many of the hits can be seen each second, and how long each. There are fewer than it looks like. */
+const PUNCHES = { perSecond: 85, seconds: 0.17 };
+
+/** So many hits that nobody can count them: short streaks that end in front of her, each with a pop. */
+export const createBoxing =
+    (stage: Stage): Effect =>
+    (effect) => {
+        const [hot, main] = [rgb(effect.theme.hot), rgb(effect.theme.main)];
+        const punches = createStream(PUNCHES.perSecond);
+        /** Where each ends, as seen from her: to her right, up, and ahead. */
+        let shown: { aside: number; up: number; ahead: number; from: number; age: number }[] = [];
+        return ({ position, facing, radius, theme }, seconds) => {
+            const [x, z] = [Math.cos(facing), Math.sin(facing)];
+            for (const punch of shown) punch.age += seconds / PUNCHES.seconds;
+            shown = shown.filter(({ age }) => age < 1);
+            for (let i = punches(seconds); i > 0; i--) {
+                // All over a circle that faces them, and from all around where her hooves are.
+                const [angle, far] = [Math.random() * Math.PI * 2, Math.sqrt(Math.random())];
+                const punch = {
+                    ...{
+                        aside: Math.cos(angle) * far * 0.55,
+                        up: 1.7 + Math.sin(angle) * far * 0.6,
+                    },
+                    ...{ ahead: radius * between(0.68, 0.84), from: between(0.6, 1), age: 0 },
+                };
+                shown.push(punch);
+                if (Math.random() < 0.18)
+                    stage.burst(
+                        'shards',
+                        1,
+                        {
+                            position: {
+                                x: position.x + x * punch.ahead,
+                                y: position.y + z * punch.ahead,
+                            },
+                            facing,
+                        },
+                        {
+                            ...{ speed: [2, 6], up: [0.5, 3], life: [0.2, 0.45] },
+                            ...{ size: [0.04, 0.09], spread: 2.6, height: punch.up },
+                            ...{ drag: 3, gravity: 9 },
+                            color: () => rgb(theme.main, between(0.5, 1.1)),
+                        },
+                    );
+            }
+            for (const { aside, up, ahead, from, age } of shown) {
+                const head = from + (ahead - from) * Math.min(1, age * 1.8);
+                const tail = from + (ahead - from) * Math.max(0, age * 1.6 - 0.6);
+                const middle = (head + tail) / 2;
+                const at = [
+                    position.x + x * middle - z * aside,
+                    up,
+                    position.y + z * middle + x * aside,
+                ] as const;
+                // Thick in front, where the hoof would be.
+                stage.thorns.add(
+                    [...at, Math.max(0.15, head - tail)],
+                    [facing + Math.PI, 0, 0.1 * (1 - age * 0.7), 1.3],
+                    hot,
+                    main,
+                );
+                if (age < 0.5) continue;
+                const [endX, endZ] = [
+                    position.x + x * ahead - z * aside,
+                    position.y + z * ahead + x * aside,
+                ];
+                stage.glows.add([endX, up, endZ, 0.5], rgb(theme.hot, 2 * (1 - age)));
+            }
         };
     };
 

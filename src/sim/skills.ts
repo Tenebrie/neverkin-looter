@@ -6,6 +6,7 @@ import type { Content, SkillArea, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo, toHeading } from './movement.ts';
+import { getSkillChoice, isOpenSlot } from './skillChoice.ts';
 import { getReachNow, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
@@ -54,8 +55,13 @@ function canReturn(content: Content, { buffs, position }: Actor, skill: SkillNam
     return !!from && Math.hypot(from.x - position.x, from.y - position.y) <= RETURN_WITHIN;
 }
 
-/** The skill that a class lists for a slot, which may have variations, see `getSkillIn`. */
-function getListedSkill(content: Content, actor: Wielder, slot: SkillSlot): string | undefined {
+/** The skill that a player chose for a slot, or else that their class lists for it, which may have variations, see `getSkillIn`. */
+export function getListedSkill(
+    content: Content,
+    actor: Wielder,
+    slot: SkillSlot,
+): string | undefined {
+    if (actor.chosenSkills && isOpenSlot(slot)) return getSkillChoice(content, actor)[slot];
     const def = getActorDef(content, actor);
     return typeof slot === 'number' ? def.skills[slot] : def[slot];
 }
@@ -66,14 +72,17 @@ export const getVariations = (content: Content, skill: SkillName): readonly stri
     ...(getSkillDef(content, skill).variations ?? []),
 ];
 
-/**
- * The skill in a slot, if there is one: of those listed for it and its variations, the first that fits
- * the main hand, or else the off hand. If none fits, it is the listed one, which can't be used. It may
- * have a follow-up, see `getNextSkill`.
- */
+/** The skill in a slot, if there is one, see `getVariation`. It may have a follow-up, see `getNextSkill`. */
 export function getSkillIn(content: Content, actor: Wielder, slot: SkillSlot): string | undefined {
     const listed = getListedSkill(content, actor, slot);
-    if (listed === undefined) return undefined;
+    return listed === undefined ? undefined : getVariation(content, actor, listed);
+}
+
+/**
+ * What a skill is with what its user holds: of itself and its variations, the first that fits the main
+ * hand, or else the off hand. If none fits, it is the listed one, which can't be used.
+ */
+export function getVariation(content: Content, actor: Wielder, listed: SkillName): string {
     const variations = getVariations(content, listed);
     if (variations.length === 1) return listed;
     const weapons = getWeapons(content, actor);

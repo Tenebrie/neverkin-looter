@@ -20,6 +20,7 @@ import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
+import { fitSkillChoice } from './skillChoice.ts';
 import { createExperience } from './experience.ts';
 import { createGroundSource } from './ground.ts';
 import { asItIs } from './healing.ts';
@@ -93,7 +94,10 @@ export interface Simulation {
      * Gives a new actor in the town what was saved about a character of its kind. Returns the items
      * that the game doesn't have.
      */
-    restore(actor: Actor, saved: Pick<SavedCharacter, 'experience' | 'items'>): SavedItem[];
+    restore(
+        actor: Actor,
+        saved: Pick<SavedCharacter, 'experience' | 'skills' | 'items'>,
+    ): SavedItem[];
     /**
      * Adds what was saved that someone has in the town, for `Actor.account`, and stocks the shops for them.
      * Returns which it is, and what of the locker has to stay in the file.
@@ -373,12 +377,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             }
             rifts.arrive(actor);
         },
-        restore(actor, { experience, items: saved }) {
+        restore(actor, { experience, skills, items: saved }) {
             const { body } = getActorDef(content, actor);
             const createId = () => world.nextId++;
             const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
             if (body) actor.inventory = inventory;
             actor.experience = experience;
+            if (skills) actor.chosenSkills = fitSkillChoice(content, actor, skills);
             loot.dropAt(left, actor);
             actor.health = getMaxHealth(content, actor);
             return unknown;

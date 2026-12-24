@@ -29,6 +29,7 @@ const thrown = {
     icon: 'M11 1 L15 8 L12.7 8 L12.7 17 L9.3 17 L9.3 8 L7 8 Z M4 18 L18 18 L21 22 L1 22 Z',
     theme: LEAF_THEME,
     vfx: { cast: 'spear', pose: 'toss' },
+    section: 'power' as const,
 
     scales: { damage: 'spell' },
     windup: 0.3,

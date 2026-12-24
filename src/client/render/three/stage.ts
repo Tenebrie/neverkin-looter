@@ -31,6 +31,16 @@ export function createStream(perSecond: number): (seconds: number) => number {
     };
 }
 
+/** The weapon in someone's hand, or the hand if it is empty: where it ends, and which way it points. */
+export interface WeaponEnd {
+    tip: THREE.Vector3;
+    along: THREE.Vector3;
+    /** How far the end is from the hand, in metres. */
+    length: number;
+}
+/** The one that is furthest ahead of them. Undefined for those without hands. */
+export type FindWeaponEnd = (actor: number, facing: number) => WeaponEnd | undefined;
+
 interface Shock {
     x: number;
     z: number;
@@ -54,6 +64,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
     let trauma = 0;
     let clock = 0;
     let focus = { x: 0, y: 0 };
+    let findWeaponEnd: FindWeaponEnd = () => undefined;
 
     /** Throws particles in all directions, or within `spread` around `facing`. */
     const burst = (
@@ -150,8 +161,13 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
             shocks.push({ x: position.x, z: position.y, radius, start: clock });
         },
 
+        /** Where the weapon of whoever an effect follows ends now. */
+        getWeaponEnd: ({ follows, facing }: Pick<EffectView, 'follows' | 'facing'>) =>
+            follows === undefined ? undefined : findWeaponEnd(follows, facing),
+
         /** Returns the seconds since the last frame. */
-        beginFrame(now: number, newFocus: typeof focus): number {
+        beginFrame(now: number, newFocus: typeof focus, findEnd: FindWeaponEnd): number {
+            findWeaponEnd = findEnd;
             const seconds = now - clock;
             clock = now;
             focus = newFocus;

@@ -22,6 +22,7 @@ export const stampede = definePlayerSkill({
     icon: 'M2 6 L9 12 L2 18 L2 14 L4.5 12 L2 10 Z M9 6 L16 12 L9 18 L9 14 L11.5 12 L9 10 Z M16 6 L23 12 L16 18 L16 14 L18.5 12 L16 10 Z',
     theme: SAP_THEME,
     vfx: { trail: 'hooves', variants: { crash: { explosion: 'slam' } } },
+    section: 'power',
 
     scales: { damage: 'attack', crash: 'attack' },
     windup: 0.08,

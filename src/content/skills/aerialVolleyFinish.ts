@@ -9,7 +9,7 @@ import { THORN_FLIGHT, THORN_ICON } from './aerialVolley.ts';
 export const aerialVolleyFinish = definePlayerSkill({
     name: 'Aerial Volley',
     description: ({ damage, sap }) =>
-        `Shoot a thorn that bursts for ${damage} damage. Enemies hit are Knocked Back and Airborne, and each gives ${sap} sap.`,
+        `Shoot a thorn that bursts for ${damage} damage. Enemies hit are Knocked Back and Airborne. Hitting anyone gives ${sap} sap.`,
     icon: THORN_ICON,
     theme: LEAF_THEME,
     vfx: { cast: 'thorn', castLands: true, pose: 'powerShot', explosion: 'slam' },

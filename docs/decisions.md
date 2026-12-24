@@ -380,6 +380,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   monsters are worth are content, in `levelTable.ts`, by the same ranks that loot goes by. A test
   measures real rifts against them and says what they should be. Experience is part of the actor, so
   it survives death, travel and leaving, and worlds saved without it start like new players.
+- **Players choose which skill is in which slot,** as one whole arrangement, `SkillChoice`, in which no skill can
+  be twice. Until they change anything, it is what their class lists, so new defaults reach them. It travels with
+  the input, so the client predicts it, and `getListedSkill` is the one place that reads it.
+- **A tap keeps its target:** the client remembers what the pointer was on while a key was down, and sends that
+  as the aim until the skill has gone off, see `pressAim.ts`. The server only ever knows of an aim.
 - **A locked skill is refused in one place,** `getNextSkill`, which server, prediction and skill bar
   all go through. A class says in `ActorDef.opensAt` at which level its skills open.
 - **Every modifier asks for a different answer** and shows on the monster. New ones go into

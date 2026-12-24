@@ -19,7 +19,7 @@ import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../si
 import { getItemDef } from '../sim/items.ts';
 import { planTrade } from '../sim/trading.ts';
 import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
-import { PEEK_ITEM_NAMES } from './bindings.ts';
+import { PEEK_ITEM_NAMES, SLOTS } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
 import { createVesselBar } from './bar/vesselBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
@@ -81,7 +81,9 @@ import { createWalkToGoal, getDropDestination, getEntityDestination } from './wa
 import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
-import { isSkillReady, mustWait } from './skillReadiness.ts';
+import { createSkillMenu } from './skillMenu.ts';
+import { createPressAim, getAimedSlot } from './pressAim.ts';
+import { isSkillReady, mustWait, repeatsWhileHeld } from './skillReadiness.ts';
 
 declare global {
     interface Window {
@@ -141,7 +143,10 @@ const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : 
 const renderer = await createRenderer(document.body, { content, isWet: params.has('wet') });
 
 guardDoubleClicks();
-const input = createInput(() => approachPerson());
+const input = createInput({
+    takesClick: () => approachPerson(),
+    onSkill: (slot) => rememberAim(slot),
+});
 /** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
 const getAimOf = (
     { position: { x, y } }: Actor,
@@ -239,6 +244,7 @@ const menu = createMenu(document.body, {
     },
     // Not only the connection, as the server may run another build by now.
     onPlayHere: () => window.location.reload(),
+    onSkills: () => openSkills(),
 });
 const characterStage = createCharacterStage(content);
 const characterScreen = createCharacterScreen(document.body, content, {
@@ -277,6 +283,8 @@ const characterSheet = createCharacterSheet(document.body, content);
 // After the HUD, so that it can make room below the boss.
 const targetFrame = createTargetFrame(document.body, content);
 const friendBars = createFriendBars(document.body);
+// Before the inventory, which it covers.
+const skillMenu = createSkillMenu(document.body, content);
 /** What to do with items, one per tick, in order. */
 const itemActions: ItemAction[] = [];
 const inventory = createInventoryPanel(document.body, content, (action) => {
@@ -290,6 +298,11 @@ const inventory = createInventoryPanel(document.body, content, (action) => {
     }
     itemActions.push(action);
 });
+/** Opens the skills in place of the inventory, as there is no room for both. */
+function openSkills() {
+    if (inventory.isOpen) inventory.toggle();
+    if (!skillMenu.isOpen) skillMenu.toggle();
+}
 type Goal = { type: 'drop'; id: number; toHand: boolean } | { type: 'person'; id: number };
 /** Walks to what was clicked. */
 const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
@@ -402,6 +415,7 @@ function connect() {
         hasLeft = true;
         connection.close();
         cardTable.close();
+        skillMenu.close();
         if (inventory.isOpen) inventory.toggle();
         itemActions.length = 0;
         walkToGoal.cancel();
@@ -524,6 +538,20 @@ window.addEventListener(
     { passive: true },
 );
 
+/** What the pointer was on for each skill, as long as its key was down. */
+const pressAim = createPressAim();
+/** Everyone, as last shown. */
+let shownActors: readonly Actor[] = [];
+function rememberAim(slot: SkillSlot) {
+    const { player } = session;
+    if (!player) return;
+    const who = pointedAlly ?? lockedOn ?? pointedAt;
+    pressAim.point(slot, {
+        at: getAimOf(player, who?.position),
+        ...(who && { who: { id: who.id, isAlly: who === pointedAlly } }),
+    });
+}
+
 /** What was asked for in the last tick, and what was in use after it. */
 let asked: { slot: SkillSlot; during: string | undefined } | undefined;
 
@@ -548,10 +576,12 @@ const advance = createFixedStep(() => {
     // The server can start it before we would, such as when it knows that the last one was interrupted.
     if (asked && player.action?.skill !== asked.during && isInUse(content, player, asked.slot))
         input.used(asked.slot);
-    const skill = input.skill(
-        (slot) => isSkillReady(content, player, slot),
-        (slot) => mustWait(content, player, slot),
-    );
+    const skill = input.skill({
+        isReady: (slot) => isSkillReady(content, player, slot),
+        mustWait: (slot) => mustWait(content, player, slot),
+        repeats: (slot) => repeatsWhileHeld(content, player, slot),
+    });
+    for (const { slot } of SLOTS) if (input.isSlotHeld(slot)) rememberAim(slot);
     // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
@@ -572,10 +602,20 @@ const advance = createFixedStep(() => {
     );
     const { x, y } = player.position;
     // An ally to heal goes before whoever we are locked on to, and walking.
-    const aim =
+    const live =
         walk?.type === 'walk' && !lockedOn && !pointedAlly
             ? { x: x + move.x * 5, y: y + move.y * 5 }
             : getAimOf(player, pointedAlly?.position ?? seen);
+    // Once its key is up, a skill still goes where the pointer was, and only then follows it again.
+    const aimedSlot = getAimedSlot(content, player, skill);
+    const kept =
+        aimedSlot === undefined || input.isSlotHeld(aimedSlot)
+            ? undefined
+            : pressAim.find(aimedSlot, (id) => {
+                  const actor = shownActors.find((one) => one.id === id && one.health > 0);
+                  return actor && getAimOf(player, actor.position);
+              });
+    const ally = kept ? kept.who?.isAlly && kept.who.id : pointedAlly?.id;
     const before = player.action;
     // Picking up is up to the client, so it can be seen at once.
     let interact = input.interact();
@@ -594,14 +634,16 @@ const advance = createFixedStep(() => {
     const choice = chosen;
     chosen = undefined;
     const item = itemActions.shift();
+    const skillChoice = skillMenu.takeChoice();
     session.tick({
         move,
-        aim,
-        ...(pointedAlly && { ally: pointedAlly.id }),
+        aim: kept?.at ?? live,
+        ...(typeof ally === 'number' && { ally }),
         ...(skill !== undefined && { skill }),
         ...((interact || choice !== undefined) && { interact: true }),
         ...(choice !== undefined && { choice }),
         ...(item && { item }),
+        ...(skillChoice && { skillChoice }),
     });
     const { action } = player;
     asked = skill === undefined ? undefined : { slot: skill, during: action?.skill };
@@ -631,6 +673,7 @@ function startReport() {
         player: session.player,
         panels: {
             ...{ inventory: inventory.isOpen, menu: menu.isOpen, choice: choiceBox.isOpen },
+            skills: skillMenu.isOpen,
             terminal: terminal.isOpen,
         },
         pointedAt,
@@ -715,7 +758,14 @@ function frame(time: number) {
     const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
-    if (input.inventory() && player && !menu.isOpen) inventory.toggle();
+    if (input.inventory() && player && !menu.isOpen) {
+        skillMenu.close();
+        inventory.toggle();
+    }
+    if (input.skills() && player && !menu.isOpen) {
+        if (skillMenu.isOpen) skillMenu.close();
+        else openSkills();
+    }
     // The same key names the affixes in tooltips.
     document.body.toggleAttribute('data-naming', input.isHeld(PEEK_ITEM_NAMES.codes));
     if (input.itemNames() && !menu.isOpen) {
@@ -773,6 +823,7 @@ function frame(time: number) {
         lastDraw = time;
         readAt = { ...pointer };
         const shown = session.frame(elapsed, amount);
+        shownActors = shown.actors;
         viewBuilder.record(shown.events, shown.time, player.id);
         const isFighting = fight.update(player, shown.actors, shown.events, shown.time);
         for (const event of shown.events)
@@ -798,7 +849,7 @@ function frame(time: number) {
         };
         sound.hear({ ...heard, self: player.id }, focus);
         // Before drawing, so that the mark is under whoever was just locked on to.
-        const isLooking = !inventory.isOpen;
+        const isLooking = !inventory.isOpen && !skillMenu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
         if (!terminal.isShading) worldPointer = input.pointer();
@@ -931,6 +982,7 @@ function frame(time: number) {
         // There is no room for it next to what else is open.
         const isAlone = !inventory.isBesideOpen && !choiceBox.isOpen;
         characterSheet.show(player, inventory.isOpen && isAlone);
+        skillMenu.show(player);
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);

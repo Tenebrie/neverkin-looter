@@ -12,7 +12,7 @@ import type { Actor, ActorIdentity } from './world.ts';
 // them. Whatever goes by an affix's value asks here, so that everything agrees on it.
 
 /** What decides which weapons someone holds. */
-export type Wielder = ActorIdentity & Partial<Pick<Actor, 'inventory'>>;
+export type Wielder = ActorIdentity & Partial<Pick<Actor, 'inventory' | 'chosenSkills'>>;
 
 /** Whether it holds one weapon in one hand, and nothing in the other. */
 function isSingleWielding(content: Content, actor: Wielder): boolean {

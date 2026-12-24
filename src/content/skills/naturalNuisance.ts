@@ -21,6 +21,7 @@ export const naturalNuisance = definePlayerSkill({
         'M3 13 L6.4 13.8 L6.9 15.2 Z M20 16 L16.4 17.2 L16.2 18.8 Z M2.5 20 L10 20.6 L10 22.6 L2.5 22 Z',
     theme: BRAMBLE_THEME,
     vfx: { pose: 'castOnSelf', explosion: 'roots' },
+    section: 'utility',
 
     scales: { damage: 'thorns' },
     adds: { damage: { spell: 1.6 }, bleed: { attack: 0.8 }, radius: { spell: 0.04 } },

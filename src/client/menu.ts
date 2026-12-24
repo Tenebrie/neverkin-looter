@@ -36,6 +36,7 @@ export function createMenu(
         onToggle,
         onLeave,
         onPlayHere,
+        onSkills,
     }: {
         /** Whether to open when the player looks at another tab. */
         isNeededInHiddenTab: () => boolean;
@@ -44,6 +45,8 @@ export function createMenu(
         onLeave: () => void;
         /** Takes the character back from another tab. */
         onPlayHere: () => void;
+        /** Opens the list of skills, once the menu has closed. */
+        onSkills: () => void;
     },
 ): Menu {
     let isOpen = false;
@@ -74,6 +77,10 @@ export function createMenu(
     };
     const resume = addButton(main, 'Resume', () => toggle());
     const playHere = addButton(main, 'Play here instead', onPlayHere);
+    const skills = addButton(main, 'Skills', () => {
+        toggle();
+        onSkills();
+    });
     const more = addButton(main, 'Controls', () => showControls(true));
     const leave = addButton(main, 'To character select', () => {
         if (isOpen) toggle();
@@ -131,7 +138,7 @@ export function createMenu(
             // What there is to do about it is among the buttons.
             if (!connected && !controls.hidden) showControls(false);
             playHere.hidden = !isReplaced;
-            resume.hidden = more.hidden = !connected;
+            resume.hidden = skills.hidden = more.hidden = !connected;
             leave.hidden = !connected || !canLeave;
             const others = connected && !paused ? 'The others are still playing.' : '';
             setText(note, isReplaced ? '' : [others, saveProblem].filter(Boolean).join(' '));

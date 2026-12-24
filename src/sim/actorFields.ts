@@ -83,6 +83,14 @@ export const ACTOR_FIELDS = {
     spin: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
     // What the new body can't wear goes in the bag.
     inventory: { death: kept, classChange: set, leaving: kept, restart: kept, restoring: kept },
+    // Another class has other skills.
+    chosenSkills: {
+        death: kept,
+        classChange: fresh,
+        leaving: kept,
+        restart: kept,
+        restoring: kept,
+    },
     // Which one it is means something only in the world it is in.
     account: { death: kept, classChange: kept, leaving: kept, restart: fresh, restoring: kept },
     memory: { death: kept, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },

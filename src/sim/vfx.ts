@@ -44,8 +44,7 @@ export const MOVES = {
         'lashBack',
         'wideLash',
         'boop',
-        'boopRight',
-        'boopLeft',
+        'hoofDrum',
         'stitch',
         'pirouette',
         'curtsy',
@@ -128,7 +127,7 @@ export interface SkillVfx {
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
-    trail?: 'afterimage' | 'hooves';
+    trail?: 'afterimage' | 'hooves' | 'boxing';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */
     ghosts?: boolean;
     /** What the user's body does while it winds up and recovers. */

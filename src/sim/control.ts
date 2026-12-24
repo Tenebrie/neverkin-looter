@@ -6,6 +6,7 @@ import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground } from './ground.ts';
 import { aimActor, bendHeading, dashActor, dragActor, moveActor, turnActor } from './movement.ts';
+import { fitSkillChoice } from './skillChoice.ts';
 import type { OnExecute } from './skills.ts';
 import { goesSideways, interrupt, updateAction } from './skills.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
@@ -60,6 +61,8 @@ function act(
     onExecute: OnExecute,
 ): void {
     updateBuffs(content, actor);
+    if (wanted?.skillChoice)
+        actor.chosenSkills = fitSkillChoice(content, actor, wanted.skillChoice);
     const input = isStunned(content, actor) ? undefined : wanted;
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
     const def = getActorDef(content, actor);

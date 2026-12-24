@@ -1,7 +1,7 @@
 import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
-import { getDamageDealt, getMaxHealth, getRadius } from './actorStats.ts';
+import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed } from './actorStats.ts';
 import { giveBuff, isHeld, releaseActor, takeBuff } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
@@ -185,6 +185,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     endUse(): void;
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
+    /** The same, but as much sooner as the user is faster with this skill. Never within one tick. */
+    waitAtPace(seconds: number): Promise<void>;
 }
 
 /** One use of a skill, from taking effect until its code has finished. */
@@ -660,6 +662,10 @@ export function createAbilities(
                 if (left > 0) setCooldown(content, user, skill, left);
             },
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
+            waitAtPace(seconds) {
+                const sooner = seconds / getSkillSpeed(content, user, skill);
+                return mayAct() ? wait(Math.max(1 / TICK_RATE, sooner)) : never();
+            },
         };
     };
 

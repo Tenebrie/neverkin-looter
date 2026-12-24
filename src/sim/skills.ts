@@ -6,10 +6,10 @@ import type { Content, SkillArea, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo, toHeading } from './movement.ts';
-import type { Wielder } from './stats.ts';
 import { getReach, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
+import type { Wielder } from './wornAffixes.ts';
 
 /** A skill in use. */
 export interface Action {
@@ -21,6 +21,8 @@ export interface Action {
     executed: boolean;
     /** The ground position aimed at when it began, or up to now if it still follows the aim. */
     aim: Vec2;
+    /** The ally aimed at, see `ActorInput.ally`. */
+    ally?: number;
     /**
      * Which way it carries its user, if that isn't where they face, see `goesSideways`. From 0 up to a
      * full turn.
@@ -233,9 +235,13 @@ function isSustained(
 ): boolean {
     if (!channel || slot === undefined || !isInUse(content, actor, slot)) return false;
     if (actor.action && !hasWeapon(content, actor, actor.action.skill)) return false;
-    const payments = (ticks: number) => Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
-    if (payments(ticksOver) === payments(ticksOver - pace)) return true;
-    return channel.pay(createSelfContext(content, actor));
+    /** How often it has paid by then: once as soon as it goes on, and then for all the time that passed. */
+    const countPayments = (ticks: number) =>
+        ticks < -TINY ? 0 : 1 + Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
+    const due = countPayments(ticksOver) - countPayments(ticksOver - pace);
+    for (let paid = 0; paid < due; paid++)
+        if (!channel.pay(createSelfContext(content, actor))) return false;
+    return true;
 }
 
 /** Counts down by one tick, or more for someone faster, and leaves out what is ready. */
@@ -286,10 +292,11 @@ function startSkill(content: Content, actor: Actor, skill: SkillName, input: Act
     const { position } = actor;
     const { move } = input;
     const isMoving = move.x !== 0 || move.y !== 0;
-    const aim =
-        aimBy === 'movement' && isMoving
-            ? { x: position.x + move.x, y: position.y + move.y }
-            : { ...(place ?? input.aim) };
+    const goesAhead = aimBy === 'movement' && isMoving;
+    const aim = goesAhead
+        ? { x: position.x + move.x, y: position.y + move.y }
+        : { ...(place ?? input.aim) };
+    const isAimed = !goesAhead && !place;
     const isSlow = getActorDef(content, actor).turnSpeed !== undefined;
     if (isSlow && !hitsAllAround && getTurnTo(actor, aim) > FACING_SLACK) return;
     const isSideways = goesSideways(def);
@@ -299,6 +306,7 @@ function startSkill(content: Content, actor: Actor, skill: SkillName, input: Act
     const heading = Math.hypot(x, y) > 0.01 ? Math.atan2(y, x) : actor.facing;
     actor.action = {
         ...{ skill, elapsed: actor.leftover, executed: false, aim },
+        ...(isAimed && input.ally !== undefined && { ally: input.ally }),
         ...(isSideways && { heading: toHeading(heading) }),
     };
 }
@@ -366,6 +374,14 @@ export function interrupt(content: Content, actor: Actor): void {
     if (action && !action.executed && getSkillDef(content, action.skill).interruptible) {
         actor.action = null;
     }
+}
+
+/** Living actors on the same team, the actor too. */
+export function findAllies(world: World, content: Content, actor: Actor): Actor[] {
+    const { team } = getActorDef(content, actor);
+    return world.actors.filter(
+        (other) => other.health > 0 && getActorDef(content, other).team === team,
+    );
 }
 
 /** Living actors on another team. */

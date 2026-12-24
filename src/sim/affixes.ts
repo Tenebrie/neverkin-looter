@@ -1,9 +1,9 @@
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import type { ItemContext, ItemReactions } from './itemReactions.ts';
-import type { Inventory } from './inventory.ts';
 import type { AffixState, Item, ItemDef, ItemState, RolledAffix } from './items.ts';
 import { getItemDef } from './items.ts';
+import type { BuffName } from './names.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
@@ -27,19 +27,37 @@ export interface AffixTier {
     max: number;
 }
 
+/** What follows from nothing but what the wearer has on. */
+export interface WornState {
+    /** Whether it holds one weapon in one hand, and nothing in the other. */
+    isSingleWielding: boolean;
+}
+
 /**
  * What the conditions of affixes go by: the wearer as it is now. Times are in seconds, and stop
  * counting at `LONGEST_FACT`.
  */
-export interface WearerState {
+export interface WearerState extends WornState {
     /** Its health, as a share of its maximum before conditions add to it. */
     health: number;
     /** How long it has stood still. 0 while it moves. */
     stillFor: number;
     /** How long it has been moving, or moved before it stopped. */
     movedFor: number;
-    /** Whether it holds one weapon in one hand, and nothing in the other. */
-    isSingleWielding: boolean;
+    /** Whether someone else on its side is in its presence, see `Content.presence`. */
+    isInGroup: boolean;
+}
+
+/**
+ * Affix Power: a share more of the values of other affixes, on this item or on what is worn in some
+ * slots, as in `SlotDef.takes`. Affixes that give it are never raised themselves.
+ */
+export interface AffixPower {
+    /** Such as `{power} [[Affix Power]] for this item`, a line in tooltips. */
+    text: string;
+    to: 'thisItem' | readonly string[];
+    /** 0.5 for half as much again. */
+    share(value: number): number;
 }
 
 /** Stats that hold only while something about the wearer does. */
@@ -145,7 +163,14 @@ export interface AffixDef<
      * `getPowerFactor`, in whole numbers. Without this, the level changes nothing, as for percentages, durations, distances and counts.
      */
     grows?: boolean;
-    /** What it always adds to the wearer, from what it rolled. */
+    /**
+     * What has to be true of what the wearer has on for it to do anything at all: its stats, its
+     * reactions and its Affix Power. Its lines in tooltips are dimmed while it isn't.
+     */
+    needs?(worn: WornState): boolean;
+    /** The Affix Power it gives, see `listWornAffixes`. */
+    power?: readonly AffixPower[];
+    /** What it always adds to the wearer, from its value. */
     stats?(value: number, state: Readonly<State>): StatLine;
     /** What it adds only while something holds. */
     when?: AffixCondition<State>;
@@ -159,6 +184,13 @@ export interface AffixDef<
     types?(value: number): DamageMix;
     /** What its tooltip says, where its stats don't say it all, such as for reactions. */
     describe?(value: number): string;
+    /** What is too small for its lines, such as how often it happens. Shows with the names of affixes. */
+    details?: string;
+    /**
+     * Buffs it gives its wearer that go as soon as it does nothing any more, such as with its item. If the
+     * strongest of one stays, see `BuffDef.strongestStays`, its stacks are the affix's value.
+     */
+    ownBuffs?: readonly BuffName[];
     /**
      * What it remembers, with the values it starts from: plain values, which the engine keeps on
      * the item and saves with the world. Stats that read it are worked out again whenever it
@@ -171,7 +203,10 @@ export interface AffixDef<
      * None, unless listed.
      */
     shown?: readonly (keyof State & string)[];
-    /** What it remembers is forgotten when the item is taken off, and when a world is loaded. */
+    /**
+     * What it remembers is forgotten when the item is taken off, when what it needs is gone, see `needs`,
+     * when its wearer dies, and when a world is loaded.
+     */
     transient?: boolean;
     react?: AffixReactions<State>;
 }
@@ -265,7 +300,7 @@ export const growValue = (
 /** Whether an affix can be on a kind of item at all, whatever its level: in any slot that it is worn on. */
 export const canRollOn = (
     { rollsOn }: Pick<AffixDef, 'rollsOn'>,
-    def: Pick<ItemDef, 'wornOn' | 'weapon' | 'tags'>,
+    def: Pick<ItemDef, 'wornOn' | 'weapon' | 'tags' | 'weakType' | 'fills'>,
 ): boolean =>
     Object.entries(rollsOn).some(
         ([slot, rule = 'any']) =>
@@ -286,12 +321,20 @@ export const describeRollsOn = (
         )
         .join(', ');
 
+/** Whether all that an affix would change about an item is its weak type, which it has already. */
+export const altersNothing = (
+    { alters }: Pick<AffixDef, 'alters'>,
+    { weakType }: Pick<ItemDef, 'weakType'>,
+): boolean => alters !== undefined && alters.tags === undefined && alters.weakType === weakType;
+
 /** Every affix that a kind of item can roll at some level, with its id. All rolling and counting asks this. */
 export const listAffixesFor = (
     { affixes = {} }: Pick<Content, 'affixes'>,
     def: ItemDef,
 ): [id: string, affix: AffixDef][] =>
-    Object.entries(affixes).filter(([, affix]) => !affix.shelved && canRollOn(affix, def));
+    Object.entries(affixes).filter(
+        ([, affix]) => !affix.shelved && canRollOn(affix, def) && !altersNothing(affix, def),
+    );
 
 /** A kind of item as it is with an affix on it, see `AffixDef.alters`. */
 export function alterDef(def: ItemDef, { alters }: Pick<AffixDef, 'alters'>): ItemDef {
@@ -348,8 +391,18 @@ export function rollItem(
     const random = (count: number) => Math.min(count - 1, Math.floor(getNextFloat(rng) * count));
     const pick = <T>(list: readonly T[]): T | undefined =>
         list.length === 0 ? undefined : list[random(list.length)];
+    /** False for what nobody asked for, if it would make the item something that a wanted one doesn't go on. */
+    const sparesWanted = (one: ItemDef, id: string, affix: AffixDef) =>
+        !affix.alters ||
+        wanted.includes(id) ||
+        wanted.every((other) => {
+            const def = content.affixes?.[other];
+            return !def || !canRollOn(def, one) || canRollOn(def, alterDef(one, affix));
+        });
     const listCandidates = (one: ItemDef) =>
-        listAffixesFor(content, one).filter(([, affix]) => getTier(affix, level) !== undefined);
+        listAffixesFor(content, one).filter(
+            ([id, affix]) => getTier(affix, level) !== undefined && sparesWanted(one, id, affix),
+        );
     let candidates = listCandidates(def);
     const familiesOf = (kind: AffixKind, only: (affix: AffixDef) => boolean = () => true) => [
         ...new Set(
@@ -475,20 +528,17 @@ export function rollItem(
 /** No condition waits longer than this, so the facts about the wearer stop counting here. */
 export const LONGEST_FACT = 10 * TICK_RATE;
 
-type Facts = Partial<Pick<Actor, 'pace' | 'health'>>;
+type Facts = Partial<Pick<Actor, 'pace' | 'health' | 'inGroup'>>;
 
 /** The wearer's state, from the facts that the simulation keeps about it. */
-export function getWearerState(
-    actor: Facts,
-    maxHealth: number,
-    isSingleWielding: boolean,
-): WearerState {
+export function getWearerState(actor: Facts, maxHealth: number, worn: WornState): WearerState {
     const { still = 0, moved = 0 } = actor.pace ?? {};
     return {
         health: maxHealth > 0 ? (actor.health ?? maxHealth) / maxHealth : 1,
         stillFor: still / TICK_RATE,
         movedFor: moved / TICK_RATE,
-        isSingleWielding,
+        isInGroup: actor.inGroup === true,
+        ...worn,
     };
 }
 
@@ -576,27 +626,19 @@ export function getShownState(
         : undefined;
 }
 
-/** Forgets what its affixes remember only while it is worn. */
-export function forgetTransientState(content: Content, item: Item): void {
+/** Forgets what its affixes remember only while they do something, but for those that still do. */
+export function forgetTransientState(
+    content: Content,
+    item: Item,
+    active: readonly string[] = [],
+): void {
     const affixes = item.state?.affixes;
     if (!affixes) return;
     const kept = Object.entries(affixes).filter(
-        ([id]) => content.affixes?.[id]?.transient !== true,
+        ([id]) => content.affixes?.[id]?.transient !== true || active.includes(id),
     );
     if (kept.length === Object.keys(affixes).length) return;
     item.state = { version: (item.state?.version ?? 0) + 1, affixes: Object.fromEntries(kept) };
-}
-
-/** Forgets what is remembered only while worn, of whatever is no longer worn. */
-export function forgetTakenOff(
-    content: Content,
-    before: Inventory | undefined,
-    after: Inventory | undefined,
-): void {
-    if (!before || before.worn === after?.worn) return;
-    const still = new Set(Object.values(after?.worn ?? {}));
-    for (const item of Object.values(before.worn))
-        if (!still.has(item)) forgetTransientState(content, item);
 }
 
 /**

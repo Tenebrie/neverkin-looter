@@ -104,7 +104,10 @@ export async function* playFight(
             return spawnActor(world, content, kind, { x: index * 2, y: 0 }, { body });
         }),
         ...Object.keys(content.actors)
-            .filter((kind) => content.actors[kind]?.team === 'players')
+            .filter((kind) => {
+                const { team, unplayed = false } = content.actors[kind] ?? {};
+                return team === 'players' && !unplayed;
+            })
             .map((kind) => spawnActor(world, content, kind, { x: -3, y: 2 })),
     ];
     for (const player of players) player.experience = EXPERIENCE;

@@ -19,19 +19,25 @@ const basics = {
 };
 
 /** A world with a hero at the centre, whose only skill does this. */
-function setup(execute: SkillDef['execute'], skill: Partial<SkillDef> = {}, host = strictHost) {
+function setup(
+    execute: SkillDef['execute'],
+    skill: Partial<SkillDef> = {},
+    host = strictHost,
+    others: Record<string, ActorDef> = {},
+) {
     const content: Content = {
         room: { width: 60, height: 60 },
         actors: {
             hero: { ...body, team: 'players', skills: ['test'], respawnTime: 1 },
             dummy: monster,
+            ...others,
         },
         skills: { test: { ...basics, execute, ...skill } },
     };
     const world = createWorld(1);
     const simulation = createSimulation(content, world, host);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-    const add = (x: number) => spawnActor(world, content, 'dummy', { x, y: 0 });
+    const add = (x: number, kind = 'dummy') => spawnActor(world, content, kind, { x, y: 0 });
     const attack: ActorInput = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 }, skill: 0 };
     const events: { tick: number; event: SimEvent }[] = [];
     const run = async (ticks: number, between?: () => Promise<unknown>) => {
@@ -82,6 +88,44 @@ const jumpingGrenade = async (ctx: SkillContext) => {
         spot.x += 8;
     }
 };
+
+it('meets everyone on the way since it last looked, in order, and nobody beside or beyond it', async () => {
+    const seen: number[][] = [];
+    const { world, add, run } = setup((ctx) => {
+        const look = (x: number, from?: { x: number; y: number }) =>
+            seen.push(ctx.opponents({ x, y: 0 }, 1, from && { from }).map(({ id }) => id));
+        look(20, { x: 2, y: 0 });
+        look(2, { x: 20, y: 0 });
+        look(20);
+        look(5, { x: 5, y: 0 });
+    });
+    const [far, near, behind, beyond] = [add(18), add(5), add(-1), add(22)].map(({ id }) => id);
+    add(10).position.y = 1.6;
+    const grazed = add(12);
+    grazed.position.y = 1.4;
+    await run(1);
+    expect(seen).toEqual([[near, grazed.id, far], [far, grazed.id, near], [], [near]]);
+    expect(world.actors.map(({ id }) => id)).toEqual(expect.arrayContaining([behind, beyond]));
+});
+
+it('meets those on the way in the order that it touches them, however large they are', async () => {
+    const seen: string[][] = [];
+    const large = { ...monster, radius: 2 };
+    const { add, run } = setup(
+        (ctx) => {
+            const from = { x: 0, y: 0 };
+            seen.push(ctx.opponents({ x: 8, y: 0 }, 0.2, { from }).map(({ kind }) => kind));
+        },
+        {},
+        strictHost,
+        { large },
+    );
+    // It grazes the large one at 4.3, and the other at 4.6.
+    Object.assign(add(5, 'large').position, { y: 2.1 });
+    Object.assign(add(5.1).position, { y: -0.5 });
+    await run(1);
+    expect(seen).toEqual([['large', 'dummy']]);
+});
 
 describe('abilities', () => {
     it('act over time, on several targets at once', async () => {

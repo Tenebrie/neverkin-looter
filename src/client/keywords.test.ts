@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
-import type { Content, DamageTypeDef } from '../sim/content.ts';
+import type { AffixDef } from '../sim/affixes.ts';
+import type { Content, HealingTypeDef } from '../sim/content.ts';
 import type { DamageType } from '../sim/stats.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
-import { collectKeywords, findKeywords, getKeywords } from './keywords.ts';
+import { collectKeywords, findKeywords, getKeyword, getKeywords } from './keywords.ts';
+import { describeAffix } from './statText.ts';
 
 const theme = { hot: 0, main: 0, deep: 0 };
 
@@ -28,10 +30,11 @@ const content: Content = {
             {
                 name: type.charAt(0).toUpperCase() + type.slice(1),
                 theme,
+                heals: 0,
                 ...(type === 'fire' && { description: 'Hot.', ailment: 'burning' }),
             },
         ]),
-    ) as Record<DamageType, DamageTypeDef>,
+    ) as Record<DamageType, HealingTypeDef>,
 };
 const keywords = getKeywords(content);
 
@@ -87,4 +90,33 @@ it('explains a damage type with what it leaves, and named buffs with their descr
     expect(all.find(({ name }) => name === 'Cold')?.description).toBe('It leaves nothing behind.');
     expect(all.map(({ name }) => name)).toContain('The Tower');
     expect(all.some(({ description }) => description === 'Nobody sees this.')).toBe(false);
+});
+
+it('explain what an affix that alters its item opens it to, by the affixes that ask for it', () => {
+    const affix = (name: string, rest: Partial<AffixDef> = {}): AffixDef => ({
+        ...{ name, kind: 'prefix', family: name, rollsOn: { hand: 'any' } },
+        tiers: [{ level: 1, min: 1, max: 1 }],
+        ...rest,
+    });
+    const content: Content = {
+        ...{ room: { width: 1, height: 1 }, actors: {}, skills: {} },
+        itemTags: { kind: { name: 'kind', description: 'Is kind.' } },
+        affixes: {
+            kindly: affix('Kindly', { alters: { tags: ['kind'] } }),
+            burning: affix('Burning', { alters: { weakType: 'fire' } }),
+            helping: affix('Helping', { rollsOn: { hand: ['kind'] } }),
+            healing: affix('Healing', { rollsOn: { hand: ['other', 'kind'] } }),
+            shelved: affix('Shelved', { rollsOn: { hand: ['kind'] }, shelved: true }),
+        },
+    };
+    const read = (id: string) =>
+        describeAffix(content, { id: 1, kind: '' }, { id, value: 1 }).map(({ text }) => text);
+    expect(read('kindly')).toEqual(['May have [[Kind modifiers]]']);
+    expect(read('burning')).toEqual([
+        'May have [[Fire modifiers]]',
+        '100% fire [[Weak Alignment]]',
+    ]);
+    const keywords = getKeywords(content);
+    expect(getKeyword(keywords, 'Kind modifiers')?.description).toContain('Helping and Healing.');
+    expect(getKeyword(keywords, 'Fire modifiers')?.description).toContain('none yet');
 });

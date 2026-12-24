@@ -11,6 +11,13 @@ import {
     reduceByArmor,
 } from '../sim/defences.ts';
 import { getSkillIn } from '../sim/skills.ts';
+import type { PointStat } from '../sim/statPoints.ts';
+import {
+    countPoints,
+    getCriticalChance,
+    getCriticalDamage,
+    getPointShare,
+} from '../sim/statPoints.ts';
 import type { StatName } from '../sim/stats.ts';
 import {
     DAMAGE_TYPES,
@@ -18,6 +25,7 @@ import {
     getStats,
     getWeapons,
     getWeaponSpeed,
+    HARMFUL_TYPES,
     listSources,
     resistanceOf,
 } from '../sim/stats.ts';
@@ -31,22 +39,23 @@ import { formatStat, getStatName, getTypeName } from './statText.ts';
 const SAMPLE_HITS = [10, 40];
 
 // Stats that are worth a line only when something gives them.
-const MORE_OFFENCE: readonly StatName[] = [
+const MORE_OFFENCE: readonly Exclude<StatName, PointStat>[] = [
     ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
     ...DAMAGE_TYPES.map((type) => `${type}BuildUp` as const),
-    'haste',
     'tempo',
 ];
-const MORE_DEFENCE: readonly StatName[] = [
+const MORE_DEFENCE: readonly Exclude<StatName, PointStat>[] = [
     'barrierSooner',
-    'regeneration',
+    'naturalHealthRecovery',
     'fortitude',
-    'restoration',
+    'naturalResistanceRecovery',
     'dodgeRecovery',
     'stealth',
 ];
 
 const whole = (value: number) => `${Math.round(value)}`;
+const round = (value: number) => Number(value.toFixed(1));
+const percent = (share: number) => `${round(share * 100)}%`;
 
 /** Beside the inventory: what everything worn adds up to, and what it means in a fight. */
 export function createCharacterSheet(host: HTMLElement, content: Content) {
@@ -90,8 +99,22 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         const speed = getWeaponSpeed(content, player, getSkillIn(content, player, 0));
         line(offence, 'Attack Speed', `${Math.round(speed * 100)}%`);
         line(offence, 'Spell Power', whole(stats.spellPower));
-        line(offence, 'Precision', formatStat('precision', stats.precision).replace('+', ''));
-        line(offence, 'Ferocity', formatStat('ferocity', stats.ferocity));
+        /** Points and what they come to at the player's level, such as `18 (18%)`. */
+        const inPoints = (stat: PointStat) =>
+            `${round(countPoints(stats[stat]))} (${percent(getPointShare(content, player, stats[stat]))})`;
+        line(
+            offence,
+            'Precision',
+            inPoints('precision'),
+            `${percent(getCriticalChance(content, player, stats))} chance of a critical hit`,
+        );
+        line(
+            offence,
+            'Ferocity',
+            inPoints('ferocity'),
+            `critical hits deal ${percent(getCriticalDamage(content, player, stats))} more`,
+        );
+        if (countPoints(stats.haste) !== 0) line(offence, 'Haste', inPoints('haste'));
         // One number for what all damage is multiplied by. Increases add up, and more damage multiplies.
         const more = listSources(content, player, 'moreDamage');
         if (stats.increased !== 0 || more.length > 0)
@@ -136,13 +159,15 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 `${whole(getBarrier(content, player))} / ${whole(maxBarrier)}`,
                 `fills up after ${whole(getBarrierPause(content, player))} s without a hit`,
             );
+        if (countPoints(stats.healingPower) !== 0)
+            line(defence, 'Healing Power', inPoints('healingPower'));
         // Everyone moves, so it is always there.
         line(defence, 'Movement Speed', formatStat('movementSpeed', stats.movementSpeed));
         for (const stat of MORE_DEFENCE)
             if (stats[stat] !== 0)
                 line(defence, getStatName(content, stat), formatStat(stat, stats[stat]));
 
-        const resisted = DAMAGE_TYPES.filter((type) => stats[resistanceOf(type)] !== 0);
+        const resisted = HARMFUL_TYPES.filter((type) => stats[resistanceOf(type)] !== 0);
         if (resisted.length === 0) return;
         const resistances = section('Resistances');
         for (const type of resisted) {

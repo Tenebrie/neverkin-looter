@@ -420,6 +420,9 @@
                 height: 100%;
                 background: linear-gradient(90deg, #a01244, #ff5c8e);
             }
+            #target[data-friend] .fill {
+                background: linear-gradient(90deg, #1f7a4c, #9dffbe);
+            }
             /* A buff that fills up, such as static build-up, as a thin line under the health. */
             #target .meter {
                 height: 3px;
@@ -2696,6 +2699,14 @@
                 opacity: 0.75;
                 content: attr(data-name);
             }
+            /* What is too small for its lines, after them. */
+            body[data-naming] .affix-lines[data-details]::after {
+                display: block;
+                font-size: 0.85em;
+                font-style: italic;
+                opacity: 0.75;
+                content: attr(data-details);
+            }
             .item-tooltip .affix-lines.prefix,
             .item-tooltip .affix.prefix {
                 color: #a9c4ff;
@@ -2704,8 +2715,19 @@
             .item-tooltip .affix.suffix {
                 color: #b6e8a8;
             }
+            /* Raised by Affix Power: brighter, with an arrow. */
+            .item-tooltip .affix-lines[data-raised] .affix {
+                color: color-mix(in srgb, currentcolor 45%, #fff3c4);
+            }
+            .item-tooltip .affix-lines[data-raised] .affix::before {
+                color: #ffd76a;
+                font-size: 0.7em;
+                vertical-align: 0.15em;
+                content: '▲ ';
+            }
             /* A condition that doesn't hold now. */
-            .item-tooltip .affix[data-holds='false'] {
+            .item-tooltip .affix[data-holds='false'],
+            .item-tooltip .effect[data-holds='false'] {
                 opacity: 0.45;
             }
             /* A unique that nobody has discovered yet: its frame in its colour, and its shape. */

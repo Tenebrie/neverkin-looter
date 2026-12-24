@@ -12,7 +12,7 @@ export const dancer = defineClass({
     vessel: { style: 'silk', buffs: ['dressed'], full: RIBBONS },
     bodies: ['human'],
     wears: ['silverNeedle'],
-    stats: { attackDamage: 2, spellPower: 6, precision: 0.05, ferocity: 0.5 },
+    stats: { attackDamage: 2, spellPower: 6, criticalChance: 0.05, criticalDamage: 0.5 },
     skills: ['ribbonLash', 'pirouette', 'pasDeDeux', 'curtainCall'],
     opensAt: { pasDeDeux: 2, curtainCall: 3 },
     secondary: 'stitch',

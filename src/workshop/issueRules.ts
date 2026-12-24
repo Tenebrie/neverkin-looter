@@ -142,23 +142,27 @@ const LITTLE_WORDS = ['of', 'the', 'a', 'an', 'and'];
 const sameWord: IssueRule = {
     id: 'sameWord',
     title: 'Affixes that share a word',
-    help: 'Items are named after their affixes, so that one word stands for one affix.',
+    help: 'Items are named after their affixes, so that one word stands for one affix, or for versions of the same one in its family.',
     find({ content }) {
-        const words = listAffixes(content).flatMap(([id, { name }]) =>
+        const words = listAffixes(content).flatMap(([id, { name, family }]) =>
             [...new Set(name.toLowerCase().match(/[\p{L}'’]+/gu) ?? [])]
                 .filter((word) => !LITTLE_WORDS.includes(word))
-                .map((word) => ({ id, name, word })),
+                .map((word) => ({ id, name, family, word })),
         );
         return [...Map.groupBy(words, ({ word }) => word).values()].flatMap((some) =>
-            some.length < 2
-                ? []
-                : some.map(({ id, word }) => ({
-                      about: { type: 'affix' as const, id },
-                      text: `“${word}” is also in ${some
-                          .filter((other) => other.id !== id)
-                          .map(({ name }) => name)
-                          .join(', ')}`,
-                  })),
+            some.flatMap(({ id, name, family, word }) => {
+                const others = some.filter(
+                    (other) => other.id !== id && (other.name !== name || other.family !== family),
+                );
+                if (others.length === 0) return [];
+                const names = [...new Set(others.map((other) => other.name))].join(', ');
+                return [
+                    {
+                        about: { type: 'affix' as const, id },
+                        text: `“${word}” is also in ${names}`,
+                    },
+                ];
+            }),
         );
     },
 };

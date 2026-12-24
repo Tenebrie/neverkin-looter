@@ -8,6 +8,7 @@ import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
 import { changeInventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
+import { getAffixValue, getWornState } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
@@ -83,31 +84,49 @@ export function describeFit(
 }
 
 /**
- * Whether an affix's condition holds for whoever would wear the item, as if they put it on now: a rapier
- * takes the place of a spear in both hands, which leaves the other one empty.
+ * Whoever would wear the item, as if they put it on now: a rapier takes the place of a spear in both hands,
+ * which leaves the other one empty. As they are, if they wear it already or can't.
  */
-export function wouldHold(content: Content, wearer: Actor, item: Item, id: string): boolean {
+export function imagineWearing(content: Content, wearer: Actor, item: Item): Actor {
     const { worn = {} } = wearer.inventory ?? {};
     const { body } = getActorDef(content, wearer);
-    if (!body || Object.values(worn).some((one) => one.id === item.id))
-        return isHolding(content, wearer, item, id);
+    if (!body || Object.values(worn).some((one) => one.id === item.id)) return wearer;
     const inventory = { bag: [{ item, x: 0, y: 0, turns: 0 as const }], worn };
     const equipped = changeInventory(content, body, inventory, { type: 'equip', item: item.id });
-    return isHolding(content, { ...wearer, inventory: equipped ?? { bag: [], worn } }, item, id);
+    return { ...wearer, inventory: equipped ?? { bag: [], worn } };
 }
+
+/** Whether an affix's condition holds for whoever would wear the item, as if they put it on now. */
+export const wouldHold = (content: Content, wearer: Actor, item: Item, id: string): boolean =>
+    isHolding(content, imagineWearing(content, wearer, item), item, id);
+
+/** Whether an item's effect does anything for whoever would wear it, see `ItemDef.needs`. */
+const hasItsNeeds = (content: Content, imagined: Actor, def: ItemDef): boolean =>
+    def.needs?.(getWornState(content, imagined)) ?? true;
+
+/** What its affixes come to for whoever would wear it, as text, which says when they change. */
+const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
+    (item.affixes ?? [])
+        .map((rolled) => getAffixValue(content, imagined, item, rolled).value)
+        .join();
 
 /**
  * What can change about a tooltip while it shows: which of its conditions hold for whoever would
- * wear it, and what its affixes remember.
+ * wear it, what its affixes come to, and what they remember.
  */
 function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): string {
-    if (!item.affixes) return '';
-    const holding = item.affixes.map(({ id }) =>
-        wearer && findAffixDef(content, id)?.when
-            ? Number(wouldHold(content, wearer, item, id))
-            : '',
-    );
-    return `${holding.join('')}.${item.state?.version ?? 0}`;
+    const def = getItemDef(content, item.kind);
+    if (!item.affixes && !def.needs) return '';
+    const imagined = wearer && imagineWearing(content, wearer, item);
+    const works = imagined ? Number(hasItsNeeds(content, imagined, def)) : '';
+    const holding = (item.affixes ?? []).map(({ id }) => {
+        const def = findAffixDef(content, id);
+        return imagined && (def?.when ?? def?.needs)
+            ? Number(isHolding(content, imagined, item, id))
+            : '';
+    });
+    const values = imagined ? getValuesKey(content, imagined, item) : '';
+    return `${works}.${holding.join('')}.${values}.${item.state?.version ?? 0}`;
 }
 
 /** A stat with its icon, which explains itself: its value, and `label` as its name if it shows one. */
@@ -160,7 +179,8 @@ function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): voi
 /**
  * Its tooltip. A header with its picture on the left, and its name in the colour of its rarity,
  * where it goes on this body and its base values to the right; then its affixes, prefixes and
- * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed; below a
+ * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed, and values
+ * as they are in their hands, marked where Affix Power raises them; below a
  * line, what it does beyond them and its story. `describeLines` says what each affix reads as, which
  * the item workshop tries other words for.
  */
@@ -204,6 +224,7 @@ export function describeItem(
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
     appendBaseStats(heading, content, getAlteredDef(content, item));
     const keywords = getKeywords(content);
+    const imagined = wearer && imagineWearing(content, wearer, item);
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
@@ -213,11 +234,22 @@ export function describeItem(
             if (!affix) continue;
             // The lines of one affix, whose name shows beside them on request.
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
-            group.dataset.name = affix.name;
-            for (const { text, conditional } of describeLines(content, item, rolled)) {
+            const { value, power } = imagined
+                ? getAffixValue(content, imagined, item, rolled)
+                : { value: rolled.value, power: 0 };
+            group.dataset.name = [
+                affix.name,
+                ...(power > 0 ? [`▲ ${Math.round(power * 100)}%`] : []),
+            ].join(' · ');
+            if (affix.details !== undefined) group.dataset.details = affix.details;
+            if (power > 0) group.dataset.raised = '';
+            for (const { text, conditional } of describeLines(content, item, {
+                ...rolled,
+                value,
+            })) {
                 const element = line(`affix ${affix.kind}`, '', group);
                 appendKeywordText(element, text, keywords, { asNamed: true });
-                const holds = !wearer || wouldHold(content, wearer, item, rolled.id);
+                const holds = !imagined || isHolding(content, imagined, item, rolled.id);
                 if (conditional) {
                     element.dataset.affix = rolled.id;
                     element.dataset.holds = `${holds}`;
@@ -229,8 +261,12 @@ export function describeItem(
     const details = document.createElement('div');
     details.className = 'details';
     tooltip.append(details);
-    if (def.effect)
-        appendKeywordText(line('effect', '', details), def.effect, keywords, { asNamed: true });
+    if (def.effect) {
+        const element = line('effect', '', details);
+        appendKeywordText(element, def.effect, keywords, { asNamed: true });
+        const works = !imagined || hasItsNeeds(content, imagined, def);
+        if (def.needs) element.dataset.holds = `${works}`;
+    }
     if (def.flavor) line('flavor', def.flavor, details);
     return tooltip;
 }
@@ -406,6 +442,19 @@ export interface ItemUnder {
     unidentified?: ItemDrop['unidentified'];
 }
 
+/**
+ * What the affixes of an item come to for whoever would wear it, as text. Empty for a unique that nobody
+ * has discovered, which clients know nothing about that they could try on.
+ */
+export const getShownValues = (
+    content: Content,
+    { item, unidentified }: Pick<ItemUnder, 'item' | 'unidentified'>,
+    wearer: Actor | undefined,
+): string =>
+    unidentified || !wearer
+        ? ''
+        : getValuesKey(content, imagineWearing(content, wearer, item), item);
+
 export interface ItemTooltip {
     /** The key of what it is pinned for, if it is. */
     readonly pinnedFor: string | undefined;
@@ -464,15 +513,30 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         );
     };
 
-    /** Says anew which conditions hold, without drawing the rest again, which a pin keeps as it is. */
+    /** What the affixes came to when it was drawn. */
+    let shownValues = '';
+    /**
+     * Says anew which conditions hold, without drawing the rest again, which a pin keeps as it is. Its
+     * affixes are drawn again when they come to something else, such as with a second weapon.
+     */
     const refreshConditions = () => {
-        const { item, getWearer } = shown ?? {};
-        const wearer = getWearer?.();
-        if (!item || !wearer) return;
+        const wearer = shown?.getWearer?.();
+        if (!shown || shown.unidentified || !wearer) return;
+        const { item, body } = shown;
+        const values = getShownValues(content, shown, wearer);
+        if (values !== shownValues) {
+            shownValues = values;
+            const affixes = describeItem(content, body, item, wearer).querySelector('.affixes');
+            if (affixes) element.querySelector('.affixes')?.replaceWith(affixes);
+        }
         for (const line of element.querySelectorAll<HTMLElement>('.affix[data-affix]')) {
             const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '')}`;
             if (line.dataset.holds !== holds) line.dataset.holds = holds;
         }
+        const effect = element.querySelector<HTMLElement>('.effect[data-holds]');
+        const imagined = imagineWearing(content, wearer, item);
+        const works = `${hasItsNeeds(content, imagined, getItemDef(content, item.kind))}`;
+        if (effect && effect.dataset.holds !== works) effect.dataset.holds = works;
     };
 
     const compareKey = watchKeys(COMPARE.codes);
@@ -609,6 +673,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 if (under) {
                     element.dataset.rarity = getRarity(under.item);
                     const { body, item, wearer, unidentified, price, bet, liking } = under;
+                    shownValues = getShownValues(content, under, wearer);
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
                     if (unidentified) delete element.dataset.item;
                     else markAsAbout(element, 'item', item.kind);

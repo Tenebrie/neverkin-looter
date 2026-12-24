@@ -38,7 +38,10 @@ export function createSkillPrediction(content: Content, show: (event: SimEvent) 
     );
 
     const copyOf = (actor: Actor): Actor => {
-        const copy = Object.assign(copies.get(actor.id) ?? {}, structuredClone(actor));
+        const last = copies.get(actor.id) ?? {};
+        // What it no longer has, such as being in a group, is gone from the copy too.
+        for (const key of Object.keys(last)) if (!(key in actor)) Reflect.deleteProperty(last, key);
+        const copy = Object.assign(last, structuredClone(actor));
         copies.set(actor.id, copy);
         return copy;
     };

@@ -39,13 +39,25 @@ export const stampede = definePlayerSkill({
         const { damage, crash, width, gap, shove, toss } = ctx.values;
         const { user } = ctx;
         const met = new Set<number>();
+        const alliesMet = new Set<number>();
         /** Everyone she pushes along, and how far from the middle of her path. */
         const carried: { target: Actor; aside: number }[] = [];
-        let hasCrashed = false;
-        do {
+        /** Where she was when she last looked. */
+        let from = { ...user.position };
+        const look = () => {
             const { position, facing } = user;
+            // Usually as far as she runs in that time, and further for someone who attacks faster.
+            const step = Math.max(
+                SPEED * STEP,
+                Math.hypot(position.x - from.x, position.y - from.y),
+            );
             const [ahead, side] = [toVector(facing, 1), toVector(facing + Math.PI / 2, 1)];
-            for (const target of ctx.opponents(position, width)) {
+            const inTheWay = ctx.opponents(position, width, {
+                from,
+                hits: { by: 'body', damage, met: alliesMet },
+            });
+            from = { ...position };
+            for (const target of inTheWay) {
                 if (met.has(target.id)) continue;
                 met.add(target.id);
                 void ctx.damage(target, damage, { direct: true });
@@ -56,14 +68,19 @@ export const stampede = definePlayerSkill({
                 carried.push({ target, aside: (x * side.x + y * side.y) * 0.5 });
             }
             for (const { target, aside } of carried) {
-                const front = gap + SPEED * STEP;
+                const front = gap + step;
                 const x = position.x + ahead.x * front + side.x * aside - target.position.x;
                 const y = position.y + ahead.y * front + side.y * aside - target.position.y;
                 // Faster than she is, but nobody should seem to teleport.
-                const part = Math.min(1, (SPEED * STEP * 2) / Math.max(0.01, Math.hypot(x, y)));
+                const part = Math.min(1, (step * 2) / Math.max(0.01, Math.hypot(x, y)));
                 ctx.push(target, { x: x * part, y: y * part }, STEP);
             }
+        };
+        let hasCrashed = false;
+        look();
+        do {
             await ctx.wait(STEP);
+            look();
             // Also if she stopped in the same moment, such as when the button was let go.
             hasCrashed = ctx.getImpact() >= CRASH;
         } while (ctx.isInUse() && !hasCrashed);
@@ -73,7 +90,9 @@ export const stampede = definePlayerSkill({
             const { x, y } = user.position;
             ctx.show({ x: x + front.x, y: y + front.y }, 2.2, { variant: 'crash' });
             // Whoever is between her and the wall is crushed too, even if she hadn't reached them yet.
-            const between = ctx.opponents({ x: x + front.x, y: y + front.y }, width);
+            const between = ctx.opponents({ x: x + front.x, y: y + front.y }, width, {
+                hits: { by: 'body', damage: crash },
+            });
             for (const target of new Set([...carried.map((one) => one.target), ...between])) {
                 void ctx.damage(target, crash, { direct: true });
                 ctx.push(target, { x: 0, y: 0 }, 0);

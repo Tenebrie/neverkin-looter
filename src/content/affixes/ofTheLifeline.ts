@@ -1,15 +1,12 @@
 import type { AffixState, BuffDef } from '../../sim/api.ts';
 import { defineAffix } from '../defineAffix.ts';
+import { LOW_HEALTH, PRESENCE } from '../gameWords.ts';
 
-/** How far the friend may be, in world units. */
-const REACH = 8;
-/** Below this share of their health. */
-const LOW = 0.3;
-/** Seconds before it can happen again. */
-const EVERY = 15;
+/** Seconds before it can happen again, so that someone hovering around low health isn't given it all the time. */
+const EVERY = 2;
 const SECONDS = 6;
 
-/** What both get when a friend falls low. */
+/** What a friend gets when they fall low. */
 export const lifeline: BuffDef = {
     name: 'Lifeline',
     description: `A barrier thrown in when another player fell low. Lasts ${SECONDS} s.`,
@@ -17,16 +14,21 @@ export const lifeline: BuffDef = {
     theme: { hot: 0xeafcff, main: 0x7fd8ff, deep: 0x1a4a7a },
     seconds: SECONDS,
     // A stack for each point, so that the affix's value decides how much.
-    maxStacks: 100,
+    maxStacks: 1000,
+    strongestStays: true,
     stats: { barrier: 1 },
+    vfx: { mark: 'bubble' },
 };
 
-/** When it last threw a barrier, and the friends who were low when it last looked, if it has. */
-type Thrown = AffixState & { at: number | null; low: number[] | null };
+/**
+ * When it last threw a barrier, the friends who were low when it last looked, if it has, and those of them
+ * who fell low in its presence while it wasn't ready.
+ */
+type Thrown = AffixState & { at: number | null; low: number[] | null; waiting?: number[] };
 
 /**
- * Co-op: protects, and never multiplies damage. It throws when a friend falls low, not while they
- * stay low.
+ * Co-op: protects, and never multiplies damage. It throws once for each time that a friend falls low, as
+ * soon as it is ready, if they are still low then.
  */
 export const ofTheLifeline = defineAffix<Thrown>({
     name: 'of the Lifeline',
@@ -36,31 +38,41 @@ export const ofTheLifeline = defineAffix<Thrown>({
     tiers: [{ level: 1, min: 20, max: 20 }],
     grows: true,
     describe: (value) =>
-        `When another player within ${REACH} m falls below ${LOW * 100}% health, you both gain ${value} barrier. Once per ${EVERY} s.`,
+        `Grant ${value} barrier to another player in your [[presence]] when they reach [[low health]]`,
+    details: `Once every ${EVERY} s`,
     state: { at: null, low: null },
     react: {
         update(ctx) {
             const { wearer, state } = ctx;
             const low = ctx
                 .friendsNear(wearer.position, Infinity)
-                .filter((other) => other !== wearer && other.health < ctx.maxHealthOf(other) * LOW)
+                .filter(
+                    (other) =>
+                        other !== wearer && other.health < ctx.maxHealthOf(other) * LOW_HEALTH,
+                )
                 .map(({ id }) => id);
-            const before = state.low;
-            const isSame = before?.length === low.length && low.every((id, i) => before[i] === id);
-            if (!isSame) state.low = low;
             // Those who were low when it first looked didn't fall while it watched.
-            if (!before || low.every((id) => before.includes(id))) return;
+            const before = state.low ?? low;
+            const near = ctx.friendsNear(wearer.position, PRESENCE);
+            const isNear = (id: number) => near.some((friend) => friend.id === id);
+            const waited = state.waiting ?? [];
+            const waiting = low.filter(
+                (id) => waited.includes(id) || (!before.includes(id) && isNear(id)),
+            );
+            const wait = (ids: number[]) => {
+                if (ids.length > 0) state.waiting = ids;
+                else delete state.waiting;
+            };
+            state.low = low;
+            wait(waiting);
             const { at } = state;
             if (at !== null && ctx.now - at < EVERY && ctx.now >= at) return;
-            const friend = ctx
-                .friendsNear(wearer.position, REACH)
-                .find((other) => low.includes(other.id) && !before.includes(other.id));
-            if (!friend) return;
+            // One blow can bring several low at once.
+            const friends = near.filter(({ id }) => waiting.includes(id));
+            if (friends.length === 0) return;
             state.at = ctx.now;
-            for (const one of [wearer, friend]) {
-                ctx.take(one, 'lifeline');
-                ctx.give(one, 'lifeline', Math.round(ctx.value));
-            }
+            wait(waiting.filter((id) => !isNear(id)));
+            for (const friend of friends) ctx.give(friend, 'lifeline', Math.round(ctx.value));
         },
     },
 });

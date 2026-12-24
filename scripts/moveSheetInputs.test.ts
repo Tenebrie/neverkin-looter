@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_MOVE_SHEET, MOVE_SHEET_USAGE, parseMoveSheetArgs } from './moveSheetInputs.ts';
+
+describe('parseMoveSheetArgs', () => {
+    it('draws every move with every weapon on every body', () => {
+        const { rows, out } = parseMoveSheetArgs([
+            ...['slash,thrust', '--weapons', 'sword,spear', '--bodies', 'witch,dryad'],
+        ]);
+        expect(out).toBe(DEFAULT_MOVE_SHEET);
+        expect(rows.map(({ label }) => label)).toHaveLength(8);
+        expect(rows[0]).toMatchObject({
+            ...{ label: 'slash with sword witch', body: 'witch', weapon: 'sword' },
+            ...{ parts: [{ move: 'slash' }], isTransition: false },
+        });
+        expect(rows[0]?.moments).toContain(0);
+    });
+
+    it('takes a weapon in either hand', () => {
+        const [both, left] = parseMoveSheetArgs([
+            'slash',
+            '--weapons',
+            'sword+handgun,+sword',
+        ]).rows.filter(({ body }) => body === 'witch');
+        expect(both).toMatchObject({ weapon: 'sword', offWeapon: 'handgun' });
+        expect(left).toMatchObject({ offWeapon: 'sword' });
+        expect(left).not.toHaveProperty('weapon');
+    });
+
+    it('puts something before the move, which may be cut off', () => {
+        const getParts = (from: string) =>
+            parseMoveSheetArgs(['slash', '--from', from, '--bodies', 'witch']).rows[0]?.parts;
+        expect(getParts('slash')).toMatchObject([{ move: 'slash', to: 1 }, { move: 'slash' }]);
+        expect(getParts('kick:-0.2')).toMatchObject([{ move: 'kick', to: -0.2 }, {}]);
+        expect(getParts('run')).toMatchObject([{ seconds: 1, isRunning: true }, {}]);
+    });
+
+    it('says what is wrong instead of drawing someone who does nothing', () => {
+        expect(() => parseMoveSheetArgs([])).toThrow(MOVE_SHEET_USAGE);
+        expect(() => parseMoveSheetArgs(['slosh'])).toThrow('There is no move slosh');
+        expect(() => parseMoveSheetArgs(['slash', '--weapons', 'wand'])).toThrow('no weapon wand');
+        expect(() => parseMoveSheetArgs(['slash', '--from', 'slash:3'])).toThrow('Not a moment');
+        expect(() => parseMoveSheetArgs(['slash', '--lasts', '0,1'])).toThrow('Not two times');
+        // Another commit may have had others.
+        expect(parseMoveSheetArgs(['slosh', '--commit', 'main']).commit).toBe('main');
+    });
+});

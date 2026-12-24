@@ -160,6 +160,8 @@ export const EFFECT_SECONDS = {
     lightning: 0.45,
     /** Heals rather than hurts. */
     bloom: 1.2,
+    /** Around someone whom a hit healed instead. */
+    mend: 0.7,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */
     orb: 0,
     /** The same, but it lands early and waits there. */
@@ -203,6 +205,7 @@ export const EFFECT_SECONDS = {
     pin: 0,
     drops: 0,
     sprouts: 0,
+    regrowth: 0,
     stars: 0,
     embers: 0,
     fumes: 0,
@@ -295,9 +298,16 @@ export interface ActorView {
     /**
      * What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. `isLeft` is
      * set if it is the left hand's turn, for what either hand can do. `heading` is which way a dodge
-     * goes, if that isn't where the body faces.
+     * goes, if that isn't where the body faces. `lasts` is how many seconds it takes before and after it
+     * takes effect, for moves, which are smooth in time.
      */
-    pose?: { name: Pose; progress: number; isLeft?: boolean; heading?: number };
+    pose?: {
+        name: Pose;
+        progress: number;
+        isLeft?: boolean;
+        heading?: number;
+        lasts?: { windup: number; recovery: number };
+    };
     /** How high it is above the ground, in world units. */
     lift?: number;
     /** Compared with others of its kind. */
@@ -310,8 +320,8 @@ export interface ActorView {
     still?: boolean;
     /** The colour of the ghosts of its body that it leaves behind, while it does. */
     ghost?: number;
-    /** The pointer is on it, or the aim is locked on to it, so it has an outline. */
-    isPointedAt?: boolean;
+    /** The colour of its outline, while the pointer is on it or the aim is locked on to it. */
+    outline?: number;
     /** What it wears, drawn on its body. */
     worn?: readonly WornView[];
 }

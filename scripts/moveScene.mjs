@@ -1,0 +1,93 @@
+// Runs in the browser: the place where bodies show how they move, and the bodies themselves, for
+// moveSheetPage.mjs and moveStagePage.mjs.
+import * as THREE from 'three/webgpu';
+import { vec3 } from 'three/tsl';
+import { createActorModel, disposeActorModel } from '/src/client/render/three/actorModels.ts';
+import { dressActor } from '/src/client/render/three/wornModels.ts';
+import { createShownPose } from '/src/client/shownPose.ts';
+
+/** How fast someone runs, in metres a second. */
+export const RUN = 7;
+/** As in threeRenderer.ts: how steeply the game's camera looks down, in degrees. */
+const GAME_ANGLE = 57;
+/** Looked at from their right, from the front, where arms clip most visibly, and from the game's camera while they face a little towards it. */
+export const VIEWS = {
+    side: { steep: 4, around: 0 },
+    front: { steep: 12, around: Math.PI / 2 },
+    game: { steep: GAME_ANGLE, around: -0.7 },
+};
+const NO_GLOW = vec3(0);
+const createMaterial = (color) => {
+    const material = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
+    material.emissiveNode = NO_GLOW;
+    return material;
+};
+
+/** A floor with light on it. `room` is how far from the middle there are shadows. */
+export function createMoveScene(room) {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2b3440);
+    scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x4a4038, 2.2));
+    const sun = new THREE.DirectionalLight(0xffe6c4, 3.2);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -room, right: room, top: room, bottom: -room });
+    scene.add(sun, sun.target);
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardNodeMaterial({ color: 0x4d5a62, roughness: 1 }),
+    );
+    floor.receiveShadow = true;
+    // Lines half a metre apart, which show whether feet slide.
+    const lines = new THREE.GridHelper(80, 160, 0x7b8a94, 0x64727c);
+    lines.position.y = 0.002;
+    scene.add(floor, lines);
+    return {
+        scene,
+        /** Has the camera look at a spot from one of the `VIEWS`, so that `tall` metres fit in. */
+        look(camera, { steep, around }, { x, z }, { tall, middle }) {
+            const angle = THREE.MathUtils.degToRad(steep);
+            const distance = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+            camera.position
+                .set(
+                    Math.sin(around) * Math.cos(angle),
+                    Math.sin(angle),
+                    Math.cos(around) * Math.cos(angle),
+                )
+                .multiplyScalar(distance)
+                .add(new THREE.Vector3(x, middle, z));
+            camera.lookAt(x, middle, z);
+            sun.position.set(x + 2, 7, z + 4);
+            sun.target.position.set(x, 0, z);
+        },
+    };
+}
+
+export const isDeer = (body) => body.startsWith('dryad');
+
+/** A body by the name of its model, with these weapons in hand, or none. */
+export function createMovingBody(scene, body, weapon, offWeapon) {
+    const source = { name: body, color: 0x6fca4f, height: isDeer(body) ? 3.1 : 2 };
+    let made;
+    try {
+        made = createActorModel(source, 0.5, NO_GLOW);
+    } catch (error) {
+        throw new Error(`Is there a body ${body}? ${error.message}`, { cause: error });
+    }
+    const model = { ...made, worn: [], lit: [] };
+    const shown = createShownPose();
+    const dress = (name, isLeft) => {
+        if (!name) return [];
+        shown.show({ weapon: name, isLeft });
+        return shown.apply({ worn: [] }, 0).worn;
+    };
+    dressActor(model, [...dress(weapon, false), ...dress(offWeapon, true)], createMaterial);
+    scene.add(model.body);
+    return {
+        model,
+        dispose() {
+            model.body.removeFromParent();
+            disposeActorModel(model);
+        },
+    };
+}

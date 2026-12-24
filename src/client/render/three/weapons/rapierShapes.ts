@@ -49,6 +49,75 @@ export const createRapier = ({ color: hex, trim = 0xb0443c }: WornModel): Weapon
     };
 };
 
+/** Red thread from the eye of the needle, around the blade and down to the hand. */
+const THREAD = Array.from({ length: 25 }, (_, index) => {
+    const part = index / 24;
+    const angle = part * Math.PI * 8;
+    const away = 0.012 + 0.012 * part;
+    return [0.88 - part * 0.78, Math.cos(angle) * away, Math.sin(angle) * away] as const;
+});
+
+/** A needle of a sewing machine, behind the machine's hand wheel, and wound with its thread. */
+export const createOverlock = ({ color: hex, trim = 0xe03424 }: WornModel): WeaponShape => {
+    const [steel, red] = [color(hex), color(trim)];
+    return {
+        body: mergeShapes([
+            createRod(
+                [
+                    [0.07, 0.016],
+                    [0.3, 0.016],
+                    [0.34, 0.01],
+                    [0.9, 0.009],
+                    [0.98, 0.001],
+                ],
+                steel,
+                5,
+            ),
+            createRod(
+                [
+                    [0.055, 0.07],
+                    [0.063, 0.078],
+                    [0.077, 0.078],
+                    [0.085, 0.07],
+                ],
+                color(0x24262b),
+                12,
+            ),
+            createRod(
+                [
+                    [0.085, 0.034],
+                    [0.108, 0.02],
+                ],
+                color(0xc9a04a),
+                8,
+            ),
+            createRod(
+                [
+                    [-0.11, 0.019],
+                    [-0.04, 0.022],
+                    [0.056, 0.017],
+                ],
+                darken(red, 0.7),
+            ),
+            createRod(
+                [
+                    [-0.13, 0.016],
+                    [-0.108, 0.024],
+                ],
+                color(0xc9a04a),
+            ),
+        ]),
+        shine: paintShape(
+            createLoft(
+                THREAD.map((at) => ({ at: [...at], size: [0.0045, 0.0045] })),
+                { sides: 4, start: 0, end: 0 },
+            ),
+            paintPlain(red),
+            0,
+        ),
+    };
+};
+
 /** What was inside a walking cane: a narrow blade, a collar, and a heron's head at the other end. */
 export const createSwordcane = ({ color: hex, trim = 0x1f1c24 }: WornModel): WeaponShape => {
     const [silver, wood] = [color(hex), color(trim)];

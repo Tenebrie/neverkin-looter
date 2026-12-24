@@ -1,9 +1,10 @@
 import type { BuffName } from './names.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
+import { asItIs } from './healing.ts';
 import { toTicks } from './config.ts';
 import type { Content } from './content.ts';
-import { getActorDef } from './content.ts';
+import { getActorDef, isPlayer } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
 import { endRefunds } from './accounts.ts';
 import { isInside } from './dungeon.ts';
@@ -130,16 +131,18 @@ export function createRifts(
     loot: Pick<Loot, 'drop'>,
     drops: Pick<MonsterDrops, 'give'>,
     groundFor: (world: World) => Ground,
+    /** Ends whatever carries someone who is about to be somewhere else. */
+    stopCarrying: (actor: Actor) => void,
     /** Called once each time a boss has died, when the next level is open. */
     onCompleted: () => void,
 ) {
     /** What each player is standing in, by id, so a portal only takes those who walk into it. */
     const touching = new Map<number, number>();
 
-    const isPlayer = (actor: Actor) => getActorDef(content, actor).team === 'players';
+    const listPlayers = () => world.actors.filter((actor) => isPlayer(content, actor));
     const isInRift = ({ position }: Actor) =>
         world.rift !== null && isInside(world.rift.dungeon, position);
-    const insiders = () => world.actors.filter((actor) => isPlayer(actor) && isInRift(actor));
+    const insiders = () => listPlayers().filter(isInRift);
 
     /** Finds the boss and the portal of a rift that was saved before it knew them. */
     const completeRift = (rift: Rift): Rift => {
@@ -168,6 +171,7 @@ export function createRifts(
         const from = { ...actor.position };
         // Whatever was about to hit them is far away now.
         combat.forget(actor.id);
+        stopCarrying(actor);
         actor.position = { ...to };
         actor.velocity = { x: 0, y: 0 };
         getUsedTo(actor);
@@ -182,7 +186,7 @@ export function createRifts(
         if (world.rift || !content.rift) return;
         if (!Number.isInteger(level) || level < 1 || level > highest) return;
         const { generate, portal } = content.rift;
-        const plan = generate(world.rng, world.actors.filter(isPlayer).length, level);
+        const plan = generate(world.rng, listPlayers().length, level);
         const unitIds = new Map<number, number>();
         const place = (monster: PlacedMonster) => {
             const { kind, position, unit } = monster;
@@ -251,7 +255,7 @@ export function createRifts(
         if (!isInRift(actor)) return;
         world.returnTo = { ...world.returnTo, [actor.id]: { ...actor.position } };
         travel(actor, content.rift?.arrival ?? HOME);
-        combat.heal(actor, getMaxHealth(content, actor));
+        combat.heal(actor, asItIs(getMaxHealth(content, actor)));
     };
 
     const contextFor = (actor: Actor, entity: Entity, choice?: number): EntityContext => ({

@@ -3,12 +3,18 @@ import type { AffixFamily } from '../defineAffix.ts';
 import { defineAffix } from '../defineAffix.ts';
 
 // Ward: answers through the barrier, as it breaks and as it comes back. They do nothing without a
-// barrier from somewhere else, which bases give.
+// barrier from somewhere else, which bases give. Only supporting items have them.
 
 const ward = {
     kind: 'prefix',
     family: 'ward',
-    rollsOn: { weapon: 'any', torso: 'any', back: 'any', waist: 'any', legs: 'any' },
+    rollsOn: {
+        weapon: ['supporting'],
+        torso: ['supporting'],
+        back: ['supporting'],
+        waist: ['supporting'],
+        legs: ['supporting'],
+    },
 } as const satisfies AffixFamily;
 
 export const quickcharge = defineAffix({
@@ -30,7 +36,8 @@ export const sharedBarrier: BuffDef = {
     theme: { hot: 0xeafcff, main: 0x7fd8ff, deep: 0x1a4a7a },
     seconds: SHARED_SECONDS,
     // A stack for each point, so that the affix's value decides how much.
-    maxStacks: 100,
+    maxStacks: 1000,
+    strongestStays: true,
     stats: { barrier: 1 },
 };
 
@@ -47,7 +54,6 @@ export const sharing = defineAffix({
             if (change !== 'broken') return;
             for (const friend of ctx.friendsNear(ctx.wearer.position, SHARED_REACH)) {
                 if (friend === ctx.wearer) continue;
-                ctx.take(friend, 'sharedBarrier');
                 ctx.give(friend, 'sharedBarrier', Math.round(ctx.value));
             }
         },

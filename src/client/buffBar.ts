@@ -104,7 +104,12 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                 [others, []],
             ]);
             for (const { name, stacks, secondsLeft } of visible) {
-                const { tile: kind, maxStacks = 1 } = getBuffDef(content, name);
+                const {
+                    tile: kind,
+                    maxStacks = 1,
+                    showsAmount = false,
+                    stacksEndAlone = false,
+                } = getBuffDef(content, name);
                 const isCard = kind === 'card' || kind === 'nextCard';
                 const isGauge = kind === 'gauge' || kind === 'meter';
                 const row = isCard || kind === 'gauge' ? resources : others;
@@ -119,10 +124,13 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                     order.get(row)?.push(tile.element);
                     if (isGauge)
                         tile.element.style.setProperty('--part', `${(stacks / maxStacks) * 100}%`);
-                    // Many stacks are an amount, which a number would only clutter.
-                    const showsStacks = !isCard && !isGauge && stacks > 1 && maxStacks < 10;
+                    // Many stacks are an amount, which a number would only clutter, unless players go by it.
+                    const isCounted = showsAmount || (stacks > 1 && maxStacks < 10);
+                    const showsStacks = !isCard && !isGauge && isCounted;
                     setText(tile.stacks, showsStacks ? `${stacks}` : '');
-                    setText(tile.time, Number.isFinite(secondsLeft) ? `${secondsLeft}` : '');
+                    // Stacks that end one by one have no one time, and their number says how it goes.
+                    const hasTime = Number.isFinite(secondsLeft) && !stacksEndAlone;
+                    setText(tile.time, hasTime ? `${secondsLeft}` : '');
                 }
             }
             for (const key of unused) {

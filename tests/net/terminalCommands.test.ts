@@ -42,8 +42,12 @@ const content: Content = {
         mite: { ...wolf, radius: 0.2, unitSize: [4, 6] },
         boss: { ...wolf, radius: 1 },
         dummy: { ...stats, team: 'monsters', invulnerable: true },
+        practiceFriend: { ...stats, name: 'Pal', team: 'players', unplayed: true, neverDies: true },
     },
-    items: { cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] } },
+    items: {
+        cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] },
+        torch: { icon: '', name: 'Torch', wornOn: 'head', shape: ['#'], weakType: 'fire' },
+    },
     affixes: {
         warm: createAffix({ kind: 'prefix', family: 'warmth', rollsOn: { head: 'any' } }),
         ofSun: createAffix({ kind: 'suffix', family: 'sun', rollsOn: { head: 'any' } }),
@@ -51,6 +55,10 @@ const content: Content = {
         knitted: {
             ...createAffix({ kind: 'prefix', family: 'made', rollsOn: { head: 'any' } }),
             alters: { tags: ['woollen'] },
+        },
+        singed: {
+            ...createAffix({ kind: 'prefix', family: 'made', rollsOn: { head: 'any' } }),
+            alters: { weakType: 'fire' },
         },
         ofMoths: createAffix({ kind: 'suffix', family: 'moths', rollsOn: { head: ['woollen'] } }),
         ofDust: {
@@ -254,6 +262,7 @@ describe('items', () => {
         expect(client.fail('give cap common --affix warm')).toContain('up to 0 affixes');
         expect(client.fail('give cap --affix warm --affix warm')).toContain('only one affix');
         expect(client.fail('give cap --affix ofDust')).toContain('ofDust is shelved');
+        expect(client.fail('give torch --affix singed')).toContain('changes nothing about torch');
         expect(inBag()).toEqual([]);
     });
 
@@ -347,6 +356,14 @@ describe('kill', () => {
 });
 
 describe('conga', () => {
+    it('has a practice friend, whom using it again takes away', () => {
+        const friends = () => game.world.actors.filter(({ kind }) => kind === 'practiceFriend');
+        expect(client.run('friend', { x: 5, y: 0 })).toContain('Pal could use some healing');
+        expect(friends()).toMatchObject([{ position: { x: 5, y: 0 } }]);
+        client.run('friend');
+        expect(friends()).toEqual([]);
+    });
+
     it('invites everyone around who can dance, until it is used again', () => {
         expect(client.run('conga')).toContain('Nobody is around');
         client.run('spawn wolf rare', { x: 5, y: 0 });

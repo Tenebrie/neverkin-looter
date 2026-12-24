@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../../tests/support/host.ts';
 import { giveBuff } from '../../sim/buffs.ts';
+import { spawnEntity } from '../../sim/entities.ts';
 import { getExperienceAt } from '../../sim/levels.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
@@ -147,4 +148,66 @@ it('crushes whoever stands at the wall, also someone heavy', async () => {
         before = brute.health;
     }
     expect(losses.length).toBeGreaterThanOrEqual(2);
+});
+
+it('hits everyone in her way at any speed, and pays for all of the way', async () => {
+    const runWith = async (stacks: number) => {
+        const world = createWorld(1);
+        const simulation = createSimulation(content, world, strictHost);
+        const briar = spawnActor(world, content, 'sentinel', { x: -10, y: 0 });
+        briar.experience = getExperienceAt(content.levels, 3);
+        if (stacks > 0) giveBuff(content, briar, 'rapidSlashes', briar.id, { stacks });
+        giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
+        const row = [-8, -4, 0, 4, 8].map((x) => spawnActor(world, content, 'grunt', { x, y: 0 }));
+        for (const grunt of row) grunt.health = 1e6;
+        const skill = content.classes.sentinel.skills.indexOf('stampede');
+        const input = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 }, skill };
+        // Until she is out of sap, or at the edge of the town.
+        let ticks = 0;
+        do await simulation.step(new Map([[briar.id, input]]));
+        while (++ticks < 120 && briar.action);
+        return { missed: row.filter(({ health }) => health === 1e6).length, ticks };
+    };
+    const usual = await runWith(0);
+    expect(usual.missed).toBe(0);
+    for (const stacks of [100, 475, 2000]) {
+        const { missed, ticks } = await runWith(stacks);
+        expect({ stacks, missed }).toEqual({ stacks, missed: 0 });
+        expect(ticks).toBeLessThan(usual.ticks);
+    }
+});
+
+it('ends at the portal, and hits nobody between the town and where she arrives', async () => {
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    // Two rooms with a wall between them. She arrives in the right one.
+    const row = `#${'.'.repeat(9)}##${'.'.repeat(9)}#`;
+    const rows = ['#'.repeat(21), ...Array.from({ length: 19 }, () => row), '#'.repeat(21)];
+    const dungeon = {
+        ...{ origin: { x: 1000, y: 1000 }, cell: 2, rows },
+        entrance: { x: 1034, y: 1030 },
+    };
+    const gate = { x: 0, y: 0 };
+    const portal = spawnEntity(world, { kind: 'portal', position: gate }).id;
+    world.rift = { dungeon, props: [], openedAt: 0, portal };
+    const briar = spawnActor(world, content, 'sentinel', { x: -8, y: 0 });
+    briar.experience = getExperienceAt(content.levels, 3);
+    giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
+    // In the other room, on the straight line between the portal and where she arrives.
+    const asleep = [1008, 1014].map((x) => {
+        const grunt = spawnActor(world, content, 'grunt', { x, y: (1030 * x) / 1034 });
+        grunt.health = 1000;
+        grunt.asleep = true;
+        return grunt;
+    });
+    const before = asleep.map(({ position }) => ({ ...position }));
+    const slot = content.classes.sentinel.skills.indexOf('stampede');
+    const input = { move: { x: 0, y: 0 }, aim: { x: 2000, y: 0 }, skill: slot };
+    let ticks = 0;
+    for (; briar.position.x < 500 && ticks < 60; ticks++)
+        await simulation.step(new Map([[briar.id, input]]));
+    expect(briar.position.x).toBeGreaterThan(1000);
+    for (let i = 0; i < 12; i++) await simulation.step(new Map([[briar.id, input]]));
+    const after = asleep.map(({ health, position }) => ({ health, position }));
+    expect(after).toEqual(before.map((position) => ({ health: 1000, position })));
 });

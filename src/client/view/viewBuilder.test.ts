@@ -257,3 +257,33 @@ it('damage numbers show critical hits and what we take, and then go away', () =>
     ]);
     expect(builder.damageNumbers(100)).toEqual([]);
 });
+
+it('numbers show what was healed only to those it is about, and nothing that did nothing', () => {
+    const builder = createViewBuilder(content);
+    const world = createWorld();
+    const [hero, friend, other] = [0, 1, 2].map((x) =>
+        spawnActor(world, content, 'hero', { x, y: 0 }),
+    );
+    if (!hero || !friend || !other) throw new Error('Somebody is missing');
+    const target = spawnActor(world, content, 'dummy', { x: 0, y: 2 });
+    builder.view([hero, friend, other, target], origin, 0);
+    const heal = (source: Actor, healed: Actor, amount: number): SimEvent => ({
+        ...{ type: 'heal', source: source.id, target: healed.id, amount, damageType: 'life' },
+    });
+    const empty: SimEvent = {
+        ...{ type: 'hit', source: hero.id, target: target.id, amount: 0 },
+        ...{ damageType: 'physical', critical: true },
+    };
+    const all = [
+        heal(hero, friend, 4),
+        heal(friend, hero, 0.2),
+        heal(friend, other, 9),
+        heal(hero, other, 0),
+        empty,
+    ];
+    builder.record(all, 10, hero.id);
+    expect(builder.damageNumbers(12)).toMatchObject([
+        { kind: 'healed', text: '+4', position: { x: 1, y: 0 } },
+        { kind: 'healed', text: '+1', position: { x: 0, y: 0 } },
+    ]);
+});

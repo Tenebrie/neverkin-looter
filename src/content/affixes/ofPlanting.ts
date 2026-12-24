@@ -1,7 +1,8 @@
 import { defineAffix } from '../defineAffix.ts';
+import { STATIONARY } from '../gameWords.ts';
 
-/** How long one has to stand, in seconds, as the glossary says of being stationary. */
-const PLANTED = 1;
+/** The precision that comes with each point of armor, which is what it rolls. */
+const PRECISION_PER_ARMOR = 1.25;
 
 /** Rhythm: rewards standing your ground, the opposite of the Sidestep. */
 export const ofPlanting = defineAffix({
@@ -12,8 +13,8 @@ export const ofPlanting = defineAffix({
     tiers: [{ level: 1, min: 8, max: 8 }],
     grows: true,
     when: {
-        text: 'Gain {stat} while [[stationary]].',
-        holds: ({ stillFor }) => stillFor >= PLANTED,
-        stats: (value) => ({ armor: value, precision: 0.1 }),
+        text: 'Gain {stat} while [[stationary]]',
+        holds: ({ stillFor }) => stillFor >= STATIONARY,
+        stats: (value) => ({ armor: value, precision: Math.round(value * PRECISION_PER_ARMOR) }),
     },
 });

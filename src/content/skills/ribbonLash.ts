@@ -1,3 +1,4 @@
+import type { Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { SILK_THEME } from '../ribbons.ts';
 import { describeTip, isAtTip, LASH_ICON, LASH_RANGE, THIRD_DAMAGE } from '../ribbonTip.ts';
@@ -9,22 +10,28 @@ export const ribbonLash = definePlayerSkill({
         `Lash out with a ribbon for ${damage} damage, or ${describeTip(damage, tip)} with its tip.\nEvery third lash is wider, deals ${third} and ties a ribbon to whoever is furthest away.`,
     icon: LASH_ICON,
     theme: SILK_THEME,
-    vfx: { cast: 'lash', castFollows: true, pose: 'lash', explosion: 'snip' },
+    vfx: {
+        cast: 'lash',
+        castFollows: true,
+        pose: { melee: 'slash', ranged: 'quickShot', otherwise: 'lash' },
+        explosion: 'snip',
+    },
 
     scales: { damage: 'attack', third: 'attack' },
-    windup: 0.08,
-    recovery: 0.26,
+    windup: 0.3,
+    recovery: 0.32,
     moveFactor: 0.8,
     area: { range: LASH_RANGE, arc: toRadians(30) },
-    values: { damage: 1, tip: 2, third: THIRD_DAMAGE },
+    values: { damage: 1.8, tip: 2, third: THIRD_DAMAGE },
     followUp: { skill: 'thirdBeat', buff: 'beat', stacks: 2 },
     changeSelf: (self) => self.give('beat'),
     execute(ctx) {
         const { damage, tip } = ctx.values;
-        for (const target of ctx.targets()) {
-            const isTip = isAtTip(ctx.user.position, target.position);
-            void ctx.damage(target, damage * (isTip ? tip : 1));
-            if (isTip) ctx.show(target.position, 0.7);
+        const { position } = ctx.user;
+        const damageAt = (at: Readonly<Vec2>) => damage * (isAtTip(position, at) ? tip : 1);
+        for (const target of ctx.targets({ by: 'body', damage: damageAt })) {
+            void ctx.damage(target, damageAt(target.position));
+            if (isAtTip(position, target.position)) ctx.show(target.position, 0.7);
         }
     },
 });

@@ -2,6 +2,7 @@ import type { BuffName, SkillName } from './names.ts';
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
+import { getPointShare } from './statPoints.ts';
 import { getMaxHealthFrom, getStats, getWeaponSpeed, usesWeapons } from './stats.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 
@@ -29,7 +30,7 @@ function multiply(
 
 export const getMaxHealth = (
     content: Content,
-    actor: Embodied & Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>,
+    actor: Embodied & Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup'>>,
 ): number => getMaxHealthFrom(content, actor, getStats(content, actor));
 
 /** How large it is, compared with others of its kind. */
@@ -72,7 +73,7 @@ export function getMoveFactor(content: Content, actor: Actor): number {
 /** How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`. */
 export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName): number {
     const buffs = multiply(content, actor, (def) => def.skillSpeed);
-    const haste = 1 + getStats(content, actor).haste;
+    const haste = 1 + getPointShare(content, actor, getStats(content, actor).haste);
     const isSwung = skill !== undefined && usesWeapons(content, skill);
     return buffs * Math.max(0.1, haste) * (isSwung ? getWeaponSpeed(content, actor, skill) : 1);
 }

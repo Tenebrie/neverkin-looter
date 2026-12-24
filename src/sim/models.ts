@@ -173,6 +173,7 @@ export const WEAPON_NAMES = [
     'sabre',
     'rapier',
     'swordcane',
+    'overlock',
     'cleaver',
     'spear',
     'boathook',
@@ -180,6 +181,10 @@ export const WEAPON_NAMES = [
     'rivetGun',
     'staff',
     'pylonStaff',
+    'tarotDeck',
+    'gildedArcana',
+    'silverNeedle',
+    'sailmakersNeedle',
 ] as const;
 export type WeaponName = (typeof WEAPON_NAMES)[number];
 

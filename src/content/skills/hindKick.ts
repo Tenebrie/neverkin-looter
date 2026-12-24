@@ -21,8 +21,9 @@ export const hindKick = definePlayerSkill({
     vfx: { cast: 'kick', pose: 'kick' },
 
     scales: { damage: 'attack', tear: 'attack' },
-    windup: 0.3,
-    recovery: 0.32,
+    windup: 0.57,
+    // Short enough for a spear to still find them in the air.
+    recovery: 0.45,
     cooldown: 4,
     moveFactor: 0.4,
     area: { range: RADIUS, arc: toRadians(110) },
@@ -34,7 +35,7 @@ export const hindKick = definePlayerSkill({
         const middle = toVector(facing, RADIUS / 2);
         const spot = { x: position.x + middle.x, y: position.y + middle.y };
         await Promise.all(
-            ctx.opponents(spot, RADIUS).map(async (target) => {
+            ctx.opponents(spot, RADIUS, { hits: { by: 'body', damage } }).map(async (target) => {
                 const { landed } = await ctx.damage(
                     target,
                     damage + (ctx.isHeld(target) ? tear : 0),

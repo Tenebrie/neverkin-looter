@@ -8,6 +8,8 @@ import type { ActorInput, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 import { RIBBONS } from './ribbons.ts';
+import { ribbonLash } from './skills/ribbonLash.ts';
+import { thirdBeat } from './skills/thirdBeat.ts';
 
 const STILL = { x: 0, y: 0 };
 
@@ -158,7 +160,8 @@ it('ties a ribbon to someone with every third lash, and hits harder with the tip
     await close.run(0.3, { skill: 0 });
     expect(atTip).toBeCloseTo((close.lost()[0] ?? 0) * 2, 0);
     expect(worn()).toBe(RIBBONS);
-    await run(1, { skill: 0 });
+    // The rest of the first, the second, and up to where the third hits.
+    await run(ribbonLash.windup + 2 * ribbonLash.recovery + thirdBeat.windup + 0.1, { skill: 0 });
     expect(world.ties?.map(({ kind }) => kind)).toEqual(['held']);
 });
 

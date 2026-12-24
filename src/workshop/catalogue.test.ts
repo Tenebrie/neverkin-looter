@@ -54,7 +54,7 @@ describe('fields in words', () => {
     });
 
     it('say what they mean, also when there is nothing', () => {
-        expect(describeField('stats.haste', 0.06)).toBe('6%');
+        expect(describeField('stats.movementSpeed', 0.06)).toBe('6%');
         expect(describeField('stats.fireResistance', 10)).toBe('10');
         expect(describeField('dropLevels', { from: 6 })).toBe('level 6 and up');
         expect(describeField('dropLevels', null)).toBe('every level');

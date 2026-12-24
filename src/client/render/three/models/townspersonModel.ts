@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { TownspersonModel } from '../../renderer.ts';
 import type { BuildModel } from '../modelParts.ts';
-import type { Gesture } from '../personModel.ts';
+import type { AtRest } from '../personModel.ts';
 import { createPerson } from '../personModel.ts';
 import type { Dressed } from '../wornModels.ts';
 import { dressActor } from '../wornModels.ts';
@@ -30,7 +30,7 @@ export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { cre
         const shape = held[side];
         if (shape) hands[side].add(new THREE.Mesh(shape.clone(), painted));
     }
-    const gesture = (now: Gesture) => {
+    const work = (now: AtRest) => {
         const distance = Math.hypot(focusHere.x, focusHere.z);
         const angle = Math.atan2(-focusHere.z, focusHere.x);
         // Not at who is behind their back.
@@ -47,7 +47,7 @@ export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { cre
         for (const side of ['left', 'right'] as const) hands[side].position.copy(now[side]);
     };
 
-    const person = createPerson(look, painted, { gesture });
+    const person = createPerson(look, painted, { idle: work });
     const { body, chest, sway, wear, anchors } = person;
     const dressed: Dressed = {
         ...{ body, wear, anchors: { head: anchors.head }, materials: [painted] },

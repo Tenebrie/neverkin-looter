@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
-import { giveBuff } from './buffs.ts';
+import { giveBuff, takeBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { createSimulation } from './simulation.ts';
@@ -395,6 +395,54 @@ it('a pin holds until its owner gets away from it', async () => {
     await run(1.2);
     expect(walker.buffs).not.toHaveProperty('pinned');
     expect(walker.velocity.x).toBeCloseTo(6);
+});
+
+it('keeps the strongest of a buff whose stacks are its strength, whoever gives it', () => {
+    const shielding: Content = {
+        ...content,
+        buffs: {
+            shielded: { seconds: 5, maxStacks: 1000, strongestStays: true, stats: { barrier: 1 } },
+        },
+    };
+    const hero = spawnActor(createWorld(1), content, 'hero', { x: 0, y: 0 });
+    const give = (stacks: number, source: number) =>
+        giveBuff(shielding, hero, 'shielded', source, { stacks });
+    const age = () => (hero.buffs.shielded!.ticksLeft -= 60);
+    give(100, 1);
+    age();
+    give(20, 2);
+    expect(hero.buffs.shielded).toEqual({ stacks: 100, ticksLeft: 240, source: 1 });
+    // One as strong lets the time start over, and a stronger one takes its place.
+    give(100, 2);
+    expect(hero.buffs.shielded).toEqual({ stacks: 100, ticksLeft: 300, source: 2 });
+    give(150, 3);
+    expect(hero.buffs.shielded).toEqual({ stacks: 150, ticksLeft: 300, source: 3 });
+    // What a hit took from it is filled up by what another brings, and never above all of it.
+    hero.barrier = { left: 10, since: 0 };
+    give(20, 1);
+    expect(hero.barrier.left).toBe(30);
+    give(150, 1);
+    expect(hero.barrier.left).toBe(150);
+});
+
+it('ends stacks one after another where each lasts on its own, and takes the oldest first', () => {
+    const buffs = { quick: { seconds: 1, maxStacks: 10, stacksEndAlone: true } };
+    const ending: Content = { ...content, buffs };
+    const hero = spawnActor(createWorld(1), content, 'hero', { x: 0, y: 0 });
+    const pass = (ticks: number) => {
+        for (let tick = 0; tick < ticks; tick++) updateBuffs(ending, hero);
+    };
+    const stacks = () => hero.buffs.quick?.stacks ?? 0;
+    giveBuff(ending, hero, 'quick', hero.id, { stacks: 6 });
+    pass(30);
+    giveBuff(ending, hero, 'quick', hero.id, { stacks: 7 });
+    // Three of the first made room.
+    expect(stacks()).toBe(10);
+    takeBuff(hero, 'quick', 1);
+    pass(30);
+    expect(stacks()).toBe(7);
+    pass(30);
+    expect(stacks()).toBe(0);
 });
 
 it('healing over time adds to what is still to come', async () => {

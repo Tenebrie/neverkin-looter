@@ -31,21 +31,61 @@ Fervour, Precision, Haste, Tempo, Plate, Vigour) are gone: attack damage, spell 
 health belong to bases. What stays a plain number is either situational (one resistance) or agreed
 (movement on feet).
 
-| Family      | Members (one per item)                                                                                                                                                                                         | Slots                                     |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                                                | weapon, off hand, gloves                  |
-| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% buildup of that status                                        | weapon, gloves, hat, belt                 |
-| Opportunist | Against an enemy with a status: **Keen-eyed** +8% precision · **Cruel** +25% ferocity · **Exploiting** 10% more damage against one with two or more                                                            | weapon, gloves, hat                       |
-| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you                   | weapon, off hand, chest, legs, back, belt |
-| Reprisal    | Revenge (Melee), when a monster hits you up close: **Spiked** it takes 4 + 20% of your armor as physical · **Bracing** your next hit within 2 s deals 15% more · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves     |
-| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type                                                                                           | hat, chest, legs, back, feet, hooves      |
+| Family      | Members (one per item)                                                                                                                                                                              | Slots                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                                     | weapon, off hand, gloves                                   |
+| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% buildup of that status                             | weapon of that type, gloves, hat, belt                     |
+| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more (shelved)                                         | weapon, gloves, hat                                        |
+| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you        | supporting ones: weapon, off hand, chest, legs, back, belt |
+| Reprisal    | When you are hit in melee: **Spiked** your attacker takes 4 physical damage · **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves                      |
+| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type · **Anatine**: +4–6 of all four, on chest and legs only                        | hat, chest, legs, back, feet, hooves                       |
 
 Alignment is the flagship: it doesn't add damage, it moves damage. A spear with a Galvanised glove is
 part static, so it starts building shock, and its effects draw blue. Three Galvanised items make
 90% of it static, without a new skill. Buildup and Opportunist then turn what alignment
 reaches into a build.
 
-Every slot reaches at least three prefix families, so every slot can roll legendary.
+A try (2026-12-24): on a weapon, Buildup asks for the type that the weapon deals on its own. Nothing deals
+nature on its own yet, so Festering doesn't roll on weapons.
+
+Belts, legs and backs reach only two prefix families since Ward asks for supporting items, and nothing makes
+those supporting yet. A legendary there has two prefixes and three suffixes, which is still a legendary.
+
+### Altered: what an item can become
+
+From the user's draft (2026-12-24). They give their item a tag or another weak type, which opens it to
+the affixes that ask for it. What takes both hands has stronger versions of the first two, which are affixes of
+their own with the same name.
+
+| Member                                                               | What it does, from level 1, and from 6                                          | Slots                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ |
+| **Supporting**                                                       | Supporting, and 5–10, 8–15 Healing Power. Twice that for both hands             | weapon, off hand, gloves, hat, chest |
+| **Worried**                                                          | Supporting, and 2–4%, 4–6% movement speed in a group. Twice that for both hands | gloves, weapons for spells           |
+| **Kindled**, **Rimebound**, **Electrified**, **Weighted**, **Honed** | The weak alignment becomes fire, cold, static, kinetic or physical              | weapons of any other type            |
+| **Healing**                                                          | The weak alignment becomes Life, which heals allies and does nothing to enemies | weapons                              |
+
+Life heals 10% of the damage it would have been, and leaves Regeneration. Both are guesses for now, in
+`damageTypes.ts` and `ailments.ts`. No other affix gives Life, and nothing asks for Life items yet.
+
+### Swashbuckler: the guaranteed family on single-wielding weapons
+
+From the user's draft (2026-12-24). The first prefix of such a weapon is always one of these. They give
+**Affix Power** while the other hand is empty, which is called Swashbuckling: a share more of what other
+affixes rolled. None of them raises another. A second weapon brings affixes of its own, so these make
+one item's count for more.
+
+| Member        | This item, from level 1, and from 6 | Another item                       |
+| ------------- | ----------------------------------- | ---------------------------------- |
+| **Daring**    | 50–80%, 70–110%                     | none                               |
+| **Puffing**   | half as much as the other           | the chest armor: 80–110%, 100–140% |
+| **Strutting** | half as much as the other           | the boots or hooves: as Puffing    |
+| **Preening**  | half as much as the other           | the helmet: as Puffing             |
+
+**Of Rapid Slashes**, a suffix on the same weapons, gives 1–2% attack speed for each hit of the last 4 s,
+2–3% from level 6 and 3–5% from level 11, without a limit. It is shelved since 2026-12-24: the user reached
++3250% with it, loved it, and made it the effect of a unique instead, Overlock, see `itemDesign.md`. Swords that
+have it go on as they were. What bounds it is that nobody uses a skill more than once a tick, 60 times a
+second.
 
 ### Movement: the guaranteed family on feet and hooves
 
@@ -55,7 +95,7 @@ give up. Briar chooses twice.
 | Member         | What                                                               |
 | -------------- | ------------------------------------------------------------------ |
 | **Quick**      | +25% movement speed                                                |
-| **Purposeful** | +20% movement speed, and 6% more damage for 2 s after moving 1 s   |
+| **Purposeful** | +20% movement speed, and +10 haste while moving                    |
 | **Sure**       | +20% movement speed, and pushes and staggers hold you for 30% less |
 | **Light**      | +20% movement speed, and the dodge recharges 15% faster            |
 | **Quiet**      | +20% movement speed, and monsters notice you from 25% closer       |
@@ -70,7 +110,7 @@ They use the item reactions that the curios use, so most need nothing new in the
 | Suffix                | Habit                                                                        |
 | --------------------- | ---------------------------------------------------------------------------- |
 | **of the Sidestep**   | Gain 25% more damage for 1.5 s after dodging.                                |
-| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +10% precision.            |
+| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +10 precision.             |
 | **of the Opening**    | The first hit on each enemy deals 40% more.                                  |
 | **of Follow-through** | Every third hit on the same enemy deals 20% more.                            |
 | **of the Long Reach** | +15% damage against enemies farther than 6 m.                                |
@@ -83,20 +123,20 @@ Planting and Sidestep.
 
 ### State: how you are
 
-| Suffix                  | Habit                                                       |
-| ----------------------- | ----------------------------------------------------------- |
-| **of Nerve**            | On low health, below half: +15% damage and +10% haste.      |
-| **of Composure**        | Above 90% health: +12% damage.                              |
-| **of the Full Battery** | While your barrier is full: +10% spell damage.              |
-| **of Scar Tissue**      | When your barrier breaks, gain 8 armor for 4 s.             |
-| **of the Thaw**         | While a resistance is worn below 50%: regeneration doubled. |
+| Suffix                  | Habit                                                                  |
+| ----------------------- | ---------------------------------------------------------------------- |
+| **of Nerve**            | On low health, below half: +10 haste.                                  |
+| **of Composure**        | Above 90% health: +12% damage.                                         |
+| **of the Full Battery** | While your barrier is full: +10% spell damage.                         |
+| **of Scar Tissue**      | When your barrier breaks, gain 8 armor for 4 s.                        |
+| **of the Thaw**         | While a resistance is worn below 50%: Natural Health Recovery doubled. |
 
 ### Reward: what follows a kill
 
 | Suffix               | Habit                                                              |
 | -------------------- | ------------------------------------------------------------------ |
-| **of the Harvest**   | +3–5 health per kill (Harvest).                                    |
-| **of the Leech**     | 3% of damage dealt comes back as health, up to 4 a second (Leech). |
+| **of the Harvest**   | +3–5 health for a killing blow, where assists count.               |
+| **of the Leech**     | 3% of damage dealt comes back as health, up to 10% of it a second. |
 | **of Momentum**      | Each kill: +4% haste for 3 s, stacking to 5.                       |
 | **of the Scavenger** | Kills refill 1 s of the dodge's recharge.                          |
 
@@ -122,14 +162,14 @@ The others follow the statuses as they are built, so none of these is built befo
 Co-op affixes protect, heal, control and move, and never multiply damage, as agreed. They are what
 makes two players' gear talk to each other.
 
-| Suffix                  | Habit                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| **of the Lifeline**     | When a friend within 8 m falls below 30% health, you both gain 20 barrier. Once per 15 s.   |
-| **of Last Orders**      | Your kills heal friends within 8 m for 3 (a round on the house).                            |
-| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% movement speed for 2 s.                   |
-| **of the Relay**        | Your static buildup on an enemy also counts when your friend completes the fill.            |
-| **of the Tow Line**     | Your pushes pull enemies towards your nearest friend instead of away from you.              |
-| **of the Lookout**      | Enemies you hit are marked for 4 s: your friends' first hit on them can't miss its buildup. |
+| Suffix                  | Habit                                                                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **of the Lifeline**     | 20 barrier for another player in your presence who reaches low health. Once every 2 s, and whoever falls low in between gets it then, if they still are. |
+| **of Last Orders**      | Allies in your presence, you too, restore 3 health on killing blows of their own. Supporting gloves only.                                                |
+| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% movement speed for 2 s.                                                                                |
+| **of the Relay**        | Your static buildup on an enemy also counts when your friend completes the fill.                                                                         |
+| **of the Tow Line**     | Your pushes pull enemies towards your nearest friend instead of away from you.                                                                           |
+| **of the Lookout**      | Enemies you hit are marked for 4 s: your friends' first hit on them can't miss its buildup.                                                              |
 
 The Relay and Lookout are for shock as the user designed it: one player primes, the other strikes.
 
@@ -218,11 +258,13 @@ poison. A status, for Opportunist, is a type's ailment, or the freeze and Shock 
 lead to, each type once; Opportunist goes by the target as each hit lands, and the critical roll
 comes after it. Sharing's barrier lasts 6 s, and Retorting's force reaches 3 m. Reprisal answers a
 monster within 3 m, as what a hit came from isn't known; Bracing's hit is the next of a skill that
-lands, and Steadfast gives its armor for 3 s after the last hit. Ward rolls on the weapon slot too,
-which is also the off hand, and Weather on the slots above, so that every slot reaches three prefix
-and three suffix families: of Nerve also rolls on legs. Left out, for now: Wide and Lingering (area
-and duration), Sure (poise), and the Patina. Broken-in waits for the user's thoughts on patina. Of
-the Opening follows the first hit on each enemy with 40% of what it dealt again, as an extra hit
-that the enemy's defences don't take from a second time. Of the Sidestep gives its 25% to every
-hit that skills used after the dodge land within 1.5 s of it, and nothing else. Of the Lifeline
-throws its barrier as a friend falls below 30%, not again while they stay below.
+lands, however long that takes, and Steadfast gives its armor for 3 s after the last hit. Ward rolls
+on the weapon slot too, which is also the off hand, and Weather on the slots above, so that every
+slot reached three prefix and three suffix families then: of Nerve also rolls on legs. Left out, for now:
+Wide and Lingering (area and duration), Sure (poise), and the Patina. Broken-in waits for the user's
+thoughts on patina. Of the Opening follows the first hit on each enemy with 40% of what it dealt
+again, as an extra hit that the enemy's defences don't take from a second time. Of the Sidestep
+gives its 25% to every hit that skills used after the dodge land within 1.5 s of it, and nothing
+else. Of the Lifeline throws its barrier once for each time that a friend falls to low health.
+
+Shelved (2026-12-24): Exploiting, and of the Free Hand.

@@ -2,12 +2,16 @@ import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
 import type { Inventory } from '../../sim/inventory.ts';
 import type { BodyDef } from '../../sim/items.ts';
 import { getItemDef } from '../../sim/items.ts';
-import { getMaxHealth, getSize, isSpared } from '../../sim/actorStats.ts';
+import { getMaxHealth, getSize, getSkillSpeed, isSpared } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
-import { getActorDef, getBuffDef } from '../../sim/content.ts';
+import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
 import { getRecoveryProgress, getTurn, getWindupProgress } from '../../sim/skills.ts';
-import { getSlotInTurn } from '../../sim/stats.ts';
+import { getHeldInTurn } from '../../sim/stats.ts';
+import type { SkillName } from '../../sim/names.ts';
+import type { Pose, PoseByWeapon } from '../../sim/vfx.ts';
+import { ALL_MOVES } from '../../sim/vfx.ts';
+import type { WeaponDef } from '../../sim/weapons.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter } from '../buffMeters.ts';
@@ -19,6 +23,8 @@ import { getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
 /** How high someone flies, and how fast they come down if something ends it early. */
 const LIFT = { height: 2.2, fallPerSecond: 9 };
+
+const MOVES: ReadonlySet<string> = new Set(ALL_MOVES);
 
 /** For actors that don't have their own. */
 const PLAIN_MODEL: ActorModel = { name: 'capsule', color: 0xffffff, height: 1.8 };
@@ -106,20 +112,33 @@ export function createActorViews(content: Content, hits: RecentHits) {
 /** What the skill in use makes the body do. */
 function getPose(content: Content, actor: Actor): ActorView['pose'] {
     if (!actor.action) return undefined;
-    const name = getSkillVfx(content, actor.action.skill, actor.kind).pose;
+    const { pose } = getSkillVfx(content, actor.action.skill, actor.kind);
     const windup = getWindupProgress(actor, content);
     const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
-    if (!name || progress === undefined) return undefined;
+    if (!pose || progress === undefined) return undefined;
     const turn = getTurn(actor);
-    const slot = getSlotInTurn(content, actor, actor.action.skill, turn);
+    const held = getHeldInTurn(content, actor, actor.action.skill, turn);
     // Fists take turns as well.
-    const isLeft = slot === undefined ? turn % 2 === 1 : slot === 'offHand';
+    const isLeft = held ? held.slot === 'offHand' : turn % 2 === 1;
+    const name = typeof pose === 'string' ? pose : choosePose(pose, held?.weapon);
     const { heading } = actor.action;
     return {
         ...{ name, progress },
+        ...(MOVES.has(name) && { lasts: getSeconds(content, actor, actor.action.skill) }),
         ...(isLeft && { isLeft }),
         ...(heading !== undefined && { heading }),
     };
+}
+
+/** What a skill looks like with this weapon, or with bare hands. */
+const choosePose = (poses: PoseByWeapon, weapon: WeaponDef | undefined): Pose =>
+    !weapon || weapon.fights === 'mixed' ? poses.otherwise : poses[weapon.fights];
+
+/** How long a skill takes before and after it takes effect, as fast as someone uses it now. */
+function getSeconds(content: Content, actor: Actor, skill: SkillName) {
+    const { windup, recovery } = getSkillDef(content, skill);
+    const speed = getSkillSpeed(content, actor, skill);
+    return { windup: windup / speed, recovery: recovery / speed };
 }
 
 /** The colour of the ghosts that the skill in use leaves behind, if it does. */

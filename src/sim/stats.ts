@@ -1,5 +1,5 @@
 import type { BuffName, SkillName } from './names.ts';
-import type { AffixDef, TargetState } from './affixes.ts';
+import type { TargetState } from './affixes.ts';
 import { findAffixDef, getAlteredDef, getWearerState, readAffixState } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
@@ -7,13 +7,17 @@ import type { Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
+import type { Points, PointStat } from './statPoints.ts';
 import type { WeaponDef } from './weapons.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorIdentity } from './world.ts';
+import type { Wielder, WornAffix } from './wornAffixes.ts';
+import { getWornState, listWornAffixes } from './wornAffixes.ts';
 
 // The numbers that classes, items and buffs add up, and what they come to.
 
-export const DAMAGE_TYPES = [
+/** What hurts whoever it hits, and what they can resist. */
+export const HARMFUL_TYPES = [
     'physical',
     'kinetic',
     'fire',
@@ -24,7 +28,17 @@ export const DAMAGE_TYPES = [
     'spirit',
 ] as const;
 
-export type DamageType = (typeof DAMAGE_TYPES)[number];
+/** What does nothing to enemies and heals allies instead, see `DamageTypeDef.heals`. */
+export const HEALING_TYPES = ['life'] as const;
+
+export const DAMAGE_TYPES = [...HARMFUL_TYPES, ...HEALING_TYPES] as const;
+
+export type HarmfulType = (typeof HARMFUL_TYPES)[number];
+export type HealingType = (typeof HEALING_TYPES)[number];
+export type DamageType = HarmfulType | HealingType;
+
+export const isHealingType = (type: DamageType): type is HealingType =>
+    (HEALING_TYPES as readonly DamageType[]).includes(type);
 
 /** How much of each type something deals. As weights, which are shared out. */
 export type DamageMix = Readonly<Partial<Record<DamageType, number>>>;
@@ -36,9 +50,9 @@ export type Power = 'attack' | 'spell';
 export type SkillPower = Power | 'weapon';
 
 /** Armor works against these. */
-export const WEAPON_TYPES: readonly DamageType[] = ['physical', 'kinetic'];
+export const WEAPON_TYPES: readonly HarmfulType[] = ['physical', 'kinetic'];
 
-export type ResistanceStat = `${DamageType}Resistance`;
+export type ResistanceStat = `${HarmfulType}Resistance`;
 export type IncreaseStat = `${DamageType}Increased`;
 export type BuildUpStat = `${DamageType}BuildUp`;
 
@@ -53,12 +67,18 @@ export type StatName =
     /** A share more damage, after increases, which multiplies with other sources of it. */
     | 'moreDamage'
     | IncreaseStat
-    /** The chance of a critical hit. */
+    /** The chance of a critical hit that someone has by nature, the same at every level. */
+    | 'criticalChance'
+    /** The extra damage of a critical hit by nature: 0.5 is half as much again. */
+    | 'criticalDamage'
+    /** In points, for a higher chance of critical hits, see `getCriticalChance`. */
     | 'precision'
-    /** The extra damage of a critical hit: 0.5 is half as much again. */
+    /** In points, for more damage of critical hits, see `getCriticalDamage`. */
     | 'ferocity'
-    /** A share faster to use skills. */
+    /** In points, to use skills faster, see `getSkillSpeed`. */
     | 'haste'
+    /** A share faster to attack with weapons, which other skills don't get. */
+    | 'weaponSpeed'
     /** A share faster for cooldowns to recover: 1 is twice as fast. */
     | 'tempo'
     /** A share faster to walk: 0.1 is 10% faster. */
@@ -77,18 +97,23 @@ export type StatName =
     | 'barrier'
     /** Seconds sooner that the barrier starts to fill up again after a hit. */
     | 'barrierSooner'
-    /** Health per second. It also refills resistances. */
-    | 'regeneration'
+    /** In points, to restore more health to anyone, see `countHealing`. */
+    | 'healingPower'
+    /** Health per second. */
+    | 'naturalHealthRecovery'
     /** A share more damage that each point of resistance holds. */
     | 'fortitude'
     /** A share faster for resistances to refill. */
-    | 'restoration'
+    | 'naturalResistanceRecovery'
     /** In points, where 100 takes away all of a hit. Wears down as it does, see `defences.ts`. */
     | ResistanceStat;
 
 export type StatLine = Readonly<Partial<Record<StatName, number>>>;
 
-export type Stats = Readonly<Record<StatName, number>>;
+/** What someone's stats add up to. Those in points have to be turned into shares, see `statPoints.ts`. */
+export type Stats = Readonly<
+    Record<Exclude<StatName, PointStat>, number> & Record<PointStat, Points>
+>;
 
 type TypeStat = ResistanceStat | IncreaseStat | BuildUpStat;
 
@@ -98,9 +123,12 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     spellPower: 0,
     increased: 0,
     moreDamage: 0,
+    criticalChance: 0,
+    criticalDamage: 0,
     precision: 0,
     ferocity: 0,
     haste: 0,
+    weaponSpeed: 0,
     tempo: 0,
     movementSpeed: 0,
     dodgeRecovery: 0,
@@ -109,18 +137,20 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     armor: 0,
     barrier: 0,
     barrierSooner: 0,
-    regeneration: 0,
+    healingPower: 0,
+    naturalHealthRecovery: 0,
     fortitude: 0,
-    restoration: 0,
+    naturalResistanceRecovery: 0,
 };
 
-const zeroOfType = (type: DamageType) =>
-    ({ [`${type}Resistance`]: 0, [`${type}Increased`]: 0, [`${type}BuildUp`]: 0 }) as Record<
-        TypeStat,
-        0
-    >;
+const zeroOfType = (type: DamageType) => ({ [`${type}Increased`]: 0, [`${type}BuildUp`]: 0 });
 
-const ZERO: Stats = Object.assign({}, ZERO_OF_ITS_OWN, ...DAMAGE_TYPES.map(zeroOfType)) as Stats;
+const ZERO = Object.assign(
+    {},
+    ZERO_OF_ITS_OWN,
+    ...DAMAGE_TYPES.map(zeroOfType),
+    ...HARMFUL_TYPES.map((type) => ({ [`${type}Resistance`]: 0 })),
+) as Readonly<Record<StatName, number>>;
 
 /** Stats that are counted as they are, rather than as shares. Resistances are in points too. */
 export const FLAT_STATS: ReadonlySet<StatName> = new Set([
@@ -130,24 +160,28 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'armor',
     'barrier',
     'barrierSooner',
-    'regeneration',
+    'naturalHealthRecovery',
+    'precision',
+    'ferocity',
+    'haste',
+    'healingPower',
 ]);
 
 /** Stats that multiply across sources instead of adding up: 20% more and 20% more are 44% more. */
 export const MORE_STATS: ReadonlySet<StatName> = new Set(['moreDamage']);
 
-export const resistanceOf = (type: DamageType): ResistanceStat => `${type}Resistance`;
+export const resistanceOf = (type: HarmfulType): ResistanceStat => `${type}Resistance`;
 
 type Wearer = ActorIdentity &
     Pick<Actor, 'buffs'> &
-    Partial<Pick<Actor, 'inventory' | 'health' | 'pace'>>;
-
-/** What decides which weapons someone holds. */
-export type Wielder = ActorIdentity & Partial<Pick<Actor, 'inventory'>>;
+    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup'>>;
 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
     actor.inventory ? getWornItems(actor.inventory) : [];
+
+/** Stats to add more to, all of them as plain numbers. */
+const copyStats = (stats: Stats) => ({ ...stats }) as unknown as Record<string, number>;
 
 /** Adds a stat line to a sum, `times` over. Those in `MORE_STATS` multiply instead. */
 function addStats(sum: Record<string, number>, line: StatLine | undefined, times = 1): void {
@@ -158,42 +192,26 @@ function addStats(sum: Record<string, number>, line: StatLine | undefined, times
     }
 }
 
-/** An affix whose stats go by what holds now or by what it remembers, so they can't be kept. */
-interface LiveAffix {
-    item: Item;
-    id: string;
-    def: AffixDef;
-    value: number;
+/** The affixes whose stats don't change while it wears the same, by the list that they are from. */
+const steadyCache = new WeakMap<readonly WornAffix[], WornAffix[]>();
+/** Those whose stats go by what holds now or by what they remember, which `getStats` asks every time. */
+const liveCache = new WeakMap<readonly WornAffix[], WornAffix[]>();
+
+function keepIn(
+    cache: WeakMap<readonly WornAffix[], WornAffix[]>,
+    affixes: readonly WornAffix[],
+    counts: (affix: WornAffix) => boolean,
+): WornAffix[] {
+    const known = cache.get(affixes) ?? affixes.filter(counts);
+    cache.set(affixes, known);
+    return known;
 }
 
-/** The affixes of what it wears whose stats don't change while it wears them. */
-const steadyCache = new WeakMap<object, [AffixDef, number][]>();
-/** The others, which `getStats` asks again every time. */
-const liveCache = new WeakMap<object, LiveAffix[]>();
+const getSteadyAffixes = (affixes: readonly WornAffix[]) =>
+    keepIn(steadyCache, affixes, ({ def }) => def.stats !== undefined && !def.state);
 
-function sortAffixes(content: Content, worn: Inventory['worn']) {
-    const [steady, live]: [[AffixDef, number][], LiveAffix[]] = [[], []];
-    for (const item of new Set(Object.values(worn))) {
-        for (const { id, value } of item.affixes ?? []) {
-            const def = findAffixDef(content, id);
-            if (!def) continue;
-            if (def.stats && !def.state) steady.push([def, value]);
-            if (def.when || (def.stats && def.state)) live.push({ item, id, def, value });
-        }
-    }
-    steadyCache.set(worn, steady);
-    liveCache.set(worn, live);
-}
-
-const getSteadyAffixes = (content: Content, worn: Inventory['worn']) => {
-    if (!steadyCache.has(worn)) sortAffixes(content, worn);
-    return steadyCache.get(worn) ?? [];
-};
-
-const getLiveAffixes = (content: Content, worn: Inventory['worn']) => {
-    if (!liveCache.has(worn)) sortAffixes(content, worn);
-    return liveCache.get(worn) ?? [];
-};
+const getLiveAffixes = (affixes: readonly WornAffix[]) =>
+    keepIn(liveCache, affixes, ({ def }) => !!def.when || (def.stats !== undefined && !!def.state));
 
 const NOTHING_WORN: Inventory['worn'] = {};
 type ByDef = Map<ActorDef, Stats>;
@@ -220,11 +238,11 @@ function getSteadyStats(content: Content, actor: Wearer): Stats {
     const sum: Record<string, number> = { ...ZERO };
     addStats(sum, def.stats);
     for (const item of getWorn(actor)) addStats(sum, getItemDef(content, item.kind).stats);
-    for (const [affix, value] of getSteadyAffixes(content, worn))
+    for (const { def: affix, value } of getSteadyAffixes(listWornAffixes(content, actor)))
         addStats(sum, affix.stats?.(value, {}));
     for (const [name, { stacks }] of Object.entries(actor.buffs))
         addStats(sum, getBuffDef(content, name).stats, stacks);
-    const stats = sum as Stats;
+    const stats = sum as unknown as Stats;
     byDef.set(def, stats);
     return stats;
 }
@@ -264,9 +282,8 @@ export function listSources(
     for (const item of getWorn(actor)) {
         const itemDef = getItemDef(content, item.kind);
         add(itemDef.name, itemDef.stats);
-        for (const { id, value } of item.affixes ?? []) {
-            const affix = findAffixDef(content, id);
-            if (!affix) continue;
+        for (const { item: on, id, def: affix, value } of listWornAffixes(content, actor)) {
+            if (on !== item) continue;
             const state = readAffixState(affix, item, id);
             add(affix.name, affix.stats?.(value, state));
             if (affix.when && isHolding(content, actor, item, id))
@@ -280,16 +297,14 @@ export function listSources(
     return sources;
 }
 
-/** Whether an affix's condition holds for its wearer now, as `getStats` asks it. */
+/** Whether an affix does anything for its wearer now, and its condition holds, as `getStats` asks it. */
 export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
     const def = findAffixDef(content, id);
+    const worn = getWornState(content, actor);
+    if (def?.needs && !def.needs(worn)) return false;
     if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
-    const wearer = getWearerState(
-        actor,
-        getMaxHealthFrom(content, actor, steady),
-        isSingleWielding(content, actor),
-    );
+    const wearer = getWearerState(actor, getMaxHealthFrom(content, actor, steady), worn);
     return def.when.holds(wearer, readAffixState(def, item, id));
 }
 
@@ -300,12 +315,12 @@ export function isHolding(content: Content, actor: Wearer, item: Item, id: strin
  */
 export function getStats(content: Content, actor: Wearer): Stats {
     const steady = getSteadyStats(content, actor);
-    const live = getLiveAffixes(content, actor.inventory?.worn ?? NOTHING_WORN);
+    const live = getLiveAffixes(listWornAffixes(content, actor));
     if (live.length === 0) return steady;
     const wearer = getWearerState(
         actor,
         getMaxHealthFrom(content, actor, steady),
-        isSingleWielding(content, actor),
+        getWornState(content, actor),
     );
     let key = '';
     const holding = live.map(({ item, id, def }) => {
@@ -318,15 +333,16 @@ export function getStats(content: Content, actor: Wearer): Stats {
     liveSums.set(steady, sums);
     const known = sums.get(key);
     if (known) return known;
-    const sum: Record<string, number> = { ...steady };
+    const sum = copyStats(steady);
     live.forEach(({ item, id, def, value }, index) => {
         if (def.state) addStats(sum, def.stats?.(value, readAffixState(def, item, id)));
         const state = holding[index];
         if (state && def.when) addStats(sum, def.when.stats(value, state));
     });
     if (sums.size >= LIVE_SUMS_KEPT) sums.clear();
-    sums.set(key, sum as Stats);
-    return sum as Stats;
+    const stats = sum as unknown as Stats;
+    sums.set(key, stats);
+    return stats;
 }
 
 /**
@@ -340,15 +356,13 @@ export function getAfterDodgeStats(
     seconds: number,
 ): Stats | undefined {
     let sum: Record<string, number> | undefined;
-    for (const item of getWorn(actor)) {
-        for (const { id, value } of item.affixes ?? []) {
-            const afterDodge = findAffixDef(content, id)?.afterDodge;
-            if (!afterDodge || seconds > afterDodge.seconds) continue;
-            sum ??= { ...stats };
-            addStats(sum, afterDodge.stats(value));
-        }
+    for (const { def, value } of listWornAffixes(content, actor)) {
+        const { afterDodge } = def;
+        if (!afterDodge || seconds > afterDodge.seconds) continue;
+        sum ??= copyStats(stats);
+        addStats(sum, afterDodge.stats(value));
     }
-    return sum as Stats | undefined;
+    return sum as unknown as Stats | undefined;
 }
 
 /**
@@ -363,38 +377,43 @@ export function getAgainstStats(
 ): Stats | undefined {
     let sum: Record<string, number> | undefined;
     let state: TargetState | undefined;
-    for (const item of getWorn(actor)) {
-        for (const { id, value } of item.affixes ?? []) {
-            const against = findAffixDef(content, id)?.against;
-            if (!against) continue;
-            state ??= target();
-            if (!against.holds(state)) continue;
-            sum ??= { ...stats };
-            addStats(sum, against.stats(value));
-        }
+    for (const { def, value } of listWornAffixes(content, actor)) {
+        const { against } = def;
+        if (!against) continue;
+        state ??= target();
+        if (!against.holds(state)) continue;
+        sum ??= copyStats(stats);
+        addStats(sum, against.stats(value));
     }
-    return sum as Stats | undefined;
+    return sum as unknown as Stats | undefined;
 }
 
+/** So much damage of each type. */
+export type DamageAmounts = Readonly<Partial<Record<DamageType, number>>>;
+
 /**
- * Its stats for the next hit of its skills that lands: these, and what its buffs add to it, see
- * `BuffDef.nextHit`. Nothing if no buff does. `spend` takes away the buffs that it counted.
+ * What its buffs add to the next hit of its skills that lands: its stats for that hit, which are these
+ * and `BuffDef.nextHit`, and damage on top, see `BuffDef.nextHitDamage`. Nothing if no buff does.
+ * `spend` takes away the buffs that it counted.
  */
-export function getNextHitStats(
+export function getNextHit(
     content: Content,
     actor: Wearer,
     stats: Stats,
     spend: (buff: BuffName) => void,
-): Stats | undefined {
-    let sum: Record<string, number> | undefined;
-    for (const name of Object.keys(actor.buffs)) {
-        const nextHit = getBuffDef(content, name).nextHit;
-        if (!nextHit) continue;
-        sum ??= { ...stats };
+): { stats: Stats; damage: DamageAmounts } | undefined {
+    const sum = copyStats(stats);
+    const damage: Partial<Record<DamageType, number>> = {};
+    let isSpent = false;
+    for (const [name, { stacks }] of Object.entries(actor.buffs)) {
+        const { nextHit, nextHitDamage } = getBuffDef(content, name);
+        if (!nextHit && !nextHitDamage) continue;
         addStats(sum, nextHit);
+        addMix(damage, nextHitDamage ?? {}, stacks);
         spend(name);
+        isSpent = true;
     }
-    return sum as Stats | undefined;
+    return isSpent ? { stats: sum as unknown as Stats, damage } : undefined;
 }
 
 /** An item that is a weapon. */
@@ -413,6 +432,7 @@ function getHeldWeapons(content: Content, actor: Wielder) {
             ...{ def, weapon: def.weapon, slot: slots[place]?.name },
             ...(def.tags && { tags: def.tags }),
             ...(def.weakType && { weakType: def.weakType }),
+            ...(def.fills !== undefined && { fills: def.fills }),
         }));
 }
 
@@ -420,26 +440,16 @@ function getHeldWeapons(content: Content, actor: Wielder) {
 export const getWeapons = (content: Content, actor: Wielder): WeaponItemDef[] =>
     getHeldWeapons(content, actor).map(({ def }) => def);
 
-/** Whether it holds one weapon in one hand, and nothing in the other. */
-function isSingleWielding(content: Content, actor: Wielder): boolean {
-    const [held, ...others] = getHeldWeapons(content, actor);
-    if (!held || others.length > 0) return false;
-    const { slots = [] } = getActorDef(content, actor).body ?? {};
-    const hands = slots.filter(({ takes }) => [held.def.wornOn].flat().includes(takes));
-    // What fills both hands is in both, and what isn't a weapon, such as a shield, is in the other.
-    return hands.filter(({ name }) => actor.inventory?.worn[name]).length === 1;
-}
-
-/** The slot of the weapon whose turn it is with a skill. Undefined for bare hands. */
-export function getSlotInTurn(
+/** The weapon whose turn it is with a skill, and the slot it is in. Undefined for bare hands. */
+export function getHeldInTurn(
     content: Content,
     actor: Wielder,
     skill: SkillName,
     turn: number,
-): string | undefined {
+): { weapon: WeaponDef; slot: string | undefined } | undefined {
     const { needs } = content.skills[skill] ?? {};
     const weapons = pickWeapons(getHeldWeapons(content, actor), needs) ?? [];
-    return weapons[turn % Math.max(1, weapons.length)]?.slot;
+    return weapons[turn % Math.max(1, weapons.length)];
 }
 
 /**
@@ -462,12 +472,16 @@ const getWeaponInTurn = (content: Content, actor: Wielder, skill: SkillName, tur
 /** How much faster two weapons swing than one. */
 export const TWO_WEAPONS_SPEED = 1.3;
 
-/** How fast its weapons attack, compared with bare hands: all of them, or those that a skill uses. */
-export function getWeaponSpeed(content: Content, actor: Wielder, skill?: SkillName): number {
+/**
+ * How fast it attacks, compared with bare hands: with all of its weapons, or those that a skill uses, and
+ * with what adds to the speed of attacks.
+ */
+export function getWeaponSpeed(content: Content, actor: Wearer, skill?: SkillName): number {
+    const faster = Math.max(0.1, 1 + getStats(content, actor).weaponSpeed);
     const weapons = getWeaponsFor(content, actor, skill) ?? [];
-    if (weapons.length === 0) return 1;
+    if (weapons.length === 0) return faster;
     const mean = weapons.reduce((sum, { weapon }) => sum + (weapon.speed ?? 1), 0) / weapons.length;
-    return weapons.length > 1 ? mean * TWO_WEAPONS_SPEED : mean;
+    return faster * (weapons.length > 1 ? mean * TWO_WEAPONS_SPEED : mean);
 }
 
 /**
@@ -573,9 +587,9 @@ export function getAlignment(content: Content, actor: Wearer): Alignment {
         const def = getAlteredDef(content, item);
         addMix(own, def.types ?? {});
         if (def.weakType) weakTypes.push(def.weakType);
-        for (const { id, value } of item.affixes ?? [])
-            addMix(own, findAffixDef(content, id)?.types?.(value) ?? {});
     }
+    for (const { def, value } of listWornAffixes(content, actor))
+        addMix(own, def.types?.(value) ?? {});
     const left = 1 - sumOf(own);
     if (left > 0) {
         const byNature = getNaturalTypes(content, actor) ?? { physical: 1 };
@@ -604,6 +618,41 @@ export function getMainType(mix: DamageMix): DamageType {
     for (const type of DAMAGE_TYPES) if ((mix[type] ?? 0) > (mix[main] ?? 0)) main = type;
     return main;
 }
+
+/** Less than this much of a mix heals nobody, and doesn't let anyone aim at allies. */
+const LEAST_HEALING = 0.01;
+
+/** How much of a mix are types that heal, from 0 to 1. */
+export function getHealingShare(mix: DamageMix): number {
+    let share = 0;
+    for (const type of HEALING_TYPES) share += mix[type] ?? 0;
+    // Shares are divided, so exactly the least may be a hair less.
+    return share >= LEAST_HEALING - 1e-9 ? share : 0;
+}
+
+/**
+ * What a mix does to enemies: only its harmful types, as shares that add up to 1 again, and how much of
+ * the whole they are.
+ */
+export function getHarm(mix: DamageMix): { types: DamageMix; share: number } {
+    if (!HEALING_TYPES.some((type) => (mix[type] ?? 0) > 0)) return { types: mix, share: 1 };
+    const types: Partial<Record<DamageType, number>> = {};
+    for (const type of HARMFUL_TYPES) addMix(types, { [type]: mix[type] ?? 0 });
+    const share = sumOf(types);
+    if (share <= 0) return { types: {}, share: 0 };
+    return {
+        types: Object.fromEntries(Object.entries(types).map(([type, one]) => [type, one / share])),
+        share,
+    };
+}
+
+/** Of the types in a mix that heal, the one with the largest share. */
+export const getMainHealing = (mix: DamageMix): HealingType =>
+    HEALING_TYPES.reduce((main, type) => ((mix[type] ?? 0) > (mix[main] ?? 0) ? type : main));
+
+/** Whether what someone does heals others, so that they can aim at them. */
+export const canHeal = (content: Content, actor: Wearer): boolean =>
+    getHealingShare(getDamageMix(content, actor)) > 0;
 
 /** A skill's own type, if it has one, or else the user's mix. */
 export function getSkillMix(content: Content, actor: Wearer, skill: SkillName): DamageMix {

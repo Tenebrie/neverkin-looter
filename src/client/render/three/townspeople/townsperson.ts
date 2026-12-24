@@ -1,5 +1,5 @@
 import type * as THREE from 'three/webgpu';
-import type { Gesture } from '../personModel.ts';
+import type { AtRest } from '../personModel.ts';
 import type { PersonLook } from '../personShapes.ts';
 
 /** What someone does while they stand at their place. */
@@ -9,7 +9,7 @@ export interface Idle {
      * Shoulders are at y 0.5, and an arm reaches 0.57. Also how far the chest turns, and how far the
      * head bows over the work: it comes up by itself for whoever is close.
      */
-    now: Gesture;
+    now: AtRest;
     /** From 0, busy, to 1, when our character is close and has their attention. */
     attention: number;
     /** What they hold follows the hands. It can be turned here. */

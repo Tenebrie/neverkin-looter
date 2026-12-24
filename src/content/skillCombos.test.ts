@@ -9,6 +9,8 @@ import type { Actor, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 import { TAPPED } from './treeSap.ts';
+import { hindKick } from './skills/hindKick.ts';
+import { spearThrust } from './skills/spearThrust.ts';
 
 // How skills work together: what one leaves on an enemy, another makes use of.
 
@@ -147,7 +149,7 @@ it('jabs draw sap from enemies that something holds', async () => {
         const [enemy] = enemies;
         if (enemy && buff !== undefined) give(enemy, buff);
         await run(1 / 60, 0);
-        await run(0.2);
+        await run(spearThrust.windup + 0.1);
         return hero.buffs.sap?.stacks ?? 0;
     };
     const free = await gain();
@@ -175,9 +177,12 @@ it('someone heavy goes through Briar’s whole combo, but is never helpless', as
     boss.health = 1e5;
     boss.stamina = 1e5;
     await run(0.05, slotOf('hindKick'));
-    await run(0.7);
+    await run(hindKick.windup + 0.05);
     expect(boss.buffs).toHaveProperty('airborne');
     expect(isStunned(content, boss)).toBe(false);
+    await run(hindKick.recovery);
+    // Not asked for at once, as nobody is that quick.
+    await run(0.1);
     await run(0.05, 'secondary');
     await run(0.6);
     // As for anyone else in the air, rather than only pinned.

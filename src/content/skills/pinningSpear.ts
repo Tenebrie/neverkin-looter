@@ -43,14 +43,22 @@ export const pinningSpear = definePlayerSkill({
     values,
     outlivesUser: true,
     async execute(ctx) {
-        const { speed, width, carry } = ctx.values;
+        const { damage, speed, width, carry } = ctx.values;
         const { facing } = ctx.user;
         const start = { ...ctx.user.position };
         const met = new Set<number>();
         const hits: Promise<void>[] = [];
+        /** Where it last looked. Nowhere at first, so that it meets nobody behind her. */
+        let from: Vec2 | undefined;
         for (let flown = width; flown <= RANGE; flown += speed * STEP) {
             const way = toVector(facing, flown);
-            for (const target of ctx.opponents({ x: start.x + way.x, y: start.y + way.y }, width)) {
+            const at = { x: start.x + way.x, y: start.y + way.y };
+            const inTheWay = ctx.opponents(at, width, {
+                from: from ?? at,
+                hits: { by: 'projectile', damage, pierces: true },
+            });
+            from = at;
+            for (const target of inTheWay) {
                 if (met.has(target.id)) continue;
                 met.add(target.id);
                 hits.push(pin(ctx, target, toVector(facing, carry)));

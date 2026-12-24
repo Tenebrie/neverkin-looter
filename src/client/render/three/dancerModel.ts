@@ -13,11 +13,11 @@ import {
     ramp,
 } from './loftShapes.ts';
 import type { PersonBuild } from './personBuild.ts';
-import type { Gesture } from './personModel.ts';
+import type { AtRest, Doing } from './personModel.ts';
 import { createPerson, HAIR_ROOT } from './personModel.ts';
 import type { Garment, PersonLook } from './personShapes.ts';
 import { JOINTS, paintPlain } from './personShapes.ts';
-import { createSpring } from './spring.ts';
+import type { Held } from './weaponHands.ts';
 
 const color = (hex: number) => new THREE.Color(hex);
 const MIDNIGHT = 0x2a3478;
@@ -362,134 +362,29 @@ const createNeedle = (): THREE.BufferGeometry =>
         0,
     );
 
-const ease = (part: number) => {
-    const held = Math.min(1, Math.max(0, part));
-    return held * held * (3 - 2 * held);
-};
+/** Her own needle, which she fights with unless she holds something else. */
+const NEEDLE: Held = { grip: 'needle', second: [-0.09, 0, 0], behind: 0.2 };
+
 const target = new THREE.Vector3();
 const mixInto = (hand: THREE.Vector3, x: number, y: number, z: number, part: number) =>
     hand.lerp(target.set(x, y, z), part);
 
-/** How far a pose has drawn back, struck, and settled again, each from 0 to 1. */
-function split(progress: number, struckAt: number, settlesFrom: number) {
-    return {
-        drawn: progress < 0 ? ease((1 + progress) * 1.4) : 1,
-        out: progress < 0 ? 0 : ease(progress / struckAt),
-        held: 1 - ease((progress - settlesFrom) / (1 - settlesFrom)),
-    };
-}
-
-/** What a pose does to all of her, on top of her hands. */
-interface Stance {
-    /** Around the up axis, in radians. */
-    turn: number;
-    /** How much lower she is, in metres before `PersonBuild.size`. */
-    low: number;
-    /** Leaning ahead, in radians. */
-    lean: number;
-    /** How far the petals fly out, from 0 to 1. */
-    flare: number;
-    /** How far one leg reaches back, in radians. */
-    back: number;
-}
-
-/** Moves her hands, and says what the rest of her does. */
-function pose(now: Gesture, stance: Stance): void {
+/** Standing, she sways to a waltz that only she hears: one long beat and two short ones. */
+function waltz(now: AtRest): void {
     const { clock, pace, left, right } = now;
-    Object.assign(stance, { turn: 0, low: 0, lean: 0, flare: 0, back: 0 });
-    // To a waltz that only she hears: one long beat and two short ones.
     const beat = clock * 2.1;
     const rest = 1 - pace;
-    if (!now.weapons.left)
-        mixInto(
-            left,
-            0.13,
-            0.13 + 0.035 * Math.sin(beat),
-            -0.36 - 0.03 * Math.cos(beat),
-            0.55 + 0.35 * rest,
-        );
-    if (!now.weapons.right) mixInto(right, 0.05, -0.03 + 0.012 * Math.sin(beat + 1), 0.31, 0.7);
+    mixInto(
+        left,
+        0.13,
+        0.13 + 0.035 * Math.sin(beat),
+        -0.36 - 0.03 * Math.cos(beat),
+        0.55 + 0.35 * rest,
+    );
+    mixInto(right, 0.05, -0.03 + 0.012 * Math.sin(beat + 1), 0.31, 0.7);
     now.turn += Math.sin(beat / 2) * 0.09 * rest;
     now.look += Math.sin(beat / 2 + 0.6) * 0.12 * rest;
     now.bow += 0.05 + Math.sin(beat) * 0.02;
-    const { name, progress } = now.pose ?? { name: undefined, progress: 1 };
-    switch (name) {
-        case 'lash': {
-            const { drawn, out, held } = split(progress, 0.3, 0.5);
-            const part = drawn * held;
-            mixInto(right, 0.16 + 0.42 * out, 0.42 + 0.06 * out, -0.24 + 0.42 * out, part);
-            mixInto(left, -0.08, 0.3, -0.42, part * out);
-            now.turn += (0.55 - 1.05 * out) * part;
-            stance.flare = 0.18 * out * held;
-            break;
-        }
-        case 'wideLash': {
-            const { drawn, out, held } = split(progress, 0.45, 0.6);
-            const part = drawn * held;
-            const sweep = -1 + 2 * out;
-            mixInto(right, 0.46 - 0.22 * Math.abs(sweep), 0.4 + 0.14 * out, 0.48 * sweep, part);
-            mixInto(left, 0.3 - 0.3 * out, 0.36 + 0.2 * out, -0.44, part);
-            now.turn += (0.8 - 1.5 * out) * part;
-            stance.turn = -Math.PI * 2 * ease(Math.max(0, progress) / 0.75);
-            stance.flare = 0.55 * (progress < 0 ? 0 : Math.sin(Math.PI * Math.min(1, progress)));
-            break;
-        }
-        case 'stitch': {
-            const { drawn, out, held } = split(progress, 0.22, 0.45);
-            const part = drawn * held;
-            mixInto(right, 0.05 + 0.52 * out, 0.62 - 0.12 * out, 0.26 - 0.16 * out, part);
-            mixInto(left, 0.35 - 0.3 * out, 0.38, -0.25, part);
-            now.turn += (-0.45 + 0.8 * out) * part;
-            break;
-        }
-        case 'pirouette': {
-            const { drawn, held } = split(progress, 0.2, 0.8);
-            const part = drawn * held;
-            // Rounded over her head.
-            mixInto(left, 0.12, 0.98, -0.12, part);
-            mixInto(right, 0.12, 0.98, 0.12, part);
-            const spun = Math.min(1, Math.max(0, progress) / 0.9);
-            stance.turn = -Math.PI * 4 * (1 - (1 - spun) ** 1.7);
-            stance.low = -0.05 * part;
-            stance.flare = progress < 0 ? 0 : Math.sin(Math.PI * Math.min(1, spun) ** 0.6);
-            break;
-        }
-        case 'curtsy': {
-            const { drawn, held } = split(progress, 0.2, 0.55);
-            const part = drawn * held;
-            mixInto(left, 0.02, 0.3, -0.56, part);
-            mixInto(right, 0.02, 0.3, 0.56, part);
-            now.bow += 0.55 * part;
-            stance.low = 0.3 * part;
-            stance.lean = 0.12 * part;
-            stance.back = 0.5 * part;
-            stance.flare = 0.5 * part;
-            break;
-        }
-        case 'invite': {
-            const { drawn, held } = split(progress, 0.2, 0.6);
-            const part = drawn * held;
-            mixInto(left, 0.52, 0.36, -0.16, part);
-            mixInto(right, -0.1, 0.12, 0.3, part);
-            now.turn += -0.35 * part;
-            now.bow += 0.2 * part;
-            stance.lean = 0.1 * part;
-            break;
-        }
-        case 'glide': {
-            const part = Math.min(ease((progress + 0.02) * 9), 1 - ease((progress - 0.75) / 0.25));
-            mixInto(left, 0.54, 0.5, -0.16, part);
-            mixInto(right, -0.44, 0.44, 0.34, part);
-            stance.low = 0.17 * part;
-            // Into where she goes, and less so backwards.
-            const ahead = Math.cos(now.way);
-            stance.lean = (ahead > 0 ? 0.42 : 0.24) * ahead * part;
-            stance.back = 0.95 * part;
-            stance.flare = 0.25 * part;
-            break;
-        }
-        default:
-    }
 }
 
 /** Moiré: someone without a face, in a dress of six ribbons that come and go. */
@@ -502,70 +397,44 @@ const createDancerOf =
         weaveSilk(silk);
         const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
 
-        const stance: Stance = { turn: 0, low: 0, lean: 0, flare: 0, back: 0 };
         const needle = new THREE.Mesh(createNeedle(), bright);
         needle.userData['castsShadow'] = false;
-        const pointed = createSpring(4, 0.7, 0.5);
-        const gesture = (now: Gesture) => {
-            pose(now, stance);
-            const { name, progress } = now.pose ?? { name: undefined, progress: 1 };
-            const isStriking = (name === 'lash' || name === 'wideLash') && progress < 0.6;
-            // Down along her side, or ahead when she strikes. Thrown, it takes a moment to come back.
-            const ahead = pointed.update(isStriking ? 1.45 : 0.35, 0, now.step);
-            needle.position.copy(now.right);
-            needle.rotation.set(0, 0, ahead);
+        // It is made standing up, with its eye at the top, and weapons point ahead.
+        needle.rotation.z = Math.PI / 2;
+        const inHand = new THREE.Group();
+        inHand.add(needle);
+        const after = ({ right, hands }: Doing) => {
+            const { mainHand } = hands.places;
+            inHand.position.copy(right);
+            inHand.quaternion.copy(mainHand.quaternion);
+            inHand.scale.copy(mainHand.scale);
             // A weapon in that hand is what they strike with.
-            needle.visible =
-                !now.weapons.right && !(name === 'stitch' && progress > 0.05 && progress < 0.85);
+            inHand.visible = mainHand.visible && !hands.held.main;
         };
-        const person = createPerson(getLook(), painted, { gesture });
-        const { body, chest, anchors } = person;
-        chest.add(needle);
+        const person = createPerson(getLook(), painted, { idle: waltz, after, own: NEEDLE });
+        const { body, hips, legs, stance, chest, anchors } = person;
+        chest.add(inHand);
         const crescent = new THREE.Mesh(createCrescent(), bright);
         crescent.userData['castsShadow'] = false;
         anchors.head.parent?.add(crescent);
 
-        // The chest is two joints above the hips, and the legs are what moves below them.
-        const hips = chest.parent?.parent?.parent;
-        const figure = hips?.parent;
-        const pelvis = hips?.children[0];
-        if (!hips || !figure || !pelvis) throw new Error('A person without hips');
-        const legs = pelvis.children
-            .filter((one) => one instanceof THREE.Group)
-            .map((thigh) => ({
-                thigh,
-                shin: thigh.children.find((one) => one instanceof THREE.Group) ?? thigh,
-            }));
-        const along = legs.flatMap(({ shin }) =>
-            [0, 0.5, 1].map((down) => ({ shin, down, at: new THREE.Vector3() })),
-        );
-        const points = along.map(({ at }) => at);
+        const along = legs.map(({ thigh, shin }) => [
+            { part: thigh, down: 0, at: new THREE.Vector3() },
+            ...[0, 0.5, 1].map((down) => ({ part: shin, down, at: new THREE.Vector3() })),
+        ]);
+        const points = along.map((leg) => leg.map(({ at }) => at));
         const dress = createDress(hips, silk);
 
-        const sway: typeof person.sway = (clock, step, flash, given) => {
-            person.sway(clock, step, flash, given);
-            figure.rotation.set(0, stance.turn, -stance.lean);
-            figure.position.y = -stance.low * figure.scale.y;
-            const [first, second] = legs;
-            if (stance.low > 0 && first && second) {
-                // The front knee bends just enough for that foot to stay on the ground.
-                const bend = Math.acos(Math.max(0.2, 1 - stance.low / (JOINTS.leg * 2)));
-                first.thigh.rotation.z = bend + stance.lean;
-                first.shin.rotation.z = -bend * 2;
-                second.thigh.rotation.z = -stance.back;
-                second.shin.rotation.z = -Math.min(0.9, bend * 1.1);
-            }
-        };
         return {
             body,
             materials: [painted, silk],
             anchors,
             hold: person.hold,
             sway(clock, step, flash, given, _health, worn = 1) {
-                sway(clock, step, flash, given);
+                person.sway(clock, step, flash, given);
                 body.updateWorldMatrix(true, true);
-                for (const { shin, down, at } of along)
-                    at.set(0, -JOINTS.leg * down, 0).applyMatrix4(shin.matrixWorld);
+                for (const { part, down, at } of along.flat())
+                    at.set(0, -JOINTS.leg * down, 0).applyMatrix4(part.matrixWorld);
                 dress.update(clock, step, worn, stance.flare, body.position.y, points);
             },
             wear(garments) {

@@ -54,7 +54,7 @@ export const workshopContent: Content = {
         nimble: defineAffix({
             ...{ name: 'Nimble', kind: 'prefix', family: 'speed', rollsOn: { chest: 'any' } },
             tiers: [{ level: 1, min: 5, max: 5 }],
-            stats: (value) => ({ haste: value / 100 }),
+            stats: (value) => ({ haste: value }),
         }),
         ofRest: defineAffix({
             ...{ name: 'of Rest', kind: 'suffix', family: 'rest', rollsOn: { chest: 'any' } },

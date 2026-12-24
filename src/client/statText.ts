@@ -1,9 +1,10 @@
+import type { Alteration } from '../sim/affixes.ts';
 import { findAffixDef, readAffixState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
-import { DAMAGE_TYPES, FLAT_STATS, MORE_STATS, resistanceOf } from '../sim/stats.ts';
-import { getResistanceName } from './keywords.ts';
+import { DAMAGE_TYPES, FLAT_STATS, HARMFUL_TYPES, MORE_STATS, resistanceOf } from '../sim/stats.ts';
+import { getModifiersName, getResistanceName } from './keywords.ts';
 
 // How stats read, wherever players see them.
 
@@ -12,9 +13,12 @@ const NAMES: Partial<Record<StatName, string>> = {
     spellPower: 'Spell Power',
     increased: 'Damage',
     moreDamage: 'More Damage',
+    criticalChance: 'Critical Chance',
+    criticalDamage: 'Critical Damage',
     precision: 'Precision',
     ferocity: 'Ferocity',
     haste: 'Haste',
+    weaponSpeed: 'Attack Speed',
     tempo: 'Tempo',
     movementSpeed: 'Movement Speed',
     dodgeRecovery: 'Dodge Recovery',
@@ -23,9 +27,16 @@ const NAMES: Partial<Record<StatName, string>> = {
     armor: 'Armor',
     barrier: 'Barrier',
     barrierSooner: 'Barrier Refills Sooner',
-    regeneration: 'Regeneration',
+    naturalHealthRecovery: 'Natural Health Recovery',
+    healingPower: 'Healing Power',
     fortitude: 'Fortitude',
-    restoration: 'Restoration',
+    naturalResistanceRecovery: 'Natural Resistance Recovery',
+};
+
+/** What some are called where there is little room. */
+const SHORT_NAMES: Partial<Record<StatName, string>> = {
+    naturalHealthRecovery: 'Health Recovery',
+    naturalResistanceRecovery: 'Resistance Recovery',
 };
 
 export const getTypeName = (content: Content, type: DamageType): string =>
@@ -46,7 +57,7 @@ const round = (value: number) => Number(value.toFixed(1));
 /** A stat's value as it reads after its name, such as `+12%` or `20`. */
 export function formatStat(stat: StatName, value: number): string {
     if (stat.endsWith('Resistance')) return `${round(value)}%`;
-    if (stat === 'regeneration') return `${round(value)}/s`;
+    if (stat === 'naturalHealthRecovery') return `${round(value)}/s`;
     if (stat === 'barrierSooner') return `${round(value)} s`;
     if (FLAT_STATS.has(stat)) return `${value < 0 ? '' : '+'}${round(value)}`;
     return `${value < 0 ? '' : '+'}${round(value * 100)}%`;
@@ -74,15 +85,16 @@ const BASE_ORDER: readonly StatName[] = [
     'haste',
     'movementSpeed',
     'precision',
-    'regeneration',
+    'naturalHealthRecovery',
+    'healingPower',
     'fortitude',
-    'restoration',
+    'naturalResistanceRecovery',
 ];
 
 const rankBaseStat = (stat: StatName): number => {
     const rank = BASE_ORDER.indexOf(stat);
-    const type = DAMAGE_TYPES.findIndex((one) => stat === resistanceOf(one));
-    return rank >= 0 ? rank : BASE_ORDER.length + (type >= 0 ? type : DAMAGE_TYPES.length);
+    const type = HARMFUL_TYPES.findIndex((one) => stat === resistanceOf(one));
+    return rank >= 0 ? rank : BASE_ORDER.length + (type >= 0 ? type : HARMFUL_TYPES.length);
 };
 
 /**
@@ -99,11 +111,11 @@ export function listBaseStats(
         .sort(([a], [b]) => rankBaseStat(a) - rankBaseStat(b))
         .map(([stat, value]): BaseStatText => {
             const name = getStatName(content, stat);
-            const type = DAMAGE_TYPES.find((one) => stat === resistanceOf(one));
+            const type = HARMFUL_TYPES.find((one) => stat === resistanceOf(one));
             const amount = formatStat(stat, value);
             return {
                 name,
-                label: type ? getTypeName(content, type) : name,
+                label: type ? getTypeName(content, type) : (SHORT_NAMES[stat] ?? name),
                 // What the item has. Only what affixes add to that has a sign.
                 value: amount.replace('+', ''),
             };
@@ -159,12 +171,25 @@ const describeEach = (content: Content, text: string, line: StatLine, conditiona
             conditional,
         }));
 
+/**
+ * What an affix makes of its item: a line for each tag and type that others can now ask for, and its new
+ * weak alignment, which stands below its damage too.
+ */
+const describeAlters = (content: Content, { tags, weakType }: Alteration): string[] => [
+    ...[...(tags ?? []), ...(weakType === undefined ? [] : [weakType])].map(
+        (tag) => `May have [[${getModifiersName(content, tag)}]]`,
+    ),
+    ...(weakType === undefined
+        ? []
+        : [`100% ${getTypeName(content, weakType)} [[Weak Alignment]]`]),
+];
+
 /** The lines of a text, of which the empty ones are left out. */
 export const splitLines = (text: string): string[] =>
     text.split('\n').flatMap((line) => (line.trim() === '' ? [] : [line.trim()]));
 
 /**
- * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what
+ * The lines a rolled affix has in its item's tooltip: what it makes of the item, what it always adds and what it moves of what
  * the wearer deals, what it adds while its condition holds, after a dodge or against some targets, and
  * what else it does. A line break in any of them starts another. None for an affix that content lacks.
  */
@@ -180,16 +205,26 @@ export function describeAffix(
     const state = readAffixState(def, item, id);
     const always = def.stats ? describeStats(content, def.stats(value, state)) : [];
     const alignment = def.types?.(value);
-    const { when, afterDodge, against } = def;
+    const { when, afterDodge, against, power = [] } = def;
+    // All that it does needs that to hold.
+    const isPicky = 'needs' in def;
     const lines = [
-        ...always.map((text) => ({ text, conditional: false })),
+        ...(def.alters ? describeAlters(content, def.alters) : []).map((text) => ({
+            text,
+            conditional: false,
+        })),
+        ...power.map((one) => ({
+            text: one.text.replace('{power}', `+${round(one.share(value) * 100)}%`),
+            conditional: isPicky,
+        })),
+        ...always.map((text) => ({ text, conditional: isPicky })),
         ...(alignment ? [{ text: describeAlignment(content, alignment), conditional: false }] : []),
         ...(when ? describeEach(content, when.text, when.stats(value, state), true) : []),
         ...(afterDodge
             ? describeEach(content, afterDodge.text, afterDodge.stats(value), false)
             : []),
         ...(against ? describeEach(content, against.text, against.stats(value), false) : []),
-        ...(def.describe ? [{ text: def.describe(round(value)), conditional: false }] : []),
+        ...(def.describe ? [{ text: def.describe(round(value)), conditional: isPicky }] : []),
     ];
     return lines.flatMap(({ text, conditional }) =>
         splitLines(text).map((line) => ({ text: line, conditional })),

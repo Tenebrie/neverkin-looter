@@ -7,6 +7,7 @@ import type { Actor } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content } from '../gameContent.ts';
 import { CARDS, HAND_SIZE } from '../tarotCards.ts';
+import { fabulousDraw } from './fabulousDraw.ts';
 
 const NEXT = ['nextTower', 'nextDeath', 'nextMoon'];
 
@@ -34,7 +35,7 @@ async function setup(enemies: number) {
     };
     const swing = async () => {
         await run(1 / 60, 0);
-        await run(0.6);
+        await run(fabulousDraw.windup + fabulousDraw.recovery);
     };
     const setNext = (name: string) => {
         const others = Object.entries(witch.buffs).filter(([buff]) => !NEXT.includes(buff));

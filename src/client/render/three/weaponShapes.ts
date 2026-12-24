@@ -11,8 +11,10 @@ import {
 } from './garments/garmentShapes.ts';
 import { createLoft, mergeShapes, mute, paintShape, placeShape } from './loftShapes.ts';
 import { createBoathook } from './weapons/boathookShape.ts';
+import { createGildedArcana, createTarotDeck } from './weapons/deckShapes.ts';
+import { createSailNeedle, createSilverNeedle } from './weapons/needleShapes.ts';
 import { createPylonStaff } from './weapons/pylonStaffShape.ts';
-import { createRapier, createSwordcane } from './weapons/rapierShapes.ts';
+import { createOverlock, createRapier, createSwordcane } from './weapons/rapierShapes.ts';
 import { createRivetGun } from './weapons/rivetGunShape.ts';
 import { createSabre } from './weapons/sabreShape.ts';
 import type { WeaponShape } from './weapons/weaponParts.ts';
@@ -23,7 +25,7 @@ import type { Held } from './weaponHands.ts';
 
 const paint = new THREE.Color();
 
-interface WeaponModel extends Held {
+interface WeaponModel extends Omit<Held, 'behind' | 'open'> {
     create(model: WornModel): WeaponShape;
 }
 
@@ -112,7 +114,7 @@ const createCleaver = ({ color: hex, trim = 0x232024 }: WornModel): WeaponShape 
 };
 
 /** A long shaft bound under a leaf-shaped point, held near its end. */
-const createSpear = ({ color: hex, trim = 0x5a4632 }: WornModel): WeaponShape => {
+export const createSpear = ({ color: hex, trim = 0x5a4632 }: WornModel): WeaponShape => {
     const [leaf, wood] = [mute(hex, 0.6, 0.8), color(trim)];
     const head = createLoft(
         [
@@ -270,6 +272,7 @@ export const weaponModels: Readonly<Record<WeaponName, WeaponModel>> = {
     sabre: { grip: 'blade', second: [-0.09, 0, 0], create: createSabre },
     rapier: { grip: 'blade', second: [-0.09, 0, 0], create: createRapier },
     swordcane: { grip: 'blade', second: [-0.09, 0, 0], create: createSwordcane },
+    overlock: { grip: 'blade', second: [-0.09, 0, 0], create: createOverlock },
     cleaver: { grip: 'blade', second: [-0.08, 0, 0], create: createCleaver },
     spear: { grip: 'pole', second: [0.62, 0, 0], create: createSpear },
     boathook: { grip: 'pole', second: [0.62, 0, 0], create: createBoathook },
@@ -277,4 +280,8 @@ export const weaponModels: Readonly<Record<WeaponName, WeaponModel>> = {
     rivetGun: { grip: 'handgun', second: [0.01, -0.05, -0.02], create: createRivetGun },
     staff: { grip: 'staff', second: [-0.32, 0, 0], create: createStaff },
     pylonStaff: { grip: 'staff', second: [-0.32, 0, 0], create: createPylonStaff },
+    tarotDeck: { grip: 'deck', second: [-0.02, -0.04, 0], create: createTarotDeck },
+    gildedArcana: { grip: 'deck', second: [-0.02, -0.04, 0], create: createGildedArcana },
+    silverNeedle: { grip: 'needle', second: [-0.09, 0, 0], create: createSilverNeedle },
+    sailmakersNeedle: { grip: 'needle', second: [-0.09, 0, 0], create: createSailNeedle },
 };

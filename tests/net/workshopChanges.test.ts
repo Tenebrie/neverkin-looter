@@ -84,7 +84,7 @@ describe('what the workshop sends', () => {
         ['tags on a tag', { ...rolls, about: light, field: 'tags', to: ['a'] }],
         ['an affix that alters nothing', { ...alters, to: {} }],
         ['an affix that gives no tags', { ...alters, to: { tags: [] } }],
-        ['a type that there isn’t', { ...alters, to: { weakType: 'life' } }],
+        ['a type that there isn’t', { ...alters, to: { weakType: 'gossip' } }],
         ['something else that is altered', { ...alters, to: { weakType: 'fire', stats: {} } }],
         ['a rewording in the old form', { ...find('text'), text: undefined, to: '' }],
         ['a line of a keyword', { ...find('text'), about: slow }],

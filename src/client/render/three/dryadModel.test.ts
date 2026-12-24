@@ -121,3 +121,40 @@ it.each(LOOKS)('wears a vest over the skin on every side: %s', (_name, create) =
     expect(dressed.min.x).toBeLessThan(bare.min.x);
     expect(dressed.max.z).toBeGreaterThan(bare.max.z);
 });
+
+it.each([
+    ['whirl', 'hind'],
+    ['kick', 'front'],
+] as const)('goes around in a %s on her %s hooves, which stay on the ground', (name, standing) => {
+    const { body, sway } = createBody();
+    const step = 1 / 120;
+    const lasts = { windup: 0.4, recovery: 0.6 };
+    for (let frame = 0; frame < 30; frame++) sway?.(frame * step, step, 0, undefined);
+    /** The middle of the lowest corners of all, which are those of the hooves that she stands on. */
+    const findStanding = () => {
+        body.updateMatrixWorld(true);
+        const corners: THREE.Vector3[] = [];
+        for (const mesh of getMeshes(body)) {
+            const position = mesh.geometry.getAttribute('position');
+            for (let index = 0; index < position.count; index++)
+                corners.push(
+                    new THREE.Vector3()
+                        .fromBufferAttribute(position, index)
+                        .applyMatrix4(mesh.matrixWorld),
+                );
+        }
+        const lowest = Math.min(...corners.map(({ y }) => y));
+        const box = new THREE.Box3().setFromPoints(corners.filter(({ y }) => y < lowest + 0.05));
+        return { lowest, middle: box.getCenter(new THREE.Vector3()) };
+    };
+    const wanted = (standing === 'hind' ? -0.58 : 0.32) * 1.28;
+    // Halfway around, where hooves that swing along would be the furthest away.
+    const halfway = name === 'whirl' ? 0.08 : 0;
+    for (let progress = -1; progress <= halfway;) {
+        sway?.(1 + progress, step, 0, { name, progress, lasts });
+        progress += step / (progress < 0 ? lasts.windup : lasts.recovery);
+    }
+    const { lowest, middle } = findStanding();
+    expect(Math.abs(lowest)).toBeLessThan(0.08);
+    expect(Math.abs(middle.x - wanted)).toBeLessThan(0.15);
+});

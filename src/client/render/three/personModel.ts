@@ -2,20 +2,32 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import type { Cloth } from './cloth.ts';
 import { createCloth } from './cloth.ts';
-import { getBodyTurn } from './tippedBodies.ts';
+import { createTurning } from './turning.ts';
 import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
+import { ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
-import type { WeaponStance } from './weaponHands.ts';
-import { createWeaponHands } from './weaponHands.ts';
+import type { Foot, Leg, LegBend, Stand } from './legs.ts';
+import { createArmMover } from './arms.ts';
+import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
+import type { Held, WeaponHands } from './weaponHands.ts';
+import { createWeaponHands, STRETCH } from './weaponHands.ts';
+import { createSpear } from './weaponShapes.ts';
 
 type Pose = ActorView['pose'];
 
-const UP = new THREE.Vector3(0, 1, 0);
 /** How far the legs swing when running, in radians, and how much ground two steps cover. */
 const STRIDE = { angle: 0.8, slow: 1.3, fast: 3.1 };
 /** The speed at which someone runs as fast as it looks. */
 const RUNNING = 7.5;
+/** How high the hips are over an ankle at the end of a straight leg, and when someone just stands. */
+const ANKLE = JOINTS.hip - JOINTS.leg * 2;
+const STANDING = JOINTS.hip - 0.004;
+/** Knees are never quite straight, which tilts the shoes: this much higher, their toes stay above ground. */
+const TILTED = 0.025;
+const NOWHERE: Foot = { x: 0, z: 0, lift: 0 };
+/** How quickly someone turns to where they face, per second. */
+const TURNING = 24;
 /** Turned further than this, one walks backwards instead. */
 const SIDEWAYS = 1.75;
 /** Where hair grows from, on the head. */
@@ -23,16 +35,13 @@ export const HAIR_ROOT = [-0.1, 0.03, 0] as const;
 /** Hats are made for a larger head. */
 const HAT = { at: [-0.02, 0.115, 0], turn: 0.08, size: 0.6 } as const;
 
-/** What the hands should do now, for `PersonOptions.gesture` to change. */
-export interface Gesture {
+/** Where someone's hands and head are while nothing else is asked of them, for `PersonOptions.idle`. */
+export interface AtRest {
     clock: number;
     step: number;
-    pose: Pose;
-    /** Which way a dodge goes, seen from where they face. 0 is ahead. */
-    way: number;
     /** From 0, standing, to 1, running. */
     pace: number;
-    /** Where the hands go, as seen from the hips, turning with the chest. */
+    /** Where the hands go, as seen from the hips, turning with the chest. Moves and weapons go first. */
     left: THREE.Vector3;
     right: THREE.Vector3;
     /** How far the chest turns to the left, in radians. */
@@ -41,15 +50,27 @@ export interface Gesture {
     look: number;
     /** How far the head is bent down, in radians. */
     bow: number;
-    /** How far they lean ahead, in radians. */
-    lean: number;
-    /** What the weapons in their hands have them do, which `left`, `right` and `turn` already follow. */
-    weapons: WeaponStance;
+}
+
+/** What someone does right now, after every move had its say, for `PersonOptions.after`. */
+export interface Doing {
+    clock: number;
+    step: number;
+    pace: number;
+    pose: Pose;
+    /** Where the hands are, as seen from the hips, turning with the chest. */
+    left: THREE.Vector3;
+    right: THREE.Vector3;
+    hands: WeaponHands;
 }
 
 export interface PersonOptions {
-    /** Moves the hands somewhere else than to the sides. */
-    gesture?: (gesture: Gesture) => void;
+    /** Has the hands somewhere else than at the sides while they have nothing to do. */
+    idle?: (now: AtRest) => void;
+    /** Moves what belongs to this person alone, such as something that floats over a hand. */
+    after?: (doing: Doing) => void;
+    /** What they have in the right hand when it is empty, which `after` draws. */
+    own?: Held;
 }
 
 /**
@@ -59,7 +80,7 @@ export interface PersonOptions {
 export function createPerson(
     look: PersonLook,
     material: THREE.Material,
-    { gesture }: PersonOptions = {},
+    { idle, after, own }: PersonOptions = {},
 ) {
     const { build } = look;
     /** For what shines by itself, such as an ember. */
@@ -96,7 +117,8 @@ export function createPerson(
         const shin = group(thigh, 0, -JOINTS.leg);
         add(thigh, 'thigh');
         add(shin, 'shin');
-        return { side, thigh, shin, phase: side < 0 ? 0 : 0.5 };
+        const leg: Leg = { thigh, shin, upper: JOINTS.leg, lower: JOINTS.leg };
+        return { ...leg, side, phase: side < 0 ? 0 : 0.5 };
     });
     let cloths: readonly Cloth[] = [];
     /** Along both legs, as seen from the pelvis, for cloth to lie on. */
@@ -136,36 +158,28 @@ export function createPerson(
     hat.rotation.z = HAT.turn;
     hat.scale.setScalar(HAT.size);
 
-    const [elbow, along, reach] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-    const stretch = (limb: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3) => {
-        along.subVectors(to, from);
-        limb.position.lerpVectors(from, to, 0.5);
-        limb.quaternion.setFromUnitVectors(UP, along.normalize());
-    };
     const arms = [-1, 1].map((side) => ({
         side,
         shoulder: new THREE.Vector3(0, JOINTS.shoulder, side * 0.2 * build.shoulders),
-        /** Elbows point back, out and down. */
-        bend: new THREE.Vector3(-0.75, -0.35, side * 0.5).normalize(),
         upper: add(chest, 'upperArm'),
         lower: add(chest, 'lowerArm'),
         hand: new THREE.Vector3(),
     }));
-    const moveArm = ({ shoulder, bend, upper, lower, hand }: (typeof arms)[number]) => {
-        // No further than the arm is long.
-        reach.subVectors(hand, shoulder).clampLength(0.12, JOINTS.arm * 1.98);
-        hand.addVectors(shoulder, reach);
-        const half = reach.length() / 2;
-        const out = Math.sqrt(Math.max(0, JOINTS.arm ** 2 - half ** 2));
-        // Square to the way the arm reaches, or else its parts would stretch.
-        reach.normalize();
-        along.copy(bend).addScaledVector(reach, -bend.dot(reach)).normalize();
-        elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(along, out);
-        stretch(upper, shoulder, elbow);
-        stretch(lower, elbow, hand);
-    };
+    const moveArm = createArmMover({ length: JOINTS.arm, ...STRETCH });
 
-    const weapons = createWeaponHands(chest);
+    /** How far they lean back from running and speeding up, which weapons make up for. */
+    let swayed = 0;
+    const weapons = createWeaponHands(chest, {
+        getTip: () => swayed,
+        ...(own && { own }),
+        createSpear: () => {
+            const { body: shape } = createSpear({ name: 'spear', color: 0x6fca4f });
+            const spear = new THREE.Mesh(shape, material);
+            spear.castShadow = spear.receiveShadow = true;
+            return spear;
+        },
+    });
+    const { stance } = weapons;
     let last: { x: number; z: number } | undefined;
     let stride = 0;
     let pace = 0;
@@ -174,8 +188,15 @@ export function createPerson(
     let heading = 0;
     /** -1 while walking backwards. */
     let way = 1;
+    const turning = createTurning(body);
     const velocity = new THREE.Vector2();
     const speedUp = new THREE.Vector2();
+    const previous = new THREE.Vector2();
+    const moved = new THREE.Vector2();
+    const [going, change] = [
+        { forward: 0, right: 0 },
+        { forward: 0, right: 0 },
+    ];
     const springs = {
         lean: createSpring(2.4, 0.9, 0.5),
         tilt: createSpring(2.4, 0.9, 0.4),
@@ -184,20 +205,121 @@ export function createPerson(
         hair: createSpring(1.9, 0.25, 0.9),
         hairAside: createSpring(1.7, 0.25, 0.6),
     };
-    const now: Gesture = {
-        ...{
-            clock: 0,
-            step: 0,
-            pose: undefined,
-            way: 0,
-            pace: 0,
-            turn: 0,
-            look: 0,
-            bow: 0,
-            lean: 0,
-        },
-        weapons: { turn: 0, lean: 0, both: 0, isMoving: false },
+    const resting: AtRest = {
+        ...{ clock: 0, step: 0, pace: 0, turn: 0, look: 0, bow: 0 },
         ...{ left: new THREE.Vector3(), right: new THREE.Vector3() },
+    };
+    const doing: Doing = {
+        ...{ clock: 0, step: 0, pace: 0, pose: undefined, hands: weapons },
+        left: arms[0]?.hand ?? new THREE.Vector3(),
+        right: arms[1]?.hand ?? new THREE.Vector3(),
+    };
+    /** From the middle to where either leg hangs. */
+    const hipWidth = 0.085 * build.hips;
+    /** Where the feet belong: a little apart, and not quite side by side. */
+    const spots = legs.map(({ side }) => ({
+        x: side * 0.045,
+        z: side * (hipWidth + 0.07),
+        lift: 0,
+    }));
+    const footing = createFooting(spots);
+    const ankle = new THREE.Vector3();
+    const stand: Stand = { x: 0, z: 0, turn: 0, size: build.size };
+    /** Where the feet should be, which a move may change. */
+    const targets = spots.map((spot) => ({ ...spot, isLoose: false }));
+    const standing: LegBend = { aside: 0, ahead: 0, knee: 0 };
+    const running: LegBend = { aside: 0, ahead: 0, knee: 0 };
+    const raised: LegBend = { aside: 0, ahead: 0, knee: 0 };
+    const seenFrom = (turn: number, { x: a, y: b }: THREE.Vector2, out: typeof going) => {
+        out.forward = a * Math.cos(turn) - b * Math.sin(turn);
+        out.right = a * Math.sin(turn) + b * Math.cos(turn);
+    };
+
+    /** How one leg runs: bent while it swings ahead, and straight while it carries them. */
+    const run = ({ side, phase }: (typeof legs)[number]) => {
+        const angle = (stride + phase) * Math.PI * 2;
+        const lifted = Math.max(0, Math.cos(angle)) * pace;
+        running.aside = -side * 0.09 * (1 - pace);
+        running.ahead = Math.sin(angle) * STRIDE.angle * pace + 0.04 + lifted * 0.35;
+        running.knee = 0.06 + 0.14 * pace + lifted * 1.45;
+        return (
+            Math.cos(running.ahead) * JOINTS.leg +
+            Math.cos(running.ahead - running.knee) * JOINTS.leg
+        );
+    };
+
+    /** Where each leg goes, as of the last frame. */
+    const places = legs.map((leg) => ({ leg, x: 0, z: 0, lift: 0, raise: 0, knee: 0, up: 0 }));
+    /**
+     * Bends both legs: under them while they stand, running while they run, and as a move says in
+     * between. Returns how high the hips are for it.
+     */
+    const moveLegs = (facing: number, step: number, sideways: number): number => {
+        // A move has the legs while they stand, and some keep them while they get carried along.
+        const free = pace * (1 - Math.min(1, Math.max(0, stance.legs)));
+        Object.assign(stand, { x: body.position.x, z: body.position.z, turn: facing });
+        const isPlanted = pace < 0.12;
+
+        let lowest = 0;
+        for (const leg of legs) lowest = Math.max(lowest, run(leg));
+        // Whichever foot is lower carries them, with a moment in the air when running.
+        const inAir = Math.abs(Math.sin(stride * Math.PI * 2)) * 0.07 * pace * pace;
+        const whenRunning = lowest + ANKLE + inAir;
+
+        for (const [index, place] of places.entries()) {
+            const [spot, target] = [spots[index], targets[index]];
+            if (!spot || !target) continue;
+            const { side } = place.leg;
+            place.raise = side < 0 ? stance.raiseLeft : stance.raiseRight;
+            place.knee = side < 0 ? stance.kneeLeft : stance.kneeRight;
+            place.up = ramp(Math.abs(place.raise) + Math.abs(place.knee) * 0.5, 0, 0.5);
+            // The foot ahead does most of a step.
+            const ahead = side * stance.step;
+            target.x = spot.x + ahead * (ahead > 0 ? 0.6 : 0.4);
+            target.isLoose = !isPlanted || place.up > 0.01 || stance.rise > 0.01;
+        }
+        footing.update(stand, step, targets);
+
+        /** As high as both feet allow that are on the ground. */
+        let most = STANDING;
+        for (const [index, place] of places.entries()) {
+            const { side } = place.leg;
+            const foot = footing.feet[index] ?? NOWHERE;
+            place.lift = foot.lift;
+            place.x = foot.x - stance.shift - Math.sin(pelvis.rotation.y) * side * hipWidth;
+            place.z = foot.z - sideways - Math.cos(pelvis.rotation.y) * side * hipWidth;
+            const away = Math.min(0.7, Math.hypot(place.x, place.z));
+            const reach = JOINTS.leg * 2 * 0.985;
+            const high = Math.sqrt(reach * reach - away * away) + ANKLE + TILTED + place.lift;
+            most = Math.min(most, high + (STANDING - high) * place.up);
+        }
+        const whenStanding = most - stance.sink;
+        const height = whenStanding + (whenRunning - stance.sink * 0.3 - whenStanding) * free;
+
+        for (const { leg, x, z, lift, raise, knee, up } of places) {
+            // Seen from the pelvis, which is turned.
+            const [cos, sin] = [Math.cos(pelvis.rotation.y), Math.sin(pelvis.rotation.y)];
+            const down = Math.min(-0.2, ANKLE + TILTED + lift - whenStanding);
+            reachWithLeg(leg, x * cos - z * sin, down, x * sin + z * cos, standing);
+            raised.aside = -leg.side * 0.06;
+            raised.ahead = raise;
+            raised.knee = knee;
+            mixBends(standing, raised, up);
+            run(leg);
+            mixBends(standing, running, free);
+            bendLeg(leg, standing);
+        }
+        // Where the feet are at the end of a run is where they stay.
+        if (!isPlanted) {
+            for (const [index, { thigh, shin }] of legs.entries()) {
+                ankle.set(0, -JOINTS.leg, 0).applyEuler(shin.rotation);
+                ankle.y -= JOINTS.leg;
+                ankle.applyEuler(thigh.rotation).applyEuler(pelvis.rotation);
+                const side = index === 0 ? -1 : 1;
+                footing.put(index, ankle.x, ankle.z + side * hipWidth, stand);
+            }
+        }
+        return height;
     };
 
     const sway = (clock: number, step: number, flash: number, pose: Pose) => {
@@ -209,21 +331,20 @@ export function createPerson(
         const speed = distance / step;
         // Further than anyone can run means that they were put somewhere else.
         const isWalking = speed > 0.5 && speed < 60;
-        const facing = getBodyTurn(body);
+        // In time for a hit, if there is one coming.
+        const facing = turning.update(
+            step,
+            Math.max(TURNING, weapons.mover.playing ? weapons.mover.fade : 0),
+        );
         const soften = 1 - Math.exp(-step * 12);
         pace += ((isWalking ? Math.min(1, speed / RUNNING) : 0) - pace) * soften;
 
         // Which way they go, seen from where they look, and how they speed up.
-        const previous = velocity.clone();
-        if (isWalking) velocity.lerp(new THREE.Vector2(dx / step, dz / step), soften);
-        else velocity.multiplyScalar(1 - soften);
-        speedUp.lerp(velocity.clone().sub(previous).divideScalar(step), soften);
-        const toBody = ({ x: a, y: b }: THREE.Vector2) => ({
-            forward: a * Math.cos(facing) - b * Math.sin(facing),
-            right: a * Math.sin(facing) + b * Math.cos(facing),
-        });
-        const going = toBody(velocity);
-        const change = toBody(speedUp);
+        previous.copy(velocity);
+        velocity.lerp(isWalking ? moved.set(dx / step, dz / step) : moved.set(0, 0), soften);
+        speedUp.lerp(previous.subVectors(velocity, previous).divideScalar(step), soften);
+        seenFrom(facing, velocity, going);
+        seenFrom(facing, speedUp, change);
         if (isWalking) {
             const angle = Math.atan2(-going.right, going.forward);
             // Only well past sideways, so that they don't flip back and forth.
@@ -234,86 +355,74 @@ export function createPerson(
             const length = STRIDE.slow + (STRIDE.fast - STRIDE.slow) * pace;
             stride = (stride + (way * distance) / (length * build.size) + 1) % 1;
         } else heading *= 1 - soften * 0.5;
-        pelvis.rotation.y = heading;
 
-        // The legs. Bent while they swing ahead, and straight while they carry someone.
-        let lowest = -Infinity;
         const rest = 1 - pace;
         const shift = (Math.sin(clock * 0.37) + Math.sin(clock * 0.23 + 1.3) * 0.6) * rest;
-        for (const { side, thigh, shin, phase } of legs) {
-            const angle = (stride + phase) * Math.PI * 2;
-            const swing = Math.sin(angle) * STRIDE.angle * pace;
-            const lifted = Math.max(0, Math.cos(angle)) * pace;
-            const bend = 0.06 + 0.14 * pace + lifted * 1.45;
-            thigh.rotation.z = swing + 0.04 + lifted * 0.35 + 0.06 * side * rest;
-            // Feet a little apart when standing, and in line when running.
-            thigh.rotation.x = -side * 0.09 * rest;
-            shin.rotation.z = -bend;
-            const foot =
-                Math.cos(thigh.rotation.z) * JOINTS.leg +
-                Math.cos(thigh.rotation.z - bend) * JOINTS.leg;
-            lowest = Math.max(lowest, foot);
-        }
-        // Whichever foot is lower carries them, with a moment in the air when running.
-        const inAir = Math.abs(Math.sin(stride * Math.PI * 2)) * 0.07 * pace * pace;
-        const height = lowest + (JOINTS.hip - JOINTS.leg * 2) + inAir;
-        const lift = (height - hips.position.y) / step;
-        hips.position.y = height;
-        hips.rotation.x = shift * 0.02;
-
         breath += step * (1.9 + 2.2 * pace);
         const air = Math.sin(breath) * (1 + pace);
 
-        // They lean into speeding up and turning. The hips start it, and the chest follows.
-        const ahead = Math.max(-1, Math.min(1, going.forward / RUNNING));
-        const lean = springs.lean.update(-0.17 * ahead - change.forward * 0.003, 0, step);
-        const tilt = springs.tilt.update((going.right / RUNNING) * 0.13 + shift * 0.02, 0, step);
-        const chestLean = springs.chestLean.update(lean * 0.5, 0, step);
-        const nod = springs.nod.update(0, Math.max(-6, Math.min(6, lift)) * 1.2, step);
-        spine.rotation.x = tilt;
-        spine.rotation.z = lean + flash * 0.2;
-        const twist = Math.sin(stride * Math.PI * 2) * 0.16 * pace * way;
-
         // Hands swing against the legs, unless they have something better to do.
-        now.clock = clock;
-        now.step = step;
-        now.pose = pose;
-        now.way = pose?.heading === undefined ? 0 : pose.heading + facing;
-        now.pace = pace;
-        now.turn = heading * 0.25;
-        now.look = now.bow = now.lean = 0;
+        Object.assign(resting, { clock, step, pace, turn: heading * 0.25, look: 0, bow: 0 });
         const swing = Math.sin(stride * Math.PI * 2) * pace;
-        for (const [hand, side] of [
-            [now.left, -1],
-            [now.right, 1],
-        ] as const)
-            hand.set(
-                0.04 + 0.1 * pace + swing * side * 0.26,
+        for (const { side } of arms)
+            (side < 0 ? resting.left : resting.right).set(
+                0.08 + 0.06 * pace + swing * side * 0.26,
                 -0.05 + 0.2 * pace + Math.sin(clock * 1.1 + side) * 0.006,
                 side * (0.29 - 0.05 * pace) * build.shoulders,
             );
-        const stance = (now.weapons = weapons.update(pose, step));
-        if (stance.right) now.right.copy(stance.right);
-        // The second hand lets go of a weapon little by little.
-        if (stance.left) now.left.lerp(stance.left, stance.both || 1);
-        now.turn += stance.turn;
-        now.lean += stance.lean;
-        gesture?.(now);
+        idle?.(resting);
+        weapons.update(pose, step, resting.right, resting.left, -facing);
+
+        // The hips start, and the chest goes on. Running, the legs go where they run to instead.
+        const runs = pace * (1 - stance.legs);
+        pelvis.rotation.y = heading * (1 - stance.legs) + stance.hips * (1 - 0.7 * runs);
+        const height = moveLegs(facing, step, shift * 0.012);
+        const lift = (height - hips.position.y) / step;
+        hips.position.set(stance.shift * (1 - runs), height, shift * 0.012 * (1 - runs));
+        const spun = stance.spin * Math.PI * 2;
+        // With a leg far behind them, all of them leans, on the foot that they stand on.
+        const tipped =
+            stance.lean * Math.min(1, Math.max(0, -stance.raiseLeft, -stance.raiseRight));
+        const bent = stance.lean - tipped;
+        figure.rotation.set(0, turning.left + spun, -tipped, 'YXZ');
+        figure.position.y = stance.rise * build.size;
+
+        // They lean into speeding up and turning. The hips start it, and the chest follows.
+        const ahead = Math.max(-1, Math.min(1, going.forward / RUNNING)) * (1 - stance.legs);
+        const lean = springs.lean.update(-0.17 * ahead - change.forward * 0.003, 0, step);
+        const tilt = springs.tilt.update((going.right / RUNNING) * 0.13 + shift * 0.02, 0, step);
+        const chestLean = springs.chestLean.update(lean * 0.5, 0, step);
+        swayed = lean + chestLean;
+        const nod = springs.nod.update(0, Math.max(-6, Math.min(6, lift)) * 1.2, step);
+        spine.rotation.x = tilt;
+        spine.rotation.z = lean + flash * 0.2 - bent * 0.5;
+        const twist = Math.sin(stride * Math.PI * 2) * 0.16 * pace * way * (1 - stance.legs);
+
+        const turn = resting.turn + stance.turn + twist;
+        midBack.rotation.set(tilt * 0.4, turn, chestLean + air * 0.01 - bent * 0.5);
+        weapons.stick(step);
         for (const arm of arms) {
-            arm.hand.copy(arm.side < 0 ? now.left : now.right);
+            arm.hand.copy(arm.side < 0 ? weapons.left : weapons.right);
             arm.hand.y += air * 0.004;
-            moveArm(arm);
+            moveArm(arm, arm.hand);
         }
         // Arms end where they can reach.
-        weapons.place(arms[1]?.hand ?? now.right, arms[0]?.hand ?? now.left);
-        midBack.rotation.set(tilt * 0.4, now.turn + twist, chestLean + air * 0.01 - now.lean);
-        // The head keeps looking where they aim.
-        head.rotation.y = now.look - (now.turn + twist);
-        head.rotation.z = -now.bow - (lean + chestLean) * 0.7 + nod + air * 0.008;
+        weapons.place(doing.right, doing.left);
+        Object.assign(doing, { clock, step, pace, pose });
+        after?.(doing);
+        // The head keeps looking where they aim, and in a spin it stays there as long as it can.
+        head.rotation.y = resting.look - turn - Math.sin(spun) * 1.1 - turning.left * 0.35;
+        head.rotation.z =
+            stance.lean * 0.75 -
+            resting.bow -
+            stance.bow -
+            (lean + chestLean) * 0.7 +
+            nod +
+            air * 0.008;
         head.rotation.x = -tilt * 0.8;
 
         hair.rotation.z = springs.hair.update(
-            -0.36 * Math.max(0, ahead) + 0.08,
+            -0.36 * Math.max(0, ahead) + 0.08 + stance.lean * 0.5,
             springs.nod.velocity * 14 - change.forward * 0.6,
             step,
         );
@@ -338,5 +447,5 @@ export function createPerson(
     // Once every part is there.
     wear([]);
     const anchors = { head: hat, ...weapons.places };
-    return { body, chest, sway, wear, hold: weapons.hold, anchors };
+    return { body, figure, hips, legs, stance, chest, sway, wear, hold: weapons.hold, anchors };
 }

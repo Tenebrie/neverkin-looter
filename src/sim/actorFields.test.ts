@@ -52,6 +52,7 @@ const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> => ({
     invulnerable: true,
     label: 'Someone',
     pace: { still: 1, moved: 2 },
+    inGroup: true,
     sinceDodge: 3,
     impact: { luck: 77, share: 1 },
     spin: 2,

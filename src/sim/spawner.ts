@@ -1,6 +1,6 @@
 import { toTicks } from './config.ts';
 import type { Content, RoomDef } from './content.ts';
-import { getActorDef, getActorDefOfKind } from './content.ts';
+import { getActorDefOfKind, isPlayer } from './content.ts';
 import type { Ground } from './ground.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
@@ -16,7 +16,7 @@ export function updateSpawner(world: World, content: Content, ground: Ground): v
     if (world.spawnIn > 0) return;
     if (world.actors.filter(({ kind }) => kind === spawner.kind).length >= spawner.limit) return;
 
-    const players = world.actors.filter((actor) => getActorDef(content, actor).team === 'players');
+    const players = world.actors.filter((actor) => isPlayer(content, actor));
     const { radius } = getActorDefOfKind(content, spawner.kind);
     const isClear = (point: Vec2) =>
         players.every(

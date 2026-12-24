@@ -1,10 +1,11 @@
+import type { Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { LEAF_THEME, TAPPED, tapSap } from '../treeSap.ts';
 
 /** Seconds that a thorn flies to the end of its range, as the `thorn` effect draws it. */
 const FLIGHT = 0.35;
-/** Between two looks at what the thorn touches, short enough that it can't skip anyone. */
+/** Between two looks at what the thorn touches. */
 const STEP = 1 / 60;
 
 /** What Thrust is with a weapon that shoots. Slower, and without a lunge, but from afar. */
@@ -19,11 +20,11 @@ export const thornShot = definePlayerSkill({
 
     needs: 'ranged',
     scales: { damage: 'weapon' },
-    windup: 0.1,
-    recovery: 0.3,
+    windup: 0.3,
+    recovery: 0.32,
     moveFactor: 0.8,
     area: { range: 9, arc: toRadians(6) },
-    values: { damage: 1.5, width: 0.3 },
+    values: { damage: 2.3, width: 0.3 },
     // Once it is on its way, it flies on without her.
     outlivesUser: true,
     async execute(ctx) {
@@ -31,9 +32,14 @@ export const thornShot = definePlayerSkill({
         const { facing } = ctx.user;
         const start = { ...ctx.user.position };
         const step = (ctx.range / FLIGHT) * STEP;
+        const hits = { by: 'projectile', damage, pierces: false } as const;
+        /** Where it last looked. Nowhere at first, so that it meets nobody behind her. */
+        let from: Vec2 | undefined;
         for (let flown = width; flown <= ctx.range; flown += step) {
             const way = toVector(facing, flown);
-            const [target] = ctx.opponents({ x: start.x + way.x, y: start.y + way.y }, width);
+            const at = { x: start.x + way.x, y: start.y + way.y };
+            const [target] = ctx.opponents(at, width, { from: from ?? at, hits });
+            from = at;
             if (target) {
                 const { landed } = await ctx.damage(target, damage, { direct: true });
                 if (landed) tapSap(ctx, target);

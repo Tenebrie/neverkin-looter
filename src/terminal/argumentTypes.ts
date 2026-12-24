@@ -111,8 +111,9 @@ export const buff = oneOf(
     fromRecord(
         ({ buffs }) => buffs,
         ({ name, maxStacks = 1 }) =>
-            [name, maxStacks > 1 ? `up to ${maxStacks}` : undefined].filter(Boolean).join(', ') ||
-            undefined,
+            [name, maxStacks > 1 && Number.isFinite(maxStacks) ? `up to ${maxStacks}` : undefined]
+                .filter(Boolean)
+                .join(', ') || undefined,
     ),
 );
 

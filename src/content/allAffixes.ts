@@ -1,6 +1,18 @@
 import type { AffixDef } from '../sim/api.ts';
 import { barbed, galvanised, leaden, rimed, searing, venomous } from './affixes/alignment.ts';
 import {
+    supportingOneHanded,
+    supportingTwoHanded,
+    worriedOneHanded,
+    worriedTwoHanded,
+    kindled,
+    rimebound,
+    electrified,
+    weighted,
+    healing,
+    honedPhysical,
+} from './affixes/altered.ts';
+import {
     festering,
     frosted,
     jarring,
@@ -12,6 +24,7 @@ import { light, purposeful, quick, quiet } from './affixes/movementFamily.ts';
 import { ofLastOrders } from './affixes/ofLastOrders.ts';
 import { ofNerve } from './affixes/ofNerve.ts';
 import { ofPlanting } from './affixes/ofPlanting.ts';
+import { ofRapidSlashes } from './affixes/ofRapidSlashes.ts';
 import { ofTheHarvest } from './affixes/ofTheHarvest.ts';
 import { ofTheLeech } from './affixes/ofTheLeech.ts';
 import { ofTheLifeline } from './affixes/ofTheLifeline.ts';
@@ -20,8 +33,9 @@ import { ofTheSidestep } from './affixes/ofTheSidestep.ts';
 import { cruel, exploiting, keenEyed } from './affixes/opportunist.ts';
 import { bracing, spiked, steadfast } from './affixes/reprisal.ts';
 import { flourishing, ofTheFreeHand, poised } from './affixes/singleWielding.ts';
+import { daring, preening, puffing, strutting } from './affixes/swashbuckler.ts';
 import { quickcharge, retorting, sharing } from './affixes/ward.ts';
-import { fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
+import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
 
 /**
  * Every affix, by the id that items keep. Never rename one that has dropped: owned items would lose
@@ -29,6 +43,16 @@ import { fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
  */
 export const affixes = {
     // Prefixes: what hits carry, or how one answers.
+    supportingOneHanded,
+    supportingTwoHanded,
+    worriedOneHanded,
+    worriedTwoHanded,
+    kindled,
+    rimebound,
+    electrified,
+    weighted,
+    healing,
+    honedPhysical,
     galvanised,
     searing,
     rimed,
@@ -46,6 +70,10 @@ export const affixes = {
     exploiting,
     poised,
     flourishing,
+    daring,
+    puffing,
+    strutting,
+    preening,
     quickcharge,
     sharing,
     retorting,
@@ -56,6 +84,7 @@ export const affixes = {
     fireproof,
     lined,
     scrubbed,
+    anatine,
     quick,
     purposeful,
     light,
@@ -70,4 +99,5 @@ export const affixes = {
     ofLastOrders,
     ofTheLifeline,
     ofTheFreeHand,
+    ofRapidSlashes,
 } satisfies Record<string, AffixDef>;

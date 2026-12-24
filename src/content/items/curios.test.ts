@@ -66,23 +66,27 @@ describe('Shatterglass Gauntlets', () => {
             'shatterglassGauntlets',
             [{ at: [1.2, 0], buffs: { frozen: 1 } }, { at: BESIDE }],
             thrust,
-            { ticks: 20 },
+            { ticks: 30 },
         );
         const plain = await fight(
             'shatterglassGauntlets',
             [{ at: [1.2, 0] }, { at: BESIDE }],
             thrust,
             {
-                ticks: 20,
+                ticks: 30,
             },
         );
-        expect(stacksOf(frozen.enemies[0]!, 'frozen')).toBe(0);
+        // Rather than whether it is still frozen, as the shards may freeze it again.
+        const countShatters = ({ events }: typeof frozen) =>
+            events.filter((event) => event.type === 'explosion' && event.vfx === 'shatter').length;
+        expect(countShatters(frozen)).toBe(1);
+        expect(countShatters(plain)).toBe(0);
         expect(frozen.enemies[1]!.health).toBeLessThan(plain.enemies[1]!.health);
         expect(stacksOf(frozen.enemies[1]!, 'chilled')).toBeGreaterThan(0);
     });
 
     it('let a frozen enemy that the shards finish off die only once', async () => {
-        const options = { ticks: 20 };
+        const options = { ticks: 30 };
         const plain = await fight('shatterglassGauntlets', [{ at: [1.2, 0] }], thrust, options);
         const thrustTook = 1000 - plain.enemies[0]!.health;
         expect(thrustTook).toBeGreaterThan(0);
@@ -137,7 +141,7 @@ describe('Bloodletter Cleaver', () => {
         ...gameContent,
         classes: {
             ...gameContent.classes,
-            sentinel: { ...sentinel, stats: { ...sentinel.stats, precision: 1 } },
+            sentinel: { ...sentinel, stats: { ...sentinel.stats, criticalChance: 1 } },
         },
     };
 

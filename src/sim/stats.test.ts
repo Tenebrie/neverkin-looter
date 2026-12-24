@@ -207,7 +207,7 @@ describe('stats', () => {
                         ...{ kind: 'any', fights: 'melee', power: 'attack' },
                         damage: { min: 4, max: 8 },
                     },
-                    stats: { armor: 3, health: 10, precision: 0.1, coldResistance: 20 },
+                    stats: { armor: 3, health: 10, precision: 10, coldResistance: 20 },
                 },
             },
         };
@@ -221,7 +221,7 @@ describe('stats', () => {
             const { armor, health, precision, coldResistance } = getStats(grown, actor);
             return { armor, health, precision, coldResistance };
         };
-        const base = { armor: 3, health: 10, precision: 0.1, coldResistance: 20 };
+        const base = { armor: 3, health: 10, precision: 10, coldResistance: 20 };
         expect(read(wearing())).toEqual(base);
         expect(read(wearing(1))).toEqual(base);
         expect(read(wearing(11))).toEqual(base);

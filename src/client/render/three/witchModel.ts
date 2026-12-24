@@ -10,7 +10,7 @@ import {
     placeShape,
     ramp,
 } from './loftShapes.ts';
-import type { Gesture } from './personModel.ts';
+import type { AtRest, Doing } from './personModel.ts';
 import { createPerson } from './personModel.ts';
 import { getGarment } from './garments/allGarments.ts';
 import type { PersonBuild } from './personBuild.ts';
@@ -303,9 +303,12 @@ function createCard(hex: number): THREE.BufferGeometry {
     ]);
 }
 
-const ease = (part: number) => part * part * (3 - 2 * part);
-const mixInto = (hand: THREE.Vector3, x: number, y: number, z: number, part: number) =>
-    hand.lerp(new THREE.Vector3(x, y, z), part);
+/** The moves that deal a card, and how far into them a new one grows back in its place. */
+const DEALS = {
+    moves: ['deal', 'flourish'] as readonly (string | undefined)[],
+    from: 0.45,
+    to: 0.95,
+};
 
 /** The Hexdealer: a person whose left hand holds cards that float, and whose right hand deals them. */
 const createWitchOf =
@@ -323,53 +326,40 @@ const createWitchOf =
             return card;
         });
         const palm = new THREE.Vector3();
+        /** Where the cards float, which follows the palm a moment later. */
+        const under = new THREE.Vector3();
+        let isFloating = false;
         let dealt = -1;
-        let lastProgress = 1;
+        let lastBegun = 0;
         /** How far a card that was dealt has grown back. */
         let back = 1;
 
-        const gesture = (now: Gesture) => {
-            const { clock, step, pose, pace, left, right } = now;
+        const idle = ({ clock, pace, left }: AtRest) => {
             // Her left palm is up in front of her, under her cards.
+            palm.set(0.27 - pace * 0.03, 0.27 + Math.sin(clock * 1.7) * 0.005, -0.2);
+            left.copy(palm);
+        };
+        const after = ({ clock, step, pose, left, hands }: Doing) => {
+            const { playing, progress, begun } = hands.mover;
+            const isDealing = DEALS.moves.includes(playing?.asked);
+            if (isDealing && begun !== lastBegun) dealt = (dealt + 1) % cards.length;
+            lastBegun = begun;
+            // It leaves with the hand that deals it.
+            if (!isDealing) back = Math.min(1, back + step * 4);
+            else if (progress < 0) back = 1;
+            else back = Math.max(0.001, ramp(progress, DEALS.from, DEALS.to));
+
+            // Where that hand is busy with a weapon, or thrown about, they float there by themselves.
+            const isBusy = hands.held.off !== undefined || hands.stance.both > 0.5;
+            const isWithHand = !isBusy && (!playing || isDealing);
+            const wanted = isWithHand ? left : palm;
+            if (isFloating) under.lerp(wanted, 1 - Math.exp(-step * 16));
+            else under.copy(wanted);
+            isFloating = true;
             const hover = Math.sin(clock * 1.7) * 0.012;
-            // Unless that hand is busy with a weapon, and then they float there by themselves.
-            palm.set(0.27 - pace * 0.03, 0.27 + hover * 0.4, -0.2);
-            left.lerp(palm, now.weapons.left ? 1 - (now.weapons.both || 1) : 1);
-            const isRolling = pose?.name === 'roll' && pose.progress > 0;
-            const { name, progress } = pose ?? { name: undefined, progress: 1 };
-            if (name === 'deal' || name === 'flourish') {
-                if (progress < lastProgress) dealt = (dealt + 1) % cards.length;
-                lastProgress = progress;
-                const drawn = progress < 0 ? ease(Math.min(1, (1 + progress) * 1.5)) : 1;
-                const out = progress < 0 ? 0 : ease(Math.min(1, progress / 0.18));
-                const settle = progress < 0 ? 0 : ease(Math.max(0, (progress - 0.45) / 0.55));
-                const part = drawn * (1 - settle);
-                if (name === 'deal') {
-                    // To the cards, and then a flick of the wrist straight ahead.
-                    mixInto(right, 0.26 + 0.3 * out, 0.36 + 0.12 * out, -0.12 + 0.24 * out, part);
-                    now.turn += (0.35 - 0.75 * out) * part;
-                } else {
-                    // A wide sweep from her left to her right, cards and all.
-                    const sweep = -1 + 2 * out;
-                    mixInto(
-                        right,
-                        0.42 - 0.12 * Math.abs(sweep),
-                        0.42 + 0.06 * out,
-                        sweep * 0.42,
-                        part,
-                    );
-                    mixInto(left, 0.12, 0.3, -0.34, part * out);
-                    now.turn -= sweep * 0.5 * part;
-                }
-                back = progress < 0 ? 1 : Math.max(0.001, settle);
-            } else {
-                lastProgress = 1;
-                back = Math.min(1, back + step * 4);
-            }
-            const under = now.weapons.left ? palm : left;
             hand.position.set(under.x + 0.05, under.y + 0.2 + hover, under.z);
-            hand.scale.setScalar(isRolling ? 0.001 : 1);
-            cards.forEach((card, index) => {
+            hand.scale.setScalar(pose?.name === 'roll' && pose.progress > 0 ? 0.001 : 1);
+            for (const [index, card] of cards.entries()) {
                 const spot = index - 1;
                 card.position.set(-0.012 * spot, -0.02 * Math.abs(spot), spot * 0.095);
                 card.position.y += Math.sin(clock * 1.7 + index * 1.1) * 0.012;
@@ -379,11 +369,12 @@ const createWitchOf =
                     0.3,
                 );
                 card.scale.setScalar(index === dealt ? back : 1);
-            });
+            }
         };
 
         const { body, chest, sway, wear, hold, anchors } = createPerson(getLook(), painted, {
-            gesture,
+            idle,
+            after,
         });
         chest.add(hand);
         return { body, materials: [painted], sway, wear, hold, anchors };

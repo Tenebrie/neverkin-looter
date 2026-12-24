@@ -1,0 +1,108 @@
+// What `npm run moves:sheet` is asked to draw: its arguments, and which combinations of moves,
+// weapons and bodies they make. Kept apart from the script, which starts a browser, so that they can
+// be tested.
+import { parseArgs } from 'node:util';
+import { WEAPON_NAMES } from '../src/sim/models.ts';
+import { ALL_MOVES } from '../src/sim/vfx.ts';
+
+export const DEFAULT_MOVE_SHEET = 'logs/moves/sheet.png';
+export const MOVE_SHEET_USAGE =
+    'Usage: npm run moves:sheet -- <moves> [--weapons sword,spear] [--bodies witch,dancer,dryad] ' +
+    '[--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--commit HEAD] [--out logs/moves/sheet.png]';
+
+/** The moments of a move that are drawn. More than 1 is that many seconds after it ended. */
+const MOMENTS = [-0.7, -0.35, -0.12, 0, 0.12, 0.35, 0.8, 1.15];
+/** The same for a transition, as a part of the time that the move takes. */
+const TRANSITION = [0, 0.06, 0.12, 0.18, 0.25, 0.35, 0.55, 0.85];
+
+/** One thing after another, as `drawMove` in moveSheetPage.mjs takes it. */
+export type MovePart =
+    | { move: string; from?: number; to?: number; isRunning?: boolean }
+    | { seconds: number; isRunning?: boolean };
+
+export interface MoveRow {
+    label: string;
+    body: string;
+    weapon?: string;
+    offWeapon?: string;
+    parts: MovePart[];
+    moments: readonly number[];
+    lasts: { windup: number; recovery: number };
+    isTransition: boolean;
+}
+
+export interface MoveSheetArgs {
+    rows: MoveRow[];
+    out: string;
+    /** Draws the game as it was in this commit, instead of as it is now. */
+    commit?: string;
+}
+
+/** So that a typo isn't drawn as someone who stands there with nothing. */
+function checkName(kind: string, name: string, known: readonly string[]): void {
+    if (!known.includes(name))
+        throw new Error(`There is no ${kind} ${name}, only ${known.join(', ')}`);
+}
+
+const split = (list: string) => list.split(',').filter((one) => one !== '');
+
+/** Reads the arguments after the script's name. Throws the usage when no move is named. */
+export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
+    const { values, positionals } = parseArgs({
+        args: [...args],
+        allowPositionals: true,
+        options: {
+            weapons: { type: 'string', default: 'none' },
+            bodies: { type: 'string', default: 'witch,dancer,dryad' },
+            from: { type: 'string' },
+            lasts: { type: 'string', default: '0.12,0.32' },
+            running: { type: 'boolean', default: false },
+            commit: { type: 'string' },
+            out: { type: 'string', default: DEFAULT_MOVE_SHEET },
+        },
+    });
+    const moves = positionals.flatMap(split);
+    if (moves.length === 0) throw new Error(MOVE_SHEET_USAGE);
+    const [windup = NaN, recovery = NaN] = split(values.lasts).map(Number);
+    if (!(windup > 0 && recovery > 0)) throw new Error(`Not two times: ${values.lasts}`);
+    const { from, running: isRunning } = values;
+    // Another commit may have had others.
+    if (!values.commit) {
+        const before = from === undefined || from === 'run' ? [] : [from.split(':')[0] ?? ''];
+        for (const move of [...moves, ...before]) checkName('move', move, ALL_MOVES);
+        for (const held of split(values.weapons))
+            for (const one of held.split('+'))
+                if (one !== '') checkName('weapon', one, ['none', ...WEAPON_NAMES]);
+    }
+    const rows = moves.flatMap((move) =>
+        split(values.weapons).flatMap((held) =>
+            split(values.bodies).map((body): MoveRow => {
+                // Two weapons are written as `sword+handgun`, and `+sword` is only in the left hand.
+                const [main = '', off = ''] = held === 'none' ? [] : held.split('+');
+                return {
+                    label: [from && `${from} →`, move, held !== 'none' && `with ${held}`, body]
+                        .filter(Boolean)
+                        .join(' '),
+                    body,
+                    ...(main && { weapon: main }),
+                    ...(off && { offWeapon: off }),
+                    parts: [...getStart(from, isRunning), { move, isRunning }],
+                    moments: from ? TRANSITION : MOMENTS,
+                    lasts: { windup, recovery },
+                    isTransition: from !== undefined,
+                };
+            }),
+        ),
+    );
+    return { rows, out: values.out, ...(values.commit && { commit: values.commit }) };
+}
+
+/** What comes before the move: running, or another move, up to where `:0.2` says it is interrupted. */
+function getStart(from: string | undefined, isRunning: boolean): MovePart[] {
+    if (from === undefined) return isRunning ? [{ seconds: 1, isRunning }] : [];
+    if (from === 'run') return [{ seconds: 1, isRunning: true }];
+    const [move = '', until] = from.split(':');
+    const to = until === undefined ? 1 : Number(until);
+    if (!(to > -1 && to <= 1)) throw new Error(`Not a moment from -1 to 1: ${until}`);
+    return [{ move, to, isRunning }];
+}

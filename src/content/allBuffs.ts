@@ -1,4 +1,7 @@
 import type { BuffDef } from '../sim/api.ts';
+import { practiceFriendBuffs } from './actors/practiceFriend.ts';
+import { rapidSlashes } from './affixes/ofRapidSlashes.ts';
+import { overlocked } from './items/overlock.ts';
 import { lifeline } from './affixes/ofTheLifeline.ts';
 import { braced, steadfastArmor } from './affixes/reprisal.ts';
 import { sharedBarrier } from './affixes/ward.ts';
@@ -40,8 +43,11 @@ export const buffs = {
     lifeline,
     sharedBarrier,
     braced,
+    rapidSlashes,
+    overlocked,
     steadfastArmor,
     ...ribbonBuffs,
     conga,
     dizzy,
+    ...practiceFriendBuffs,
 } satisfies Record<string, BuffDef>;

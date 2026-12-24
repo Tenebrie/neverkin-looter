@@ -1,6 +1,7 @@
 import type { Content } from '../sim/content.ts';
 import type { IconPath } from '../sim/iconPath.ts';
-import { DAMAGE_TYPES } from '../sim/stats.ts';
+import type { DamageType } from '../sim/stats.ts';
+import { DAMAGE_TYPES, isHealingType } from '../sim/stats.ts';
 import { createIcon, css, markAsValue } from './elements.ts';
 
 // Words that tooltips mark, so that clicking one explains it, see `keywordStack.ts`. They come from
@@ -43,7 +44,45 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** What the resistance to a type is called, by the type's name. */
 export const getResistanceName = (typeName: string) => `${typeName} Resistance`;
 
-/** Every keyword, from the glossary first, then damage types, then buffs. The first of a name wins. */
+/** What the affixes that ask for a tag are called together, such as `Fire modifiers`. */
+export function getModifiersName(content: Content, tag: string): string {
+    const name =
+        content.itemTags?.[tag]?.name ?? content.damageTypes?.[tag as DamageType]?.name ?? tag;
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)} modifiers`;
+}
+
+/** Explains what every tag that an affix can give its item opens it to. */
+function listModifierKeywords(content: Content): Keyword[] {
+    const affixes = Object.values(content.affixes ?? {}).filter(({ shelved }) => !shelved);
+    const given = affixes.flatMap(({ alters: { tags = [], weakType } = {} }) => [
+        ...tags,
+        ...(weakType === undefined ? [] : [weakType]),
+    ]);
+    return [...new Set(given)].map((tag): Keyword => {
+        const asking = affixes.filter(({ rollsOn }) =>
+            Object.values(rollsOn).some((rule) => rule !== 'any' && rule?.includes(tag)),
+        );
+        const names = [...new Set(asking.map(({ name }) => name))];
+        const listed = [names.slice(0, -1).join(', '), ...names.slice(-1)].filter(Boolean);
+        const name = getModifiersName(content, tag);
+        const type = content.damageTypes?.[tag as DamageType];
+        return {
+            name,
+            description:
+                names.length > 0
+                    ? `Affixes that ask for such an item: ${listed.join(' and ')}. Each still has slots of its own.`
+                    : 'Affixes that ask for such an item. There are none yet.',
+            ...(type?.icon !== undefined && { icon: type.icon }),
+            ...(type && { color: type.theme.main }),
+            onlyWhereMarked: true,
+            isPlainWord: true,
+        };
+    });
+}
+
+/**
+ * Every keyword, from the glossary first, then damage types, tags and buffs. The first of a name wins.
+ */
 export function collectKeywords(content: Content): Keyword[] {
     const fromGlossary = Object.values(content.glossary ?? {}).map(
         ({
@@ -68,18 +107,26 @@ export function collectKeywords(content: Content): Keyword[] {
         const def = content.damageTypes?.[type];
         if (!def) return [];
         const left = def.ailment && content.buffs?.[def.ailment]?.name;
-        const leaves = left ? `Hits leave [[${left}]].` : 'It leaves nothing behind.';
+        const heals = isHealingType(type);
+        const leaves = left
+            ? `${heals ? 'It leaves' : 'Hits leave'} [[${left}]].`
+            : 'It leaves nothing behind.';
         const description = [def.description, leaves].filter(Boolean).join(' ');
         const look = { ...(def.icon !== undefined && { icon: def.icon }), color: def.theme.main };
         return [
             { name: def.name, description, ...look, onlyWhereMarked: false },
-            {
-                name: getResistanceName(def.name),
-                description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
-                ...look,
-                // Texts mark the type and the resistance as words of their own.
-                onlyWhereMarked: true,
-            },
+            // Nobody resists being healed.
+            ...(heals
+                ? []
+                : [
+                      {
+                          name: getResistanceName(def.name),
+                          description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
+                          ...look,
+                          // Texts mark the type and the resistance as words of their own.
+                          onlyWhereMarked: true,
+                      },
+                  ]),
         ];
     });
     const fromBuffs = Object.values(content.buffs ?? {}).flatMap(
@@ -96,7 +143,7 @@ export function collectKeywords(content: Content): Keyword[] {
                   ]
                 : [],
     );
-    return [...fromGlossary, ...fromTypes, ...fromBuffs];
+    return [...fromGlossary, ...fromTypes, ...listModifierKeywords(content), ...fromBuffs];
 }
 
 const cache = new WeakMap<Content, Keywords>();

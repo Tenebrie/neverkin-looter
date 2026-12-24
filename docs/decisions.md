@@ -265,16 +265,48 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   after them. Attacks grow with the weapon and attack damage, spells with spell power, or the weapon
   decides, and a skill's `scales` says which of its values do. Clients work out the same numbers for
   their own prediction.
+- **Precision, ferocity, haste and Healing Power are points,** and `statPoints.ts` alone turns them into the shares that
+  rules use, by the level of whoever has them. In `Stats` they have a type of their own that is no number, so
+  that a rule that takes points for a share doesn't compile. What a class has by nature are other
+  stats, `criticalChance` and `criticalDamage`, which are shares. Monsters have no level and count as level 1.
+- **Healing says who does it:** `combat.heal` takes a `Healing`, which only `healing.ts` makes, with the Healing
+  Power of whoever brings it about, or as it is for what nobody does, such as Natural Health
+  Recovery. What a buff restores
+  over time is counted when it is given.
+- **An alignment can heal instead of hurt,** as Life does. `HEALING_TYPES` in `stats.ts` lists such types, and
+  `heals` in their definition says how much of the damage it would have been. `combat.apply` takes them out of
+  every hit, so enemies get only the rest, and nobody has a resistance to them.
+- **Skills never see allies, the engine heals them:** a skill says what it is about to hit with, `HitsWith`, when
+  it asks for `ctx.targets` or `ctx.opponents`, and still gets only opponents. The engine finds the allies in
+  the same place and sends them through `combat.mend`, which can only restore health and leave a status. So
+  nothing harmful can reach an ally, in the next skill either. `ctx.explode` does the same, for its user too.
+- **What one aims at decides what a projectile meets:** the client sends the ally under the pointer
+  (`ActorInput.ally`), whom it goes to past all enemies. The rule is in `abilities.ts`, which the server and the
+  prediction share, and goes by where the player saw them.
+- **On the side of the players isn't being one:** `isPlayer` in `content.ts` leaves out `unplayed` actors, such as
+  the practice friend. Whatever counts players, or rewards them, asks it.
+- **What hits on its way looks at all of it:** `ctx.opponents` takes where it last looked, so that nobody is
+  skipped, however fast it is. A channel pays for all the time that passed.
+- **A buff whose stacks are its strength doesn't add up** (`BuffDef.strongestStays`), such as the barrier
+  that friends give. `giveBuff` keeps the strongest. With `stacksEndAlone`, stacks add up, but each ends in its
+  own time.
+- **A swing is one use of a skill,** which all its hits share (`Attack.swing`), so that items can react to it once
+  (`ItemReactions.swing`) however many it hits.
+- **An affix's value is asked for in one place,** `listWornAffixes`, which adds the Affix Power of what is worn
+  with it. It goes only by what someone wears, which snapshots carry for everyone, so the server, the player's
+  own prediction and what others see agree. `AffixDef.needs` goes by the same, so it can't depend on stats,
+  which would depend on it in turn.
 - **Facts that conditions go by are plain state on the actor,** kept by the simulation, such as
   `pace` (turns stood still, and moved before that) and `sinceDodge`. They are counted in the
-  player's own turns, so clients predict them, and the snapshot carries them exactly.
+  player's own turns, so clients predict them, and the snapshot carries them exactly. Whether someone is in a
+  group (`inGroup`) depends on others, so only the server finds out.
 - **What only some hits get is decided as they land,** not when their skill starts, and so is whether
   they are critical. Combat asks the hit's `boost` as it lands, before defences, so its buildup counts
   it too, and the critical roll comes after it, so precision and ferocity from it count. The roll
   itself is made when the skill attacks, from what client and server agree on. Three things add to
   a hit there: `AffixDef.afterDodge`, for every hit that skills used after a dodge land within
   its seconds; `AffixDef.against`, for a target as it is then, such as one with a status; and
-  `BuffDef.nextHit`, which the first hit uses up. The dodge's time is the user's turns until the
+  `BuffDef.nextHit` and `nextHitDamage`, stats and flat damage, which the first hit uses up. The dodge's time is the user's turns until the
   skill started, then the skill's own time, so the client's prediction of its own skills agrees with
   the server. Skills set off by buffs, items and strikes neither get these nor use them up.
 - **A status is what a damage type leaves:** its `ailment`, and the buffs in its `statuses`, such as
@@ -301,13 +333,19 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   that a reaction sets off: the engine keeps it, saves it with the world, and stats that read it are
   worked out again when the version changes. Whoever carries the item hears only the fields that
   the affix lists in `shown`, which its stats, conditions and tooltip read, when they change. State
-  marked `transient` is forgotten when the item comes off and when a world is loaded. Others hear
+  marked `transient` is forgotten when the item comes off, when what the affix needs is gone, on death, and
+  when a world is loaded, see `lostAffixes.ts`. Others hear
   what someone wears has rolled, but not what it remembers.
 - **An affix that content lacks is left out,** such as one renamed since a world was saved, with
   a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.
+- **A killing blow is whoever's hurt the enemy in its last 10 s,** see `killCredit.ts`, so affixes that go by
+  one reward helping. The reaction `kill` is still only for who hurt them last, which the curios go by.
+- **Attack speed without a limit is safe:** a skill starts, lands and ends within one tick at most, so there are up
+  to 60 uses a second, however fast someone is. Walls are checked in steps, so fast dashes don't pass them.
+  Many hits in one tick are remembered as one entry.
 - **A hit goes through layers in `defences.ts`:** armor against physical and kinetic, then a
-  resistance for each type, then the barrier. Resistances wear down by what they take, and come back
-  with health regeneration. What is left of them and of the barrier is part of the actor, so the
+  resistance for each type, then the barrier. Resistances wear down by what they take, and refill by
+  themselves, faster with Natural Resistance Recovery only. What is left of them and of the barrier is part of the actor, so the
   snapshot carries it.
 - **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
   theme, and called with what got past armor, resistances and barrier, the share of the hit that
@@ -488,6 +526,17 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.
+- **A move is data, and no body knows it.** `render/three/moves` has them by kind: with a melee weapon, with
+  a ranged one, or without. A move says where hands and weapon are at a few moments, by grip, and what the
+  whole body does, in a few channels such as `sink` and `step`. Each body translates those: a cervitaur
+  kneels with her front legs where a person bends their knees. The names are in `MOVES` in `src/sim/vfx.ts`,
+  and one without data doesn't compile.
+- **One place brings moves together,** `mover.ts`. Whenever what is shown and what should be shown differ, the
+  difference keeps its speed and fades out before the hit. So moves needn't know what comes before or after
+  them, and anything can interrupt anything. A move may name what follows it when it is used again soon,
+  which every client works out by itself.
+- **Legs stand on the ground by themselves.** Feet stay where they are in the world and step after the body,
+  and running takes over from a move's legs unless the move keeps them.
 - **Garments are cut for humans, and fitted to other bodies.** `dryadClothes.ts` moves each one to
   where that part of a cervitaur is, and lays its cloth over the deer. Hooves and backs have garments
   of their own.

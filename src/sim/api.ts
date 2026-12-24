@@ -4,11 +4,20 @@ export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai
 export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
 export { getNextFloat } from './rng.ts';
-export { getPowerFactor } from './powerCurve.ts';
+export { getPowerFactor, LEVELS_TO_DOUBLE } from './powerCurve.ts';
 export { FLAT_STATS } from './stats.ts';
+export { ASSIST_SECONDS } from './killCredit.ts';
 export { fitsSlot } from './items.ts';
 export { defineAffix, isUnique } from './affixes.ts';
-export type { AffixContext, AffixDef, RareNames, Rarity, WearerState } from './affixes.ts';
+export type {
+    AffixContext,
+    AffixDef,
+    AffixPower,
+    RareNames,
+    Rarity,
+    WearerState,
+    WornState,
+} from './affixes.ts';
 export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 export type {
     ActorDef,
@@ -17,12 +26,22 @@ export type {
     Content,
     DamageTypeDef,
     GlossaryEntry,
+    HealingTypeDef,
     RoomDef,
     SkillDef,
     SkillValues,
     Think,
 } from './content.ts';
-export type { DamageMix, DamageType, Power, StatLine, StatName } from './stats.ts';
+export { HARMFUL_TYPES } from './stats.ts';
+export type {
+    DamageMix,
+    DamageType,
+    HarmfulType,
+    HealingType,
+    Power,
+    StatLine,
+    StatName,
+} from './stats.ts';
 export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
@@ -45,7 +64,7 @@ export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';
 export type { LevelTable } from './levels.ts';
 export type { Rng } from './rng.ts';
-export type { SkillContext } from './abilities.ts';
+export type { HitsWith, SkillContext } from './abilities.ts';
 export { rollUnitSize } from './units.ts';
 export type { UnitRankDef } from './units.ts';
 export type { Hit } from './combat.ts';

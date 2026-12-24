@@ -46,6 +46,14 @@ export function describeEventEffects(
             return describeSkill(content, event, actors);
         case 'hit':
             return describeHit(event, actors, hits);
+        case 'heal': {
+            const target = actors.get(event.target);
+            const theme = content.damageTypes?.[event.damageType].theme;
+            if (!target || !theme) return [];
+            const follow = { actor: target.id, ticks: toTicks(EFFECT_SECONDS.mend) };
+            const radius = getRadius(content, target) + 0.35;
+            return [{ style: 'mend', theme, position: target.position, radius, follow }];
+        }
         case 'explosion':
             return describeExplosion(content, event, actors);
         case 'death':
@@ -108,7 +116,7 @@ export function describeEventEffects(
 
 function describeSkill(
     content: Content,
-    { actor, kind, skill, position, facing, reach = 1 }: EventOf<'skill'>,
+    { actor, kind, skill, position, facing, reach = 1, healsWith }: EventOf<'skill'>,
     actors: ActorsById,
 ): NewEffect[] {
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
@@ -117,7 +125,8 @@ function describeSkill(
     const changedBy = buffs.find((buff) => usual.withBuff?.[buff]) ?? '';
     const vfx = { ...usual, ...usual.withBuff?.[changedBy] };
 
-    const { theme } = vfx;
+    // A shot at an ally looks like what it does to them, whatever else it is made of.
+    const { theme } = (healsWith && content.damageTypes?.[healsWith]) ?? vfx;
     const shared = { theme, position, facing, radius: area.range * reach, arc: area.arc };
     const effects: NewEffect[] = [];
     if (vfx.cast) {

@@ -1,12 +1,12 @@
 import { createAbilities } from './abilities.ts';
 import { setAccount } from './accounts.ts';
-import { forgetTakenOff } from './affixes.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { createAttempt } from './attempt.ts';
 import { createAilments } from './ailments.ts';
 import type { Interventions } from './interventions.ts';
 import { createInterventions } from './interventions.ts';
 import { createItemReactions } from './itemReactions.ts';
+import { createKillCredit } from './killCredit.ts';
 import { wakeMonsters } from './ai.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
@@ -17,12 +17,15 @@ import { recover } from './defences.ts';
 import { getStats } from './stats.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
-import { getActorDef, getActorDefOfKind } from './content.ts';
+import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createExperience } from './experience.ts';
 import { createGroundSource } from './ground.ts';
+import { asItIs } from './healing.ts';
+import { forgetOnDeath, settleLostAffixes } from './lostAffixes.ts';
 import { spreadActors } from './movement.ts';
+import { findGroup } from './presence.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
 import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
@@ -115,9 +118,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const emit = (event: SimEvent) => events.push(event);
     const attempt = createAttempt(host.onError);
     const hooks = createActorHooks(content, world, attempt);
+    const credit = createKillCredit(world);
     const combat = createCombat(content, world, {
         emit,
         onHit(actor, hit) {
+            credit.note(actor.id, hit.source);
             buffs.hit(actor, hit);
             hooks.strike(hit);
             items.struck(actor, hit.source, hit.amount);
@@ -129,14 +134,23 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             ties.share(attack, amount);
             if (cause === 'item') return;
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
+            if (!attack.swing || attack.swing.hasHit) return;
+            attack.swing.hasHit = true;
+            items.swing(source);
         },
+        onMended: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),
         onBarrierBroken: (actor) => items.barrier(actor, 'broken'),
-        onHurt: (actor, hit) => hooks.hurt(actor, hit),
+        onHurt(actor, hit) {
+            credit.note(actor.id, hit.source);
+            hooks.hurt(actor, hit);
+        },
         onDeath(actor, had, killer) {
             abilities.cancel(actor.id);
+            forgetOnDeath(content, actor);
             buffs.died(actor, had);
             items.kill(killer, actor, had);
+            for (const id of credit.settle(actor.id, killer)) items.killingBlow(id, actor);
             drops.died(actor, had);
             passName(world, actor);
             experience.died(actor, had);
@@ -173,6 +187,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         combat.remove(id);
         abilities.cancel(id);
         ties.forget(id);
+        credit.forget(id);
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
     const groundFor = createGroundSource(content);
@@ -188,6 +203,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         loot,
         drops,
         groundFor,
+        (actor) => abilities.stopCarrying(actor),
         () => restockShops(content, world),
     );
     const abilities = createAbilities(
@@ -219,14 +235,16 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             return false;
         }
 
+        findGroup(content, world, actor);
         hooks.update(actor);
         // Before buffs, which may shed what items react to.
         items.update(actor);
         buffs.update(actor);
         combat.regainStamina(actor);
         if (recover(content, world, actor)) items.barrier(actor, 'refilled');
-        const { regeneration } = getStats(content, actor);
-        if (regeneration > 0) combat.heal(actor, regeneration / TICK_RATE);
+        const { naturalHealthRecovery } = getStats(content, actor);
+        if (naturalHealthRecovery > 0)
+            combat.heal(actor, asItIs(naturalHealthRecovery / TICK_RATE));
         if (actor.asleep) return false;
         if (!isStunned(content, actor)) buffs.cast(actor);
         return true;
@@ -237,7 +255,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         if (item) {
             const before = actor.inventory;
             loot.act(actor, item);
-            forgetTakenOff(content, before, actor.inventory);
+            settleLostAffixes(content, actor, before);
             // Taking off what gave health takes it away.
             actor.health = Math.min(actor.health, getMaxHealth(content, actor));
         }
@@ -272,7 +290,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 await abilities.finishTurn();
                 for (const verdict of turn?.verdicts ?? [])
                     attempt(() => combat.judge(actor, verdict));
-                if (actor.health <= 0 || getActorDef(content, actor).team !== 'players') continue;
+                if (actor.health <= 0 || !isPlayer(content, actor)) continue;
                 attempt(() => handle(actor, turn ?? {}));
             }
         }
@@ -316,17 +334,18 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 ...(gender && { gender }),
             });
             const { body, wears = [] } = getActorDef(content, identity);
+            let before = actor.inventory;
             if (actor.inventory && body) {
-                const before = actor.inventory;
+                before = actor.inventory;
                 const fitted = fitToBody(content, body, actor.inventory);
                 loot.dropAt(fitted.left, actor);
                 const createId = () => world.nextId++;
                 actor.inventory = dress(content, body, fitted.inventory, wears, createId);
-                forgetTakenOff(content, before, actor.inventory);
             }
             refresh(actor, 'classChange');
             delete actor.body;
             Object.assign(actor, identity);
+            settleLostAffixes(content, actor, before);
             actor.health = getMaxHealth(content, actor);
         },
         removeActor(id) {
@@ -386,7 +405,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             });
         },
         interventions: createInterventions(content, world, {
-            ...{ combat, experience, loot, rifts, groundFor },
+            ...{ combat, experience, loot, rifts, groundFor, removeActor },
         }),
     };
 }

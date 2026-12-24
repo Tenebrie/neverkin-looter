@@ -1,7 +1,7 @@
 import type { Content, SkillDef } from '../sim/content.ts';
 import { getSkillDef } from '../sim/content.ts';
 import { getSkillIn, getSlotLevel } from '../sim/skills.ts';
-import type { Wielder } from '../sim/stats.ts';
+import type { Wielder } from '../sim/wornAffixes.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
 

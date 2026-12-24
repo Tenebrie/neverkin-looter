@@ -2,7 +2,7 @@ import type { AffixFamily } from '../defineAffix.ts';
 import { defineAffix } from '../defineAffix.ts';
 
 // Movement: guaranteed on feet and hooves, as their first prefix, so the choice is what to give up
-// for it. Values are in percent. Sure waits for poise, which would make pushes hold for less.
+// for it. Values are in percent, except those of Purposeful. Sure waits for poise, which would make pushes hold for less.
 
 const movement = {
     kind: 'prefix',
@@ -18,19 +18,17 @@ export const quick = defineAffix({
     stats: (value) => ({ movementSpeed: value / 100 }),
 });
 
-/** How long it takes to get going, and how long that lasts after stopping, in seconds. */
-const GOING = 1;
-const AFTER = 2;
-
+/** It rolls its haste, as its movement speed is the same for all. */
 export const purposeful = defineAffix({
     ...movement,
     name: 'Purposeful',
-    tiers: [{ level: 1, min: 20, max: 20 }],
-    stats: (value) => ({ movementSpeed: value / 100 }),
+    tiers: [{ level: 1, min: 10, max: 10 }],
+    grows: true,
+    stats: () => ({ movementSpeed: 0.2 }),
     when: {
-        text: `Deal {stat} for ${AFTER} s after moving for at least *${GOING} second*.`,
-        holds: ({ stillFor, movedFor }) => movedFor >= GOING && stillFor < AFTER,
-        stats: () => ({ moreDamage: 0.06 }),
+        text: '{stat} while moving',
+        holds: ({ stillFor, movedFor }) => movedFor > 0 && stillFor === 0,
+        stats: (value) => ({ haste: value }),
     },
 });
 

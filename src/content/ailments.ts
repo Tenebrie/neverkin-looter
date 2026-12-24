@@ -2,14 +2,16 @@ import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
 
 // What each type of damage leaves behind on whoever it hits. Lasting harm fades by a share every
 // second, so that it settles where it is fed rather than growing for as long as a fight goes on.
-// Buildups do something once they reach 100. Bosses can't be locked down for long, and players
-// never freeze or die of poison.
+// Buildups do something once they reach 100. Life leaves something good on allies instead. Bosses can't
+// be locked down for long, and players never freeze or die of poison.
 
 const BLOOD = { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 };
 const FIRE = { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 };
 const COLD = { hot: 0xf0fdff, main: 0x7fd8ff, deep: 0x1a5aa8 };
 const STATIC = { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 };
 const NATURE = { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 };
+/** Mint, away from the lime of nature and the amber of sap. */
+export const LIFE = { hot: 0xf4fff8, main: 0x9dffbe, deep: 0x1f7a4c };
 const DAZE = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 
 /**
@@ -318,6 +320,39 @@ export const poisoned: BuffDef = {
 export const poison = (ctx: AilmentContext, amount: number) =>
     ctx.give('poisoned', Math.round(amount * POISON * ctx.buildUp));
 
+// Life: what it heals goes on for a while, and settles where it is fed, as wounds do.
+
+/** Guesses, to be tuned in play. */
+const REGROWTH = {
+    /** Stacks for every point of health that it heals, or would if they needed it. */
+    perHealth: 20,
+    /** The health that each stack gives back every second. */
+    recovery: 0.03,
+    /** The share of it that stops every second. */
+    fade: 0.3,
+    /** It stops growing where it gives back this share of maximum health every second. */
+    most: 0.04,
+};
+
+export const regeneration: BuffDef = {
+    name: 'Regeneration',
+    icon: 'M12 21.5 C5 16.5 1.5 13 1.5 8.8 A5.3 5.3 0 0 1 12 6.4 A5.3 5.3 0 0 1 22.5 8.8 C22.5 13 19 16.5 12 21.5 Z M12 8.4 L8 12.6 L10.6 12.6 L10.6 16.4 L13.4 16.4 L13.4 12.6 L16 12.6 Z',
+    description: `Gives [[Natural Health Recovery]], more with every heal of [[Life]], up to ${share(REGROWTH.most)} of maximum health every second. It fades soon after the last one.`,
+    theme: LIFE,
+    vfx: { mark: 'regrowth', full: 80 },
+    seconds: 4,
+    maxStacks: 1e6,
+    stats: { naturalHealthRecovery: REGROWTH.recovery },
+    update: fade('regeneration', REGROWTH.fade),
+};
+
+export function regrow(ctx: AilmentContext, amount: number): void {
+    ctx.give('regeneration', Math.max(1, Math.round(amount * REGROWTH.perHealth * ctx.buildUp)));
+    const most = Math.max(1, Math.round((ctx.maxHealth * REGROWTH.most) / REGROWTH.recovery));
+    const surplus = ctx.stacksOf('regeneration') - most;
+    if (surplus > 0) ctx.take('regeneration', surplus);
+}
+
 /** Every buff that the damage types give. */
 export const ailmentBuffs = {
     wounded,
@@ -335,4 +370,5 @@ export const ailmentBuffs = {
     shocked,
     weakened,
     poisoned,
+    regeneration,
 };

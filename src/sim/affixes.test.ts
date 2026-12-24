@@ -79,7 +79,7 @@ const affixes: Record<string, AffixDef> = {
         rollsOn: { feet: 'any' },
         guaranteed: true,
         tiers: [{ level: 1, min: 5, max: 5 }],
-        stats: (value) => ({ movementSpeed: value / 100, haste: 0.05 }),
+        stats: (value) => ({ movementSpeed: value / 100, haste: 5 }),
     }),
     // Only from level 3, so that it can't roll below.
     deep: defineAffix({
@@ -521,7 +521,9 @@ describe('what an affix asks of an item', () => {
 
     it('takes a weapon for both ranges as either', () => {
         const cards = { ...blade, weapon: { ...blade.weapon, fights: 'mixed' } } as const;
-        expect(getItemTags(cards)).toEqual(['blade', 'melee', 'ranged', 'attack', 'light']);
+        expect(getItemTags(cards)).toEqual([
+            ...['blade', 'melee', 'ranged', 'attack', 'oneHanded', 'light'],
+        ]);
     });
 
     it('reads as words', () => {

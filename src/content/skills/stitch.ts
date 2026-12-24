@@ -23,7 +23,7 @@ export const stitch = definePlayerSkill({
         const { user } = ctx;
         const { x, y } = user.position;
         const [first] = ctx
-            .targets()
+            .targets({ by: 'projectile', damage, pierces: false })
             .map((target) => ({
                 target,
                 distance: Math.hypot(target.position.x - x, target.position.y - y),

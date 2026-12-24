@@ -40,6 +40,10 @@ export const leechBomb = definePlayerSkill({
     hitsAllAround: true,
     values,
     async execute(ctx) {
-        await Promise.all(ctx.targets().map((target) => leech(ctx, target)));
+        await Promise.all(
+            ctx
+                .targets({ by: 'body', damage: ctx.values.drained })
+                .map((target) => leech(ctx, target)),
+        );
     },
 });

@@ -1,4 +1,6 @@
-import type { DamageType, GlossaryEntry, StatName, Theme } from '../sim/api.ts';
+import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
+import { ASSIST_SECONDS, LEVELS_TO_DOUBLE } from '../sim/api.ts';
+import { LOW_HEALTH, PRESENCE, RECENTLY } from './gameWords.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
 // go by their own names, so that the character sheet finds them.
@@ -49,7 +51,7 @@ const HEART =
     'M12 21.5 C5 16 1.5 12.2 1.5 8 A5.4 5.4 0 0 1 12 5.6 A5.4 5.4 0 0 1 22.5 8 C22.5 12.2 19 16 12 21.5 Z';
 
 /** A heart with a plus cut out. */
-const REGENERATION_ICON = `${HEART} M10.8 7.8 L13.2 7.8 L13.2 10.3 L15.7 10.3 L15.7 12.7 L13.2 12.7 L13.2 15.2 L10.8 15.2 L10.8 12.7 L8.3 12.7 L8.3 10.3 L10.8 10.3 Z`;
+const HEALTH_RECOVERY_ICON = `${HEART} M10.8 7.8 L13.2 7.8 L13.2 10.3 L15.7 10.3 L15.7 12.7 L13.2 12.7 L13.2 15.2 L10.8 15.2 L10.8 12.7 L8.3 12.7 L8.3 10.3 L10.8 10.3 Z`;
 
 /** A small heart in a shell with six sides. */
 const BARRIER_ICON =
@@ -57,9 +59,17 @@ const BARRIER_ICON =
     'M12 17 C8.4 14.2 7 12.5 7 10.5 A2.55 2.55 0 0 1 12 9.5 A2.55 2.55 0 0 1 17 10.5 C17 12.5 15.6 14.2 12 17 Z';
 
 /** A shield with an arrow up cut out. */
-const RESTORATION_ICON =
+const RESISTANCE_RECOVERY_ICON =
     'M12 1.5 L20.5 4.5 L20.5 11.5 C20.5 17 17 20.8 12 22.8 C7 20.8 3.5 17 3.5 11.5 L3.5 4.5 Z ' +
     'M12 5.5 L17 11 L13.6 11 L13.6 17.5 L10.4 17.5 L10.4 11 L7 11 Z';
+
+/** A heart, and a plus beside it. */
+const HEALING_ICON =
+    'M9.5 21 C4 16.4 1 13.2 1 9.6 A4.4 4.4 0 0 1 9.5 7.6 A4.4 4.4 0 0 1 18 9.6 C18 13.2 15 16.4 9.5 21 Z ' +
+    'M18.4 1 L20.8 1 L20.8 3.6 L23.4 3.6 L23.4 6 L20.8 6 L20.8 8.6 L18.4 8.6 L18.4 6 L15.8 6 L15.8 3.6 L18.4 3.6 Z';
+
+/** What a point of precision, ferocity, haste or Healing Power is worth. */
+const POINTS = `At level 1, a point is 1%. Every ${LEVELS_TO_DOUBLE} levels, it takes twice as many for the same.`;
 
 const ATTACK_THEME: Theme = { hot: 0xffe2c2, main: 0xffad6a, deep: 0x7a3a10 };
 const SPELL_THEME: Theme = { hot: 0xe6ecff, main: 0xa6b6ff, deep: 0x2a3480 };
@@ -88,22 +98,22 @@ export const glossary = {
     },
     precision: {
         name: 'Precision',
-        description: 'The chance that a hit is a critical hit.',
+        description: `Raises the chance that a hit is a critical hit. ${POINTS}`,
         icon: PRECISION_ICON,
         iconColor: 0xffb3a6,
     },
     ferocity: {
         name: 'Ferocity',
-        description: 'How much more a critical hit deals. At +50%, it deals half as much again.',
+        description: `Makes critical hits deal more. ${POINTS}`,
     },
     criticalHit: {
         name: 'Critical Hit',
         description:
-            'A hit that deals more than usual, by your ferocity. Precision is the chance of one.',
+            'A hit that deals more than usual. Precision makes them more likely, and ferocity makes them stronger.',
     },
     haste: {
         name: 'Haste',
-        description: 'Makes skills faster to use, from the wind-up to the recovery.',
+        description: `Makes skills faster to use, from the wind-up to the recovery. ${POINTS}`,
         icon: HASTE_ICON,
         iconColor: 0xf0d9a0,
     },
@@ -165,10 +175,16 @@ export const glossary = {
         icon: BARRIER_ICON,
         iconColor: 0x9cc4ff,
     },
-    regeneration: {
-        name: 'Regeneration',
-        description: 'Health regained every second. It also refills resistances faster.',
-        icon: REGENERATION_ICON,
+    naturalHealthRecovery: {
+        name: 'Natural Health Recovery',
+        description: 'Health regained every second.',
+        icon: HEALTH_RECOVERY_ICON,
+        iconColor: 0xa9e6b4,
+    },
+    healingPower: {
+        name: 'Healing Power',
+        description: `What you do restores more health, to you and to anyone else. [[Natural Health Recovery]] and barriers stay as they are. ${POINTS}`,
+        icon: HEALING_ICON,
         iconColor: 0xa9e6b4,
     },
     fortitude: {
@@ -177,10 +193,10 @@ export const glossary = {
         icon: FORTITUDE_ICON,
         iconColor: 0xe6c79a,
     },
-    restoration: {
-        name: 'Restoration',
+    naturalResistanceRecovery: {
+        name: 'Natural Resistance Recovery',
         description: 'Makes worn-down resistances refill faster.',
-        icon: RESTORATION_ICON,
+        icon: RESISTANCE_RECOVERY_ICON,
         iconColor: 0xc6b8f2,
     },
     alignment: {
@@ -201,13 +217,13 @@ export const glossary = {
     buildUp: {
         name: 'Buildup',
         description:
-            'How much of its status a hit of a type leaves: wounds for physical, a daze for kinetic, burning for fire, chill for cold, Static Buildup for static and poison for nature.',
+            'How much of its status a hit of a type leaves: wounds for physical, a daze for kinetic, burning for fire, chill for cold, Static Buildup for static, poison for nature and Regeneration for life.',
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },
     lowHealth: {
         name: 'Low Health',
-        description: 'Below half of your maximum health.',
+        description: `Below ${LOW_HEALTH * 100}% of maximum health.`,
         isPlainWord: true,
     },
     stationary: {
@@ -215,9 +231,41 @@ export const glossary = {
         description: 'Standing still for at least a second.',
         isPlainWord: true,
     },
-    revenge: {
-        name: 'Revenge (Melee)',
-        description: 'Happens whenever a monster close to you hits you.',
+    hitInMelee: {
+        name: 'Hit in Melee',
+        description: 'Hit by an enemy who is close to you, whatever they hit you with.',
+        isPlainWord: true,
+    },
+    killingBlow: {
+        name: 'Killing Blow',
+        description: `Killing an enemy. Assists count: one that you hurt within ${ASSIST_SECONDS} s before it died is yours as well, whoever finished it.`,
+    },
+    presence: {
+        name: 'Presence',
+        description: `Everyone within ${PRESENCE} m of you is in your presence.`,
+        isPlainWord: true,
+        onlyWhereMarked: true,
+    },
+    inAGroup: {
+        name: 'In a Group',
+        description: 'With at least one other player in your [[presence]].',
+        isPlainWord: true,
+        onlyWhereMarked: true,
+    },
+    recently: {
+        name: 'Recently',
+        description: `Within the last ${RECENTLY} s.`,
+        isPlainWord: true,
+        onlyWhereMarked: true,
+    },
+    swashbuckling: {
+        name: 'Swashbuckling',
+        description: 'Fighting with a weapon in one hand, and nothing in the other.',
+    },
+    affixPower: {
+        name: 'Affix Power',
+        description:
+            'Raises the values of other affixes: at +50%, they are half as high again. It never raises affixes that give Affix Power themselves.',
     },
     interrupting: {
         name: 'Interrupting',
@@ -263,6 +311,6 @@ type WithIcon = {
  * The stats that a base item can have. Its tooltip shows each with an icon, so only those with one
  * here count, and resistances, which have that of their damage type.
  */
-export type BaseStat = (WithIcon & StatName) | `${DamageType}Resistance`;
+export type BaseStat = (WithIcon & StatName) | `${HarmfulType}Resistance`;
 
 export type BaseStatLine = Readonly<Partial<Record<BaseStat, number>>>;

@@ -5,6 +5,7 @@ import { grunt } from './actors/grunt.ts';
 import { mender } from './actors/mender.ts';
 import { player } from './actors/player.ts';
 import { flurryRat } from './actors/flurryRat.ts';
+import { practiceFriend } from './actors/practiceFriend.ts';
 import { quillRat } from './actors/quillRat.ts';
 import { rimeling } from './actors/rimeling.ts';
 import { runt } from './actors/runt.ts';
@@ -27,4 +28,5 @@ export const actors = {
     mender,
     unhugged,
     targetDummy,
+    practiceFriend,
 } satisfies Record<string, ActorDef>;

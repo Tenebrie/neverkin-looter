@@ -132,9 +132,13 @@ test('a new affix goes from the + of its family to what is sent, as any other is
     await page.getByRole('button', { name: 'Add to the draft' }).click();
     await expect(page.locator('h1')).toHaveText('Unnamed prefix');
     // With its family rather than at the end of the list.
-    await expect(page.locator('.list .row', { hasText: 'Scrubbed' }).locator('+ *')).toHaveText(
+    await expect(page.locator('.list .row', { hasText: 'Anatine' }).locator('+ *')).toHaveText(
         'Unnamed prefix',
     );
+
+    // Its family rolls on several places that differ, so that it starts with none.
+    const places = page.getByRole('group', { name: 'Rolls on' });
+    await places.getByRole('button', { name: 'Head' }).click();
 
     // One roll drives both numbers, and the third stays.
     const lines = page.locator('.preview .affix-lines.prefix .affix');
@@ -168,7 +172,7 @@ test('a new affix goes from the + of its family to what is sent, as any other is
     expect(changes).toMatchObject([
         {
             ...{ type: 'add', about: { type: 'affix' } },
-            fields: { name: '', family: 'weather', kind: 'prefix' },
+            fields: { name: '', family: 'weather', kind: 'prefix', rollsOn: { head: 'any' } },
             text: 'Gain +{value}% static resistance\nand {4 of 8}% [[Sea Legs]] for 3 s',
         },
         {

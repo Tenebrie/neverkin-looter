@@ -308,6 +308,8 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             actor.experience ?? -1,
             actor.swings ?? -1,
             action?.heading ?? -1,
+            actor.inGroup ? 1 : 0,
+            action?.ally ?? -1,
         ];
     };
 
@@ -636,6 +638,7 @@ export function createSnapshotDecoder() {
             ...(at(20) >= 0 && { sinceDodge: at(20) }),
             ...(at(21) >= 0 && { experience: at(21) }),
             ...(at(22) >= 0 && { swings: at(22) }),
+            ...(at(24) === 1 && { inGroup: true }),
             ...(ablation && { ablation }),
             action:
                 skill > 0
@@ -645,6 +648,7 @@ export function createSnapshotDecoder() {
                           elapsed: at(12),
                           aim: { x: at(13), y: at(14) },
                           ...(at(23) >= 0 && { heading: at(23) }),
+                          ...(at(25) >= 0 && { ally: at(25) }),
                       }
                     : null,
         };

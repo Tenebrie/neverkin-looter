@@ -1,4 +1,4 @@
-import type { Actor, BuffDef, SkillContext, TieDef, Vec2 } from '../sim/api.ts';
+import type { Actor, BuffDef, HitsWith, SkillContext, TieDef, Vec2 } from '../sim/api.ts';
 import { distanceToLine } from '../sim/api.ts';
 import { STITCH_SHARE } from './conditions.ts';
 
@@ -35,7 +35,7 @@ export const ribbonBuffs = {
         skillSpeed: 1 + HASTE,
     },
     /** One, two, and the third is the one that counts. */
-    beat: { seconds: 1.4, maxStacks: 2 },
+    beat: { seconds: 2, maxStacks: 2 },
     /** Where a Glissade began. */
     glided: { seconds: BACK_WITHIN, remembersPlace: true },
     inStep: {
@@ -78,8 +78,10 @@ export const ribbonTies = {
 /** Half as wide as what a ribbon cuts. */
 const RIBBON_WIDTH = 0.7;
 
-/** Everyone that a ribbon between two points touches. */
-export function findAlong(ctx: SkillContext, from: Vec2, to: Vec2): Actor[] {
+/** Every opponent that a ribbon between two points touches, which it `hits` with this. */
+export function findAlong(ctx: SkillContext, from: Vec2, to: Vec2, hits: HitsWith): Actor[] {
+    // Allies are looked for along the ribbon itself, as the circle below is far wider.
+    ctx.opponents(to, RIBBON_WIDTH, { from, hits });
     const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     const half = Math.hypot(to.x - from.x, to.y - from.y) / 2;
     return ctx

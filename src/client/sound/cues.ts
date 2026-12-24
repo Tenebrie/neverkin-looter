@@ -13,14 +13,14 @@ export type Importance = keyof typeof IMPORTANCE;
 
 export interface CueDef<Name extends string = string> {
     /**
-     * Sounds that would do, which play in turn until they are voted out, by the names of their files
+     * Sounds that would do, which play in a shuffled order until they are voted out, by the names of their files
      * without the ending. Each is named after the cue that it was found for, which it keeps in others,
      * as votes go by it.
      */
     candidates: readonly string[];
     /** Compared with other cues of the same importance. */
     loudness: number;
-    /** How far each is played higher or lower at most, in semitones. */
+    /** How far each is played higher or lower at most, in semitones. It also gets brighter or duller by that. */
     pitch: number;
     /** How much louder or quieter each is at most. */
     variation: number;
@@ -36,12 +36,12 @@ export interface CueDef<Name extends string = string> {
     ducks?: { by: number; seconds: number };
 }
 
-const HOOF = { loudness: -12, pitch: 1.5, variation: 2, voices: 3 };
-const STEP = { loudness: -14, pitch: 2, variation: 2, voices: 3 };
+const HOOF = { loudness: -12, pitch: 3, variation: 3, voices: 3 };
+const STEP = { loudness: -14, pitch: 3, variation: 3, voices: 3 };
 
 const SLAM: CueDef<'thump'> = {
     candidates: ['slam-body1', 'slam-body2', 'slam-doorKick2323', 'slam-hugeStomp'],
-    ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },
+    ...{ loudness: 2, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
     layers: [{ cue: 'thump', loudness: 1 }],
     ducks: { by: -5, seconds: 0.12 },
 };
@@ -57,11 +57,11 @@ const ZAP: CueDef<never> = {
 const STRIKE_CUES = {
     swing: {
         candidates: ['swing-hollowRod8', 'swing-mediumQuick', 'swing-poleSwish2'],
-        ...{ loudness: -9, pitch: 2, variation: 2, voices: 4 },
+        ...{ loudness: -7, pitch: 4, variation: 2.5, voices: 4 },
     },
     hit: {
         candidates: ['hit-quickStab3', 'hit-swordCut1', 'hit-swordKill2'],
-        ...{ loudness: -4, pitch: 1.5, variation: 1.5, voices: 5, isSudden: true },
+        ...{ loudness: -4, pitch: 3, variation: 2, voices: 5, isSudden: true },
         layers: [{ cue: 'thump', loudness: -8 }],
     },
     /** Something heavy lands on someone. */
@@ -72,7 +72,7 @@ const STRIKE_CUES = {
             ...['punch-bodyHard2395', 'punch-boxingGlove'],
             ...['punch-sparGlove499', 'punch-sparGlove504'],
         ],
-        ...{ loudness: -3, pitch: 2, variation: 2, voices: 6, isSudden: true },
+        ...{ loudness: -3, pitch: 3.5, variation: 2.5, voices: 6, isSudden: true },
     },
     /** Such as both hind hooves. */
     hoofSlam: SLAM,
@@ -90,7 +90,7 @@ const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>
 const OTHER_CUES = defineCues({
     critical: {
         candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
-        ...{ loudness: 2, pitch: 1, variation: 1, voices: 3, isSudden: true },
+        ...{ loudness: 2, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: 2 }],
         ducks: { by: -6, seconds: 0.12 },
     },

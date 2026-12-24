@@ -202,7 +202,7 @@ export const glossary = {
     composure: {
         name: 'Composure',
         description:
-            `The resistance to being Airborne, Stunned, Dazed or Frozen, one for each. It takes its share of what would build up, and wears down by that. Heavy enemies start with ${COMPOSURE.ofHeavy}%, and everyone gains ${COMPOSURE.gain}% each time it happens to them. ` +
+            `The resistance to being Airborne, Stunned, Dazed or Frozen, one for each. It takes its share of what would build up, and wears down by that. Heavy enemies start with ${COMPOSURE.ofHeavy}%, and each time it happens to someone, theirs is restored and gains ${COMPOSURE.gain}%, so it gets harder every time. Above 100%, it lasts longer. ` +
             `After ${COMPOSURE.pause} s without another attempt, it goes back to what it was.`,
     },
     fortitude: {

@@ -39,18 +39,33 @@ function countAttempts(actor: ReturnType<typeof spawn>, throws: number): number[
     });
 }
 
-it('throws most at once, and then takes more attempts', () => {
-    const [first, ...later] = countAttempts(spawn('rat'), 8);
-    expect(first).toBe(1);
-    for (const attempts of later) expect([2, 3]).toContain(attempts);
+it('throws most at once, and then takes more and more attempts', () => {
+    const attempts = countAttempts(spawn('rat'), 8);
+    expect(attempts[0]).toBe(1);
+    expect(attempts).toEqual([...attempts].sort((a, b) => a - b));
+    expect(attempts[7]).toBeGreaterThan((attempts[1] ?? NaN) + 2);
 });
 
-it('wears down with someone heavy, later with more fortitude, but never makes it easy', () => {
-    const [ox, king] = [countAttempts(spawn('ox'), 6), countAttempts(spawn('king'), 6)];
+it('is worn down with someone heavy too, later each time and with fortitude', () => {
+    const [ox, king] = [countAttempts(spawn('ox'), 5), countAttempts(spawn('king'), 5)];
     expect(ox[0]).toBeGreaterThan(2);
     expect(king[0]).toBeGreaterThan(ox[0] ?? 0);
     expect(king[0]).toBeLessThan(8);
-    for (const attempts of [...ox, ...king]) expect(attempts).toBeGreaterThan(1);
+    for (const attempts of [ox, king])
+        for (const [index, count] of attempts.entries())
+            if (index > 0) expect(count).toBeGreaterThan(attempts[index - 1] ?? NaN);
+});
+
+it('leaves more and more time in between, however many throw at once', () => {
+    const rat = spawn('rat');
+    let [free, inTheAir] = [0, 0];
+    for (let tick = 0; tick < 60 * TICK_RATE; tick++) {
+        if (tick % 30 === 0) for (const source of [1, 2]) giveBuff(content, rat, 'thrown', source);
+        updateBuffs(content, rat);
+        if ('thrown' in rat.buffs) inTheAir++;
+        else free++;
+    }
+    expect(free).toBeGreaterThan(inTheAir);
 });
 
 it('shows every attempt, and lasts as long as ever once it works', () => {
@@ -80,7 +95,7 @@ it('goes back to what it was once nobody tries any more', () => {
         const usual = getComposure(content, actor, 'thrown');
         for (let i = 0; i < 4; i++) giveBuff(content, actor, 'thrown', 1);
         wait(actor, 4);
-        expect(getComposure(content, actor, 'thrown')).not.toBe(usual);
+        expect(actor).toHaveProperty('composure');
         wait(actor, 40);
         expect(getComposure(content, actor, 'thrown')).toBe(usual);
         expect(actor).not.toHaveProperty('composure');

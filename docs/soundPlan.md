@@ -22,7 +22,7 @@ So the user should only ever do the fourth, on a shortlist, and preferably witho
 
 ### 1. Survival of the fittest, in the game (recommended)
 
-Every sound starts with **three candidates, and the game plays all three in turn**. Games want variants
+Every sound starts with **three candidates, and the game shuffles all three**. Games want variants
 anyway, so nobody hears a test, only variety. When something grates, one key means _not that one_, and
 the last sound heard is out. Another means _more like that_. The votes go into a log, as F8 reports do. A
 sound that lost its candidates gets new ones, searched near those that were liked.

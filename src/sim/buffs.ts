@@ -154,6 +154,8 @@ export interface BuffDef {
      * everyone resists with their composure, see `composure.ts`.
      */
     builtUpBy?: BuffName;
+    /** Players never get it, however much has built up. */
+    sparesPlayers?: boolean;
     /** Holds whoever has it in place, so that something can knock them loose, see `releaseActor`. */
     holds?: boolean;
     /**
@@ -227,6 +229,23 @@ interface BuffOptions {
     thorns?: number | undefined;
 }
 
+/** What each buildup leads to, by the buffs of a game. */
+const leadsTo = new WeakMap<object, Map<BuffName, BuffName>>();
+
+/** What this buff builds up to, if it is a buildup. */
+function getBuildsUpTo({ buffs = {} }: Content, buff: BuffName): BuffName | undefined {
+    let known = leadsTo.get(buffs);
+    if (!known) {
+        known = new Map(
+            Object.entries(buffs).flatMap(([name, { builtUpBy }]) =>
+                builtUpBy === undefined ? [] : [[builtUpBy, name] as const],
+            ),
+        );
+        leadsTo.set(buffs, known);
+    }
+    return known.get(buff);
+}
+
 /**
  * Brings someone closer to losing control: `buff` is what that is, such as being airborne, and it takes
  * `FULL_BUILD_UP` of what builds it up, less what their composure takes away. While they have it, nothing
@@ -239,14 +258,18 @@ export function buildUpTo(
     source: number,
     amount: number = FULL_BUILD_UP,
 ): void {
-    const { builtUpBy } = getBuffDef(content, buff);
+    const { builtUpBy, sparesPlayers } = getBuffDef(content, buff);
     if (builtUpBy === undefined) throw new Error(`Nothing builds up to ${buff}`);
     if (buff in actor.buffs) return;
-    // At least one, so that it shows.
-    const stacks = Math.max(1, Math.round(resistBuildUp(content, actor, buff, amount)));
+    if (sparesPlayers && getActorDef(content, actor).team === 'players') {
+        applyBuff(content, actor, builtUpBy, source, { stacks: Math.max(1, Math.round(amount)) });
+        return;
+    }
     const before = actor.buffs[builtUpBy]?.stacks ?? 0;
+    // Every attempt shows, also the first of someone who takes away all of it.
+    const stacks = resistBuildUp(content, actor, buff, amount, before > 0 ? 0 : 1);
     if (before + stacks < FULL_BUILD_UP) {
-        giveBuff(content, actor, builtUpBy, source, { stacks });
+        applyBuff(content, actor, builtUpBy, source, { stacks });
         return;
     }
     takeBuff(actor, builtUpBy);
@@ -262,9 +285,12 @@ export function giveBuff(
     source: number,
     options: BuffOptions = {},
 ): void {
-    if (getBuffDef(content, buff).builtUpBy === undefined)
-        applyBuff(content, actor, buff, source, options);
-    else buildUpTo(content, actor, buff, source);
+    const buildsUpTo = getBuildsUpTo(content, buff);
+    if (getBuffDef(content, buff).builtUpBy !== undefined) buildUpTo(content, actor, buff, source);
+    // Whatever gives it, nothing gets past their composure.
+    else if (buildsUpTo !== undefined)
+        buildUpTo(content, actor, buildsUpTo, source, options.stacks ?? 1);
+    else applyBuff(content, actor, buff, source, options);
 }
 
 function applyBuff(

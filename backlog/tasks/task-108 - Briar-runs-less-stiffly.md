@@ -1,10 +1,10 @@
 ---
 id: TASK-108
 title: 'Briar runs less stiffly'
-status: To Do
+status: Acceptance
 assignee: []
 created_date: '2026-12-24T21:50:00Z'
-updated_date: '2026-12-24T21:50:00Z'
+updated_date: '2026-12-24T22:42:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58108
 workflow_history:
   - at: '2026-12-24T21:50:00Z'
     status: To Do
+  - at: '2026-12-24T22:42:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -21,5 +23,7 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 From the user's playtest (2026-12-24): since her hooves step by inverse kinematics, her run looks stiff next to it.
 
-Today the legs swing by a fixed pattern that doesn't know about the ground, and her back stays straight. Hooves should be put down and push off, and the back should bend and stretch with each leap. `game speed 0.2` helps to look at it.
+On the branch `briar-skills`, hooves now land, stay where they are and push off, and her back bends and stretches with each leap (`deerGait.ts`). `game speed 0.2` helps to look at it.
+
+Not done: the sound of her hooves goes by distance and not by when they land.
 <!-- SECTION:DESCRIPTION:END -->

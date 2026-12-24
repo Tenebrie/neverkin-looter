@@ -29,5 +29,5 @@ The first version waits for the user's playtest, on the branch `briar-skills`:
 - What has no sounds of its own yet falls back to a more general one, so that a new weapon is never silent.
 - The page `/sounds` plays them as the game does: once, as a combo, as a flurry, into a crowd. It changes no source files. What the user sends becomes a folder in `logs/`, as with the item workshop.
 
-Left to do: 14 of the 18 cells borrow their sounds, among them all of blade and point. They need sounds of their own, and hooves on metal need more than two.
+Blade, point, blunt, shot and magic have sounds of their own since 2026-12-24, apart from slams, which all share four.
 <!-- SECTION:DESCRIPTION:END -->

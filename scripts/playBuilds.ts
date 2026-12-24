@@ -162,7 +162,7 @@ export function readPage({ dist }: Pick<Build, 'dist'>, script: string, name = '
 /** The pages of a build by their address, where older ones only have the game's. */
 export const readPages = (build: Pick<Build, 'dist'>, script: string): Map<string, string> =>
     new Map(
-        ['index', 'workshop']
+        ['index', 'workshop', 'sounds']
             .filter((name) => existsSync(join(build.dist, `${name}.html`)))
             .map((name) => [name === 'index' ? '/' : `/${name}`, readPage(build, script, name)]),
     );

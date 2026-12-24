@@ -140,6 +140,13 @@ export const testMovesOf = (bodies: readonly string[]) =>
             }
         });
 
+        it('stands on the ground rather than over it', () => {
+            const body = createBody(name);
+            for (let frame = 0; frame < 60; frame++) body.step(1 / 60);
+            const { min } = new THREE.Box3().setFromObject(body.body, true);
+            expect(min.y).toBeLessThan(0.008);
+        });
+
         it('survives frames of any length in the middle of a move', () => {
             const body = createBody(name);
             for (const step of [0, 1e-7, 0.016, 4, 0, 1e-4, 0.3])

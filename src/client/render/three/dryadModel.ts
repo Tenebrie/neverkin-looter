@@ -65,6 +65,8 @@ const HOOVES = { front: 0.32 * SIZE, hind: -0.58 * SIZE };
 const SPIN_REAR = 0.2;
 /** How far she gets down on her legs as she lowers herself, and on her hind ones as she rears up, in metres. */
 const CROUCH = { bySink: 0.35, byRear: 0.22, most: 0.15 };
+/** How much lower than on straight legs she stands, as legs never get quite straight and she would hover. */
+const RELAXED = 0.025;
 /** How a front leg strikes out, see `Carriage.paw`. */
 const PAW = { ahead: 1.2, knee: 0.08 };
 
@@ -409,7 +411,8 @@ const createDryadOf =
                 deer.position.x += stance.shift * 0.5 * (1 - pace);
                 // Her weight goes onto her legs, which bend for it.
                 const weight = stance.sink * CROUCH.bySink + Math.max(0, rear) * CROUCH.byRear;
-                deer.position.y -= Math.min(CROUCH.most, Math.max(0, weight)) * (1 - pace);
+                deer.position.y -=
+                    Math.min(CROUCH.most, RELAXED + Math.max(0, weight)) * (1 - pace);
                 deer.updateMatrix();
                 toDeer.copy(deer.matrix).invert();
 
@@ -423,8 +426,12 @@ const createDryadOf =
                     target.isLoose = !isPlanted || isRaised || stance.rise > 0.01;
                 }
                 footing.update(stand, step, targets);
-                /** Her hind legs kick once her haunches are up. */
-                const kicking = ramp(-rear, 0, 0.06);
+                /** Her hind legs do what a move says once her haunches are up, or all of her, as far as it says. */
+                const hindRaise = stance.raiseLeft + stance.raiseRight;
+                const hindKnee = stance.kneeLeft + stance.kneeRight;
+                const kicking =
+                    Math.max(ramp(-rear, 0, 0.06), ramp(stance.rise, 0, 0.3)) *
+                    ramp(Math.abs(hindRaise) + Math.abs(hindKnee) * 0.5, 0, 0.5);
                 const rearing = ramp(rear, 0, 0.12);
                 for (const [index, leg] of legs.entries()) {
                     const { phase, isHind } = leg;
@@ -444,9 +451,8 @@ const createDryadOf =
                     other.knee = isHind ? 0.3 + lifted * 0.9 : lifted * 1.2;
                     mixBends(bent, other, Math.min(1, pace * 1.6));
                     if (isHind) {
-                        const raise = stance.raiseLeft + stance.raiseRight;
-                        Object.assign(other, { aside: 0, ahead: raise });
-                        other.knee = stance.kneeLeft + stance.kneeRight;
+                        Object.assign(other, { aside: 0, ahead: hindRaise });
+                        other.knee = hindKnee;
                         mixBends(bent, other, kicking);
                     } else {
                         // The one that would step ahead is pulled up higher.

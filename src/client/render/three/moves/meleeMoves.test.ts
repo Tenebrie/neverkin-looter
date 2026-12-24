@@ -39,11 +39,13 @@ describe.each(MELEE_GRIPS)('with a %s', (grip) => {
 
     it.each(['thrust', 'lunge', 'jab', 'lowJab'] as const)('a %s goes straight ahead', (name) => {
         const read = createReader(name, grip);
+        // Long weapons go past the waist, as they would go through it otherwise.
+        const line = grip === 'pole' ? 0.24 : 0;
         for (const at of [0, 0.12, 0.35]) {
             // The hand turns along with the chest.
             const turn = read('turn', at);
             const aside = read('handZ', at) * Math.cos(turn) - read('handX', at) * Math.sin(turn);
-            expect(Math.abs(aside), `at ${at}`).toBeLessThan(0.12);
+            expect(Math.abs(aside - line), `at ${at}`).toBeLessThan(0.12);
         }
     });
 
@@ -58,6 +60,12 @@ describe.each(MELEE_GRIPS)('with a %s', (grip) => {
         expect(atHit).toBeGreaterThan(getSpeed(-0.9, -0.5));
         expect(atHit).toBeGreaterThan(getSpeed(0.4, 0.6));
         for (const at of [0, 0.15, 0.3]) expect(Math.abs(read('pitch', at))).toBeLessThan(0.1);
+    });
+
+    it('a plunge keeps the hind hooves of four legs on the ground', () => {
+        const { rise, rear } = getClip('plunge', grip, 4)?.tracks ?? {};
+        expect(rise?.values.every((value) => value === 0)).toBe(true);
+        expect(Math.max(...(rear?.values ?? []))).toBeGreaterThan(0.6);
     });
 
     it('a plunge is in the air before the hit, lands with it and stays down', () => {

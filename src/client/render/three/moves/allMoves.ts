@@ -123,6 +123,7 @@ function createClip(move: AnyMove, grip: Grip, legs: LegCount): Clip | undefined
             }
     };
     addAll(own);
+    if (usesWeapon && legs === 4) addAll(move.bodyOnFourLegs ?? []);
     if (usesWeapon) addAll(move.body);
     const isFree = !usesWeapon && found.has('handX');
     const { hand } = usesWeapon || rest.both > 0 ? rest : { hand: HANGING };

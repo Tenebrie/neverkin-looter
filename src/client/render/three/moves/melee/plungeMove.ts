@@ -2,9 +2,17 @@ import type { MeleeGrip, WeaponMove } from '../moveTypes.ts';
 
 /**
  * Up into the air, and straight down into the ground with all their weight, landing as it hits. They
- * stay down on one knee for a moment. Four legs rear up for it.
+ * stay down on one knee for a moment. Four legs rear up for it instead, with the hind ones on the ground.
  */
 export const plunge: WeaponMove<MeleeGrip> = {
+    bodyOnFourLegs: [
+        { at: 0, rise: 0 },
+        { at: -0.8, rear: 0.12 },
+        { at: -0.4, rear: 0.72 },
+        { at: -0.25, rear: 0.62 },
+        { at: 0, rear: 0.1 },
+        { at: 0.08, rear: 0 },
+    ],
     body: [
         { at: -0.8, turn: -0.1, lean: 0.16, sink: 0.2, shift: -0.02, step: 0.06 },
         { at: -0.4, turn: -0.15, lean: -0.16, sink: 0, shift: 0, step: 0.1 },

@@ -63,6 +63,8 @@ const SIZE = 1.28;
 const HOOVES = { front: 0.32 * SIZE, hind: -0.58 * SIZE };
 /** How far up she is on her hind legs halfway through a turn, at least, so that the others swing around freely. */
 const SPIN_REAR = 0.2;
+/** How far she gets down on her legs as she lowers herself, and on her hind ones as she rears up, in metres. */
+const CROUCH = { bySink: 0.35, byRear: 0.22, most: 0.15 };
 /** How a front leg strikes out, see `Carriage.paw`. */
 const PAW = { ahead: 1.2, knee: 0.08 };
 
@@ -243,10 +245,14 @@ const createDryadOf =
             { aside: 0, ahead: 0, knee: 0 },
             { aside: 0, ahead: 0, knee: 0 },
         ];
-        /** How far a hoof steps for a move: the front one on the side of the weapon goes first. */
+        /**
+         * How far a hoof steps for a move: the front one on the side of the weapon goes first, and the hind
+         * one across from it along with it, as in a trot.
+         */
         const getStep = (isHind: boolean, z: number) => {
             const ahead = Math.sign(z) * stance.step;
-            return isHind ? stance.shift * 0.5 : ahead > 0 ? ahead * 0.55 : ahead * 0.2;
+            if (isHind) return stance.shift * 0.5 - ahead * (ahead < 0 ? 0.32 : 0.24);
+            return ahead > 0 ? ahead * 0.55 : ahead * 0.2;
         };
 
         // What she wears. It is cut for people, and `dryadClothes.ts` fits it to her.
@@ -400,6 +406,9 @@ const createDryadOf =
                     0,
                 );
                 deer.position.x += stance.shift * 0.5 * (1 - pace);
+                // Her weight goes onto her legs, which bend for it.
+                const weight = stance.sink * CROUCH.bySink + Math.max(0, rear) * CROUCH.byRear;
+                deer.position.y -= Math.min(CROUCH.most, Math.max(0, weight)) * (1 - pace);
                 deer.updateMatrix();
                 toDeer.copy(deer.matrix).invert();
 

@@ -101,7 +101,9 @@ interface BaseMove {
 /** With a weapon: what the body does with any of them, and what the hands do with each. */
 export interface WeaponMove<OfGrip extends Grip> extends BaseMove {
     body: readonly CarriageMoment[];
-    /** What one says about the body goes before `body`. */
+    /** What bodies with four legs do differently. It goes before `body`, one number at a time. */
+    bodyOnFourLegs?: readonly CarriageMoment[];
+    /** What one says about the body goes before both. */
     hands: Readonly<Record<OfGrip, readonly Moment[]>>;
 }
 /** The same whatever they hold. Long weapons are carried upright meanwhile. */

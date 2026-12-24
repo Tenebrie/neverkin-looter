@@ -11,17 +11,23 @@ export const wideShot: WeaponMove<RangedGrip> = {
         { at: 0.5, turn: 0.48, lean: 0.03, sink: 0.05, shift: 0.06, step: 0.32 },
     ],
     hands: {
+        // One shot after another on the way across, each with its own kick.
         handgun: [
-            { at: -0.3, hand: [0.36, 0.44, 0.42], other: [0.24, 0.3, -0.26], yaw: -0.8, pitch: 0 },
-            { at: 0, hand: [0.52, 0.48, 0.14], other: [0.06, 0.24, -0.36], yaw: -0.1, pitch: 0.06 },
-            {
-                at: 0.22,
-                hand: [0.42, 0.46, -0.2],
-                other: [-0.12, 0.2, -0.38],
-                yaw: 0.8,
-                pitch: 0.12,
-            },
-            { at: 0.5, hand: [0.4, 0.44, -0.18], other: [-0.1, 0.18, -0.36], yaw: 0.78, pitch: 0 },
+            { at: -0.3, hand: [0.46, 0.46, 0.3], other: [0.24, 0.3, -0.26], yaw: -0.8, pitch: 0 },
+            { at: 0, hand: [0.53, 0.48, 0.26], yaw: -0.4, pitch: 0.03 },
+            { at: 0.05, hand: [0.42, 0.55, 0.22], pitch: 0.42 },
+            { at: 0.16, hand: [0.54, 0.5, 0.14], yaw: 0.15, pitch: 0.03 },
+            { at: 0.21, hand: [0.42, 0.58, 0.12], pitch: 0.5 },
+            { at: 0.32, hand: [0.52, 0.52, 0.03], yaw: 0.7, pitch: 0.03 },
+            { at: 0.37, hand: [0.4, 0.61, 0.04], pitch: 0.58 },
+            { at: 0.6, hand: [0.5, 0.46, 0.01], other: [-0.1, 0.2, -0.38], yaw: 0.75, pitch: 0 },
+            ...[
+                { at: -0.3, turn: -0.48 },
+                { at: 0, turn: -0.2 },
+                { at: 0.16, turn: 0.12 },
+                { at: 0.32, turn: 0.45 },
+                { at: 0.6, turn: 0.45 },
+            ],
         ],
         staff: [
             {
@@ -107,17 +113,23 @@ export const wideShotBack: WeaponMove<RangedGrip> = {
         { at: 0.5, turn: -0.46, lean: 0.02, sink: 0.04, shift: 0.03, step: 0.3 },
     ],
     hands: {
+        // One shot after another on the way across, each with its own kick.
         handgun: [
-            { at: -0.3, hand: [0.4, 0.44, -0.2], other: [-0.06, 0.2, -0.38], yaw: 0.9, pitch: 0 },
-            { at: 0, hand: [0.54, 0.48, 0.08], other: [0.06, 0.24, -0.36], yaw: 0.1, pitch: 0.06 },
-            {
-                at: 0.22,
-                hand: [0.4, 0.46, 0.4],
-                other: [0.18, 0.26, -0.32],
-                yaw: -0.75,
-                pitch: 0.12,
-            },
-            { at: 0.5, hand: [0.38, 0.44, 0.38], other: [0.2, 0.26, -0.3], yaw: -0.72, pitch: 0 },
+            { at: -0.3, hand: [0.47, 0.46, 0.05], other: [-0.06, 0.2, -0.38], yaw: 0.85, pitch: 0 },
+            { at: 0, hand: [0.53, 0.48, 0.08], yaw: 0.4, pitch: 0.03 },
+            { at: 0.05, hand: [0.42, 0.55, 0.12], pitch: 0.42 },
+            { at: 0.16, hand: [0.54, 0.5, 0.17], yaw: -0.1, pitch: 0.03 },
+            { at: 0.21, hand: [0.42, 0.58, 0.19], pitch: 0.5 },
+            { at: 0.32, hand: [0.53, 0.52, 0.26], yaw: -0.6, pitch: 0.03 },
+            { at: 0.37, hand: [0.41, 0.61, 0.26], pitch: 0.58 },
+            { at: 0.6, hand: [0.5, 0.46, 0.28], other: [0.2, 0.26, -0.3], yaw: -0.65, pitch: 0 },
+            ...[
+                { at: -0.3, turn: 0.6 },
+                { at: 0, turn: 0.25 },
+                { at: 0.16, turn: -0.08 },
+                { at: 0.32, turn: -0.4 },
+                { at: 0.6, turn: -0.4 },
+            ],
         ],
         staff: [
             { at: -0.3, hand: [0.3, 0.38, -0.2], other: [-0.1, 0.2, -0.38], yaw: 1.3, pitch: 0.7 },

@@ -82,7 +82,7 @@ export function createChangesView(workshop: Workshop): Part {
         about.type === 'place' ? toTitle(about.id) : findShown(workshop, about)?.name || about.id;
     const makeEntry = ({ change }: DraftEntry) => {
         const key = getChangeKey(change);
-        const { title, before, after } = describeChange(change);
+        const { title, before, after } = describeChange(change, workshop.base);
         const state = workshop.drafted.states.get(key) ?? 'open';
         return make(
             'div',

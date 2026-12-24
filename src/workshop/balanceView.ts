@@ -1,7 +1,7 @@
 import { formatStat, getStatName } from '../client/statText.ts';
 import { isUnique } from '../sim/affixes.ts';
 import type { StatName } from '../sim/stats.ts';
-import { getPlaces, listItems, listPlaces, toTitle } from './catalogue.ts';
+import { getPlaces, listItems, listLevels, listPlaces, toTitle } from './catalogue.ts';
 import { createNoteField } from './fieldEditors.ts';
 import { getStatWorth, measureItem } from './itemMeasures.ts';
 import type { Part } from './pageParts.ts';
@@ -84,7 +84,7 @@ function sortRows(rows: readonly Row[], { read }: Column, isDown: boolean): Row[
     });
 }
 
-/** Everything worn on one place next to each other, as it is at a level. */
+/** Everything worn on one place that drops at the same item level, next to each other. */
 export function createBalanceView(workshop: Workshop): Part {
     const controls = make('div', { className: 'balance-controls' });
     const table = make('table');
@@ -98,11 +98,12 @@ export function createBalanceView(workshop: Workshop): Part {
             const { id, level, sort } = workshop.address;
             const places = listPlaces(content);
             const place = places.find((one) => one === id) ?? places[0] ?? '';
-            const rows = listItems(content)
-                .filter(([, def]) => getPlaces(def).includes(place))
+            const here = listItems(content).filter(([, def]) => getPlaces(def).includes(place));
+            const rows = here
+                .filter(([, def]) => listLevels(def).includes(level))
                 .map(([id, def]): Row => ({
                     ...{ id, name: def.name, isUnique: isUnique(def), hands: def.fills ?? 1 },
-                    measures: measureItem(content, id, level),
+                    measures: measureItem(content, id),
                 }));
             const columns = listColumns(workshop, rows);
             const wanted = sort.replace(/^-/, '');
@@ -120,6 +121,11 @@ export function createBalanceView(workshop: Workshop): Part {
                 ),
                 make('span', { className: 'caption' }, 'Item level'),
                 createLevelChoice(workshop),
+                make(
+                    'span',
+                    { className: 'caption' },
+                    `${rows.length} of ${here.length} drop at level ${level}`,
+                ),
             );
             const makeHead = (column: Column) => {
                 const isSorted = column === sorted;

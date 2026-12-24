@@ -13,13 +13,18 @@ const makeRow = (label: string, field: HTMLElement) =>
     make('label', { className: 'field' }, make('span', { className: 'caption' }, label), field);
 
 /** What a new base starts from. Nothing of a unique's story. */
-const copyFields = (name: string, { stats = {}, weapon, drop = 1 }: ItemDef): Fields => ({
+const copyFields = (
+    name: string,
+    { stats = {}, weapon, drop = 1, dropLevels }: ItemDef,
+): Fields => ({
     ...{ name, drop },
+    ...(dropLevels && { dropLevels }),
     ...Object.fromEntries(Object.entries(stats).map(([stat, value]) => [`stats.${stat}`, value])),
     ...(weapon && {
         'weapon.damage.min': weapon.damage.min,
         'weapon.damage.max': weapon.damage.max,
         ...(weapon.speed !== undefined && { 'weapon.speed': weapon.speed }),
+        ...(weapon.tags && { 'weapon.tags': weapon.tags }),
     }),
 });
 

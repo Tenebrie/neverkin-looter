@@ -1,15 +1,18 @@
 import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts';
+import { describeLevels } from '../net/workshopChangeText.ts';
 import type { NoteSubject } from '../net/workshopChanges.ts';
 import type { AffixKind } from '../sim/affixes.ts';
 import { canRollOn, growValue, isUnique, RARITIES } from '../sim/affixes.ts';
-import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
 import type { DraftedContent } from './applyDraft.ts';
 import { listLinesOf } from './applyDraft.ts';
 import {
     countFamilies,
     getPlaces,
+    getTopLevel,
+    LEVELS,
     listAffixes,
     listItems,
+    listLevels,
     listPlaces,
     toTitle,
 } from './catalogue.ts';
@@ -42,7 +45,7 @@ const tooFewFamilies: IssueRule = {
                 const short = Map.groupBy(
                     here.map(([, def]) => ({
                         name: def.name,
-                        count: countFamilies(content, def, kind, HIGHEST_ITEM_LEVEL),
+                        count: countFamilies(content, def, kind, getTopLevel(def)),
                     })),
                     ({ count }) => count,
                 );
@@ -66,15 +69,16 @@ const tooFewFamilies: IssueRule = {
 const rollsNowhere: IssueRule = {
     id: 'rollsNowhere',
     title: 'Affixes that nothing can roll',
-    help: 'No item goes where they roll, or they have no tier that an item’s level reaches.',
+    help: 'No item goes where they roll, or they have no tier that the level of such an item reaches.',
     find: ({ content }) =>
         listAffixes(content).flatMap(([id, affix]): Issue[] => {
             const about = { type: 'affix', id } as const;
-            if (!listItems(content).some(([, def]) => canRollOn(affix, def)))
-                return [{ about, text: 'No item can have it' }];
-            return affix.tiers.some(({ level }) => level <= HIGHEST_ITEM_LEVEL)
+            const able = listItems(content).filter(([, def]) => canRollOn(affix, def));
+            if (able.length === 0) return [{ about, text: 'No item can have it' }];
+            const top = Math.max(...able.map(([, def]) => getTopLevel(def)));
+            return affix.tiers.some(({ level }) => level <= top)
                 ? []
-                : [{ about, text: `No tier up to level ${HIGHEST_ITEM_LEVEL}` }];
+                : [{ about, text: `No tier up to level ${top}, the highest of what can have it` }];
         }),
 };
 
@@ -160,33 +164,56 @@ const getMedian = (values: readonly number[]): number => {
     return ((sorted[Math.ceil(middle) - 1] ?? 0) + (sorted[Math.floor(middle)] ?? 0)) / 2;
 };
 
+/** Levels in words, each stretch of them by itself, such as `levels 1–2, level 9`. */
+const describeRuns = (levels: readonly number[]): string =>
+    levels
+        .filter((level) => !levels.includes(level - 1))
+        .map((from) => {
+            let to = from;
+            while (levels.includes(to + 1)) to++;
+            return describeLevels({ from, to });
+        })
+        .join(', ');
+
 const farBudget: IssueRule = {
     id: 'farBudget',
     title: 'Bases far from the others',
-    help: `Worth ${FAR} times more or less than the middle one of the same place. Weapons go by damage per second, among those for as many hands and with the same power.`,
+    help: `Worth ${FAR} times more or less than the middle one of the same place, of those that drop at the same item level. Weapons go by damage per second, among those for as many hands and with the same power.`,
     find({ content }) {
         const bases = listItems(content)
             .filter(([, def]) => !isUnique(def))
             .flatMap(([id, def]) => {
-                const measures = measureItem(content, id, 1);
+                const measures = measureItem(content, id);
                 const { weapon } = measures;
                 const worth = weapon ? weapon.perSecond : getStatWorth(measures);
                 const unit = weapon ? 'per second' : 'points';
                 const group = def.weapon ? `${def.fills ?? 1} ${def.weapon.power}` : '';
                 return getPlaces(def).map((place) => ({
-                    ...{ id, worth, unit, place },
+                    ...{ id, worth, unit, place, levels: listLevels(def) },
                     group: `${place} ${group}`,
                 }));
             });
         return [...Map.groupBy(bases, ({ group }) => group).values()].flatMap((some) => {
-            if (some.length < FEWEST_COMPARED) return [];
-            const middle = getMedian(some.map(({ worth }) => worth));
-            return some
-                .filter(({ worth }) => worth > middle * FAR || worth * FAR < middle)
-                .map(({ id, worth, unit, place }) => ({
-                    about: { type: 'item' as const, id },
-                    text: `${worth.toFixed(1)} ${unit} on ${toTitle(place)}, where the middle is ${middle.toFixed(1)}`,
-                }));
+            // Levels at which the same ones drop say the same.
+            const byDrops = Map.groupBy(LEVELS, (level) =>
+                some
+                    .filter(({ levels }) => levels.includes(level))
+                    .map(({ id }) => id)
+                    .join(),
+            );
+            return [...byDrops.values()].flatMap((levels) => {
+                const [from = 1] = levels;
+                const rivals = some.filter((one) => one.levels.includes(from));
+                if (rivals.length < FEWEST_COMPARED) return [];
+                const middle = getMedian(rivals.map(({ worth }) => worth));
+                const when = levels.length === LEVELS.length ? '' : ` at ${describeRuns(levels)}`;
+                return rivals
+                    .filter(({ worth }) => worth > middle * FAR || worth * FAR < middle)
+                    .map(({ id, worth, unit, place }) => ({
+                        about: { type: 'item' as const, id },
+                        text: `${worth.toFixed(1)} ${unit} on ${toTitle(place)}${when}, where the middle is ${middle.toFixed(1)}`,
+                    }));
+            });
         });
     },
 };

@@ -4,6 +4,7 @@ import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { DraftedContent } from './applyDraft.ts';
 import { applyDraft } from './applyDraft.ts';
+import { fitLevel } from './catalogue.ts';
 import { findDef, readField } from './definitionFields.ts';
 import type { Draft } from './draft.ts';
 import { getChangeKey } from './draft.ts';
@@ -61,6 +62,16 @@ export const findShown = (
     { base, drafted }: Workshop,
     subject: Subject,
 ): ItemDef | AffixDef | undefined => findDef(drafted.content, subject) ?? findDef(base, subject);
+
+/**
+ * The item level that something is shown at. An item only at those it drops at, so that opening a base
+ * for high levels shows it at one of them, whatever level the last one was shown at.
+ */
+export function getLevel(workshop: Workshop, about: Subject): number {
+    const { level } = workshop.address;
+    const def = about.type === 'item' ? findShown(workshop, about) : undefined;
+    return def ? fitLevel(def as ItemDef, level) : level;
+}
 
 /** The content to show something with: the game's own for what the draft removes. */
 export const getContentOf = ({ base, drafted }: Workshop, subject: Subject): Content =>

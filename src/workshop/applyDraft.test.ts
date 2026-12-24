@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { workshopContent as base } from '../../tests/support/workshopContent.ts';
 import type { Change, Subject } from '../net/workshopChanges.ts';
-import { rollItem } from '../sim/affixes.ts';
+import { listAffixesFor, rollItem } from '../sim/affixes.ts';
 import { createRng } from '../sim/rng.ts';
 import { applyDraft, listLinesOf } from './applyDraft.ts';
 import { getChangeKey } from './draft.ts';
@@ -27,6 +27,7 @@ describe('fields', () => {
         ['stats.armor', 4, 7, { stats: { armor: 7 } }],
         ['stats.health', null, 7, { stats: { armor: 4, health: 7 } }],
         ['stats.armor', 4, null, { stats: {} }],
+        ['dropLevels', null, { from: 6 }, { dropLevels: { from: 6 } }],
         ['image.alt', 'Coat, seen from the front.', 'A coat.', { image: { alt: 'A coat.' } }],
     ])('change %s from %j to %j', (field, from, to, expected) => {
         const change: Change = { type: 'field', about: item('coat'), field, from, to };
@@ -35,6 +36,30 @@ describe('fields', () => {
         expect(content.items?.coat).toMatchObject(expected);
         // The game itself stays as it is.
         expect(base.items?.coat).toMatchObject({ name: 'Coat', stats: { armor: 4 } });
+    });
+
+    it('of a weapon decide which affixes it can have', () => {
+        const needsLight: Change[] = [
+            {
+                ...{ type: 'field', about: affix('sturdy'), field: 'rollsOn' },
+                ...{ from: ['chest', 'head'], to: ['hand'] },
+            },
+            {
+                ...{ type: 'field', about: affix('sturdy'), field: 'onWeapons' },
+                ...{ from: null, to: { with: 'light' } },
+            },
+        ];
+        const light: Change = {
+            ...{ type: 'field', about: item('blade'), field: 'weapon.tags' },
+            ...{ from: null, to: ['light'] },
+        };
+        const list = (changes: readonly Change[]) => {
+            const { content } = applyDraft(base, changes);
+            const { blade } = content.items ?? {};
+            return blade && listAffixesFor(content, blade).map(([id]) => id);
+        };
+        expect(list(needsLight)).toEqual([]);
+        expect(list([...needsLight, light])).toEqual(['sturdy']);
     });
 
     it('are left out once taken away', () => {

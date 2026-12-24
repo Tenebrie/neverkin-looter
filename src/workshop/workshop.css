@@ -433,6 +433,16 @@ section > h2 {
     overflow-wrap: anywhere;
 }
 
+.control.levels {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.fact {
+    padding-top: 4px;
+}
+
 .choices {
     display: flex;
     flex-wrap: wrap;
@@ -635,6 +645,10 @@ section > h2 {
 
 .grid-view .help {
     margin-top: 16px;
+}
+
+.grid-view .which {
+    margin-left: 6px;
 }
 
 /* What is wrong. */

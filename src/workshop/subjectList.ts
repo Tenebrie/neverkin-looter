@@ -3,11 +3,13 @@ import type { AffixDef } from '../sim/affixes.ts';
 import { isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import {
+    describeDropLevels,
     findOutfit,
     getPlaces,
     groupByFamily,
     groupItems,
     listAffixes,
+    listTagsOf,
     matches,
     toTitle,
 } from './catalogue.ts';
@@ -47,11 +49,14 @@ function listItemGroups(content: Content, search: string): Group[] {
                     search,
                     ...[id, def.name, def.effect, def.flavor, ...getPlaces(def)],
                     isUnique(def) ? 'unique' : '',
+                    ...(def.weapon ? listTagsOf(def.weapon).map(toTitle) : []),
                 ),
             )
             .map(([id, def]) => ({
                 ...{ id, name: def.name, isUnique: isUnique(def) },
-                detail: isUnique(def) ? 'Unique' : (findOutfit(id) ?? ''),
+                detail: isUnique(def)
+                    ? 'Unique'
+                    : (findOutfit(id) ?? toTitle(describeDropLevels(def) ?? '')),
             })),
     }));
 }

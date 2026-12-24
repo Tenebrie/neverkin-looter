@@ -354,6 +354,17 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   of sight, so its values can be moved or left out and still update. A panel marks only what the page can't
   tell: `markAsAbout` for which skill or item it is about, `markAsValue` for words that come from the
   rules, and `markAsTool` for what is not part of the game. Edits stay in the browser and in reports.
+- **The item workshop only writes reports.** It is a page of its own at `/workshop`, in `src/workshop`,
+  to browse, check and edit items and affixes, and the game never imports from it. Edits are a draft in
+  the browser, which its previews apply to the game's content. Sending the draft makes a folder in
+  `logs/workshop`, and whoever applies it changes the source. Its preview is the game's own tooltip, and
+  `canRollOn` and `listAffixesFor` tell it which affixes an item can have.
+- **The server takes the workshop's connections only with `--terminal`,** as for debug commands, because
+  they write files and are for whoever works on the game. It also refuses pages from another host than
+  its own, because any website that is open in the browser could connect to a server on this computer.
+- **"Stats worth" in the workshop is a yardstick, not a rule of the game.** It adds up a base's stats by
+  the weights in `itemMeasures.ts`, so that a whole outfit comes to about 100. The weights are a first
+  guess, fitted by hand to the outfits, and so are the 1.4 times from the middle that count as far.
 - **Only lights that are on cost anything.** `lighting.ts` has each pixel loop over the point lights
   that shine, so that a pooled one that is out must be invisible rather than at intensity 0. The one
   light with a shadow is a spotlight: a point light draws the whole scene six times for its shadow.

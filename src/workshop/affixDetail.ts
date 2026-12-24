@@ -8,6 +8,7 @@ import {
     createSwitchField,
     createTextField,
     createTiersField,
+    createWeaponsField,
 } from './fieldEditors.ts';
 import { describeRange } from './itemDetail.ts';
 import { createLineEditors } from './lineEditors.ts';
@@ -88,9 +89,10 @@ export function createAffixDetail(workshop: Workshop, about: Subject): Part {
         }),
         createTextField({ ...options, field: 'family', suggestions: listFamilies }),
         createChoiceField({
-            ...{ ...options, field: 'rollsOn', isList: true },
+            ...{ ...options, field: 'rollsOn', list: 'needed' },
             getChoices: listTargets,
         }),
+        createWeaponsField(options),
         createTiersField(options),
         createSwitchField({ ...options, field: 'grows' }),
         createSwitchField({ ...options, field: 'guaranteed' }),

@@ -3,7 +3,13 @@ import { canRollOn, getTier, isUnique, listAffixesFor } from '../sim/affixes.ts'
 import type { Content } from '../sim/content.ts';
 import { getOutfitItems } from '../content/defineOutfit.ts';
 import { outfits } from '../content/allOutfits.ts';
+import { getLowerBase } from '../content/defineHigherBase.ts';
+import { describeLevels, toWords } from '../net/workshopChangeText.ts';
 import type { ItemDef } from '../sim/items.ts';
+import { getDropWeight } from '../sim/items.ts';
+import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
+import { hasTag } from '../sim/weapons.ts';
+import type { WeaponDef } from '../sim/weapons.ts';
 
 // How the workshop sorts items and affixes. Which affixes an item can have, only `src/sim/affixes.ts`
 // says.
@@ -31,6 +37,64 @@ export function listPlaces(content: Pick<Content, 'items' | 'bodies'>): string[]
 /** The name of the outfit that an item is a piece of. */
 export const findOutfit = (id: string): string | undefined =>
     Object.values(outfits).find((outfit) => Object.hasOwn(getOutfitItems({ outfit }), id))?.name;
+
+/** Every level that an item can have. */
+export const LEVELS: readonly number[] = Array.from(
+    { length: HIGHEST_ITEM_LEVEL },
+    (_, index) => index + 1,
+);
+
+/** The levels at which an item drops, if it drops at all, however rarely. */
+export const listLevels = ({ dropLevels }: Pick<ItemDef, 'dropLevels'>): number[] =>
+    LEVELS.filter(
+        (level) => getDropWeight({ drop: 1, ...(dropLevels && { dropLevels }) }, level) > 0,
+    );
+
+/** The same in words, or undefined if it is all of them. */
+export function describeDropLevels(def: Pick<ItemDef, 'dropLevels'>): string | undefined {
+    const levels = listLevels(def);
+    const [from, to] = [levels[0], levels.at(-1)];
+    if (levels.length === LEVELS.length) return undefined;
+    return from === undefined || to === undefined ? 'no level' : describeLevels({ from, to });
+}
+
+/** A level that an item drops at: the wanted one, or else the closest. */
+export const fitLevel = (def: Pick<ItemDef, 'dropLevels'>, wanted: number): number =>
+    listLevels(def).toSorted((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0] ?? wanted;
+
+/** The highest level that an item drops at, where the most affixes are open to it. */
+export const getTopLevel = (def: Pick<ItemDef, 'dropLevels'>): number =>
+    listLevels(def).at(-1) ?? HIGHEST_ITEM_LEVEL;
+
+/** Every tag that a weapon has, from its kind to its traits. */
+export const listTagsOf = (weapon: WeaponDef): string[] =>
+    [
+        ...new Set([
+            ...[weapon.kind, weapon.fights, 'melee', 'ranged', weapon.power],
+            ...(weapon.tags ?? []),
+        ]),
+    ].filter((tag) => hasTag(weapon, tag));
+
+/** Every tag that some weapon has. */
+export const listWeaponTags = (content: Pick<Content, 'items'>): string[] => [
+    ...new Set(listItems(content).flatMap(([, { weapon }]) => (weapon ? listTagsOf(weapon) : []))),
+];
+
+/** Every trait that some weapon has beside its kind. */
+export const listTraits = (content: Pick<Content, 'items'>): string[] => [
+    ...new Set(listItems(content).flatMap(([, { weapon }]) => weapon?.tags ?? [])),
+];
+
+/** The bases below and above one, of which the higher is worked out from the lower. */
+export function findRelatedBases(content: Pick<Content, 'items'>, id: string) {
+    const all = listItems(content);
+    const def = content.items?.[id];
+    const lower = def && getLowerBase(def);
+    return {
+        lower: all.find(([, one]) => one === lower),
+        higher: all.find(([, one]) => def !== undefined && getLowerBase(one) === def),
+    };
+}
 
 /** Plain items first, then the pieces of outfits, then uniques. */
 const rankItem = ([id, def]: Named<ItemDef>) =>
@@ -83,7 +147,7 @@ export function getCoverage(
 
 /** A word for people, such as `Main hand` for `mainHand`. */
 export const toTitle = (name: string): string => {
-    const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+    const words = toWords(name);
     return words.charAt(0).toUpperCase() + words.slice(1);
 };
 

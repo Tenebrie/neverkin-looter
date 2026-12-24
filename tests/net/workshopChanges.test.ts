@@ -12,6 +12,12 @@ const good: Change[] = [
     { type: 'field', about: coat, field: 'name', from: 'Coat', to: 'Cloak' },
     { type: 'field', about: coat, field: 'stats.armor', from: null, to: 3 },
     { type: 'field', about: sturdy, field: 'tiers', from: tiers, to: [] },
+    { type: 'field', about: coat, field: 'dropLevels', from: { from: 1, to: 5 }, to: { from: 6 } },
+    { type: 'field', about: coat, field: 'weapon.tags', from: null, to: ['light'] },
+    {
+        ...{ type: 'field', about: sturdy, field: 'onWeapons' },
+        ...{ from: { with: 'light' }, to: { without: 'light' } },
+    },
     { type: 'field', about: sturdy, field: 'rollsOn', from: ['head'], to: ['head', 'chest'] },
     { type: 'text', about: sturdy, from: 'Blocks 3', to: '', value: 3, level: 1 },
     { type: 'add', about: coat, like: 'vest', fields: { name: 'Coat' }, does: 'Warms' },
@@ -25,6 +31,9 @@ const good: Change[] = [
         ...{ file: 'coat-3.webp', verdict: 'choose', note: '' },
     },
 ];
+
+const levels = { type: 'field', about: coat, field: 'dropLevels', from: null };
+const weapons = { type: 'field', about: sturdy, field: 'onWeapons', from: null };
 
 describe('what the workshop sends', () => {
     it('arrives as it was sent', () => {
@@ -49,12 +58,16 @@ describe('what the workshop sends', () => {
         ['no name', { ...good[0], to: null }],
         ['an endless text', { ...good[0], to: 'x'.repeat(5000) }],
         ['a tier without an end', { ...good[2], to: [{ level: 1, min: 2 }] }],
-        ['a line of an item', { ...good[4], about: coat }],
-        ['an added field that isn’t one', { ...good[5], fields: { react: 'x' } }],
-        ['an item like nothing', { ...good[5], like: undefined }],
-        ['a picture of an affix', { ...good[10], about: sturdy }],
-        ['a drawing from elsewhere', { ...good[11], file: '../../world.json' }],
-        ['a verdict that there isn’t', { ...good[11], verdict: 'burn' }],
+        ['levels that end before they start', { ...levels, to: { from: 6, to: 5 } }],
+        ['levels with something else', { ...levels, to: { from: 6, by: 2 } }],
+        ['a tag both needed and ruled out', { ...weapons, to: { with: 'a', without: 'b' } }],
+        ['a tag that is no name', { ...weapons, to: { with: 'a b' } }],
+        ['a line of an item', { ...good[7], about: coat }],
+        ['an added field that isn’t one', { ...good[8], fields: { react: 'x' } }],
+        ['an item like nothing', { ...good[8], like: undefined }],
+        ['a picture of an affix', { ...good[13], about: sturdy }],
+        ['a drawing from elsewhere', { ...good[14], file: '../../world.json' }],
+        ['a verdict that there isn’t', { ...good[14], verdict: 'burn' }],
     ])('is refused as a whole with %s in it', (_, change) => {
         expect(send(good[0], change)).toBeUndefined();
     });

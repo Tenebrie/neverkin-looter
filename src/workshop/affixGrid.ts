@@ -1,8 +1,11 @@
 import type { AffixKind } from '../sim/affixes.ts';
 import { RARITIES } from '../sim/affixes.ts';
+import { describeField } from '../net/workshopChangeText.ts';
 import {
+    countFamilies,
     getCoverage,
     getPlaces,
+    getTopLevel,
     groupByFamily,
     listAffixes,
     listItems,
@@ -30,14 +33,16 @@ export function createAffixGrid(workshop: Workshop): Part {
             const families = groupByFamily(listAffixes(content));
             const needed = RARITIES.legendary.ofEach;
             const makeCount = (kind: AffixKind, place: string) => {
-                const count = families.filter(
-                    (one) =>
-                        one.kind === kind &&
-                        one.members.some(
-                            ([, affix]) => getCoverage(content, affix, place) !== 'none',
-                        ),
-                ).length;
-                return make('td', { dataset: { short: `${count < needed}` } }, `${count}`);
+                // What each single item there can reach, as an affix may be on only some of them.
+                const counts = listItems(content)
+                    .filter(([, def]) => getPlaces(def).includes(place))
+                    .map(([, def]) => countFamilies(content, def, kind, getTopLevel(def)));
+                const [least, most] = [Math.min(...counts), Math.max(...counts)];
+                return make(
+                    'td',
+                    { dataset: { short: `${least < needed}` } },
+                    least === most ? `${least}` : `${least}–${most}`,
+                );
             };
             const makeBody = (kind: AffixKind) =>
                 make(
@@ -79,10 +84,20 @@ export function createAffixGrid(workshop: Workshop): Part {
                                         ),
                                     ),
                                     ...places.map((place) => {
-                                        const { mark, text } =
-                                            COVERAGE[getCoverage(content, affix, place)];
+                                        const coverage = getCoverage(content, affix, place);
+                                        const { mark, text } = COVERAGE[coverage];
                                         const on = `${affix.name}: ${text} on ${toTitle(place)}`;
-                                        return make('td', { title: text && on }, mark);
+                                        const which =
+                                            coverage === 'some' &&
+                                            affix.onWeapons &&
+                                            describeField('onWeapons', affix.onWeapons);
+                                        return make(
+                                            'td',
+                                            { title: text && on },
+                                            mark,
+                                            which &&
+                                                make('span', { className: 'about which' }, which),
+                                        );
                                     }),
                                 ),
                             ),
@@ -124,7 +139,7 @@ export function createAffixGrid(workshop: Workshop): Part {
                 make(
                     'p',
                     { className: 'help' },
-                    `● rolls on everything there, ◐ on some of it. A legendary needs ${needed} families of each kind, and a place with fewer is marked.`,
+                    `● rolls on everything there, ◐ on some of it. Families are counted for each item there, from the fewest to the most. A legendary needs ${needed} families of each kind, and a place with fewer is marked.`,
                 ),
             );
         },

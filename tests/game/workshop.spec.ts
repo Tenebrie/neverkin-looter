@@ -52,3 +52,22 @@ test('an edited text shows in the game’s tooltip, survives a reload and is sen
     await expect(field).toHaveValue(before);
     await expect(tooltip).toContainText('When your Barrier breaks');
 });
+
+test('a base shows only at the levels it drops at, and a trait opens affixes to a weapon', async ({
+    page,
+}) => {
+    await page.goto('/workshop#/items/tidewardensSabre?level=3');
+    const levels = page.locator('.preview').getByRole('group', { name: 'Level' });
+    await expect(levels.getByRole('button', { name: '3', exact: true })).toBeDisabled();
+    await expect(levels.locator('[aria-pressed=true]')).toHaveText('6');
+    // Its own rule lives with the lower base, which is a click away.
+    await page.locator('.detail .help a', { hasText: 'Harbour Cutlass' }).click();
+    await expect(levels.locator('[aria-pressed=true]')).toHaveText('3');
+
+    const poised = page.locator('.pool a', { hasText: 'Poised' });
+    await expect(poised).toHaveCount(0);
+    await page.getByRole('button', { name: 'Single wielding' }).click();
+    await expect(poised).toHaveCount(1);
+    await page.getByRole('button', { name: 'Undo Traits' }).click();
+    await expect(poised).toHaveCount(0);
+});

@@ -36,7 +36,7 @@ it('finds affixes that nothing can roll', () => {
     expect(find('rollsNowhere')).toEqual([]);
     expect(find('rollsNowhere', { affixes: { lost, late } })).toEqual([
         'lost: No item can have it',
-        'late: No tier up to level 10',
+        'late: No tier up to level 10, the highest of what can have it',
     ]);
 });
 
@@ -73,6 +73,27 @@ it('finds affixes that share a word, apart from little ones', () => {
     expect(find('sameWord', { affixes: { ofTheSturdy, ofTheRoad } })).toEqual([
         'sturdy: “sturdy” is also in of the Sturdy',
         'ofTheSturdy: “sturdy” is also in Sturdy',
+    ]);
+});
+
+it('goes by the levels that an item drops at', () => {
+    const early = { ...coat, dropLevels: { from: 1, to: 5 } };
+    const late = { ...coat, dropLevels: { from: 6 }, stats: { armor: 40 } };
+    // Three of each, which are far from each other but never drop together.
+    const items = {
+        ...{ early1: early, early2: early, early3: early },
+        ...{ late1: late, late2: late, late3: late },
+        // Always about, next to three others either way.
+        ...{ coat: late, vest: early, robe: { ...coat, stats: { armor: 40 } } },
+    };
+    expect(find('farBudget', { items })).toEqual([
+        'robe: 176.0 points on Chest at levels 1–5, where the middle is 17.6',
+    ]);
+    // What an item needs a higher level for than it ever has, it can't have.
+    const lateTier = { ...sturdy, rollsOn: ['tail'], tiers: [{ level: 6, min: 1, max: 1 }] };
+    const tail = { ...early, wornOn: 'tail' };
+    expect(find('rollsNowhere', { items: { tail }, affixes: { lateTier } })).toEqual([
+        'lateTier: No tier up to level 5, the highest of what can have it',
     ]);
 });
 

@@ -6,16 +6,14 @@ import type { Content } from '../sim/content.ts';
 import { listAllBodies } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { fitsSlot } from '../sim/items.ts';
-import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
 import { createRng } from '../sim/rng.ts';
 import type { Named } from './catalogue.ts';
-import { groupItems, listItems, toTitle } from './catalogue.ts';
+import { getPlaces, groupItems, LEVELS, listItems, listLevels, toTitle } from './catalogue.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make, makeChoices } from './pageParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { getContentOf } from './workshopState.ts';
+import { findShown, getContentOf, getLevel } from './workshopState.ts';
 
-export const LEVELS = Array.from({ length: HIGHEST_ITEM_LEVEL }, (_, index) => index + 1);
 const RARITY_NAMES = Object.keys(RARITIES) as Rarity[];
 
 /** Items that can have an affix, plain ones first, as those say the least besides it. */
@@ -24,13 +22,28 @@ export const listItemsWith = (content: Content, affix: AffixDef): Named<ItemDef>
         .filter(([, def]) => canRollOn(affix, def))
         .sort(([, a], [, b]) => Number(isUnique(a)) - Number(isUnique(b)));
 
-export const createLevelChoice = (workshop: Workshop): HTMLElement =>
-    makeChoices(
+/** Of those that also drop at a level. */
+const listItemsAt = (content: Content, affix: AffixDef, level: number): Named<ItemDef>[] =>
+    listItemsWith(content, affix).filter(([, def]) => listLevels(def).includes(level));
+
+/** A choice of the item level that is shown: for an item, of those that it drops at. */
+export function createLevelChoice(workshop: Workshop, about?: Subject): HTMLElement {
+    const shown = about ? getLevel(workshop, about) : workshop.address.level;
+    const choices = makeChoices(
         'Level',
         LEVELS,
-        (level) => level === workshop.address.level,
+        (level) => level === shown,
         (level) => workshop.go({ level }, true),
     );
+    if (about?.type !== 'item') return choices;
+    const levels = listLevels((findShown(workshop, about) ?? {}) as ItemDef);
+    for (const button of choices.querySelectorAll('button'))
+        if (!levels.includes(Number(button.dataset.value))) {
+            button.disabled = true;
+            button.title = 'It doesn’t drop at this level';
+        }
+    return choices;
+}
 
 /** Rolls the next item of the same kind. */
 export const rollAgain = (workshop: Workshop): void =>
@@ -38,11 +51,16 @@ export const rollAgain = (workshop: Workshop): void =>
 
 /** What shows of an item or an affix: which item, with which affixes for sure. */
 function planPreview(workshop: Workshop, about: Subject, content: Content) {
-    const { on, wanted, rarity } = workshop.address;
+    const { on = '', wanted, rarity, level } = workshop.address;
     if (about.type === 'item') return { kind: about.id, wanted, rarity };
     const affix = content.affixes?.[about.id];
-    const able = affix ? listItemsWith(content, affix) : [];
-    const kind = able.find(([id]) => id === on)?.[0] ?? able[0]?.[0];
+    const able = affix ? listItemsAt(content, affix, level) : [];
+    // At another level, what takes the place of the chosen one.
+    const chosen = content.items?.[on];
+    const instead = able.find(
+        ([, def]) => chosen && getPlaces(def).some((place) => getPlaces(chosen).includes(place)),
+    );
+    const [kind] = able.find(([id]) => id === on) ?? instead ?? able[0] ?? [];
     // Common ones have no affixes at all.
     const least = rarity === 'common' ? 'magic' : rarity;
     return { kind, wanted: [about.id], rarity: least } as const;
@@ -59,7 +77,8 @@ export function createPreviewPane(workshop: Workshop, about: Subject): Part {
 
     const makeItemChoice = (content: Content, kind: string | undefined) => {
         const affix = content.affixes?.[about.id];
-        const able = affix ? listItemsWith(content, affix).map(([id]) => id) : [];
+        const { level } = workshop.address;
+        const able = affix ? listItemsAt(content, affix, level).map(([id]) => id) : [];
         const groups = groupItems(content).flatMap(({ place, items }) => {
             const some = items.filter(([id]) => able.includes(id));
             if (some.length === 0) return [];
@@ -77,7 +96,8 @@ export function createPreviewPane(workshop: Workshop, about: Subject): Part {
         element,
         refresh() {
             const content = getContentOf(workshop, about);
-            const { level, seed } = workshop.address;
+            const { seed } = workshop.address;
+            const level = getLevel(workshop, about);
             const { kind, wanted, rarity } = planPreview(workshop, about, content);
             const again = make(
                 'button',
@@ -99,13 +119,20 @@ export function createPreviewPane(workshop: Workshop, about: Subject): Part {
             fill(
                 controls,
                 make('div', { className: 'caption' }, 'Item level'),
-                createLevelChoice(workshop),
+                createLevelChoice(workshop, about),
                 rarities,
                 about.type === 'affix' && makeItemChoice(content, kind),
                 again,
             );
             if (kind === undefined) {
-                fill(place, make('p', { className: 'empty' }, 'Nothing can have it.'));
+                fill(
+                    place,
+                    make(
+                        'p',
+                        { className: 'empty' },
+                        `Nothing that drops at level ${level} can have it.`,
+                    ),
+                );
                 return;
             }
             const rolled = rollItem(content, kind, level, rarity, createRng(seed), { wanted });

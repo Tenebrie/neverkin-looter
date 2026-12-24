@@ -1,4 +1,4 @@
-import type { ChangeText } from '../net/workshopChangeText.ts';
+import type { ChangeText, StatNames } from '../net/workshopChangeText.ts';
 import { describeChange } from '../net/workshopChangeText.ts';
 import type { Change, NoteSubject } from '../net/workshopChanges.ts';
 import type { Content } from '../sim/content.ts';
@@ -16,7 +16,7 @@ export interface WorkshopLog {
  */
 export const createWorkshopLog = (
     folder: string,
-    content: Pick<Content, 'items' | 'affixes'>,
+    content: Pick<Content, 'items' | 'affixes'> & StatNames,
     getCommit: () => string | undefined = () => undefined,
     now = () => new Date(),
 ): WorkshopLog => ({
@@ -48,8 +48,9 @@ function writeChanges(
     note: string,
     commit: string | undefined,
     changes: readonly Change[],
-    { items = {}, affixes = {} }: Pick<Content, 'items' | 'affixes'>,
+    content: Pick<Content, 'items' | 'affixes'> & StatNames,
 ): string {
+    const { items = {}, affixes = {} } = content;
     const getHeading = ({ type, id }: NoteSubject) => {
         const added = changes.find(
             (change) =>
@@ -63,7 +64,7 @@ function writeChanges(
     const byHeading = Map.groupBy(changes, ({ about }) => getHeading(about));
     const sections = [...byHeading].map(
         ([heading, some]) =>
-            `${heading}\n\n${some.map((change) => writeChange(describeChange(change))).join('\n')}\n`,
+            `${heading}\n\n${some.map((change) => writeChange(describeChange(change, content))).join('\n')}\n`,
     );
     const count = `${changes.length} change${changes.length === 1 ? '' : 's'}`;
     const base = commit === undefined ? '' : `, made on commit ${commit}`;

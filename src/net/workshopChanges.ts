@@ -17,9 +17,25 @@ export interface TierValue {
     max: number;
 }
 
+/** As `ItemDef.dropLevels`. */
+export interface LevelsValue {
+    from: number;
+    to?: number;
+}
+
+/** As `AffixDef.onWeapons`. */
+export type WeaponsValue = { with: string } | { without: string };
+
 /** What a field holds, or null if the definition doesn't have it. */
 export type FieldValue =
-    string | number | boolean | readonly string[] | readonly TierValue[] | null;
+    | string
+    | number
+    | boolean
+    | readonly string[]
+    | readonly TierValue[]
+    | LevelsValue
+    | WeaponsValue
+    | null;
 
 /** Fields by their path in the definition, such as `image.alt`. */
 export type Fields = Readonly<Record<string, FieldValue>>;
@@ -106,6 +122,15 @@ const isTier = (value: unknown): value is TierValue =>
     isRecord(value) &&
     Object.keys(value).length === 3 &&
     [value.level, value.min, value.max].every(isNumber);
+const isLevels = (value: unknown): value is LevelsValue =>
+    isRecord(value) &&
+    Object.keys(value).every((key) => key === 'from' || key === 'to') &&
+    isCount(value.from) &&
+    (!('to' in value) || (isCount(value.to) && value.to >= value.from));
+const isWeapons = (value: unknown): value is WeaponsValue =>
+    isRecord(value) &&
+    Object.keys(value).length === 1 &&
+    isName('with' in value ? value.with : value.without);
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isKind = (value: unknown): value is 'prefix' | 'suffix' =>
     value === 'prefix' || value === 'suffix';
@@ -120,6 +145,8 @@ const FIELDS: Readonly<Record<Subject['type'], ReadonlyMap<string, Check>>> = {
         ['flavor', isText],
         ['image.alt', isText],
         ['drop', isNumber],
+        ['dropLevels', isLevels],
+        ['weapon.tags', isListOf(isName)],
         ['weapon.damage.min', isNumber],
         ['weapon.damage.max', isNumber],
         ['weapon.speed', isNumber],
@@ -129,6 +156,7 @@ const FIELDS: Readonly<Record<Subject['type'], ReadonlyMap<string, Check>>> = {
         ['kind', isKind],
         ['family', isText],
         ['rollsOn', isListOf(isName)],
+        ['onWeapons', isWeapons],
         ['tiers', isListOf(isTier)],
         ['guaranteed', isBoolean],
         ['grows', isBoolean],

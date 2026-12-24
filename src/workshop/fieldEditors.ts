@@ -1,10 +1,14 @@
-import { getStatName } from '../client/statText.ts';
-import { describeValue, getFieldLabel } from '../net/workshopChangeText.ts';
-import type { FieldValue, NoteSubject, Subject, TierValue } from '../net/workshopChanges.ts';
-import { STATS_FIELD } from '../net/workshopChanges.ts';
-import type { Content } from '../sim/content.ts';
-import type { StatName } from '../sim/stats.ts';
-import { FLAT_STATS } from '../sim/stats.ts';
+import { describeField, getFieldLabel, isShare, toWords } from '../net/workshopChangeText.ts';
+import type {
+    FieldValue,
+    LevelsValue,
+    NoteSubject,
+    Subject,
+    TierValue,
+    WeaponsValue,
+} from '../net/workshopChanges.ts';
+import { canRollOn } from '../sim/affixes.ts';
+import { LEVELS, listItems, listWeaponTags, toTitle } from './catalogue.ts';
 import { readField } from './definitionFields.ts';
 import { getChangeKey } from './draft.ts';
 import type { Part } from './pageParts.ts';
@@ -72,9 +76,9 @@ function createFieldRow(
     options: FieldOptions,
     control: HTMLElement,
     update: (value: FieldValue) => void,
-    { label = getFieldLabel(options.field), toText = describeValue } = {},
 ): Part {
     const { workshop, about, field } = options;
+    const label = getFieldLabel(field, workshop.base);
     const row = createRow(label, control, () => {
         const before = findBefore(workshop, about, field);
         workshop.draft.settle();
@@ -84,7 +88,7 @@ function createFieldRow(
         element: row.element,
         refresh() {
             const before = findBefore(workshop, about, field);
-            row.setBefore(before && toText(before.from));
+            row.setBefore(before && describeField(field, before.from));
             update(readShown(options));
         },
     };
@@ -95,7 +99,7 @@ export function createTextField(
     options: FieldOptions & { rows?: number; suggestions?: () => readonly string[] },
 ): Part {
     const { workshop, about, field, rows = 1, suggestions } = options;
-    const label = getFieldLabel(field);
+    const label = getFieldLabel(field, workshop.base);
     const isNeeded = field === 'name' || field === 'family';
     const names = { name: field, ariaLabel: label, autocomplete: 'off' } as const;
     const input: Field =
@@ -112,81 +116,65 @@ export function createTextField(
     });
 }
 
-/** How people write a number that the code keeps as a share, such as 12 for 0.12. */
-interface Unit {
-    text: string;
-    factor: number;
-}
-const PLAIN: Unit = { text: '', factor: 1 };
-const PERCENT: Unit = { text: '%', factor: 100 };
-
-const toShown = (value: number, { factor }: Unit) => Number((value * factor).toFixed(4));
-
 /** For a number. Emptied, a definition that can do without it has none. */
 export function createNumberField(
     options: FieldOptions & {
-        unit?: Unit;
-        label?: string;
         isNeeded?: boolean;
         /** What it is when it isn't said, as it is shown. */
         unsaid?: string;
     },
 ): Part {
-    const { workshop, about, field, unit = PLAIN, isNeeded = false, unsaid = '' } = options;
-    const label = options.label ?? getFieldLabel(field);
+    const { workshop, about, field, isNeeded = false, unsaid = '' } = options;
+    const label = getFieldLabel(field, workshop.base);
+    // As people write a share, such as 12 for 0.12.
+    const factor = isShare(field) ? 100 : 1;
     const input = make('input', { type: 'number', name: field, ariaLabel: label, step: 'any' });
     input.placeholder = unsaid;
     input.oninput = () => {
         const typed = input.valueAsNumber;
         if (Number.isFinite(typed))
-            setField(workshop, about, field, Number((typed / unit.factor).toFixed(6)));
+            setField(workshop, about, field, Number((typed / factor).toFixed(6)));
         // Half a number, such as a minus sign, isn't one yet.
         else if (!isNeeded && !input.validity.badInput) setField(workshop, about, field, null);
     };
-    const control = make('div', { className: 'control number' }, input, unit.text);
-    const toText = (value: FieldValue) =>
-        typeof value === 'number' ? `${toShown(value, unit)}${unit.text}` : describeValue(value);
-    return createFieldRow(
-        options,
-        control,
-        (value) => show(input, typeof value === 'number' ? `${toShown(value, unit)}` : ''),
-        { label, toText },
+    const control = make('div', { className: 'control number' }, input, isShare(field) ? '%' : '');
+    return createFieldRow(options, control, (value) =>
+        show(input, typeof value === 'number' ? `${Number((value * factor).toFixed(4))}` : ''),
     );
 }
 
-export const createSpeedField = (options: FieldOptions): Part =>
-    createNumberField({ ...options, unit: PERCENT, unsaid: '100' });
-
-export const createStatField = (options: FieldOptions & { content: Content }): Part => {
-    const stat = options.field.slice(STATS_FIELD.length) as StatName;
-    const isPlain = FLAT_STATS.has(stat) || stat.endsWith('Resistance');
-    return createNumberField({
-        ...options,
-        label: getStatName(options.content, stat),
-        unit: isPlain ? PLAIN : PERCENT,
-    });
-};
-
 export function createSwitchField(options: FieldOptions): Part {
     const { workshop, about, field } = options;
-    const input = make('input', { type: 'checkbox', name: field, ariaLabel: getFieldLabel(field) });
+    const input = make('input', {
+        type: 'checkbox',
+        name: field,
+        ariaLabel: getFieldLabel(field, workshop.base),
+    });
     // As the code does, which leaves it out rather than saying no.
     input.onchange = () => setField(workshop, about, field, input.checked ? true : null);
     const control = make('div', { className: 'control' }, input);
     return createFieldRow(options, control, (value) => void (input.checked = value === true));
 }
 
-/** Of a few values: one, or as many as one likes with `isList`. */
+/** Of a few values: one, or as many as one likes with `list`, which may do without any. */
 export function createChoiceField(
-    options: FieldOptions & { getChoices: () => readonly string[]; isList?: boolean },
+    options: FieldOptions & {
+        getChoices: () => readonly string[];
+        list?: 'needed' | 'optional';
+        toText?: (choice: string) => string;
+    },
 ): Part {
-    const { workshop, about, field, getChoices, isList = false } = options;
+    const { workshop, about, field, getChoices, list, toText } = options;
     const control = make('div', { className: 'control' });
     return createFieldRow(options, control, (value) => {
-        const chosen = Array.isArray(value) ? (value as readonly string[]) : [`${value as string}`];
+        const chosen = Array.isArray(value)
+            ? (value as readonly string[])
+            : value === null
+              ? []
+              : [`${value as string}`];
         const choose = (one: string) => {
             workshop.draft.settle();
-            if (!isList) return setField(workshop, about, field, one);
+            if (!list) return setField(workshop, about, field, one);
             const isOut = chosen.includes(one);
             const next = isOut ? chosen.filter((other) => other !== one) : [...chosen, one];
             // Their order means nothing, so the same ones again are no change.
@@ -195,15 +183,128 @@ export function createChoiceField(
                 Array.isArray(from) &&
                 from.length === next.length &&
                 next.every((other) => (from as readonly string[]).includes(other));
-            setField(workshop, about, field, isAsBefore ? from : next);
+            const isNone = next.length === 0 && list === 'optional';
+            setField(workshop, about, field, isAsBefore ? from : isNone ? null : next);
         };
         const all = [...new Set([...getChoices(), ...chosen])];
         fill(
             control,
-            makeChoices(getFieldLabel(field), all, (one) => chosen.includes(one), choose),
+            makeChoices(
+                getFieldLabel(field, workshop.base),
+                all,
+                (one) => chosen.includes(one),
+                choose,
+                toText,
+            ),
         );
     });
 }
+
+/** Something to choose from a list, whose first choice is that the definition says nothing. */
+const makeOption = (value: string, text: string, isChosen: boolean) =>
+    make('option', { value, selected: isChosen }, text);
+
+/** Which weapons an affix rolls on, by a tag that they have or don't have. */
+export function createWeaponsField(options: Omit<FieldOptions, 'field'>): Part {
+    const all = { ...options, field: 'onWeapons' };
+    const { workshop, about } = options;
+    const label = getFieldLabel(all.field, workshop.base);
+    const select = make('select', { name: all.field, ariaLabel: label });
+    select.onchange = () => {
+        workshop.draft.settle();
+        const [how = '', tag = ''] = select.value.split(' ');
+        const rules: Record<string, WeaponsValue> = {
+            with: { with: tag },
+            without: { without: tag },
+        };
+        setField(workshop, about, all.field, rules[how] ?? null);
+    };
+    const control = make('div', { className: 'control' }, select);
+    return createFieldRow(all, control, (value) => {
+        const rule = value as WeaponsValue | null;
+        const chosen = rule && ('with' in rule ? `with ${rule.with}` : `without ${rule.without}`);
+        const { content } = workshop.drafted;
+        const tags = [
+            ...new Set([
+                ...listWeaponTags(content),
+                ...(chosen === null ? [] : [chosen.replace(/^\w+ /, '')]),
+            ]),
+        ];
+        const makeGroup = (how: string, title: string) =>
+            make(
+                'optgroup',
+                { label: title },
+                ...tags.map((tag) =>
+                    makeOption(
+                        `${how} ${tag}`,
+                        `${title} ${toWords(tag)}`,
+                        chosen === `${how} ${tag}`,
+                    ),
+                ),
+            );
+        fill(
+            select,
+            makeOption('', 'Any weapon', chosen === null),
+            makeGroup('with', 'Only'),
+            makeGroup('without', 'All but'),
+        );
+        // It says nothing about anything that rolls on no weapon.
+        const rollsOn = readShown({ ...options, field: 'rollsOn' }) as readonly string[] | null;
+        select.disabled =
+            rule === null &&
+            !listItems(content).some(
+                ([, def]) => def.weapon && canRollOn({ rollsOn: rollsOn ?? [] }, def),
+            );
+    });
+}
+
+/** The item levels at which something drops. */
+export function createLevelsField(options: Omit<FieldOptions, 'field'>): Part {
+    const all = { ...options, field: 'dropLevels' };
+    const { workshop, about } = options;
+    const from = make('select', { name: 'from', ariaLabel: 'Drops from level' });
+    const to = make('select', { name: 'to', ariaLabel: 'Drops up to level' });
+    const change = () => {
+        workshop.draft.settle();
+        const first = Number(from.value);
+        const last = to.value === '' ? undefined : Math.max(first, Number(to.value));
+        const levels = last === undefined ? { from: first } : { from: first, to: last };
+        // From the first on without an end is what it means to say nothing.
+        setField(workshop, about, all.field, first === 1 && last === undefined ? null : levels);
+    };
+    from.onchange = change;
+    to.onchange = change;
+    const control = make('div', { className: 'control levels' }, 'Levels', from, 'to', to);
+    return createFieldRow(all, control, (value) => {
+        const { from: first, to: last } = (value ?? { from: 1 }) as LevelsValue;
+        fill(from, ...LEVELS.map((level) => makeOption(`${level}`, `${level}`, level === first)));
+        fill(
+            to,
+            ...LEVELS.filter((level) => level >= first).map((level) =>
+                makeOption(`${level}`, `${level}`, level === last),
+            ),
+            makeOption('', 'the highest', last === undefined),
+        );
+    });
+}
+
+/** A row that only says something, which follows from what is edited elsewhere. */
+export function createFactRow(label: string, read: () => string): Part {
+    const text = make('div', { className: 'fact' });
+    const element = make(
+        'div',
+        { className: 'field' },
+        make('span', { className: 'caption' }, label),
+        text,
+    );
+    return { element, refresh: () => void (text.textContent = read()) };
+}
+
+/** What a weapon is besides its kind, which skills and affixes can ask for. */
+export const createTraitsField = (
+    options: Omit<FieldOptions, 'field'> & { getChoices: () => readonly string[] },
+): Part =>
+    createChoiceField({ ...options, field: 'weapon.tags', list: 'optional', toText: toTitle });
 
 /** The tiers of an affix, a line for each. */
 export function createTiersField(options: Omit<FieldOptions, 'field'>): Part {
@@ -300,7 +401,7 @@ export function createNoteField({
         element: row.element,
         refresh() {
             const change = workshop.draft.find(key)?.change;
-            row.setBefore(change && describeValue(null));
+            row.setBefore(change && 'nothing');
             show(input, change?.type === 'note' ? change.note : '');
         },
     };

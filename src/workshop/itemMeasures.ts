@@ -25,7 +25,8 @@ export interface ItemMeasures {
     };
 }
 
-export function measureItem(content: Content, kind: string, level: number): ItemMeasures {
+/** The same at every item level, as only affixes grow with it. */
+export function measureItem(content: Content, kind: string): ItemMeasures {
     const { wornOn, weapon } = getItemDef(content, kind);
     const [takes = ''] = [wornOn].flat();
     const slot = { name: takes, label: takes, takes, at: { x: 0, y: 0 } };
@@ -40,7 +41,7 @@ export function measureItem(content: Content, kind: string, level: number): Item
             },
         },
     };
-    const item = { id: 1, kind, level };
+    const item = { id: 1, kind, level: 1 };
     const actor = { kind: WEARER, buffs: {}, inventory: { bag: [], worn: { [takes]: item } } };
     const all = Object.entries(getStats(measured, actor)) as [StatName, number][];
     const stats = Object.fromEntries(all.filter(([, value]) => value !== 0));

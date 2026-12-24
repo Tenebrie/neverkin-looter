@@ -16,8 +16,8 @@ it('counts how often each affix rolls, from the level on that it does', () => {
 });
 
 it('measures what a base gives whoever wears nothing else', () => {
-    expect(measureItem(content, 'coat', 1)).toEqual({ stats: { armor: 4 } });
-    expect(measureItem(content, 'blade', 1)).toEqual({
+    expect(measureItem(content, 'coat')).toEqual({ stats: { armor: 4 } });
+    expect(measureItem(content, 'blade')).toEqual({
         stats: {},
         weapon: { least: 4, most: 8, speed: 1.5, perSecond: 9 },
     });

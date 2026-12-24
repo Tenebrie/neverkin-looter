@@ -12,6 +12,12 @@ const HIGHER_LEVELS = { from: FIRST_LEVELS.to + 1 } as const;
 /** Whether a stat is an amount, which grows from one base to the next. Shares, resistances and seconds stay. */
 const isAmount = (name: StatName) => FLAT_STATS.has(name) && name !== 'barrierSooner';
 
+/** What each higher base was made from. Only for tools: in play, a base is a base. */
+const lowerBases = new WeakMap<object, object>();
+
+/** The definition that a higher base was worked out from, or undefined for any other item. */
+export const getLowerBase = (def: object): object | undefined => lowerBases.get(def);
+
 type Look = Required<Pick<BaseItemDef, 'name' | 'flavor' | 'image'>> &
     Partial<Pick<BaseItemDef, 'icon' | 'wornModel' | 'types' | 'weakType'>>;
 
@@ -23,7 +29,7 @@ export function defineHigherBase<Lower extends BaseItemDef>(lower: Lower, look: 
     const factor = getPowerFactor(HIGHER_LEVELS.from);
     const grow = (value: number) => Math.round(value * factor);
     const { weapon, stats } = lower as BaseItemDef;
-    return {
+    const higher = {
         ...lower,
         ...look,
         dropLevels: HIGHER_LEVELS,
@@ -42,4 +48,6 @@ export function defineHigherBase<Lower extends BaseItemDef>(lower: Lower, look: 
             ),
         }),
     };
+    lowerBases.set(higher, lower);
+    return higher;
 }

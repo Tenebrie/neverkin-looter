@@ -1,5 +1,6 @@
 import { glossary } from '../content/glossary.ts';
 import type { FieldValue, Subject } from '../net/workshopChanges.ts';
+import { getFieldLabel } from '../net/workshopChangeText.ts';
 import { STATS_FIELD } from '../net/workshopChanges.ts';
 import type { AffixDef, AffixKind } from '../sim/affixes.ts';
 import { getTier, growValue, isUnique, listAffixesFor } from '../sim/affixes.ts';
@@ -7,25 +8,35 @@ import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { StatName } from '../sim/stats.ts';
 import { DAMAGE_TYPES, FLAT_STATS, resistanceOf } from '../sim/stats.ts';
-import { getStatName } from '../client/statText.ts';
 import { countAffixChances } from './affixChances.ts';
 import { listLinesOf } from './applyDraft.ts';
-import { findOutfit, getPlaces, groupByFamily, toTitle } from './catalogue.ts';
+import {
+    describeDropLevels,
+    findOutfit,
+    findRelatedBases,
+    getPlaces,
+    groupByFamily,
+    listTagsOf,
+    listTraits,
+    toTitle,
+} from './catalogue.ts';
+import { toWords } from '../net/workshopChangeText.ts';
 import { createDrawingsPane } from './drawingsPane.ts';
 import {
     createAddedFields,
     createNoteField,
     createNumberField,
-    createSpeedField,
-    createStatField,
+    createFactRow,
+    createLevelsField,
     createTextField,
+    createTraitsField,
 } from './fieldEditors.ts';
 import { readPlain } from './lineWording.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
 import { createHeading, makeSection } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { findAdded, findShown, getContentOf, setField } from './workshopState.ts';
+import { findAdded, findShown, getContentOf, getLevel, setField } from './workshopState.ts';
 
 /** Stats that a base can have, which are those whose tooltip has an icon for them. */
 const BASE_STATS: readonly StatName[] = [
@@ -49,7 +60,7 @@ function createStatFields(workshop: Workshop, about: Subject): Part {
             if (names.join() !== shown || !element.hasChildNodes()) {
                 const { content } = workshop.drafted;
                 parts = names.map((name) =>
-                    createStatField({ workshop, about, content, field: STATS_FIELD + name }),
+                    createNumberField({ workshop, about, field: STATS_FIELD + name }),
                 );
                 const others = BASE_STATS.filter((stat) => !names.includes(stat));
                 const add = make(
@@ -57,7 +68,7 @@ function createStatFields(workshop: Workshop, about: Subject): Part {
                     { ariaLabel: 'Add a stat', dataset: { key: 'add stat' } },
                     make('option', { value: '' }, 'Add a stat'),
                     ...others.map((value) =>
-                        make('option', { value }, getStatName(content, value)),
+                        make('option', { value }, getFieldLabel(STATS_FIELD + value, content)),
                     ),
                 );
                 add.onchange = () => {
@@ -99,7 +110,8 @@ export function describeRange(affix: AffixDef, level: number): string {
 function createPool(workshop: Workshop, about: Subject): Part {
     const element = make('div', { className: 'pool' });
     const makeRow = (content: Content, id: string, affix: AffixDef, chance: number | undefined) => {
-        const { level, wanted, rarity } = workshop.address;
+        const { wanted, rarity } = workshop.address;
+        const level = getLevel(workshop, about);
         const tier = getTier(affix, level);
         const value = growValue(affix, tier?.max ?? affix.tiers[0]?.max ?? 0, level);
         const lines = listLinesOf(content, id, value, level, workshop.drafted.describeLines);
@@ -147,7 +159,8 @@ function createPool(workshop: Workshop, about: Subject): Part {
             const content = getContentOf(workshop, about);
             const def = content.items?.[about.id];
             if (!def) return fill(element);
-            const { level, rarity } = workshop.address;
+            const { rarity } = workshop.address;
+            const level = getLevel(workshop, about);
             const chances =
                 rarity === 'common'
                     ? undefined
@@ -200,6 +213,46 @@ function createPool(workshop: Workshop, about: Subject): Part {
     };
 }
 
+/** When an item drops, such as `Drops at levels 1–5`. */
+const describeDrop = (def: ItemDef): string =>
+    def.drop ? `Drops at ${describeDropLevels(def) ?? 'every level'}` : 'Never drops';
+
+/** What else is to be thought of when an item's numbers change, as those of others hang together with them. */
+function listHints(workshop: Workshop, { id }: Subject): HTMLElement[] {
+    const outfit = findOutfit(id);
+    const { lower, higher } = findRelatedBases(workshop.base, id);
+    const makeLink = ([other, { name }]: [string, ItemDef]) =>
+        make('a', { href: workshop.link({ view: 'items', id: other }) }, name);
+    const makeHint = (...text: (string | HTMLElement)[]) =>
+        make('p', { className: 'help' }, ...text);
+    return [
+        ...(outfit === undefined
+            ? []
+            : [
+                  makeHint(
+                      `These are its share of what the whole outfit has, so other pieces of ${outfit} may have to change too.`,
+                  ),
+              ]),
+        ...(lower
+            ? [
+                  makeHint(
+                      'The code works these out from ',
+                      makeLink(lower),
+                      ', with damage and amounts grown to where this one begins. To change both, change that one.',
+                  ),
+              ]
+            : []),
+        ...(higher
+            ? [
+                  makeHint(
+                      makeLink(higher),
+                      ' is worked out from these in the code, and changes with them. It doesn’t show that here.',
+                  ),
+              ]
+            : []),
+    ];
+}
+
 /** Everything about one item, to look at and to edit. */
 export function createItemDetail(workshop: Workshop, about: Subject): Part {
     const def = findShown(workshop, about) as ItemDef;
@@ -212,6 +265,7 @@ export function createItemDetail(workshop: Workshop, about: Subject): Part {
             shown ? getPlaces(shown).map(toTitle).join(' and ') : '',
             shown && isUnique(shown) ? 'Unique' : '',
             outfit ? `A piece of ${outfit}` : '',
+            shown ? describeDrop(shown) : '',
         ].filter(Boolean);
     });
     const words = [
@@ -229,11 +283,21 @@ export function createItemDetail(workshop: Workshop, about: Subject): Part {
             ? [
                   createNumberField({ ...options, field: 'weapon.damage.min', isNeeded: true }),
                   createNumberField({ ...options, field: 'weapon.damage.max', isNeeded: true }),
-                  createSpeedField({ ...options, field: 'weapon.speed' }),
+                  createNumberField({ ...options, field: 'weapon.speed', unsaid: '100' }),
+                  createTraitsField({
+                      ...options,
+                      // Those in the game stay to choose, also once a draft takes them from the last one.
+                      getChoices: () => listTraits(workshop.base),
+                  }),
+                  createFactRow('All its tags', () => {
+                      const { weapon } = (findShown(workshop, about) ?? {}) as Partial<ItemDef>;
+                      return weapon ? listTagsOf(weapon).map(toWords).join(', ') : '';
+                  }),
               ]
             : []),
         stats,
         createNumberField({ ...options, field: 'drop' }),
+        createLevelsField(options),
     ];
     const pool = createPool(workshop, about);
     const pictures = [
@@ -241,22 +305,12 @@ export function createItemDetail(workshop: Workshop, about: Subject): Part {
         createDrawingsPane(workshop, about),
     ];
     const parts = [heading, ...words, ...numbers, pool, ...pictures];
-    const hint =
-        outfit === undefined
-            ? []
-            : [
-                  make(
-                      'p',
-                      { className: 'help' },
-                      `These are its share of what the whole outfit has, so other pieces of ${outfit} may have to change too.`,
-                  ),
-              ];
     const element = make(
         'main',
         { className: 'detail' },
         heading.element,
         makeSection('Words', ...words.map((part) => part.element)),
-        makeSection('Base', ...hint, ...numbers.map((part) => part.element)),
+        makeSection('Base', ...listHints(workshop, about), ...numbers.map((part) => part.element)),
         makeSection('Affixes it can have', pool.element),
         makeSection('Picture', ...pictures.map((part) => part.element)),
     );

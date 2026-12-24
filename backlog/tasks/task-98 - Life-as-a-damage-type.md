@@ -1,10 +1,10 @@
 ---
 id: TASK-98
 title: 'Life as a damage type'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-24T04:49:00Z'
-updated_date: '2026-12-24T05:06:00Z'
+updated_date: '2026-12-24T05:53:00Z'
 labels: []
 dependencies:
   - TASK-99
@@ -16,6 +16,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-24T05:06:00Z'
     status: To Do
+  - at: '2026-12-24T05:53:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -32,4 +34,6 @@ What the user decided:
 - **Life has a status of its own,** which regenerates health. The user leans towards calling it Regeneration, and renaming the stat of that name to Natural Health Recovery, a pattern that works for any resource.
 
 Suggested by the lead developer, to try in play: the share is 10%. The status also builds up on allies at full health. It gives the stat, rather than healing by a rule of its own.
+
+A first version is being built on the branch `life-alignment`, which starts from `affix-ideas`.
 <!-- SECTION:DESCRIPTION:END -->

@@ -6,7 +6,7 @@ import { DEFAULT_PORT } from '../net/protocol.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
-import { getActorDef, getSkillDef } from '../sim/content.ts';
+import { getActorDef, getSkillDef, isPlayer } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import type { Entity, Screen } from '../sim/entities.ts';
 import type { EntityMenu } from './entityMenu.ts';
@@ -54,7 +54,13 @@ import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createReportBox } from './reportBox.ts';
 import { captureScreen, describeInterface } from './reportCapture.ts';
-import { createTargetFrame, findPointedAt, listPickAreas } from './targetFrame.ts';
+import {
+    createTargetFrame,
+    findPointedAt,
+    getHealingColor,
+    isHealable,
+    listPickAreas,
+} from './targetFrame.ts';
 import { createFixedStep } from './timing.ts';
 import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
 import { getClothesSold } from './view/clothesSold.ts';
@@ -124,6 +130,8 @@ let focus = { x: 0, y: 0 };
 // From the start, for reports.
 const getPageErrors = collectPageErrors();
 const params = new URLSearchParams(window.location.search);
+/** Around the opponent that one aims at. */
+const OPPONENT_OUTLINE = 0xff5040;
 const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
@@ -350,6 +358,8 @@ let wasPlaying = false;
 let playedCharacter: string | undefined;
 /** The opponent under the pointer, as last shown. */
 let pointedAt: Actor | undefined;
+/** The ally under the pointer, as last shown, if we could heal them. */
+let pointedAlly: Actor | undefined;
 /** Leaves the game, and connects again at once. */
 let leaveSession = () => {};
 let viewBuilder = createViewBuilder(content);
@@ -369,6 +379,7 @@ function connect() {
     playedCharacter = undefined;
     // Another world may have someone else by the same id.
     pointedAt = undefined;
+    pointedAlly = undefined;
     const opened = session;
     let hasLeft = false;
     leaveSession = () => {
@@ -541,10 +552,11 @@ const advance = createFixedStep(() => {
         renderer.screenToGround(input.pointer()),
     );
     const { x, y } = player.position;
+    // An ally to heal goes before whoever we are locked on to, and walking.
     const aim =
-        walk?.type === 'walk' && !lockedOn
+        walk?.type === 'walk' && !lockedOn && !pointedAlly
             ? { x: x + move.x * 5, y: y + move.y * 5 }
-            : getAimOf(player, seen);
+            : getAimOf(player, pointedAlly?.position ?? seen);
     const before = player.action;
     // Picking up is up to the client, so it can be seen at once.
     let interact = input.interact();
@@ -566,6 +578,7 @@ const advance = createFixedStep(() => {
     session.tick({
         move,
         aim,
+        ...(pointedAlly && { ally: pointedAlly.id }),
         ...(skill !== undefined && { skill }),
         ...((interact || choice !== undefined) && { interact: true }),
         ...(choice !== undefined && { choice }),
@@ -703,7 +716,7 @@ function frame(time: number) {
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
     // Alone, nobody has to be asked, so it says so before the server does.
     const isAlone = session.world.actors.every(
-        (actor) => actor.id === player?.id || getActorDef(content, actor).team !== 'players',
+        (actor) => actor.id === player?.id || !isPlayer(content, actor),
     );
     menu.show({
         connected: player !== undefined && !session.isWaiting && !session.isReplaced,
@@ -782,6 +795,13 @@ function frame(time: number) {
         const kept = isKept ? pointedAt : isUnder;
         const pointedAtId = editMode.keepPointedAt(kept?.id, time);
         pointedAt = shown.actors.find(({ id }) => id === pointedAtId);
+        pointedAlly =
+            isLooking && !menu.isOpen && !terminal.isOpen
+                ? findPointedAt(
+                      ...([content, player, shown.actors, worldPointer] as const),
+                      ...([toScreen, getBounds, isHealable] as const),
+                  )
+                : undefined;
         const person = findPerson();
         hitboxes.show([
             ...listPickAreas(content, player, shown.actors, toScreen, getBounds).map(
@@ -799,15 +819,13 @@ function frame(time: number) {
         );
         const isHeld = isLooking && !menu.isOpen && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
-        const mark = lockOnMark.update(player, lockedOn, view.time);
+        const mark = lockOnMark.update(player, pointedAlly ? undefined : lockedOn, view.time);
+        const aimedAt = pointedAlly ?? lockedOn ?? pointedAt;
+        const outline = pointedAlly ? getHealingColor(content, player) : OPPONENT_OUTLINE;
         renderer.render({
             ...view,
             actors: view.actors
-                .map((actor) =>
-                    actor.id === (lockedOn ?? pointedAt)?.id
-                        ? { ...actor, isPointedAt: true }
-                        : actor,
-                )
+                .map((actor) => (actor.id === aimedAt?.id ? { ...actor, outline } : actor))
                 .map((actor) =>
                     actor.id === player.id ? shownPose.apply(actor, view.time) : actor,
                 ),
@@ -894,10 +912,10 @@ function frame(time: number) {
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
         const boss = findBoss(content, player, shown.actors);
-        const target = lockedOn ?? pointedAt;
+        const target = pointedAlly ?? lockedOn ?? pointedAt;
         targetFrame.show(
             target,
-            lockedOn !== undefined || menu.isOpen,
+            (lockedOn !== undefined && !pointedAlly) || menu.isOpen,
             boss !== undefined && target?.id === boss.id,
         );
         friendBars.show(describeFriends(content, player, shown.actors, rift, isInSight));

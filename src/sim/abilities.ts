@@ -6,17 +6,19 @@ import { giveBuff, isHeld, releaseActor, takeBuff } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
-import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
+import { getBuffDef, getSkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { hashToFloat } from './rng.ts';
 import { getTargetState } from './affixes.ts';
-import { countHealing } from './healing.ts';
+import { countHealing, countMendings } from './healing.ts';
 import { getCriticalChance, getCriticalDamage } from './statPoints.ts';
-import type { DamageType, Stats } from './stats.ts';
+import type { DamageMix, DamageType, Stats } from './stats.ts';
 import {
     getAfterDodgeStats,
     getAgainstStats,
+    getHealingShare,
     getIncrease,
+    getMainHealing,
     getNextHit,
     getReach,
     getSkillMix,
@@ -24,10 +26,41 @@ import {
     getStats,
 } from './stats.ts';
 import type { Action } from './skills.ts';
-import { getCooldown, getRecharge, getTurn, isDodge, setCooldown } from './skills.ts';
+import { findAllies, getCooldown, getRecharge, getTurn, isDodge, setCooldown } from './skills.ts';
 import type { TieEnd, TieInUse } from './ties.ts';
 import { distanceToLine, getTouchPart } from './ties.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
+
+/**
+ * What a skill is about to hit everyone it finds with, for the alignment that heals. Skills only ever see
+ * opponents: the engine finds the allies in the same place by itself and heals them, and tells nobody, so
+ * nothing that a skill does to those it finds can reach an ally. Without any such alignment, it changes
+ * nothing.
+ */
+export type HitsWith = {
+    /** What it deals to one of them, or to one who stands there. */
+    damage: number | ((at: Readonly<Vec2>) => number);
+    /** As for `damage`. */
+    buildUp?: number;
+    /** Goes by something the user's client can't know, as for `damage`. */
+    unforeseen?: true;
+} & (
+    | {
+          /** A swing or a charge, which touches everyone there. Never the user. */
+          by: 'body';
+          /** Those it has met, each of whom it heals only once. It adds to them. */
+          met?: Set<number>;
+      }
+    | {
+          /**
+           * Something that flies, or that picks one target. Aimed at an ally, it ignores opponents up to
+           * that ally, whom it heals, and without `pierces` it ends there. Aimed at anything else, it
+           * passes allies by.
+           */
+          by: 'projectile';
+          pierces: boolean;
+      }
+);
 
 /**
  * What skill code in content can see and do. Skills may only await what this returns. Anything
@@ -45,9 +78,9 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly range: number;
     /**
      * Opponents the skill's area may be touching. Players decide for themselves whether it did, so
-     * only the result of `damage` is certain.
+     * only the result of `damage` is certain. Say what it `hits` them with, if it does.
      */
-    targets(): Actor[];
+    targets(hits?: HitsWith): Actor[];
     /**
      * Lands if the target touches the skill's area, where it was when the skill took effect. With
      * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
@@ -61,7 +94,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         options?: { direct?: boolean; buildUp?: number; unforeseen?: boolean },
     ): PromiseLike<Hit>;
     /**
-     * Damages every opponent touching a circle, or a circle around an actor. Everyone sees it. Here
+     * Damages every opponent touching a circle, or a circle around an actor, and heals every ally there,
+     * the user too, by what of their damage does that. Everyone sees it. Here
      * and in `telegraph`, `variant` picks one of `SkillVfx.variants`. `buildUp` is as in `damage`.
      */
     explode(
@@ -92,9 +126,10 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     /**
      * Opponents touching a circle, where the user saw them. The closest come first. With `from`, those
      * that the circle touched anywhere on its way from there, in the order that it met them. Whatever
-     * hits on its way says where it last looked, so that it skips nobody, however fast it is.
+     * hits on its way says where it last looked, so that it skips nobody, however fast it is. Say what
+     * it `hits` them with, if it does.
      */
-    opponents(point: Vec2, radius: number, options?: { from?: Vec2 }): Actor[];
+    opponents(point: Vec2, radius: number, options?: { from?: Vec2; hits?: HitsWith }): Actor[];
     /** Looks like an explosion, but does nothing. */
     show(center: Vec2, radius: number, options?: { variant?: string; unforeseen?: boolean }): void;
     /**
@@ -246,6 +281,9 @@ export function createAbilities(
         skillArea: Area,
         aim: Vec2,
         buffs: Actor['buffs'],
+        types: DamageMix,
+        /** The ally that it is aimed at, if what it does heals them. */
+        aimedAt: Actor | undefined,
     ): SkillContext => {
         const { user, skill } = ability;
         const unforeseen = !ability.used && ({ unforeseen: true } as const);
@@ -271,7 +309,6 @@ export function createAbilities(
         };
 
         const stats = getStats(content, user);
-        const types = getSkillMix(content, user, skill);
         const increase = getIncrease(stats, types);
 
         /**
@@ -347,6 +384,65 @@ export function createAbilities(
                 if (result) resolve(result);
             });
 
+        const mends = getHealingShare(types) > 0;
+        /** Whether it has reached the ally it is aimed at. */
+        let hasReached = false;
+
+        /** Heals an ally with a hit that would have dealt this much, instead of hitting them. */
+        const mend = (
+            ally: Actor,
+            baseAmount: number,
+            { buildUp, unforeseen: isUnforeseen }: Pick<HitsWith, 'buildUp' | 'unforeseen'> = {},
+        ) => {
+            // With what a dodge adds, as for a hit. What only counts against someone hit has no part in it.
+            const hit = ability.used ? addAfterDodge(stats) : stats;
+            const critical = rollCritical(ally.id) < getCriticalChance(content, user, hit);
+            const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
+            const dealt = getDamageDealt(content, user) * ability.share * strength;
+            const amount = baseAmount * getIncrease(hit, types) * dealt;
+            combat.mend(ally, countMendings(content, user, amount, types), {
+                source: user.id,
+                critical,
+                ...(buildUp !== undefined && { buildUp }),
+                ...((isUnforeseen || !ability.used) && { unforeseen: true as const }),
+            });
+        };
+
+        /**
+         * Heals the allies that a hit meets, and returns which of these opponents it still hits.
+         * `whenMet` says how far on its way it touches someone, if it does.
+         */
+        const meetAllies = (
+            opponents: Actor[],
+            hits: HitsWith | undefined,
+            whenMet: (one: Actor) => number | undefined,
+        ): Actor[] => {
+            if (!hits || !mends) return opponents;
+            const { damage } = hits;
+            const reach = (ally: Actor) => {
+                const at = { ...combat.positionOf(ally, user.id) };
+                mend(ally, typeof damage === 'number' ? damage : damage(at), hits);
+            };
+            if (hits.by === 'body') {
+                for (const ally of findAllies(world, content, user)) {
+                    if (ally.id === user.id || hits.met?.has(ally.id)) continue;
+                    if (whenMet(ally) === undefined) continue;
+                    hits.met?.add(ally.id);
+                    reach(ally);
+                }
+                return opponents;
+            }
+            if (!aimedAt) return opponents;
+            if (hasReached) return hits.pierces ? opponents : [];
+            // They may be gone by now, also from the game.
+            const isThere = aimedAt.health > 0 && world.actors.includes(aimedAt);
+            const met = isThere ? whenMet(aimedAt) : undefined;
+            if (met === undefined) return [];
+            hasReached = true;
+            reach(aimedAt);
+            return hits.pierces ? opponents.filter((one) => (whenMet(one) ?? met) >= met) : [];
+        };
+
         const isInUse = () =>
             mayAct() && user.action?.skill === skill && user.luck === ability.luck;
 
@@ -370,39 +466,49 @@ export function createAbilities(
             ),
             aim,
             range: skillArea.range,
-            targets: () => (mayAct() ? combat.targetsIn(user, skillArea) : []),
+            targets(hits) {
+                if (!mayAct()) return [];
+                const { position } = skillArea;
+                return meetAllies(combat.targetsIn(user, skillArea), hits, (one) => {
+                    const at = combat.positionOf(one, user.id);
+                    return touches(skillArea, at, getRadius(content, one))
+                        ? Math.hypot(at.x - position.x, at.y - position.y)
+                        : undefined;
+                });
+            },
             friends(point, radius) {
                 if (!mayAct()) return [];
-                const { team } = getActorDef(content, user);
                 const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
-                return world.actors.filter(
-                    (actor) =>
-                        actor.health > 0 &&
-                        getActorDef(content, actor).team === team &&
-                        touches(area, actor.position, getRadius(content, actor)),
+                return findAllies(world, content, user).filter((actor) =>
+                    touches(area, actor.position, getRadius(content, actor)),
                 );
             },
-            opponents(point, radius, { from = point } = {}) {
+            opponents(point, radius, { from = point, hits } = {}) {
                 if (!mayAct()) return [];
                 const [x, y] = [point.x - from.x, point.y - from.y];
                 const middle = { x: from.x + x / 2, y: from.y + y / 2 };
                 // Around the whole way, of which only a band counts.
                 const range = Math.hypot(x, y) / 2 + radius;
                 const area = { position: middle, facing: 0, range, arc: Math.PI * 2 };
-                return combat
+                const whenMet = (one: Actor) => {
+                    const at = combat.positionOf(one, user.id);
+                    const near = radius + getRadius(content, one);
+                    return distanceToLine(at, from, point) <= near
+                        ? getTouchPart(at, from, point, near)
+                        : undefined;
+                };
+                const found = combat
                     .touchedBy(user, area)
-                    .map((target) => ({ target, at: combat.positionOf(target, user.id) }))
-                    .filter(
-                        ({ target, at }) =>
-                            distanceToLine(at, from, point) <= radius + getRadius(content, target),
-                    )
-                    .map(({ target, at }) => ({
-                        target,
-                        met: getTouchPart(at, from, point, radius + getRadius(content, target)),
-                        distance: Math.hypot(at.x - from.x, at.y - from.y),
-                    }))
+                    .flatMap((target) => {
+                        const met = whenMet(target);
+                        if (met === undefined) return [];
+                        const at = combat.positionOf(target, user.id);
+                        const distance = Math.hypot(at.x - from.x, at.y - from.y);
+                        return [{ target, met, distance }];
+                    })
                     .sort((a, b) => a.met - b.met || a.distance - b.distance)
                     .map(({ target }) => target);
+                return meetAllies(found, hits, whenMet);
             },
             show(center, radius, { variant, unforeseen: isUnforeseen = false } = {}) {
                 if (!mayAct()) return;
@@ -443,6 +549,10 @@ export function createAbilities(
                 const position = { ...(isActor ? combat.positionOf(center, id) : center) };
                 const area = { position, facing: 0, range: radius, arc: Math.PI * 2 };
                 const targets = combat.targetsIn(user, area);
+                if (mends)
+                    for (const ally of findAllies(world, content, user))
+                        if (touches(area, combat.positionOf(ally, id), getRadius(content, ally)))
+                            mend(ally, amount, { ...(buildUp !== undefined && { buildUp }) });
                 return Promise.all(
                     targets.map((target) =>
                         attack(target, amount, area, buildUp).then((hit) => ({ ...hit, target })),
@@ -552,7 +662,7 @@ export function createAbilities(
 
     const begin = (
         user: Actor,
-        { skill, aim, heading }: Pick<Action, 'skill' | 'aim' | 'heading'>,
+        { skill, aim, ally, heading }: Pick<Action, 'skill' | 'aim' | 'ally' | 'heading'>,
         {
             luck,
             turn,
@@ -567,11 +677,17 @@ export function createAbilities(
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
         const reach = getReach(content, user, skill, turn);
+        const types = getSkillMix(content, user, skill);
+        const isAimed = ally !== undefined && ally !== id && getHealingShare(types) > 0;
+        const aimedAt = isAimed
+            ? findAllies(world, content, user).find((one) => one.id === ally)
+            : undefined;
         emit({
             ...{ type: 'skill', actor: id, kind, skill, position: { ...position } },
             // Seen where it goes.
             facing: heading ?? facing,
             ...(reach !== 1 && { reach }),
+            ...(aimedAt && { healsWith: getMainHealing(types) }),
         });
 
         const ability: Ability = {
@@ -593,7 +709,7 @@ export function createAbilities(
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
         const range = area.range * reach;
         const placed = { ...area, range, position: { ...position }, facing };
-        const ctx = createContext(ability, placed, { ...aim }, buffs);
+        const ctx = createContext(ability, placed, { ...aim }, buffs, types, aimedAt);
         running.add(ability);
         active = ability;
         const run = async () => {

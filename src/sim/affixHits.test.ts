@@ -170,6 +170,7 @@ const content: Content = {
         ...(Object.fromEntries(
             DAMAGE_TYPES.map((type) => [type, { name: type, theme: { hot: 0, main: 0, deep: 0 } }]),
         ) as Record<DamageType, DamageTypeDef>),
+        life: { name: 'Life', theme: { hot: 0, main: 0, deep: 0 }, heals: 0 },
         static: {
             name: 'Static',
             theme: { hot: 0, main: 0, deep: 0 },

@@ -30,7 +30,11 @@ export function createOneOffEffects(
     };
 
     /** Ends what flew into someone. Their attacker may have hit them with something else, elsewhere. */
-    const land = ({ source, target }: EventOf<'hit'>, actors: ActorsById, time: number) => {
+    const land = (
+        { source, target }: EventOf<'hit'> | EventOf<'heal'>,
+        actors: ActorsById,
+        time: number,
+    ) => {
         const at = actors.get(target)?.position;
         if (!at) return;
         const isThere = ({ position, facing = 0, radius, startedAt, ticks }: Playing) => {
@@ -45,7 +49,7 @@ export function createOneOffEffects(
 
     return {
         record(event: SimEvent, actors: ActorsById, time: number): void {
-            if (event.type === 'hit') land(event, actors, time);
+            if (event.type === 'hit' || event.type === 'heal') land(event, actors, time);
             for (const effect of describeEventEffects(content, event, actors, hits)) {
                 const ticks = toTicks(EFFECT_SECONDS[effect.style]);
                 playing.push({ ...effect, id: createEffectId(), startedAt: time, ticks });

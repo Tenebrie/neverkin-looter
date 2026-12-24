@@ -9,6 +9,7 @@ import {
     rimebound,
     electrified,
     weighted,
+    healing,
     honedPhysical,
 } from './affixes/altered.ts';
 import {
@@ -50,6 +51,7 @@ export const affixes = {
     rimebound,
     electrified,
     weighted,
+    healing,
     honedPhysical,
     galvanised,
     searing,

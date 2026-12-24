@@ -113,8 +113,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const drops = createDropModels(scene, glow);
     const bars = createActorBars(scene);
     const ghosts = createBodyGhosts(scene);
-    /** Around opponents, and around people to talk to. */
-    const outline = createBodyOutline(0xff5040);
+    /** Around whoever is aimed at, in the colour that the view gives them, and around people to talk to. */
+    const outline = createBodyOutline(0xffffff);
     const friendlyOutline = createBodyOutline(0xffe2a8);
     /** Above whoever it follows, or where a picture asks for, see `gameConfig.camera`. */
     const placeCamera = (focus: { x: number; y: number }, asked: ViewCamera | undefined) => {
@@ -187,7 +187,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             drops.show(dropViews, clock);
             const lights: PlacedLight[] = [];
             const unused = new Set(models.keys());
-            let outlined: THREE.Object3D | undefined;
+            let outlined: { body: THREE.Object3D; color: number } | undefined;
             for (const {
                 id,
                 model: source,
@@ -208,7 +208,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 ghost,
                 worn = [],
                 dress,
-                isPointedAt = false,
+                outline: outlineColor,
             } of actors) {
                 unused.delete(id);
                 let model = models.get(id);
@@ -253,7 +253,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                         );
                     emissive.addScalar(flash * 0.7);
                 }
-                if (isPointedAt) outlined = model.body;
+                if (outlineColor !== undefined)
+                    outlined = { body: model.body, color: outlineColor };
                 // Whoever is held still keeps the pose they were caught in.
                 if (!still) model.sway?.(clock, step, flash, pose, health, dress);
                 if (ghost === undefined) ghosts.forget(id);
@@ -292,7 +293,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
 
             bars.flush();
             samples.visible = isFirstFrame;
-            outline.show(isFirstFrame ? sampleModels[0]?.body : outlined);
+            outline.show(isFirstFrame ? sampleModels[0]?.body : outlined?.body, outlined?.color);
             const pointedAt = entities.find((entity) => entity.isPointedAt);
             friendlyOutline.show(pointedAt && places.find(pointedAt.id)?.object);
             isFirstFrame = false;

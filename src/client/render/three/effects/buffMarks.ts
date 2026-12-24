@@ -127,6 +127,30 @@ export const createSprouts =
         };
     };
 
+/** A few motes that drift up around whoever recovers. Quiet, as it lasts through whole fights. */
+export const createRegrowth =
+    (stage: Stage): Effect =>
+    ({ theme }) => {
+        const motes = createStream(5);
+        return ({ position, radius, height = 1, progress }, seconds) => {
+            for (let i = motes(seconds * (0.4 + 0.6 * progress)); i > 0; i--) {
+                const angle = Math.random() * TAU;
+                stage.particles.emit('sparks', {
+                    position: [
+                        position.x + Math.cos(angle) * (radius + 0.1),
+                        between(0.1, 0.5) * height,
+                        position.y + Math.sin(angle) * (radius + 0.1),
+                    ],
+                    velocity: [0, between(0.4, 0.8), 0],
+                    life: between(0.8, 1.2),
+                    size: between(0.04, 0.07),
+                    color: rgb(theme.main, between(0.7, 1.2)),
+                    swirl: 0.3,
+                });
+            }
+        };
+    };
+
 /** What anyone sees after being hit on the head hard enough. */
 export const createStars =
     (stage: Stage): Effect =>

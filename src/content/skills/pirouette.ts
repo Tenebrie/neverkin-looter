@@ -29,9 +29,12 @@ export const pirouette = definePlayerSkill({
     execute(ctx) {
         const { damage, cut, seconds } = ctx.values;
         const { user } = ctx;
-        for (const target of ctx.targets()) void ctx.damage(target, damage);
+        for (const target of ctx.targets({ by: 'body', damage })) void ctx.damage(target, damage);
 
         const cuts = new Map<number, { target: Actor; amount: number; next: number }>();
+        // Allies are healed by one of the ribbons, however many cross them. The client knows of none.
+        const met = new Set<number>();
+        const hits = { by: 'body', damage: cut, met, unforeseen: true } as const;
         const pulled = new Map<number, Actor>();
         const home = { ...user.position };
         for (const tie of ctx.ties()) {
@@ -39,7 +42,7 @@ export const pirouette = definePlayerSkill({
             for (const { position, actor } of away) {
                 if (actor && ctx.opponents(position, 0.1).includes(actor))
                     pulled.set(actor.id, actor);
-                for (const target of findAlong(ctx, position, home)) {
+                for (const target of findAlong(ctx, position, home, hits)) {
                     const before = cuts.get(target.id) ?? { target, amount: 0, next: cut };
                     cuts.set(target.id, {
                         target,

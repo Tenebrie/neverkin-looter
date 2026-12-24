@@ -62,8 +62,10 @@ their own with the same name.
 | **Supporting**                                                       | Supporting, and 5–10, 8–15 Healing Power. Twice that for both hands             | weapon, off hand, gloves, hat, chest |
 | **Worried**                                                          | Supporting, and 2–4%, 4–6% movement speed in a group. Twice that for both hands | gloves, weapons for spells           |
 | **Kindled**, **Rimebound**, **Electrified**, **Weighted**, **Honed** | The weak alignment becomes fire, cold, static, kinetic or physical              | weapons of any other type            |
+| **Healing**                                                          | The weak alignment becomes Life, which heals allies and does nothing to enemies | weapons                              |
 
-Healing waits for Life as a damage type.
+Life heals 10% of the damage it would have been, and leaves Regeneration. Both are guesses for now, in
+`damageTypes.ts` and `ailments.ts`. No other affix gives Life, and nothing asks for Life items yet.
 
 ### Swashbuckler: the guaranteed family on single-wielding weapons
 
@@ -121,13 +123,13 @@ Planting and Sidestep.
 
 ### State: how you are
 
-| Suffix                  | Habit                                                       |
-| ----------------------- | ----------------------------------------------------------- |
-| **of Nerve**            | On low health, below half: +10 haste.                       |
-| **of Composure**        | Above 90% health: +12% damage.                              |
-| **of the Full Battery** | While your barrier is full: +10% spell damage.              |
-| **of Scar Tissue**      | When your barrier breaks, gain 8 armor for 4 s.             |
-| **of the Thaw**         | While a resistance is worn below 50%: regeneration doubled. |
+| Suffix                  | Habit                                                                  |
+| ----------------------- | ---------------------------------------------------------------------- |
+| **of Nerve**            | On low health, below half: +10 haste.                                  |
+| **of Composure**        | Above 90% health: +12% damage.                                         |
+| **of the Full Battery** | While your barrier is full: +10% spell damage.                         |
+| **of Scar Tissue**      | When your barrier breaks, gain 8 armor for 4 s.                        |
+| **of the Thaw**         | While a resistance is worn below 50%: Natural Health Recovery doubled. |
 
 ### Reward: what follows a kill
 

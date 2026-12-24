@@ -179,6 +179,24 @@ describe('snapshots', () => {
         }
     });
 
+    it('say which ally our own skill is aimed at', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const encode = createSnapshotEncoder(content, hero.id);
+        const decode = createSnapshotDecoder();
+        const [skill = ''] = Object.keys(content.skills);
+        for (const ally of [undefined, 0, 7, undefined]) {
+            const aimed = ally !== undefined && { ally };
+            hero.action = { skill, elapsed: 5, executed: false, aim: { x: 0, y: 0 }, ...aimed };
+            world.tick++;
+            const rest = { paused: false, ack: 0, plainEntities: [], drops: [], events: [] };
+            const [own] = decode(
+                encode({ tick: world.tick, actors: world.actors, ...rest }),
+            ).actors;
+            expect(own?.action?.ally).toBe(ally);
+        }
+    });
+
     it('carry labels, our own and those of others, until they are removed', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });

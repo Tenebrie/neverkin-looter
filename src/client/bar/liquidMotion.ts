@@ -11,7 +11,7 @@ interface Liquid {
 export const THIN: Liquid = { rise: 5, spring: 52, drag: 3.6, calm: 1.3 };
 export const THICK: Liquid = { rise: 3.2, spring: 16, drag: 4.5, calm: 2 };
 
-/** Changes smaller than this happen all the time, such as from regeneration, and move nothing. */
+/** Changes smaller than this happen all the time, such as from health recovery, and move nothing. */
 const NOTABLE = 0.004;
 const FALL = 16;
 const GHOST_FALL = 2.6;

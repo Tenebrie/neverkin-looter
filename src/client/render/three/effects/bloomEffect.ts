@@ -33,3 +33,32 @@ export const createBloom =
             stage.glows.add([x, 0.4, y, size * 1.2], rgb(theme.main, 0.7 * left ** 2));
         };
     };
+
+/** A soft glow that opens around someone and rises off them. Often, so it neither flashes nor shakes. */
+export const createMend =
+    (stage: Stage): Effect =>
+    (effect, { share }) => {
+        const { theme } = effect;
+        stage.burst('sparks', 9, effect, {
+            speed: [0.1, 0.5],
+            up: [0.9, 2.2],
+            color: () => rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(0.9, 1.9)),
+            life: [0.5, 0.9],
+            size: [0.05, 0.09],
+            from: effect.radius,
+            height: 0.4,
+            drag: 1.5,
+            swirl: 0.6,
+        });
+        return ({ position: { x, y }, radius, progress }) => {
+            const left = (1 - progress) ** 2 * share;
+            const size = radius * (0.8 + 0.7 * easeOut(progress));
+            stage.glows.add([x, 0.9, y, size * 2.2], rgb(theme.main, 0.55 * left));
+            stage.rings.add(
+                [x, y, size, 0],
+                [progress, 0, 0.9 * left, 0],
+                rgb(theme.hot),
+                rgb(theme.main),
+            );
+        };
+    };

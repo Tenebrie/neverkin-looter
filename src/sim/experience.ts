@@ -1,6 +1,6 @@
 import { getMaxHealth } from './actorStats.ts';
 import type { Content } from './content.ts';
-import { getActorDef } from './content.ts';
+import { getActorDef, isPlayer } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { LevelTable } from './levels.ts';
@@ -56,7 +56,7 @@ export function createExperience(content: Content, world: World, emit: (event: S
             const amount = getWorth(content, levels, actor, had);
             if (amount <= 0) return;
             for (const player of world.actors) {
-                if (getActorDef(content, player).team !== 'players') continue;
+                if (!isPlayer(content, player)) continue;
                 if (isInside(rift.dungeon, player.position)) gain(player, levels, amount);
             }
         },

@@ -26,12 +26,22 @@ export type {
     Content,
     DamageTypeDef,
     GlossaryEntry,
+    HealingTypeDef,
     RoomDef,
     SkillDef,
     SkillValues,
     Think,
 } from './content.ts';
-export type { DamageMix, DamageType, Power, StatLine, StatName } from './stats.ts';
+export { HARMFUL_TYPES } from './stats.ts';
+export type {
+    DamageMix,
+    DamageType,
+    HarmfulType,
+    HealingType,
+    Power,
+    StatLine,
+    StatName,
+} from './stats.ts';
 export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
@@ -54,7 +64,7 @@ export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';
 export type { LevelTable } from './levels.ts';
 export type { Rng } from './rng.ts';
-export type { SkillContext } from './abilities.ts';
+export type { HitsWith, SkillContext } from './abilities.ts';
 export { rollUnitSize } from './units.ts';
 export type { UnitRankDef } from './units.ts';
 export type { Hit } from './combat.ts';

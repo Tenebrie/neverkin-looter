@@ -42,7 +42,7 @@ const content: Content = {
     buffs: {
         mending: { seconds: 1 },
         tended: { seconds: 0.2, update: (ctx) => ctx.heal(ctx.self.id, 10) },
-        regenerating: { stats: { regeneration: 60 } },
+        regenerating: { stats: { naturalHealthRecovery: 60 } },
     },
     items: { gloves: { name: 'Gloves', icon: '', shape: ['#'], wornOn: 'hands' } },
     affixes: {

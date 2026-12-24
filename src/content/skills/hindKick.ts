@@ -34,7 +34,7 @@ export const hindKick = definePlayerSkill({
         const middle = toVector(facing, RADIUS / 2);
         const spot = { x: position.x + middle.x, y: position.y + middle.y };
         await Promise.all(
-            ctx.opponents(spot, RADIUS).map(async (target) => {
+            ctx.opponents(spot, RADIUS, { hits: { by: 'body', damage } }).map(async (target) => {
                 const { landed } = await ctx.damage(
                     target,
                     damage + (ctx.isHeld(target) ? tear : 0),

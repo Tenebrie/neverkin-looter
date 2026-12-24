@@ -15,11 +15,11 @@ import { refresh } from './actorFields.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
-import type { Healing } from './healing.ts';
+import type { Healing, Mending } from './healing.ts';
 import { amountOf } from './healing.ts';
 import { defend, passDefences } from './defences.ts';
 import type { DamageAmounts, DamageMix, DamageType } from './stats.ts';
-import { getMainType } from './stats.ts';
+import { getHarm, getMainType } from './stats.ts';
 import { interrupt, findOpponents, isEvading } from './skills.ts';
 import { createSight } from './playerSight.ts';
 import { createTrust } from './trust.ts';
@@ -52,7 +52,10 @@ export interface Attack {
     source: number;
     target: Actor;
     amount: number;
-    /** What the amount is made of, as shares that add up to 1. Physical if missing. */
+    /**
+     * What the amount is made of, as shares that add up to 1. Physical if missing. What heals of it does
+     * nothing to the target, see `getHarm`, which it hits all the same.
+     */
     types?: DamageMix;
     /** Already included in the amount. Its `boost` may decide it instead. */
     critical?: boolean;
@@ -108,6 +111,13 @@ export interface CombatHost {
      * through this. `buildUp` is the hit's own, see `Attack.buildUp`.
      */
     onTypes?: (
+        actor: Actor,
+        source: number,
+        parts: Partial<Record<DamageType, TypePart>>,
+        buildUp?: number,
+    ) => void;
+    /** An ally was healed by a hit's alignment, by this much of each type, also at full health. */
+    onMended?: (
         actor: Actor,
         source: number,
         parts: Partial<Record<DamageType, TypePart>>,
@@ -179,6 +189,7 @@ export function createCombat(
         emit,
         onHit,
         onTypes,
+        onMended,
         onLanded,
         onAbsorbed,
         onBarrierBroken,
@@ -198,18 +209,28 @@ export function createCombat(
     const radiusOf = (actor: Actor) => getRadius(content, actor);
     const isInvulnerable = (actor: Actor) =>
         actor.invulnerable ?? getActorDef(content, actor).invulnerable ?? false;
+    const loseHealth = (actor: Actor, amount: number) => {
+        if (isInvulnerable(actor)) return;
+        const least = getActorDef(content, actor).neverDies ? Math.min(1, actor.health) : 0;
+        actor.health = Math.max(least, actor.health - amount);
+    };
+    const heal = (target: Actor, healing: Healing) => {
+        if (target.health <= 0) return;
+        target.health = Math.min(getMaxHealth(content, target), target.health + amountOf(healing));
+    };
 
     const apply = (attack: Attack, hitId?: number): Hit => {
         const { source, target, amount: baseAmount, quiet = false, defended = false } = attack;
         if (target.health <= 0) return MISS;
-        const invulnerable = isInvulnerable(target);
         const boost = attack.boost?.() ?? { factor: 1, critical: attack.critical ?? false };
         const { critical } = boost;
-        const { amount: boosted, types } = addDamage(
+        const { amount: whole, types: mix } = addDamage(
             baseAmount * boost.factor,
             attack.types ?? PHYSICAL,
             boost.added,
         );
+        const { types, share: harm } = getHarm(mix);
+        const boosted = whole * harm;
         const landed = { ...attack, critical, types };
         const taken = defended ? boosted : boosted * getDamageTaken(content, target);
         const {
@@ -222,7 +243,7 @@ export function createCombat(
             parts,
             barrierBroken,
         } = defended ? passDefences(taken, types) : defend(content, world, target, taken, types);
-        if (!invulnerable) target.health = Math.max(0, target.health - (amount - shielded));
+        loseHealth(target, amount - shielded);
         emit({
             type: 'hit',
             source,
@@ -255,7 +276,7 @@ export function createCombat(
             if (!quiet && through > 0 && target.health > 0) {
                 const reached = Object.fromEntries(
                     Object.entries(parts).map(([type, part]) => {
-                        const share = taken > 0 ? (part * through) / taken : 0;
+                        const share = taken > 0 ? (part * through * harm) / taken : 0;
                         return [type, { amount: part * through, share }];
                     }),
                 );
@@ -393,17 +414,40 @@ export function createCombat(
         /** Takes health without hitting, so nothing reacts to it as to a blow. */
         wear(target: Actor, amount: number, source: number): void {
             if (target.health <= 0) return;
-            if (!isInvulnerable(target)) target.health = Math.max(0, target.health - amount);
+            loseHealth(target, amount);
             if (target.health === 0) die(target, source);
             else onHurt?.(target, { amount, source });
         },
 
-        heal(target: Actor, healing: Healing): void {
+        heal,
+
+        /**
+         * Heals an ally with what a hit does to them instead, see `countMendings`, which leaves its status.
+         * It never hits them, so it can do nothing else.
+         */
+        mend(
+            target: Actor,
+            mendings: readonly Mending[],
+            {
+                source,
+                critical,
+                buildUp,
+                unforeseen,
+            }: Pick<Attack, 'source' | 'critical' | 'buildUp' | 'unforeseen'>,
+        ): void {
             if (target.health <= 0) return;
-            target.health = Math.min(
-                getMaxHealth(content, target),
-                target.health + amountOf(healing),
-            );
+            for (const { type, share, healing } of mendings) {
+                const before = target.health;
+                heal(target, healing);
+                emit({
+                    ...{ type: 'heal', source, target: target.id, damageType: type },
+                    amount: target.health - before,
+                    ...(critical && { critical }),
+                    ...(unforeseen && { unforeseen }),
+                });
+                const part = { amount: amountOf(healing), share };
+                onMended?.(target, source, { [type]: part }, buildUp);
+            }
         },
 
         judge(actor: Actor, { hitId, position }: Verdict): void {

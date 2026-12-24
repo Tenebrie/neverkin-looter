@@ -10,9 +10,11 @@ import { createGame } from '../../src/server/game.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import type { Disagreement } from '../../src/sim/combat.ts';
 import { TICK_RATE } from '../../src/sim/config.ts';
-import type { ActorDef, Content } from '../../src/sim/content.ts';
+import type { ActorDef, Content, DamageTypeDef } from '../../src/sim/content.ts';
 import type { SimEvent } from '../../src/sim/events.ts';
 import type { ActorInput, Vec2 } from '../../src/sim/world.ts';
+import type { HarmfulType } from '../../src/sim/stats.ts';
+import { HARMFUL_TYPES } from '../../src/sim/stats.ts';
 import { createRng, getNextFloat } from '../../src/sim/rng.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
@@ -24,7 +26,7 @@ const hero: ActorDef = {
     ...body,
     team: 'players',
     moveSpeed: SPEED,
-    skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse', 'draw', 'gallop', 'lob'],
+    skills: ['swing', 'grenade', 'mortar', 'toss', 'pulse', 'draw', 'gallop', 'lob', 'arrow'],
     secondary: 'play',
     dodge: 'roll',
 };
@@ -172,6 +174,28 @@ const content: Content = {
                 for (const target of ctx.targets()) ctx.damage(target, 10);
             },
         },
+        arrow: {
+            windup: 0.1,
+            recovery: 0.2,
+            moveFactor: 1,
+            followsAim: true,
+            area: { range: 10, arc: Math.PI },
+            scales: { damage: 'attack' },
+            async execute(ctx) {
+                const { position, facing } = ctx.user;
+                const start = { ...position };
+                const hits = { by: 'projectile', damage: 100, pierces: false } as const;
+                let from = start;
+                for (let flown = 0.5; flown < 10; flown += 0.5) {
+                    const x = start.x + Math.cos(facing) * flown;
+                    const at = { x, y: start.y + Math.sin(facing) * flown };
+                    const [target] = ctx.opponents(at, 0.3, { from, hits });
+                    from = at;
+                    if (target) return void ctx.damage(target, 100, { direct: true });
+                    await ctx.wait(1 / TICK_RATE);
+                }
+            },
+        },
         swing: {
             windup: 0.1,
             recovery: 0.2,
@@ -181,6 +205,21 @@ const content: Content = {
                 for (const target of ctx.targets()) ctx.damage(target, 10);
             },
         },
+    },
+};
+
+/** Everyone's hits heal allies instead. */
+const alive: Content = {
+    ...content,
+    actors: { ...content.actors, hero: { ...hero, maxHealth: 1000, types: { life: 1 } } },
+    damageTypes: {
+        ...(Object.fromEntries(
+            HARMFUL_TYPES.map((type) => [
+                type,
+                { name: type, theme: { hot: 0, main: 0, deep: 0 } },
+            ]),
+        ) as Record<HarmfulType, DamageTypeDef>),
+        life: { name: 'Life', theme: { hot: 0, main: 0, deep: 0 }, heals: 0.1 },
     },
 };
 
@@ -423,6 +462,40 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
             expect(count(client, 'skill')).toBe(1);
             expect(count(client, 'hit')).toBe(1);
         }
+    });
+
+    it('heals an ally who runs past an enemy, where we saw them, and shows it at once', async () => {
+        const { game, join, run, onServer } = setup(lag, alive);
+        const [a, b] = [join(), join()];
+        await run(1);
+        const dummy = spawnActor(game.world, alive, 'dummy', { x: 1.7, y: 0 });
+        onServer(a).position = { x: 0, y: 0 };
+        onServer(b).position = { x: 3, y: -2.5 };
+        onServer(b).health = 500;
+        await run(1);
+        const id = idOf(b);
+        b.input = { move: { x: 0, y: 1 }, aim: ahead };
+        await run(0.3);
+        // Aims at them as they are drawn, up to the shot.
+        a.react = ({ actors }) => {
+            const seen = actors.find((actor) => actor.id === id);
+            return { ...idle, aim: { ...(seen?.position ?? still) }, ally: id, skill: 8 };
+        };
+        await run(0.05);
+        const { react } = a;
+        a.react = (shown) => {
+            const { move, aim } = react?.(shown) ?? idle;
+            return { move, aim, ally: id };
+        };
+        const count = (client: Client) =>
+            client.events.filter((event) => event.type === 'heal' && event.target === id).length;
+        // Our own shot flies on our screen, whatever the lag.
+        await run(0.55);
+        const early = count(a);
+        await run(1.5);
+        expect([early, count(a), count(b)]).toEqual([1, 1, 1]);
+        expect(onServer(b).health).toBe(510);
+        expect(dummy.health).toBe(30);
     });
 
     it('cools a held skill down equally for everyone, without corrections', async () => {

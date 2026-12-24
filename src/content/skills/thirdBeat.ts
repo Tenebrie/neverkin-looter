@@ -1,3 +1,4 @@
+import type { Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { isTied, SILK_THEME } from '../ribbons.ts';
 import { describeTip, isAtTip, LASH_ICON, LASH_RANGE, THIRD_DAMAGE } from '../ribbonTip.ts';
@@ -26,11 +27,11 @@ export const thirdBeat = definePlayerSkill({
     async execute(ctx) {
         const { damage, tip } = ctx.values;
         const { position } = ctx.user;
+        const damageAt = (at: Readonly<Vec2>) => damage * (isAtTip(position, at) ? tip : 1);
         const hits = await Promise.all(
-            ctx.targets().map(async (target) => {
-                const isTip = isAtTip(position, target.position);
-                if (isTip) ctx.show(target.position, 0.7);
-                const { landed } = await ctx.damage(target, damage * (isTip ? tip : 1));
+            ctx.targets({ by: 'body', damage: damageAt }).map(async (target) => {
+                if (isAtTip(position, target.position)) ctx.show(target.position, 0.7);
+                const { landed } = await ctx.damage(target, damageAt(target.position));
                 const { x, y } = target.position;
                 const distance = Math.hypot(x - position.x, y - position.y);
                 return landed && target.health > 0 ? [{ target, distance }] : [];

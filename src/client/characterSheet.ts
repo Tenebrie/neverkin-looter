@@ -25,6 +25,7 @@ import {
     getStats,
     getWeapons,
     getWeaponSpeed,
+    HARMFUL_TYPES,
     listSources,
     resistanceOf,
 } from '../sim/stats.ts';
@@ -45,9 +46,9 @@ const MORE_OFFENCE: readonly Exclude<StatName, PointStat>[] = [
 ];
 const MORE_DEFENCE: readonly Exclude<StatName, PointStat>[] = [
     'barrierSooner',
-    'regeneration',
+    'naturalHealthRecovery',
     'fortitude',
-    'restoration',
+    'naturalResistanceRecovery',
     'dodgeRecovery',
     'stealth',
 ];
@@ -166,7 +167,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             if (stats[stat] !== 0)
                 line(defence, getStatName(content, stat), formatStat(stat, stats[stat]));
 
-        const resisted = DAMAGE_TYPES.filter((type) => stats[resistanceOf(type)] !== 0);
+        const resisted = HARMFUL_TYPES.filter((type) => stats[resistanceOf(type)] !== 0);
         if (resisted.length === 0) return;
         const resistances = section('Resistances');
         for (const type of resisted) {

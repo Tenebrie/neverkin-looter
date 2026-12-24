@@ -36,12 +36,14 @@ export function createInterventions(
         loot,
         rifts,
         groundFor,
+        removeActor,
     }: {
         combat: Pick<Combat, 'wear'>;
         experience: Experience;
         loot: Pick<Loot, 'hand'>;
         rifts: Rifts;
         groundFor: (world: World) => Ground;
+        removeActor: (id: number) => void;
     },
 ) {
     /** Whether someone could stand there: in the town, or on the floor of the open rift. */
@@ -127,6 +129,9 @@ export function createInterventions(
                 return actor;
             });
         },
+
+        /** Takes someone out of the world, without them dying. */
+        dismiss: (id: number): void => removeActor(id),
 
         /** Kills someone, as `killer`. Returns false for those who never lose health. */
         kill(actor: Actor, killer: Actor): boolean {

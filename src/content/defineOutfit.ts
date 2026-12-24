@@ -76,9 +76,9 @@ const ICONS: Record<PieceSlot, string> = {
     hooves: softBoots.icon,
 };
 
-/** How many of a stat make one step: whole points, tenths of regeneration, hundredths of shares. */
+/** How many of a stat make one step: whole points, tenths of health recovery, hundredths of shares. */
 const getStepsPerOne = (stat: StatName): number => {
-    if (stat === 'regeneration') return 10;
+    if (stat === 'naturalHealthRecovery') return 10;
     return FLAT_STATS.has(stat) || stat.endsWith('Resistance') ? 1 : 100;
 };
 

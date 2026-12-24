@@ -174,6 +174,7 @@ export interface BuffVfx {
         | 'pin'
         | 'drops'
         | 'sprouts'
+        | 'regrowth'
         | 'stars'
         | 'embers'
         | 'fumes'

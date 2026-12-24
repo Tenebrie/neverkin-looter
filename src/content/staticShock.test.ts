@@ -69,6 +69,7 @@ const content: Content = {
         nature: plain('Nature'),
         force: plain('Force'),
         spirit: plain('Spirit'),
+        life: { ...plain('Life'), heals: 0 },
     },
 };
 

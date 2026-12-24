@@ -212,10 +212,11 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'report', note, image, client, ...(ui && { ui }) };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-        const { move, aim, skill, interact, choice, item, saw, verdicts } = message.input;
+        const { move, aim, ally, skill, interact, choice, item, saw, verdicts } = message.input;
         if (!isVec2(move) || !isVec2(aim)) return undefined;
         const action = item === undefined ? undefined : toItemAction(item);
         if (item !== undefined && !action) return undefined;
+        if (ally !== undefined && !isCount(ally)) return undefined;
         if (skill !== undefined && !isSkillSlot(skill)) return undefined;
         if (choice !== undefined && !isCount(choice)) return undefined;
         if (saw !== undefined && !Number.isFinite(saw)) return undefined;
@@ -226,6 +227,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
             input: {
                 move,
                 aim,
+                ...(ally !== undefined && { ally }),
                 ...(skill !== undefined && { skill }),
                 ...(interact === true && { interact }),
                 ...(choice !== undefined && { choice }),

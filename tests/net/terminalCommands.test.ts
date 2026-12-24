@@ -42,6 +42,7 @@ const content: Content = {
         mite: { ...wolf, radius: 0.2, unitSize: [4, 6] },
         boss: { ...wolf, radius: 1 },
         dummy: { ...stats, team: 'monsters', invulnerable: true },
+        practiceFriend: { ...stats, name: 'Pal', team: 'players', unplayed: true, neverDies: true },
     },
     items: {
         cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] },
@@ -355,6 +356,14 @@ describe('kill', () => {
 });
 
 describe('conga', () => {
+    it('has a practice friend, whom using it again takes away', () => {
+        const friends = () => game.world.actors.filter(({ kind }) => kind === 'practiceFriend');
+        expect(client.run('friend', { x: 5, y: 0 })).toContain('Pal could use some healing');
+        expect(friends()).toMatchObject([{ position: { x: 5, y: 0 } }]);
+        client.run('friend');
+        expect(friends()).toEqual([]);
+    });
+
     it('invites everyone around who can dance, until it is used again', () => {
         expect(client.run('conga')).toContain('Nobody is around');
         client.run('spawn wolf rare', { x: 5, y: 0 });

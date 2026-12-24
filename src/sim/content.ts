@@ -21,7 +21,14 @@ import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
-import type { DamageMix, DamageType, SkillPower, StatLine } from './stats.ts';
+import type {
+    DamageMix,
+    DamageType,
+    HarmfulType,
+    HealingType,
+    SkillPower,
+    StatLine,
+} from './stats.ts';
 import type { IconPath } from './iconPath.ts';
 import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
@@ -63,7 +70,9 @@ export interface Content {
     /** The tags that items can be given, see `ItemDef.tags`. */
     itemTags?: Readonly<Record<string, ItemTagDef>>;
     /** What each type of damage is called and looks like. */
-    damageTypes?: Readonly<Record<DamageType, DamageTypeDef>>;
+    damageTypes?: Readonly<
+        Record<HarmfulType, DamageTypeDef> & Record<HealingType, HealingTypeDef>
+    >;
     /** Words that tooltips explain and that no other definition owns, such as stats. */
     glossary?: Readonly<Record<string, GlossaryEntry>>;
     rift?: RiftDef;
@@ -115,6 +124,17 @@ export interface DamageTypeDef {
     statuses?: readonly string[];
     /** What it looks like when it explodes, see `AilmentContext.strike`. */
     vfx?: Pick<SkillVfx, 'explosion'>;
+    /** Only those that heal instead of hurting do, see `HealingTypeDef`. */
+    heals?: number;
+}
+
+/**
+ * A type that does nothing to enemies. It heals the allies that the same areas and flights touch, and
+ * `onHit` gets what it healed them by, also if they needed less.
+ */
+export interface HealingTypeDef extends DamageTypeDef {
+    /** The share of the damage it would have been that it heals. */
+    heals: number;
 }
 
 /** The town: a rectangle centred on the origin, in world units, or decks in the sea within it. */
@@ -131,6 +151,12 @@ export interface RoomDef {
 
 export type Team = 'players' | 'monsters';
 
+/** Whether someone is a player, rather than only on their side. */
+export function isPlayer(content: Content, actor: ActorIdentity): boolean {
+    const { team, unplayed = false } = getActorDef(content, actor);
+    return team === 'players' && !unplayed;
+}
+
 /** Everything about a kind of actor, in one place. */
 export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     // What players see when they choose a class or look at a monster.
@@ -144,6 +170,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     vessel?: VesselDef;
 
     team: Team;
+    /** On the side of the players, but none of them: it gets no loot, and nothing waits for it. */
+    unplayed?: boolean;
     /** What it can wear. Those without one carry nothing. */
     body?: BodyDef;
     /** What it wears from the start, as keys into `Content.items`. */
@@ -206,6 +234,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     stamina?: StaminaDef;
     /** Takes hits like anyone else, but never loses health. */
     invulnerable?: boolean;
+    /** Loses health like anyone else, but never the last of it. */
+    neverDies?: boolean;
     /** What its hooks remember, with the starting values. Plain values only. */
     memory?: Memory;
     /** It took a hit and lives. */
@@ -474,10 +504,12 @@ export const getActorDefOfKind = (content: Content, kind: string): ActorDef =>
 export const findActorDefOfKind = (content: Content, kind: string): ActorDef | undefined =>
     findActorDef(content, { kind });
 
-/** The kinds that players can be: every class, and actors of their team that aren't one. */
+/** The kinds that players can be: every class, and actors that are played without being one. */
 export const listPlayerKinds = ({ classes = {}, actors }: Content): string[] => [
     ...Object.keys(classes),
-    ...Object.keys(actors).filter((kind) => actors[kind]?.team === 'players'),
+    ...Object.keys(actors).filter(
+        (kind) => actors[kind]?.team === 'players' && !actors[kind].unplayed,
+    ),
 ];
 
 export function getBuffDef(content: Content, buff: BuffName): BuffDef {

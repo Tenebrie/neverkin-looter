@@ -2,8 +2,8 @@ import { getMaxHealth } from './actorStats.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getBuffDef } from './content.ts';
-import type { DamageMix, DamageType } from './stats.ts';
-import { getMainType, getStats, resistanceOf, WEAPON_TYPES } from './stats.ts';
+import type { DamageMix, DamageType, HarmfulType } from './stats.ts';
+import { getMainType, getStats, isHealingType, resistanceOf, WEAPON_TYPES } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
 // What stands between a hit and someone's health: armor, resistances that wear down as they are
@@ -15,7 +15,7 @@ const ARMOR_SCALE = 5;
 const RESISTANCE_FACTOR = 0.01;
 /** A resistance starts to refill after this long without a hit of its type. */
 const RESISTANCE_PAUSE = 3;
-/** How much of maximum health in damage a resistance refills each second, before regeneration. */
+/** How much of maximum health in damage a resistance refills each second, by nature. */
 const RESISTANCE_REFILL = 0.05;
 /** A barrier starts to fill up again after this long without a hit. */
 const BARRIER_PAUSE = 4;
@@ -41,11 +41,11 @@ export const getResistanceFactor = (content: Content, actor: Actor): number =>
     getMaxHealth(content, actor) * RESISTANCE_FACTOR * (1 + getStats(content, actor).fortitude);
 
 /** What its resistance to a type is now, after wearing down. Can be above 100. */
-export const getResistance = (content: Content, actor: Actor, type: DamageType): number =>
+export const getResistance = (content: Content, actor: Actor, type: HarmfulType): number =>
     getStats(content, actor)[resistanceOf(type)] - (actor.ablation?.[type]?.lost ?? 0);
 
 /** All the damage that a resistance can still take away, whatever comes. */
-export const getResistanceLeft = (content: Content, actor: Actor, type: DamageType): number =>
+export const getResistanceLeft = (content: Content, actor: Actor, type: HarmfulType): number =>
     Math.max(0, getResistance(content, actor, type)) * getResistanceFactor(content, actor);
 
 export const getMaxBarrier = (content: Content, actor: Actor): number =>
@@ -74,7 +74,10 @@ export interface Defended {
     barrierBroken: boolean;
 }
 
-/** Takes a hit through armor, resistances and barrier, which wear down as they do. */
+/**
+ * Takes a hit through armor, resistances and barrier, which wear down as they do. Of only harmful types,
+ * see `getHarm`.
+ */
 export function defend(
     content: Content,
     world: World,
@@ -93,6 +96,7 @@ export function defend(
     const parts: Partial<Record<DamageType, number>> = {};
     const resistedByType: Partial<Record<DamageType, number>> = {};
     for (const [type, share] of Object.entries(types) as [DamageType, number][]) {
+        if (isHealingType(type)) continue;
         let part = amount * share;
         if (part > mainPart) [mainType, mainPart] = [type, part];
         if (WEAPON_TYPES.includes(type)) part = reduceByArmor(armor, part);
@@ -156,8 +160,9 @@ export function recover(content: Content, world: World, actor: Actor): boolean {
     }
     if (actor.ablation) {
         const refill =
-            ((getMaxHealth(content, actor) * RESISTANCE_REFILL + Math.max(0, stats.regeneration)) *
-                (1 + stats.restoration)) /
+            (getMaxHealth(content, actor) *
+                RESISTANCE_REFILL *
+                (1 + stats.naturalResistanceRecovery)) /
             getResistanceFactor(content, actor) /
             TICK_RATE;
         const calm = world.tick - RESISTANCE_PAUSE * TICK_RATE;

@@ -21,6 +21,8 @@ export interface Action {
     executed: boolean;
     /** The ground position aimed at when it began, or up to now if it still follows the aim. */
     aim: Vec2;
+    /** The ally aimed at, see `ActorInput.ally`. */
+    ally?: number;
     /**
      * Which way it carries its user, if that isn't where they face, see `goesSideways`. From 0 up to a
      * full turn.
@@ -290,10 +292,11 @@ function startSkill(content: Content, actor: Actor, skill: SkillName, input: Act
     const { position } = actor;
     const { move } = input;
     const isMoving = move.x !== 0 || move.y !== 0;
-    const aim =
-        aimBy === 'movement' && isMoving
-            ? { x: position.x + move.x, y: position.y + move.y }
-            : { ...(place ?? input.aim) };
+    const goesAhead = aimBy === 'movement' && isMoving;
+    const aim = goesAhead
+        ? { x: position.x + move.x, y: position.y + move.y }
+        : { ...(place ?? input.aim) };
+    const isAimed = !goesAhead && !place;
     const isSlow = getActorDef(content, actor).turnSpeed !== undefined;
     if (isSlow && !hitsAllAround && getTurnTo(actor, aim) > FACING_SLACK) return;
     const isSideways = goesSideways(def);
@@ -303,6 +306,7 @@ function startSkill(content: Content, actor: Actor, skill: SkillName, input: Act
     const heading = Math.hypot(x, y) > 0.01 ? Math.atan2(y, x) : actor.facing;
     actor.action = {
         ...{ skill, elapsed: actor.leftover, executed: false, aim },
+        ...(isAimed && input.ally !== undefined && { ally: input.ally }),
         ...(isSideways && { heading: toHeading(heading) }),
     };
 }
@@ -370,6 +374,14 @@ export function interrupt(content: Content, actor: Actor): void {
     if (action && !action.executed && getSkillDef(content, action.skill).interruptible) {
         actor.action = null;
     }
+}
+
+/** Living actors on the same team, the actor too. */
+export function findAllies(world: World, content: Content, actor: Actor): Actor[] {
+    const { team } = getActorDef(content, actor);
+    return world.actors.filter(
+        (other) => other.health > 0 && getActorDef(content, other).team === team,
+    );
 }
 
 /** Living actors on another team. */

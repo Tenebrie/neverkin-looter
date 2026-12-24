@@ -39,6 +39,7 @@ export const stampede = definePlayerSkill({
         const { damage, crash, width, gap, shove, toss } = ctx.values;
         const { user } = ctx;
         const met = new Set<number>();
+        const alliesMet = new Set<number>();
         /** Everyone she pushes along, and how far from the middle of her path. */
         const carried: { target: Actor; aside: number }[] = [];
         /** Where she was when she last looked. */
@@ -51,7 +52,10 @@ export const stampede = definePlayerSkill({
                 Math.hypot(position.x - from.x, position.y - from.y),
             );
             const [ahead, side] = [toVector(facing, 1), toVector(facing + Math.PI / 2, 1)];
-            const inTheWay = ctx.opponents(position, width, { from });
+            const inTheWay = ctx.opponents(position, width, {
+                from,
+                hits: { by: 'body', damage, met: alliesMet },
+            });
             from = { ...position };
             for (const target of inTheWay) {
                 if (met.has(target.id)) continue;
@@ -86,7 +90,9 @@ export const stampede = definePlayerSkill({
             const { x, y } = user.position;
             ctx.show({ x: x + front.x, y: y + front.y }, 2.2, { variant: 'crash' });
             // Whoever is between her and the wall is crushed too, even if she hadn't reached them yet.
-            const between = ctx.opponents({ x: x + front.x, y: y + front.y }, width);
+            const between = ctx.opponents({ x: x + front.x, y: y + front.y }, width, {
+                hits: { by: 'body', damage: crash },
+            });
             for (const target of new Set([...carried.map((one) => one.target), ...between])) {
                 void ctx.damage(target, crash, { direct: true });
                 ctx.push(target, { x: 0, y: 0 }, 0);

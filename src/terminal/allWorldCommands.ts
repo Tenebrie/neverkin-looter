@@ -3,6 +3,7 @@ import { buffCommand } from './commands/buffCommand.ts';
 import { classCommand } from './commands/classCommand.ts';
 import { congaCommand } from './commands/congaCommand.ts';
 import { experienceCommand } from './commands/experienceCommand.ts';
+import { friendCommand } from './commands/friendCommand.ts';
 import { giveCommand } from './commands/giveCommand.ts';
 import { godCommand } from './commands/godCommand.ts';
 import { healCommand } from './commands/healCommand.ts';
@@ -29,6 +30,7 @@ import type { WorldContext } from './worldContext.ts';
  */
 export const worldCommands: readonly Command<WorldContext>[] = [
     spawnCommand,
+    friendCommand,
     giveCommand,
     scrapCommand,
     levelCommand,

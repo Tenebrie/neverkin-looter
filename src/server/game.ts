@@ -19,7 +19,7 @@ import type { TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotEncoder } from '../net/snapshot.ts';
 import type { Content } from '../sim/content.ts';
 import { createAttempt } from '../sim/attempt.ts';
-import { getActorDef, listPlayerKinds } from '../sim/content.ts';
+import { isPlayer, listPlayerKinds } from '../sim/content.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Absence } from '../sim/absence.ts';
 import { getLevel } from '../sim/levels.ts';
@@ -306,9 +306,7 @@ export function createGame(
             },
         });
         if (saved) created.interventions.bringAshore();
-        const saves = world.actors.filter(
-            (actor) => getActorDef(content, actor).team === 'players',
-        );
+        const saves = world.actors.filter((actor) => isPlayer(content, actor));
         unclaimed = saves.flatMap(({ id }) => created.removeActor(id) ?? []);
         const before = record?.getWorld();
         if (before) record?.keepDrops(created.restoreWorld(before));

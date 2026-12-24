@@ -26,7 +26,7 @@ pieces exist.
 
 An outfit has a statline for its whole set of pieces, shared out by slot: chest 45%, legs 35%,
 gloves 20%. A back piece takes the legs' 35%. These are first numbers for levels 1–10, in the range
-of the base items already in the game. Pieces get whole points, tenths of regeneration and
+of the base items already in the game. Pieces get whole points, tenths of health recovery and
 hundredths of shares, and what is left over goes to the largest remainder, so that each body's
 pieces add up to the whole outfit. `defineOutfit` does the sums.
 
@@ -110,8 +110,8 @@ Look: patched technical fabric in faded teal and black, bright reflective tape, 
 
 ### Gardener's
 
-The people who grow food on roofs, in tunnels and in old car parks. **Health, regeneration and
-nature resistance.** Whole outfit: health 20, regeneration 1, nature resistance 30.
+The people who grow food on roofs, in tunnels and in old car parks. **Health, health recovery and
+nature resistance.** Whole outfit: health 20, health recovery 1, nature resistance 30.
 
 Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 

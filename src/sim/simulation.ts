@@ -17,7 +17,7 @@ import { recover } from './defences.ts';
 import { getStats } from './stats.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
-import { getActorDef, getActorDefOfKind } from './content.ts';
+import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { createExperience } from './experience.ts';
@@ -138,6 +138,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             attack.swing.hasHit = true;
             items.swing(source);
         },
+        onMended: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),
         onBarrierBroken: (actor) => items.barrier(actor, 'broken'),
         onHurt(actor, hit) {
@@ -241,8 +242,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         buffs.update(actor);
         combat.regainStamina(actor);
         if (recover(content, world, actor)) items.barrier(actor, 'refilled');
-        const { regeneration } = getStats(content, actor);
-        if (regeneration > 0) combat.heal(actor, asItIs(regeneration / TICK_RATE));
+        const { naturalHealthRecovery } = getStats(content, actor);
+        if (naturalHealthRecovery > 0)
+            combat.heal(actor, asItIs(naturalHealthRecovery / TICK_RATE));
         if (actor.asleep) return false;
         if (!isStunned(content, actor)) buffs.cast(actor);
         return true;
@@ -288,7 +290,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 await abilities.finishTurn();
                 for (const verdict of turn?.verdicts ?? [])
                     attempt(() => combat.judge(actor, verdict));
-                if (actor.health <= 0 || getActorDef(content, actor).team !== 'players') continue;
+                if (actor.health <= 0 || !isPlayer(content, actor)) continue;
                 attempt(() => handle(actor, turn ?? {}));
             }
         }
@@ -403,7 +405,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             });
         },
         interventions: createInterventions(content, world, {
-            ...{ combat, experience, loot, rifts, groundFor },
+            ...{ combat, experience, loot, rifts, groundFor, removeActor },
         }),
     };
 }

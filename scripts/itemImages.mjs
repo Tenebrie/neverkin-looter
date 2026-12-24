@@ -26,10 +26,10 @@
 // has it any more. Writes logs/images/<date-time>-refinish/: before/ with the pictures as they
 // were, sheet-before.png and sheet.png, which says what was lifted and how much.
 //
-// Only one run at a time, and only with the memory its model needs: two models loading at once ran
-// the machine out of memory and rebooted it. Short of memory between images, a run waits a while,
-// and then ends early with what it drew.
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+// Only one run at a time on this machine, from whichever worktree: two models loading at once ran it
+// out of memory and rebooted it. A run starts whatever memory is free, and stops if hardly any is left.
+// Short of memory between images, it waits a while, and then ends early with what it drew.
+import { spawn, spawnSync } from 'node:child_process';
 import {
     copyFileSync,
     existsSync,
@@ -61,11 +61,13 @@ import {
     planSpareJobs,
     summarizeImageRun,
 } from './itemImageJobs.ts';
-import { checkMemory, getFreeMemory, isProcessAlive, takeModelLock } from './modelGuards.ts';
+import { getMainCheckout } from './mainCheckout.ts';
+import { isProcessAlive, takeModelLock } from './modelGuards.ts';
 
 const PYTHON = resolve('.venv/bin/python');
 const WORKER = resolve('scripts/itemImageWorker.py');
-const LOCK = resolve('models/modelRun.lock');
+/** In the main checkout, so that runs from every worktree know of each other. */
+const LOCK = join(getMainCheckout(), 'models/modelRun.lock');
 const RUNS = resolve('logs/images');
 /** How the worker says that it ended the run early for memory, with what it drew kept. */
 const STOPPED_FOR_MEMORY = 4;
@@ -126,15 +128,6 @@ try {
     process.exit(2);
 }
 process.on('exit', releaseLock);
-// Its need, and the floor that has to stay free while it runs.
-const lacking = checkMemory(
-    model.memory + MEMORY_FLOOR,
-    getFreeMemory(execFileSync('vm_stat', { encoding: 'utf8' })),
-);
-if (lacking) {
-    console.error(lacking);
-    process.exit(2);
-}
 
 const out = resolve(RUNS, nameImageRun(new Date(), values.style));
 mkdirSync(out, { recursive: true });

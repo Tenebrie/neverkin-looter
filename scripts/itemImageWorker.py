@@ -148,8 +148,8 @@ def free_text_encoder(model, prompts):
 
 
 def get_free_memory():
-    """Free, speculative and inactive pages from vm_stat, in GB, as getFreeMemory in
-    scripts/modelGuards.ts counts them."""
+    """The memory that macOS can give without swapping, in GB: free, speculative and inactive pages from
+    vm_stat. Inactive pages hold files read earlier, and are given up first."""
     vm_stat = subprocess.run(["vm_stat"], capture_output=True, text=True, check=True).stdout
     page = int(re.search(r"page size of (\d+) bytes", vm_stat).group(1))
     names = ("free", "speculative", "inactive")

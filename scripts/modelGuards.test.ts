@@ -2,34 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { checkMemory, getFreeMemory, takeModelLock } from './modelGuards.ts';
-
-/** The top of what `vm_stat` prints, with 16 KB pages. */
-const VM_STAT = `Mach Virtual Memory Statistics: (page size of 16384 bytes)
-Pages free:                                   500000.
-Pages active:                                1163994.
-Pages inactive:                               250000.
-Pages speculative:                            289244.
-Pages throttled:                                   0.
-Pages wired down:                             185498.
-`;
-
-describe('getFreeMemory', () => {
-    it('counts free, speculative and inactive pages', () => {
-        expect(getFreeMemory(VM_STAT)).toBe((500000 + 289244 + 250000) * 16384);
-    });
-
-    it('refuses output it cannot read', () => {
-        expect(() => getFreeMemory('nothing here')).toThrow('Could not read free memory');
-    });
-});
-
-describe('checkMemory', () => {
-    it('lets a model load with enough free memory, and says what is lacking otherwise', () => {
-        expect(checkMemory(14, 16 * 2 ** 30)).toBeUndefined();
-        expect(checkMemory(26, 11.5 * 2 ** 30)).toMatch(/needs about 26 GB .* 11\.5 GB is free/);
-    });
-});
+import { takeModelLock } from './modelGuards.ts';
 
 describe('takeModelLock', () => {
     let folder: string;

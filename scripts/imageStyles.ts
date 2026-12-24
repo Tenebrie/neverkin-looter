@@ -2,7 +2,8 @@
 // `image.alt` says what the picture shows; a style says how it is drawn, and on what.
 //
 // Memory, which once ran out and rebooted the machine when two models loaded at once:
-// - Only one run at a time, and a run starts only with its model's `memory` and `MEMORY_FLOOR` free.
+// - Only one run at a time, from whichever worktree. That is what keeps it from happening again: a
+//   run starts whatever memory is free.
 // - While it runs, the worker stops it when MLX holds more than `memory` and `MEMORY_MARGIN`
 //   together, or when the machine has less than `MEMORY_FLOOR` free, whatever takes it. MLX's own
 //   memory limit doesn't stop anything: past it, allocations still succeed.
@@ -28,8 +29,8 @@ export interface ImageModel {
     weights: string;
     /**
      * About how many GB of free memory a run takes: the weights, the work while drawing, the MLX
-     * cache and the background remover. A run doesn't start with less, and stops when MLX alone
-     * holds more than this and `MEMORY_MARGIN`.
+     * cache and the background remover. A run stops when MLX alone holds more than this and
+     * `MEMORY_MARGIN`.
      */
     memory: number;
     /** Steps when `--steps` is not given: what the model was distilled for. */
@@ -49,7 +50,7 @@ export const imageModels = {
     /**
      * Krea 2 Turbo, 8 bits and 21 GB, at most 23.1 GB in MLX while encoding the prompts. The worker
      * then lets the text encoder go. At a megapixel, with the encoder kept, MLX held 30.7 GB. Runs of
-     * 512 and 768 peaked at 22.8 to 22.9 GB in MLX (2026-12-21), so 24 is enough to start; the
+     * 512 and 768 peaked at 22.8 to 22.9 GB in MLX (2026-12-21), so 24 is enough; the
      * watchdog stops anything that grows past it and its margin.
      */
     'krea-2': {

@@ -2,7 +2,7 @@ import type { FreeMove } from '../moveTypes.ts';
 
 /** A spear over the shoulder, thrown with the whole body. Four legs rear up for it. */
 export const toss: FreeMove = {
-    throws: 'pole',
+    throws: { what: 'pole', at: [0] },
     moments: [
         { at: -0.35, hand: [-0.22, 0.76, 0.32], other: [0.46, 0.6, -0.14], yaw: 0, pitch: 0.14 },
         { at: -0.1, hand: [-0.2, 0.78, 0.32], other: [0.44, 0.58, -0.16], yaw: 0, pitch: 0.12 },

@@ -2,7 +2,7 @@ import type { RangedGrip, WeaponMove } from '../moveTypes.ts';
 
 /** Quick, and ready for the next one. */
 export const quickShot: WeaponMove<RangedGrip> = {
-    throws: 'needle',
+    throws: { what: 'needle', at: [0] },
     body: [
         { at: -0.3, turn: 0.1, shift: -0.02, step: 0.1 },
         { at: 0, turn: 0.22, lean: 0.03, sink: 0.02, shift: 0.05, step: 0.24 },
@@ -80,7 +80,7 @@ export const quickShot: WeaponMove<RangedGrip> = {
 
 /** Everything at once, straight ahead, from both feet. */
 export const powerShot: WeaponMove<RangedGrip> = {
-    throws: 'needle',
+    throws: { what: 'needle', at: [0] },
     body: [
         { at: -0.5, turn: -0.15, lean: -0.08, sink: 0.04, shift: -0.06, step: -0.2 },
         { at: 0, turn: 0.18, lean: 0.12, sink: 0.08, shift: 0.08, step: -0.3 },

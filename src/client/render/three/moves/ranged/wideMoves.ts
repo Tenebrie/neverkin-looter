@@ -3,7 +3,7 @@ import type { RangedGrip, WeaponMove } from '../moveTypes.ts';
 /** From one side to the other, so that it reaches all of them: from the right to the left. */
 export const wideShot: WeaponMove<RangedGrip> = {
     then: 'wideShotBack',
-    throws: 'needle',
+    throws: { what: 'needle', at: [0] },
     body: [
         { at: -0.3, turn: -0.48, sink: 0.03, shift: -0.05, step: 0.08 },
         { at: 0, turn: 0.1, lean: 0.05, sink: 0.05, shift: 0.05, step: 0.3 },
@@ -99,7 +99,7 @@ export const wideShot: WeaponMove<RangedGrip> = {
 /** Back again. It begins where the other one ends. */
 export const wideShotBack: WeaponMove<RangedGrip> = {
     then: 'wideShot',
-    throws: 'needle',
+    throws: { what: 'needle', at: [0] },
     body: [
         { at: -0.3, turn: 0.6, sink: 0.05, shift: 0.02, step: 0.32 },
         { at: 0, turn: 0, lean: 0.06, sink: 0.05, shift: 0.06, step: 0.32 },

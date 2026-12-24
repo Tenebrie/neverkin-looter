@@ -55,7 +55,7 @@ export const wideLash: FreeMove = {
 
 /** A needle, thrown with two fingers. */
 export const stitch: FreeMove = {
-    throws: 'needle',
+    throws: { what: 'needle', at: [0] },
     moments: [
         { at: -0.45, hand: [0.08, 0.62, 0.27], other: [0.38, 0.4, -0.22], pitch: 0.2, turn: -0.48 },
         { at: 0, hand: [0.48, 0.55, 0.13], other: [0.18, 0.38, -0.3], pitch: 0, turn: 0.12 },

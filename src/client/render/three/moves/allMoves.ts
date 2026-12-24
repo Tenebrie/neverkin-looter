@@ -118,7 +118,7 @@ function createClip(move: AnyMove, grip: Grip): Clip | undefined {
     };
     if (isFree) {
         const { throws } = move;
-        const isThrown = throws === grip;
+        const isThrown = throws?.what === grip;
         const isLong = LONG.includes(grip) && !isThrown;
         for (const channel of ['yaw', 'pitch', 'roll', 'both'] as const)
             if (isLong || !found.has(channel)) found.set(channel, [[0, rests[channel] ?? 0]]);

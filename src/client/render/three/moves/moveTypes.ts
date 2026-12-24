@@ -77,14 +77,20 @@ export interface Carriage {
 export type Moment = { at: number } & Partial<Hold & Carriage>;
 export type CarriageMoment = { at: number } & Partial<Carriage>;
 
+/** What leaves the hand, by how it is held, and at which moments. There is a new one before each. */
+export interface Throws {
+    /** Whoever holds nothing like a pole conjures a spear. */
+    what: 'pole' | 'needle';
+    at: readonly number[];
+}
+
 interface BaseMove {
     /**
      * What comes instead if the same is done again soon, such as a slash from the other side. It may
      * name what follows it in turn.
      */
     then?: Move;
-    /** What leaves the hand as it hits, by how it is held. Whoever holds nothing like it conjures a spear. */
-    throws?: 'pole' | 'needle';
+    throws?: Throws;
 }
 
 /** With a weapon: what the body does with any of them, and what the hands do with each. */

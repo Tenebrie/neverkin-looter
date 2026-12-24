@@ -98,6 +98,23 @@ describe('two hands', () => {
     });
 });
 
+/** Long enough for everything to be seen. */
+const SLOW = { windup: 1, recovery: 1 };
+
+it('has a needle in hand again for every throw of a burst', () => {
+    const hands = createWeaponHands(new THREE.Group());
+    hands.hold({ main: hold('needle') });
+    const isHeldAt = (progress: number) => {
+        hands.update({ name: 'burst', progress, lasts: SLOW }, STEP, RIGHT, LEFT);
+        return hands.places.mainHand.visible && hands.places.mainHand.scale.x > 0.9;
+    };
+    const held: boolean[] = [];
+    for (let at = -1; at < 1; at += STEP / SLOW.windup) held.push(isHeldAt(at));
+    const throws = held.filter((isHeld, index) => !isHeld && held[index - 1]);
+    expect(throws).toHaveLength(3);
+    expect(held.at(-1)).toBe(true);
+});
+
 it('throws a spear that comes out of nowhere, and has its own weapon back afterwards', () => {
     let made = 0;
     const chest = new THREE.Group();

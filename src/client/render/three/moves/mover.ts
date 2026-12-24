@@ -4,7 +4,7 @@ import type { Clip } from './allMoves.ts';
 import { getClip, isMove } from './allMoves.ts';
 import type { Lasts, Track } from './moveCurves.ts';
 import { moveAhead, sampleTrack } from './moveCurves.ts';
-import type { Grip } from './moveTypes.ts';
+import type { Grip, Throws } from './moveTypes.ts';
 
 /**
  * What a body with two arms is doing, as single numbers, in the proportions of a person. The names are
@@ -59,6 +59,18 @@ const ease = (part: number) => {
     const held = Math.min(1, Math.max(0, part));
     return held * held * (3 - 2 * held);
 };
+
+/** How much of what someone throws is gone, from 0 to 1: at once, and a moment later there is a new one. */
+function getGone({ at: moments }: Throws, at: number, isPutAway: boolean): number {
+    const next = moments.findIndex((moment) => moment > at);
+    if (next === 0) return isPutAway ? 1 : 0;
+    const thrown = moments.at(next === -1 ? -1 : next - 1) ?? 0;
+    const until = moments[next];
+    // By the end of the move, however late the last one was.
+    if (until === undefined) return 1 - ease(((at - thrown) / (1 - thrown) - 0.3) / 0.45);
+    // In time for the next one.
+    return isPutAway ? 1 : 1 - ease(((at - thrown) / (until - thrown) - 0.3) / 0.5);
+}
 
 /** What is held in either hand, see `Held`. */
 interface Grips {
@@ -194,11 +206,11 @@ export function createMover({ mostTurns = Infinity }: { mostTurns?: number } = {
         else [to.raiseLeft, to.kneeLeft] = [raise, knee];
         to.used = clip.usesWeapon ? 1 - ease((at - 0.5) / 0.5) : 0;
         if (clip.throws) {
-            // It is gone as it hits, and there is a new one a moment later. Something else is put away.
-            const isOwn = clip.throws === gripOf(isLeft);
-            const isConjured = clip.throws === 'pole' && !isOwn;
-            const isGone = isConjured || (isOwn && at >= 0);
-            const gone = isGone ? 1 - ease((at - 0.3) / 0.45) : 0;
+            // Something else in the hand is put away for a conjured one, until the last has been thrown.
+            const { what } = clip.throws;
+            const isOwn = what === gripOf(isLeft);
+            const isConjured = what === 'pole' && !isOwn;
+            const gone = isOwn || isConjured ? getGone(clip.throws, at, isConjured) : 0;
             if (isLeft) to.leftGone = gone;
             else to.rightGone = gone;
         }

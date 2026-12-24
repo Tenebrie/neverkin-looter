@@ -143,7 +143,7 @@ export function createWeaponHands(
     const showThrown = (place: THREE.Object3D, gone: number) => {
         const isConjuring =
             place === places.mainHand &&
-            mover.playing?.clip.throws === 'pole' &&
+            mover.playing?.clip.throws?.what === 'pole' &&
             held.main?.grip !== 'pole' &&
             mover.progress < 0;
         if (isConjuring && !spear && createSpear) {

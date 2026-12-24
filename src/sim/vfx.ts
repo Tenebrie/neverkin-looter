@@ -26,7 +26,17 @@ export const MOVES = {
         'flurry',
         'plunge',
     ],
-    ranged: ['quickShot', 'wideShot', 'wideShotBack', 'powerShot'],
+    ranged: [
+        'quickShot',
+        'wideShot',
+        'wideShotBack',
+        'powerShot',
+        'burst',
+        'skyShot',
+        'lowShot',
+        'turningShot',
+        'turningShotBack',
+    ],
     free: [
         'deal',
         'flourish',

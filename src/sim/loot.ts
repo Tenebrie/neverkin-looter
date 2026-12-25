@@ -11,7 +11,14 @@ import { getStyle } from './merchantClothes.ts';
 import { getOdds, rollBet } from './gambling.ts';
 import type { Ground } from './ground.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory, changeLocker, findRoomFor, wearIfFree } from './inventory.ts';
+import {
+    addToBag,
+    changeInventory,
+    changeLocker,
+    findRoomFor,
+    shedUnfit,
+    wearIfFree,
+} from './inventory.ts';
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
 import { slide } from './movement.ts';
@@ -106,6 +113,8 @@ export interface ItemPlan {
     redropped?: number;
     /** What goes on the ground. */
     dropped?: Item;
+    /** What they can't wear any more, as they turned into something else or back. It falls around them. */
+    shed?: Item[];
     /** What they have in the town then, if that changes. */
     account?: Account;
     /** What they paid for that has yet to be made. */
@@ -120,7 +129,32 @@ export interface ItemPlan {
  */
 export function planItemAction(
     content: Content,
-    world: Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'accounts'>,
+    world: PlanningWorld,
+    actor: Actor,
+    action: ItemAction,
+): ItemPlan | undefined {
+    const plan = planChange(content, world, actor, action);
+    return plan && { ...plan, ...shedAs(content, actor, plan.inventory) };
+}
+
+type PlanningWorld = Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'accounts'>;
+
+/** What someone who carries this keeps, as what they wear may turn them into something else. */
+function shedAs(
+    content: Content,
+    actor: Actor,
+    inventory: Inventory,
+): Pick<ItemPlan, 'inventory' | 'shed'> {
+    const { body } = getActorDef(content, { ...actor, inventory });
+    if (!body || inventory.worn === actor.inventory?.worn) return { inventory };
+    const { shed, ...rest } = shedUnfit(content, body, inventory);
+    return { ...rest, ...(shed.length > 0 && { shed }) };
+}
+
+/** What an action does to what someone carries, whether or not they can still wear all of it then. */
+function planChange(
+    content: Content,
+    world: PlanningWorld,
     actor: Actor,
     action: ItemAction,
 ): ItemPlan | undefined {
@@ -287,6 +321,15 @@ export function createLoot(
         world.drops = [...world.drops, notice ? { ...drop, notice } : drop];
     };
 
+    /** Gives someone what they carry from now on. What they shed is theirs alone for a while. */
+    const carry = (
+        actor: Actor,
+        { inventory, shed = [] }: Pick<ItemPlan, 'inventory' | 'shed'>,
+    ) => {
+        actor.inventory = inventory;
+        place(shed, actor.position, actor.id, { solid: getActorDef(content, actor).radius });
+    };
+
     /** How many have landed near a spot, so the next one lands a little further out. */
     const countNear = (center: Vec2) =>
         world.drops.filter(
@@ -327,7 +370,7 @@ export function createLoot(
         const item: Item = { id: world.nextId++, ...made };
         const wanted = receive(content, body, inventory, item, to);
         const received = typeof wanted === 'string' ? addToBag(content, inventory, item) : wanted;
-        if (received) actor.inventory = received;
+        if (received) carry(actor, shedAs(content, actor, received));
         else toss(actor, item, actor.facing, actor.id);
         if (!isBet) return;
         discover(item, actor);
@@ -341,7 +384,7 @@ export function createLoot(
         act(actor: Actor, action: ItemAction): void {
             const plan = planItemAction(content, world, actor, action);
             if (!plan) return;
-            actor.inventory = plan.inventory;
+            carry(actor, plan);
             if (plan.account) setAccount(world, actor, plan.account);
             const picked = world.drops.find(({ id }) => id === plan.pickedUp);
             if (picked) {

@@ -306,7 +306,8 @@ function chooseSlot(
 
 /**
  * Wears something from the ground if nothing is worn where it goes, or returns undefined. A weapon
- * only goes in empty hands, as a second one changes how the first attacks.
+ * only goes in empty hands, as a second one changes how the first attacks. Nobody turns into something else
+ * by picking something up.
  */
 export function wearIfFree(
     content: Content,
@@ -316,6 +317,7 @@ export function wearIfFree(
 ): Inventory | undefined {
     const isWeapon = ({ kind }: Item) => getItemDef(content, kind).weapon !== undefined;
     if (isWeapon(item) && getWornItems(inventory).some(isWeapon)) return undefined;
+    if (getItemDef(content, item.kind).turnsInto !== undefined) return undefined;
     const slot = chooseSlot(content, body, inventory, item);
     const result = slot && wearIn(content, body, inventory, item, slot);
     return result && result.replaced.length === 0 ? result.inventory : undefined;
@@ -443,6 +445,27 @@ export function changeLocker(
     if (!carried || action.type !== 'move') return undefined;
     const added = addTo(content, 'locker', locker, carried.item);
     return added && { inventory: removeFromBag(inventory, action.item), locker: added };
+}
+
+/** Takes off whatever this body has no place for, which is in `shed`. */
+export function shedUnfit(
+    content: Content,
+    { slots }: Pick<BodyDef, 'slots'>,
+    inventory: Inventory,
+): { inventory: Inventory; shed: Item[] } {
+    const fits = (slotName: string, { kind }: Item) => {
+        const slot = slots.find(({ name }) => name === slotName);
+        return slot !== undefined && fitsSlot(getItemDef(content, kind), slot);
+    };
+    // Something for two hands needs both of them.
+    const unfit = new Set(
+        Object.entries(inventory.worn).flatMap(([slot, item]) => (fits(slot, item) ? [] : item.id)),
+    );
+    if (unfit.size === 0) return { inventory, shed: [] };
+    const shed = getWornItems(inventory).filter(({ id }) => unfit.has(id));
+    let left = inventory;
+    for (const id of unfit) left = takeOff(left, id);
+    return { inventory: left, shed };
 }
 
 /** Fits what someone carries to a new body. Returns what no longer fits anywhere. */

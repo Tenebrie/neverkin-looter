@@ -1,6 +1,7 @@
-import type { ClassBodyDef, ItemDef, SlotDef } from '../sim/api.ts';
+import type { ClassBodyDef, FormDef, ItemDef, SlotDef } from '../sim/api.ts';
 import type { BaseStatLine } from './glossary.ts';
 import type { OwnTag } from './itemTags.ts';
+import type { FormName } from './allForms.ts';
 import type { WeaponKind } from './weaponKinds.ts';
 
 /** What can be worn, and so what a slot can take. */
@@ -14,11 +15,12 @@ export const WEAPON_NAMES = ['One-Handed Weapon', 'Two-Handed Weapon'];
  * What items of the game are made of: only what our bodies wear, kinds of weapon and tags that the game
  * knows, and stats that have an icon.
  */
-export type BaseItemDef = Omit<ItemDef, 'wornOn' | 'stats' | 'weapon' | 'tags'> & {
+export type BaseItemDef = Omit<ItemDef, 'wornOn' | 'stats' | 'weapon' | 'tags' | 'turnsInto'> & {
     wornOn: Wearable | readonly Wearable[];
     stats?: BaseStatLine;
     weapon?: NonNullable<ItemDef['weapon']> & { kind: WeaponKind };
     tags?: readonly OwnTag[];
+    turnsInto?: FormName;
 };
 
 /** Defines a kind of item. */
@@ -28,3 +30,7 @@ export const defineItem = (def: BaseItemDef) => def;
 export const defineBody = (
     def: ClassBodyDef & { slots: readonly (SlotDef & { takes: Wearable })[] },
 ) => def;
+
+/** Defines something that players can turn into. */
+export const defineForm = (def: FormDef & { slots: readonly (SlotDef & { takes: Wearable })[] }) =>
+    def;

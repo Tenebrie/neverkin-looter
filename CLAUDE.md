@@ -96,6 +96,7 @@ Lint enforces these boundaries.
 - `src/content/items`: one file per kind of item, with its rules, numbers, icon and worn model.
 - `src/content/bodies`: one file per body, which decides what its owner can wear, and how each class
   and gender looks with it.
+- `src/content/forms`: one file per thing that players can turn into, with its slots, model and skills.
 - `src/content/allProps.ts`: static scenery.
 - `src/content/tilesets`: one file per place that rifts can be, with its walls, ground and props.
 - `src/content/allBuffs.ts`: lists every buff. Each is defined in the file of the skill that gives it, or in

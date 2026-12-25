@@ -187,8 +187,11 @@ export interface Actor extends Entity {
 export const GENDERS = ['female', 'male', 'nonbinary'] as const;
 export type Gender = (typeof GENDERS)[number];
 
-/** What decides everything that an actor is by nature, see `getActorDef`. `kind` is a player's class. */
-export type ActorIdentity = Pick<Actor, 'kind' | 'body' | 'gender'>;
+/**
+ * What decides everything that an actor is, see `getActorDef`. `kind` is a player's class, and what they wear may
+ * turn them into something else, see `forms.ts`.
+ */
+export type ActorIdentity = Pick<Actor, 'kind' | 'body' | 'gender' | 'inventory'>;
 
 /** A position in `ActorDef.skills`, or one of the skills with a place of their own. */
 export type SkillSlot = number | 'secondary' | 'dodge' | 'recall';

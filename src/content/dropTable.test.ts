@@ -41,7 +41,11 @@ it.each([
         expect(boss.each).toBe(true);
         const items = rollMany(boss, level);
         expect(items).toHaveLength(400);
-        expect(new Set(items.map(({ affixes = [] }) => affixes.length))).toEqual(new Set([count]));
+        // Some always have their own, however many that is.
+        const rolled = items.filter(
+            ({ kind }) => (getItemDef(content, kind).inherent?.length ?? 0) <= count,
+        );
+        expect(new Set(rolled.map(({ affixes = [] }) => affixes.length))).toEqual(new Set([count]));
         const uniques = items.filter(({ kind }) => isUnique(getItemDef(content, kind)));
         expect(Math.abs(uniques.length / 400 - 0.3)).toBeLessThan(0.08);
     },

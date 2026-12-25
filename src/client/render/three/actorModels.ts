@@ -4,7 +4,7 @@ import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
 import { tipBody } from './tippedBodies.ts';
 import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
-import { createDryad, createDryadEnby, createDryadMan } from './dryadModel.ts';
+import { createDryad, createDryadEnby, createDryadMan, createHonse } from './dryadModel.ts';
 import { createBrute } from './monsters/bruteModel.ts';
 import { createDockworker } from './monsters/dockworkerModel.ts';
 import { createMender } from './monsters/menderModel.ts';
@@ -178,6 +178,7 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     dryad: createDryad,
     dryadMan: createDryadMan,
     dryadEnby: createDryadEnby,
+    honse: createHonse,
     spitter: createSpitter,
     brute: createBrute,
     mender: createMender,

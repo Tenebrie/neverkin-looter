@@ -137,7 +137,7 @@ boss sometimes a unique.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
   seconds, and a legendary lands with a ring and sparks. Uniques do the same in verdigris, whatever
   their rarity. A label shows whose an item is while it isn't yours.
-- **Uniques that drop** are the curios, Overlock, Shelf Defense and High Horse for now, with 5 or 6 affixes, as other legendaries. An item
+- **Uniques that drop** are the curios, Overlock, Shelf Defense, High Horse and the Honse Mask for now, with 5 or 6 affixes, as other legendaries. An item
   marks itself as one that drops by its `drop` weight, among the uniques only.
 - **Unidentified uniques:** a kind of unique that nobody in the world has picked up yet drops
   unidentified. Its label reads "Unidentified unique", and its tooltip shows the outline of its cells
@@ -241,12 +241,27 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 - **High Horse** is the user's saddle: a humanoid ally rides on its wearer's back, see `src/sim/riding.ts`. They click
   the wearer or press F, and again to hop off. In a fight only F does it, as clicks are for skills there. The
   mount's move speed counts as a whole for the rider's damage, so 80% is 80% more.
+- **Honse Mask** (the user, 2026-12-25) turns whoever wears it into a honse, see Forms. Its six affixes say "Honse"
+  and do nothing.
 - **An item may have affixes that it always has** (`ItemDef.inherent`). They count towards its rarity, roll nowhere else
   by their tag, and no memento changes them.
 - **A unique is a base with a fixed effect,** and its affix slots stay open to crafting, so unique
   boots can still have move speed. No negative affix as a tax.
 - **A unique may force some affixes,** such as burning ones for an effect about burning. An
   exception, not the rule.
+
+## Forms
+
+Built (2026-12-26) for the Honse Mask, and meant for classes that change their shape. See `src/sim/forms.ts`.
+
+- **A form is another body** with its own slots, model, speed, health and skills, in `src/content/forms`. Class,
+  level, stats and resource stay.
+- **Nothing remembers that someone changed.** What makes them so decides it, which so far is an item that they wear
+  (`ItemDef.turnsInto`). A buff or a skill would be asked for in the same place, `getFormName`.
+- **What the new body has no place for falls to the ground,** also on the way back. It is theirs alone for 20 s,
+  and shopkeepers don't take it.
+- **Skills are those of the form,** and what the player chose for their slots waits for them.
+- **Nobody changes by picking something up:** such an item goes in the bag, however free its slot is.
 
 ## Costs, not decided
 

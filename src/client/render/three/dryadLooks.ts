@@ -31,13 +31,44 @@ interface Foliage {
     cream: THREE.Color;
 }
 
-export interface DryadLook {
+/** What the deer's fur looks like. */
+export interface Coat {
+    fur: THREE.Color;
+    /** Along the spine, and down the legs. */
+    dark: THREE.Color;
+    /** Underneath, and inside the legs. */
+    under: THREE.Color;
+    rump: THREE.Color;
+    /** Just above the hooves, if they differ from the rest. */
+    socks?: THREE.Color;
+    isSpotted: boolean;
+}
+
+/** An animal through and through, with a neck and a head where the others are people. */
+export interface Beast {
+    coat: Coat;
+    /** Where its neck grows out of its body, and the neck, both from the waist that the others have. */
+    breast: () => THREE.BufferGeometry;
+    neck: () => THREE.BufferGeometry;
+    /** From where the head sits on the neck, which is at `headAt`. */
+    head: () => THREE.BufferGeometry;
+    headAt: Three;
+    tail: () => THREE.BufferGeometry;
+}
+
+interface AnyLook {
     build: PersonBuild;
-    /** What grows on the head: antlers, a cap of leaves, a beard. From the middle of the head, painted. */
-    crown: (foliage: Foliage) => THREE.BufferGeometry[];
-    /** Leaves that swing, from `HAIR_ROOT`, painted. */
+    /** What swings, from `HAIR_ROOT`, painted. */
     hair: (foliage: Foliage) => THREE.BufferGeometry[];
 }
+
+interface PersonLook extends AnyLook {
+    /** What grows on the head: antlers, a cap of leaves, a beard. From the middle of the head, painted. */
+    crown: (foliage: Foliage) => THREE.BufferGeometry[];
+    beast?: undefined;
+}
+
+export type DryadLook = PersonLook | (AnyLook & { beast: Beast });
 
 /** Reused by every painter, which hands it back before the next call. */
 const paint = new THREE.Color();
@@ -96,7 +127,7 @@ const createBranches = (branches: readonly Branch[], { bark, tip }: Foliage) =>
     });
 
 /** Tapered locks of leaves, each at a place to the side and this long, that flick up at the ends. */
-function createLocks(
+export function createLocks(
     locks: readonly (readonly [z: number, length: number])[],
     { leaf, leafDark, tip }: Foliage,
     wide = 1,

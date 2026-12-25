@@ -2,6 +2,7 @@ import { getMoveFactor } from './actorStats.ts';
 import { giveBuff, takeBuff } from './buffs.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import { getBodyName } from './forms.ts';
 import { getWornItems } from './inventory.ts';
 import type { SeatDef } from './items.ts';
 import { getItemDef } from './items.ts';
@@ -38,7 +39,8 @@ function getSeatFor(content: Content, rider: Actor, mount: Actor | undefined): S
     // Nobody rides on a rider.
     if (mount.ridesOn !== undefined) return undefined;
     const seat = getSeat(content, mount);
-    return seat && rider.body !== undefined && seat.fits.includes(rider.body) ? seat : undefined;
+    const body = getBodyName(content, rider);
+    return seat && body !== undefined && seat.fits.includes(body) ? seat : undefined;
 }
 
 /** Whether someone could hop on now, or once they are close enough. */

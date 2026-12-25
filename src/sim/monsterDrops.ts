@@ -2,7 +2,7 @@ import type { Rarity } from './affixes.ts';
 import { getRarityFor, isUnique, openFor, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
-import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
+import { getActorDef, getActorDefOfKind, getOwnDef, isPlayer } from './content.ts';
 import { getRadius } from './actorStats.ts';
 import { isInside } from './dungeon.ts';
 import type { Item, ItemDef } from './items.ts';
@@ -210,9 +210,9 @@ type CanWear = (def: ItemDef) => boolean;
 /** Whether something may drop at all, where someone asked for something. */
 type IsWanted = (kind: string, def: ItemDef) => boolean;
 
-/** Whether someone has any slot that takes an item. */
+/** Whether someone has any slot that takes an item, when they are themselves. */
 export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef): boolean {
-    return getActorDef(content, who).body?.slots.some((slot) => fitsSlot(def, slot)) ?? false;
+    return getOwnDef(content, who).body?.slots.some((slot) => fitsSlot(def, slot)) ?? false;
 }
 
 /**

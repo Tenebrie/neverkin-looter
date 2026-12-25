@@ -12,7 +12,8 @@ it.each([
         .filter(([, item]) =>
             body.slots.some((slot) => slot.takes !== 'weapon' && fitsSlot(item, slot)),
         )
-        .filter(([, item]) => !item.wornModel)
+        // Whatever its wearer turns into is seen well enough.
+        .filter(([, item]) => !item.wornModel && !('turnsInto' in item))
         .map(([kind]) => kind);
     expect(unseen).toEqual([]);
 });

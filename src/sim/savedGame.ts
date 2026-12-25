@@ -1,7 +1,7 @@
 import type { Kept } from './actorFields.ts';
 import { findAffixDef } from './affixes.ts';
 import type { Content } from './content.ts';
-import { listPlayerKinds } from './content.ts';
+import { getActorDef, listPlayerKinds } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { BagItem, BagSpot, Inventory, Storage } from './inventory.ts';
 import {
@@ -13,7 +13,7 @@ import {
     getWornItems,
 } from './inventory.ts';
 import type { AffixState, BodyDef, Item, PlainValue, RolledAffix } from './items.ts';
-import type { Gender, World } from './world.ts';
+import type { ActorIdentity, Gender, World } from './world.ts';
 import type { Account } from './accounts.ts';
 import type { KeptClothes } from './merchantClothes.ts';
 import { keepClothes, pickClothes } from './merchantClothes.ts';
@@ -372,6 +372,20 @@ export function restoreClothes(
             .map(({ garment }) => garment),
     );
     return { clothes, waiting: saved.filter((garment) => !worn.has(garment)) };
+}
+
+/** The body that someone was in when they were saved, which what they wore may have turned them into. */
+export function getSavedBody(
+    content: Content,
+    { kind, body, gender }: ActorIdentity,
+    saved: readonly SavedItem[],
+): BodyDef | undefined {
+    const worn = saved
+        .filter((one) => one.worn && isKnownItem(content, one))
+        .map((one, id) => [id, { id, kind: one.kind }] as const);
+    const identity = { kind, ...(body !== undefined && { body }), ...(gender && { gender }) };
+    const inventory = { bag: [], worn: Object.fromEntries(worn) };
+    return getActorDef(content, { ...identity, inventory }).body;
 }
 
 /**

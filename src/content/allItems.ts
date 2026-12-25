@@ -12,6 +12,7 @@ import { tidewardensSabre } from './items/tidewardensSabre.ts';
 import { ashSpear } from './items/ashSpear.ts';
 import { bloodletterCleaver } from './items/bloodletterCleaver.ts';
 import { highHorse } from './items/highHorse.ts';
+import { honseMask } from './items/honseMask.ts';
 import { shelfDefense } from './items/shelfDefense.ts';
 import { capacitorVest } from './items/capacitorVest.ts';
 import { copperAntenna } from './items/copperAntenna.ts';
@@ -99,6 +100,7 @@ export const items = {
     capacitorVest,
     shelfDefense,
     highHorse,
+    honseMask,
     sporeCrown,
     copperAntenna,
     // Base items, in outfits.

@@ -15,6 +15,10 @@ export const itemTags = {
         name: 'saddle',
         description: 'For sitting on.',
     },
+    honse: {
+        name: 'honse',
+        description: 'Honse.',
+    },
     supporting: {
         name: 'supporting',
         description: 'For those who look after others.',

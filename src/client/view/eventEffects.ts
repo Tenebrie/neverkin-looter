@@ -104,6 +104,9 @@ export function describeEventEffects(
                 position,
                 radius: 0.9,
             }));
+        // It hides them for a moment, so that they are something else when it is gone.
+        case 'transform':
+            return [{ style: 'warp', theme: TRAVEL_THEME, position: event.position, radius: 1.3 }];
         case 'untie': {
             const { theme } = getTieDef(content, event.kind);
             const home = actors.get(event.actor)?.position;

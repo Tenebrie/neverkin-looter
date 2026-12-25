@@ -5,6 +5,7 @@
 
 /** By the first slot that an item goes in. Those not listed have an angle that suits their alt. */
 const VIEWS: Readonly<Record<string, string>> = {
+    head: 'Seen straight from the front, upright, symmetrical, not tilted.',
     hands:
         'Exactly two matching pieces, a left and a right one, side by side with a small gap between them, ' +
         'both upright with the cuffs at the top and the fingers pointing straight down, seen straight ' +

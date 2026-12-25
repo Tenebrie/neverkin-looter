@@ -124,6 +124,8 @@ export interface ItemDef {
     react?: ItemReactions;
     /** Someone can ride on its wearer. */
     seat?: SeatDef;
+    /** What its wearer is as long as they wear it, as a key into `Content.forms`. It has to have a place there. */
+    turnsInto?: string;
     /** What it needs of what is worn for `react` to do anything, as `AffixDef.needs`. */
     needs?(worn: WornState): boolean;
     /** Buffs it gives its wearer that go as soon as it does nothing any more, as `AffixDef.ownBuffs`. */

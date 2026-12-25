@@ -30,6 +30,7 @@ export type {
     ClassDef,
     Content,
     DamageTypeDef,
+    FormDef,
     GlossaryEntry,
     HealingTypeDef,
     RoomDef,

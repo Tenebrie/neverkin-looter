@@ -146,6 +146,8 @@ export type SimEvent =
       }
     /** A player used a memento of this kind on this item, by its id, and changed it. */
     | { type: 'craft'; actor: number; memento: string; item: number; position: Vec2 }
+    /** Someone turned into something else, or back into themselves, see `forms.ts`. */
+    | { type: 'transform'; actor: number; position: Vec2 }
     /** A player's experience reached the next level, or more than one at once. */
     | { type: 'levelUp'; actor: number; from: number; level: number; position: Vec2 }
     | { type: 'death'; actor: number; kind: string; position: Vec2 };

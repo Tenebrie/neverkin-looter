@@ -18,6 +18,7 @@ import { getStats } from './stats.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
+import { getFormName } from './forms.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { applySkillChoice } from './skillChoice.ts';
@@ -48,6 +49,7 @@ import {
     getDropExtra,
     restoreClothes,
     isKnownItem,
+    getSavedBody,
     restoreInventory,
     restoreItem,
     restoreLocker,
@@ -267,7 +269,14 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const handle = (actor: Actor, { item, interact, choice, ride: wish }: Partial<ActorInput>) => {
         if (item) {
             const before = actor.inventory;
+            const form = getFormName(content, actor);
             loot.act(actor, item);
+            if (getFormName(content, actor) !== form) {
+                // Whatever they were doing, they were someone else.
+                abilities.cancel(actor.id);
+                actor.action = null;
+                emit({ type: 'transform', actor: actor.id, position: { ...actor.position } });
+            }
             settleLostAffixes(content, actor, before);
             // Taking off what gave health takes it away.
             actor.health = Math.min(actor.health, getMaxHealth(content, actor));
@@ -352,7 +361,10 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 ...(canKeep && { body: last }),
                 ...(gender && { gender }),
             });
-            const { body, wears = [] } = getActorDef(content, identity);
+            const { body, wears = [] } = getActorDef(content, {
+                ...identity,
+                ...(actor.inventory && { inventory: actor.inventory }),
+            });
             let before = actor.inventory;
             if (actor.inventory && body) {
                 before = actor.inventory;
@@ -390,7 +402,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             rifts.arrive(actor);
         },
         restore(actor, { experience, skills, items: saved }) {
-            const { body } = getActorDef(content, actor);
+            const body = getSavedBody(content, actor, saved);
             const createId = () => world.nextId++;
             const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
             if (body) actor.inventory = inventory;

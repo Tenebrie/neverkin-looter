@@ -1,11 +1,13 @@
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import { getFormName } from './forms.ts';
 import type { SkillName } from './names.ts';
 import type { SkillSlot } from './world.ts';
 import type { Wielder } from './wornAffixes.ts';
 
 // Which of their class's skills a player has in which slot. Until they change anything, it is what the
-// class lists, so whatever a class gets later shows up for them.
+// class lists, so whatever a class gets later shows up for them. In another form, they have what that lists, and
+// what they chose waits until they are themselves again.
 
 /** The slots that players fill themselves, which are those with a button on the bar. */
 export const OPEN_SLOTS = [0, 'secondary', 1, 3, 2, 'dodge', 4] as const satisfies SkillSlot[];
@@ -47,7 +49,7 @@ export function applySkillChoice(
     actor: Wielder,
     choice: SkillChoice | undefined,
 ): void {
-    if (!choice) return;
+    if (!choice || getFormName(content, actor) !== undefined) return;
     const fitting = fitSkillChoice(content, actor, choice);
     if (Object.keys(choice).length > 0 && Object.keys(fitting).length === 0) return;
     actor.chosenSkills = fitting;
@@ -55,7 +57,9 @@ export function applySkillChoice(
 
 /** What someone has in their slots now. */
 export function getSkillChoice(content: Content, actor: Wielder): SkillChoice {
-    if (actor.chosenSkills) return fitSkillChoice(content, actor, actor.chosenSkills);
+    const isThemselves = getFormName(content, actor) === undefined;
+    if (actor.chosenSkills && isThemselves)
+        return fitSkillChoice(content, actor, actor.chosenSkills);
     const def = getActorDef(content, actor);
     return Object.fromEntries(
         OPEN_SLOTS.flatMap((slot) => {

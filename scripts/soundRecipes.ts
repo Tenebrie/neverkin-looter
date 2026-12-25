@@ -65,43 +65,57 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
         { raw: 'lightningImpact4', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
     ],
     'zap-lightningImpact7': [
-        { raw: 'lightningImpact7', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+        { raw: 'lightningImpact7', cut: { from: 0, seconds: 0.65 }, fade: 0.35, loudness: 4 },
     ],
     'zap-lightningImpact8': [
-        { raw: 'lightningImpact8', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+        { raw: 'lightningImpact8', cut: { from: 0, seconds: 0.65 }, fade: 0.35, loudness: 3 },
     ],
     'zap-lightningImpact9': [
         { raw: 'lightningImpact9', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
     ],
     'zap-lightningImpact10': [
-        { raw: 'lightningImpact10', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+        { raw: 'lightningImpact10', cut: { from: 0, seconds: 0.65 }, fade: 0.35, loudness: -4 },
     ],
     // What a staff fires, as long as a shot.
     'magicSwing-lightningCast1': [
-        { raw: 'lightningCast1', cut: { from: 0, seconds: 0.7 }, fade: 0.35 },
+        { raw: 'lightningCast1', cut: { from: 0, seconds: 0.7 }, fade: 0.35, loudness: 4 },
     ],
     'magicSwing-lightningCast7': [
         { raw: 'lightningCast7', cut: { from: 0, seconds: 0.7 }, fade: 0.35 },
     ],
     'magicSwing-lightningCast9': [
-        { raw: 'lightningCast9', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+        { raw: 'lightningCast9', cut: { from: 0, seconds: 0.65 }, fade: 0.35, loudness: -2.5 },
     ],
     'magicSwing-lightningProjectile1': [
-        { raw: 'lightningProjectile1', cut: { from: 0, seconds: 0.7 }, fade: 0.35 },
+        { raw: 'lightningProjectile1', cut: { from: 0, seconds: 0.7 }, fade: 0.35, loudness: -2.5 },
     ],
     'magicSwing-lightningProjectile2': [
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
     // A storm strikes the ground.
     'thunder-lightningArea3': [
-        { raw: 'lightningArea3', cut: { from: 0, seconds: 1.5 }, fade: 0.9 },
+        { raw: 'lightningArea3', cut: { from: 0, seconds: 1.5 }, fade: 0.9, loudness: -2.5 },
     ],
     'thunder-lightningArea4': [
-        { raw: 'lightningArea4', cut: { from: 0, seconds: 1.5 }, fade: 0.9 },
+        { raw: 'lightningArea4', cut: { from: 0, seconds: 1.5 }, fade: 0.9, loudness: 2.5 },
     ],
     'magic-sparkleCoin1': [{ raw: 'sparkleCoin1', cut: { from: 0, seconds: 1.3 }, fade: 0.5 }],
     // Marbles in a glass, only at first.
     'mementoShake-marbles5': [{ raw: 'marblesGlass5', cut: { from: 0, seconds: 1.05 }, fade: 0.3 }],
+    // As loud to the ear as the others of their cue.
+    'zap-electricalShort': [{ raw: 'zap-electricalShort', loudness: -3 }],
+    'critical-boneSnap2': [{ raw: 'critical-boneSnap2', loudness: -3.5 }],
+    'critical-crackBlood1': [{ raw: 'critical-crackBlood1', loudness: 1.5 }],
+    'critical-hammerCrunch3': [{ raw: 'critical-hammerCrunch3', loudness: 2 }],
+    // Two warnings are nearly all bass, which small speakers don't play. The third one is over their end.
+    'warning-reverseLow': [
+        { raw: 'warning-reverseLow' },
+        { raw: 'popReverse1', highs: -8, loudness: -4, at: 0.52 },
+    ],
+    'warning-whoosh43093': [
+        { raw: 'warning-whoosh43093' },
+        { raw: 'popReverse1', highs: -8, loudness: -4, at: 0.06 },
+    ],
     // Aggressive as it is, so from further away.
     'warning-popReverse1': [{ raw: 'popReverse1', highs: -8, loudness: -4 }],
     // The choir is proud of whoever has grown.

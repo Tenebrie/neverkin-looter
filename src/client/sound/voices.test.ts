@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createRng, getNextFloat } from '../../sim/rng.ts';
 import type { CueDef, Importance } from './cues.ts';
 import type { CueCall, Speaker, Voice } from './voices.ts';
-import { createVoices, fadeByDistance } from './voices.ts';
+import { createVoices, fadeByDistance, getClarity, getRoomBoost } from './voices.ts';
 
 type Name = 'steps' | 'hit' | 'critical' | 'thump' | 'warning' | 'crowd';
 const plain = { loudness: 0, pitch: 0, variation: 0, voices: 2 };
@@ -264,4 +264,13 @@ it('ducks others for our own and for danger, whose layers stay in front', () => 
     const inFront = [...playing].filter(({ isInFront }) => isInFront).map(({ cue }) => cue);
     expect(inFront.sort()).toEqual(['critical', 'thump']);
     expect(playingOf('hit')).toHaveLength(1);
+});
+
+it('dulls what is further away, and lets the room carry further than the sound', () => {
+    expect(getClarity(5)).toBeUndefined();
+    expect(getClarity(24)).toBeLessThan(getClarity(12) ?? 0);
+    expect(getRoomBoost(5)).toBeCloseTo(0);
+    expect(getRoomBoost(24)).toBeGreaterThan(getRoomBoost(12));
+    // Still quieter than up close.
+    expect(getRoomBoost(24) + fadeByDistance(24)).toBeLessThan(0);
 });

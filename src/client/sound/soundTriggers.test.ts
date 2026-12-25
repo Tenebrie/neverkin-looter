@@ -399,8 +399,11 @@ describe('drops', () => {
         return { id, position, from: position, age, color: 0, shine };
     };
 
-    it('are heard as they land, once, and better ones differently', () => {
-        expect(hear({ drops: [drop(1, 0.1), drop(2, 0.1, 2), drop(3, 0.1, 1)] })).toEqual([]);
+    it('are heard as they fly and as they land, once each, and better ones differently', () => {
+        expect(hear({ drops: [drop(1, 0.1), drop(2, 0.1, 2), drop(3, 0.1, 1)] })).toEqual([
+            ...['drop own', 'drop own', 'drop own'],
+        ]);
+        expect(hear({ drops: [drop(1, 0.2), drop(2, 0.2, 2), drop(3, 0.2, 1)] })).toEqual([]);
         expect(hear({ drops: [drop(1, 0.6), drop(2, 0.6, 2), drop(3, 0.6, 1)] })).toEqual([
             ...['loot own', 'rare own', 'magic own'],
         ]);
@@ -408,7 +411,7 @@ describe('drops', () => {
     });
 
     it('are silent if they lay there before, or were picked up in the air', () => {
-        expect(hear({ drops: [drop(1, 30), drop(2, 0.1)] })).toEqual([]);
+        expect(hear({ drops: [drop(1, 30), drop(2, 0.1)] })).toEqual(['drop own']);
         expect(hear({ drops: [] })).toEqual([]);
         expect(hear({ drops: [drop(2, 1)] })).toEqual([]);
     });

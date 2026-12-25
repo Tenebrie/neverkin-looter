@@ -40,13 +40,13 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
     await page.getByLabel('A fight in the background').check();
     await page.screenshot({ path: testInfo.outputPath('library.png') });
 
-    // Every step of a slider is one change together, here from 2 dB.
+    // Every step of a slider is one change together, here from 0 dB.
     const loudness = page.getByRole('slider', { name: 'Loudness' });
     await loudness.focus();
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
     await expect(loudness).toBeFocused();
-    await expect(page.locator('.setting .now').first()).toHaveText('1 dB');
+    await expect(page.locator('.setting .now').first()).toHaveText('−1 dB');
     await page.getByLabel('Also use slam-body1', { exact: true }).selectOption('bluntSlam');
     await expect(blunt).toHaveText('1 sound');
     await page.getByLabel('Move slam-bodyKick', { exact: true }).selectOption('bladeSlam');
@@ -66,7 +66,7 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
 
     // A reload loses nothing.
     await page.reload();
-    await expect(page.locator('.setting .now').first()).toHaveText('1 dB');
+    await expect(page.locator('.setting .now').first()).toHaveText('−1 dB');
     await page.getByLabel('What this is about').fill('Softer slams');
     await page.getByRole('button', { name: 'Send 2' }).click();
     await expect(page.getByRole('status')).toContainText('Sent: logs/sounds/');
@@ -78,7 +78,7 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
     expect(JSON.parse(read('changes.json'))).toMatchObject({
         note: 'Softer slams',
         changes: [
-            { type: 'setting', cue: 'hoofSlam', setting: 'loudness', from: 2, to: 1 },
+            { type: 'setting', cue: 'hoofSlam', setting: 'loudness', from: 0, to: -1 },
             {
                 type: 'cues',
                 sound: 'slam-body1',
@@ -86,9 +86,9 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
             },
         ],
     });
-    expect(read('changes.md')).toContain('2 dB → 1 dB');
+    expect(read('changes.md')).toContain('0 dB → −1 dB');
 
     await page.getByRole('button', { name: 'Undo all' }).click();
-    await expect(page.locator('.setting .now').first()).toHaveText('2 dB');
+    await expect(page.locator('.setting .now').first()).toHaveText('0 dB');
     await expect(blunt).toHaveText('→ hoof slam');
 });

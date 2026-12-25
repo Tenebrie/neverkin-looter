@@ -18,6 +18,19 @@ const NEAR = 6;
 /** Further away than this, nothing is heard. */
 const EARSHOT = 30;
 
+/** Air takes the highs of what is further away: this many Hz are left up close, and half as many at twice `NEAR`. */
+const CLEAR = 18_000;
+/** The room carries further than the sound itself: it fades by this part of what that does. */
+const ROOM_FADE = 0.4;
+
+/** Above how many Hz something at a distance is hardly heard. Undefined if it is close. */
+export const getClarity = (distance: number): number | undefined =>
+    distance > NEAR ? (CLEAR * NEAR) / distance : undefined;
+
+/** How much more of the room is heard with something at a distance than up close, in dB. */
+export const getRoomBoost = (distance: number): number =>
+    (ROOM_FADE - 1) * Math.min(0, fadeByDistance(Math.min(distance, EARSHOT)));
+
 /** How much quieter something is at a distance, in dB. */
 export function fadeByDistance(distance: number): number {
     if (distance > EARSHOT) return -Infinity;
@@ -30,6 +43,8 @@ export interface CueCall<Name extends string> {
     importance: Importance;
     /** How much quieter it is where we are, in dB. */
     fade: number;
+    /** How far away it is, in world units. It gets duller, and more of the room around it is heard. */
+    distance?: number;
     /** Where it is, from -1 on the left to 1 on the right. */
     pan: number;
     /** How much higher than usual it is, in semitones, for what has a tune. */
@@ -63,6 +78,8 @@ export interface Voice {
     /** How much louder its highs are, in dB. Less than 0 is duller. */
     readonly tone: number;
     readonly pan: number;
+    /** See `CueCall.distance`. */
+    readonly distance: number;
     /** Whether it stays as loud as it is while others are ducked. */
     readonly isInFront: boolean;
     importance: Importance;
@@ -157,7 +174,7 @@ export function createVoices<Name extends string>(
     };
 
     const play = (
-        { cue, importance, fade, pan, note = 0, lasts }: CueCall<Name>,
+        { cue, importance, fade, distance = 0, pan, note = 0, lasts }: CueCall<Name>,
         now: number,
         extra: number,
         isInFront: boolean,
@@ -189,7 +206,7 @@ export function createVoices<Name extends string>(
         const { rate, waits, skips } = fitInto(seconds, varied, lasts);
         const voice: Voice = {
             ...{ cue, sound, note, rate, pan, isInFront, importance, count: 1, startedAt: now },
-            ...{ waits, skips },
+            ...{ waits, skips, distance },
             tone: vary(cue, 'tone', def.pitch * TONE_PER_SEMITONE),
             loudness: loudness + vary(cue, 'loudness', def.variation),
             endsAt: now + waits + (seconds - skips) / rate,
@@ -216,6 +233,7 @@ export function createVoices<Name extends string>(
                     rate: 1,
                     tone: 0,
                     pan: 0,
+                    distance: 0,
                     isInFront: true,
                     importance: 'own',
                     count: 1,

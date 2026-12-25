@@ -1,6 +1,7 @@
 import { COMPRESSOR, createMixGraph, toGain } from './mixGraph.ts';
 import { tunable } from '../tuning.ts';
 import type { Speaker, Voice } from './voices.ts';
+import { getClarity, getRoomBoost } from './voices.ts';
 
 /** Voices that give way, and changes of loudness, take about this long, so that they don't click. */
 const SMOOTH_SECONDS = 0.01;
@@ -11,9 +12,9 @@ const HIGHS = 2500;
 /** How far to the side a sound goes at the edge of the screen, from 0 to 1. */
 const WIDTH = 0.7;
 
-const room = tunable('sound.room', 0.25, {
+const room = tunable('sound.room', 0.5, {
     ...{ least: 0, most: 1 },
-    help: 'How much of the room around them effects are heard in: 0 is none, 0.3 a street, 1 a hall',
+    help: 'How much of the room around them effects are heard in: 0 is none, 0.5 a street, 1 a hall',
 });
 
 const ducking = tunable('sound.ducking', 1, {
@@ -128,8 +129,18 @@ export function createMixer(
             const tone = new BiquadFilterNode(context, {
                 ...{ type: 'highshelf', frequency: HIGHS, gain: voice.tone },
             });
-            source.connect(tone).connect(gain).connect(place);
+            source.connect(tone);
+            const frequency = getClarity(voice.distance);
+            const air =
+                frequency === undefined
+                    ? tone
+                    : tone.connect(new BiquadFilterNode(context, { type: 'lowpass', frequency }));
+            air.connect(gain).connect(place);
             place.connect(voice.isInFront ? graph.front : graph.rest);
+            if (graph.room) {
+                const boost = toGain(getRoomBoost(voice.distance));
+                place.connect(new GainNode(context, { gain: boost })).connect(graph.room);
+            }
             nodes.set(voice, { source, gain });
             source.addEventListener('ended', () => {
                 nodes.delete(voice);

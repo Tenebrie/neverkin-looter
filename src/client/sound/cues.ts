@@ -54,8 +54,8 @@ const HIT = {
 } as const;
 const SLAM: CueDef<'thump'> = {
     candidates: ['slam-body1', 'slam-bodyKick'],
-    ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
-    layers: [{ cue: 'thump', loudness: 1 }],
+    ...{ loudness: 0, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
+    layers: [{ cue: 'thump', loudness: -3 }],
     ducks: { by: -3, seconds: 0.12 },
 };
 const ZAP: CueDef<never> = {
@@ -142,8 +142,8 @@ const OTHER_CUES = defineCues({
     critical: {
         candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
         ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
-        layers: [{ cue: 'thump', loudness: 2 }],
-        ducks: { by: -6, seconds: 0.12 },
+        layers: [{ cue: 'thump', loudness: -2 }],
+        ducks: { by: -3, seconds: 0.12 },
     },
     /** The weight under others. Never heard alone. */
     thump: {
@@ -187,11 +187,14 @@ const OTHER_CUES = defineCues({
         candidates: ['dodge-clothJump5', 'dodge-clothJump7'],
         ...{ loudness: -6, pitch: 3, variation: 1.5, voices: 2 },
     },
+    /** An item flies out of whoever dropped it. */
+    drop: {
+        candidates: ['loot-leatherDrop1', 'loot-leatherDrop2'],
+        ...{ loudness: -10, pitch: 3, variation: 2, voices: 3 },
+    },
+    /** An item lands. Better ones add a sound of their own. */
     loot: {
-        candidates: [
-            ...['loot-leatherDrop1', 'loot-leatherDrop2'],
-            ...['loot-armorCommon2', 'loot-armorRare1'],
-        ],
+        candidates: ['loot-armorCommon2', 'loot-armorRare1'],
         ...{ loudness: -7, pitch: 3, variation: 2, voices: 3 },
     },
     /** For a little scrap on the ground, once enemies drop any. */
@@ -208,6 +211,7 @@ const OTHER_CUES = defineCues({
     rare: {
         candidates: ['rare-crystalUse'],
         ...{ loudness: 0, pitch: 0, variation: 0, voices: 2 },
+        layers: [{ cue: 'loot', loudness: -7 }],
     },
     /** A bet at the gambler's table. */
     dice: {
@@ -239,7 +243,6 @@ const OTHER_CUES = defineCues({
         candidates: ['warning-reverseLow', 'warning-whoosh43093', 'warning-popReverse1'],
         ...{ loudness: -2, pitch: 1.5, variation: 1, voices: 2 },
         spacing: 0.3,
-        ducks: { by: -2, seconds: 0.35 },
     },
     /** The area that was warned of is hit, whether anyone is still there or not. */
     struck: {
@@ -250,7 +253,7 @@ const OTHER_CUES = defineCues({
     /** The same for lightning. */
     thunder: {
         candidates: ['thunder-lightningArea3', 'thunder-lightningArea4'],
-        ...{ loudness: -3, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
+        ...{ loudness: -6, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: -4 }],
     },
     portal: {

@@ -141,8 +141,10 @@ whether the method works, before there is any system to regret.
   fits the swell to the time there is: it stretches a little, then waits or leaves out the beginning.
 - Every foot is heard as it is drawn coming down (`treads.ts`), so a file for steps has a single beat and begins
   at once. `?renderer=flat` has no feet, and goes by the distance.
-- All effects are heard in one room, the same everywhere: `tune sound.room` sets how much of it, from 0 to 1. Each
-  sound also has its distance as loudness and its place from left to right.
+- All effects are heard in one room, the same everywhere: `tune sound.room` sets how much of it, from 0 to 1. What is
+  further away is quieter, duller, and has more of the room.
+- The `soundEngineer` agent measures the mix. Its first audit (2026-12-25) asked for ambience above all: quiet loops
+  about 20 dB under a fight, one for each place.
 - `tune sound.` lists what else can be tried while playing: the compressor, and `sound.ducking`, which is how much
   warnings, slams and critical hits turn everything else down.
 - It is the browser's own Web Audio, without a library.

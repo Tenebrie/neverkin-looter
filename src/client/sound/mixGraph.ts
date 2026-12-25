@@ -12,10 +12,17 @@ export const COMPRESSOR = { threshold: -18, ratio: 2, knee: 12, attack: 0.02, re
 /** Raises the effects to a usual loudness, as the files are quiet to leave room for peaks. In dB. */
 const MAKE_UP = 2;
 /** Turns the last peaks down before they would clip: 20 dB more in are 1 dB more out. */
-const LIMITER = { threshold: -8, ratio: 20, knee: 0, attack: 0.001, release: 0.12 };
+const LIMITER = { threshold: -6, ratio: 20, knee: 0, attack: 0.001, release: 0.12 };
+
+/** Finished tracks are far louder than effects, so music goes in quieter by this many dB. */
+const MUSIC_TRIM = -12;
 
 /** The room that sounds are in: how long it takes to be quiet, when its first answer comes, and how dull it is. */
 const ROOM = { seconds: 0.9, delay: 0.014, falloff: 6, dullness: 0.75 };
+/** Below this many Hz the room is silent, as its bass would only make everything muddy. */
+const ROOM_LOWS = 200;
+/** What the compressor and `MAKE_UP` add to the effects themselves, which the room gets past them. In dB. */
+const ROOM_MAKE_UP = 5.5;
 
 /** What a room answers to a single click: noise that fades out and gets duller, other noise in each ear. */
 function createRoomAnswer(context: BaseAudioContext): AudioBuffer {
@@ -43,7 +50,7 @@ export const toGain = (decibels: number): number => 10 ** (decibels / 20);
 /**
  * The way of all sound to the player's ears. Effects go in `front`, or in the `rest`, which can be
  * ducked, and then through a compressor. `music` has a volume of its own and is ducked a little along
- * with them. Effects can also be heard from the `room` around them, which is off until `setRoom`. One limiter is for all, and last comes the volume, which so doesn't change the mix.
+ * with them. Effects also go into the `room` around them, which is off until `setRoom`. One limiter is for all, and last comes the volume, which so doesn't change the mix.
  *
  * Imports nothing, as a game test runs it by itself.
  */
@@ -51,7 +58,7 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
     const front = new GainNode(context, { gain: toGain(MAKE_UP) });
     const rest = new GainNode(context);
     const music = new GainNode(context);
-    const musicVolume = new GainNode(context, { gain: volumes.music });
+    const musicVolume = new GainNode(context, { gain: volumes.music * toGain(MUSIC_TRIM) });
     const limiter = new DynamicsCompressorNode(context, LIMITER);
     const out = new GainNode(context, { gain: volumes.all });
     const effects = new DynamicsCompressorNode(context, COMPRESSOR);
@@ -59,7 +66,7 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
     music.connect(musicVolume).connect(limiter);
     limiter.connect(out).connect(context.destination);
 
-    let room: GainNode | undefined;
+    let room: { input: GainNode; share: GainNode } | undefined;
     let roomShare = 0;
 
     /** How much of what is asked for others are ducked, from 0 to 1. */
@@ -79,24 +86,34 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
         rest,
         music,
         setVolume: (volume: number) => void change(out, volume),
-        setMusicVolume: (volume: number) => void change(musicVolume, volume),
+        setMusicVolume: (volume: number) => void change(musicVolume, volume * toGain(MUSIC_TRIM)),
         /** Other settings than `COMPRESSOR`, and how much others are ducked, from 0 for never to 1. */
         tune(settings: Readonly<typeof COMPRESSOR>, duckingShare: number): void {
             ducking = duckingShare;
             for (const name of Object.keys(settings) as (keyof typeof settings)[])
                 if (effects[name].value !== settings[name]) effects[name].value = settings[name];
         },
+        /** Where each effect goes in as loud as the room hears it. Undefined while there is no room. */
+        get room(): AudioNode | undefined {
+            return roomShare > 0 ? room?.input : undefined;
+        },
         /** How much of the room is heard next to the effects themselves, from 0 to 1. Costs nothing before. */
-        setRoom(share: number): void {
-            if (share === roomShare) return;
-            roomShare = share;
+        setRoom(wanted: number): void {
+            if (wanted === roomShare) return;
+            roomShare = wanted;
             if (!room) {
-                room = new GainNode(context, { gain: 0 });
+                const input = new GainNode(context, { gain: toGain(ROOM_MAKE_UP) });
+                const share = new GainNode(context, { gain: 0 });
+                room = { input, share };
+                const highs = new BiquadFilterNode(context, {
+                    ...{ type: 'highpass', frequency: ROOM_LOWS },
+                });
                 const delay = new DelayNode(context, { delayTime: ROOM.delay });
                 const answer = new ConvolverNode(context, { buffer: createRoomAnswer(context) });
-                effects.connect(delay).connect(answer).connect(room).connect(limiter);
+                input.connect(highs).connect(delay).connect(answer);
+                answer.connect(share).connect(limiter);
             }
-            change(room, share);
+            change(room.share, wanted);
         },
         /** Makes everything that isn't in front quieter for a moment, by this many dB. */
         duck(by: number, seconds: number, now = context.currentTime): void {

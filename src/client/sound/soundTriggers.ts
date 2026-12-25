@@ -326,12 +326,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             for (const id of flying) if (!there.has(id)) flying.delete(id);
         }
         for (const { id, age, shine, position } of drops) {
-            if (age < DROP_SECONDS) flying.add(id);
-            else if (flying.size > 0 && flying.delete(id)) {
-                const owner = items.find((item) => item.id === id)?.owner;
-                const isOurs = owner === undefined || owner === self;
-                onCue(DROP_CUES[shine], isOurs ? 'own' : 'friend', position);
-            }
+            const isFlying = age < DROP_SECONDS;
+            if (isFlying === flying.has(id)) continue;
+            if (isFlying) flying.add(id);
+            else flying.delete(id);
+            const owner = items.find((item) => item.id === id)?.owner;
+            const isOurs = owner === undefined || owner === self;
+            onCue(isFlying ? 'drop' : DROP_CUES[shine], isOurs ? 'own' : 'friend', position);
         }
     };
 

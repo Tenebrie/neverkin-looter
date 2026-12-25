@@ -214,6 +214,11 @@ const OTHER_CUES = defineCues({
         ...{ loudness: -4, pitch: 3, variation: 1, voices: 2 },
         layers: [{ cue: 'drop', loudness: -4 }],
     },
+    /** What every item better than common has in its sound, so that they are one family. */
+    sparkle: {
+        candidates: ['magic-sparkleCoin1'],
+        ...{ loudness: -5, pitch: 2, variation: 1, voices: 2 },
+    },
     /** A magic item lands. */
     magic: {
         candidates: ['magic-sparkleCoin1'],
@@ -223,13 +228,19 @@ const OTHER_CUES = defineCues({
     rare: {
         candidates: ['rare-bellGlitter'],
         ...{ loudness: -2, pitch: 0, variation: 0, voices: 2 },
-        layers: [{ cue: 'loot', loudness: -5 }],
+        layers: [
+            { cue: 'sparkle', loudness: 0 },
+            { cue: 'loot', loudness: -5 },
+        ],
     },
     /** Hardly ever heard, so it may stop a fight for a moment. */
     legendary: {
         candidates: ['legendary-crystalBell'],
         ...{ loudness: 4, pitch: 0, variation: 0, voices: 1, ducks: { by: -8, seconds: 0.9 } },
-        layers: [{ cue: 'loot', loudness: -7 }],
+        layers: [
+            { cue: 'sparkle', loudness: 3 },
+            { cue: 'loot', loudness: -4 },
+        ],
     },
     /** A chest opens, before what was in it lands. */
     chest: {

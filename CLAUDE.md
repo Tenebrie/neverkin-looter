@@ -165,7 +165,7 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   script that lives in the scratchpad is a sign of one that should.
 - Think of the general case, even when an issue is about one. Ask what else has the same cause, fix it
   where they all pass through, and test the whole class of problem rather than the reported case.
-- Have the `breaker` agent try to break what changes combat, input, saves or items before it is merged.
+- Have the `breaker` agent try to break what changes combat, input, saves or items before it goes into `main`.
 - Keep drafts of prototypes on a branch, and merge the version that was chosen.
 - Test behaviour with fixed test data rather than live balance values.
 - Keep the workspace tidy: the repository, memories, this file and other instructions. Delete

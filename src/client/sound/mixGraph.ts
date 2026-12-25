@@ -8,7 +8,7 @@ const MUSIC_SHARE = 0.5;
  * Holds the effects together, so that many hits sound like one fight. Gentle, and slow enough that the
  * start of each hit passes as it is. Browsers make up for the loudness it takes.
  */
-const COMPRESSOR = { threshold: -18, ratio: 2, knee: 12, attack: 0.02, release: 0.15 };
+export const COMPRESSOR = { threshold: -18, ratio: 2, knee: 12, attack: 0.02, release: 0.15 };
 /** Raises the effects to a usual loudness, as the files are quiet to leave room for peaks. In dB. */
 const MAKE_UP = 2;
 /** Turns the last peaks down before they would clip: 20 dB more in are 1 dB more out. */
@@ -62,6 +62,9 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
     let room: GainNode | undefined;
     let roomShare = 0;
 
+    /** How much of what is asked for others are ducked, from 0 to 1. */
+    let ducking = 1;
+
     const change = ({ gain }: GainNode, wanted: number) =>
         gain.setTargetAtTime(wanted, context.currentTime, SMOOTH_SECONDS);
     const duckOne = ({ gain }: GainNode, by: number, seconds: number, now: number) => {
@@ -77,6 +80,12 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
         music,
         setVolume: (volume: number) => void change(out, volume),
         setMusicVolume: (volume: number) => void change(musicVolume, volume),
+        /** Other settings than `COMPRESSOR`, and how much others are ducked, from 0 for never to 1. */
+        tune(settings: Readonly<typeof COMPRESSOR>, duckingShare: number): void {
+            ducking = duckingShare;
+            for (const name of Object.keys(settings) as (keyof typeof settings)[])
+                if (effects[name].value !== settings[name]) effects[name].value = settings[name];
+        },
         /** How much of the room is heard next to the effects themselves, from 0 to 1. Costs nothing before. */
         setRoom(share: number): void {
             if (share === roomShare) return;
@@ -91,8 +100,8 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
         },
         /** Makes everything that isn't in front quieter for a moment, by this many dB. */
         duck(by: number, seconds: number, now = context.currentTime): void {
-            duckOne(rest, by, seconds, now);
-            duckOne(music, by * MUSIC_SHARE, seconds, now);
+            duckOne(rest, by * ducking, seconds, now);
+            duckOne(music, by * ducking * MUSIC_SHARE, seconds, now);
         },
     };
 }

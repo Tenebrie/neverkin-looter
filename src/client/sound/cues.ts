@@ -20,7 +20,10 @@ export interface CueDef<Name extends string = string> {
     candidates: readonly string[];
     /** Compared with other cues of the same importance. */
     loudness: number;
-    /** How far each is played higher or lower at most, in semitones. It also gets brighter or duller by that. */
+    /**
+     * How far each is played higher or lower at most, in semitones. It also gets brighter or duller by that.
+     * At least 2 for whatever comes often and has no tune, as it soon sounds repetitive otherwise.
+     */
     pitch: number;
     /** How much louder or quieter each is at most. */
     variation: number;
@@ -46,14 +49,14 @@ const SWING: CueDef<never> = {
 };
 /** All that hits have in common, apart from their sounds. */
 const HIT = {
-    ...{ loudness: -4, pitch: 3, variation: 2, voices: 5, isSudden: true },
+    ...{ loudness: -4, pitch: 4, variation: 2, voices: 5, isSudden: true },
     layers: [{ cue: 'thump', loudness: -8 }],
 } as const;
 const SLAM: CueDef<'thump'> = {
     candidates: ['slam-body1', 'slam-bodyKick'],
-    ...{ loudness: 2, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
+    ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
     layers: [{ cue: 'thump', loudness: 1 }],
-    ducks: { by: -5, seconds: 0.12 },
+    ducks: { by: -3, seconds: 0.12 },
 };
 const ZAP: CueDef<never> = {
     candidates: [
@@ -61,7 +64,7 @@ const ZAP: CueDef<never> = {
         ...['zap-lightningImpact8', 'zap-lightningImpact9', 'zap-lightningImpact10'],
         ...['zap-lightningImpact18'],
     ],
-    ...{ loudness: -6, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
+    ...{ loudness: -6, pitch: 3.5, variation: 2, voices: 3, isSudden: true },
 };
 
 /**
@@ -111,7 +114,7 @@ const STRIKE_CUES = {
     hoofSlam: SLAM,
     shotSwing: {
         candidates: ['shot-revolverClose3', 'shot-beefyClean4', 'shot-beefyRounded3'],
-        ...{ loudness: 1, pitch: 0.7, variation: 1, voices: 3, isSudden: true },
+        ...{ loudness: 1, pitch: 2.5, variation: 1.5, voices: 3, isSudden: true },
     },
     shotHit: {
         candidates: ['shotHit-body54388', 'shotHit-body54389', 'shotHit-human2181'],
@@ -135,7 +138,7 @@ const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>
 const OTHER_CUES = defineCues({
     critical: {
         candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
-        ...{ loudness: 2, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
+        ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: 2 }],
         ducks: { by: -6, seconds: 0.12 },
     },
@@ -179,24 +182,24 @@ const OTHER_CUES = defineCues({
     stepStone: { candidates: ['stepStone-cobble5', 'stepStone-cobble16'], ...STEP },
     dodge: {
         candidates: ['dodge-clothJump5', 'dodge-clothJump7'],
-        ...{ loudness: -6, pitch: 1.5, variation: 1, voices: 2 },
+        ...{ loudness: -6, pitch: 3, variation: 1.5, voices: 2 },
     },
     loot: {
         candidates: [
             ...['loot-leatherDrop1', 'loot-leatherDrop2'],
             ...['loot-armorCommon2', 'loot-armorRare1'],
         ],
-        ...{ loudness: -7, pitch: 1.5, variation: 1.5, voices: 3 },
+        ...{ loudness: -7, pitch: 3, variation: 2, voices: 3 },
     },
     /** For a little scrap on the ground, once enemies drop any. */
     scrap: {
         candidates: ['loot-coinSingle'],
-        ...{ loudness: -7, pitch: 1.5, variation: 1.5, voices: 3 },
+        ...{ loudness: -7, pitch: 3, variation: 2, voices: 3 },
     },
     /** A magic item lands. */
     magic: {
         candidates: ['magic-sparkleCoin1'],
-        ...{ loudness: -5, pitch: 1, variation: 1, voices: 2 },
+        ...{ loudness: -5, pitch: 2, variation: 1, voices: 2 },
         layers: [{ cue: 'loot', loudness: -2 }],
     },
     rare: {
@@ -206,22 +209,22 @@ const OTHER_CUES = defineCues({
     /** A bet at the gambler's table. */
     dice: {
         candidates: ['dice-hardSurface'],
-        ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
+        ...{ loudness: -3, pitch: 2, variation: 1, voices: 2 },
     },
     /** A key turns an affix of an item. */
     keyWind: {
         candidates: ['keyWind-alarmClock1', 'keyWind-alarmClock2'],
-        ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
+        ...{ loudness: -3, pitch: 2, variation: 1, voices: 2 },
     },
     /** A memento gives an item something. */
     mementoGain: {
         candidates: ['mementoGain-solidStrike'],
-        ...{ loudness: -4, pitch: 1, variation: 1, voices: 2 },
+        ...{ loudness: -4, pitch: 2, variation: 1, voices: 2 },
     },
     /** A snow globe is shaken. */
     mementoShake: {
         candidates: ['mementoShake-marbles5'],
-        ...{ loudness: -2, pitch: 1, variation: 1, voices: 2 },
+        ...{ loudness: -2, pitch: 2, variation: 1, voices: 2 },
     },
     /** One of the choir, at the pitch of its note. */
     frogNote: {
@@ -231,20 +234,20 @@ const OTHER_CUES = defineCues({
     /** Swells until what it warns of happens, see `CueCall.lasts`, and then comes `struck`. */
     warning: {
         candidates: ['warning-reverseLow', 'warning-whoosh43093', 'warning-popReverse1'],
-        ...{ loudness: 1, pitch: 0.5, variation: 0, voices: 2 },
+        ...{ loudness: -2, pitch: 1.5, variation: 1, voices: 2 },
         spacing: 0.3,
-        ducks: { by: -8, seconds: 0.35 },
+        ducks: { by: -2, seconds: 0.35 },
     },
     /** The area that was warned of is hit, whether anyone is still there or not. */
     struck: {
         candidates: ['slam-body1', 'slam-bodyKick'],
-        ...{ loudness: -3, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
+        ...{ loudness: -3, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: -4 }],
     },
     /** The same for lightning. */
     thunder: {
         candidates: ['thunder-lightningArea3', 'thunder-lightningArea4'],
-        ...{ loudness: -3, pitch: 1.5, variation: 1.5, voices: 3, isSudden: true },
+        ...{ loudness: -3, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: -4 }],
     },
     portal: {

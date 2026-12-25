@@ -1,4 +1,4 @@
-import { createMixGraph, toGain } from './mixGraph.ts';
+import { COMPRESSOR, createMixGraph, toGain } from './mixGraph.ts';
 import { tunable } from '../tuning.ts';
 import type { Speaker, Voice } from './voices.ts';
 
@@ -15,6 +15,33 @@ const room = tunable('sound.room', 0.25, {
     ...{ least: 0, most: 1 },
     help: 'How much of the room around them effects are heard in: 0 is none, 0.3 a street, 1 a hall',
 });
+
+const ducking = tunable('sound.ducking', 1, {
+    ...{ least: 0, most: 1 },
+    help: 'How much warnings, slams and critical hits turn everything else down: 0 is not at all',
+});
+const compressor = {
+    threshold: tunable('sound.threshold', COMPRESSOR.threshold, {
+        ...{ least: -60, most: 0 },
+        help: 'How loud effects are, in dB, before the compressor turns them down',
+    }),
+    ratio: tunable('sound.ratio', COMPRESSOR.ratio, {
+        ...{ least: 1, most: 20 },
+        help: 'How much the compressor turns down: 1 is not at all, 4 is a lot',
+    }),
+    knee: tunable('sound.knee', COMPRESSOR.knee, {
+        ...{ least: 0, most: 40 },
+        help: 'Over how many dB the compressor sets in, so that it is less sudden',
+    }),
+    attack: tunable('sound.attack', COMPRESSOR.attack, {
+        ...{ least: 0, most: 0.2 },
+        help: 'Seconds until the compressor turns down. More lets the start of hits through',
+    }),
+    release: tunable('sound.release', COMPRESSOR.release, {
+        ...{ least: 0.01, most: 1 },
+        help: 'Seconds until the compressor lets go. Too short makes the sound flutter',
+    }),
+};
 
 export interface Mixer extends Speaker {
     /** Call when the player does something, as browsers allow no sound before. */
@@ -86,6 +113,14 @@ export function createMixer(
             const buffer = buffers.get(voice.sound);
             if (!context || !graph || !buffer) return;
             graph.setRoom(room.value);
+            const { threshold, ratio, knee, attack, release } = compressor;
+            graph.tune(
+                {
+                    ...{ threshold: threshold.value, ratio: ratio.value, knee: knee.value },
+                    ...{ attack: attack.value, release: release.value },
+                },
+                ducking.value,
+            );
             const playbackRate = voice.rate;
             const source = new AudioBufferSourceNode(context, { buffer, playbackRate });
             const gain = new GainNode(context, { gain: toGain(voice.loudness) });

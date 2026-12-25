@@ -143,6 +143,9 @@ whether the method works, before there is any system to regret.
   at once. `?renderer=flat` has no feet, and goes by the distance.
 - All effects are heard in one room, the same everywhere: `tune sound.room` sets how much of it, from 0 to 1. Each
   sound also has its distance as loudness and its place from left to right.
+- `tune sound.` lists what else can be tried while playing: the compressor, and `sound.ducking`, which is how much
+  warnings, slams and critical hits turn everything else down.
+- It is the browser's own Web Audio, without a library.
 - Steps go by what is under them: each deck of the town and the ground of each tileset says its `surface`.
 
 ## To decide

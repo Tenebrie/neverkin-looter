@@ -194,7 +194,7 @@ const OTHER_CUES = defineCues({
     },
     /** An item lands. Better ones add a sound of their own. */
     loot: {
-        candidates: ['loot-armorCommon2', 'loot-armorRare1'],
+        candidates: ['loot-armorRare1'],
         ...{ loudness: -7, pitch: 3, variation: 2, voices: 3 },
     },
     /** For a little scrap on the ground, once enemies drop any. */
@@ -221,9 +221,21 @@ const OTHER_CUES = defineCues({
         layers: [{ cue: 'loot', loudness: -2 }],
     },
     rare: {
-        candidates: ['rare-crystalUse'],
-        ...{ loudness: 0, pitch: 0, variation: 0, voices: 2 },
+        candidates: ['rare-sparkleCoins'],
+        ...{ loudness: -2, pitch: 0, variation: 0, voices: 2 },
+        layers: [{ cue: 'loot', loudness: -5 }],
+    },
+    /** Hardly ever heard, so it may stop a fight for a moment. */
+    legendary: {
+        candidates: ['legendary-sparkleChord'],
+        ...{ loudness: 1, pitch: 0, variation: 0, voices: 1, ducks: { by: -8, seconds: 0.9 } },
         layers: [{ cue: 'loot', loudness: -7 }],
+    },
+    /** A memento lands, unlike any gear. */
+    memento: {
+        candidates: ['rare-crystalUse'],
+        ...{ loudness: -2, pitch: 0, variation: 0, voices: 2 },
+        layers: [{ cue: 'loot', loudness: -6 }],
     },
     /** A bet at the gambler's table. */
     dice: {

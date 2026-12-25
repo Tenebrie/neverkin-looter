@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content, SkillDef } from '../../sim/content.ts';
+import type { MementoDef } from '../../sim/crafting.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { BodyDef, ItemDef } from '../../sim/items.ts';
 import type { RatModel } from '../../sim/models.ts';
@@ -68,6 +69,10 @@ const content: Content = {
         rod: createWeapon('staff'),
         sling: createWeapon('sling'),
         axe: createWeapon('axe'),
+        globe: {
+            ...{ name: 'Globe', icon: '', wornOn: [], shape: ['#'] },
+            memento: { sound: 'shake' } as MementoDef,
+        },
     },
     weaponKinds: {
         handgun: { name: 'handgun', strikes: 'shot' },
@@ -408,6 +413,16 @@ describe('drops', () => {
             ...['loot own', 'rare own', 'magic own'],
         ]);
         expect(hear({ drops: [drop(1, 0.7), drop(2, 0.7, 2)] })).toEqual([]);
+    });
+
+    it('tell legendaries and mementos from everything else', () => {
+        const position = { x: 1, y: 0 };
+        const globe = { id: 2, item: { id: 2, kind: 'globe' }, position, from: position };
+        const items = [{ ...globe, droppedAt: 0 }];
+        hear({ drops: [drop(1, 0.1, 3), drop(2, 0.1)], items });
+        expect(hear({ drops: [drop(1, 0.6, 3), drop(2, 0.6)], items })).toEqual([
+            ...['legendary own', 'memento own'],
+        ]);
     });
 
     it('are silent if they lay there before, or were picked up in the air', () => {

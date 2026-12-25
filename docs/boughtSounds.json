@@ -357,7 +357,8 @@
         "file": "ESM_Battle_Game_Armor_Common_Drop_2_Hit_Ground_Loot_Inventory_One_Shot.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/fd9348661133f9f1d834f5647bb5cd04ba0eb43a18074eb0ce7e200f5693f2d8/esm-battle-game-armor-common-drop-2-hit-ground-loot-inventory-one-shot-wav",
-        "id": "dec14977-5070-457c-b883-f3c2a8468273"
+        "id": "dec14977-5070-457c-b883-f3c2a8468273",
+        "rejected": "Too harsh for something heard so often"
     },
     "loot-armorRare1": {
         "file": "ESM_Battle_Game_Armor_Rare_Drop_1_Gear_Suit_Bag_Inventory_One_Shot.wav",

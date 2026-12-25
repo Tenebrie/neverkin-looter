@@ -100,6 +100,20 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
         { raw: 'lightningArea4', cut: { from: 0, seconds: 1.5 }, fade: 0.9, loudness: 2.5 },
     ],
     'magic-sparkleCoin1': [{ raw: 'sparkleCoin1', cut: { from: 0, seconds: 1.3 }, fade: 0.5 }],
+    // The same family, so that better drops are more of what one already knows: two of them, one higher.
+    'rare-sparkleCoins': [
+        { raw: 'sparkleCoin1', cut: { from: 0, seconds: 1.6 }, fade: 0.7 },
+        { raw: 'sparkleCoin1', cut: { from: 0, seconds: 1.6 }, fade: 0.7, at: 0.13, note: 5 },
+    ],
+    // Until there is one of its own: a chord that climbs, over something deep.
+    'legendary-sparkleChord': [
+        { raw: 'portal-slowDeep', loudness: 2 },
+        { raw: 'kalimbaSoftC2', cut: { from: 0, seconds: 2.6 }, fade: 1.6, at: 0.1, loudness: -3 },
+        ...[0, 4, 7, 12].map((note, index) => ({
+            ...{ raw: 'sparkleCoin1', note, at: 0.1 + index * 0.14 },
+            ...{ cut: { from: 0, seconds: 2.3 }, fade: 1 },
+        })),
+    ],
     // Marbles in a glass, only at first.
     'mementoShake-marbles5': [{ raw: 'marblesGlass5', cut: { from: 0, seconds: 1.05 }, fade: 0.3 }],
     // As loud to the ear as the others of their cue.

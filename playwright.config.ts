@@ -10,8 +10,19 @@ const port =
         .readUInt16BE() %
         500);
 
-/** Chrome, unless `BROWSER=firefox` is set, for problems that only Firefox may have. */
-const isFirefox = process.env.BROWSER === 'firefox';
+/**
+ * Chrome, unless `BROWSER` says otherwise: `firefox` for problems that only Firefox may have, or `chromium` for
+ * the one that Playwright brings, where Chrome isn't installed.
+ */
+const browser = process.env.BROWSER ?? 'chrome';
+
+/** On Linux it draws on the processor unless told otherwise, which is far too slow for the game. */
+const LINUX_GRAPHICS = [
+    '--use-angle=vulkan',
+    '--enable-features=Vulkan',
+    '--enable-unsafe-webgpu',
+    '--ignore-gpu-blocklist',
+];
 
 export default defineConfig({
     testDir: 'tests/game',
@@ -23,7 +34,12 @@ export default defineConfig({
     timeout: 90_000,
     expect: { timeout: 15_000 },
     use: {
-        ...(isFirefox ? { browserName: 'firefox' } : { channel: 'chrome' }),
+        ...(browser === 'firefox'
+            ? { browserName: 'firefox' }
+            : {
+                  channel: browser,
+                  launchOptions: { args: process.platform === 'linux' ? LINUX_GRAPHICS : [] },
+              }),
         baseURL: `http://localhost:${port}`,
         viewport: { width: 1280, height: 720 },
     },

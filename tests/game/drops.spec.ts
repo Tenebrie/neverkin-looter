@@ -40,7 +40,7 @@ test('a monster killed in the rift drops a rolled item that can be picked up', a
     expect(listCarried(player).some(({ id }) => id === drop.id)).toBe(true);
 });
 
-test('a chest in a side room opens once, with three items for the player', async ({
+test('a chest in a side room opens once, with three items and a memento for the player', async ({
     page,
     game,
 }, testInfo) => {
@@ -55,9 +55,9 @@ test('a chest in a side room opens once, with three items for the player', async
     await expect(page.getByText('Open the chest')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('shut.png') });
     await page.keyboard.press('KeyF');
-    await expect.poll(() => game.world.drops.length).toBe(3);
+    await expect.poll(() => game.world.drops.length).toBe(4);
     expect(game.world.drops.every(({ owner }) => owner === player.id)).toBe(true);
-    await expect(page.locator('.drop-label')).toHaveCount(3);
+    await expect(page.locator('.drop-label')).toHaveCount(4);
     await expect(page.getByText('Open the chest')).toBeHidden();
     await page.screenshot({ path: testInfo.outputPath('open.png') });
 });

@@ -51,6 +51,6 @@ test('a rare on the ground shows its name and frame in yellow, and its affixes',
     const lines = tooltip.locator('.affix');
     expect(await lines.count()).toBeGreaterThanOrEqual(rare.affixes.length);
     await expect(tooltip.locator('.affix.prefix').first()).toHaveCSS('color', 'rgb(169, 196, 255)');
-    await expect(tooltip.locator('.affix.suffix').first()).toHaveCSS('color', 'rgb(182, 232, 168)');
+    await expect(tooltip.locator('.affix.suffix').first()).toHaveCSS('color', 'rgb(189, 180, 245)');
     await page.screenshot({ path: testInfo.outputPath('rare.png') });
 });

@@ -46,7 +46,7 @@ export const getResistanceName = (typeName: string) => `${typeName} Resistance`;
 
 /** The alignment and weak alignment of a type are keywords of their own, in its colour. */
 export const getAlignmentName = (typeName: string) => `${typeName} Alignment`;
-export const getWeakAlignmentName = (typeName: string) => `${typeName} Weak Alignment`;
+export const getWeakAlignmentName = (typeName: string) => `Weak ${typeName} Alignment`;
 
 /** The status that hits of a type leave, as texts call it. Some types leave none. */
 const findStatusName = (content: Content, type: DamageType): string | undefined => {

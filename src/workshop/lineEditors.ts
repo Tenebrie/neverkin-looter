@@ -25,7 +25,7 @@ function createAddedLines(workshop: Workshop, about: Subject): Part {
         {
             ...{ label: 'Reads as', rows: 3 },
             placeholder:
-                'As it reads at the top of its tier, such as: Gain 12 barrier when you dodge.',
+                'As it reads at the top of its tier, such as: Gain 12 barrier when you dodge',
         },
         (text) => {
             const added = findAdded(workshop, about);

@@ -1036,7 +1036,8 @@
             }
             /* A word that says what it means when clicked, see keywordStack.ts. */
             .keyword {
-                color: var(--keyword, #ffd98a);
+                /* Dark ones, such as that of blood, are as bright as it takes to read them. */
+                color: oklch(from var(--keyword, #ffd98a) max(l, 0.66) c h);
                 text-decoration: underline dotted
                     color-mix(in srgb, var(--keyword, #ffd98a) 75%, transparent);
                 text-underline-offset: 0.2em;

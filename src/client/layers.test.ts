@@ -17,9 +17,9 @@ it('takes every z-index from the named layers', () => {
     expect(used.filter((value) => !isNamed(value) && value !== '-1')).toEqual([]);
 });
 
-it('puts reports over the terminal, that over edit mode, then panels, then labels in the world', () => {
-    const order = ['report', 'terminal', 'edit-mode', 'explanations', 'menu', 'item-tooltip'];
-    const all = [...order, 'held-item', 'panels', 'hud-front', 'hud', 'labels'];
+it('puts the profiler over reports, then the terminal, that over edit mode, then panels, then labels in the world', () => {
+    const order = ['profiler', 'report', 'terminal', 'edit-mode', 'explanations', 'menu'];
+    const all = [...order, 'item-tooltip', 'held-item', 'panels', 'hud-front', 'hud', 'labels'];
     expect([...layers].sort(([, a], [, b]) => b - a).map(([name]) => name)).toEqual(all);
     expect(new Set(layers.values()).size).toBe(layers.size);
 });

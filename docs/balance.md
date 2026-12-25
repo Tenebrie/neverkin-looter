@@ -52,6 +52,24 @@ brute of ×3 health behind armor took about 15 seconds, which is why magic went 
 Within a role, health × damage per second stays about the same. A monster that hits twice as hard has
 about half the health, so a glass cannon and a tank are equally worth fearing, in different ways.
 
+## Skills: a budget for each category
+
+A draft by the lead developer, 2026-12-26, for the user to decide on. Everything is measured per second against one
+enemy who stands still, with the gear a class starts with. **A builder is 1×.**
+
+| Category                   | Budget                                                                                                    | Why                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Basic                      | 1×                                                                                                        | It also fills the resource, in about 9 s     |
+| Secondary                  | about 1.75×                                                                                               | A full resource lasts 6 to 7 s               |
+| Offense                    | per use, what a spender deals in that time, and a quarter of a builder second for each second of cooldown | Pressing it must always beat not pressing it |
+| Offense, set up well       | two to four times that                                                                                    | The set-up cost time and resource            |
+| Support, movement, utility | next to no damage                                                                                         | They are paid for with what they do          |
+
+- **Several enemies:** a skill for one enemy may deal up to a fifth more against that one. One that hits everybody
+  counts with five enemies, and 3 to 5 times its single damage is fine there.
+- **Risk:** what only works up close may deal about a tenth more than what works from afar.
+- **Combinations aren't in the budget.** What is fun to abuse stays, see `buildDesign.md`.
+
 ## Next
 
 A script could print these numbers for every monster and class, and a test could keep each monster

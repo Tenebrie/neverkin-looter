@@ -4,7 +4,7 @@ title: 'Briar’s skills'
 status: In Progress
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-25T23:17:00Z'
+updated_date: '2026-12-26T00:26:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -109,19 +109,20 @@ The user's design, 2026-12-25. Every skill of every class has one, and the skill
 - R has no category. Stampede stays there for now.
 - Each category has a colour of Briar's, also in the skills' effects, see `forestLook.ts`. The other classes keep their colours for now.
 
-### Review before the end of MVP-3
+### Balance
 
-The lead developer's, 2026-12-25. The kit does what the design says. The damage doesn't yet, measured with the starting spear against targets that stand still, per second against one enemy and five:
+The lead developer's first pass, 2026-12-26, by the draft budget in `docs/balance.md`. Measured with the starting spear against
+targets that stand still, per second against one enemy and five. It waits for the user's playtest.
 
 | Skill | One | Five | Sap per second |
 | --- | --- | --- | --- |
-| Aerial Slam | 48 | 184 | +10.5 |
-| Hoofboxing | 51, or 102 with 5 spears | same | +9.5, or +17 |
-| Pinning Spear | 55 | 160 | -15 |
+| Aerial Slam | 36 | 137 | +10.5 |
+| Hoofboxing | 42, or 68 with 5 spears | same | +9.5, or +17 |
+| Pinning Spear | 62 | 180 | -15 |
 | Guardian's Fury | 67 | 349 | -13 |
-| Natural Nuisance | 50 | 245 | -25 |
+| Natural Nuisance | 57 | 280 | -17 |
 
-- Builders should deal less than spenders, and deal about as much against one enemy.
-- Natural Nuisance costs the most and gains the least.
-- Hind Kick deals about 26 without a set-up, and 110 with 5 spears. Leaving the spears in for Hoofboxing gives more.
+- Builders deal a quarter less than before, and spenders a little more. Natural Nuisance costs 10 sap instead of 15.
+- Hind Kick deals about 50 a kick, and 200 with 5 spears. It was 26 and 110.
+- Tearing loose someone who was Pinned doubles a kick, as before.
 <!-- SECTION:DESCRIPTION:END -->

@@ -3,7 +3,7 @@ import { limitThrow } from '../limitThrow.ts';
 import { costsSap } from '../treeSap.ts';
 import { forBriar } from '../forestLook.ts';
 
-const COST = 15;
+const COST = 10;
 
 /** Thorny roots out of the ground, all at once. */
 export const naturalNuisance = definePlayerSkill({
@@ -17,12 +17,12 @@ export const naturalNuisance = definePlayerSkill({
     vfx: { pose: 'castOnSelf', explosion: 'roots' },
 
     scales: { damage: 'thorns' },
-    adds: { damage: { spell: 1.6 }, bleed: { attack: 0.8 }, radius: { spell: 0.04 } },
+    adds: { damage: { spell: 1.9 }, bleed: { attack: 0.8 }, radius: { spell: 0.04 } },
     windup: 0.26,
     recovery: 0.32,
     moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
-    values: { damage: 2.5, bleed: 0, radius: 1.8, maxThrow: 10, warning: 0.2 },
+    values: { damage: 3, bleed: 0, radius: 1.8, maxThrow: 10, warning: 0.2 },
     ...costsSap(COST),
     outlivesUser: true,
     async execute(ctx) {

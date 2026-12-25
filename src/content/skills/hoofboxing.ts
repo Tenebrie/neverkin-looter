@@ -26,7 +26,7 @@ export const hoofboxing = definePlayerSkill({
     recovery: 0.36,
     moveFactor: 0.25,
     area: { range: 3.2, arc: toRadians(80) },
-    values: { damage: 0.42, deeper: 0.1, sap: 1.2, tapped: 0.2 },
+    values: { damage: 0.34, deeper: 0.05, sap: 1.2, tapped: 0.2 },
     channel: { every: 1, pay: () => true },
     async execute(ctx) {
         const { damage, deeper, sap, tapped } = ctx.values;

@@ -15,7 +15,7 @@ export const aerialSlamFinish = definePlayerSkill({
 
     needs: 'melee',
     scales: { damage: 'weapon' },
-    adds: { damage: { spell: 0.9 }, sap: { spell: 0.06 } },
+    adds: { damage: { spell: 0.65 }, sap: { spell: 0.06 } },
     windup: 0.44,
     recovery: 0.4,
     moveFactor: CAST_PACE,

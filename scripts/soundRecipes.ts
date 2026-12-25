@@ -107,17 +107,13 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'critical-boneSnap2': [{ raw: 'critical-boneSnap2', loudness: -3.5 }],
     'critical-crackBlood1': [{ raw: 'critical-crackBlood1', loudness: 1.5 }],
     'critical-hammerCrunch3': [{ raw: 'critical-hammerCrunch3', loudness: 2 }],
-    // Two warnings are nearly all bass, which small speakers don't play. The third one is over their end.
+    // Both stop at their loudest, so they are let go of just before.
     'warning-reverseLow': [
-        { raw: 'warning-reverseLow' },
-        { raw: 'popReverse1', highs: -8, loudness: -4, at: 0.52 },
+        { raw: 'warning-reverseLow', cut: { from: 0, seconds: 1.5 }, fade: 0.18 },
     ],
     'warning-whoosh43093': [
-        { raw: 'warning-whoosh43093' },
-        { raw: 'popReverse1', highs: -8, loudness: -4, at: 0.06 },
+        { raw: 'warning-whoosh43093', cut: { from: 0, seconds: 0.8 }, fade: 0.18 },
     ],
-    // Aggressive as it is, so from further away.
-    'warning-popReverse1': [{ raw: 'popReverse1', highs: -8, loudness: -4 }],
     // The choir is proud of whoever has grown.
     'levelUp-frogChoir': [
         ...croak(0, 0),

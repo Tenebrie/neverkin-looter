@@ -32,7 +32,9 @@ export interface GameSound {
     playAlone(cue: CueName, sound: string): void;
     /** From 0 to 100, kept in this browser. */
     volume: number;
-    /** Silent while something else has the player's ears, such as the card table. */
+    /** Plays a cue of something that we did in a menu, right where we are. */
+    playOwn(cue: CueName): void;
+    /** Fades out while the game rests, or something else has the player's ears, such as the card table. */
     setAside(isAside: boolean): void;
     /** What was heard in the last `HEARD_WITHIN` seconds, the most frequent first. */
     listHeard(): HeardSound[];
@@ -113,6 +115,11 @@ export function createGameSound(
             const heard = voices.play([{ cue, importance: 'own', fade: 0, pan: 0 }], now());
             lastHeard.add(heard, gameTime);
             return heard.map(({ sound }) => sound).reverse();
+        },
+        playOwn(cue) {
+            counts[cue] = (counts[cue] ?? 0) + 1;
+            const heard = voices.play([{ cue, importance: 'own', fade: 0, pan: 0 }], now());
+            lastHeard.add(heard, gameTime);
         },
         playAlone: (cue, sound) => voices.playAlone(cue, sound, now()),
         get volume() {

@@ -6,17 +6,19 @@ import type { Vec2 } from '../../sim/world.ts';
 import type { Surroundings } from './ambienceLayers.ts';
 import { AMBIENCE_LAYERS, mixAmbience } from './ambienceLayers.ts';
 
-/** The sea is looked for this far away, in world units, in this many directions. */
-const RINGS = [1, 2, 3.5, 5, 7];
-const DIRECTIONS = 12;
-/** The share of what is around someone at an edge that is water. There is no more of it, as nobody walks on it. */
-const ALL_WATER = 0.3;
+/** Water is heard from this far away, in world units, which is more than half of the screen. */
+const EARSHOT = 18;
+/** It is looked for in this many directions, and what the closest of them find counts. */
+const DIRECTIONS = 16;
+const CLOSEST = 5;
+/** How far apart the places are where it is looked for. Gaps between planks are narrower. */
+const STEP = 0.75;
 /** Changes are slow, so it is enough to look again after this many seconds. */
 const LOOK_AGAIN = 0.2;
 
 type Place = Pick<Rift, 'dungeon' | 'tileset' | 'boss'> | null;
 
-/** Tells how much water is around a place in town, from 0 to 1. What is closer counts more. */
+/** Tells how close the water is to a place in town, from 0 out of earshot to about 1 at an edge. */
 export function createWaterFinder(room: Content['room']): (place: Readonly<Vec2>) => number {
     const decks = (room.decks ?? []).map((deck) => toOutline(deck));
     if (decks.length === 0) return () => 0;
@@ -25,16 +27,20 @@ export function createWaterFinder(room: Content['room']): (place: Readonly<Vec2>
             const { x, y } = toLocal(deck, place);
             return Math.abs(x) > deck.halfWidth || Math.abs(y) > deck.halfDepth;
         });
-    return ({ x, y }) => {
-        let [water, all] = [0, 0];
-        for (const distance of RINGS)
-            for (let index = 0; index < DIRECTIONS; index++) {
-                const angle = (index / DIRECTIONS) * 2 * Math.PI;
-                const [toX, toY] = [Math.cos(angle) * distance, Math.sin(angle) * distance];
-                all += 1 / distance;
-                if (isWater({ x: x + toX, y: y + toY })) water += 1 / distance;
-            }
-        return Math.min(1, water / all / ALL_WATER);
+    const findDistance = ({ x, y }: Readonly<Vec2>, angle: number) => {
+        const [toX, toY] = [Math.cos(angle), Math.sin(angle)];
+        for (let distance = STEP; distance < EARSHOT; distance += STEP)
+            if (isWater({ x: x + toX * distance, y: y + toY * distance })) return distance - STEP;
+        return EARSHOT;
+    };
+    return (place) => {
+        const distances = Array.from({ length: DIRECTIONS }, (_, index) =>
+            findDistance(place, (index / DIRECTIONS) * 2 * Math.PI),
+        );
+        // Several, so that a single narrow gap doesn't sound like the open sea.
+        const closest = distances.sort((a, b) => a - b).slice(0, CLOSEST);
+        const average = closest.reduce((sum, distance) => sum + distance, 0) / CLOSEST;
+        return 1 - average / EARSHOT;
     };
 }
 

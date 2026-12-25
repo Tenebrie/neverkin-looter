@@ -9,16 +9,16 @@ const dungeon = {
 };
 const rift = { dungeon, boss: { id: 1, home: { x: 1040, y: 1005 } } };
 
-it('hears more water the closer it is to the edge of the decks', () => {
+it('hears more water the closer it is, from far away and without a jump', () => {
     const find = createWaterFinder(room);
-    const [middle, near, edge, corner] = [0, 10, 14.7]
-        .map((x) => find({ x, y: 0 }))
-        .concat(find({ x: 14.7, y: 14.7 })) as [number, number, number, number];
-    expect(middle).toBe(0);
-    expect(near).toBeGreaterThan(middle);
-    expect(edge).toBeGreaterThan(near);
-    expect(corner).toBeGreaterThanOrEqual(edge);
-    expect(corner).toBeLessThanOrEqual(1);
+    const way = Array.from({ length: 59 }, (_, index) => find({ x: index / 4, y: 0 }));
+    expect(way[0]).toBeLessThan(0.25);
+    expect(way.at(-1)).toBeGreaterThan(0.9);
+    for (const [index, water] of way.entries()) {
+        const before = way[index - 1] ?? water;
+        expect(water).toBeGreaterThanOrEqual(before - 0.001);
+        expect(water - before).toBeLessThan(0.05);
+    }
     expect(createWaterFinder({ width: 9, height: 9 })({ x: 0, y: 0 })).toBe(0);
 });
 
@@ -30,7 +30,7 @@ it('knows how close a boss is', () => {
 });
 
 it('mixes layers that grow with what is around, and that come and go', () => {
-    const grows = { with: 'water', from: 0.5 } as const;
+    const grows = { with: 'water', quieter: 20 } as const;
     const layers = [
         { sound: 'ambience-base', loudness: 0 },
         { sound: 'ambience-sea', loudness: 0, grows },
@@ -39,7 +39,7 @@ it('mixes layers that grow with what is around, and that come and go', () => {
     const mix = (water: number, time: number) => [
         ...mixAmbience(layers, { water, inland: 1 - water, depth: 0 }, time).values(),
     ];
-    expect(mix(0, 0)).toEqual([1, 0.5, 0]);
+    expect(mix(0, 0)).toEqual([1, 0.1, 0]);
     expect(mix(1, 5)).toEqual([1, 1, 1]);
 });
 

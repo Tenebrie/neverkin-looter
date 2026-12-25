@@ -1,5 +1,5 @@
 /** How long loops take to come, to go and to change, about, in seconds. */
-const FADE_SECONDS = 1.2;
+const FADE_SECONDS = 2.5;
 /** After this many times that long, nothing is left of one that goes. */
 const GONE = 5;
 

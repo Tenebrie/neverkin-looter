@@ -6,8 +6,8 @@ import { getClarity, getRoomBoost } from './voices.ts';
 
 /** Voices that give way, and changes of loudness, take about this long, so that they don't click. */
 const SMOOTH_SECONDS = 0.01;
-/** How long a sound takes to fade in that doesn't start at its beginning, in seconds. */
-const LATE_FADE = 0.05;
+/** How much of a sound that doesn't start at its beginning is a fade in, from 0 to 1. It is loud there already. */
+const LATE_FADE = 0.6;
 /** From here up is what makes a sound bright or dull, in Hz. */
 const HIGHS = 2500;
 /** How far to the side a sound goes at the edge of the screen, from 0 to 1. */
@@ -56,8 +56,8 @@ export interface Mixer extends Speaker {
     readonly loaded: Promise<void>;
     /** What plays on and on, by the names of the files, and how loud. All others fade out. */
     setLoops(loops: ReadonlyMap<string, number>): void;
-    /** Of everything, from 0 to 1. */
-    setVolume(volume: number): void;
+    /** Of everything, from 0 to 1. It takes about this many seconds, or is at once. */
+    setVolume(volume: number, seconds?: number): void;
     /** Of the music alone, on top of that. */
     setMusicVolume(volume: number): void;
     /** Where music goes in, once there is any. Undefined before `unlock`. */
@@ -118,9 +118,9 @@ export function createMixer(
             graph?.setAmbience(toGain(ambience.value));
             loopPlayer?.set(loops);
         },
-        setVolume(volume) {
+        setVolume(volume, seconds) {
             volumes.all = volume;
-            graph?.setVolume(volume);
+            graph?.setVolume(volume, seconds);
         },
         setMusicVolume(volume) {
             volumes.music = volume;
@@ -170,9 +170,9 @@ export function createMixer(
             });
             const at = context.currentTime + voice.waits;
             if (voice.skips > 0) {
-                // It is loud already where it begins, which would click.
+                const seconds = (buffer.duration - voice.skips) / voice.rate;
                 gain.gain.setValueAtTime(0, at);
-                gain.gain.linearRampToValueAtTime(toGain(voice.loudness), at + LATE_FADE);
+                gain.gain.linearRampToValueAtTime(toGain(voice.loudness), at + seconds * LATE_FADE);
             }
             source.start(at, voice.skips);
         },

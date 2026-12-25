@@ -1,8 +1,8 @@
 import type { Ambience } from '../../sim/ambiences.ts';
 
 /**
- * What makes something louder or quieter as we walk, each from 0 to 1: how much water is around us, how much
- * there isn't, and how close we are to a rift's boss.
+ * What makes something louder or quieter as we walk, each from 0 to 1: how close the water is, how far away it
+ * is, and how close we are to a rift's boss.
  */
 export interface Surroundings {
     water: number;
@@ -17,7 +17,10 @@ export interface AmbienceLayer {
     /** In dB, where it is loudest. 0 is about as loud as a hit, but all the time. */
     loudness: number;
     /** What it grows with. Without it, it is the same everywhere. */
-    grows?: { with: keyof Surroundings; /** What is left of it at 0, from 0 to 1. */ from: number };
+    grows?: {
+        with: keyof Surroundings;
+        /** How much quieter it is at 0, in dB. Between, it changes evenly to our ears. */ quieter: number;
+    };
     /** Comes and goes by itself, once in this many seconds, down to nothing. */
     swells?: number;
 }
@@ -28,15 +31,15 @@ export const AMBIENCE_LAYERS: Readonly<Record<Ambience, readonly AmbienceLayer[]
         { sound: 'ambience-lakeDock', loudness: -16 },
         {
             ...{ sound: 'ambience-waterRipple', loudness: -13 },
-            grows: { with: 'water', from: 0.12 },
+            grows: { with: 'water', quieter: 24 },
         },
         // Against the hulls, only right at an edge.
-        { sound: 'ambience-waterHull', loudness: -14, grows: { with: 'water', from: 0 } },
-        { sound: 'ambience-crickets', loudness: -24, grows: { with: 'inland', from: 0.2 } },
+        { sound: 'ambience-waterHull', loudness: -14, grows: { with: 'water', quieter: 45 } },
+        { sound: 'ambience-crickets', loudness: -24, grows: { with: 'inland', quieter: 14 } },
     ],
     sunkenHarbour: [
-        { sound: 'ambience-caveRumble', loudness: -13, grows: { with: 'depth', from: 0.4 } },
-        { sound: 'ambience-caveDrips', loudness: -15, grows: { with: 'depth', from: 0.7 } },
+        { sound: 'ambience-caveRumble', loudness: -13, grows: { with: 'depth', quieter: 8 } },
+        { sound: 'ambience-caveDrips', loudness: -15, grows: { with: 'depth', quieter: 3 } },
         { sound: 'ambience-gustyWind', loudness: -17, swells: 47 },
         // The sea that never quite left.
         { sound: 'ambience-waterHull', loudness: -19, swells: 71 },
@@ -61,9 +64,9 @@ export function mixAmbience(
 ): Map<string, number> {
     const mix = new Map<string, number>();
     for (const { sound, loudness, grows, swells } of layers) {
-        const grown = grows ? grows.from + (1 - grows.from) * around[grows.with] : 1;
+        const less = grows ? grows.quieter * (1 - around[grows.with]) : 0;
         const swell = swells ? (1 - Math.cos((2 * Math.PI * time) / swells)) / 2 : 1;
-        const share = grown * swell;
+        const share = swell * 10 ** (-less / 20);
         mix.set(sound, share < SILENT ? 0 : share * 10 ** (loudness / 20));
     }
     return mix;

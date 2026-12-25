@@ -10,6 +10,9 @@ const isLoop = (sound: string) => sound.startsWith('ambience-');
 const VOLUME_STORED_AS = 'entailorment-volume';
 const USUAL_VOLUME = 70;
 
+/** How long everything takes to fade out and back in, in seconds. */
+const ASIDE_SECONDS = 0.5;
+
 /** Twice as many percent are about twice as loud to us. */
 const toLoudness = (percent: number): number => (percent / 100) ** 2;
 
@@ -27,7 +30,7 @@ export interface PageMixer {
     isThere(sound: string): boolean;
     /** From 0 to 100, kept in this browser for all of its pages. */
     volume: number;
-    /** Silent for as long as something else has the player's ears. */
+    /** Fades out for as long as the game has no part in what the player hears. May be called every frame. */
     setAside(isAside: boolean): void;
 }
 
@@ -43,7 +46,8 @@ export function createPageMixer(): PageMixer {
               SOUND_FILES.filter((sound) => !isLoop(sound)),
               { all: toLoudness(volume), music: 1 },
           );
-    const applyVolume = () => mixer.setVolume(isAside ? 0 : toLoudness(volume));
+    const applyVolume = (seconds?: number) =>
+        mixer.setVolume(isAside ? 0 : toLoudness(volume), seconds);
 
     // Before anything that keeps presses to itself.
     for (const type of ['pointerdown', 'keydown'] as const)
@@ -62,8 +66,9 @@ export function createPageMixer(): PageMixer {
             applyVolume();
         },
         setAside(isIt) {
+            if (isIt === isAside) return;
             isAside = isIt;
-            applyVolume();
+            applyVolume(ASIDE_SECONDS);
         },
     };
 }

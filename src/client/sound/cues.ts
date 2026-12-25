@@ -202,6 +202,18 @@ const OTHER_CUES = defineCues({
         candidates: ['loot-coinSingle'],
         ...{ loudness: -7, pitch: 3, variation: 2, voices: 3 },
     },
+    /** Something was bought: it changes hands, and the scrap for it after. */
+    buy: {
+        candidates: ['loot-leatherDrop1', 'loot-leatherDrop2'],
+        ...{ loudness: -6, pitch: 2, variation: 1, voices: 2 },
+        layers: [{ cue: 'scrap', loudness: -5 }],
+    },
+    /** Something was sold. The scrap is what one hears. */
+    sell: {
+        candidates: ['loot-coinSingle'],
+        ...{ loudness: -4, pitch: 3, variation: 1, voices: 2 },
+        layers: [{ cue: 'drop', loudness: -4 }],
+    },
     /** A magic item lands. */
     magic: {
         candidates: ['magic-sparkleCoin1'],
@@ -240,8 +252,8 @@ const OTHER_CUES = defineCues({
     },
     /** Swells until what it warns of happens, see `CueCall.lasts`, and then comes `struck`. */
     warning: {
-        candidates: ['warning-reverseLow', 'warning-whoosh43093', 'warning-popReverse1'],
-        ...{ loudness: -2, pitch: 1.5, variation: 1, voices: 2 },
+        candidates: ['warning-reverseLow', 'warning-whoosh43093'],
+        ...{ loudness: -7, pitch: 1.5, variation: 1, voices: 2 },
         spacing: 0.3,
     },
     /** The area that was warned of is hit, whether anyone is still there or not. */

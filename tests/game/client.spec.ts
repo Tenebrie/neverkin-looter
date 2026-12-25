@@ -46,6 +46,29 @@ for (const renderer of ['three', 'flat']) {
     });
 }
 
+test('keeps facing the same way while a menu is read, until it closes', async ({ page }) => {
+    await page.goto('/?renderer=flat');
+    await expect(page.locator('body[data-ready="true"]')).toBeAttached({ timeout: 15_000 });
+    const getFacing = async () => (await readPlayer(page)).facing;
+    await page.mouse.move(1000, 360);
+    await expect.poll(getFacing).toBeCloseTo(0, 1);
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory')).toBeVisible();
+    const before = await getFacing();
+    for (const [x, y] of [
+        [640, 100],
+        [200, 360],
+        [640, 700],
+    ] as const) {
+        await page.mouse.move(x, y);
+        await page.waitForTimeout(150);
+        expect(await getFacing()).toBeCloseTo(before, 3);
+    }
+    await page.keyboard.press('KeyI');
+    await page.mouse.move(640, 100);
+    await expect.poll(getFacing).toBeCloseTo(-Math.PI / 2, 1);
+});
+
 test('stops when the window loses focus', async ({ page }) => {
     await page.goto('/?renderer=flat');
     await page.keyboard.down('KeyD');

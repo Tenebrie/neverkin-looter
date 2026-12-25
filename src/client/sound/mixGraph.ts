@@ -74,8 +74,8 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
     /** How much of what is asked for others are ducked, from 0 to 1. */
     let ducking = 1;
 
-    const change = ({ gain }: GainNode, wanted: number) =>
-        gain.setTargetAtTime(wanted, context.currentTime, SMOOTH_SECONDS);
+    const change = ({ gain }: GainNode, wanted: number, seconds = 3 * SMOOTH_SECONDS) =>
+        gain.setTargetAtTime(wanted, context.currentTime, seconds / 3);
     const duckOne = ({ gain }: GainNode, by: number, seconds: number, now: number) => {
         // A return that hasn't begun is put off.
         gain.cancelScheduledValues(now);
@@ -90,7 +90,7 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
         /** What a place sounds like by itself. Nothing ducks it, as it is what everything else is heard over. */
         ambience,
         setAmbience: (volume: number) => void change(ambience, volume),
-        setVolume: (volume: number) => void change(out, volume),
+        setVolume: (volume: number, seconds?: number) => void change(out, volume, seconds),
         setMusicVolume: (volume: number) => void change(musicVolume, volume * toGain(MUSIC_TRIM)),
         /** Other settings than `COMPRESSOR`, and how much others are ducked, from 0 for never to 1. */
         tune(settings: Readonly<typeof COMPRESSOR>, duckingShare: number): void {

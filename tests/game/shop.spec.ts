@@ -172,6 +172,9 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     expect(getAccount(game).scrap).toBe(13);
     expect(await shop.boundingBox()).toEqual(size);
     expect(game.world.drops).toEqual([]);
+    // Each was heard once, and what was too expensive wasn't.
+    const { buy, sell } = await page.evaluate(() => window.game?.sound.counts ?? {});
+    expect({ buy, sell }).toEqual({ buy: 2, sell: 3 });
 
     // Out of reach it closes, and the bag stays open.
     getPlayer(game).position = { x: dealer.position.x, y: dealer.position.y + 14 };

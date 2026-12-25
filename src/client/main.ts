@@ -199,7 +199,6 @@ const cardTable = createCardTable(document.body, {
     say: (text) => hud.say(text),
     onToggle() {
         updateMenu();
-        sound.setAside(cardTable.isOpen);
         input.forget();
     },
 });
@@ -296,6 +295,7 @@ const inventory = createInventoryPanel(document.body, content, (action) => {
         const problem = planTrade(content, world, player, action);
         const text = typeof problem === 'string' && describeProblem(problem);
         if (text) hud.say(text);
+        else sound.playOwn(action.type);
     }
     itemActions.push(action);
 });
@@ -604,11 +604,17 @@ const advance = createFixedStep(() => {
         renderer.screenToGround(input.pointer()),
     );
     const { x, y } = player.position;
+    // Whoever stands and reads a menu keeps facing the same way, by aiming at their own feet.
+    const isBrowsing =
+        (inventory.isOpen || skillMenu.isOpen || choiceBox.isOpen) &&
+        !(move.x || move.y || skill !== undefined || player.action || lockedOn || pointedAlly);
     // An ally to heal goes before whoever we are locked on to, and walking.
     const live =
         walk?.type === 'walk' && !lockedOn && !pointedAlly
             ? { x: x + move.x * 5, y: y + move.y * 5 }
-            : getAimOf(player, pointedAlly?.position ?? seen);
+            : isBrowsing
+              ? { x, y }
+              : getAimOf(player, pointedAlly?.position ?? seen);
     // Once its key is up, a skill still goes where the pointer was, and only then follows it again.
     const kept = pressAim.find(
         content,
@@ -794,10 +800,12 @@ function frame(time: number) {
     const isAlone = session.world.actors.every(
         (actor) => actor.id === player?.id || !isPlayer(content, actor),
     );
+    const isPaused = paused || (menu.isOpen && isAlone);
+    sound.setAside(isPaused || !player || cardTable.isOpen);
     menu.show({
         connected: player !== undefined && !session.isWaiting && !session.isReplaced,
         isReplaced: session.isReplaced,
-        paused: paused || (menu.isOpen && isAlone),
+        paused: isPaused,
         isChoosing: choice !== undefined && !isGoingBack,
         canLeave: session.character !== undefined && !isFarAway,
         saveProblem: session.saveProblem,

@@ -131,12 +131,14 @@ whether the method works, before there is any system to regret.
   sounds borrows those of the closest material, or else the ones for any, so new skills and weapons need
   nothing of their own. Unique sounds are extras.
 - A warning swells until the area is hit, and `struck` is heard right then, whether it hits anyone or not. The mixer
-  fits the swell to the time there is: it stretches a little, then waits or leaves out the beginning.
+  fits the swell to the time there is: it stretches a little, then waits or leaves out the beginning. Then it fades in,
+  as it would begin in the middle of something loud.
 - Every foot is heard as it is drawn coming down (`treads.ts`), so a file for steps has a single beat and begins
   at once. `?renderer=flat` has no feet, and goes by the distance.
 - Steps go by what is under them: each deck of the town and the ground of each tileset says its `surface`.
 - All effects are heard in one room, the same everywhere: `tune sound.room` sets how much of it, from 0 to 1. What is
   further away is quieter, duller, and has more of the room.
+- Everything fades out while the game is paused, at the card table, and before there is a character.
 - A place has an `ambience`, and `ambienceLayers.ts` says which loops that is. Each is the same everywhere, grows with
   the water around us or with how close a rift's boss is, or comes and goes by itself. `tune sound.ambience` makes
   them all louder or quieter. Together they are 15 to 20 dB under a fight.
@@ -156,7 +158,7 @@ whether the method works, before there is any system to regret.
 
 ## Decided
 
-- 2026-12-23: Splice may be used, and credits spent freely, as there are thousands. The user connects it,
+- 2026-12-23: Splice may be used, and credits spent freely on sounds that the user has said yes to, as there are thousands. The user connects it,
   and exploring it comes first in MVP-3, because it is the largest unknown.
 - 2026-12-23: It sounds heavier than it looks, and closer to real than to toys. The user counts on effects
   and mixing for the rest.

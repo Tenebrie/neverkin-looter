@@ -42,7 +42,7 @@ for (const renderer of ['three', 'flat']) {
         // A spear catches whoever was kicked into the air.
         const grunt = add('grunt', 1.8);
         const { x: start } = grunt.position;
-        await page.keyboard.press('KeyE');
+        await page.keyboard.press('KeyQ');
         await expect.poll(() => 'airborne' in grunt.buffs, { intervals: [10] }).toBe(true);
         // Up there until the spear comes, however slowly a busy browser gets to throw it.
         Object.assign(grunt.buffs.airborne ?? {}, { ticksLeft: 60 * TICK_RATE });
@@ -60,7 +60,7 @@ for (const renderer of ['three', 'flat']) {
         briar.health = 40;
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         await untilFree(page);
-        await page.keyboard.press('Digit1');
+        await page.keyboard.press('KeyE');
         await expect.poll(() => 'sapflowing' in briar.buffs).toBe(true);
         await photograph('sapflow');
         await expect.poll(() => briar.health).toBeGreaterThan(60);
@@ -92,7 +92,7 @@ for (const renderer of ['three', 'flat']) {
         await photograph('broken');
         await page.mouse.up();
         await untilFree(page);
-        await page.keyboard.press('KeyE');
+        await page.keyboard.press('KeyQ');
         const isKicking = () => briar.action?.skill === 'hindKick' && briar.action.executed;
         await expect.poll(isKicking, { intervals: [10] }).toBe(true);
         await photograph('kick');

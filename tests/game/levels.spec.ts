@@ -43,7 +43,7 @@ test('a new level opens a skill, and says so', async ({ page, game }, testInfo) 
         'data-state',
         'locked',
     );
-    await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyQ');
     await expect.poll(() => briar.cooldowns.hindKick ?? 0).toBeGreaterThan(0);
 });
 

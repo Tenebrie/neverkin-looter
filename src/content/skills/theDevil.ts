@@ -33,7 +33,7 @@ export const theDevil = definePlayerSkill({
     icon: 'M4 2 C4 7 6 9 8 9.5 A6 6 0 0 1 16 9.5 C18 9 20 7 20 2 C23 8 21 12 18 13 A6.2 6.2 0 0 1 6 13 C3 12 1 8 4 2 Z M11 19 L13 19 L13 23 L11 23 Z',
     theme: { hot: 0xffc8f4, main: 0xd83aff, deep: 0x4a0a70 },
     vfx: { cast: 'throw', pose: 'deal', flight: 'card', explosion: 'moonburst' },
-    section: 'power',
+    category: 'offense',
 
     scales: { damage: 'spell' },
     windup: 0.12,

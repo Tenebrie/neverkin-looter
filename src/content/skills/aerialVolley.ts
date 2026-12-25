@@ -1,7 +1,8 @@
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { flyToFirst } from '../straightFlight.ts';
-import { gainSap, LEAF_THEME } from '../treeSap.ts';
+import { gainSap } from '../treeSap.ts';
 import { everyThirdIs, FINISH, STRIKE } from './aerialSlam.ts';
+import { forBriar } from '../forestLook.ts';
 
 /** Seconds that a thorn flies to the end of its range, as the `thorn` effect draws it. */
 export const THORN_FLIGHT = 0.35;
@@ -15,9 +16,8 @@ export const aerialVolley = definePlayerSkill({
     description: ({ damage, sap }) =>
         `Shoot a thorn that deals ${damage} damage to the first enemy in its way. Every third one bursts for ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that, and throws everyone near it up and back: they are Airborne.\nHitting anyone gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the burst.`,
     icon: THORN_ICON,
-    theme: LEAF_THEME,
+    ...forBriar('basic'),
     vfx: { cast: 'thorn', castLands: true, pose: 'quickShot' },
-    section: 'attack',
 
     needs: 'ranged',
     scales: { damage: 'weapon' },

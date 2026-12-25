@@ -6,7 +6,7 @@ export const strike = definePlayerSkill({
     icon: 'M4 20 C9 19 18 13 20 3 C22 12 16 21 4 20 Z M3 14 C7 13 12 9 13 3 C15 9 11 15 3 14 Z',
     theme: { hot: 0xe4fbff, main: 0x2fb4ff, deep: 0x1436b8 },
     vfx: { cast: 'slash' },
-    section: 'attack',
+    category: 'basic',
 
     scales: { damage: 'attack' },
     windup: 0.08,

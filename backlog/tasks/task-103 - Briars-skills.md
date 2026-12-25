@@ -4,7 +4,7 @@ title: 'Briar’s skills'
 status: In Progress
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-25T16:55:00Z'
+updated_date: '2026-12-25T19:38:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -93,4 +93,19 @@ These wait for the same playtest.
 - Affixes are listed in the order of the character sheet, which always lists Might and the like. A weapon's bar counts its alignment affixes.
 - Armor while stationary can't roll on weapons.
 - Every hoof and foot is heard as it comes down, instead of one sound every few steps. On the spot they are softer.
+### Categories
+
+The user's design, 2026-12-25. Every skill of every class has one, and the skill menu lists them by it.
+
+| Category | What for | Usual key | Briar's |
+| --- | --- | --- | --- |
+| Basic | Builds up the resource | LMB | Aerial Slam, Hoofboxing |
+| Secondary | Spends it, without a cooldown that matters | RMB | Pinning Spear, Guardian's Fury, Natural Nuisance, Stampede |
+| Offense | Damage with a cooldown | Q | Hind Kick |
+| Support | Heals or protects | E | Sapflow, Nature Reserve |
+| Movement | Dodges | Space | Leap |
+| Utility | Anything else | 1 | Hoofboop |
+
+- R has no category. Stampede stays there for now.
+- Each category has a colour of Briar's, also in the skills' effects, see `forestLook.ts`. The other classes keep their colours for now.
 <!-- SECTION:DESCRIPTION:END -->

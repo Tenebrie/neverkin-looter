@@ -10,7 +10,7 @@ export const wither = definePlayerSkill({
     icon: 'M12 22 C12 16 11 13 7 11 C3 9 3 5 4 3 C9 3 12 6 12.5 10 C13 7 16 5 20 6 C20 10 17 12.5 14 12.5 C13.5 15 13.6 18 14 22 Z',
     theme: CARD_THEMES.death,
     vfx: { cast: 'throw', pose: 'deal', flight: 'card', explosion: 'curse' },
-    section: 'utility',
+    category: 'utility',
 
     scales: { damage: 'spell' },
     windup: 0.12,

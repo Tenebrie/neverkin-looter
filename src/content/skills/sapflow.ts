@@ -1,7 +1,8 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
-import { costsSap, SAP_THEME } from '../treeSap.ts';
+import { costsSap } from '../treeSap.ts';
+import { forBriar, FOREST_THEMES } from '../forestLook.ts';
 
 const COST = 40;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -16,7 +17,7 @@ export const sapflowing: BuffDef = {
     // The skill has the same name.
     onlyWhereMarked: true,
     icon: ICON,
-    theme: SAP_THEME,
+    theme: FOREST_THEMES.support,
     vfx: { mark: 'sprouts' },
     seconds: SECONDS,
 };
@@ -27,9 +28,8 @@ export const sapflow = definePlayerSkill({
     description: ({ healing, now }) =>
         `Heal yourself, and allies where you aim, for ${percent(healing * now)} of their health at once and ${percent(healing * (1 - now))} over ${SECONDS} s. Healing that is still to come adds up.\nCosts ${COST} sap.`,
     icon: ICON,
-    theme: SAP_THEME,
+    ...forBriar('support'),
     vfx: { cast: 'throw', pose: 'castOnSelf', flight: 'orb', explosion: 'bloom' },
-    section: 'utility',
 
     windup: 0.14,
     recovery: 0.28,

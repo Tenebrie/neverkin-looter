@@ -21,7 +21,7 @@ export const fabulousDraw = definePlayerSkill({
         withBuff: NEXT_CARD_COLORS,
         variants: CARD_VARIANTS,
     },
-    section: 'attack',
+    category: 'basic',
 
     scales: { damage: 'spell', tower: 'spell' },
     windup: 0.38,

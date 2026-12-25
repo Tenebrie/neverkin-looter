@@ -68,7 +68,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             if (note !== undefined) appendKeywordText(create('note', parent), note, keywords);
         };
 
-        const offence = section('Offence');
+        const offence = section('Offense');
         const weapons = getWeapons(content, player);
         const flat = stats.attackDamage;
         const rolls = (
@@ -121,7 +121,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
 
         createAlignmentBar(offence, content, listShares(getAlignment(content, player)));
 
-        const defence = section('Defence');
+        const defence = section('Defense');
         const maxHealth = getMaxHealth(content, player);
         line(defence, 'Health', `${whole(player.health)} / ${whole(maxHealth)}`);
         const armor = getArmor(content, player);

@@ -411,6 +411,8 @@ export function createInventoryPanel(
         if (!inventory || !body) return;
         // It was meant for an empty hand.
         if (performance.now() - swappedAt < REACTION_MS) return;
+        // Sending something across never uses anything on it.
+        if (isToss) crafting.stop();
         if (crafting.isUsing) {
             const under = getItemUnder();
             const isSwitching = isQuick && under && getItemDef(content, under.kind).memento;

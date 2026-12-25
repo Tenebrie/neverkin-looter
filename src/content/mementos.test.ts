@@ -1,9 +1,19 @@
 import { expect, it } from 'vitest';
-import { defineAffix, getRarity, listAffixesFor, rollItem } from '../sim/affixes.ts';
+import {
+    defineAffix,
+    getAffixDef,
+    getRarity,
+    getTier,
+    growValue,
+    listAffixesFor,
+    RARITIES,
+    rollItem,
+} from '../sim/affixes.ts';
+import type { Content } from '../sim/content.ts';
 import type { CraftOutcome } from '../sim/crafting.ts';
 import { craft, listOutcomes } from '../sim/crafting.ts';
 import type { Item } from '../sim/items.ts';
-import { createRng } from '../sim/rng.ts';
+import { createRng, getNextFloat } from '../sim/rng.ts';
 import { content } from './gameContent.ts';
 
 const { items } = content;
@@ -101,4 +111,73 @@ it('levels all other affixes with the chosen one, and leaves alone what always r
             expect(use('spiritLevel', levelled, id)).toBeUndefined();
         }
     }
+});
+
+it('never climbs to a perfect item by levelling back and forth', () => {
+    // One with many values, and one with two, which would round up.
+    const ward = (family: string, max: number) =>
+        defineAffix({
+            ...{ name: '', kind: 'prefix', family, rollsOn: { torso: 'any' } },
+            tiers: [{ level: 1, min: 1, max }],
+        });
+    const own = { ...content, affixes: { fine: ward('fine', 11), coarse: ward('coarse', 2) } };
+    const affixes = [
+        { id: 'fine', value: 6 },
+        { id: 'coarse', value: 1 },
+    ];
+    const vest = { id: 1, kind: 'quiltedVest', level: 1, affixes };
+    const [outcome] = listOutcomes(own, { kind: 'spiritLevel' }, vest, 'fine');
+    expect(outcome).toBeUndefined();
+    const lucky = {
+        ...vest,
+        affixes: [
+            { id: 'fine', value: 10 },
+            { id: 'coarse', value: 2 },
+        ],
+    };
+    const [levelled] = listOutcomes(own, { kind: 'spiritLevel' }, lucky, 'fine');
+    expect(levelled?.affixes).toEqual([
+        { id: 'fine', value: 10 },
+        { id: 'coarse', value: 1 },
+    ]);
+});
+
+it('keeps items within the rules of rarities, families and limits, whatever is used on them', () => {
+    const mementos = Object.keys(items).filter(
+        (kind) => (items as Content['items'])?.[kind]?.memento,
+    );
+    let crafted = 0;
+    for (const [kind, def] of Object.entries(items)) {
+        if (def.memento) continue;
+        for (const level of [1, 6, 20]) {
+            const rng = createRng(level);
+            const random = (count: number) => Math.floor(getNextFloat(rng) * count);
+            let item: Item = { id: 1, ...rollItem(content, kind, level, 'magic', rng) };
+            for (let step = 0; step < 40; step++) {
+                const tool = mementos[random(mementos.length)] ?? '';
+                const ids = [null, ...(item.affixes ?? []).map(({ id }) => id)];
+                const next = use(tool, item, ids[random(ids.length)] ?? null, step);
+                if (!next) continue;
+                crafted++;
+                const all = (next.affixes ?? []).map((one) => {
+                    const affix = getAffixDef(content, one.id);
+                    return { ...one, affix, tier: getTier(affix, level) };
+                });
+                const families = all.map(({ affix }) => affix.family);
+                expect(new Set(families).size, families.join()).toBe(families.length);
+                const { ofEach } = RARITIES[getRarity(next)];
+                for (const side of ['prefix', 'suffix'])
+                    expect(
+                        all.filter(({ affix }) => affix.kind === side).length,
+                    ).toBeLessThanOrEqual(ofEach);
+                for (const { id, value, affix, tier } of all) {
+                    if (!tier) throw new Error(`${id} has no tier at ${level}`);
+                    expect(value, id).toBeGreaterThanOrEqual(growValue(affix, tier.min, level));
+                    expect(value, id).toBeLessThanOrEqual(growValue(affix, tier.max, level));
+                }
+                item = next;
+            }
+        }
+    }
+    expect(crafted).toBeGreaterThan(500);
 });

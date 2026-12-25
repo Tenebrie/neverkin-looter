@@ -27,7 +27,7 @@ const CURSOR_SIZE = 44;
 /** Less than anyone needs to see what came of a turn, and more than a double click takes, in milliseconds. */
 const REACTION_MS = 200;
 /** The server has answered by then, or never will, in milliseconds. */
-const ANSWER_MS = 1000;
+const ANSWER_MS = 3000;
 /** With more than this, a list of all that could come of it would fill the window. */
 const MOST_LISTED = 12;
 
@@ -136,15 +136,18 @@ export function createCraftPicker(
 
     /** When the list opened or a row last changed, which a second click right after can't have been meant for. */
     let changedAt = -Infinity;
-    /** What it was used on as a whole, until that has changed. */
-    let asked: { item: Item; at: number } | undefined;
+    /** What it was used on as a whole, by the item's id, with what it had then. */
+    const asked = new Map<number, { affixes: string; at: number }>();
+    const listIds = ({ affixes = [] }: Item) => affixes.map(({ id }) => id).join();
 
     /** Uses it on a whole item, once for each click that could be meant so. */
     const useOn = (tool: Item, item: Item) => {
         const now = performance.now();
-        const isWaiting = asked?.item === item && now - asked.at < ANSWER_MS;
+        const affixes = listIds(item);
+        const before = asked.get(item.id);
+        const isWaiting = before?.affixes === affixes && now - before.at < ANSWER_MS;
         if (isWaiting || now - changedAt < REACTION_MS) return;
-        asked = { item, at: now };
+        asked.set(item.id, { affixes, at: now });
         act({ type: 'craft', tool: tool.id, item: item.id, affix: null });
     };
 
@@ -260,8 +263,10 @@ export function createCraftPicker(
             const isSame = now === inventory;
             inventory = now;
             if (toolId === undefined || isSame) return;
-            if (asked && !listTargets().includes(asked.item)) {
-                asked = undefined;
+            for (const item of listTargets()) {
+                const before = asked.get(item.id);
+                if (!before || before.affixes === listIds(item)) continue;
+                asked.delete(item.id);
                 changedAt = performance.now();
             }
             const tool = findTool();

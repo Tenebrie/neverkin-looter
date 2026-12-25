@@ -21,6 +21,9 @@ import { takeFromStack } from './stacks.ts';
 // Mementos are items that are used up on others. Each says in content what could come of it, with the
 // `list` functions here. Clients work that out too, to show it, and the server rolls what does.
 
+/** Absorbs floating point error. */
+const TINY = 1e-9;
+
 export type CraftAction = Extract<ItemAction, { type: 'craft' }>;
 
 /** An affix that has yet to roll its value. */
@@ -176,7 +179,11 @@ export function getRollShare(
     return Math.min(1, Math.max(0, share));
 }
 
-/** An affix as it would be if it had rolled so well. The same object, if that changes nothing. */
+/**
+ * An affix as it would be if it had rolled so well, or as close below that as its values allow. Never better, or
+ * levelling back and forth between affixes with few values would climb to the top. The same object, if that
+ * changes nothing.
+ */
 export function rollAt(
     content: Content,
     item: Item,
@@ -185,8 +192,11 @@ export function rollAt(
 ): RolledAffix {
     const limits = getLimits(content, item, rolled);
     if (!limits || limits.high === limits.low) return rolled;
-    const { affix, tier, level } = limits;
-    const value = growValue(affix, tier.min + Math.round(share * (tier.max - tier.min)), level);
+    const { affix, tier, level, low, high } = limits;
+    const values = Array.from({ length: tier.max - tier.min + 1 }, (_, index) =>
+        growValue(affix, tier.max - index, level),
+    );
+    const value = values.find((one) => (one - low) / (high - low) <= share + TINY) ?? low;
     return value === rolled.value ? rolled : { ...rolled, value };
 }
 

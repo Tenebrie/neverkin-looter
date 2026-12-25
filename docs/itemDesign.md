@@ -211,7 +211,7 @@ feeling that there is always something to do and a safe way to improve.
   can't be turned. So the order of affixes in `allAffixes.ts` is part of the game's design.
 - **The Snow Globe** replaces an affix with any other that the item can have, never the same one. Meant to be rare.
 - **The Spirit Level** (by the lead developer) makes all other affixes as good a roll as the chosen one, for better or
-  worse. One perfect roll makes a perfect item, so it is meant to be rare.
+  worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. One perfect roll makes a perfect item, so it is meant to be rare.
 - **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
   couldn't roll them any more. This allows combinations that never drop, which is what the user wants
   crafting to be (2026-12-25). Keep it.

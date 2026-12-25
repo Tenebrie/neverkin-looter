@@ -18,9 +18,7 @@ import {
     getCriticalDamage,
     getPointShare,
 } from '../sim/statPoints.ts';
-import type { StatName } from '../sim/stats.ts';
 import {
-    DAMAGE_TYPES,
     getAlignment,
     getStats,
     getWeapons,
@@ -33,25 +31,11 @@ import type { Actor } from '../sim/world.ts';
 import { createAlignmentBar, listShares } from './alignmentBar.ts';
 import { create, css, markAsPanel } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
+import { MORE_DEFENCE, MORE_OFFENCE } from './statOrder.ts';
 import { formatStat, getStatName, getTypeName } from './statText.ts';
 
 /** Hits that armor is shown against, small and large. */
 const SAMPLE_HITS = [10, 40];
-
-// Stats that are worth a line only when something gives them.
-const MORE_OFFENCE: readonly Exclude<StatName, PointStat>[] = [
-    ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
-    ...DAMAGE_TYPES.map((type) => `${type}BuildUp` as const),
-    'tempo',
-];
-const MORE_DEFENCE: readonly Exclude<StatName, PointStat>[] = [
-    'barrierSooner',
-    'naturalHealthRecovery',
-    'fortitude',
-    'naturalResistanceRecovery',
-    'dodgeRecovery',
-    'stealth',
-];
 
 const whole = (value: number) => `${Math.round(value)}`;
 const round = (value: number) => Number(value.toFixed(1));

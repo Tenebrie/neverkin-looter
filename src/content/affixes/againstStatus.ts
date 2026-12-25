@@ -9,9 +9,9 @@ import type { ItemTag } from '../itemTags.ts';
 
 /** What a stat rolls at level 1, against a status that anyone can keep up. */
 const OFFENCE = {
-    might: { min: 8, max: 12 },
-    precision: { min: 5, max: 8 },
-    ferocity: { min: 15, max: 25 },
+    might: { min: 4, max: 6 },
+    precision: { min: 3, max: 4 },
+    ferocity: { min: 8, max: 12 },
 } as const satisfies Partial<Record<StatName, object>>;
 const DEFENCE = {
     armor: { min: 6, max: 9 },

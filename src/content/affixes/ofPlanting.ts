@@ -1,7 +1,7 @@
 import { defineAffix } from '../defineAffix.ts';
 
 /** The precision that comes with each point of armor, which is what it rolls. */
-const PRECISION_PER_ARMOR = 1.25;
+const PRECISION_PER_ARMOR = 0.625;
 
 /** Rhythm: rewards standing your ground, the opposite of the Sidestep. */
 export const ofPlanting = defineAffix({

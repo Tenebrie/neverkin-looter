@@ -51,6 +51,8 @@ pieces 2×2; back pieces 3×2.
 precision against Airborne enemies`, without a plus. Neither ends with a full stop.
   Only the numbers that rolled are lit. What an affix opens its item to comes last. Values are whole
   numbers, also with Affix Power.
+- **Order:** a tooltip lists prefixes and then suffixes, each by their stats in the order of the character sheet
+  (`statOrder.ts`).
 - **Affix Power** multiplies what an item's other affixes rolled. The affixes that give it aren't raised.
 - **"More" multiplies.** Increases add up; `moreDamage` multiplies across its sources, after them,
   for trade-offs such as "and 6% more damage".

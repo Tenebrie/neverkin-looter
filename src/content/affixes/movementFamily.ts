@@ -22,7 +22,7 @@ export const quick = defineAffix({
 export const purposeful = defineAffix({
     ...movement,
     name: 'Purposeful',
-    tiers: [{ level: 1, min: 10, max: 10 }],
+    tiers: [{ level: 1, min: 5, max: 5 }],
     grows: true,
     stats: () => ({ movementSpeed: 0.2 }),
     when: {

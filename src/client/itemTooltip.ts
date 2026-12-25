@@ -20,6 +20,7 @@ import { getPriceKey } from './tradeText.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import type { BaseStatText } from './statText.ts';
+import { sortAffixes } from './statOrder.ts';
 import { describeAffix, listBaseStats, stressRolled } from './statText.ts';
 import { markAsPinnable, onPinButton, onPinKey } from './tooltipPin.ts';
 import { COMPARE } from './bindings.ts';
@@ -229,7 +230,7 @@ export function describeItem(
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
         tooltip.append(affixes);
-        for (const rolled of item.affixes) {
+        for (const rolled of sortAffixes(content, item)) {
             const affix = findAffixDef(content, rolled.id);
             if (!affix) continue;
             // The lines of one affix, whose name shows beside them on request.

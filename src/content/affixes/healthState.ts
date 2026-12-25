@@ -29,7 +29,7 @@ const FULL = '{stat} while on [[full health]]';
 export const ofNerve = defineAffix({
     ...onLowHealth,
     name: 'of Nerve',
-    tiers: [{ level: 1, min: 10, max: 10 }],
+    tiers: [{ level: 1, min: 5, max: 5 }],
     when: {
         text: LOW,
         holds: ({ isOnLowHealth }) => isOnLowHealth,
@@ -51,7 +51,7 @@ export const ofTheLastStand = defineAffix({
 export const ofTheCorneredRat = defineAffix({
     ...onLowHealth,
     name: 'of the Cornered Rat',
-    tiers: [{ level: 1, min: 12, max: 18 }],
+    tiers: [{ level: 1, min: 6, max: 9 }],
     when: {
         text: LOW,
         holds: ({ isOnLowHealth }) => isOnLowHealth,
@@ -62,7 +62,7 @@ export const ofTheCorneredRat = defineAffix({
 export const ofTheEarlyBird = defineAffix({
     ...onFullHealth,
     name: 'of the Early Bird',
-    tiers: [{ level: 1, min: 8, max: 12 }],
+    tiers: [{ level: 1, min: 4, max: 6 }],
     when: {
         text: FULL,
         holds: ({ isOnFullHealth }) => isOnFullHealth,
@@ -73,7 +73,7 @@ export const ofTheEarlyBird = defineAffix({
 export const ofMorningCoffee = defineAffix({
     ...onFullHealth,
     name: 'of Morning Coffee',
-    tiers: [{ level: 1, min: 6, max: 9 }],
+    tiers: [{ level: 1, min: 3, max: 5 }],
     when: {
         text: FULL,
         holds: ({ isOnFullHealth }) => isOnFullHealth,

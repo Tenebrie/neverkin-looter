@@ -12,6 +12,7 @@ import {
     getResistanceName,
     getWeakAlignmentName,
 } from './keywords.ts';
+import { listStats } from './statOrder.ts';
 
 // How stats read, wherever players see them.
 
@@ -189,9 +190,7 @@ function describeGain(content: Content, stat: StatName, value: number): string {
 
 /** Each stat on its own. */
 const describeStats = (content: Content, line: StatLine) =>
-    (Object.entries(line) as [StatName, number][])
-        .filter(([, value]) => value !== 0)
-        .map(([stat, value]) => describeStat(content, stat, value));
+    listStats(line).map(([stat, value]) => describeStat(content, stat, value));
 
 /** What an affix aligns its wearer with, such as `+30% Static Alignment`. */
 const describeAlignment = (content: Content, mix: DamageMix) =>
@@ -205,12 +204,10 @@ const describeAlignment = (content: Content, mix: DamageMix) =>
 
 /** A line for each stat, in the words around it, see `AffixCondition.text`. */
 const describeEach = (content: Content, text: string, line: StatLine, conditional: boolean) =>
-    (Object.entries(line) as [StatName, number][])
-        .filter(([, value]) => value !== 0)
-        .map(([stat, value]) => ({
-            text: text.replace('{stat}', describeGain(content, stat, value)),
-            conditional,
-        }));
+    listStats(line).map(([stat, value]) => ({
+        text: text.replace('{stat}', describeGain(content, stat, value)),
+        conditional,
+    }));
 
 /**
  * What an affix makes of its item: its new weak alignment, which stands below its damage too, and a line

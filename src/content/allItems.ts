@@ -22,6 +22,8 @@ import { thermos } from './items/thermos.ts';
 import { emitterBelt } from './items/emitterBelt.ts';
 import { firefightersCoat } from './items/firefightersCoat.ts';
 import { flarePistol } from './items/flarePistol.ts';
+import { boltThrower } from './items/boltThrower.ts';
+import { nailGun } from './items/nailGun.ts';
 import { frostMittens } from './items/frostMittens.ts';
 import { harbourCutlass } from './items/harbourCutlass.ts';
 import { lightningStaff } from './items/lightningStaff.ts';
@@ -56,6 +58,8 @@ export const items = {
     swordcane,
     flarePistol,
     rivetGun,
+    nailGun,
+    boltThrower,
     lightningStaff,
     pylonStaff,
     tarotDeck,

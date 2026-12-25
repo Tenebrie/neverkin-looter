@@ -5,6 +5,7 @@ import { listBets } from '../sim/gambling.ts';
 import { getDropWeight } from '../sim/items.ts';
 import { getItemLevel } from '../sim/monsterDrops.ts';
 import { items } from './allItems.ts';
+import { getLowerBase } from './defineHigherBase.ts';
 import { content } from './gameContent.ts';
 import { weaponKinds } from './weaponKinds.ts';
 
@@ -20,30 +21,43 @@ const weapons = Object.values(items as Record<string, ItemDef>).flatMap((def) =>
     def.weapon && !isUnique(def) ? [{ ...def, weapon: def.weapon }] : [],
 );
 
-it('drops exactly one base of every kind of weapon at every item level', () => {
+it('drops every kind of weapon at every item level, and as many bases at each', () => {
     for (const level of levels) {
         const kinds = weapons
             .filter((def) => getDropWeight(def, level) > 0)
             .map(({ weapon }) => weapon.kind);
-        expect(kinds.sort(), `level ${level}`).toEqual(Object.keys(weaponKinds).sort());
+        expect([...new Set(kinds)].sort(), `level ${level}`).toEqual(
+            Object.keys(weaponKinds).sort(),
+        );
+        expect(kinds, `level ${level}`).toHaveLength(weapons.length / 2);
     }
 });
 
-it('takes a bet on every kind of weapon at every item level', () => {
+it('takes a bet on every weapon that drops, at every item level', () => {
     for (const level of levels) {
         const bets = listBets(content, level).filter(
             (kind) => (items as Record<string, ItemDef>)[kind]?.weapon,
         );
-        expect(bets, `level ${level}`).toHaveLength(Object.keys(weaponKinds).length);
+        expect(bets, `level ${level}`).toHaveLength(weapons.length / 2);
     }
 });
 
 it('hits harder with the base of higher levels, at the same speed and in the same hands', () => {
-    for (const kind of Object.keys(weaponKinds)) {
-        const [low, high] = [Math.min(...levels), Math.max(...levels)].map((level) =>
-            weapons.find((def) => def.weapon.kind === kind && getDropWeight(def, level) > 0),
-        );
-        if (!low || !high) throw new Error(`${kind} lacks a base`);
+    const all = Object.entries(items as Record<string, ItemDef>);
+    const pairs = all.flatMap(([kind, high]) => {
+        const low = getLowerBase(high) as ItemDef | undefined;
+        return low?.weapon && high.weapon
+            ? [
+                  {
+                      kind,
+                      low: { ...low, weapon: low.weapon },
+                      high: { ...high, weapon: high.weapon },
+                  },
+              ]
+            : [];
+    });
+    expect(pairs).toHaveLength(weapons.length / 2);
+    for (const { kind, low, high } of pairs) {
         expect(high.weapon.damage.min, kind).toBeGreaterThan(low.weapon.damage.min);
         expect(high.name).not.toBe(low.name);
         const { speed, fights } = low.weapon;

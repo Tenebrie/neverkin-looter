@@ -1,0 +1,36 @@
+---
+id: TASK-112
+title: 'Publish the repository'
+status: To Do
+assignee: []
+created_date: '2026-12-25T07:24:00Z'
+updated_date: '2026-12-25T07:24:00Z'
+labels:
+  - tooling
+milestone: m-1
+dependencies:
+  - TASK-103
+  - TASK-110
+  - TASK-111
+priority: medium
+type: task
+ordinal: 58112
+workflow_history:
+  - at: '2026-12-25T07:24:00Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From the user (2026-12-25): once the current branches are merged, push the repository to their GitHub remote, public and without an announcement. They do the push or ask for it.
+
+Checked on 2026-12-25, over the whole history and every branch: no keys, no certificate, no bought sounds, no characters and no places in pictures. A fresh copy builds, starts and plays without errors. The README is written.
+
+The user decides:
+
+- The email address in every commit, which is the one that git is set up with on this machine. Replacing it changes the ids of all commits, so it has to happen before the first push. A rehearsal on a copy left all files the same.
+- The licence. Without one, others may read the code but not use it.
+
+Before the push: repeat the check on what was added since, and correct the few commit ids in documents and `.claude/housekeeping.json` if the history was rewritten.
+<!-- SECTION:DESCRIPTION:END -->

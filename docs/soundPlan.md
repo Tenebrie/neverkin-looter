@@ -135,7 +135,10 @@ whether the method works, before there is any system to regret.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
 
 - `scripts/soundRecipes.ts` puts sounds together from pieces of raw files, such as a hoof and a plate for
-  hooves on metal. Raw files that only recipes use have names without a dash.
+  hooves on metal. A part can be cut, faded out, played higher, or made duller. Raw files that only recipes use
+  have names without a dash.
+- A warning swells until the area is hit, and `struck` is heard right then, whether it hits anyone or not. The mixer
+  fits the swell to the time there is: it stretches a little, then waits or leaves out the beginning.
 - Every foot is heard as it is drawn coming down (`treads.ts`), so a file for steps has a single beat and begins
   at once. `?renderer=flat` has no feet, and goes by the distance.
 - Steps go by what is under them: each deck of the town and the ground of each tileset says its `surface`.
@@ -158,6 +161,9 @@ whether the method works, before there is any system to regret.
 
 - Splice has enough real sound effects, most of them recorded for games and in sets of variants. Searching
   with few plain words and tags works better than long descriptions.
+- Sounds of one cue should be siblings, alike in texture and length. Searching by the name of a file that fits
+  finds its family.
+- Before buying, the user listens to numbered links and says yes or no to each.
 - Bought files aren't ready to play. Many start 30 to 70 ms late, and their loudness differs by 20 dB, so
   each needs trimming and levelling.
 - A clipped sound, whose peaks are cut off flat, seems compressed to the user, "like it's from an old

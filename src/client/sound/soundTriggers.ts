@@ -40,8 +40,10 @@ const SHORTEST_WARNING = 0.6;
 const DANGER_MARGIN = 2.5;
 /** What is shown may go back by this much when the connection is uneven, without anything new. */
 const JITTER_TICKS = 6;
-/** From this shine on, a drop is worth looking up for: rares, legendaries and uniques. */
-const RARE_SHINE = 2;
+/** What a drop sounds like as it lands, by its shine: from 2 on, it is worth looking up for. */
+const DROP_CUES: Readonly<Record<DropView['shine'], CueName>> = {
+    ...{ 0: 'loot', 1: 'magic', 2: 'rare', 3: 'rare' },
+};
 
 /** What is heard along with the dice when a bet turns out well. */
 const MEMENTO_CUES: Readonly<Record<MementoDef['sound'], CueName>> = {
@@ -77,6 +79,8 @@ export interface CueTone {
     note?: number | undefined;
     /** How much quieter it is, in dB. */
     softer?: number;
+    /** See `CueCall.lasts`. */
+    lasts?: number;
 }
 
 /** Told what can be heard, how much it matters to us, and where it is. */
@@ -94,7 +98,9 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     /** Drops that are still in the air. */
     const flying = new Set<number>();
     /** How far monsters were with their skills when last seen, to tell when one begins. */
-    const windups = new Map<number, { skill: string; elapsed: number }>();
+    const windups = new Map<number, { skill: string; elapsed: number; isWarned: boolean }>();
+    /** Areas that monsters are about to hit, and when. */
+    let coming: { event: EventOf<'telegraph'>; at: number }[] = [];
 
     /** Who has been heard to swing for the skill that they are about to use. */
     const swung = new Set<number>();
@@ -188,12 +194,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         onCue(swing.cue, getImportance(id, kind, self), position);
     };
 
-    const warn = (position: Vec2, radius: number, player: Actor | undefined) => {
+    /** How much an area matters that a monster hits, by how close to us it is. */
+    const getDanger = (position: Vec2, radius: number, player: Actor | undefined): Importance => {
         const isNear =
             player !== undefined &&
             Math.hypot(position.x - player.position.x, position.y - player.position.y) <=
                 radius + DANGER_MARGIN;
-        onCue('warning', isNear ? 'danger' : 'rest', position);
+        return isNear ? 'danger' : 'rest';
     };
 
     const hearEvent = (
@@ -202,6 +209,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         player: Actor | undefined,
         find: (id: number) => Actor | undefined,
         riftsClosed: number,
+        time: number,
     ) => {
         if (event.type === 'hit') hearHit(event, self, find);
         else if (event.type === 'skill') hearSkill(event, self, find);
@@ -210,8 +218,15 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             // Nobody knows whose it was, and in a small group it is worth hearing.
             if (model?.name === 'rat') onCue('ratDeath', 'friend', event.position);
         } else if (event.type === 'telegraph') {
-            if (isMonster(event.kind) && event.seconds >= SHORTEST_WARNING)
-                warn(event.position, event.radius, player);
+            const { position, radius, seconds } = event;
+            if (!isMonster(event.kind) || seconds < SHORTEST_WARNING) return;
+            onCue('warning', getDanger(position, radius, player), position, { lasts: seconds });
+            coming.push({ event, at: time + seconds * TICK_RATE });
+        } else if (event.type === 'cancel') {
+            coming = coming.filter(
+                ({ event: { source, ability } }) =>
+                    source !== event.source || ability !== event.ability,
+            );
         } else if (event.type === 'travel') {
             // We hear ourselves arrive, and others wherever is closer to us.
             const at = player?.position ?? event.to;
@@ -241,6 +256,15 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         }
     };
 
+    /** The areas that were warned of, as they are hit. */
+    const hearComing = (time: number, player: Actor | undefined) => {
+        if (coming.length === 0) return;
+        for (const { event, at } of coming)
+            if (at <= time)
+                onCue('struck', getDanger(event.position, event.radius, player), event.position);
+        coming = coming.filter(({ at }) => at > time);
+    };
+
     /** The area on the ground that a monster is about to hit, see `createWarnings`. */
     const hearWindup = (actor: Actor, player: Actor | undefined) => {
         const { id, action, kind, position } = actor;
@@ -251,14 +275,18 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         const { skill, elapsed } = action;
         const last = windups.get(id);
         const isNew = last?.skill !== skill || elapsed < last.elapsed - JITTER_TICKS;
-        if (last) {
-            last.skill = skill;
-            last.elapsed = elapsed;
-        } else windups.set(id, { skill, elapsed });
-        if (!isNew || getWindupProgress(actor, content) === undefined) return;
+        const now = { skill, elapsed, isWarned: !isNew && last.isWarned };
+        windups.set(id, now);
         const { windup, area } = getSkillDef(content, skill);
+        if (now.isWarned && action.executed) {
+            now.isWarned = false;
+            onCue('struck', getDanger(position, area.range, player), position);
+        }
+        if (!isNew || getWindupProgress(actor, content) === undefined) return;
         if (windup < SHORTEST_WARNING || !getSkillVfx(content, skill, kind).windup) return;
-        warn(position, area.range, player);
+        now.isWarned = true;
+        const lasts = (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, skill);
+        onCue('warning', getDanger(position, area.range, player), position, { lasts });
     };
 
     /** Each strike of a skill that goes on striking swings before it lands, also the first. */
@@ -289,7 +317,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             else if (flying.size > 0 && flying.delete(id)) {
                 const owner = items.find((item) => item.id === id)?.owner;
                 const isOurs = owner === undefined || owner === self;
-                onCue(shine >= RARE_SHINE ? 'rare' : 'loot', isOurs ? 'own' : 'friend', position);
+                onCue(DROP_CUES[shine], isOurs ? 'own' : 'friend', position);
             }
         }
     };
@@ -301,7 +329,8 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             const player = actors.find(({ id }) => id === self);
             const find = (id: number) =>
                 actors.find((actor) => actor.id === id) ?? before.find((actor) => actor.id === id);
-            for (const event of events) hearEvent(event, self, player, find, riftsClosed);
+            for (const event of events) hearEvent(event, self, player, find, riftsClosed, time);
+            hearComing(time, player);
             for (const actor of actors) {
                 hearSwing(actor, self);
                 if (getActorDef(content, actor).team === 'monsters') hearWindup(actor, player);

@@ -3,7 +3,14 @@
         "file": "ESM_Sword_Kill_1_Sound_FX_Military_Gore_Blood.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/64706578ea4e228d07d04e6347126d49034eea47f2faffa4cdceed492f8bced3/esm-sword-kill-1-sound-fx-military-gore-blood-wav",
-        "id": "8898a049-7cf3-413e-8e08-b671dacd2cef"
+        "id": "8898a049-7cf3-413e-8e08-b671dacd2cef",
+        "rejected": "A hit and then something else"
+    },
+    "bladeHit-swordKill3": {
+        "file": "ESM_Sword_Kill_3_Sound_FX_Military_Gore_Blood.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/07c4df74f83b7edf5f381377061d5e0f7a06485e9245226e5da9157ed731f9d9/esm-sword-kill-3-sound-fx-military-gore-blood-wav",
+        "id": "2b1b69c5-0516-4506-a093-555d8ed0b670"
     },
     "bladeHit-swordKill4": {
         "file": "ESM_Sword_Kill_4_Sound_FX_Military_Gore_Blood.wav",
@@ -15,7 +22,8 @@
         "file": "ESM_Sword_Kill_5_Sound_FX_Military_Gore_Blood.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/9f55ce59adff64b18923d5f9d28606c9a3e80e5a3b4f6f16fdf1225b7e224f36/esm-sword-kill-5-sound-fx-military-gore-blood-wav",
-        "id": "979d888b-8db6-4a97-8acf-91da3b20a93f"
+        "id": "979d888b-8db6-4a97-8acf-91da3b20a93f",
+        "rejected": "A hit and then something else"
     },
     "bladeSwing-metal1": {
         "file": "ESM_FG2_FX_combat_one_shot_sword_whoosh_metal_swing_1.wav",
@@ -88,13 +96,21 @@
         "file": "FF_IG_foley_dice_roll_hard.wav",
         "maker": "Field & Foley",
         "page": "https://splice.com/sounds/sample/14ff98aa3a543479fa30644754d8f5c6f2514e6ab779c5f4d0620bf4a7f14fb1/ff-ig-foley-dice-roll-hard-wav",
-        "id": "7586835e-6195-4e46-9832-a29be6f4dd0e"
+        "id": "7586835e-6195-4e46-9832-a29be6f4dd0e",
+        "rejected": "Not liked"
     },
     "dice-tableThrow4": {
         "file": "ESM_Explainer_Video_One_Shot_Foley_Dice_Shake_Throw_On_Wood_Table_4_Short.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/48c38d2d49e6df03d7596ea329e02a5bae4c31ced3a3236d4db4a767ccb82cd5/esm-explainer-video-one-shot-foley-dice-shake-throw-on-wood-table-4-short-wav",
-        "id": "ccda4268-f711-418b-92b8-18a9381ed382"
+        "id": "ccda4268-f711-418b-92b8-18a9381ed382",
+        "rejected": "Not liked"
+    },
+    "diceHardSurface": {
+        "file": "FF_EFX_foley_dice_roll_hard_surface.wav",
+        "maker": "Field & Foley",
+        "page": "https://splice.com/sounds/sample/00759973fcf6e50596282558bdc625e077af0bdec15dcca9feadbfebc51fca23/ff-efx-foley-dice-roll-hard-surface-wav",
+        "id": "7b7785bd-ba59-40a6-8cff-51dad54c11ff"
     },
     "dodge-clothJump5": {
         "file": "ESM_MU_FX_foley_cloth_whoosh_dash_medium_movement_rustling_jump_05.wav",
@@ -132,13 +148,15 @@
         "file": "ESM_CH_fx_impact_gore_punch_quick_stab_splatter_03.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/407be3634094f8981297f63c166937f23089177eca2dd9417ce2554dbd8d1d28/esm-ch-fx-impact-gore-punch-quick-stab-splatter-03-wav",
-        "id": "c73a1917-a238-4ac8-82d3-8806b77d8879"
+        "id": "c73a1917-a238-4ac8-82d3-8806b77d8879",
+        "rejected": "Squishy, like a stab in the belly"
     },
     "hit-swordCut1": {
         "file": "ESM_FG2_FX_combat_one_shot_blade_gore_sword_cut_01.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/3d92d7ba336ff93a7b05806e44991f1bd807b3cc6b2baa904471c08a595b6c7f/esm-fg2-fx-combat-one-shot-blade-gore-sword-cut-01-wav",
-        "id": "c0c8dd4c-5701-4bd9-81e9-390567696bc9"
+        "id": "c0c8dd4c-5701-4bd9-81e9-390567696bc9",
+        "rejected": "Metal against metal"
     },
     "hit-swordKill2": {
         "file": "ESM_Sword_Kill_2_Sound_FX_Military_Gore_Blood.wav",
@@ -198,19 +216,34 @@
         "file": "KnifeStab_BW.58412.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/61311e7786ac370192001338bd41a572e5d785b9140001353ca74fc00e8848d7/knifestab-bw-58412-wav",
-        "id": "88e0fb2a-75d5-4d54-9f85-ba7cad7cafd1"
+        "id": "88e0fb2a-75d5-4d54-9f85-ba7cad7cafd1",
+        "rejected": "A tap without impact"
     },
     "levelUp-cardGrand3": {
         "file": "ESM_Card_Game_Achievement_Grand_03_Magic_Upgrade_Positive_Enahance_Level_Up.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/fe4f67ae02bf0b40ac44f9f9dd03f8e451dc63199b8bb0179c9ff10df51f878f/esm-card-game-achievement-grand-03-magic-upgrade-positive-enahance-level-up-wav",
-        "id": "244c500d-e8c2-4997-818f-ffc02b56ff3f"
+        "id": "244c500d-e8c2-4997-818f-ffc02b56ff3f",
+        "rejected": "Not liked"
     },
     "levelUp-tonalStinger4": {
         "file": "ESM_FX_alert_game_win_challenge_match_tonal_stinger_04.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/af6a2ad70c5b9f266f13f1d8196a5c98d2e003287b49e2b6c5eda3d26671c5c2/esm-fx-alert-game-win-challenge-match-tonal-stinger-04-wav",
-        "id": "9600c57e-cc21-4455-a0ac-d04b58759437"
+        "id": "9600c57e-cc21-4455-a0ac-d04b58759437",
+        "rejected": "Not liked"
+    },
+    "lightningCast1": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Cast_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/02e7e2311b05ab365241162e24c6feb78e21f13bc22f9770e672e2cec99620bd/esm-mmo-game-magic-designed-lightning-cast-01-wav",
+        "id": "70b927e7-f610-4c38-a16b-f005ea4a566e"
+    },
+    "lightningImpact18": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_18.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/6f38e9c0b8a2e86c48702c12de80092c70a919c622c64b220b2c6804250d8a36/esm-mmo-game-magic-designed-lightning-impact-18-wav",
+        "id": "c2152a85-5e5e-45a6-8f8d-11e7be7ceb26"
     },
     "loot-coinSingle": {
         "file": "CoinDropSingle_S08FO.688.wav",
@@ -222,7 +255,8 @@
         "file": "BOS_IEM_FX_Foley_One_Shot_Metal_Quarter.wav",
         "maker": "Black Octopus",
         "page": "https://splice.com/sounds/sample/dc9571a788963176345ebfb7604146d3b759d581f03e1869f6b3a2019416bee2/bos-iem-fx-foley-one-shot-metal-quarter-wav",
-        "id": "69dbc290-120f-4dbb-8fe9-2be90dd9d67e"
+        "id": "69dbc290-120f-4dbb-8fe9-2be90dd9d67e",
+        "rejected": "Like dice"
     },
     "magicHit-flame1": {
         "file": "ESM_TDG_FX_hit_one_shot_magic_damage_flame_01.wav",
@@ -234,13 +268,20 @@
         "file": "ESM_TDG_FX_hit_one_shot_magic_damage_flame_03.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/c6c6da9ed4bbdb7c3dfe10b2985307b3b0e0302d1c94828001e8bc7e6ba444fb/esm-tdg-fx-hit-one-shot-magic-damage-flame-03-wav",
-        "id": "e8c8efc0-b188-44c3-a46c-c0e708281a4d"
+        "id": "e8c8efc0-b188-44c3-a46c-c0e708281a4d",
+        "rejected": "Sharp and harsh"
     },
     "magicHit-flame4": {
         "file": "ESM_TDG_FX_hit_one_shot_magic_damage_flame_04.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/7e976f79e089fcf5bf2fc8751d689543d4240b4b2d74d5ae97ceae9a86dc00d0/esm-tdg-fx-hit-one-shot-magic-damage-flame-04-wav",
         "id": "4d5d045c-e796-4645-a582-43feefe7c642"
+    },
+    "marblesGlass5": {
+        "file": "GLTCH_SFX_MarblesInsideDrinkingGlass5.wav",
+        "maker": "Glitchmachines",
+        "page": "https://splice.com/sounds/sample/70a584583a35f9a11234718681af31b0be6ccb0e8aac3480646f56f6bc461343/gltch-sfx-marblesinsidedrinkingglass5-wav",
+        "id": "eadae5e7-94de-4bae-afdf-e6fffcf80bcf"
     },
     "mementoGain-solidStrike": {
         "file": "ESM_Fantasy_Game_UI_Solid_Strike_Button_Magic_Spell_Cast_Conjure_Craft_Mobile_App_Special_Click.wav",
@@ -260,23 +301,38 @@
         "page": "https://splice.com/sounds/sample/a30e5ae2964dbdef5ae6c504629826b08bddbb4f380a6b528b8fc1371a2fb758/esm-fg2-fx-footsteps-one-shot-metal-human-boots-dense-heel-toe-05-wav",
         "id": "e7111f9f-952f-45b5-a4f1-99517f266d5f"
     },
+    "pointHit-arrowBody54276": {
+        "file": "ArrowImpactBody_BW.54276.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/be93e89a7ec31c354ddaeb2ea60e64f96bb56aabb0634d75f970ad51eaa61225/arrowimpactbody-bw-54276-wav",
+        "id": "2c2ac14e-70ff-4a09-8d1e-58079c70997b"
+    },
+    "pointHit-arrowBody54277": {
+        "file": "ArrowImpactBody_BW.54277.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/233f17843b904f165fca9a220aa82950e768cb18f82d686b9d1bc54baeaa5e5e/arrowimpactbody-bw-54277-wav",
+        "id": "01b1c98e-721c-4d94-8048-3dea3fc8e21f"
+    },
     "pointHit-knifeImpact1": {
         "file": "ESM_Knife_Stab_Impact_1_Sound_FX_Military_Hit.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/7ef9f98ac846a1ad14ec95a434ececc8158cb3d2de0e9abe638aafb2ee34e427/esm-knife-stab-impact-1-sound-fx-military-hit-wav",
-        "id": "775abbd7-3477-4c7e-b014-5b358b1c2eb7"
+        "id": "775abbd7-3477-4c7e-b014-5b358b1c2eb7",
+        "rejected": "A tap without impact"
     },
     "pointHit-spearArrow": {
         "file": "ESM_Game_Impact_Impact_Stab_Knife_Spear_Arrow_Sword_Spill_Drip_Weapon_Wet_Juicy_Horror.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/602a5fe326c47101cbccb024fbbef5194810f0fd019348903f8d063796b35b86/esm-game-impact-impact-stab-knife-spear-arrow-sword-spill-drip-weapon-wet-juicy-horror-wav",
-        "id": "6d1b44ae-2b8e-4e57-9b55-ee7697b6e5e7"
+        "id": "6d1b44ae-2b8e-4e57-9b55-ee7697b6e5e7",
+        "rejected": "Like hitting cardboard"
     },
     "pointSwing-fencing59418": {
         "file": "SwordWhipFencing_BW.59418.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/3f016e1f19df45467b99787daa657988bbea0c83ba00ec53e5e50a142e3ec3d1/swordwhipfencing-bw-59418-wav",
-        "id": "6400eb3b-aca3-41ac-b6d2-2efefbd8a19a"
+        "id": "6400eb3b-aca3-41ac-b6d2-2efefbd8a19a",
+        "rejected": "Has another texture than its siblings"
     },
     "pointSwing-fencing59419": {
         "file": "SwordWhipFencing_BW.59419.wav",
@@ -289,6 +345,12 @@
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/bb9c8c63d94805f421be32e0ec22e3791f72eab0b76d7b7d0b815c78485fb7a7/swordwhipfencing-bw-59422-wav",
         "id": "60601163-6573-4b3e-9957-4d342194baee"
+    },
+    "popReverse1": {
+        "file": "TS_CINEMATIC_POP_fx_one_shot_reverse_1.wav",
+        "maker": "That Sound",
+        "page": "https://splice.com/sounds/sample/a8fd05a31cf22899ad22da136c83f0a37674275ebddc1b2486ee439e35682815/ts-cinematic-pop-fx-one-shot-reverse-1-wav",
+        "id": "e279265e-e1cd-45f4-9eac-c8bbcdaaf18a"
     },
     "portal-deepWhip": {
         "file": "ESM_Deep_LFE_Whoosh_Whip_Short_Organic_Foley_Sound_Design_Post_Production_Element_Accent.wav",
@@ -316,35 +378,52 @@
         "page": "https://splice.com/sounds/sample/972041ea80b09bad03e5c2fc927f33940c8fb664202b86541603bf19a58fc2c6/punchbodyhard-sfxb-2395-wav",
         "id": "d9e5aed2-bb26-486d-a0f8-47f373bd4fd4"
     },
+    "punch-bodyHard2396": {
+        "file": "PunchBodyHard_SFXB.2396.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/66b94cb9866ee962b609f5ee625d2e40ee1de58d4a044ebd8fea76023a7ee522/punchbodyhard-sfxb-2396-wav",
+        "id": "d2078841-0cc3-4d70-947b-0f5e8cedea59"
+    },
+    "punch-bodyHard2397": {
+        "file": "PunchBodyHard_SFXB.2397.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/e595acf310cfedc0da4ee6bae3dec2289c825b20807f3ea91446d9f06cfe2213/punchbodyhard-sfxb-2397-wav",
+        "id": "1590abb7-42fe-4437-950d-9e8d4d832293"
+    },
     "punch-boxingGlove": {
         "file": "BoxingGloveHit_SFXB.2158.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/015545a8a208332712e89f01719829d5aba4bda04ba2ae36b63ed256a58edf75/boxingglovehit-sfxb-2158-wav",
-        "id": "0fa26566-9ece-45ff-9f7c-01da0282370b"
+        "id": "0fa26566-9ece-45ff-9f7c-01da0282370b",
+        "rejected": "Has another texture than the one that was liked"
     },
     "punch-sparGlove499": {
         "file": "SparringGlove_S011SP.499.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/713175f366966450119f4623144e44c1920f199224b65144d6318b2b7462e850/sparringglove-s011sp-499-wav",
-        "id": "e636b0c2-7de6-41d9-9f68-f32dbdbf5043"
+        "id": "e636b0c2-7de6-41d9-9f68-f32dbdbf5043",
+        "rejected": "Has another texture than the one that was liked"
     },
     "punch-sparGlove504": {
         "file": "SparringGlove_S011SP.504.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/2abf4005246b96360108309eccd59aa5539e6eaf7605a095b19d72fff07ae955/sparringglove-s011sp-504-wav",
-        "id": "f79adbd6-b707-4ec0-990a-11b48684100a"
+        "id": "f79adbd6-b707-4ec0-990a-11b48684100a",
+        "rejected": "Has another texture than the one that was liked"
     },
     "rare-crystalGrab2": {
         "file": "ESM_GB_fx_foley_one_shot_magshim_crystal_grab_02_impact_energy_boost.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/17ebb59aab0d4985963271249ff5904f67250136da8699e5382ec76c05d0aa82/esm-gb-fx-foley-one-shot-magshim-crystal-grab-02-impact-energy-boost-wav",
-        "id": "e972a30f-5683-4aea-9553-77d95a2342bd"
+        "id": "e972a30f-5683-4aea-9553-77d95a2342bd",
+        "rejected": "Too different from the one that was liked"
     },
     "rare-crystalShatter3": {
         "file": "ESM_EM2_FX_impact_crystal_magic_shatter_celestial_03.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/f23170329f98449cdb23dea9617cf22fa1b37c032b49e93b793fd5cd0b9d795d/esm-em2-fx-impact-crystal-magic-shatter-celestial-03-wav",
-        "id": "721df717-a0ac-4a28-95a2-78de28b9b8a5"
+        "id": "721df717-a0ac-4a28-95a2-78de28b9b8a5",
+        "rejected": "Too different from the one that was liked"
     },
     "rare-crystalUse": {
         "file": "ESM_GB_fx_foley_one_shot_magshim_crystal_use_impact_energy_smash.wav",
@@ -364,11 +443,24 @@
         "page": "https://splice.com/sounds/sample/8d509195e230c12788e5c4f7c9bc6388b2845de23f49effbac24439851f9a390/ratsqueak-bw-2791-wav",
         "id": "4262142b-7e05-447b-9ca3-e90f96455182"
     },
+    "shot-beefyClean4": {
+        "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_clean_4.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/1e89a90d7bde322e7769243aca4b34d1129e2769a5cfd2c2aa99c7205145ab92/esm-gw-gun-one-shot-pistol-beefy-punchy-aggressive-dry-clean-4-wav",
+        "id": "d5e79e79-09bf-4595-883b-02231097b34b"
+    },
+    "shot-beefyRounded3": {
+        "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_rounded_3.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/3c0dd8bbf179bdb031f15e50fcb8704da1e00297e2ef390e29945683278183ed/esm-gw-gun-one-shot-pistol-beefy-punchy-aggressive-dry-rounded-3-wav",
+        "id": "3155fe57-2379-4cba-874e-8d33aaaa8c7e"
+    },
     "shot-pistol57236": {
         "file": "GunshotPistol_BW.57236.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/0d995f68b4698faaa4eecae43ac9dfb3064594716efbcc713fc21095467b3a89/gunshotpistol-bw-57236-wav",
-        "id": "c7b47e72-e9fa-4951-8628-00ae9041ff95"
+        "id": "c7b47e72-e9fa-4951-8628-00ae9041ff95",
+        "rejected": "Not liked"
     },
     "shot-revolverClose3": {
         "file": "ESM_GW_gun_one_shot_pistol_revolver_1_fire_small_arm_bullet_close_blast_3.wav",
@@ -404,25 +496,41 @@
         "file": "ESM_Fighting_Game_One_Shot_Designed_Attack_Ground_Body_Slam_Hit_Fuzzy_Big_Smack_Drop_02.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/9629c6e87136943e8f51b4aec90324ecfa27d957c448f3547743f9d35e632fb6/esm-fighting-game-one-shot-designed-attack-ground-body-slam-hit-fuzzy-big-smack-drop-02-wav",
-        "id": "0b29367c-f0c8-4e54-89fe-b07e32371612"
+        "id": "0b29367c-f0c8-4e54-89fe-b07e32371612",
+        "rejected": "Soft and squishy, without bass"
+    },
+    "slam-bodyKick": {
+        "file": "ESM_Fighting_Game_One_Shot_Designed_Attack_Slam_Body_Crackle_Rustle_Big_Foot_Kick_Hit.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/2ccdb81675f41b4cad0fe390167c4bb2ffce98123c311439ca2a307f07faee9c/esm-fighting-game-one-shot-designed-attack-slam-body-crackle-rustle-big-foot-kick-hit-wav",
+        "id": "2a45f393-8c7d-4281-adf6-a6da3528a3c5"
     },
     "slam-doorKick2323": {
         "file": "DoorWoodKickHard_SFXB.2323.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/4d2aab67a496e77e5057ec8a0c2da97f72240f834fbf15630e81081120616eb1/doorwoodkickhard-sfxb-2323-wav",
-        "id": "f2c76c2c-19d7-403f-a20e-3e762bfa95dd"
+        "id": "f2c76c2c-19d7-403f-a20e-3e762bfa95dd",
+        "rejected": "A car door"
     },
     "slam-hugeStomp": {
         "file": "LYRE_stomp_huge_powerful_thud.wav",
         "maker": "VOX",
         "page": "https://splice.com/sounds/sample/74b37ea238adfb7edb8c4b29c6886335ba115b70f91ca708f68ec93156df16af/lyre-stomp-huge-powerful-thud-wav",
-        "id": "8cf5dc31-960f-47c2-a5c9-81bed68287a3"
+        "id": "8cf5dc31-960f-47c2-a5c9-81bed68287a3",
+        "rejected": "Like the kick of a drum kit"
     },
     "snowGlobe2": {
         "file": "SnowGlobeShake_S08FO.2356.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/1dcbb89ee1ffd36ec9d633da21df546360ede64faa471143a371363766263c58/snowglobeshake-s08fo-2356-wav",
-        "id": "659fbc35-4d65-4ddf-be72-9e9c135a9687"
+        "id": "659fbc35-4d65-4ddf-be72-9e9c135a9687",
+        "rejected": "Strangely squishy"
+    },
+    "sparkleCoin1": {
+        "file": "ESM_Christmas_Magic_Positive_Coin_Treasure_Touch_1_Sparkle_Glitter_Game.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/3118c39c823f5b4adae0e5bebe8407b4ae7e4f9cebe8d23b5c74a6a7971e9cd2/esm-christmas-magic-positive-coin-treasure-touch-1-sparkle-glitter-game-wav",
+        "id": "0b64cfa3-bf88-409e-9f57-931770580b0d"
     },
     "stepMetal-grate": {
         "file": "FF_HN_foley_footsteps_metal_grate_step_single.wav",
@@ -453,7 +561,26 @@
         "file": "ESM_PG_fx_footstep_wood_thud_deck_surface_walk_08.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/bd5f111f4ddd5f5e011bdaa3b2e608b535adacf251960adbeea9906283ef50ed/esm-pg-fx-footstep-wood-thud-deck-surface-walk-08-wav",
-        "id": "e1353c24-a0f5-43af-bbb3-226d7ab3cb06"
+        "id": "e1353c24-a0f5-43af-bbb3-226d7ab3cb06",
+        "rejected": "Too different from the one that was liked"
+    },
+    "stepWood-house3": {
+        "file": "ESM_FG_FX_one_shot_foley_footsteps_wood_3_house_walk_run_ground_surface.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/17cf85a0a345c4151eb9e3dd776d14a4e0880211d60bd1e631a03947844a347d/esm-fg-fx-one-shot-foley-footsteps-wood-3-house-walk-run-ground-surface-wav",
+        "id": "d89908c0-62b6-4f48-bb18-4ce70e8fed9a"
+    },
+    "stepWood-house4": {
+        "file": "ESM_FG_FX_one_shot_foley_footsteps_wood_4_house_walk_run_ground_surface.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/80b0c8f61ae3b033244f3a30147f1e840a7ee548d0e8f576ddd9362b49829139/esm-fg-fx-one-shot-foley-footsteps-wood-4-house-walk-run-ground-surface-wav",
+        "id": "9e68a170-764c-4d19-89be-dc1226e6f679"
+    },
+    "stepWood-house5": {
+        "file": "ESM_FG_FX_one_shot_foley_footsteps_wood_5_house_walk_run_ground_surface.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/5aa36bb74f1cbdea8f6731a496b79350ee72a13183ea713b53896ad658811297/esm-fg-fx-one-shot-foley-footsteps-wood-5-house-walk-run-ground-surface-wav",
+        "id": "08b75978-2c33-4df9-b477-f3c8315ce3fb"
     },
     "stepWood-house6": {
         "file": "ESM_FG_FX_one_shot_foley_footsteps_wood_6_house_walk_run_ground_surface.wav",
@@ -465,7 +592,8 @@
         "file": "ESM_SPG_fx_rod_whoosh_hollow_swing_weapon_08.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/355ed4bd728220ee6df74b0f9b5bd31e9331e2dcf23f66169f9141c494b51c58/esm-spg-fx-rod-whoosh-hollow-swing-weapon-08-wav",
-        "id": "c52a8600-e0fb-4053-99fd-6c82257acc54"
+        "id": "c52a8600-e0fb-4053-99fd-6c82257acc54",
+        "rejected": "Reads like a miss"
     },
     "swing-mediumQuick": {
         "file": "ESM_MVG_fx_weapon_one_shot_medium_quick_swing_basic_short_medium_swing.wav",
@@ -473,23 +601,50 @@
         "page": "https://splice.com/sounds/sample/7899103be0df673ee55c3468823a1d3b352e8c78fd4a0c2b1c447e2a4b4e5a54/esm-mvg-fx-weapon-one-shot-medium-quick-swing-basic-short-medium-swing-wav",
         "id": "4f3498b8-aa06-4328-8907-01512f9fe84f"
     },
+    "swing-mediumQuick1": {
+        "file": "ESM_MVG_fx_weapon_one_shot_medium_quick_swing_1_basic_short_medium_swing.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/d2c23dc2a3ed8db35478a9a6f55c46bc03f418035ca4417a1778065ab5834293/esm-mvg-fx-weapon-one-shot-medium-quick-swing-1-basic-short-medium-swing-wav",
+        "id": "ce1af6b9-dab1-45ab-9f3c-1ed6d21c3480"
+    },
+    "swing-mediumQuick2": {
+        "file": "ESM_MVG_fx_weapon_one_shot_medium_quick_swing_2_basic_short_medium_swing.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/482e1588622a73df7ad5c6992394b75bf4e83f4b86d7c5e3d5dd60bc0de4aed0/esm-mvg-fx-weapon-one-shot-medium-quick-swing-2-basic-short-medium-swing-wav",
+        "id": "5db2e0b0-3f69-4313-a6f2-f944e3730580"
+    },
     "swing-poleSwish2": {
         "file": "ESM_SPG_fx_pole_whoosh_rope_swing_weapon_swish_02.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/379cc2478653cd90246cc0a702cf3dca464e116259a8d7bd0ba9878d4b862eb2/esm-spg-fx-pole-whoosh-rope-swing-weapon-swish-02-wav",
-        "id": "a63a5e08-8fb0-49eb-ac1f-c581cecaa41d"
+        "id": "a63a5e08-8fb0-49eb-ac1f-c581cecaa41d",
+        "rejected": "Casts a fishing rod"
     },
     "thump-bodyHard612": {
         "file": "PunchBodyHard_HV.612.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/4f1f39e97922d329a30065accebd4300205a85f90513ab1010fc9ee1e2c5fefb/punchbodyhard-hv-612-wav",
-        "id": "4df08dde-2de6-4080-851c-6cd4691cc330"
+        "id": "4df08dde-2de6-4080-851c-6cd4691cc330",
+        "rejected": "A swing and a hit rather than a thump"
+    },
+    "thump-punchSub1": {
+        "file": "BRS_Punch_Sub_01.wav",
+        "maker": "Big Room Sound",
+        "page": "https://splice.com/sounds/sample/8d392fd4dcb78c259f7e2f8e49983e4fc1caea2b34291bb1138267fc8f6f8e3d/brs-punch-sub-01-wav",
+        "id": "472beb9d-39a6-4f24-81c6-df1b3212a065"
     },
     "thump-punchSub4": {
         "file": "BRS_Punch_Sub_04.wav",
         "maker": "Big Room Sound",
         "page": "https://splice.com/sounds/sample/12ed7b715994850cd8f21afdbcddf5b7dec4f5e717c558766ceebf52cba2c42f/brs-punch-sub-04-wav",
-        "id": "bd546256-077d-4940-816f-b653c5846834"
+        "id": "bd546256-077d-4940-816f-b653c5846834",
+        "rejected": "So low that most speakers play none of it"
+    },
+    "thump-punchSub7": {
+        "file": "BRS_Punch_Sub_07.wav",
+        "maker": "Big Room Sound",
+        "page": "https://splice.com/sounds/sample/89f063fd122676f26c98b352cfa6e910ad0758eb1c6b7d61ac57e0b815682508/brs-punch-sub-07-wav",
+        "id": "e3244919-07bc-4541-8e51-79a0176ea419"
     },
     "vanishQuick6": {
         "file": "ESM_AG_Cinematic_FX_movement_one_shot_teleport_warp_vanish_quick_06.wav",
@@ -508,7 +663,8 @@
         "file": "ESM_MMO_Game_Magic_Designed_Dark_Cast_09.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/3c481fbb31e51c9a12a9ec6d77e5d776aeba767738a5a78bbef70d6f056cd979/esm-mmo-game-magic-designed-dark-cast-09-wav",
-        "id": "c3e37311-6189-4c4d-8b06-87e0404e156d"
+        "id": "c3e37311-6189-4c4d-8b06-87e0404e156d",
+        "rejected": "Like a spell that hits"
     },
     "warning-reverseLow": {
         "file": "TELYKAST_short_reverse_low_rev.wav",
@@ -523,11 +679,18 @@
         "id": "db6f1384-5125-439c-ae5d-60a02252c7c0",
         "rejected": "A drum, which is no warning"
     },
+    "warning-whoosh43093": {
+        "file": "PE-Whoosh_BW.43093.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/0c1c983cab8fb78d54f403cc046f82105a79ad0d3f9c78070101e28156694c35/pe-whoosh-bw-43093-wav",
+        "id": "41e63402-a704-49c2-b7ed-344bf0ab9000"
+    },
     "weaponDark1": {
         "file": "ESM_AG_Cinematic_FX_combat_one_shot_weapon_whoosh_swing_dark_01.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/2cb06914b89ecf36ca3f4ff8eac82b1a591f3554ae50f5e9f4c5ec4048cb504b/esm-ag-cinematic-fx-combat-one-shot-weapon-whoosh-swing-dark-01-wav",
-        "id": "3a331def-4e6f-4258-a611-56545330b973"
+        "id": "3a331def-4e6f-4258-a611-56545330b973",
+        "rejected": "Like hitting the trunk of a car, not a swing"
     },
     "weaponDark2": {
         "file": "ESM_AG_Cinematic_FX_combat_one_shot_weapon_whoosh_swing_dark_02.wav",
@@ -545,13 +708,26 @@
         "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_01.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/95c04dca82017b3dea4f075e7e07e383af0a36ed8137a961f945b2084da74b02/esm-pg-fx-footstep-wood-plank-pirate-leg-wood-thunk-01-wav",
-        "id": "67bb1979-5431-4fb3-88c2-9d52c814dfc2"
+        "id": "67bb1979-5431-4fb3-88c2-9d52c814dfc2",
+        "rejected": "Creaks"
+    },
+    "woodThunk2": {
+        "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/8ae7330b2d0cf11ba160d2e71a1e7f59402c46e8b5a6ec1aabd9315b27d4ea0f/esm-pg-fx-footstep-wood-plank-pirate-leg-wood-thunk-02-wav",
+        "id": "d9bb48e2-719c-4891-a9a8-dbaa059ed234"
     },
     "woodThunk3": {
         "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_03.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/b0ddfdbc2d75137de2bbb31a3ebc60c35ced42ef544f9a64a0d64776c9674987/esm-pg-fx-footstep-wood-plank-pirate-leg-wood-thunk-03-wav",
         "id": "ffe3e5b9-0a0b-41f0-8af9-c0d644084600"
+    },
+    "woodThunk4": {
+        "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_04.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/1366adcdbd4d76ec6c35c5e75af6517f5d90b11ca0514e41a05785d95d64af90/esm-pg-fx-footstep-wood-plank-pirate-leg-wood-thunk-04-wav",
+        "id": "c6539dd3-a943-4764-9486-8621c6a87883"
     },
     "woodThunk5": {
         "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_05.wav",
@@ -563,7 +739,8 @@
         "file": "PE-Electrical_BW.32041.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/e1ee378a0cc5fbd02b1192fed3701766a5af88e9078bc2390f6c68590493e008/pe-electrical-bw-32041-wav",
-        "id": "207fecca-c1fa-4360-bddf-7e6b732ebf62"
+        "id": "207fecca-c1fa-4360-bddf-7e6b732ebf62",
+        "rejected": "A buzzer, not a zap"
     },
     "zap-electricalShort": {
         "file": "ElectricalShort_SEU03.36.wav",

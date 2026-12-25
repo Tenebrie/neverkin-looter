@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { CUE_NAMES, CUES } from '../src/client/sound/cues.ts';
 import type { Sound } from './soundFile.ts';
 import { GAME_RATE } from './soundFile.ts';
-import { mixParts, RECIPES } from './soundRecipes.ts';
+import { changeHighs, getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
 
 const bought = JSON.parse(
     readFileSync(new URL('../docs/boughtSounds.json', import.meta.url), 'utf8'),
@@ -43,4 +43,38 @@ it('lays parts over each other from where they are heard, each cut and as loud a
     expect(first).toBeGreaterThan(0);
     expect(getPeak(0.15, 0.28)).toBe(0);
     expect(second / first).toBeCloseTo(0.5, 1);
+});
+
+it('plays a part higher and so shorter, and fades it out', () => {
+    const read = () => createTone(0, 1);
+    const [plain, higher, faded] = [{}, { note: 12 }, { fade: 0.5 }].map((change) => {
+        const [samples] = mixParts([{ raw: 'tone', ...change }], read).channels;
+        return samples ?? new Float32Array();
+    }) as [Float32Array, Float32Array, Float32Array];
+    expect(higher.length / plain.length).toBeCloseTo(0.5, 1);
+    const getEnd = (samples: Float32Array) =>
+        Math.max(...samples.slice(-9600, -4800).map(Math.abs));
+    expect(getEnd(faded) / getEnd(plain)).toBeLessThan(0.5);
+});
+
+it('makes highs quieter and leaves lows alone', () => {
+    const measure = (hertz: number) => {
+        const samples = Float32Array.from({ length: 48_000 }, (_, index) =>
+            Math.sin((index / 48_000) * 2 * Math.PI * hertz),
+        );
+        const [changed = samples] = changeHighs({ rate: 48_000, channels: [samples] }, -6).channels;
+        return Math.max(...changed.slice(24_000).map(Math.abs));
+    };
+    expect(measure(100)).toBeCloseTo(1, 1);
+    expect(measure(10_000)).toBeCloseTo(0.5, 1);
+});
+
+it('is as loud as its loudest part', () => {
+    expect(
+        getLoudness([
+            { raw: 'a', loudness: -9 },
+            { raw: 'b', loudness: -4 },
+        ]),
+    ).toBe(-4);
+    expect(getLoudness([{ raw: 'a' }, { raw: 'b', loudness: -4 }])).toBe(0);
 });

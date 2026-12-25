@@ -4,6 +4,8 @@ import type { Speaker, Voice } from './voices.ts';
 
 /** Voices that give way, and changes of loudness, take about this long, so that they don't click. */
 const SMOOTH_SECONDS = 0.01;
+/** How long a sound takes to fade in that doesn't start at its beginning, in seconds. */
+const LATE_FADE = 0.05;
 /** From here up is what makes a sound bright or dull, in Hz. */
 const HIGHS = 2500;
 /** How far to the side a sound goes at the edge of the screen, from 0 to 1. */
@@ -98,7 +100,13 @@ export function createMixer(
                 nodes.delete(voice);
                 place.disconnect();
             });
-            source.start();
+            const at = context.currentTime + voice.waits;
+            if (voice.skips > 0) {
+                // It is loud already where it begins, which would click.
+                gain.gain.setValueAtTime(0, at);
+                gain.gain.linearRampToValueAtTime(toGain(voice.loudness), at + LATE_FADE);
+            }
+            source.start(at, voice.skips);
         },
         change(voice) {
             const playing = nodes.get(voice);

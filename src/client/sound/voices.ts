@@ -34,6 +34,23 @@ export interface CueCall<Name extends string> {
     pan: number;
     /** How much higher than usual it is, in semitones, for what has a tune. */
     note?: number | undefined;
+    /** It leads up to something this many seconds from now, and ends with it. */
+    lasts?: number | undefined;
+}
+
+/** How much slower or faster something may play to end on time. More would change what it sounds like. */
+const STRETCH = { slowest: 0.85, fastest: 1.1 };
+
+/**
+ * How a sound of this many seconds ends right when it should. What stretching can't do, it waits at first if it is too
+ * short, and leaves out its beginning if it is too long.
+ */
+function fitInto(seconds: number, rate: number, lasts: number | undefined) {
+    if (lasts === undefined || lasts <= 0) return { rate, waits: 0, skips: 0 };
+    const { slowest, fastest } = STRETCH;
+    const fitting = Math.min(rate * fastest, Math.max(rate * slowest, seconds / lasts));
+    const over = seconds / fitting - lasts;
+    return { rate: fitting, waits: Math.max(0, -over), skips: Math.max(0, over) * fitting };
 }
 
 /** A sound that is playing. */
@@ -51,6 +68,9 @@ export interface Voice {
     importance: Importance;
     /** In dB. */
     loudness: number;
+    /** How much later than `startedAt` it is heard, and how much of its beginning is left out, in seconds. */
+    readonly waits: number;
+    readonly skips: number;
     /** How many this one stands for. */
     count: number;
     readonly startedAt: number;
@@ -137,7 +157,7 @@ export function createVoices<Name extends string>(
     };
 
     const play = (
-        { cue, importance, fade, pan, note = 0 }: CueCall<Name>,
+        { cue, importance, fade, pan, note = 0, lasts }: CueCall<Name>,
         now: number,
         extra: number,
         isInFront: boolean,
@@ -165,12 +185,14 @@ export function createVoices<Name extends string>(
         const others = playing.filter((voice) => voice.cue === cue);
         if (!makeRoom(others, def.voices, importance)) return undefined;
         if (!makeRoom(playing, MAX_VOICES, importance)) return undefined;
-        const rate = 2 ** ((note + vary(cue, 'pitch', def.pitch)) / 12);
+        const varied = 2 ** ((note + vary(cue, 'pitch', def.pitch)) / 12);
+        const { rate, waits, skips } = fitInto(seconds, varied, lasts);
         const voice: Voice = {
             ...{ cue, sound, note, rate, pan, isInFront, importance, count: 1, startedAt: now },
+            ...{ waits, skips },
             tone: vary(cue, 'tone', def.pitch * TONE_PER_SEMITONE),
             loudness: loudness + vary(cue, 'loudness', def.variation),
-            endsAt: now + seconds / rate,
+            endsAt: now + waits + (seconds - skips) / rate,
         };
         playing.push(voice);
         speaker.start(voice);
@@ -197,6 +219,8 @@ export function createVoices<Name extends string>(
                     isInFront: true,
                     importance: 'own',
                     count: 1,
+                    waits: 0,
+                    skips: 0,
                 },
                 ...{ loudness: IMPORTANCE.own + cues[cue].loudness },
                 ...{ startedAt: now, endsAt: now + seconds },

@@ -1,7 +1,7 @@
 import type { Sound } from './soundFile.ts';
 import { GAME_RATE, makeGameReady } from './soundFile.ts';
 
-/** A piece of a raw file, as loud as every sound of the game before `loudness`. */
+/** A piece of a raw file. */
 export interface SoundPart {
     /** The name of the raw file, without its ending. */
     raw: string;
@@ -9,9 +9,21 @@ export interface SoundPart {
     cut?: { from: number; seconds: number };
     /** When it begins, in seconds. */
     at?: number;
-    /** In dB. */
+    /** In dB, compared with how loud every other sound of the game is before `CueDef.loudness`. */
     loudness?: number;
+    /** How much louder its highs are, in dB. Less than 0 is duller. */
+    highs?: number;
+    /** How much higher it is played, in semitones, and so also faster. */
+    note?: number;
+    /** How long it takes to fade out at its end, in seconds. */
+    fade?: number;
 }
+
+/** One of the frogs, sooner or later. */
+const croak = (at: number, note: number, loudness = 0): SoundPart[] => [
+    { raw: 'kalimbaSoftC2', cut: { from: 0, seconds: 1.6 }, fade: 0.8, at, note, loudness },
+    { raw: 'frogRibbit1', at, note, loudness: loudness - 4 },
+];
 
 /**
  * Sounds that are put together from raw files. Any other is a raw file of the same name. Raw files that
@@ -19,13 +31,11 @@ export interface SoundPart {
  */
 export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     // Every hoof is heard as it comes down, so each file has a single beat, of the two that most raw ones have.
-    'hoofWood-thunk1': [{ raw: 'woodThunk1', cut: { from: 0.07, seconds: 0.15 } }],
+    'hoofWood-thunk2': [{ raw: 'woodThunk2', cut: { from: 0.035, seconds: 0.2 } }],
     'hoofWood-thunk3': [{ raw: 'woodThunk3', cut: { from: 0, seconds: 0.165 } }],
+    'hoofWood-thunk4': [{ raw: 'woodThunk4', cut: { from: 0, seconds: 0.12 } }],
     'hoofWood-thunk5': [{ raw: 'woodThunk5', cut: { from: 0, seconds: 0.075 } }],
-    // Without a click before the stab.
-    'pointHit-knifeStab58412': [{ raw: 'knifeStab58412', cut: { from: 0.075, seconds: 0.19 } }],
     // Slow swings, from shortly before they are loudest, or else they would be heard after they land.
-    'bluntSwing-dark1': [{ raw: 'weaponDark1', cut: { from: 0.1, seconds: 0.4 } }],
     'bluntSwing-dark2': [{ raw: 'weaponDark2', cut: { from: 0.06, seconds: 0.45 } }],
     'bluntSwing-dark3': [{ raw: 'weaponDark3', cut: { from: 0.09, seconds: 0.42 } }],
     // Nobody seems to have recorded hooves on metal: a hoof, and a plate that rings under it.
@@ -38,10 +48,32 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
         { raw: 'metalBoot5', cut: { from: 0.075, seconds: 0.2 } },
     ],
     'hoofMetal-boots7': [{ raw: 'hoofMetal-boots7', cut: { from: 0.055, seconds: 0.2 } }],
+    // Three steps on the same metal, one as bright as the other.
     'stepMetal-plate1': [{ raw: 'metalBoot1' }],
-    'stepMetal-plate5': [{ raw: 'metalBoot5' }],
-    // Its first shake, of several.
-    'mementoShake-snowGlobe2': [{ raw: 'snowGlobe2', cut: { from: 0.05, seconds: 0.75 } }],
+    'stepMetal-plate5': [{ raw: 'metalBoot5', highs: 6 }],
+    'stepMetal-plate9': [{ raw: 'stepMetal-plate9', highs: -6 }],
+    'stepStone-cobble16': [{ raw: 'stepStone-cobble16', highs: 3 }],
+    // The first half of a long roll, without its sharpest highs.
+    'dice-hardSurface': [
+        { raw: 'diceHardSurface', cut: { from: 0, seconds: 0.72 }, fade: 0.2, highs: -5 },
+    ],
+    // Only the strike of long lightnings, as they are heard with every hit.
+    'zap-lightningImpact18': [
+        { raw: 'lightningImpact18', cut: { from: 0, seconds: 0.75 }, fade: 0.4 },
+    ],
+    'zap-lightningCast1': [{ raw: 'lightningCast1', cut: { from: 0, seconds: 0.7 }, fade: 0.4 }],
+    'magic-sparkleCoin1': [{ raw: 'sparkleCoin1', cut: { from: 0, seconds: 1.3 }, fade: 0.5 }],
+    // Marbles in a glass, only at first.
+    'mementoShake-marbles5': [{ raw: 'marblesGlass5', cut: { from: 0, seconds: 1.05 }, fade: 0.3 }],
+    // Aggressive as it is, so from further away.
+    'warning-popReverse1': [{ raw: 'popReverse1', highs: -8, loudness: -4 }],
+    // The choir is proud of whoever has grown.
+    'levelUp-frogChoir': [
+        ...croak(0, 0),
+        ...croak(0.15, 4),
+        ...croak(0.3, 7),
+        ...[0, 7, 12, 16].flatMap((note) => croak(0.5, note, -3)),
+    ],
     // A frog who can hold a note.
     'frogNote-kalimbaRibbit': [
         { raw: 'kalimbaSoftC2', cut: { from: 0, seconds: 1.8 } },
@@ -65,11 +97,67 @@ const cutOut = (
     ),
 });
 
+/** From here up is what `SoundPart.highs` changes, in Hz. */
+const HIGHS = 700;
+
+/**
+ * The usual filter for that, a high shelf. Rather than making highs louder, it makes the rest quieter, so that
+ * nothing goes beyond what a file can hold. Every part is levelled afterwards.
+ */
+export function changeHighs({ rate, channels }: Sound, decibels: number): Sound {
+    const a = 10 ** (decibels / 40);
+    const turn = (2 * Math.PI * HIGHS) / rate;
+    const cos = Math.cos(turn);
+    const slope = Math.SQRT2 * Math.sin(turn) * Math.sqrt(a);
+    const [up, down] = [a + 1, a - 1];
+    const gain = Math.min(1, 1 / a ** 2);
+    const [b0, b1, b2, a0, a1, a2] = [
+        a * (up + down * cos + slope),
+        -2 * a * (down + up * cos),
+        a * (up + down * cos - slope),
+        up - down * cos + slope,
+        2 * (down - up * cos),
+        up - down * cos - slope,
+    ];
+    return {
+        rate,
+        channels: channels.map((samples) => {
+            let [x1, x2, y1, y2] = [0, 0, 0, 0];
+            return samples.map((x) => {
+                const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+                [x2, x1, y2, y1] = [x1, x, y1, y];
+                return y * gain;
+            });
+        }),
+    };
+}
+
+/** As if it had been recorded at another rate. Whole hundreds, or else resampling it would take forever. */
+const changeNote = ({ rate, channels }: Sound, note: number): Sound => ({
+    rate: Math.round((rate * 2 ** (note / 12)) / 100) * 100,
+    channels,
+});
+
+const fadeOut = (samples: Float32Array, seconds: number) => {
+    const count = seconds * GAME_RATE;
+    return samples.map((value, index) => value * Math.min(1, (samples.length - index) / count));
+};
+
+/** How loud a sound is compared with others, in dB: as loud as its loudest part. */
+export const getLoudness = (parts: readonly SoundPart[]): number =>
+    Math.max(...parts.map(({ loudness = 0 }) => loudness));
+
 /** Lays the parts over each other. Each begins when it is first heard, whatever silence its file has. */
 export function mixParts(parts: readonly SoundPart[], read: (raw: string) => Sound): Sound {
-    const layers = parts.map(({ raw, cut, at = 0, loudness = 0 }) => {
+    const layers = parts.map(({ raw, cut, at = 0, loudness = 0, highs, note, fade }) => {
         const whole = read(raw);
-        const { channels } = makeGameReady(cut ? cutOut(whole, cut) : whole);
+        const piece = cut ? cutOut(whole, cut) : whole;
+        const toned = highs === undefined ? piece : changeHighs(piece, highs);
+        const ready = makeGameReady(note === undefined ? toned : changeNote(toned, note));
+        const channels =
+            fade === undefined
+                ? ready.channels
+                : ready.channels.map((samples) => fadeOut(samples, fade));
         return { channels, start: Math.round(at * GAME_RATE), gain: 10 ** (loudness / 20) };
     });
     const length = Math.max(

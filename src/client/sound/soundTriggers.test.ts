@@ -81,6 +81,8 @@ const cues = { ...CUES, bladeSwing: plain, bladeHit: plain, magicHit: plain, sho
 const heard: string[] = [];
 /** How much quieter than usual the quietest was, in dB. */
 let softest = 0;
+/** Of the last one. */
+let lasts: number | undefined;
 let triggers: ReturnType<typeof createSoundTriggers>;
 let world: ReturnType<typeof createWorld>;
 let self: Actor;
@@ -97,8 +99,9 @@ beforeEach(() => {
     wolf = spawn('wolf', { x: 2, y: 0 });
     triggers = createSoundTriggers(
         content,
-        (cue, importance, _position, { softer = 0 } = {}) => {
-            softest = Math.max(softest, softer);
+        (cue, importance, _position, tone = {}) => {
+            softest = Math.max(softest, tone.softer ?? 0);
+            lasts = tone.lasts;
             heard.push(`${cue} ${importance}`);
         },
         cues,
@@ -270,6 +273,17 @@ describe('warnings', () => {
         expect(hearEvents(telegraph('hero', 3), telegraph('wolf', 3, 0.3))).toEqual([]);
     });
 
+    it('end as the area is hit, unless that is called off', () => {
+        hear({ events: [telegraph('wolf', 3)], time: 100 });
+        expect(lasts).toBe(1);
+        expect(hear({ time: 100 + TICK_RATE - 1 })).toEqual([]);
+        expect(hear({ time: 100 + TICK_RATE })).toEqual(['struck danger']);
+        expect(hear({ time: 101 + TICK_RATE })).toEqual([]);
+        hear({ events: [telegraph('wolf', 3)], time: 300 });
+        hear({ events: [{ type: 'cancel', source: 9, ability: 1 }], time: 310 });
+        expect(hear({ time: 300 + TICK_RATE })).toEqual([]);
+    });
+
     const windUp = (name: string, elapsed: number) => {
         wolf.action = { skill: name, elapsed, executed: false, aim: { x: 0, y: 0 } };
         return hear({});
@@ -284,6 +298,16 @@ describe('warnings', () => {
         expect(windUp('smash', 58)).toEqual(['swing rest']);
         expect(windUp('smash', 0)).toEqual(['warning danger']);
         expect(windUp('scratch', 0)).toEqual([]);
+    });
+
+    it('come with a hit for each wind-up that gets that far', () => {
+        windUp('smash', 1);
+        wolf.action = { skill: 'smash', elapsed: 60, executed: true, aim: { x: 0, y: 0 } };
+        expect(hear({})).toEqual(['struck danger']);
+        expect(hear({})).toEqual([]);
+        windUp('smash', 1);
+        wolf.action = null;
+        expect(hear({})).toEqual([]);
     });
 });
 
@@ -359,9 +383,11 @@ describe('drops', () => {
         return { id, position, from: position, age, color: 0, shine };
     };
 
-    it('are heard as they land, once, and rare ones differently', () => {
-        expect(hear({ drops: [drop(1, 0.1), drop(2, 0.1, 2)] })).toEqual([]);
-        expect(hear({ drops: [drop(1, 0.6), drop(2, 0.6, 2)] })).toEqual(['loot own', 'rare own']);
+    it('are heard as they land, once, and better ones differently', () => {
+        expect(hear({ drops: [drop(1, 0.1), drop(2, 0.1, 2), drop(3, 0.1, 1)] })).toEqual([]);
+        expect(hear({ drops: [drop(1, 0.6), drop(2, 0.6, 2), drop(3, 0.6, 1)] })).toEqual([
+            ...['loot own', 'rare own', 'magic own'],
+        ]);
         expect(hear({ drops: [drop(1, 0.7), drop(2, 0.7, 2)] })).toEqual([]);
     });
 

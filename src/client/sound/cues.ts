@@ -41,7 +41,7 @@ const HOOF = { loudness: -14, pitch: 3, variation: 3, voices: 8, isSudden: true 
 const STEP = { loudness: -14, pitch: 3, variation: 3, voices: 4, isSudden: true };
 
 const SWING: CueDef<never> = {
-    candidates: ['swing-hollowRod8', 'swing-mediumQuick', 'swing-poleSwish2'],
+    candidates: ['swing-mediumQuick', 'swing-mediumQuick1', 'swing-mediumQuick2'],
     ...{ loudness: -7, pitch: 4, variation: 2.5, voices: 4 },
 };
 /** All that hits have in common, apart from their sounds. */
@@ -50,13 +50,13 @@ const HIT = {
     layers: [{ cue: 'thump', loudness: -8 }],
 } as const;
 const SLAM: CueDef<'thump'> = {
-    candidates: ['slam-body1', 'slam-body2', 'slam-doorKick2323', 'slam-hugeStomp'],
+    candidates: ['slam-body1', 'slam-bodyKick'],
     ...{ loudness: 2, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
     layers: [{ cue: 'thump', loudness: 1 }],
     ducks: { by: -5, seconds: 0.12 },
 };
 const ZAP: CueDef<never> = {
-    candidates: ['zap-electrical32041', 'zap-electricalShort'],
+    candidates: ['zap-electricalShort', 'zap-lightningImpact18', 'zap-lightningCast1'],
     ...{ loudness: -6, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
 };
 
@@ -67,7 +67,7 @@ const ZAP: CueDef<never> = {
 const STRIKE_CUES = {
     swing: SWING,
     hit: {
-        candidates: ['hit-quickStab3', 'hit-swordCut1', 'hit-swordKill2'],
+        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
         ...HIT,
     },
     /** Something heavy lands on someone. */
@@ -80,45 +80,33 @@ const STRIKE_CUES = {
         ],
     },
     bladeHit: {
-        candidates: [
-            ...['hit-swordCut1', 'hit-swordKill2', 'bladeHit-swordKill1'],
-            ...['bladeHit-swordKill4', 'bladeHit-swordKill5'],
-        ],
+        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
         ...HIT,
     },
     pointSwing: {
         ...SWING,
-        candidates: [
-            ...['pointSwing-fencing59418', 'pointSwing-fencing59419'],
-            ...['pointSwing-fencing59422'],
-        ],
+        candidates: ['pointSwing-fencing59419', 'pointSwing-fencing59422'],
     },
     pointHit: {
-        candidates: [
-            ...['hit-quickStab3', 'pointHit-knifeStab58412', 'pointHit-knifeImpact1'],
-            ...['pointHit-spearArrow'],
-        ],
+        candidates: ['pointHit-arrowBody54276', 'pointHit-arrowBody54277'],
         ...HIT,
     },
     bluntSwing: {
         ...SWING,
-        candidates: ['bluntSwing-dark1', 'bluntSwing-dark2', 'bluntSwing-dark3'],
+        candidates: ['bluntSwing-dark2', 'bluntSwing-dark3'],
     },
     bluntHit: { candidates: ['bluntHit-club1', 'bluntHit-club2', 'bluntHit-club4'], ...HIT },
     /** Lighter than those of clubs, which it would borrow otherwise. */
     hoofSwing: SWING,
     /** Also for many of them in a row. */
     hoofHit: {
-        candidates: [
-            ...['punch-bodyHard2395', 'punch-boxingGlove'],
-            ...['punch-sparGlove499', 'punch-sparGlove504'],
-        ],
+        candidates: ['punch-bodyHard2395', 'punch-bodyHard2396', 'punch-bodyHard2397'],
         ...{ loudness: -3, pitch: 3.5, variation: 2.5, voices: 6, isSudden: true },
     },
     /** Such as both hind hooves. */
     hoofSlam: SLAM,
     shotSwing: {
-        candidates: ['shot-pistol57236', 'shot-revolverClose3'],
+        candidates: ['shot-revolverClose3', 'shot-beefyClean4', 'shot-beefyRounded3'],
         ...{ loudness: 1, pitch: 0.7, variation: 1, voices: 3, isSudden: true },
     },
     shotHit: {
@@ -126,7 +114,7 @@ const STRIKE_CUES = {
         ...HIT,
     },
     magicSwing: ZAP,
-    magicHit: { candidates: ['magicHit-flame1', 'magicHit-flame3', 'magicHit-flame4'], ...HIT },
+    magicHit: { candidates: ['magicHit-flame1', 'magicHit-flame4'], ...HIT },
 } as const satisfies Readonly<
     Record<StrikeMoment, CueDef<'thump'>> & Partial<Record<CellName, CueDef<'thump'>>>
 >;
@@ -142,8 +130,8 @@ const OTHER_CUES = defineCues({
     },
     /** The weight under others. Never heard alone. */
     thump: {
-        candidates: ['thump-bodyHard612', 'thump-punchSub4'],
-        ...{ loudness: 0, pitch: 1, variation: 1, voices: 4, isSudden: true },
+        candidates: ['thump-punchSub1', 'thump-punchSub7'],
+        ...{ loudness: 2, pitch: 1, variation: 1, voices: 4, isSudden: true },
     },
     /** Static damage. */
     zap: ZAP,
@@ -152,7 +140,10 @@ const OTHER_CUES = defineCues({
         ...{ loudness: -2, pitch: 3, variation: 2, voices: 3 },
     },
     // Steps, by feet and by what is under them, see `getFootfallCue`.
-    hoofWood: { candidates: ['hoofWood-thunk1', 'hoofWood-thunk3', 'hoofWood-thunk5'], ...HOOF },
+    hoofWood: {
+        candidates: ['hoofWood-thunk2', 'hoofWood-thunk3', 'hoofWood-thunk4', 'hoofWood-thunk5'],
+        ...HOOF,
+    },
     hoofMetal: {
         candidates: [
             'hoofMetal-plate1',
@@ -166,7 +157,10 @@ const OTHER_CUES = defineCues({
         candidates: ['hoofStone-cobble1', 'hoofStone-cobble2', 'hoofStone-cobble3'],
         ...HOOF,
     },
-    stepWood: { candidates: ['stepWood-deck8', 'stepWood-house6'], ...STEP },
+    stepWood: {
+        candidates: ['stepWood-house3', 'stepWood-house4', 'stepWood-house5', 'stepWood-house6'],
+        ...STEP,
+    },
     stepMetal: {
         candidates: ['stepMetal-plate1', 'stepMetal-plate5', 'stepMetal-plate9'],
         ...STEP,
@@ -177,16 +171,21 @@ const OTHER_CUES = defineCues({
         ...{ loudness: -6, pitch: 1.5, variation: 1, voices: 2 },
     },
     loot: {
-        candidates: ['loot-coinSingle', 'loot-metalQuarter'],
+        candidates: ['loot-coinSingle'],
         ...{ loudness: -7, pitch: 1.5, variation: 1.5, voices: 3 },
     },
+    /** A magic item lands. */
+    magic: {
+        candidates: ['magic-sparkleCoin1'],
+        ...{ loudness: -5, pitch: 1, variation: 1, voices: 2 },
+    },
     rare: {
-        candidates: ['rare-crystalGrab2', 'rare-crystalShatter3', 'rare-crystalUse'],
+        candidates: ['rare-crystalUse'],
         ...{ loudness: 0, pitch: 0, variation: 0, voices: 2 },
     },
     /** A bet at the gambler's table. */
     dice: {
-        candidates: ['dice-tableThrow4', 'dice-hardRoll'],
+        candidates: ['dice-hardSurface'],
         ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
     },
     /** A key turns an affix of an item. */
@@ -201,7 +200,7 @@ const OTHER_CUES = defineCues({
     },
     /** A snow globe is shaken. */
     mementoShake: {
-        candidates: ['mementoShake-snowGlobe2'],
+        candidates: ['mementoShake-marbles5'],
         ...{ loudness: -2, pitch: 1, variation: 1, voices: 2 },
     },
     /** One of the choir, at the pitch of its note. */
@@ -209,18 +208,25 @@ const OTHER_CUES = defineCues({
         candidates: ['frogNote-kalimbaRibbit'],
         ...{ loudness: -3, pitch: 0, variation: 0.5, voices: 6 },
     },
+    /** Swells until what it warns of happens, see `CueCall.lasts`, and then comes `struck`. */
     warning: {
-        candidates: ['warning-darkCast9', 'warning-reverseLow'],
+        candidates: ['warning-reverseLow', 'warning-whoosh43093', 'warning-popReverse1'],
         ...{ loudness: 1, pitch: 0.5, variation: 0, voices: 2 },
         spacing: 0.3,
         ducks: { by: -8, seconds: 0.35 },
+    },
+    /** The area that was warned of is hit, whether anyone is still there or not. */
+    struck: {
+        candidates: ['slam-body1', 'slam-bodyKick'],
+        ...{ loudness: -3, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
+        layers: [{ cue: 'thump', loudness: -4 }],
     },
     portal: {
         candidates: ['portal-deepVanish', 'portal-slowDeep'],
         ...{ loudness: -2, pitch: 0.5, variation: 0, voices: 2 },
     },
     levelUp: {
-        candidates: ['levelUp-cardGrand3', 'levelUp-tonalStinger4'],
+        candidates: ['levelUp-frogChoir'],
         ...{ loudness: 0, pitch: 0, variation: 0, voices: 1 },
     },
 });

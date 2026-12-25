@@ -11,9 +11,9 @@ import {
 import { join, resolve } from 'node:path';
 import { isSudden } from '../src/client/sound/cues.ts';
 import { getMainCheckout } from './mainCheckout.ts';
-import { makeGameReady, readWav, writeWav } from './soundFile.ts';
+import { changeLoudness, makeGameReady, readWav, writeWav } from './soundFile.ts';
 import type { SoundPart } from './soundRecipes.ts';
-import { mixParts, RECIPES } from './soundRecipes.ts';
+import { getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
 
 // The bought sounds, whose licence forbids passing them on, so git ignores both folders: the raw files
 // in the main checkout, and what the game plays in each worktree.
@@ -102,7 +102,8 @@ export function prepareSounds(
         try {
             const read = (file: string) => readWav(files.get(file) ?? Buffer.alloc(0));
             const ready = makeGameReady(parts ? mixParts(parts, read) : read(name), sudden);
-            replaceFile(join(folder, `${name}.wav`), writeWav(ready));
+            const final = parts ? changeLoudness(ready, getLoudness(parts)) : ready;
+            replaceFile(join(folder, `${name}.wav`), writeWav(final));
             stamps[name] = stamp;
             done.made.push(name);
         } catch (error) {

@@ -214,6 +214,12 @@ export function resample({ rate, channels }: Sound, wanted: number): Sound {
     };
 }
 
+/** By this many dB. */
+export function changeLoudness({ rate, channels }: Sound, decibels: number): Sound {
+    const gain = fromDecibels(decibels);
+    return { rate, channels: channels.map((samples) => samples.map((value) => value * gain)) };
+}
+
 /**
  * As loud as every other, by its loudest 50 ms. One whose peaks are too high for that stays a little
  * quieter, rather than being clipped.
@@ -221,11 +227,7 @@ export function resample({ rate, channels }: Sound, wanted: number): Sound {
 export function level(sound: Sound): Sound {
     const wanted = GAME_LOUDNESS - measureLoudness(sound);
     const possible = GAME_PEAK - measurePeak(sound);
-    const gain = fromDecibels(Math.min(wanted, possible));
-    return {
-        ...sound,
-        channels: sound.channels.map((samples) => samples.map((value) => value * gain)),
-    };
+    return changeLoudness(sound, Math.min(wanted, possible));
 }
 
 /** Always with two channels, as browsers play a single one more quietly. */

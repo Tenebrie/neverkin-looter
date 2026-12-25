@@ -204,6 +204,27 @@ describe('several at once', () => {
     });
 });
 
+describe('what leads up to something', () => {
+    const lead = (lasts: number, time: number) => {
+        const [voice] = voices.play([{ ...call('warning', 'danger'), lasts }], time);
+        if (!voice) throw new Error('Nothing was heard');
+        return voice;
+    };
+
+    it('ends with it, however long its sound is', () => {
+        for (const [index, lasts] of [0.6, 0.95, 1, 1.1, 1.6].entries()) {
+            const time = index * 5;
+            expect(lead(lasts, time).endsAt - time, `${lasts} s`).toBeCloseTo(lasts);
+        }
+    });
+
+    it('is stretched only a little, and then waits or leaves out its beginning', () => {
+        expect(lead(1.05, 0)).toMatchObject({ waits: 0, skips: 0 });
+        expect(lead(0.6, 5).skips).toBeGreaterThan(0.3);
+        expect(lead(1.6, 10).waits).toBeGreaterThan(0.3);
+    });
+});
+
 describe('limits', () => {
     it('let the oldest of a cue give way', () => {
         for (const time of [0, 0.1, 0.2]) voices.play([call('hit')], time);

@@ -17,15 +17,15 @@ export const riding: BuffDef = {
 export const highHorse = defineItem({
     name: 'High Horse',
     wornOn: 'back',
-    shape: ['##', '##'],
+    shape: ['###', '###'],
     // As a unique, among uniques.
     drop: 1,
     icon: ICON,
     image: {
-        alt: 'A comfortable leather riding saddle seen from the side, the high back of the seat on the left and the rounded front on the right. The deep padded seat is of soft honey-brown leather with neat pale stitching, a long rounded flap of darker chestnut leather hangs below it, and a single polished brass stirrup hangs from a leather strap under the flap. A folded dark green wool blanket lies beneath the saddle. Well made and well cared for.',
+        alt: 'A comfortable leather riding saddle: a deep padded seat of soft honey-brown leather with neat pale stitching and a high rounded back, a long rounded flap of darker chestnut leather on its side, and a polished brass stirrup hanging from a leather strap over the flap. A folded dark green wool blanket lies under it. Well made and well cared for.',
         style: 'facetedFantasy',
         // Drawn on the user's PC, where a seed gives another picture than here.
-        seed: 2,
+        seed: 6,
         size: 512,
     },
     wornModel: { name: 'ridingSaddle', color: 0x6a3820, trim: 0x2f5a44 },

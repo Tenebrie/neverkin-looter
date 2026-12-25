@@ -17,11 +17,11 @@ What each is for. Its options are in the comment at the top of its script, which
   `npm run dev -- --load <folder>` starts from its world.
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
-- `workshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
+- `itemworkshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
   affixes, tags and keywords. It never changes source files. What the user sends becomes a folder in
   `logs/workshop/`, whose `changes.json` is exact and `changes.md` readable. Apply them at the source.
   F8 works there too, and its reports have the draft instead of a world.
-- `sounds` in the game's terminal, or `/sounds`: the sound library, for hearing every sound in different
+- `soundworkshop` in the game's terminal, or `/sounds`: the sound library, for hearing every sound in different
   situations and adjusting it. It never changes source files. What the user sends becomes a folder in
   `logs/sounds/`, whose `changes.json` is exact and `changes.md` readable. Apply them in
   `src/client/sound/cues.ts`.

@@ -14,7 +14,7 @@ const movement = {
 export const quick = defineAffix({
     ...movement,
     name: 'Quick',
-    tiers: [{ level: 1, min: 25, max: 25 }],
+    tiers: [{ level: 1, min: 10, max: 10 }],
     stats: (value) => ({ movementSpeed: value / 100 }),
 });
 
@@ -24,7 +24,7 @@ export const purposeful = defineAffix({
     name: 'Purposeful',
     tiers: [{ level: 1, min: 5, max: 5 }],
     grows: true,
-    stats: () => ({ movementSpeed: 0.2 }),
+    stats: () => ({ movementSpeed: 0.05 }),
     when: {
         text: '{stat} while moving',
         holds: ({ isMoving }) => isMoving,
@@ -35,13 +35,13 @@ export const purposeful = defineAffix({
 export const light = defineAffix({
     ...movement,
     name: 'Light',
-    tiers: [{ level: 1, min: 20, max: 20 }],
+    tiers: [{ level: 1, min: 5, max: 5 }],
     stats: (value) => ({ movementSpeed: value / 100, dodgeRecovery: 0.15 }),
 });
 
 export const quiet = defineAffix({
     ...movement,
     name: 'Quiet',
-    tiers: [{ level: 1, min: 20, max: 20 }],
+    tiers: [{ level: 1, min: 5, max: 5 }],
     stats: (value) => ({ movementSpeed: value / 100, stealth: 0.25 }),
 });

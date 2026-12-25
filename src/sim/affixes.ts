@@ -1,5 +1,6 @@
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
+import { getBagFilled } from './inventory.ts';
 import type { ItemContext, ItemReactions } from './itemReactions.ts';
 import type { AffixState, Item, ItemDef, ItemState, RolledAffix } from './items.ts';
 import { getItemDef } from './items.ts';
@@ -43,6 +44,8 @@ export interface WearerState extends WornState {
     isOnFullHealth: boolean;
     isStationary: boolean;
     isMoving: boolean;
+    /** The part of its bag's cells that something lies in, from 0 to 1. What is in the hand doesn't count. */
+    bagFilled: number;
     /** Whether someone else on its side is in its presence, see `Content.presence`. */
     isInGroup: boolean;
 }
@@ -545,7 +548,7 @@ export function withRareName<T extends Omit<Item, 'id'>>(content: Content, rng: 
 /** No condition waits longer than this, so the facts about the wearer stop counting here. */
 export const LONGEST_FACT = 10 * TICK_RATE;
 
-type Facts = Partial<Pick<Actor, 'pace' | 'health' | 'inGroup'>>;
+type Facts = Partial<Pick<Actor, 'pace' | 'health' | 'inGroup' | 'inventory'>>;
 
 /** The stats that stretch what words stand for, see `Content.words`. */
 type Stretches = Pick<Stats, 'lowHealthMargin' | 'fullHealthMargin' | 'stationaryLonger'>;
@@ -569,7 +572,7 @@ export function describeHealth(
 
 /** The wearer's state, from the facts that the simulation keeps about it. */
 export function getWearerState(
-    content: Pick<Content, 'words'>,
+    content: Pick<Content, 'words' | 'items'>,
     actor: Facts,
     maxHealth: number,
     worn: WornState,
@@ -583,6 +586,7 @@ export function getWearerState(
         isStationary: sinceRest / TICK_RATE <= stretches.stationaryLonger,
         isMoving: moved > 0 && still === 0,
         isInGroup: actor.inGroup === true,
+        bagFilled: getBagFilled(content, actor.inventory),
         ...worn,
     };
 }

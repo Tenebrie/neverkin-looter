@@ -8,9 +8,24 @@ const PER_DAMAGE = { own: 0.2, friend: 0.7 };
 
 export const SAP_THEME = { hot: 0xfff2b0, main: 0xf0a830, deep: 0x6a3a08 } as const;
 
-/** Keeps it rising until there is no room for more. */
+/** Keeps it rising until there is no room for more, and spills what an item taken off had room for. */
 export function raiseSap(self: SelfContext): void {
-    if (self.stacksOf('sap') < SAP_LIMIT && self.stacksOf('rising') === 0) self.give('rising');
+    const room = SAP_LIMIT + self.statOf('resourceLimit') - self.stacksOf('sap');
+    if (room < 0) self.take('sap', -room);
+    if (room > 0 && self.stacksOf('rising') === 0) self.give('rising');
+}
+
+/** Drops of it, of which so many are one sap. */
+const DROPS = 100;
+
+/** What rose in a while. What doesn't make a whole one waits for the next time. */
+function gatherSap(self: SelfContext): void {
+    const perSecond = RISE.amount / RISE.seconds + self.statOf('resourceRecovery');
+    self.give('sapDrops', Math.round(perSecond * RISE.seconds * DROPS));
+    const whole = Math.floor(self.stacksOf('sapDrops') / DROPS);
+    if (whole === 0) return;
+    self.take('sapDrops', whole * DROPS);
+    self.give('sap', whole);
 }
 
 export const gainSapWhenHurt = (ctx: ActorContext, { amount }: TakenHit): void =>
@@ -57,6 +72,8 @@ export const sapBuffs = {
         theme: SAP_THEME,
         tile: 'gauge',
         maxStacks: SAP_LIMIT,
+        isResource: true,
     },
-    rising: { seconds: RISE.seconds, onEnd: (self) => self.give('sap', RISE.amount) },
+    rising: { seconds: RISE.seconds, onEnd: gatherSap },
+    sapDrops: { maxStacks: 100 * DROPS },
 } satisfies Record<string, BuffDef>;

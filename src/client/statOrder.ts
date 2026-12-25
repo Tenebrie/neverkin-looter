@@ -20,6 +20,8 @@ export const MORE_OFFENCE: readonly SelfNamed[] = [
 export const MORE_DEFENCE: readonly SelfNamed[] = [
     'barrierSooner',
     'naturalHealthRecovery',
+    'resourceLimit',
+    'resourceRecovery',
     'fortitude',
     'naturalResistanceRecovery',
     'dodgeRecovery',

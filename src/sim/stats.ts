@@ -130,6 +130,10 @@ export type StatName =
     | 'thorns'
     /** Health per second. */
     | 'naturalHealthRecovery'
+    /** Added to how much one can have of what their class spends, see `VesselDef`. */
+    | 'resourceLimit'
+    /** More of it every second. */
+    | 'resourceRecovery'
     /** A share more damage that each point of resistance holds. */
     | 'fortitude'
     /** A share faster for resistances to refill. */
@@ -175,6 +179,8 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     healingPower: 0,
     thorns: 0,
     naturalHealthRecovery: 0,
+    resourceLimit: 0,
+    resourceRecovery: 0,
     fortitude: 0,
     naturalResistanceRecovery: 0,
 };
@@ -197,6 +203,8 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'barrier',
     'barrierSooner',
     'naturalHealthRecovery',
+    'resourceLimit',
+    'resourceRecovery',
     'might',
     'precision',
     'ferocity',

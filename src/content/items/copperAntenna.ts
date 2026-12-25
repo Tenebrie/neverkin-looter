@@ -21,7 +21,7 @@ export const copperAntenna = defineItem({
         seed: 31,
         size: 512,
     },
-    stats: { staticResistance: 15 },
+    stats: { armor: 1, staticResistance: 15 },
     types: { static: 0.3 },
     effect: 'Lightning you set off sets everything it strikes on fire.',
     flavor: 'Pulled off a rooftop radio that only plays thunder now.',

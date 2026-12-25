@@ -79,11 +79,28 @@ export type ItemAction =
 
 export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
 
-const getShape = (content: Content, item: Item) => getItemDef(content, item.kind).shape;
+const getShape = (content: Pick<Content, 'items'>, item: Item) =>
+    getItemDef(content, item.kind).shape;
 
 /** The bag cells that a shape covers, if it lies there. */
 const coverCells = (shape: readonly string[], spot: BagSpot): Cell[] =>
     getCells(shape, spot.turns).map(([x, y]) => [spot.x + x, spot.y + y]);
+
+/** Bags are replaced, never changed. */
+const filledCache = new WeakMap<Inventory['bag'], number>();
+
+/** The part of a bag's cells that something lies in, from 0 to 1. */
+export function getBagFilled(
+    content: Pick<Content, 'items'>,
+    { bag }: Pick<Inventory, 'bag'> = EMPTY_INVENTORY,
+): number {
+    const known = filledCache.get(bag);
+    if (known !== undefined) return known;
+    const cells = bag.reduce((sum, { item }) => sum + getCells(getShape(content, item)).length, 0);
+    const filled = cells / (BAG.width * BAG.height);
+    filledCache.set(bag, filled);
+    return filled;
+}
 
 /** The bag cells that something covers, if it lies there. */
 export function getCoveredCells(content: Content, item: Item, spot: BagSpot): Cell[] {

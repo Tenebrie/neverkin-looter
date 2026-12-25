@@ -1,5 +1,6 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { defineItem } from '../defineItem.ts';
+import { FEET_SPEED } from '../feetSpeed.ts';
 
 /** How near a dodge has to pass. */
 const REACH = 0.9;
@@ -24,7 +25,7 @@ export const staticSneakers = defineItem({
         seed: 13,
         size: 512,
     },
-    stats: { armor: 1, staticResistance: 15 },
+    stats: { movementSpeed: FEET_SPEED, staticResistance: 15 },
     effect: 'Dodging past enemies leaves Static Buildup on them, as much as a static hit of yours.',
     flavor: 'A courier wore these through the first storm after the Awakening, and delivered on time.',
     react: {

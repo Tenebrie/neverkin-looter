@@ -50,6 +50,8 @@ import {
     ofTheLateHare,
 } from './affixes/stretchedWords.ts';
 import { daring, preening, puffing, strutting } from './affixes/swashbuckler.ts';
+import { ofExpressDelivery, ofTheOptimist, ofThePackMule } from './affixes/packedBag.ts';
+import { healthy, ofEarlyNights, ofEarlySpring, resinous } from './affixes/vigor.ts';
 import { quickcharge, retorting, sharing } from './affixes/ward.ts';
 import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
 
@@ -91,6 +93,8 @@ export const affixes = {
     puffing,
     strutting,
     preening,
+    healthy,
+    resinous,
     quickcharge,
     sharing,
     retorting,
@@ -108,6 +112,11 @@ export const affixes = {
     quiet,
     // Suffixes: habits.
     ofFootwork,
+    ofEarlyNights,
+    ofEarlySpring,
+    ofTheOptimist,
+    ofExpressDelivery,
+    ofThePackMule,
     ofTheSidestep,
     ofPlanting,
     ofTheOpening,

@@ -1,6 +1,7 @@
 import type { ItemDef, StatLine, StatName, WornModel } from '../sim/api.ts';
 import { FLAT_STATS } from '../sim/api.ts';
 import type { Wearable } from './defineItem.ts';
+import { FEET_SPEED } from './feetSpeed.ts';
 import type { BaseStatLine } from './glossary.ts';
 import { patchworkSkirt } from './items/patchworkSkirt.ts';
 import { quiltedVest } from './items/quiltedVest.ts';
@@ -33,7 +34,7 @@ interface OutfitDef<Kind extends string> {
     name: string;
     /** What the whole outfit looks like, so that its pictures match. */
     look: string;
-    /** What all of its pieces for one body add up to. */
+    /** What all of its pieces for one body add up to, but for feet and hooves: a main stat and another at most. */
     stats: BaseStatLine;
     pieces: Readonly<Record<Kind, PieceDef>>;
 }
@@ -49,13 +50,6 @@ export interface Outfit<Kind extends string> extends OutfitDef<Kind> {
  * cervitaurs, gives as much as the legs of those with two.
  */
 export const OUTFIT_SHARES = { torso: 0.45, legs: 0.35, hands: 0.2 } as const;
-
-/**
- * What feet and hooves give, whatever the outfit, and nothing else. Each hoof piece gives as much as
- * shoes, so that two pairs of hooves give twice as much: that is part of having four.
- */
-export const FEET_SPEED = 0.1;
-export const HOOF_SPEED = FEET_SPEED;
 
 const SHAPES: Record<PieceSlot, readonly string[]> = {
     torso: ['##', '##', '##'],

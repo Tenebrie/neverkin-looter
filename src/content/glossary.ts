@@ -192,6 +192,14 @@ export const glossary = {
         icon: HEALTH_RECOVERY_ICON,
         iconColor: 0xa9e6b4,
     },
+    resourceLimit: {
+        name: 'Max Tree Sap',
+        description: 'How much more Tree Sap you can hold.',
+    },
+    resourceRecovery: {
+        name: 'Tree Sap Recovery',
+        description: 'Tree Sap that rises every second, on top of the usual.',
+    },
     healingPower: {
         name: 'Healing Power',
         description: `What you do restores more health, to you and to anyone else. [[Natural Health Recovery]] and barriers stay as they are. ${POINTS}`,

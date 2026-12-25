@@ -1,4 +1,5 @@
 import { defineItem } from '../defineItem.ts';
+import { FEET_SPEED } from '../feetSpeed.ts';
 
 /** A pair, so they go on two feet, or on two hooves. */
 export const softBoots = defineItem({
@@ -14,5 +15,5 @@ export const softBoots = defineItem({
         seed: 11,
         size: 512,
     },
-    stats: { armor: 2 },
+    stats: { movementSpeed: FEET_SPEED, armor: 2 },
 });

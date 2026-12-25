@@ -66,6 +66,12 @@ export function getMoveFactor(content: Content, actor: Actor): number {
     return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
 }
 
+/** How much of what its class spends it can have. Undefined for those who spend nothing. */
+export function getVesselSize(content: Content, actor: Actor): number | undefined {
+    const { vessel } = getActorDef(content, actor);
+    return vessel && vessel.full + getStats(content, actor).resourceLimit;
+}
+
 /** How fast it walks while it uses a skill with this `SkillDef.moveFactor`, compared with its usual speed. */
 export function getCastPace(content: Content, actor: Actor, moveFactor: number): number {
     if (moveFactor >= 1) return moveFactor;

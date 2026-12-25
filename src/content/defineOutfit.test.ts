@@ -5,8 +5,11 @@ import { cervitaurBody } from './bodies/cervitaurBody.ts';
 import { humanBody } from './bodies/humanBody.ts';
 import { outfits } from './allOutfits.ts';
 import { items } from './allItems.ts';
+import { listBaseStats } from '../client/statText.ts';
+import { content } from './gameContent.ts';
 import type { Outfit } from './defineOutfit.ts';
-import { defineOutfit, FEET_SPEED, HOOF_SPEED, OUTFIT_SHARES } from './defineOutfit.ts';
+import { defineOutfit, OUTFIT_SHARES } from './defineOutfit.ts';
+import { FEET_SPEED } from './feetSpeed.ts';
 
 const piece = (name: string, wornOn: 'torso' | 'hands' | 'legs' | 'back' | 'feet' | 'hooves') => ({
     name,
@@ -97,8 +100,7 @@ describe('an outfit', () => {
     it('gives shoes and each pair of hooves move speed alone, as much each', () => {
         const { tailorsShoes, tailorsHoofPads } = tailors.items;
         expect(tailorsShoes.stats).toEqual({ movementSpeed: FEET_SPEED });
-        expect(tailorsHoofPads.stats).toEqual({ movementSpeed: HOOF_SPEED });
-        expect(HOOF_SPEED).toBe(FEET_SPEED);
+        expect(tailorsHoofPads.stats).toEqual({ movementSpeed: FEET_SPEED });
     });
 
     it('has one piece for each slot', () => {
@@ -121,7 +123,7 @@ describe('the outfits', () => {
         expectClose(addUp(torso!, hands!, legs!), outfit.stats);
         expectClose(addUp(torso!, hands!, back!), outfit.stats);
         expect(pieceFor(outfit, 'feet').stats).toEqual({ movementSpeed: FEET_SPEED });
-        expect(pieceFor(outfit, 'hooves').stats).toEqual({ movementSpeed: HOOF_SPEED });
+        expect(pieceFor(outfit, 'hooves').stats).toEqual({ movementSpeed: FEET_SPEED });
         for (const kind of outfit.kinds) expect(items[kind as keyof typeof items]).toBeDefined();
     });
 });
@@ -159,5 +161,21 @@ describe('feet and hooves', () => {
     it('takes what isn’t a piece of an outfit on either', () => {
         for (const def of [items.softBoots, items.staticSneakers])
             for (const slot of [feet, ...hooves]) expect(fitsSlot(def, slot)).toBe(true);
+    });
+});
+
+describe('the base stats of clothes', () => {
+    const clothes = Object.entries<ItemDef>(items).filter(
+        ([, { weapon, wornOn }]) => !weapon && wornOn.length > 0,
+    );
+
+    it.each(clothes)('of %s are its main one, and another at most', (_, def) => {
+        const { wornOn, stats = {} } = def;
+        const isForFeet = [wornOn].flat().some((slot) => slot === 'feet' || slot === 'hooves');
+        const { mains, others } = listBaseStats(content, def);
+        expect(others).toEqual([]);
+        expect(mains).toHaveLength(Object.keys(stats).length);
+        const names = isForFeet ? ['Move Speed'] : ['Armor', 'Barrier'];
+        expect(names).toContain(mains[0]?.name);
     });
 });

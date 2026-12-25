@@ -16,5 +16,5 @@ export const firefightersCoat = defineItem({
         seed: 1,
         size: 512,
     },
-    stats: { armor: 4, fireResistance: 60, fortitude: 0.25 },
+    stats: { armor: 4, fireResistance: 60 },
 });

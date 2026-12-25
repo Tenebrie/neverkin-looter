@@ -148,11 +148,18 @@ export const listAdditions = (content: Content, item: Item): Possibility[] =>
         affixes: [...(item.affixes ?? []), made],
     }));
 
-/** What an item could have instead of one of its affixes, of any family, but never the same again. */
-export const listReplacements = (content: Content, item: Item, affix: RolledAffix): Possibility[] =>
-    listAllowed(content, without(item, affix)).flatMap(({ weight, ...made }) =>
-        made.id === affix.id ? [] : [{ weight, affixes: swapAffix(item, affix, made) }],
+/**
+ * What an item could have instead of one of its affixes, of any family, but never the same again. A prefix stays
+ * a prefix, and a suffix a suffix.
+ */
+export function listReplacements(content: Content, item: Item, affix: RolledAffix): Possibility[] {
+    const kindOf = (id: string) => findAffixDef(content, id)?.kind;
+    return listAllowed(content, without(item, affix)).flatMap(({ weight, ...made }) =>
+        made.id === affix.id || kindOf(made.id) !== kindOf(affix.id)
+            ? []
+            : [{ weight, affixes: swapAffix(item, affix, made) }],
     );
+}
 
 /** What an affix rolls between on an item, as it comes to on its level. */
 function getLimits(content: Content, item: Item, { id }: RolledAffix) {

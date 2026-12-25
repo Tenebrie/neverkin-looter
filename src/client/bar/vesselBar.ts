@@ -1,4 +1,4 @@
-import { getMaxHealth } from '../../sim/actorStats.ts';
+import { getMaxHealth, getVesselSize } from '../../sim/actorStats.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef } from '../../sim/content.ts';
 import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
@@ -132,7 +132,8 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
                 healthText,
                 `${Math.max(0, Math.ceil(player.health))} / ${most}${barrier > 0 ? `\n+${barrier}` : ''}`,
             );
-            if (vessel && resource) {
+            const full = getVesselSize(content, player);
+            if (vessel && resource && full !== undefined) {
                 const amount = vessel.buffs.reduce(
                     (sum, name) => sum + (player.buffs[name]?.stacks ?? 0),
                     0,
@@ -140,13 +141,10 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
                 const held: Held = {
                     units: inOrder.map((name) => vessel.buffs.indexOf(name)),
                     amount,
-                    full: vessel.full,
+                    full,
                 };
                 resource.move(held, seconds);
-                setText(
-                    resourceText,
-                    look?.showsAmount || isPlain ? `${amount} / ${vessel.full}` : '',
-                );
+                setText(resourceText, look?.showsAmount || isPlain ? `${amount} / ${full}` : '');
             }
             light = approach(light, resource?.power ?? 0, 5, seconds);
             draw(

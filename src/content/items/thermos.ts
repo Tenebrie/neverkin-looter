@@ -25,7 +25,7 @@ export const thermos = defineItem({
         seed: 30,
         size: 512,
     },
-    stats: { fireResistance: 10, coldResistance: 10 },
+    stats: { armor: 1, coldResistance: 15 },
     types: { fire: 0.2, cold: 0.2 },
     effect: 'Hitting an enemy that burns and is chilled at once cracks it like hot glass in snow. Both end in a blast of kinetic damage around it, as large as the two together.',
     flavor: 'Left on the windowsill of a mountain hut in the winter of 2077. Nobody has managed to open it since.',

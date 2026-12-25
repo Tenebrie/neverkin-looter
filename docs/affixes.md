@@ -92,16 +92,37 @@ second.
 As agreed: a shoe's or hoof piece's first prefix is always one of these, and the player chooses what to
 give up. Briar chooses twice.
 
-| Member         | What                                                           |
-| -------------- | -------------------------------------------------------------- |
-| **Quick**      | +25% move speed                                                |
-| **Purposeful** | +20% move speed, and +10 haste while moving                    |
-| **Sure**       | +20% move speed, and pushes and staggers hold you for 30% less |
-| **Light**      | +20% move speed, and the dodge recharges 15% faster            |
-| **Quiet**      | +20% move speed, and monsters notice you from 25% closer       |
+| Member         | What                                                          |
+| -------------- | ------------------------------------------------------------- |
+| **Quick**      | +10% move speed                                               |
+| **Purposeful** | +5% move speed, and +10 haste while moving                    |
+| **Sure**       | +5% move speed, and pushes and staggers hold you for 30% less |
+| **Light**      | +5% move speed, and the dodge recharges 15% faster            |
+| **Quiet**      | +5% move speed, and monsters notice you from 25% closer       |
+
+It was 25% and 20% until 2026-12-25, when the user toned boots down along with their base.
 
 **of Footwork** (suffix, boots and hooves): reduces the move speed penalty of skills by 5–15%, so that 10% make
 50% into 55%.
+
+### Vigor and Recovery: more of what keeps one going
+
+From the user (2026-12-25). Clothes don't have health as a base stat anymore, so it comes from here.
+
+| Member                       | What it does at level 1                        | Slots                          |
+| ---------------------------- | ---------------------------------------------- | ------------------------------ |
+| **Healthy** (prefix)         | +8–12 max health                               | hat, chest, gloves, legs, belt |
+| **Resinous** (prefix)        | +10–20 max tree sap, at every level            | beast back                     |
+| **of Early Nights** (suffix) | +0.5–1 natural health recovery                 | hat, chest, gloves, legs, belt |
+| **of Early Spring** (suffix) | +0.2–0.5 tree sap every second, at every level | beast back                     |
+
+Only Briar has a beast's back. In code the two about sap are `resourceLimit` and `resourceRecovery`, for any
+class that spends something.
+
+### Packed: suffixes for a beast's back
+
+While the bag is at least half-full, by its cells: **of the Optimist** 4–6% more damage, **of Express Delivery**
+3–5 haste, **of the Pack Mule** 8–12 armor.
 
 ## Suffixes: habits
 

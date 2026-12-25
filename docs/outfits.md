@@ -24,16 +24,20 @@ pieces exist.
 
 ## Numbers
 
+**Clothes have one or two base stats, never more** (the user, 2026-12-25). The first is what the piece is for:
+armor or barrier, or move speed on feet and hooves. The second is anything else, and the tooltip shows both as
+large. Whatever else a piece gives is an affix. A test holds every item to it.
+
 An outfit has a statline for its whole set of pieces, shared out by slot: chest 45%, legs 35%,
 gloves 20%. A back piece takes the legs' 35%. These are first numbers for levels 1–10, in the range
 of the base items already in the game. Pieces get whole points, tenths of health recovery and
 hundredths of shares, and what is left over goes to the largest remainder, so that each body's
 pieces add up to the whole outfit. `defineOutfit` does the sums.
 
-**Feet and hooves give move speed, and nothing else:** 10% for shoes and for each hoof piece. Briar wears
+**Feet and hooves give move speed, and nothing else:** 5% for shoes and for each hoof piece. Briar wears
 two pairs, so she gets twice as much: that is part of the point of having four legs. Later, affixes
 on them always include move speed, and a player may give up some of it for another stat of
-equal worth, such as 25% speed, or 20% with some damage.
+equal worth, such as 10% speed, or 5% with some damage.
 
 ## The first outfits, levels 1–10
 
@@ -42,8 +46,8 @@ drawn, so that the pieces look like one outfit.
 
 ### Bartender's
 
-Smart, and able to handle trouble at closing time. **Attack damage and spell power, light armor.**
-Whole outfit: attack damage 3, spell power 6, armor 4.
+Smart, and able to handle trouble at closing time. **Armor and attack damage.** Whole outfit:
+armor 10, attack damage 3.
 
 Look: dark charcoal and wine-red cloth with brass buttons and fittings, neat and well kept but
 mended.
@@ -78,8 +82,8 @@ dried mud. (Straps and buckles in the look turned the gauntlets, boots and hoof 
 
 ### Lineworker's
 
-The people who climb the patched power lines between towns. **Armor and static resistance, a
-little barrier.** Whole outfit: armor 8, static resistance 40, barrier 20.
+The people who climb the patched power lines between towns. **Barrier and static resistance.**
+Whole outfit: barrier 32, static resistance 60.
 
 Look: orange insulated canvas with reflective strips, copper fittings and rubber insulation.
 
@@ -94,8 +98,8 @@ Look: orange insulated canvas with reflective strips, copper fittings and rubber
 
 ### Courier's
 
-Fast on the broken roads between city-states. **Haste, and a little health.** Whole outfit: 12
-haste, health 10.
+Fast on the broken roads between city-states. **Light armor, and haste.** Whole outfit: armor 5,
+haste 12.
 
 Look: patched technical fabric in faded teal and black, bright reflective tape, a little mud.
 
@@ -110,8 +114,8 @@ Look: patched technical fabric in faded teal and black, bright reflective tape, 
 
 ### Gardener's
 
-The people who grow food on roofs, in tunnels and in old car parks. **Health, health recovery and
-nature resistance.** Whole outfit: health 20, health recovery 1, nature resistance 30.
+The people who grow food on roofs, in tunnels and in old car parks. **Armor and health
+recovery.** Whole outfit: armor 10, health recovery 1.4.
 
 Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 
@@ -125,7 +129,7 @@ Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 ### Gala
 
 What was left of the last great parties of the 2070s, worn by people who never stopped going.
-**Spell power, and barrier.** Whole outfit: spell power 10, barrier 30.
+**Barrier, and spell power.** Whole outfit: barrier 30, spell power 10.
 
 Look: deep violet and black silk and velvet with fine LED thread that still lights in patches, a
 little frayed.

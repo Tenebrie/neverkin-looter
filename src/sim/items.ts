@@ -185,7 +185,7 @@ export interface BodyDef {
 export const fitsSlot = ({ wornOn }: Pick<ItemDef, 'wornOn'>, { takes }: Pick<SlotDef, 'takes'>) =>
     typeof wornOn === 'string' ? wornOn === takes : wornOn.includes(takes);
 
-export function getItemDef(content: Content, kind: string): ItemDef {
+export function getItemDef(content: Pick<Content, 'items'>, kind: string): ItemDef {
     const def = content.items?.[kind];
     if (!def) throw new Error(`Unknown item kind: ${kind}`);
     return def;

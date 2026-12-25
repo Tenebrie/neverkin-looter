@@ -9,7 +9,8 @@ import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
 import type { Healing } from './healing.ts';
 import { amountOf, asItIs, countHealing } from './healing.ts';
-import type { DamageAmounts, DamageMix, Power, StatLine } from './stats.ts';
+import type { PointStat } from './statPoints.ts';
+import type { DamageAmounts, DamageMix, Power, StatLine, StatName } from './stats.ts';
 import { getPower, getStats } from './stats.ts';
 import { getUnitShare, isLeading } from './units.ts';
 import type { IconPath } from './iconPath.ts';
@@ -81,6 +82,8 @@ export interface BuffDef {
     lastsRecently?: boolean;
     /** 1 if left out. */
     maxStacks?: number;
+    /** So many more of what the class spends fit in as its owner's `resourceLimit` says. */
+    isResource?: boolean;
     /**
      * Its stacks are how strong one giver makes it, so they don't add up. The strongest stays, and one as
      * strong lets its time start over. Of a barrier, any fills up what is left by what it brings.
@@ -199,6 +202,8 @@ export interface BuffDef {
  * gets this must go only by what it offers.
  */
 export interface SelfContext {
+    /** One of its stats, with everything that it wears. */
+    statOf(stat: Exclude<StatName, PointStat>): number;
     stacksOf(buff: BuffName): number;
     give(buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
@@ -404,7 +409,9 @@ function applyBuff(
     const def = getBuffDef(content, buff);
     const isPlayers = getActorDef(content, actor).team === 'players';
     const seconds = (isPlayers ? def.secondsOnPlayers : undefined) ?? def.seconds;
-    const { maxStacks = 1, tether, remembersPlace, stats, stuns, shared = {} } = def;
+    const { isResource = false, tether, remembersPlace, stats, stuns, shared = {} } = def;
+    const maxStacks =
+        (def.maxStacks ?? 1) + (isResource ? getStats(content, actor).resourceLimit : 0);
     const { strongestStays = false, stacksEndAlone = false, lastsRecently = false } = def;
     if (harm !== undefined && (!stacksEndAlone || seconds === undefined))
         throw new Error(`${buff} can't take health, as its stacks don't end on their own`);
@@ -500,6 +507,7 @@ export function takeBuff(actor: Actor, buff: BuffName, stacks = Infinity): void 
 }
 
 export const createSelfContext = (content: Content, actor: Actor): SelfContext => ({
+    statOf: (stat) => getStats(content, actor)[stat],
     stacksOf: (buff) => actor.buffs[buff]?.stacks ?? 0,
     give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, { stacks }),
     take: (buff, stacks) => takeBuff(actor, buff, stacks),

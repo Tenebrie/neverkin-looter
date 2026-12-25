@@ -159,6 +159,8 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
     // Any other would be a percentage, a duration, a distance or a count.
     expect(growing.sort()).toEqual(
         [
+            ...['healthy', 'ofEarlyNights'],
+            ...['ofExpressDelivery', 'ofTheOptimist', 'ofThePackMule'],
             ...['ofLastOrders', 'ofPlanting', 'ofTheHarvest', 'ofTheLifeline'],
             ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
             // In points, which are worth less with each level of whoever has them.

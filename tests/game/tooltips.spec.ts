@@ -116,17 +116,17 @@ test('base stats explain themselves under the pointer, and edit mode finds their
     };
     await pinItem();
     await expect(tooltip).toHaveAttribute('data-pinned');
-    await expect(tooltip.locator('.stat.main .label')).toHaveText('Armor');
+    await expect(tooltip.locator('.stat.main .label').first()).toHaveText('Armor');
 
     // By its exact name, and gone with the pointer. A click keeps it.
-    const resistance = tooltip.locator('.stat[data-keyword="Fire Resistance"]');
+    const resistance = tooltip.locator('.stat[data-keyword="Static Resistance"]');
     await resistance.hover();
-    await expect(explanation).toHaveAttribute('data-explains', 'Fire Resistance');
+    await expect(explanation).toHaveAttribute('data-explains', 'Static Resistance');
     await expect(explanation).toHaveAttribute('data-peeking');
     await tooltip.locator('.name').hover();
     await expect(explanation).toHaveCount(0);
     await resistance.click();
-    await expect(explanation).toHaveAttribute('data-explains', 'Fire Resistance');
+    await expect(explanation).toHaveAttribute('data-explains', 'Static Resistance');
     await expect(explanation).not.toHaveAttribute('data-peeking');
     await page.keyboard.press('Escape');
     await expect(explanation).toHaveCount(0);

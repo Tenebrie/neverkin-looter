@@ -222,7 +222,7 @@ describe('what else an item could have', () => {
         expect(mist).not.toContain('fog');
     });
 
-    it('takes the place of an affix, and is never the same again', () => {
+    it('takes the place of an affix of its kind, and is never the same again', () => {
         const replace = (id: string, ...ids: string[]) => {
             const item = cap(...ids);
             const affix = item.affixes?.find((one) => one.id === id);
@@ -232,7 +232,8 @@ describe('what else an item could have', () => {
             return listNew(possible);
         };
         expect(replace('a1', 'a1', 'x')).toEqual(['a2', 'b', 'c']);
-        expect(replace('a1', 'a1')).toEqual(['a2', 'b', 'c', 'x', 'y', 'z']);
+        expect(replace('a1', 'a1')).toEqual(['a2', 'b', 'c']);
+        expect(replace('x', 'x')).toEqual(['y', 'z']);
     });
 
     it('gives a rare a name once it is one', () => {

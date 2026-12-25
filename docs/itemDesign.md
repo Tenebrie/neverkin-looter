@@ -209,7 +209,7 @@ feeling that there is always something to do and a safe way to improve.
   next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two
   next to it have disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it
   can't be turned. So the order of affixes in `allAffixes.ts` is part of the game's design.
-- **The Snow Globe** replaces an affix with any other that the item can have, never the same one. Meant to be rare.
+- **The Snow Globe** replaces a prefix with another prefix that the item can have, or a suffix with another suffix, never the same one. Meant to be rare.
 - **The Spirit Level** (by the lead developer) makes all other affixes as good a roll as the chosen one, for better or
   worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. One perfect roll makes a perfect item, so it is meant to be rare.
 - **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item

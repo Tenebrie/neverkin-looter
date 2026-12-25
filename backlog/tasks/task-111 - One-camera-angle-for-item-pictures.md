@@ -1,10 +1,10 @@
 ---
 id: TASK-111
 title: 'One camera angle for item pictures'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-25T06:42:00Z'
-updated_date: '2026-12-25T07:24:00Z'
+updated_date: '2026-12-25T08:49:00Z'
 labels:
   - design
 milestone: m-1
@@ -17,6 +17,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-25T07:24:00Z'
     status: In Progress
+  - at: '2026-12-25T08:49:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -33,5 +35,7 @@ Agreed with the user (2026-12-25):
 - The gala skirt keeps its picture, which the user loves. Any design that a new angle would spoil keeps its old picture too.
 - Old pictures stay until the user has chosen between old and new, side by side.
 
-Things for the back are worn by an invisible deer that stands side-on, facing right and turned a little towards us, as in the picture of the gala caparison. That one stays as it is, and the others follow it. What hangs on both sides shows in full on the near side and peeks out behind on the far one. The gardener's baskets are wrong now, as they hang on the front and the back of the deer.
+Things for the back stand on their own in a three-quarter view from the side, the front end pointing right, as an arch that is empty underneath. The user approved this with the gardener's baskets.
+
+Drawn on the branch `item-pictures`, on top of `winding-keys`. The angle of each slot is in `scripts/itemImageViews.ts`. No old picture is replaced yet: the user chooses on the page that `npm run images:choose` makes, in `logs/images/choice/`. The old picture of the courier's runners shows something like a real brand's logo, so it should go before the repository is published.
 <!-- SECTION:DESCRIPTION:END -->

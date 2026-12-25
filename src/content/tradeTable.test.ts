@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { isUnique } from '../sim/affixes.ts';
 import { listBets, rollBet } from '../sim/gambling.ts';
 import { getItemDef } from '../sim/items.ts';
-import { findRoom, getWornItems } from '../sim/inventory.ts';
+import { getWornItems } from '../sim/inventory.ts';
 import { getStyle, pickClothes } from '../sim/merchantClothes.ts';
 import { rollShelves } from '../sim/shopStock.ts';
 import { getBuyingPrice, getSellingPrice } from '../sim/trading.ts';
@@ -38,16 +38,14 @@ it.each(shops)('asks clearly more than it pays at %s', (_, shop) => {
     }
 });
 
-it('always has all of its stock, and room for anything next to it', () => {
+it('always has room for all of its stock', () => {
     const world = createWorld(1);
     for (let time = 0; time < 100; time++) {
         const shelves = rollShelves(content, world, {});
         for (const [name, shop] of shops) {
             const shelf = shelves[name] ?? [];
             const count = 'bets' in shop ? listBets(content, 1).length : (shop.stock?.count ?? 0);
-            expect(shelf).toHaveLength(count);
-            for (const kind of Object.keys(content.items))
-                expect(findRoom(content, 'shelf', shelf, { id: -1, kind }), kind).toBeDefined();
+            expect(shelf, name).toHaveLength(count);
         }
     }
 });
@@ -71,12 +69,7 @@ it('has room for all of it with the best dressed shopkeepers, who can love somet
         const shelves = rollShelves(content, world, clothes);
         for (const [name, shop] of shops) {
             if (!('stock' in shop) || !shop.stock) continue;
-            expect(shelves[name]).toHaveLength(shop.stock.dressedUp?.count ?? 0);
-            for (const kind of Object.keys(content.items))
-                expect(
-                    findRoom(content, 'shelf', shelves[name] ?? [], { id: -1, kind }),
-                    kind,
-                ).toBeDefined();
+            expect(shelves[name], name).toHaveLength(shop.stock.dressedUp?.count ?? 0);
         }
     }
 });

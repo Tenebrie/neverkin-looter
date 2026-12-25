@@ -24,11 +24,11 @@ export const tradeTable = {
             loves: belongsTo(outfits.lineworkersOutfit, 'copperAntenna', 'emitterBelt'),
             stock: {
                 sells: ({ weapon }) => weapon !== undefined,
-                count: 5,
+                count: 18,
                 rarities: { common: 35, magic: 50, rare: 15, legendary: 0 },
                 markup: 4,
                 dressedUp: {
-                    count: 8,
+                    count: 24,
                     rarities: { common: 0, magic: 55, rare: 40, legendary: 5 },
                 },
             },
@@ -39,11 +39,11 @@ export const tradeTable = {
             loves: belongsTo(outfits.galaOutfit, 'sporeCrown', 'ropeBelt'),
             stock: {
                 sells: ({ weapon }) => weapon === undefined,
-                count: 8,
+                count: 16,
                 rarities: { common: 35, magic: 50, rare: 15, legendary: 0 },
                 markup: 4,
                 dressedUp: {
-                    count: 12,
+                    count: 20,
                     rarities: { common: 0, magic: 55, rare: 40, legendary: 5 },
                 },
             },
@@ -54,11 +54,11 @@ export const tradeTable = {
             loves: (def, kind) => isUnique(def) || PATCHWORK.includes(kind),
             stock: {
                 sells: () => true,
-                count: 3,
+                count: 6,
                 rarities: { common: 0, magic: 0, rare: 80, legendary: 20 },
                 markup: 8,
                 dressedUp: {
-                    count: 5,
+                    count: 10,
                     rarities: { common: 0, magic: 0, rare: 60, legendary: 40 },
                 },
             },

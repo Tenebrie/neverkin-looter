@@ -12,18 +12,18 @@ import { clearCommand } from './clearCommand.ts';
 import type { EditCommands } from './editCommand.ts';
 import { createEditCommand } from './editCommand.ts';
 import { createHelpCommand } from './helpCommand.ts';
+import { itemWorkshopCommand } from './itemWorkshopCommand.ts';
 import { createLineEditor } from './lineEditor.ts';
 import type { PageContext } from './pageCommand.ts';
-import type { SoundControls } from './soundCommands.ts';
 import type { DebugViews } from './debugCommand.ts';
 import { createDebugCommand } from './debugCommand.ts';
-import { createSoundCommand, createVolumeCommand } from './soundCommands.ts';
-import { soundsCommand } from './soundsCommand.ts';
 import { poseCommand } from './poseCommand.ts';
+import { soundWorkshopCommand } from './soundWorkshopCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
 import { tuneCommand } from './tuneCommand.ts';
-import { workshopCommand } from './workshopCommand.ts';
+import type { VolumeControl } from './volumeCommand.ts';
+import { createVolumeCommand } from './volumeCommand.ts';
 
 export interface Terminal {
     readonly isOpen: boolean;
@@ -56,7 +56,7 @@ export function createTerminal(
         /** What the server allows. Without it, the terminal doesn't open. */
         getAccess: () => { builds?: readonly Branch[]; saves?: readonly string[] } | undefined;
         getEditMode: () => EditCommands;
-        getSound: () => SoundControls;
+        getSound: () => VolumeControl;
         getDebugViews: () => DebugViews;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
@@ -76,10 +76,9 @@ export function createTerminal(
         poseCommand,
         createEditCommand(getEditMode),
         createVolumeCommand(getSound),
-        createSoundCommand(getSound),
         createDebugCommand(getDebugViews),
-        workshopCommand,
-        soundsCommand,
+        itemWorkshopCommand,
+        soundWorkshopCommand,
         createHelpCommand(() => getAll()),
         clearCommand,
     ];

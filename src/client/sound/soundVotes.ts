@@ -63,12 +63,6 @@ export function createSoundVotes(
             const comment = text.trim();
             if (comment !== last.comment) set(sound, { ...last, comment });
         },
-        /** Takes back what was said about it, if anything. */
-        clear(sound: string): boolean {
-            if (!verdicts.has(sound) && !comments.has(sound)) return false;
-            set(sound, { verdict: 'none', comment: '' });
-            return true;
-        },
     };
 }
 

@@ -9,7 +9,7 @@ import type { BodyDef, Item, SlotDef, Turns } from '../sim/items.ts';
 import { getRarity } from '../sim/affixes.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import { isLoved, wouldWear } from '../sim/merchantClothes.ts';
-import type { ShelfItem } from '../sim/trading.ts';
+import type { ShelfItem, ShopDef } from '../sim/trading.ts';
 import { getOffer } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { SEND, TURN } from './bindings.ts';
@@ -23,6 +23,7 @@ import { createItemTooltip } from './itemTooltip.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingIcon } from './likingIcon.ts';
 import { createPriceText, createScrapIcon } from './scrapIcon.ts';
+import { createShelfTabs, listShelfTabs } from './shelfTabs.ts';
 import type { PriceText } from './tradeText.ts';
 import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeText.ts';
 
@@ -121,6 +122,10 @@ export function createInventoryPanel(
     const shopPanel = create('div', 'card shop', beside);
     const shopName = create('div', 'locker-title', shopPanel);
     const shopWish = create('div', 'wish', shopPanel);
+    const shelfTabs = createShelfTabs(shopPanel, (index) => {
+        shelfPage = index;
+        if (account) drawBeside(account);
+    });
     const shelf = createItemGrid(shopPanel, content, 'shelf');
     const shopHint = create('div', 'hint', shopPanel);
     shopHint.textContent = SHOP_HINT;
@@ -146,6 +151,8 @@ export function createInventoryPanel(
     /** What they have beside the bag now, and what is drawn of it. */
     let account: Account | undefined;
     let shownAccount: Account | undefined;
+    /** Which page of the shelf is shown, the first being 0. */
+    let shelfPage = 0;
     const slotElements = new Map<string, HTMLElement>();
     let scrap = 0;
     /**
@@ -171,7 +178,11 @@ export function createInventoryPanel(
         return [bag, besideNow.opens === 'shop' ? shelf : locker];
     };
 
-    /** What is on the shelf of the open shop. */
+    /** The shop that is open. */
+    const getShop = (): ShopDef | undefined =>
+        besideNow?.opens === 'shop' ? content.trade?.shops[besideNow.shop] : undefined;
+
+    /** What is on the shelf of the open shop, on all of its pages. */
     const getShelf = (): readonly ShelfItem[] =>
         (besideNow?.opens === 'shop' && account?.shelves[besideNow.shop]) || [];
 
@@ -184,7 +195,7 @@ export function createInventoryPanel(
 
     /** What the gambler calls something on the shelf. */
     const getBetName = (item: Item): string | undefined => {
-        const def = besideNow?.opens === 'shop' && content.trade?.shops[besideNow.shop];
+        const def = getShop();
         return def && 'bets' in def && isBet(item)
             ? nameBet(content, def.bets, item.kind)
             : undefined;
@@ -223,9 +234,11 @@ export function createInventoryPanel(
 
     /** The grid that a click would be for. */
     const getGridUnder = (): ItemGrid | undefined =>
-        listGrids().find((grid) =>
-            grid.isUnder(pointer, grip !== undefined, getSlotUnder() !== undefined),
-        );
+        shelfTabs.isUnder(pointer)
+            ? undefined
+            : listGrids().find((grid) =>
+                  grid.isUnder(pointer, grip !== undefined, getSlotUnder() !== undefined),
+              );
 
     const getSlotUnder = (): SlotDef | undefined =>
         body?.slots.find(({ name }) => {
@@ -530,13 +543,15 @@ export function createInventoryPanel(
         beside.hidden = !what;
         lockerPanel.hidden = what?.opens !== 'locker';
         shopPanel.hidden = what?.opens !== 'shop';
-        const shop = what?.opens === 'shop' ? content.trade?.shops[what.shop] : undefined;
+        const shop = getShop();
         shopName.textContent = shop?.name ?? '';
         shopWish.textContent = shop?.wish ? `“${shop.wish}”` : '';
         // The marks are about this shop.
         shownInventory = undefined;
         account = shownAccount = undefined;
         offeredId = surprise = undefined;
+        shelfPage = 0;
+        shelfTabs.startOver();
         locker.draw([], body);
         shelf.draw([], body);
     };
@@ -545,9 +560,14 @@ export function createInventoryPanel(
         const isRedrawn = shownAccount !== undefined;
         shownAccount = account;
         const before = shelf.getItemAt(pointer)?.item.id;
+        const shop = getShop();
         if (besideNow?.opens === 'locker') locker.draw(account.locker, body);
-        else {
-            shelf.draw(getShelf(), body, (element, { price, from }) => {
+        else if (shop) {
+            const tabs = listShelfTabs(content, shop, getShelf());
+            // The last page is gone once everything on it is bought back.
+            shelfPage = Math.min(shelfPage, tabs.length - 1);
+            shelfTabs.draw(tabs, shelfPage);
+            shelf.draw(tabs[shelfPage]?.items ?? [], body, (element, { price, from }) => {
                 const tag = create('div', 'price', element);
                 tag.textContent = describeTag(price);
                 tag.toggleAttribute('data-long', tag.textContent.length > 3);

@@ -86,11 +86,12 @@ test('sounds are voted out with F7 and a number, for good', async ({ page, game 
     await expect(list).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.game?.paused)).toBe(false);
 
-    // From the terminal, which plays all candidates before any comes again.
+    // All candidates play before any comes again.
     const play = async () => {
         // Two at once would be one.
         await page.waitForTimeout(50);
-        return runCommand(page, 'sound swing');
+        const heard = await page.evaluate(() => window.game?.sound.play('swing'));
+        return heard?.join(' with ') ?? '';
     };
     const all = [await play(), await play(), await play()];
     expect(new Set(all).size).toBe(3);
@@ -139,14 +140,18 @@ test('sounds are voted out with F7 and a number, for good', async ({ page, game 
         ['none', 'Too wet 14'],
         ['out', 'Too wet 14'],
     ]);
-    expect(votes[0]).toMatchObject({ sound: twice.replace('Played ', '') });
+    expect(votes[0]).toMatchObject({ sound: twice });
 
     const left = await play();
     expect(all).toContain(left);
     expect(await play()).toBe(left);
     await page.reload();
     expect(await play()).toBe(left);
-    await runCommand(page, 'sound swing --reset');
+    // Taken back, all of them play again.
+    await page.evaluate(
+        (sounds) => sounds.forEach((sound) => window.game?.sound.vote(sound, 'out')),
+        all.filter((sound) => sound !== left),
+    );
     expect(await play()).not.toBe(await play());
 
     expect(await runCommand(page, 'volume 40')).toBe('The volume is 40');

@@ -103,7 +103,7 @@ declare global {
          */
         game?: Pick<Session, 'world' | 'playerId' | 'paused'> &
             Pick<Terminal, 'run'> & {
-                sound: Pick<GameSound, 'counts' | 'listHeard'>;
+                sound: Pick<GameSound, 'counts' | 'listHeard' | 'play' | 'vote'>;
                 /** What the client goes by, for tests that change something about it. */
                 content: Content;
             };

@@ -121,7 +121,7 @@ document.body.append(
     make(
         'header',
         { className: 'top' },
-        make('strong', {}, 'Sound library'),
+        make('strong', {}, 'Sound workshop'),
         make('label', { className: 'in-fight' }, inFight, 'A fight in the background'),
         make('span', { className: 'about' }, `Volume ${page.volume}, as in the game`),
         said,

@@ -125,13 +125,13 @@ whether the method works, before there is any system to regret.
   and a skill that strikes with something else, or harder, says so in `SkillVfx.strike`. A cell without
   sounds borrows those of the closest material, or else the ones for any, so new skills and weapons need
   nothing of their own. Unique sounds are extras.
-- `sounds` in the terminal, or `/sounds`, opens the sound library: the table and every other cue, to be
+- `soundworkshop` in the terminal, or `/sounds`, opens the sound library, which calls itself the sound workshop: the table and every other cue, to be
   heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
   count as those with F7 do.
 - A sound keeps the name of its file wherever it is used, such as `punch-boxingGlove` for hooves, as votes
   go by it.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
-  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` and `sound` in the terminal set the loudness and play a cue.
+  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` in the terminal sets the loudness.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
 
 - `scripts/soundRecipes.ts` puts sounds together from pieces of raw files, such as a hoof and a plate for

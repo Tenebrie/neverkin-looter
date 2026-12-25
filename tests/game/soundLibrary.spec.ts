@@ -11,7 +11,7 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
     await game.waitForFunction(() => window.game?.playerId !== undefined);
     await game.keyboard.press('Backquote');
     await expect(game.locator('#terminal input')).toBeFocused();
-    await game.keyboard.type('sounds');
+    await game.keyboard.type('soundworkshop');
     const opened = game.waitForEvent('popup');
     await game.keyboard.press('Enter');
     const page = await opened;

@@ -477,12 +477,15 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   account is made, and again for everyone when a boss dies, but not when a rift opens, which would be a
   way to reroll. Prices are on the shelf with the item, so what was sold costs what was paid for it. What
   a player paid is in `Account.paid`, which isn't saved either. `endRefunds` clears it when they leave
-  town, and for whatever anyone carries out for them. A full shelf lets go of what was sold first.
-  Clients predict trades with the same rules, in `trading.ts`. What things are worth and which shops
+  town, and for whatever anyone carries out for them.
+- **A shelf has pages, which are worked out and never kept,** in `shelfPages.ts`: the shop's own goods are on
+  one, and what the player sold on as many others as it takes, in the order it was sold. So nothing sold
+  makes way before the shops restock, and shelves from before there were pages show right too.
+- **Clients predict trades with the server's rules,** in `trading.ts`. What things are worth and which shops
   there are is content, in `tradeTable.ts`.
 - **What shopkeepers wear is worked out, never set.** `getGarments` in `merchantClothes.ts` picks the best of
   what they kept (`Account.clothes`, which is saved) and what the player can still buy back, so buying it back
-  needs no other step. Clothes become theirs where a shelf loses them. The client only draws the result, which
+  needs no other step. Clothes become theirs when the shops restock. The client only draws the result, which
   is where another look for the same clothes would go.
 - **A deleted character is only in the copy** that the server keeps of the save right before, as for
   `reset` and `load`. Without that copy, nothing is deleted. Entries that this version can't use are

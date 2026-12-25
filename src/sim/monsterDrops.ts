@@ -146,6 +146,8 @@ function planLoot(
 }
 
 type CanWear = (def: ItemDef) => boolean;
+/** Whether something may drop at all, where someone asked for something. */
+type IsWanted = (kind: string, def: ItemDef) => boolean;
 
 /** Whether someone has any slot that takes an item. */
 export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef): boolean {
@@ -154,7 +156,8 @@ export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef):
 
 /**
  * Rolls what a planned item is, and its affixes. What drops by chance is rolled once more if it can't
- * be worn, at the same rarity, so that it still can drop but rarely does.
+ * be worn, at the same rarity, so that it still can drop but rarely does. Nothing if no kind that
+ * `isWanted` drops at this level.
  */
 function rollPlanned(
     content: Content,
@@ -162,10 +165,11 @@ function rollPlanned(
     level: number,
     rng: Rng,
     canWear: CanWear,
+    isWanted: IsWanted = () => true,
 ): Omit<Item, 'id'>[] {
     const pickKind = (uniques: boolean) => {
         const dropping = Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
-            getDropWeight(def, level) > 0 && isUnique(def) === uniques
+            getDropWeight(def, level) > 0 && isUnique(def) === uniques && isWanted(kind, def)
                 ? [{ choice: [kind, getDropWeight(def, level)] as const, fits: canWear(def) }]
                 : [],
         );
@@ -201,6 +205,38 @@ export function rollLoot(
 ): Omit<Item, 'id'>[] {
     return planLoot(table, rank, rng, part).flatMap((planned) =>
         rollPlanned(content, planned, level, rng, canWear),
+    );
+}
+
+/**
+ * Rolls one item as ordinary monsters drop them, for someone who asked for it: of the kinds that they want,
+ * and of this rarity if one is given. Uniques only if nothing else `isWanted`, as they never drop by the
+ * way. Undefined if none of it drops at this level.
+ */
+export function rollWanted(
+    content: Content,
+    table: LootTable,
+    level: number,
+    rng: Rng,
+    {
+        isWanted,
+        canWear,
+        rarity,
+    }: { isWanted: IsWanted; canWear: CanWear; rarity?: Rarity | undefined },
+): Omit<Item, 'id'> | undefined {
+    const [any] = planLoot(table, { steps: table.ordinary.steps ?? 0, sure: 1 }, rng, WHOLE);
+    if (!any) return undefined;
+    const planned = { rarity: rarity ?? any.rarity, isSure: false };
+    const roll = (unique: number) =>
+        rollPlanned(content, { ...planned, unique }, level, rng, canWear, isWanted)[0];
+    return roll(0) ?? roll(1);
+}
+
+/** The item levels at which any of these kinds drops, from the lowest. */
+export function listDropLevels(content: Content, isWanted: IsWanted): number[] {
+    const wanted = Object.entries(content.items ?? {}).filter(([kind, def]) => isWanted(kind, def));
+    return Array.from({ length: HIGHEST_ITEM_LEVEL }, (_, index) => index + 1).filter((level) =>
+        wanted.some(([, def]) => getDropWeight(def, level) > 0),
     );
 }
 

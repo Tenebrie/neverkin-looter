@@ -25,7 +25,7 @@ export interface GameSound {
     hear(frame: HeardFrame, focus: Vec2): void;
     /** For another world, whose ids mean something else. */
     startOver(): void;
-    /** Plays a cue as if we had set it off. Resolves with the names of what is heard. */
+    /** Plays a cue as if we had set it off, for tests. Resolves with the names of what is heard. */
     play(cue: CueName): Promise<string[]>;
     /** Plays one sound of a cue on its own, to be sure which one it is. */
     playAlone(cue: CueName, sound: string): void;
@@ -40,8 +40,6 @@ export interface GameSound {
     vote: (sound: string, verdict: SoundVerdict) => void;
     /** Says why, with or without a verdict. */
     comment: (sound: string, text: string) => void;
-    /** Takes back what was said about the candidates of a cue. Returns how many votes that were. */
-    forgetVotes(cue: CueName): number;
     /** How often each cue was set off, heard or not, for tests. */
     readonly counts: Readonly<Partial<Record<CueName, number>>>;
 }
@@ -120,7 +118,6 @@ export function createGameSound(
             })),
         vote: (sound, verdict) => votes.toggle(sound, verdict),
         comment: (sound, text) => votes.comment(sound, text),
-        forgetVotes: (cue) => CUES[cue].candidates.filter((sound) => votes.clear(sound)).length,
         counts,
     };
 }

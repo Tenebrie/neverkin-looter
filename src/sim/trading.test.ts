@@ -262,28 +262,31 @@ describe('a trade', () => {
         expect(sell(-1)).toBe('gone');
     });
 
-    it('makes room on a full shelf by letting go of what was sold first, never of the stock', () => {
-        const rows = Array.from({ length: STORAGES.shelf.height }, (_, y) => ({
-            ...offer(make('row', 1), 10, y < 2 ? 'shop' : 'player'),
+    it('never pushes anything off the shelf, however much is sold', () => {
+        const row = (y: number, from: ShelfItem['from']) => ({
+            ...offer(make('row', 1), 10, from),
             ...at(0, y),
-        }));
-        const row = make('row', 1);
-        const sell = { type: 'sell', item: row.id, shop } as const;
-        const sold = trade(
-            content,
-            body,
-            { inventory: carry(row), account: own(0, ...rows) },
-            sell,
-        );
-        if (typeof sold === 'string') throw new Error(sold);
-        const [first, second, , ...others] = rows;
-        expect(sold.account.shelves[shop]).toEqual([
-            ...[first, second, ...others],
-            { ...offer(row, 10, 'player'), ...at(0, 2) },
-        ]);
-        const stock = rows.map((one) => ({ ...one, from: 'shop' as const }));
-        const full = { inventory: carry(row), account: own(0, ...stock) };
-        expect(trade(content, body, full, sell)).toBe('noRoomOnShelf');
+        });
+        const stock = Array.from({ length: STORAGES.shelf.height }, (_, y) => row(y, 'shop'));
+        let now: Fortune = { inventory: EMPTY_INVENTORY, account: own(0, ...stock) };
+        const sold: Item[] = [];
+        for (let count = 0; count < 2 * STORAGES.shelf.height + 1; count++) {
+            const item = make('row', 1);
+            sold.push(item);
+            const fortune = { ...now, inventory: carry(item) };
+            const after = trade(content, body, fortune, { type: 'sell', item: item.id, shop });
+            if (typeof after === 'string') throw new Error(after);
+            now = after;
+        }
+        const shelf = now.account.shelves[shop] ?? [];
+        expect(shelf.map(({ item }) => item)).toEqual([...stock.map(({ item }) => item), ...sold]);
+        expect(now.account.scrap).toBe(10 * sold.length);
+        // The first can still be bought back.
+        const [first] = sold;
+        const buy = { type: 'buy', item: first?.id ?? -1, shop, to: 'bag' } as const;
+        expect(trade(content, body, now, buy)).toMatchObject({
+            inventory: { bag: [{ item: first }] },
+        });
     });
 });
 

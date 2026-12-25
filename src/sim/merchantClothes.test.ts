@@ -141,37 +141,27 @@ it('keeps what it wears once that can’t be bought back, and gets it back off w
     expect(keepClothes(content, world.accounts[7])).toEqual({ tailor: [hat, belt] });
 });
 
-it('keeps on what has to make way on a full shelf', () => {
-    const [hat, big] = [make('plain-head', 5), make('big', 1)];
-    const account = createAccount({
-        shelves: { tailor: [put(make('big', 1), 'shop', 1), put(hat)] },
-    });
-    const sold = trade(
-        content,
-        { slots: [], size: { width: 1, height: 1 } },
-        { inventory: { worn: {}, bag: [], held: big }, account },
-        { type: 'sell', item: big.id, shop: 'tailor' },
-    );
-    // There is no room even without the hat, so nothing happens to it.
-    expect(sold).toBe('noRoomOnShelf');
-
-    const cap = make('plain-feet', 1);
-    const full = Array.from({ length: 144 }, (_, cell) => ({
-        ...put(cell === 0 ? hat : make('saddle', 1), cell === 0 ? 'player' : 'shop'),
+it('gets to keep something that was sold long before the shelf was full', () => {
+    const [hat, cap] = [make('plain-head', 5), make('plain-feet', 1)];
+    const sold = Array.from({ length: 144 }, (_, cell) => ({
+        ...put(cell === 0 ? hat : make('saddle', 1)),
         ...{ x: cell % 12, y: Math.floor(cell / 12) },
     }));
-    const squeezed = trade(
+    const after = trade(
         content,
         { slots: [], size: { width: 1, height: 1 } },
         {
             inventory: { worn: {}, bag: [], held: cap },
-            account: createAccount({ shelves: { tailor: full } }),
+            account: createAccount({ shelves: { tailor: sold } }),
         },
         { type: 'sell', item: cap.id, shop: 'tailor' },
     );
-    if (typeof squeezed === 'string') throw new Error(squeezed);
-    expect(squeezed.account.clothes).toEqual({ tailor: [hat] });
-    expect(listWorn(squeezed.account)).toEqual([hat, cap]);
+    if (typeof after === 'string') throw new Error(after);
+    expect(after.account.clothes).toEqual({});
+    expect(listWorn(after.account)).toEqual([hat, cap]);
+    const world = { ...createWorld(1), accounts: { 7: after.account } };
+    restockShops(content, world);
+    expect(world.accounts[7].clothes).toEqual({ tailor: [hat, cap] });
 });
 
 it('has a style that goes by levels, by what they love and by the bar, and that goes out of fashion', () => {

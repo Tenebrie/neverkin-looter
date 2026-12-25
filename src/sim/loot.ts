@@ -291,14 +291,20 @@ export function createLoot(
             if (plan.bet) settle(actor, plan.bet);
         },
 
-        /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. */
-        drop(made: readonly NewItem[], center: Vec2, owner?: Owners, options?: DropOptions): void {
+        /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. Returns them. */
+        drop(
+            made: readonly NewItem[],
+            center: Vec2,
+            owner?: Owners,
+            options?: DropOptions,
+        ): Item[] {
             const items = made.map((item) =>
                 typeof item === 'string'
                     ? { id: world.nextId++, kind: item }
                     : { id: world.nextId++, ...item },
             );
             place(items, center, owner, options);
+            return items;
         },
 
         /**

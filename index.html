@@ -2280,13 +2280,63 @@
             }
             /* What the shopkeeper would like to wear, in their words. */
             #inventory .shop .wish {
-                margin: calc(var(--cell) * -0.1) 0 calc(var(--cell) * 0.25);
+                margin: calc(var(--cell) * -0.1) 0 calc(var(--cell) * 0.15);
                 color: #b9a9d6;
                 font-size: min(calc(var(--cell) * 0.34), 15px);
                 font-style: italic;
                 text-align: center;
             }
             #inventory .shop .wish:empty {
+                display: none;
+            }
+            /* The pages of the shelf. The row keeps its height without any, so that the panel keeps its size. */
+            #inventory .shop .tabs {
+                display: flex;
+                gap: calc(var(--cell) * 0.08);
+                height: calc(var(--cell) * 0.72);
+                font-size: min(calc(var(--cell) * 0.38), 17px);
+            }
+            #inventory .shop .tab {
+                display: flex;
+                flex: 0 1 auto;
+                gap: 0.4em;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                min-width: 0;
+                padding: 0 calc(var(--cell) * 0.28);
+                overflow: hidden;
+                border-radius: 5px 5px 0 0;
+                color: #8f97bd;
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+                cursor: var(--cursor-hand);
+            }
+            #inventory .shop .tab:hover {
+                color: #dfe6ff;
+            }
+            #inventory .shop .tab[aria-selected='true'] {
+                background: rgb(160 170 220 / 16%);
+                color: #dfe6ff;
+            }
+            /* How many things are on it, brighter while some of them are news. */
+            #inventory .shop .tab .count {
+                padding: 0 0.4em;
+                border-radius: 0.7em;
+                background: rgb(160 170 220 / 13%);
+                font-size: 0.8em;
+                line-height: 1.4;
+            }
+            #inventory .shop .tab[data-new] {
+                color: #a5f0c4;
+            }
+            #inventory .shop .tab[data-new] .count {
+                background: rgb(125 255 176 / 20%);
+            }
+            #inventory .shop .tabs[data-many] .tab {
+                padding: 0 calc(var(--cell) * 0.16);
+            }
+            #inventory .shop .tabs[data-many] .count {
                 display: none;
             }
             /* What they would put on, in a corner of it. */

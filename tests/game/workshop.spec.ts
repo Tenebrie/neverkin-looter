@@ -235,7 +235,7 @@ test('the game’s terminal opens it in a tab of its own', async ({ page }) => {
     await page.waitForFunction(() => window.game?.playerId !== undefined);
     await page.keyboard.press('Backquote');
     await expect(page.locator('#terminal input')).toBeFocused();
-    await page.keyboard.type('workshop');
+    await page.keyboard.type('itemworkshop');
     const opened = page.waitForEvent('popup');
     await page.keyboard.press('Enter');
     await expect((await opened).locator('.tabs a', { hasText: 'Affixes' })).toBeVisible();

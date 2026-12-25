@@ -4,7 +4,6 @@ import {
     canRollOn,
     describeRollsOn,
     getRarity,
-    getItemName,
     getTier,
     RARITIES,
     rollItem,
@@ -15,6 +14,7 @@ import { HIGHEST_ITEM_LEVEL, getItemLevel } from '../../sim/monsterDrops.ts';
 import { affix, item, number, rarity as rarityType } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, many, optional } from '../defineCommand.ts';
+import { describeMade } from '../describeMade.ts';
 
 export const giveCommand = defineWorldCommand({
     name: 'give',
@@ -80,9 +80,7 @@ export const giveCommand = defineWorldCommand({
                   }
                 : rolled;
         const { item: added, isInBag } = simulation.interventions.giveItem(player, made);
-        const rolls = (added.affixes ?? []).map(({ id, value }) => `${id} ${value}`).join(', ');
-        const { name } = getItemName(content, added);
         const where = isInBag ? 'In your bag' : 'At your feet';
-        return `${where}: ${name}, ${getRarity(added)} ${kind} of level ${level}${rolls && `: ${rolls}`}`;
+        return `${where}: ${describeMade(content, added, level)}`;
     },
 });

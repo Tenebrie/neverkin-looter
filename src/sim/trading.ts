@@ -5,12 +5,12 @@ import { getRarity, isUnique } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory, findRoom } from './inventory.ts';
+import { addToBag, changeInventory } from './inventory.ts';
 import type { BodyDef, Item, ItemDef } from './items.ts';
 import type { BetTable } from './gambling.ts';
 import type { Fashion } from './merchantClothes.ts';
-import { pickClothes } from './merchantClothes.ts';
 import { getPowerFactor } from './powerCurve.ts';
+import { findSoldSpot } from './shelfPages.ts';
 import type { Actor, World } from './world.ts';
 
 // Buying and selling. Clients run the same rules to see the result at once. What shops stock is rolled
@@ -64,7 +64,7 @@ export interface ShelfItem extends BagItem {
     readonly from: 'shop' | 'player' | 'returned' | 'bet';
 }
 
-/** What is on the shelf of each shop, by its key in `TradeTable.shops`. */
+/** What is on the shelf of each shop, by its key in `TradeTable.shops`. See `listShelfPages` for where. */
 export type Shelves = Readonly<Record<string, readonly ShelfItem[]>>;
 
 const toScrap = (worth: number) => Math.max(1, Math.round(worth));
@@ -119,8 +119,7 @@ export type TradeAction = Extract<ItemAction, { type: 'sell' | 'buy' }>;
  * Why nothing is bought or sold. `gone` is an item that isn't there, or no longer, and `noPlace` one that
  * can't go where the player wants it by hand.
  */
-export type TradeProblem =
-    'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag' | 'noPlace' | 'noRoomOnShelf';
+export type TradeProblem = 'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag' | 'noPlace';
 
 /** Where something that is bought goes. */
 type Destination = Extract<TradeAction, { type: 'buy' }>['to'];
@@ -138,18 +137,6 @@ export interface Fortune {
     inventory: Inventory;
     account: Account;
     bet?: PaidBet;
-}
-
-/** Finds room for something that is sold. If there is none, what was sold first makes way for good. */
-function makeRoom(content: Content, shelf: readonly ShelfItem[], item: Item) {
-    let left = shelf;
-    for (;;) {
-        const spot = findRoom(content, 'shelf', left, item);
-        if (spot) return { left, spot };
-        const oldest = left.find(({ from }) => from === 'player' || from === 'returned');
-        if (!oldest) return undefined;
-        left = left.filter((one) => one !== oldest);
-    }
 }
 
 /**
@@ -206,27 +193,15 @@ export function trade(
     const sold = isHeld ? held : rest.bag.find(({ item }) => item.id === action.item)?.item;
     if (!sold) return 'gone';
     const { price, isRefund } = getOffer(content, account, sold);
-    const room = makeRoom(content, shelf, sold);
-    if (!room) return 'noRoomOnShelf';
     const paid = Object.fromEntries(
         Object.entries(account.paid).filter(([id]) => id !== `${sold.id}`),
     );
     const added: ShelfItem = {
         item: sold,
-        ...room.spot,
+        ...findSoldSpot(content, shelf, sold),
         price,
         from: isRefund ? 'returned' : 'player',
     };
-    // What makes way can't be bought back any more, but they may have it on.
-    const gone = shelf.filter((one) => one.from === 'player' && !room.left.includes(one));
-    const kept = [...(account.clothes[action.shop] ?? []), ...gone.map(({ item }) => item)];
-    const clothes =
-        gone.length === 0
-            ? account.clothes
-            : {
-                  ...account.clothes,
-                  [action.shop]: pickClothes(content, action.shop, kept).map(({ item }) => item),
-              };
     return {
         inventory: isHeld
             ? rest
@@ -234,8 +209,7 @@ export function trade(
         account: {
             ...account,
             scrap: scrap + price,
-            shelves: putOnShelf([...room.left, added]),
-            clothes,
+            shelves: putOnShelf([...shelf, added]),
             paid,
         },
     };

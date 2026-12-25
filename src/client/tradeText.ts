@@ -34,7 +34,6 @@ export const describeOffer = ({ price, isRefund }: Offer): PriceText => ({
 const PROBLEMS: Readonly<Record<TradeProblem, string | undefined>> = {
     tooExpensive: 'Not enough scrap for it',
     noRoomInBag: 'No room for it in the bag',
-    noRoomOnShelf: 'No room for it on the shelf',
     // It shows already.
     noPlace: undefined,
     gone: undefined,

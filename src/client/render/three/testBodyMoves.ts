@@ -18,7 +18,8 @@ const createMaterial = (color: number) => new THREE.MeshStandardNodeMaterial({ c
 /** About as long as most moves take when nobody hurries. */
 const LASTS = { windup: 0.38, recovery: 0.36 };
 
-function createBody(name: string, weapon?: WeaponName) {
+/** `dress` is as in `ActorModel.sway`: 0 for a dancer without her petals, whose cloth takes long to move. */
+function createBody(name: string, weapon?: WeaponName, dress = 1) {
     // Every name goes with the same few properties, apart from those of capsules.
     const source = { name, color: 0xffffff, height: 2 } as Parameters<typeof createActorModel>[0];
     const model = { ...createActorModel(source, 0.5, vec3(0)), worn: [], lit: [] };
@@ -26,7 +27,7 @@ function createBody(name: string, weapon?: WeaponName) {
         dressActor(model, [{ name: weapon, color: 0x808080, slot: 'mainHand' }], createMaterial);
     let clock = 0;
     const step = (seconds: number, pose?: ActorView['pose']) => {
-        model.sway?.((clock += seconds), seconds, 0, pose, 1, 1);
+        model.sway?.((clock += seconds), seconds, 0, pose, 1, dress);
         model.body.updateMatrixWorld(true);
     };
     return { ...model, step };
@@ -110,7 +111,8 @@ export const testMovesOf = (bodies: readonly (typeof ACTOR_MODEL_NAMES)[number][
         it.each(MOVE_NAMES)('does %s without a jump', (move) => {
             const grip = [...HELD.keys()].find((one) => getClip(move, one)) ?? 'fist';
             const [long, short] = [1 / 120, 1 / 480].map((step) => {
-                const body = createBody(name, HELD.get(grip));
+                // Only the body is measured, and not its cloth.
+                const body = createBody(name, HELD.get(grip), 0);
                 for (let frame = 0; frame < 30; frame++) body.step(1 / 60);
                 return perform(body, move, step);
             });

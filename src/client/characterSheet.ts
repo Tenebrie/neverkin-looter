@@ -102,6 +102,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         /** Points and what they come to at the player's level, such as `18 (18%)`. */
         const inPoints = (stat: PointStat) =>
             `${round(countPoints(stats[stat]))} (${percent(getPointShare(content, player, stats[stat]))})`;
+        // These are there at nothing too, so that players know of them and the sheet keeps its shape.
+        line(offence, 'Might', inPoints('might'));
         line(
             offence,
             'Precision',
@@ -114,24 +116,20 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             inPoints('ferocity'),
             `critical hits deal ${percent(getCriticalDamage(content, player, stats))} more`,
         );
-        if (countPoints(stats.haste) !== 0) line(offence, 'Haste', inPoints('haste'));
-        // One number for what all damage is multiplied by. Increases add up, and more damage multiplies.
+        line(offence, 'Haste', inPoints('haste'));
+        // One number for what all damage is multiplied by, where might alone doesn't say it. Increases add
+        // up, and more damage multiplies.
         const more = listSources(content, player, 'moreDamage');
         const might = getPointShare(content, player, stats.might);
-        if (might !== 0) line(offence, 'Might', inPoints('might'));
-        if (might !== 0 || more.length > 0)
+        if (more.length > 0)
             line(
                 offence,
                 'Damage',
                 formatStat('moreDamage', (1 + might) * (1 + stats.moreDamage) - 1),
-                more.length > 0
-                    ? [
-                          `${formatStat('moreDamage', might)} from Might`,
-                          ...more.map(
-                              ({ name, value }) => `× ${Number((1 + value).toFixed(2))} ${name}`,
-                          ),
-                      ].join('\n')
-                    : undefined,
+                [
+                    `${formatStat('moreDamage', might)} from Might`,
+                    ...more.map(({ name, value }) => `× ${Number((1 + value).toFixed(2))} ${name}`),
+                ].join('\n'),
             );
         for (const stat of MORE_OFFENCE)
             if (stats[stat] !== 0)

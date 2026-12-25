@@ -200,7 +200,8 @@ feeling that there is always something to do and a safe way to improve.
   The player sees what an affix turns into before they click. So the order of affixes in `allAffixes.ts` is part of
   the game's design.
 - **An affix that altered the item** can be turned too, and those that came with it stay, even if the item
-  couldn't roll them any more. This allows combinations that never drop.
+  couldn't roll them any more. This allows combinations that never drop, which is
+  what the user wants crafting to be (2026-12-25). Keep it.
 - **Items to craft with** lie in the bag in stacks, are used with a right click, and drop from monsters and
   chests besides their other loot (`LootRank.crafting`). Later also from salvaging. The bartender sells the
   keys only for testing.

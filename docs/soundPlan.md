@@ -158,7 +158,7 @@ whether the method works, before there is any system to regret.
 
 ## Decided
 
-- 2026-12-23: Splice may be used, and credits spent freely on sounds that the user has said yes to, as there are thousands. The user connects it,
+- 2026-12-23: Splice may be used, and `CLAUDE.md` says how its credits may be spent. There are thousands. The user connects it,
   and exploring it comes first in MVP-3, because it is the largest unknown.
 - 2026-12-23: It sounds heavier than it looks, and closer to real than to toys. The user counts on effects
   and mixing for the rest.

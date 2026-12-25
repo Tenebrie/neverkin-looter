@@ -8,6 +8,7 @@ import type { Command, Vocabulary } from '../../terminal/defineCommand.ts';
 import { getAvailable, runLine } from '../../terminal/runCommand.ts';
 import type { CommandAnswer } from '../session.ts';
 import { tuning } from '../tuning.ts';
+import { describeAffixes } from './affixTexts.ts';
 import { clearCommand } from './clearCommand.ts';
 import type { EditCommands } from './editCommand.ts';
 import { createEditCommand } from './editCommand.ts';
@@ -70,8 +71,10 @@ export function createTerminal(
         onPoint: (at: Vec2) => void;
     },
 ): Terminal {
+    const affixTexts = describeAffixes(content);
     const getKnown = (): Vocabulary => ({
         content,
+        affixTexts,
         builds: getAccess()?.builds,
         saves: getAccess()?.saves,
     });

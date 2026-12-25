@@ -31,6 +31,7 @@ import {
 import { readPlain } from './lineWording.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
+import { rollPreview } from './previewPane.ts';
 import type { ReachableAffix } from './reachableAffixes.ts';
 import { getReach } from './reachableAffixes.ts';
 import { createHeading, makeSection } from './subjectParts.ts';
@@ -119,6 +120,7 @@ function createPool(workshop: Workshop, about: Subject): Part {
         content: Content,
         { id, affix, through }: ReachableAffix,
         chance: number | undefined,
+        isRolled: boolean,
     ) => {
         const { wanted, rarity } = workshop.address;
         const level = getLevel(workshop, about);
@@ -152,7 +154,13 @@ function createPool(workshop: Workshop, about: Subject): Part {
         );
         return make(
             'tr',
-            { dataset: { idle: `${!tier}` } },
+            {
+                dataset: { idle: `${!tier}` },
+                ...(isRolled && {
+                    className: 'rolled',
+                    title: 'On the item to the right',
+                }),
+            },
             make(
                 'td',
                 { className: 'name' },
@@ -185,6 +193,8 @@ function createPool(workshop: Workshop, about: Subject): Part {
             const reachable = getReach(content, def).affixes;
             const families = groupByFamily(reachable.map(({ id, affix }) => [id, affix]));
             const byId = new Map(reachable.map((one) => [one.id, one]));
+            const { item } = rollPreview(workshop, about, content);
+            const rolled = new Set((item ? item.affixes : undefined)?.map(({ id }) => id));
             const bodies = (['prefix', 'suffix'] as const).map((kind) => {
                 const some = families.filter((one) => one.kind === kind);
                 const count = `${some.length} ${some.length === 1 ? 'family' : 'families'}`;
@@ -195,13 +205,24 @@ function createPool(workshop: Workshop, about: Subject): Part {
                     ...some.flatMap(({ family, members }) => [
                         make(
                             'tr',
-                            { className: 'family' },
+                            {
+                                className: members.some(([id]) => rolled.has(id))
+                                    ? 'family has-rolled'
+                                    : 'family',
+                            },
                             make('td', { colSpan: 5 }, getFamilyTitle(family)),
                         ),
                         ...members.flatMap(([id]) => {
                             const one = byId.get(id);
                             return one
-                                ? [makeRow(content, one, chances && (chances.get(id) ?? 0))]
+                                ? [
+                                      makeRow(
+                                          content,
+                                          one,
+                                          chances && (chances.get(id) ?? 0),
+                                          rolled.has(id),
+                                      ),
+                                  ]
                                 : [];
                         }),
                     ]),

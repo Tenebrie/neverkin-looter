@@ -48,6 +48,11 @@ export interface Profile {
     /** From one frame to the next, in milliseconds. */
     interval: Cost;
     cpu: Readonly<Record<CpuSection, Cost>>;
+    /**
+     * What is left between frames after all of `cpu`. The browser may put the page together then, such as what is
+     * blurred, or wait for the graphics card or the screen, but it doesn't tell which.
+     */
+    wait: Cost;
     /** Missing if the browser doesn't tell. */
     gpu?: Readonly<Record<GpuPass, Cost>>;
 }
@@ -63,6 +68,10 @@ function createLedger<Name extends string>(names: readonly Name[]) {
     return {
         add(name: Name, ms: number) {
             now[name] += ms;
+        },
+        /** Of everything in the current frame. */
+        get total() {
+            return names.reduce((sum, name) => sum + now[name], 0);
         },
         endFrame() {
             frames++;
@@ -101,7 +110,7 @@ export function createProfiler({ now, afterPaint }: ProfilerClock) {
     const open: { section: CpuSection; since: number; within: number }[] = [];
     let cpu = createLedger(listNames(CPU_SECTIONS));
     let gpu = createLedger(listNames(GPU_PASSES));
-    let intervals = createLedger(['frame']);
+    let intervals = createLedger(['frame', 'wait']);
     let frameStart: number | undefined;
     let summarySince = 0;
 
@@ -132,7 +141,9 @@ export function createProfiler({ now, afterPaint }: ProfilerClock) {
         open.length = 0;
         if (frameStart === undefined) summarySince = start;
         else {
-            intervals.add('frame', start - frameStart);
+            const interval = start - frameStart;
+            intervals.add('frame', interval);
+            intervals.add('wait', Math.max(0, interval - cpu.total));
             intervals.endFrame();
             cpu.endFrame();
         }
@@ -141,7 +152,10 @@ export function createProfiler({ now, afterPaint }: ProfilerClock) {
         summarySince = start;
         const [interval, spent, drawn] = [intervals.take(), cpu.take(), gpu.take()];
         if (interval && spent)
-            onProfile({ interval: interval.frame, cpu: spent, ...(drawn && { gpu: drawn }) });
+            onProfile({
+                ...{ interval: interval.frame, wait: interval.wait, cpu: spent },
+                ...(drawn && { gpu: drawn }),
+            });
     };
 
     return {
@@ -155,7 +169,7 @@ export function createProfiler({ now, afterPaint }: ProfilerClock) {
             frameStart = undefined;
             cpu = createLedger(listNames(CPU_SECTIONS));
             gpu = createLedger(listNames(GPU_PASSES));
-            intervals = createLedger(['frame']);
+            intervals = createLedger(['frame', 'wait']);
         },
         /** Hears about once a second where the time went. */
         set onProfile(listener: (profile: Profile) => void) {

@@ -18,6 +18,7 @@ import type { Deck } from './decks.ts';
 import type { Ground } from './ground.ts';
 import type { LootTable } from './monsterDrops.ts';
 import type { TradeTable } from './trading.ts';
+import { getFormName, transform } from './forms.ts';
 import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
@@ -62,6 +63,8 @@ export interface Content {
     classes?: Readonly<Record<string, ClassDef>>;
     /** The bodies that classes can have. */
     bodies?: Readonly<Record<string, ClassBodyDef>>;
+    /** What players can turn into, see `forms.ts`. */
+    forms?: Readonly<Record<string, FormDef>>;
     skills: Readonly<Record<SkillName, SkillDef>>;
     buffs?: Readonly<Record<BuffName, BuffDef>>;
     spawner?: SpawnerDef;
@@ -302,6 +305,15 @@ export interface ClassBodyDef extends BodyDef, Pick<ActorDef, BodyPart> {
     models?: Readonly<Record<string, ClassModels>>;
 }
 
+/** What someone of any class can turn into, see `forms.ts`: a body, how it looks, and the skills that it has. */
+export interface FormDef
+    extends
+        BodyDef,
+        Pick<ActorDef, BodyPart | 'skills' | 'secondary' | 'dodge' | 'recall' | 'opensAt'> {
+    name: string;
+    model: ActorModel;
+}
+
 export type ClassModels = Readonly<
     { female: ClassModelName } & Partial<Record<Gender, ClassModelName>>
 >;
@@ -436,6 +448,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
+    /** Monsters only use it on someone further away than this, in world units. */
+    leastDistance?: number;
     /**
      * Its area is all around the user rather than aimed, so someone who turns slowly starts it
      * whichever way they face, and doesn't turn for it.
@@ -524,9 +538,10 @@ function composeActorDef(
     return def;
 }
 
-/** Every body there is: those that classes can have, and those that belong to one kind of actor. */
-export const listAllBodies = ({ actors, bodies = {} }: Content): BodyDef[] => [
+/** Every body there is: those that classes can have, those of forms, and those that belong to one kind of actor. */
+export const listAllBodies = ({ actors, bodies = {}, forms = {} }: Content): BodyDef[] => [
     ...Object.values(bodies),
+    ...Object.values(forms),
     ...Object.values(actors).flatMap(({ body }) => body ?? []),
 ];
 
@@ -546,8 +561,18 @@ function findActorDef(
     return bodyDef && composeActorDef(kind, classDef, bodyDef, gender);
 }
 
-/** Everything about an actor: for a player, their class and their body in one. */
+/** Everything about an actor: for a player, their class and their body in one, or what they turned into. */
 export function getActorDef(content: Content, actor: ActorIdentity): ActorDef {
+    const own = getOwnDef(content, actor);
+    const name = getFormName(content, actor);
+    if (name === undefined) return own;
+    const form = content.forms?.[name];
+    if (!form) throw new Error(`Unknown form: ${name}`);
+    return transform(own, form);
+}
+
+/** What they are when they are themselves, whatever they turned into. */
+export function getOwnDef(content: Content, actor: ActorIdentity): ActorDef {
     const def = findActorDef(content, actor);
     if (!def)
         throw new Error(

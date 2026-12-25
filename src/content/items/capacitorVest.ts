@@ -33,13 +33,8 @@ export const capacitorVest = defineItem({
         seed: 1,
         size: 512,
     },
-    stats: {
-        armor: 3,
-        fireResistance: 15,
-        coldResistance: 15,
-        staticResistance: 15,
-        natureResistance: 15,
-    },
+    // Whatever other resistances its wearer has fill it as well.
+    stats: { armor: 3, staticResistance: 45 },
     effect: 'Stores what your resistances take. When it is full, it discharges around you as the damage that filled it.',
     flavor: 'Issued to lineworkers after the Awakening, when the power lines started talking back.',
     ownBuffs: ['capacitor'],

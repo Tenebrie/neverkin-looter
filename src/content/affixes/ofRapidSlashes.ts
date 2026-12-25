@@ -9,7 +9,6 @@ export const rapidSlashes: BuffDef = {
     theme: { hot: 0xf4fbff, main: 0x9fd8ff, deep: 0x1c4a78 },
     // No limit on purpose. What limits it is that nobody can use a skill more than once a tick.
     maxStacks: Infinity,
-    showsAmount: true,
     vfx: { glows: true, full: 300 },
     // A stack for each percent.
     stats: { weaponSpeed: 0.01 },

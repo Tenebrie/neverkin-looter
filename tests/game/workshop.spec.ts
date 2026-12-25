@@ -75,6 +75,25 @@ test('a base shows only at the levels it drops at, and a tag opens affixes to a 
     await expect(poised).toHaveCount(0);
 });
 
+test('the affixes that rolled on the preview are marked in the list', async ({ page }) => {
+    await page.goto('/workshop#/items/patchworkSkirt?rarity=legendary');
+    const rolled = page.locator('.pool .rolled a');
+    const name = page.locator('.preview .item-tooltip .name');
+    await expect(rolled.first()).toBeVisible();
+    const count = await rolled.count();
+    expect(count).toBeGreaterThan(3);
+    // One of each family.
+    await expect(page.locator('.pool .has-rolled')).toHaveCount(count);
+    await expect(name).toBeVisible();
+    const before = await rolled.allTextContents();
+    await expect
+        .poll(async () => {
+            await page.getByRole('button', { name: 'Roll again' }).click();
+            return rolled.allTextContents();
+        })
+        .not.toEqual(before);
+});
+
 test('a new tag goes on an item and an affix, which that item can then have', async ({ page }) => {
     await page.goto('/workshop#/tags');
     await page.getByLabel('Name of the new tag').fill('Sea-worn');

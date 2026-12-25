@@ -58,10 +58,12 @@ export function createProfilerPanel(host: HTMLElement) {
         };
     };
     const showCpu = addGroup('CPU', CPU_SECTIONS, 'unknown');
+    const waiting = addLine('Until the next frame', 'line');
     const showGpu = addGroup('GPU', GPU_PASSES, 'not told by this browser');
 
-    profiler.onProfile = ({ interval, cpu, gpu }: Profile) => {
+    profiler.onProfile = ({ interval, cpu, wait, gpu }: Profile) => {
         showCpu(cpu, interval.mean);
+        waiting.show(wait, interval.mean);
         showGpu(gpu, interval.mean);
     };
     const set = (isOn: boolean) => {

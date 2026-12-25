@@ -49,6 +49,10 @@ const content: Content = {
     },
     items: {
         cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] },
+        bobbleHat: {
+            ...{ icon: '', name: 'Bobble Hat', wornOn: 'head', shape: ['#'] },
+            inherent: ['warm'],
+        },
         torch: { icon: '', name: 'Torch', wornOn: 'head', shape: ['#'], weakType: 'fire' },
     },
     affixes: {
@@ -260,6 +264,11 @@ describe('items', () => {
         ]);
     });
 
+    it('always have what their kind always has', () => {
+        client.run('give bobbleHat');
+        expect(inBag()[0]?.affixes?.map(({ id }) => id)).toEqual(['warm']);
+    });
+
     it('are refused if nothing like them could drop', () => {
         expect(client.fail('give cap --affix ofMud')).toContain("ofMud doesn't go on cap");
         expect(client.fail('give cap common --affix warm')).toContain('up to 0 affixes');
@@ -309,8 +318,14 @@ describe('drop', () => {
         loot: {
             ordinary: { chance: 0 },
             ranks: {},
-            rarities: { common: 1, magic: 1, rare: 0, legendary: 0 },
-            step: { share: 0.5, upTo: 'rare' },
+            rarities: [
+                {
+                    level: 1,
+                    weights: { common: 1, magic: 1, rare: 0, legendary: 0 },
+                    stepsUpTo: 'rare',
+                },
+            ],
+            stepShare: 0.5,
         },
     };
     const kindsOf = () => new Set(game.world.drops.map(({ item }) => item.kind));

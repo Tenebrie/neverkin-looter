@@ -142,10 +142,10 @@ export const EFFECT_SECONDS = {
     kick: 0.4,
     /** A hoof on a nose. */
     boop: 0.3,
-    /** A fan of slow spines. As long as `quillVolley`'s fly to the end of their range. */
-    quills: 1.3,
-    /** One slow spine behind another. As long as `quillShot`'s fly. */
-    quillShot: 1.52,
+    /** A fan of spines. As long as `quillVolley`'s fly to the end of their range, which a test checks. */
+    quills: 0.8,
+    /** One spine behind another. As long as `quillShot`'s fly, the same. */
+    quillShot: 0.92,
     lash: 0.3,
     wideLash: 0.42,
     needle: 0.32,
@@ -223,6 +223,7 @@ export const EFFECT_SECONDS = {
     sprouts: 0,
     regrowth: 0,
     stars: 0,
+    spiral: 0,
     embers: 0,
     fumes: 0,
     twins: 0,
@@ -270,6 +271,8 @@ export interface EntityView {
     model: StillModel;
     /** The pointer is on it, so it has an outline. */
     isPointedAt?: boolean;
+    /** Where it looks, whatever else there is to see, if it can. */
+    looksAt?: Vec2;
     /** What it wears instead of its own clothes, if it can. */
     worn?: readonly WornView[];
 }
@@ -330,6 +333,8 @@ export interface ActorView {
     };
     /** How high it is above the ground, in world units. */
     lift?: number;
+    /** Whose back it sits on, by id. */
+    ridesOn?: number;
     /** Compared with others of its kind. */
     size?: number;
     /** A colour that sets it apart from others of its kind. */

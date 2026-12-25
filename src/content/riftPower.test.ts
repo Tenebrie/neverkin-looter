@@ -6,6 +6,7 @@ import { createRng } from '../sim/rng.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { Traits } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
+import { giveBuff } from '../sim/buffs.ts';
 import { content } from './gameContent.ts';
 import { rift } from './riftContent.ts';
 import { describeRiftPower } from './riftPower.ts';
@@ -82,7 +83,7 @@ describe('what reaches a player', () => {
                 hits++;
                 most = Math.max(most, event.amount);
             }
-            buildUp = Math.max(buildUp, player.buffs.burning?.stacks ?? 0);
+            buildUp = Math.max(buildUp, player.buffs.heat?.gathered ?? 0);
         }
         return { hits, most, buildUp };
     }
@@ -122,10 +123,7 @@ describe('what reaches a player', () => {
             buffs: { splitting: 1, riftborn: 2 },
         });
         monster.health = 0.001;
-        monster.buffs = {
-            ...monster.buffs,
-            burning: { stacks: 100, ticksLeft: 600, source: monster.id },
-        };
+        giveBuff(content, monster, 'burning', monster.id, { harm: 50 });
         for (let i = 0; i < 60; i++) await simulation.step(new Map());
         expect(world.actors.length).toBeGreaterThan(1);
         for (const { buffs } of world.actors) expect(buffs.riftborn?.stacks).toBe(2);

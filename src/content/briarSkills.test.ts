@@ -1,3 +1,4 @@
+import { getHarmLeft } from '../sim/buffs.ts';
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import { giveBuff } from '../sim/buffs.ts';
@@ -214,7 +215,7 @@ it('makes everyone in the roots bleed, and hits them only once', async () => {
     await run(0.7);
     const [first, second, outside] = dummies;
     for (const dummy of [first, second])
-        expect(dummy?.buffs.wounded?.stacks ?? 0).toBeGreaterThan(10);
+        expect(getHarmLeft(dummy?.buffs.wounded)).toBeGreaterThan(0);
     expect(lostBy(outside)).toBe(0);
     expect(countHits()).toBe(2);
 });

@@ -1,14 +1,15 @@
-import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
+import { toRadians, defineBasicAttack } from '../defineSkill.ts';
 import { BLOOM_THEME } from '../bloomTheme.ts';
 
-/** Up on its hind legs first, for long enough to step away, and then down with its teeth. */
-export const bite = defineMonsterSkill({
+/** Up on its hind legs for a blink, and down with its teeth. */
+export const bite = defineBasicAttack({
     theme: BLOOM_THEME,
-    vfx: { windup: 'area', cast: 'claw', pose: 'rear' },
+    vfx: { cast: 'claw', pose: 'rear' },
 
-    windup: 0.7,
-    recovery: 0.6,
-    moveFactor: 0,
+    windup: 0.15,
+    recovery: 1.15,
+    // It stays at the heels of whoever walks on.
+    moveFactor: 0.5,
     area: { range: 1.4, arc: toRadians(70) },
     values: { damage: 7 },
     execute(ctx) {

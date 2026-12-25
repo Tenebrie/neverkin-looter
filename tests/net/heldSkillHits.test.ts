@@ -58,10 +58,10 @@ afterEach(() => {
 });
 
 /** Plays with a whole client and server, and counts the hits that were shown and dealt. */
-async function play(lag: number, inputs: boolean[]) {
+async function play(lag: number, inputs: boolean[], known = content) {
     const game = createGame(content, 'hero', () => 1, strictHost);
     const [near, far] = createPair();
-    const session = createSession(addLag(near, lag), content);
+    const session = createSession(addLag(near, lag), known);
     let dealt = 0;
     const decode = createSnapshotDecoder();
     const send = far.send.bind(far);
@@ -108,6 +108,31 @@ const rest = (ticks: number) => Array(ticks).fill(false) as boolean[];
 it.each([0, 100])('shows as many hits as five taps deal, with %i ms of lag', async (lag) => {
     const taps = Array.from({ length: 5 }, () => [...hold(3), ...rest(60)]).flat();
     const { shown, dealt } = await play(lag, taps);
+    expect(dealt).toBeGreaterThan(5);
+    expect(shown).toBe(dealt);
+});
+
+/** The game as a client knows it that foresees these hits wrongly. */
+const knowingOnly = (execute: Content['skills'][string]['execute']): Content => ({
+    ...content,
+    skills: { box: { ...content.skills['box']!, execute } },
+});
+
+it.each([0, 100])(
+    'shows what it did not foresee, once the server says so, with %i ms',
+    async (lag) => {
+        const blind = knowingOnly(() => {});
+        const { shown, dealt } = await play(lag, [...hold(80), ...rest(60)], blind);
+        expect(dealt).toBeGreaterThan(5);
+        expect(shown).toBe(dealt);
+    },
+);
+
+it('shows the rest of what it foresaw only in part', async () => {
+    const hasty = knowingOnly((ctx) => {
+        for (const target of ctx.targets()) void ctx.damage(target, 1, { direct: true });
+    });
+    const { shown, dealt } = await play(100, [...hold(80), ...rest(60)], hasty);
     expect(dealt).toBeGreaterThan(5);
     expect(shown).toBe(dealt);
 });

@@ -2,7 +2,7 @@ import { describeItem } from '../client/itemTooltip.ts';
 import type { Subject } from '../net/workshopChanges.ts';
 import type { AffixDef, Rarity } from '../sim/affixes.ts';
 import { getAffixName } from '../net/workshopChangeText.ts';
-import { getRarity, isUnique, RARITIES, rollItem } from '../sim/affixes.ts';
+import { getRarity, isUnique, openFor, RARITIES, rollItem } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { listAllBodies } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
@@ -116,6 +116,20 @@ function planPreview(workshop: Workshop, about: Subject, content: Content) {
     return { kind, wanted: all, rarity: fitRarity(content, rarity, all) } as const;
 }
 
+/** What rolled for the preview of an item or an affix, or undefined if nothing that drops then can have it. */
+export function rollPreview(workshop: Workshop, about: Subject, content: Content) {
+    const { kind, wanted, rarity } = planPreview(workshop, about, content);
+    const rng = createRng(workshop.address.seed);
+    const level = getLevel(workshop, about);
+    return {
+        ...{ kind, rarity },
+        item: kind && {
+            id: 1,
+            ...rollItem(openFor(content), kind, level, rarity, rng, { wanted }),
+        },
+    };
+}
+
 /**
  * The game's own tooltip of an item, as the draft has it, at a level and rarity of choice. For an
  * affix, it is of an item with that affix.
@@ -146,9 +160,8 @@ export function createPreviewPane(workshop: Workshop, about: Subject): Part {
         refresh() {
             const shown = getContentOf(workshop, about);
             const content = withNames(about.type === 'affix' ? unshelve(shown, about.id) : shown);
-            const { seed } = workshop.address;
             const level = getLevel(workshop, about);
-            const { kind, wanted, rarity } = planPreview(workshop, about, content);
+            const { kind, rarity, item } = rollPreview(workshop, about, content);
             const again = make(
                 'button',
                 {
@@ -174,7 +187,7 @@ export function createPreviewPane(workshop: Workshop, about: Subject): Part {
                 about.type === 'affix' && kind !== undefined && makeItemChoice(content, kind),
                 again,
             );
-            if (kind === undefined) {
+            if (!kind || !item) {
                 fill(
                     place,
                     make(
@@ -185,8 +198,6 @@ export function createPreviewPane(workshop: Workshop, about: Subject): Part {
                 );
                 return;
             }
-            const rolled = rollItem(content, kind, level, rarity, createRng(seed), { wanted });
-            const item = { id: 1, ...rolled };
             const bodies = listAllBodies(content);
             const def = content.items?.[kind];
             // As whoever can wear it sees it.

@@ -38,6 +38,20 @@ describe('telegraphs', () => {
         expect(areasAt(160)).toEqual([]);
     });
 
+    it('show no area for sudden attacks, but still what flies there', () => {
+        const spit: SkillDef = {
+            ...{ windup: 0, recovery: 0, moveFactor: 1, area: { range: 1, arc: 1 } },
+            vfx: { flight: 'orb', isSudden: true },
+            execute() {},
+        };
+        const builder = createViewBuilder({ ...content, skills: { spit } });
+        const event = { ...telegraph, kind: 'dummy', skill: 'spit', from: { x: 5, y: 0 } };
+        builder.record([event], 0);
+        const { areas, effects } = builder.view([], origin, 10);
+        expect(areas).toEqual([]);
+        expect(effects).toMatchObject([{ style: 'orb' }]);
+    });
+
     it('follow their target, and stay where it was last seen', () => {
         const { builder, areasAt } = setup();
         const target = spawnActor(createWorld(), content, 'dummy', { x: 3, y: 4 });

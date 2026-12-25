@@ -2,7 +2,6 @@ import { defineItem } from '../defineItem.ts';
 
 export const workGloves = defineItem({
     name: 'Work Gloves',
-    flavor: 'For digging, and for holding on.',
     image: {
         alt: 'A pair of worn grey canvas work gloves with leather palms, side by side, caked with dried mud and mended with patches at the fingertips.',
         style: 'facetedFantasy',

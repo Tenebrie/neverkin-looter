@@ -19,7 +19,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   what it did would be lost.
 - **An overloaded server catches up tick by tick,** each with the player's next input. Beyond a
   second it skips ticks, because it would never catch up.
-- **Everything else is shown slightly in the past,** by a delay that adapts to the connection.
+- **Each thing that our skills do is shown once.** `foresight.ts` remembers what the client has shown, and
+  crosses it off as the server confirms it. What it missed is shown late, rather than never.
+- **Everything else is shown slightly in the past,** by a delay that adapts to the connection. `Session.frame` gives
+  the whole world of one moment, and drawing and sound go by nothing else. `Session.world` is the latest that is
+  known, for acting. Something drawn from there happens before its cause: loot once fell out of living monsters.
 - **Players decide what they hit.** Each input says which tick was on screen, and the server checks
   the hit against where monsters were then.
 - **Players judge whether attacks touched them.** When a client shows an attack landing, it reports
@@ -171,12 +175,23 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Pushes are measured in distance.** Someone heavy only moves half as far and isn't interrupted, but
   loses the full distance as stamina, and breaks when it runs out, see `ActorDef.stamina`. So every skill
   that pushes or drags wears a boss down without knowing about it.
+- **Only what hurts a lot is warned of:** basic attacks of monsters have neither an area on the ground nor a
+  warning sound, and wind up for a quarter of a second at most (`defineBasicAttack`). So some damage is
+  always taken, and fights are brawls that healing and thorns answer. Bosses, elite modifiers and heavy hits
+  such as a Brute's keep their warnings. Players walk at half speed while using most skills (`CAST_PACE`).
 - **Losing control is built up, and composure resists it,** in `sim/composure.ts`. Being Airborne, Stunned,
   Dazed or Frozen takes 100 of its buildup, see `BuffDef.builtUpBy`. Composure takes a share of that and
   wears down by it, as resistances do with damage, and Fortitude makes both last. Losing control
   restores it and adds more, also above 100%, so each time is harder until they are left alone for a while.
   Someone heavy starts with 100%. So nobody can be kept helpless, everyone can be made so, and no boss needs
   an exception. Players are the only ones who never freeze.
+- **What harms builds up too, and everyone fills the same buildup,** see `fillBuildUp`. Heat, Cuts, Toxin and Static fill by
+  how much damage of their type a hit deals next to the power of whoever dealt it (`AilmentContext.strength`), so by
+  the skill and the alignment and not by better gear. They gather that power times the part that it filled
+  (`Buff.gathered`). A full one breaks out (`BuffDef.breaksOutOf`) as strong as what it gathered. Harm always
+  stacks: each burn or bleed is a part of its buff with its own health to take, time and source (`BuffPart.harm`),
+  and `harm` given directly, as by a skill, skips the buildup. Composure resists only what takes control away,
+  whose buildup waits until it is over. Life's Regeneration is given at once, as it helps.
 - **The Hexdealer's next card is chosen before she draws it,** and kept until a hit earns it. It is a
   buff like her hand, so she sees it, and it can't be changed by swinging at nothing. Only the
   server knows what she hit, so it also picks the one after.
@@ -484,6 +499,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   makes way before the shops restock, and shelves from before there were pages show right too.
 - **Clients predict trades with the server's rules,** in `trading.ts`. What things are worth and which shops
   there are is content, in `tradeTable.ts`.
+- **Shopkeepers may take what is dropped in front of them,** which `stickyFingers.ts` decides as it is dropped, for
+  those whose `Talk.drops` has an opinion. What they scorn they may only complain about. It goes on that player's shelf as if it was sold, for almost nothing,
+  so whatever holds for sold things holds for it. Clients hear only that they stare at someone, and draw that.
 - **What shopkeepers wear is worked out, never set.** `getGarments` in `merchantClothes.ts` picks the best of
   what they kept (`Account.clothes`, which is saved) and what the player can still buy back, so buying it back
   needs no other step. Clothes become theirs when the shops restock. The client only draws the result, which
@@ -545,6 +563,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   uses `addSharedShine`.
 - **What everyone has many of is drawn at once,** such as health bars and items on the ground: each thing
   drawn on its own costs CPU time, which is what limits crowded fights.
+- **What nobody can see isn't drawn, nor does it move.** `sight.ts` tells whether the camera sees something that
+  stands still, or its shadow. The shadow map takes in the whole town, so without this everyone in it would be
+  drawn into it every frame. Whoever is out of sight stops moving, so nothing may depend on their pose.
 - **Lamps show the way, for now.** Amber ones stand where the way to the boss goes on, blue ones at
   side rooms. Other lights in a rift must not look like either.
 - **How a rift looks is a tileset, which is data.** `src/content/tilesets` has one file per memory of the

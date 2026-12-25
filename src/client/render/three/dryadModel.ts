@@ -7,6 +7,7 @@ import { DEER_BACK, DEER_WAIST, getWaistHold } from './deerSurface.ts';
 import { dressPart, getDeerCloth } from './dryadClothes.ts';
 import type { DryadLook } from './dryadLooks.ts';
 import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
+import { HONSE_LOOK } from './honseLook.ts';
 import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
 import { createArmMover } from './arms.ts';
@@ -32,6 +33,8 @@ const HOOF_SPEED = { least: 8, perSpeed: 1.3 };
 const BEND_UNDER_CLOTH = 0.35;
 /** The length of an upper or a lower arm. */
 const LIMB = 0.37;
+/** Where her head is, as seen from her waist. */
+const HEAD: Place = [0, 0.9, 0];
 const UP = new THREE.Vector3(0, 1, 0);
 /** Where her right arm and her left one begin. */
 const SHOULDERS = [new THREE.Vector3(0, 0.58, 0.22), new THREE.Vector3(0, 0.58, -0.22)];
@@ -235,7 +238,7 @@ const createDryadOf =
         chest.add(aboveWaist);
         dressable.push({ part: 'chest', mesh: add(aboveWaist, shapes.chest), own: shapes.chest });
         const head = new THREE.Group();
-        head.position.y = 0.9;
+        head.position.set(...(look.beast?.headAt ?? HEAD));
         aboveWaist.add(head);
         // A hat rests on her hair, between the antlers. Hats are made for a larger head.
         const hatPlace = new THREE.Group();
@@ -257,7 +260,8 @@ const createDryadOf =
             dressable.push({ part, mesh, own: shapes[part] });
             return mesh;
         };
-        const arms = SHOULDERS.map((shoulder) => ({
+        // An animal has none, and holds nothing.
+        const arms = (look.beast ? [] : SHOULDERS).map((shoulder) => ({
             shoulder: shoulder.clone().setZ(shoulder.z * look.build.shoulders),
             upper: createLimb('upperArm'),
             lower: createLimb('lowerArm'),
@@ -447,7 +451,7 @@ const createDryadOf =
         return {
             body,
             materials: [painted],
-            anchors: { head: hatPlace, back, ...hands.places },
+            anchors: { head: hatPlace, back, ...(!look.beast && hands.places) },
             getSweep: () => hands.mover.getSweep(),
             getFeetDown: () => treads.down,
             hold: hands.hold,
@@ -731,6 +735,8 @@ const createDryadOf =
         };
     };
 
+/** Not a dryad at all, but it runs like one. */
+export const createHonse = createDryadOf(HONSE_LOOK);
 export const createDryad = createDryadOf(HER_LOOK);
 export const createDryadMan = createDryadOf(HIS_LOOK);
 export const createDryadEnby = createDryadOf(THEIR_LOOK);

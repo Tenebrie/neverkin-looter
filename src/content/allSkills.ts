@@ -1,5 +1,6 @@
 import type { SkillDef } from '../sim/api.ts';
 import { bite } from './skills/bite.ts';
+import { charge } from './skills/charge.ts';
 import { claw } from './skills/claw.ts';
 import { dodgeRoll } from './skills/dodgeRoll.ts';
 import { eruption } from './skills/eruption.ts';
@@ -87,6 +88,7 @@ export const skills = {
     recall,
     claw,
     bite,
+    charge,
     nip,
     quillShot,
     quillVolley,

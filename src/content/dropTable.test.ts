@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
-import { isUnique } from '../sim/affixes.ts';
+import { getRarity, isUnique } from '../sim/affixes.ts';
 import { createRng } from '../sim/rng.ts';
-import { canEverWear, getLootRank, rollLoot } from '../sim/monsterDrops.ts';
+import type { LootRank } from '../sim/monsterDrops.ts';
+import { canEverWear, getLootRank, getRarityWeights, rollLoot } from '../sim/monsterDrops.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
 import { items } from './allItems.ts';
@@ -17,11 +18,49 @@ it('drops every kind of item, outfit pieces among them, and the curios as unique
     expect(isUnique(items.thermos)).toBe(true);
 });
 
-it('gives every player a rare and a legendary or unique from the boss', () => {
-    const { boss } = dropTable.ranks;
-    expect(boss.each).toBe(true);
-    expect(boss.given.map(({ rarity }) => rarity)).toEqual(['rare', 'legendary']);
-    expect(boss.given[1]?.unique).toBeGreaterThan(0);
+/** What a rank drops in many tries, without its mementos. */
+const rollMany = (rank: LootRank, level: number) => {
+    const rng = createRng(level);
+    return Array.from({ length: 400 }, () => rollLoot(content, dropTable, rank, level, rng))
+        .flat()
+        .filter(({ kind }) => !getItemDef(content, kind).memento);
+};
+
+it.each([
+    [1, 3],
+    [2, 4],
+    [3, 4],
+    [4, 5],
+    [5, 5],
+    [6, 6],
+    [10, 6],
+])(
+    'has the boss of level %i give everyone one item with %i affixes, or a unique',
+    (level, count) => {
+        const { boss } = dropTable.ranks;
+        expect(boss.each).toBe(true);
+        const items = rollMany(boss, level);
+        expect(items).toHaveLength(400);
+        // Some always have their own, however many that is.
+        const rolled = items.filter(
+            ({ kind }) => (getItemDef(content, kind).inherent?.length ?? 0) <= count,
+        );
+        expect(new Set(rolled.map(({ affixes = [] }) => affixes.length))).toEqual(new Set([count]));
+        const uniques = items.filter(({ kind }) => isUnique(getItemDef(content, kind)));
+        expect(Math.abs(uniques.length / 400 - 0.3)).toBeLessThan(0.08);
+    },
+);
+
+it('goes from common and magic items in the first rift to no common ones in the last', () => {
+    const { elite, titled, sideChest } = dropTable.ranks;
+    for (const rank of [{ chance: 1 }, { ...elite, chance: 1 }, titled, sideChest]) {
+        const raritiesAt = (level: number) => new Set(rollMany(rank, level).map(getRarity));
+        expect(raritiesAt(1)).toEqual(new Set(['common', 'magic']));
+        expect(raritiesAt(10)).not.toContain('common');
+    }
+    const commonAt = (level: number) => getRarityWeights(dropTable, level).common;
+    for (let level = 2; level <= 10; level++)
+        expect(commonAt(level)).toBeLessThan(commonAt(level - 1));
 });
 
 it('gives elites, titled monsters and the boss ranks of their own', () => {
@@ -50,7 +89,7 @@ it.each(['sentinel', 'hexdealer'] as const)(
                 const dropped = rollLoot(
                     ...[content, dropTable, rank, 1, rng, undefined, canWear],
                 ).filter(({ kind }) => !getItemDef(content, kind).memento);
-                expect(dropped).toHaveLength(rank === boss ? 2 : 3);
+                expect(dropped).toHaveLength(rank === boss ? 1 : 3);
                 for (const item of dropped)
                     expect(canWear(items[item.kind as keyof typeof items]), item.kind).toBe(true);
             }

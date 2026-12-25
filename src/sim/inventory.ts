@@ -1,3 +1,4 @@
+import type { Vec2 } from './world.ts';
 import type { Content } from './content.ts';
 import type { BodyDef, Cell, Item, SlotDef, Turns } from './items.ts';
 import { fitsSlot, getCells, getItemDef } from './items.ts';
@@ -51,8 +52,8 @@ export type ByHand =
 export type ItemAction =
     | ByHand
     /**
-     * Picks up something from the ground: into the hand if asked to, or else into the bag. If the
-     * bag is full, into the hand after all.
+     * Picks up something from the ground: into the hand if asked to, or else into the bag. Without
+     * room there, it falls back to where it lay.
      */
     | { type: 'pickUp'; drop: number; toHand?: boolean }
     /** Picks up something from the bag, the body or the locker, by its id. */
@@ -63,8 +64,8 @@ export type ItemAction =
     | { type: 'equip'; item: number }
     /** Puts something that is worn in the bag. */
     | { type: 'unequip'; slot: string }
-    /** Puts what is held on the ground. */
-    | { type: 'drop' }
+    /** Tosses what is held on the ground, towards a spot. */
+    | { type: 'drop'; towards: Readonly<Vec2> }
     /** Puts what is held where there is room: in the bag, or else in the locker, or else on the ground. */
     | { type: 'stow' }
     /** Sells something from the bag or the hand to a shop, a key of `TradeTable.shops`. */
@@ -79,11 +80,28 @@ export type ItemAction =
 
 export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
 
-const getShape = (content: Content, item: Item) => getItemDef(content, item.kind).shape;
+const getShape = (content: Pick<Content, 'items'>, item: Item) =>
+    getItemDef(content, item.kind).shape;
 
 /** The bag cells that a shape covers, if it lies there. */
 const coverCells = (shape: readonly string[], spot: BagSpot): Cell[] =>
     getCells(shape, spot.turns).map(([x, y]) => [spot.x + x, spot.y + y]);
+
+/** Bags are replaced, never changed. */
+const filledCache = new WeakMap<Inventory['bag'], number>();
+
+/** The part of a bag's cells that something lies in, from 0 to 1. */
+export function getBagFilled(
+    content: Pick<Content, 'items'>,
+    { bag }: Pick<Inventory, 'bag'> = EMPTY_INVENTORY,
+): number {
+    const known = filledCache.get(bag);
+    if (known !== undefined) return known;
+    const cells = bag.reduce((sum, { item }) => sum + getCells(getShape(content, item)).length, 0);
+    const filled = cells / (BAG.width * BAG.height);
+    filledCache.set(bag, filled);
+    return filled;
+}
 
 /** The bag cells that something covers, if it lies there. */
 export function getCoveredCells(content: Content, item: Item, spot: BagSpot): Cell[] {
@@ -288,7 +306,8 @@ function chooseSlot(
 
 /**
  * Wears something from the ground if nothing is worn where it goes, or returns undefined. A weapon
- * only goes in empty hands, as a second one changes how the first attacks.
+ * only goes in empty hands, as a second one changes how the first attacks. Nobody turns into something else
+ * by picking something up.
  */
 export function wearIfFree(
     content: Content,
@@ -298,6 +317,7 @@ export function wearIfFree(
 ): Inventory | undefined {
     const isWeapon = ({ kind }: Item) => getItemDef(content, kind).weapon !== undefined;
     if (isWeapon(item) && getWornItems(inventory).some(isWeapon)) return undefined;
+    if (getItemDef(content, item.kind).turnsInto !== undefined) return undefined;
     const slot = chooseSlot(content, body, inventory, item);
     const result = slot && wearIn(content, body, inventory, item, slot);
     return result && result.replaced.length === 0 ? result.inventory : undefined;
@@ -425,6 +445,27 @@ export function changeLocker(
     if (!carried || action.type !== 'move') return undefined;
     const added = addTo(content, 'locker', locker, carried.item);
     return added && { inventory: removeFromBag(inventory, action.item), locker: added };
+}
+
+/** Takes off whatever this body has no place for, which is in `shed`. */
+export function shedUnfit(
+    content: Content,
+    { slots }: Pick<BodyDef, 'slots'>,
+    inventory: Inventory,
+): { inventory: Inventory; shed: Item[] } {
+    const fits = (slotName: string, { kind }: Item) => {
+        const slot = slots.find(({ name }) => name === slotName);
+        return slot !== undefined && fitsSlot(getItemDef(content, kind), slot);
+    };
+    // Something for two hands needs both of them.
+    const unfit = new Set(
+        Object.entries(inventory.worn).flatMap(([slot, item]) => (fits(slot, item) ? [] : item.id)),
+    );
+    if (unfit.size === 0) return { inventory, shed: [] };
+    const shed = getWornItems(inventory).filter(({ id }) => unfit.has(id));
+    let left = inventory;
+    for (const id of unfit) left = takeOff(left, id);
+    return { inventory: left, shed };
 }
 
 /** Fits what someone carries to a new body. Returns what no longer fits anywhere. */

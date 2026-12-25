@@ -46,8 +46,11 @@ const content: Content = {
             moveFactor: 1,
             area: { range: 1.5, arc: Math.PI * 2 },
             damageType: 'static',
+            // A plain hit, with a strength of 1.
+            scales: { damage: 'attack' },
+            values: { damage: 1 },
             execute(ctx) {
-                for (const target of ctx.targets()) ctx.damage(target, 1);
+                for (const target of ctx.targets()) ctx.damage(target, ctx.values['damage'] ?? 0);
             },
         },
         roll: {
@@ -128,11 +131,11 @@ describe('static in a fight', () => {
         await sparkBy(primer, primer, primer, primer, primer);
         expect(stacksOf(target, 'shocked')).toBe(1);
         expect(stacksOf(target, 'staticBuildUp')).toBe(50);
-        // What the strike deals finishes it off.
-        target.health = 21;
+        // The strike finishes it off, half as strong as if the caster had filled all of it.
+        target.health = 11;
         await sparkBy(caster);
         expect(strikes()).toEqual([
-            expect.objectContaining({ source: caster.id, target: target.id, amount: 20 }),
+            expect.objectContaining({ source: caster.id, target: target.id, amount: 10 }),
         ]);
         expect(events).toContainEqual(expect.objectContaining({ type: 'death', actor: target.id }));
         expect(events).toContainEqual(

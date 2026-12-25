@@ -37,12 +37,14 @@ it('takes what is within a section away from it, and the rest is unaccounted', (
         });
     }, 3);
     expect(profiles).toHaveLength(1);
-    const [{ cpu, interval, gpu }] = profiles as [Profile];
+    const [{ cpu, interval, wait, gpu }] = profiles as [Profile];
     expect(interval.mean).toBeCloseTo(10);
     expect(cpu.bodies.mean).toBeCloseTo(2);
     expect(cpu.cloth.mean).toBeCloseTo(1);
     expect(cpu.unaccounted.mean).toBeCloseTo(1);
     expect(cpu.browser.mean).toBeCloseTo(3);
+    // The 10 ms, without the 4 of the frame and the 3 of painting.
+    expect(wait.mean).toBeCloseTo(3);
     expect(cpu.sound.mean).toBe(0);
     expect(gpu).toBeUndefined();
 });

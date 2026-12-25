@@ -44,10 +44,13 @@ export interface Part {
 /** A model of something that stands still, ready to be put somewhere. */
 export interface BuiltModel {
     parts?: Part[];
-    /** What moves, if anything. `focus` is where our own character is, in the world. */
+    /**
+     * What moves, if anything. `focus` is where our own character is, in the world, and `dropped` where things
+     * have just been dropped.
+     */
     moving?: {
         object: THREE.Object3D;
-        update: (clock: number, focus: Vec2) => void;
+        update: (clock: number, focus: Vec2, dropped?: readonly Vec2[]) => void;
         /** Has it wear these, and its own clothes wherever they leave a place free. */
         dress?: (worn: readonly WornView[]) => void;
     };

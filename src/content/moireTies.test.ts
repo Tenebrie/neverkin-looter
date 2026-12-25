@@ -109,7 +109,13 @@ it('a second push, before the first has ended, also drags the stitched one', asy
             ctx.push(target, { x: 0, y: 3 }, 0.3);
         },
     };
-    const changed = { ...content, skills: { ...content.skills, ribbonLash: shove } };
+    // Only pushed, without a charge of its own.
+    const runt = { ...content.actors.runt, skills: ['bite'] as const };
+    const changed = {
+        ...content,
+        actors: { ...content.actors, runt },
+        skills: { ...content.skills, ribbonLash: shove },
+    };
     const { enemies, run } = setUp(
         [
             [4, 0],

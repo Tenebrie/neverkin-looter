@@ -10,11 +10,9 @@ for a magic item; a rare's affixes roll the same ranges, it only has more of the
 
 ## The grammar
 
-- **A prefix is what your hits carry, or how you answer:** a mechanic. "Galvanised", "Smouldering",
-  "Spiked". Movement on feet is the agreed exception.
-- **A suffix is a habit: a condition or a small behaviour.** It says when, or what happens. "of the
-  Night Shift", "of Last Orders". Suffixes are where a build gets its rhythm, and they are what makes
-  two yellow items with the same stats play differently.
+- **A prefix is simple:** a stat, or what your hits carry. "+5 Might", "Galvanised". **A suffix is complex:** a
+  condition, a small behaviour, or something funky. "of the Night Shift", "of Last Orders". That is a rule of
+  thumb of the user's (2026-12-25), not a hard one. Ward and Reprisal have conditions and are still prefixes.
 - So a rare reads like a sentence: _Galvanised Sparking Dredger's Gauntlets of the Sidestep and of
   Small Hours_: static that shocks sooner, and it rewards dodging and fighting at night-shift tempo. A player
   reads what it does from the name before the tooltip.
@@ -25,20 +23,17 @@ for a magic item; a rare's affixes roll the same ranges, it only has more of the
 
 ## Prefixes: what your hits carry
 
-Reshaped by the lead developer (2026-12-22) to follow `buildDesign.md`: power comes from the base, and
-affixes are mechanical or situational. The first catalogue's plain-stat prefixes (Edge, Charge,
-Fervour, Precision, Haste, Tempo, Plate, Vigour) are gone: attack damage, spell power, armor and
-health belong to bases. What stays a plain number is either situational (one resistance) or agreed
-(movement on feet).
+Plain stats are families of their own since 2026-12-25, see below. The first catalogue had them, and between
+2026-12-22 and then only bases gave them.
 
-| Family      | Members (one per item)                                                                                                                                                                              | Slots                                                      |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                                     | weapon, off hand, gloves                                   |
-| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +30% buildup of that status                           | weapon of that type, gloves, hat, belt                     |
-| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more (shelved)                                         | weapon, gloves, hat                                        |
-| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you        | supporting ones: weapon, off hand, chest, legs, back, belt |
-| Reprisal    | When you are hit in melee: **Spiked** your attacker takes 4 physical damage · **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves                      |
-| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type · **Anatine**: +4–6 of all four, on chest and legs only                        | hat, chest, legs, back, feet, hooves                       |
+| Family      | Members (one per item)                                                                                                                                                                       | Slots                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                              | weapon, off hand, gloves                                   |
+| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +30% buildup of that status                    | weapon of that type, gloves, hat, belt                     |
+| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more (shelved)                                  | weapon, gloves, hat                                        |
+| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you | supporting ones: weapon, off hand, chest, legs, back, belt |
+| Reprisal    | When you are hit in melee: **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times                                             | chest, legs, back, belt, feet, hooves                      |
+| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type · **Anatine**: +4–6 of all four, on chest and legs only                 | hat, chest, legs, back, feet, hooves                       |
 
 Alignment is the flagship: it doesn't add damage, it moves damage. A spear with a Galvanised glove is
 part static, so it starts building shock, and its effects draw blue. Three Galvanised items make
@@ -60,7 +55,7 @@ their own with the same name.
 | Member                                                               | What it does, from level 1, and from 6                                          | Slots                                |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ |
 | **Supporting**                                                       | Supporting, and 5–10, 8–15 Healing Power. Twice that for both hands             | weapon, off hand, gloves, hat, chest |
-| **Worried**                                                          | Supporting, and 2–4%, 4–6% movement speed in a group. Twice that for both hands | gloves, weapons for spells           |
+| **Worried**                                                          | Supporting, and 2–4%, 4–6% move speed in a group. Twice that for both hands     | gloves, weapons for spells           |
 | **Kindled**, **Rimebound**, **Electrified**, **Weighted**, **Honed** | The weak alignment becomes fire, cold, static, kinetic or physical              | weapons of any other type            |
 | **Healing**                                                          | The weak alignment becomes Life, which heals allies and does nothing to enemies | weapons                              |
 
@@ -87,18 +82,42 @@ one item's count for more.
 have it go on as they were. What bounds it is that nobody uses a skill more than once a tick, 60 times a
 second.
 
-### Movement: the guaranteed family on feet and hooves
+### Plain stats
 
-As agreed: a shoe's or hoof piece's first prefix is always one of these, and the player chooses what to
-give up. Briar chooses twice.
+Split by the user and the lead developer (2026-12-25), so that a family is a choice and several make a build.
+Values are at level 1. Amounts grow with the item's level, and shares and those about a resource don't.
 
-| Member         | What                                                               |
-| -------------- | ------------------------------------------------------------------ |
-| **Quick**      | +25% movement speed                                                |
-| **Purposeful** | +20% movement speed, and +10 haste while moving                    |
-| **Sure**       | +20% movement speed, and pushes and staggers hold you for 30% less |
-| **Light**      | +20% movement speed, and the dodge recharges 15% faster            |
-| **Quiet**      | +20% movement speed, and monsters notice you from 25% closer       |
+| Family        | Members (one per item)                                                                 | Slots                   |
+| ------------- | -------------------------------------------------------------------------------------- | ----------------------- |
+| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                               | weapon, hat             |
+| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                               | weapon, gloves          |
+| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                         | gloves, hat, belt       |
+| **Vigor**     | **Healthy** +8–12 Health · **Rested** +0.5–1 Natural Health Recovery                   | chest, legs, back, belt |
+| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns             | chest, legs, back       |
+| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second      | weapon, gloves, hat     |
+| **Resource**  | Sentinels: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery | chest                   |
+
+**Might** has more members on items with a tag: **Soothing** (supporting) +3–5 Healing Power, and on a weapon that
+deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn, **Virulent** (nature) Poison and
+**Thunderous** (static) Shock Intensity by 15–20%, **Glacial** (cold) Freeze and **Dizzying** (kinetic) Daze
+Duration by 20–30%. Of a status that several filled, each strengthens their own part.
+
+Every class gets its own members of Resource. They were on a beast's back at first, but every body can be a
+Sentinel. An affix that is `onlyFor` a class rolls on what drops for a player of that class, what they gamble for and
+what they craft, never on a shop's shelf, and does nothing for others.
+
+### On feet and hooves
+
+The first prefix is always one of Movement, and Briar chooses twice: **Quick** +10% move speed, or +5% and 5 of a
+stat while moving, which is haste for **Purposeful** and tempo for **Restless**. **Light**, +10–15% Dodge Recovery,
+and **Quiet**, +20–30% Stealth, are families of their own. **Sure**, against pushes and staggers, waits.
+
+**of Footwork** (suffix): reduces the move speed penalty of skills by 5–15%, so that 10% make 50% into 55%.
+
+### Packed: suffixes for a beast's back
+
+While the bag is at least half-full, by its cells: **of the Optimist** 4–6% more damage, **of Express Delivery**
+3–5 haste, **of the Pack Mule** 8–12 armor.
 
 ## Suffixes: habits
 
@@ -111,7 +130,7 @@ They use the item reactions that the curios use, so most need nothing new in the
 | --------------------- | ------------------------------------------------------------------------------- |
 | **of the Sidestep**   | Gain 25% more damage for 1.5 s after dodging.                                   |
 | **of Planting**       | While stationary, for 1 s or longer: +8 armor and +5 precision. Not on weapons. |
-| **of the Opening**    | The first hit on each enemy deals 40% more.                                     |
+| **of the Opening**    | 40% more damage on Opening Strike, the first hit on an enemy.                   |
 | **of Follow-through** | Every third hit on the same enemy deals 20% more.                               |
 | **of the Long Reach** | +15% damage against enemies farther than 6 m.                                   |
 | **of Close Quarters** | +15% damage against enemies within 2 m.                                         |
@@ -133,12 +152,11 @@ Planting and Sidestep.
 
 ### Reward: what follows a kill
 
-| Suffix               | Habit                                                              |
-| -------------------- | ------------------------------------------------------------------ |
-| **of the Harvest**   | +3–5 health for a killing blow, where assists count.               |
-| **of the Leech**     | 3% of damage dealt comes back as health, up to 10% of it a second. |
-| **of Momentum**      | Each kill: +4% haste for 3 s, stacking to 5.                       |
-| **of the Scavenger** | Kills refill 1 s of the dodge's recharge.                          |
+| Suffix               | Habit                                                |
+| -------------------- | ---------------------------------------------------- |
+| **of the Harvest**   | +3–5 health for a killing blow, where assists count. |
+| **of Momentum**      | Each kill: +4% haste for 3 s, stacking to 5.         |
+| **of the Scavenger** | Kills refill 1 s of the dodge's recharge.            |
 
 ### Statuses with two halves
 
@@ -166,7 +184,7 @@ makes two players' gear talk to each other.
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **of the Lifeline**     | 20 barrier for another player in your presence who reaches low health. Once every 2 s, and whoever falls low in between gets it then, if they still are. |
 | **of Last Orders**      | Allies in your presence, you too, restore 3 health on killing blows of their own. Supporting gloves only.                                                |
-| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% movement speed for 2 s.                                                                                |
+| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% move speed for 2 s.                                                                                    |
 | **of the Relay**        | Your static buildup on an enemy also counts when your friend completes the fill.                                                                         |
 | **of the Tow Line**     | Your pushes pull enemies towards your nearest friend instead of away from you.                                                                           |
 | **of the Lookout**      | Enemies you hit are marked for 4 s: your friends' first hit on them can't miss its buildup.                                                              |
@@ -181,7 +199,7 @@ a cap set by the item level. The tooltip shows how far along it is, like a progr
 
 | Suffix        | Grows with               | At full                                            |
 | ------------- | ------------------------ | -------------------------------------------------- |
-| **Broken-in** | distance walked in it    | +8% movement speed (boots and hooves)              |
+| **Broken-in** | distance walked in it    | +8% move speed (boots and hooves)                  |
 | **Blooded**   | kills with it            | +3 attack damage (weapons)                         |
 | **Weathered** | damage of one type taken | +20 resistance to that type (the type it met most) |
 | **Familiar**  | time worn                | +5% to its other affixes' values                   |
@@ -193,15 +211,15 @@ is a reason to keep a good item rather than replace it with one 3% better, which
 
 Implicits come with a base and make it a sidegrade rather than a number. Ideas for the first outfits:
 
-| Base                  | Implicit                                                        |
-| --------------------- | --------------------------------------------------------------- |
-| Bartender's Waistcoat | (exists)                                                        |
-| Courier's Runners     | The first 2 s after leaving a rift's start: +30% movement speed |
-| Dredger's Waders      | Slowing ground (water, chill) slows you 50% less                |
-| Lineworker's Gloves   | +20 static resistance; static buildup on you is 25% slower      |
-| Gardener's Smock      | Healing you receive is 10% stronger (Mending)                   |
-| Gala Gown             | Enemies that hit you are taunted towards you for 1 s            |
-| Any back piece        | +2 bag cells (saddlebags carry)                                 |
+| Base                  | Implicit                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| Bartender's Waistcoat | (exists)                                                    |
+| Courier's Runners     | The first 2 s after leaving a rift's start: +30% move speed |
+| Dredger's Waders      | Slowing ground (water, chill) slows you 50% less            |
+| Lineworker's Gloves   | +20 static resistance; static buildup on you is 25% slower  |
+| Gardener's Smock      | Healing you receive is 10% stronger (Mending)               |
+| Gala Gown             | Enemies that hit you are taunted towards you for 1 s        |
+| Any back piece        | +2 bag cells (saddlebags carry)                             |
 
 The back piece's extra bag room is a body budget answer: Briar's back stands in for legs and carries.
 
@@ -243,7 +261,7 @@ For MVP-2's drops, the smallest set that already plays differently:
 
 - Prefixes: Alignment, Buildup, Opportunist, Ward, Reprisal, Weather, and Movement on feet and
   hooves (reshaped on 2026-12-22; the first build had plain-stat prefixes).
-- Suffixes: of the Sidestep, of Planting, of the Opening, of Nerve, of the Harvest, of the Leech, of
+- Suffixes: of the Sidestep, of Planting, of the Opening, of Nerve, of the Harvest, of
   Last Orders, of the Lifeline. Rhythm, state, recovery and co-op, two each.
 - One patina: Broken-in, on boots and hooves, to see if growing gear feels as good as it sounds.
 
@@ -253,8 +271,8 @@ Built (2026-12-22), with the numbers above at level 1, from where flat ones grow
 and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
 Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
 makes that much of the damage its type, see `statDraft.md`. Buildup multiplies what each type's effect builds up: wounds (also those that kinetic
-hits tear open, by kinetic's), the daze's stagger, burning, chill, static (before Shock's rate) and
-poison. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
+hits tear open, by kinetic's), the daze's stagger, heat, chill, static (before Shock's rate) and
+toxin. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
 lead to, each type once; Opportunist goes by the target as each hit lands, and the critical roll
 comes after it. Sharing's barrier lasts 6 s, and Retorting's force reaches 3 m. Reprisal answers a
 monster within 3 m, as what a hit came from isn't known; Bracing's hit is the next of a skill that

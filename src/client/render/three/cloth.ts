@@ -12,6 +12,8 @@ const LEG = { width: 0.19, height: 0.13 };
  * sides. Lower is smoother, and pushes from further away.
  */
 const ROUND = 1.4;
+/** How firmly a leg pushes, by how far from it cloth is, where 1 is out of its reach. */
+const letGo = (away: number) => Math.min(1, (1 - away) / 0.35);
 /** How much of the wearer's speed cloth keeps up with by itself. The rest makes it trail behind. */
 const CARRIED = 0.62;
 /** How far cloth slides or lifts from where it lies on something, in metres. Its weight keeps it there. */
@@ -66,7 +68,7 @@ export interface Cloth {
     /**
      * Moves it by one frame. `legs` are points along the wearer's legs in the space of the mesh,
      * which push it out. `follow` moves a point at rest along with the body under it, for a body that
-     * bends under its cloth.
+     * bends under its cloth, or sits.
      */
     update(
         clock: number,
@@ -177,6 +179,8 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     const turned = new THREE.Matrix3();
     const was = new THREE.Vector3();
     let isPlaced = false;
+    /** Whether it rested along with a bent body in the last frame. */
+    let isBent = false;
     const simulate = (clock: number, step: number, legs: readonly THREE.Vector3[]) => {
         spots.forEach((spot, index) => {
             const { at, velocity, rest, carried, part, out, around, length, isLying } = spot;
@@ -205,7 +209,9 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
                 if (place ? away + aside > 4 : away > 1 || aside > 1) continue;
                 const round = place ? (away * ROUND) ** 2 : 0;
                 const least = leg.x * out.x + leg.z * out.z + legRoom * (1 - aside ** 2 - round);
-                const short = least - (at.x * out.x + at.z * out.z);
+                // It lets go gradually, or cloth at its edge would be pushed, fall back and be pushed again.
+                const hold = place ? 1 : letGo(away) * letGo(aside);
+                const short = (least - (at.x * out.x + at.z * out.z)) * hold;
                 if (short <= 0) continue;
                 isOverLeg = true;
                 at.addScaledVector(out, short);
@@ -228,9 +234,13 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
         });
     };
     const move: Cloth['update'] = (clock, step, legs, follow) => {
-        if (follow) {
-            for (const { rest, straight } of spots) follow(rest.copy(straight));
+        if (follow || isBent) {
+            for (const { rest, straight } of spots) {
+                rest.copy(straight);
+                follow?.(rest);
+            }
             measure();
+            isBent = follow !== undefined;
         }
         mesh.updateWorldMatrix(true, false);
         // Where everything of the last frame is now, as seen from the mesh.

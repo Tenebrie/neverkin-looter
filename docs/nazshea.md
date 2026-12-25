@@ -15,7 +15,7 @@ A body of her own: a tail instead of feet. She hovers rather than walks, gliding
 
 - **Slots:** hat, chest, gloves, legs, tail, back and hands. The tail and leg slots are ordinary
   slots, like anyone else's.
-- **No boots, so she is slower.** That is part of her challenge. Nothing replaces the movement speed
+- **No boots, so she is slower.** That is part of her challenge. Nothing replaces the move speed
   that feet and hooves guarantee.
 - **She can wear anything for her legs.** Skirts suit her; pants are only flavour, drawn as a wrap at
   the top of the tail.

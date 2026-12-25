@@ -1,5 +1,5 @@
 import type { AffixDef, AffixPower, WornState } from './affixes.ts';
-import { findAffixDef } from './affixes.ts';
+import { findAffixDef, isActive } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Inventory } from './inventory.ts';
@@ -54,7 +54,7 @@ function workOut(content: Content, actor: Wielder & { inventory: Inventory }): W
     const active = getWornItems(actor.inventory).flatMap((item) =>
         (item.affixes ?? []).flatMap(({ id, value }) => {
             const def = findAffixDef(content, id);
-            return def && (def.needs?.(state) ?? true) ? [{ item, id, def, value }] : [];
+            return def && isActive(def, actor.kind, state) ? [{ item, id, def, value }] : [];
         }),
     );
     const { slots = [] } = getActorDef(content, actor).body ?? {};

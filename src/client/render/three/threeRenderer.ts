@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { ActorModel, CreateRenderer, ViewCamera } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
-import type { BuiltActor } from './actorModels.ts';
+import type { BuiltActor, Seat } from './actorModels.ts';
+import { SADDLE_SEAT } from './garments/beastGarments.ts';
 import type { Hands } from './stage.ts';
 import { getWeaponEnd } from './weaponEnd.ts';
 import { createActorModel, disposeActorModel, measureBody, placeBody } from './actorModels.ts';
@@ -46,7 +47,12 @@ const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
 export const createThreeRenderer: CreateRenderer = async (host, { content, isWet = false }) => {
-    const renderer = new THREE.WebGPURenderer({ antialias: true, trackTimestamp: true });
+    const renderer = new THREE.WebGPURenderer({
+        antialias: true,
+        // Only the finished picture goes to the screen. The scene has a depth of its own.
+        depth: false,
+        trackTimestamp: true,
+    });
     renderer.shadowMap.enabled = true;
     host.append(renderer.domElement);
     const frames = createFrameCapture(renderer.domElement);
@@ -114,6 +120,16 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             extent: THREE.Box3;
         }
     >();
+    const [seatAt, seatAhead] = [new THREE.Vector3(), new THREE.Vector3()];
+    /** Where one sits on someone's back, as it was drawn in this frame. */
+    const findSeat = ({ anchors }: Pick<BuiltActor, 'anchors'>): Seat | undefined => {
+        const back = anchors?.back;
+        if (!back) return undefined;
+        back.updateWorldMatrix(true, false);
+        const { x, y, z } = seatAhead.set(1, 0, 0).transformDirection(back.matrixWorld);
+        const at = back.localToWorld(seatAt.set(...SADDLE_SEAT));
+        return { at, turn: Math.atan2(-z, x), pitch: Math.asin(Math.max(-1, Math.min(1, y))) };
+    };
     const hands: Hands = {
         findWeaponEnd: (id, facing) => getWeaponEnd(models.get(id)?.anchors, facing),
         findSweep: (id) => models.get(id)?.getSweep?.(),
@@ -192,14 +208,19 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     ? wantedCloseness
                     : closeness + left * (1 - ZOOM_LEFT ** step);
             lastTime = time;
+            placeCamera(focus, askedCamera);
             profiler.time('places', () => {
-                places.show({ rift, isInRift, entities, focus }, clock);
+                places.show({ rift, isInRift, entities, focus, drops: dropViews }, clock, camera);
                 drops.show(dropViews, clock);
             });
             profiler.begin('bodies');
             const lights: PlacedLight[] = [];
             const unused = new Set(models.keys());
             let outlined: { body: THREE.Object3D; color: number } | undefined;
+            // Riders after their mounts, as they sit where those are by now.
+            const inOrder = [...actors].sort(
+                (a, b) => Number(a.ridesOn !== undefined) - Number(b.ridesOn !== undefined),
+            );
             for (const {
                 id,
                 model: source,
@@ -211,7 +232,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 meter,
                 flash = 0,
                 pose,
-                lift = 0,
+                lift: rises = 0,
                 radius = 0,
                 size = 1,
                 tint,
@@ -221,7 +242,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 worn = [],
                 dress,
                 outline: outlineColor,
-            } of actors) {
+                ridesOn,
+            } of inOrder) {
                 unused.delete(id);
                 let model = models.get(id);
                 // Players can change their class.
@@ -249,7 +271,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     dressActor(model, worn, createMaterial);
                     measureBody(model.body, model.extent);
                 }
-                placeBody(model, position, facing, radius, pose);
+                const mount = ridesOn === undefined ? undefined : models.get(ridesOn);
+                const seat = mount && findSeat(mount);
+                // Whoever sits stays there, whatever they do.
+                const lift = seat ? 0 : rises;
+                placeBody(model, position, facing, radius, seat ? undefined : pose);
                 model.body.position.y += lift;
                 model.body.scale.set(size, model.body.scale.y * size, size);
                 model.body.rotation.z += lift * 0.35;
@@ -267,6 +293,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 }
                 if (outlineColor !== undefined)
                     outlined = { body: model.body, color: outlineColor };
+                model.sit?.(seat);
                 // Whoever is held still keeps the pose they were caught in.
                 if (!still) model.sway?.(clock, step, flash, pose, health, dress);
                 if (ghost === undefined) ghosts.forget(id);
@@ -283,7 +310,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
 
                 bars.add({
                     x: position.x,
-                    height: model.height * size + 0.5 + lift,
+                    // Above that of whoever carries them.
+                    height: (mount?.height ?? model.height) * size + (mount ? 0.8 : 0.5) + lift,
                     z: position.y,
                     scale: Math.sqrt(size),
                     color: tint ?? model.color,
@@ -304,7 +332,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             }
 
             bars.flush();
-            samples.visible = isFirstFrame;
+            if (!isFirstFrame) samples.removeFromParent();
             outline.show(isFirstFrame ? sampleModels[0]?.body : outlined?.body, outlined?.color);
             const pointedAt = entities.find((entity) => entity.isPointedAt);
             friendlyOutline.show(pointedAt && places.find(pointedAt.id)?.object);
@@ -313,7 +341,6 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             lightPool.show(lights, focus);
             profiler.end();
 
-            placeCamera(focus, askedCamera);
             const { shake, waves } = profiler.time('effects', () =>
                 effects.show(
                     clock,

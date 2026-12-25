@@ -1,5 +1,6 @@
 import type { Content } from './content.ts';
 import { findActorDefOfKind } from './content.ts';
+import type { Item, ItemDef } from './items.ts';
 import type { GroundRect, Model, StillModel } from './models.ts';
 import type { NewItem } from './loot.ts';
 import type { Rift } from './rift.ts';
@@ -87,10 +88,26 @@ export interface EntityChoice {
  * `TradeTable.shops`.
  */
 export type Screen =
-    { readonly opens: 'cards' | 'locker' } | { readonly opens: 'shop'; readonly shop: string };
+    | { readonly opens: 'cards' }
+    | { readonly opens: 'locker' }
+    | { readonly opens: 'shop'; readonly shop: string };
 
-/** What someone has for the player who talks to them: a screen to open, or only an answer. */
-export type Offer = { readonly label: string } & (Screen | { readonly answers: string });
+/** What someone does for the player who talks to them. */
+export type Offer = { readonly label: string } & Exclude<Screen, { opens: 'cards' }>;
+
+/** What one can say to someone only for the fun of it. It gets an answer, or a game of cards. */
+export type SmallTalk = { readonly label: string } & (
+    Extract<Screen, { opens: 'cards' }> | { readonly answers: string }
+);
+
+/** What a shopkeeper thinks of things on the ground, see `stickyFingers.ts`. */
+export interface DropOpinion {
+    /** What they say as they take one. */
+    readonly takes: string;
+    /** What they would never take, and may complain about with one of these. What they love is never among it. */
+    readonly scorns: (def: ItemDef, item: Item) => boolean;
+    readonly complaints: readonly [string, ...string[]];
+}
 
 /** Someone to talk to. The interface adds a way to say goodbye. */
 export interface Talk {
@@ -99,6 +116,9 @@ export interface Talk {
     readonly greeting: string;
     /** What they say instead while they wear something that the player sold them. */
     readonly showsOff?: string;
+    /** What they make of what a player drops in front of them. Nothing, if missing. */
+    readonly drops?: DropOpinion;
+    readonly smallTalk?: readonly SmallTalk[];
     readonly offers: readonly Offer[];
 }
 

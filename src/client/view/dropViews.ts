@@ -41,54 +41,41 @@ export const isUniqueDrop = (content: Content, { item, unidentified }: ItemDrop)
     unidentified !== undefined || isUnique(getItemDef(content, item.kind));
 
 /**
- * Items on the ground, and how long ago each dropped, with the flourish of a legendary or a unique
- * that has just landed. The server's tick only moves in steps, so the age goes on smoothly from when
- * each was first seen.
+ * Items on the ground, and how long ago each dropped, with the flourish of a legendary or a unique that has just
+ * landed. `time` is what is shown, in ticks. Only something put there while the world is paused is ahead of it, as
+ * from the terminal, and lies there at once.
  */
-export function createDropViews(content: Content) {
-    /** By drop id: its age when first seen, and the view time then, in seconds. */
-    let seen = new Map<number, { age: number; at: number }>();
-    return (
-        drops: readonly ItemDrop[],
-        tick: number,
-        time: number,
-    ): { drops: DropView[]; effects: EffectView[] } => {
-        const next = new Map<number, { age: number; at: number }>();
-        const effects: EffectView[] = [];
-        const views = drops.map((drop): DropView => {
-            const { id, item, position, from, droppedAt } = drop;
-            const first = seen.get(id) ?? {
-                age: Math.max(0, (tick - droppedAt) / TICK_RATE),
-                at: time,
-            };
-            next.set(id, first);
-            const age = first.age + time - first.at;
-            const rarity = getRarity(item);
-            const unique = isUniqueDrop(content, drop);
-            const landed = (age - DROP_SECONDS) / EFFECT_SECONDS.windfall;
-            if ((unique || rarity === 'legendary') && landed >= 0 && landed < 1) {
-                effects.push({
-                    // Drop ids are item ids, and other effects count up from 1.
-                    id: -id,
-                    style: 'windfall',
-                    theme: unique ? UNIQUE_THEME : WINDFALL,
-                    position,
-                    facing: 0,
-                    radius: 1.3,
-                    arc: Math.PI * 2,
-                    progress: landed,
-                });
-            }
-            return {
-                id,
+export function describeDrops(
+    content: Content,
+    drops: readonly ItemDrop[],
+    time: number,
+): { drops: DropView[]; effects: EffectView[] } {
+    const effects: EffectView[] = [];
+    const views = drops.map((drop): DropView => {
+        const { id, item, position, from, droppedAt } = drop;
+        const since = (time - droppedAt) / TICK_RATE;
+        const age = since < 0 ? DROP_SECONDS : since;
+        const rarity = getRarity(item);
+        const unique = isUniqueDrop(content, drop);
+        const landed = (age - DROP_SECONDS) / EFFECT_SECONDS.windfall;
+        if ((unique || rarity === 'legendary') && landed >= 0 && landed < 1) {
+            effects.push({
+                // Drop ids are item ids, and other effects count up from 1.
+                id: -id,
+                style: 'windfall',
+                theme: unique ? UNIQUE_THEME : WINDFALL,
                 position,
-                from,
-                age,
-                color: unique ? UNIQUE_COLOR : RARITY_COLORS[rarity],
-                shine: unique ? 3 : SHINES[rarity],
-            };
-        });
-        seen = next;
-        return { drops: views, effects };
-    };
+                facing: 0,
+                radius: 1.3,
+                arc: Math.PI * 2,
+                progress: landed,
+            });
+        }
+        return {
+            ...{ id, position, from, age },
+            color: unique ? UNIQUE_COLOR : RARITY_COLORS[rarity],
+            shine: unique ? 3 : SHINES[rarity],
+        };
+    });
+    return { drops: views, effects };
 }

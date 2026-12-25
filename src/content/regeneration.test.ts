@@ -6,7 +6,7 @@ import { regrow } from './ailments.ts';
 function heal(maxHealth: number, amounts: readonly number[], buildUp = 1): number[] {
     let stacks = 0;
     const ctx = {
-        ...{ maxHealth, buildUp, share: 1 },
+        ...{ maxHealth, buildUp, strength: 1 },
         stacksOf: () => stacks,
         give: (_buff: string, more = 1) => (stacks += more),
         take: (_buff: string, fewer = 0) => (stacks -= fewer),

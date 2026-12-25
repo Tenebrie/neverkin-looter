@@ -62,6 +62,7 @@ const content: Content = {
         storm: skill({ explosion: 'lightning' }),
         roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
         smash: skill({ windup: 'area', cast: 'slam' }, { windup: 1 }),
+        spit: skill({ explosion: 'burst', isSudden: true }),
         scratch: skill({ windup: 'area', cast: 'claw' }, { windup: 0.4 }),
     },
     items: {
@@ -306,6 +307,12 @@ describe('warnings', () => {
         expect(hear({ time: 300 + TICK_RATE })).toEqual([]);
     });
 
+    it('never come for what nothing warns of', () => {
+        const sudden = { ...telegraph('wolf', 3), skill: 'spit' } as SimEvent;
+        expect(hear({ events: [sudden], time: 100 })).toEqual([]);
+        expect(hear({ time: 100 + TICK_RATE })).toEqual([]);
+    });
+
     const windUp = (name: string, elapsed: number) => {
         wolf.action = { skill: name, elapsed, executed: false, aim: { x: 0, y: 0 } };
         return hear({});
@@ -432,6 +439,13 @@ describe('drops', () => {
         expect(hear({ drops: [drop(1, 0.6, 3), drop(2, 0.6)], items })).toEqual([
             ...['legendary own', 'memento own'],
         ]);
+    });
+
+    it('are heard each time that one is thrown up again, also before it lands', () => {
+        expect(hear({ drops: [drop(1, 0)] })).toEqual(['drop own']);
+        expect(hear({ drops: [drop(1, 0.2)] })).toEqual([]);
+        expect(hear({ drops: [drop(1, 0.05)] })).toEqual(['drop own']);
+        expect(hear({ drops: [drop(1, 0.6)] })).toEqual(['loot own']);
     });
 
     it('are silent if they lay there before, or were picked up in the air', () => {

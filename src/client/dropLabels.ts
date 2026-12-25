@@ -88,8 +88,8 @@ export interface DropLabelOptions {
 /**
  * Names of items on the ground, as in other games of the kind. Clicking one, or the bag that it
  * belongs to, picks it up. Those that
- * would cover each other are moved up until they don't, and those under a panel of the interface
- * are hidden, so that they never show through it. The pointer on one shows the item's tooltip,
+ * would cover each other are moved up until they don't. Under a panel of the interface nothing can be
+ * pointed at. The pointer on one shows the item's tooltip,
  * above the label, so that a click on the label always reaches it.
  */
 export function createDropLabels(
@@ -127,6 +127,16 @@ export function createDropLabels(
         show(labels, body, wearer, options = {}) {
             const { isAiming = false, isFighting = false, isNameless = false } = options;
             const isBusy = options.isBusy === true || isFighting;
+            const isOverPanel =
+                labels.length > 0 &&
+                [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)].some(
+                    // Its own tooltip would hide what it is shown for.
+                    (panel) =>
+                        panel.id !== GROUND_TOOLTIP &&
+                        isInside(pointer, panel.getBoundingClientRect()) &&
+                        panel.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+                );
+            const canPoint = !isBusy && !isOverPanel;
             lastWearer = wearer;
             layer.toggleAttribute('data-busy', isBusy);
             layer.toggleAttribute('data-fighting', isFighting);
@@ -139,20 +149,6 @@ export function createDropLabels(
             let toBag = Infinity;
             /** The one from before, if the pointer is still around it. Any other goes first. */
             let kept: typeof hovered;
-            const panels =
-                labels.length === 0
-                    ? []
-                    : [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)]
-                          // Their own tooltip would hide the name that it is shown for.
-                          .filter(
-                              (panel) =>
-                                  panel.id !== GROUND_TOOLTIP &&
-                                  panel.checkVisibility({
-                                      opacityProperty: true,
-                                      visibilityProperty: true,
-                                  }),
-                          )
-                          .map((panel) => panel.getBoundingClientRect());
             // From the bottom of the screen up, so the nearest stay where they belong.
             for (const label of [...labels].sort((a, b) => b.at.y - a.at.y)) {
                 const { id, text, at, isReserved, owner } = label;
@@ -203,17 +199,11 @@ export function createDropLabels(
                 box.top = box.bottom - height;
                 moveAbove(box, placed);
                 placed.push(box);
-                // Still placed, so that the others stay where they are when it shows again.
-                const visibility = panels.some((panel) => isOverlapping(box, panel))
-                    ? 'hidden'
-                    : '';
-                if (element.style.visibility !== visibility) element.style.visibility = visibility;
                 const isNamed = !isNameless || id === pointedAt;
-                if (isNamed && !visibility && !isBusy && isInside(pointer, box))
-                    hovered = { label, box };
+                if (isNamed && canPoint && isInside(pointer, box)) hovered = { label, box };
                 const { x, y, radius } = label.bag;
                 const away = Math.hypot(pointer.x - x, pointer.y - y);
-                const isBagFree = !visibility && !isAiming && !isBusy;
+                const isBagFree = canPoint && !isAiming;
                 // Where several lie close together, the closest.
                 if (isBagFree && away < Math.min(radius, toBag)) {
                     onBag = { label, box };

@@ -5,7 +5,7 @@ import {
     getRarityFor,
     getTier,
     growValue,
-    listAffixesFor,
+    listRollable,
     RARITIES,
     withRareName,
 } from './affixes.ts';
@@ -82,7 +82,7 @@ function listWheel(content: Content, item: Item, rolled: RolledAffix): UnrolledA
     const current = findAffixDef(content, id);
     if (!current) return [];
     const altered = getAlteredDef(content, without(item, rolled));
-    const able = new Set(listAffixesFor(content, altered).map(([one]) => one));
+    const able = new Set(listRollable(content, altered).map(([one]) => one));
     return Object.entries(content.affixes ?? {}).flatMap(([one, affix]) => {
         const tier = getTier(affix, item.level ?? 1);
         const isMember = affix.family === current.family && affix.kind === current.kind;
@@ -112,7 +112,8 @@ export function listTurns(
 
 /**
  * Every affix that an item has room for besides its own, by the same rules as when it drops: one of each
- * family, no more of a kind than its rarity then allows, and one that is guaranteed before any other.
+ * family, no more of a kind than its rarity then allows, and one that is guaranteed before any other. What the
+ * item should always have but lacks comes before all of them.
  * Families are equally likely, and so are the members of each.
  */
 function listAllowed(
@@ -123,7 +124,7 @@ function listAllowed(
     const { ofEach } = RARITIES[getRarityFor(affixes.length + 1)];
     const own = affixes.flatMap(({ id }) => findAffixDef(content, id) ?? []);
     const isSame = (a: AffixDef, b: AffixDef) => a.family === b.family && a.kind === b.kind;
-    const free = listAffixesFor(content, getAlteredDef(content, { kind, affixes })).flatMap(
+    const free = listRollable(content, getAlteredDef(content, { kind, affixes })).flatMap(
         ([id, affix]) => {
             const tier = getTier(affix, level);
             const hasRoom = own.filter((one) => one.kind === affix.kind).length < ofEach;
@@ -131,10 +132,12 @@ function listAllowed(
             return tier && hasRoom && isNew ? [{ id, affix, tier }] : [];
         },
     );
+    const { inherent = [] } = getItemDef(content, kind);
+    const missing = free.filter(({ id }) => inherent.includes(id));
     const guaranteed = own.some((one) => one.guaranteed)
         ? []
         : free.filter(({ affix }) => affix.guaranteed);
-    const allowed = guaranteed.length > 0 ? guaranteed : free;
+    const allowed = [missing, guaranteed].find((some) => some.length > 0) ?? free;
     return allowed.map(({ id, affix, tier }) => ({
         ...{ id, tier },
         weight: 1 / allowed.filter((other) => isSame(other.affix, affix)).length,
@@ -148,11 +151,18 @@ export const listAdditions = (content: Content, item: Item): Possibility[] =>
         affixes: [...(item.affixes ?? []), made],
     }));
 
-/** What an item could have instead of one of its affixes, of any family, but never the same again. */
-export const listReplacements = (content: Content, item: Item, affix: RolledAffix): Possibility[] =>
-    listAllowed(content, without(item, affix)).flatMap(({ weight, ...made }) =>
-        made.id === affix.id ? [] : [{ weight, affixes: swapAffix(item, affix, made) }],
+/**
+ * What an item could have instead of one of its affixes, of any family, but never the same again. A prefix stays
+ * a prefix, and a suffix a suffix.
+ */
+export function listReplacements(content: Content, item: Item, affix: RolledAffix): Possibility[] {
+    const kindOf = (id: string) => findAffixDef(content, id)?.kind;
+    return listAllowed(content, without(item, affix)).flatMap(({ weight, ...made }) =>
+        made.id === affix.id || kindOf(made.id) !== kindOf(affix.id)
+            ? []
+            : [{ weight, affixes: swapAffix(item, affix, made) }],
     );
+}
 
 /** What an affix rolls between on an item, as it comes to on its level. */
 function getLimits(content: Content, item: Item, { id }: RolledAffix) {
@@ -218,14 +228,20 @@ export function listOutcomes(
     const { memento } = getItemDef(content, tool.kind);
     // Nobody wears mementos, so there is nothing to change about them.
     if (!memento || getItemDef(content, item.kind).memento) return [];
+    const { inherent = [] } = getItemDef(content, item.kind);
+    if (id !== null && inherent.includes(id)) return [];
     const affix = item.affixes?.find((one) => one.id === id);
     if ((memento.picks === 'affix') !== (affix !== undefined) || (id !== null && !affix)) return [];
-    const possible =
+    const planned =
         memento.picks === 'item'
             ? memento.plan(content, item)
             : affix
               ? memento.plan(content, item, affix)
               : [];
+    const keeps = inherent.filter((one) => item.affixes?.some((own) => own.id === one));
+    const possible = planned.filter(({ affixes }) =>
+        keeps.every((one) => affixes.some((left) => left.id === one)),
+    );
     const total = possible.reduce((sum, { weight }) => sum + weight, 0);
     return possible.map(({ weight, affixes }) => ({ affixes, chance: weight / total }));
 }

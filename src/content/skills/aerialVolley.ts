@@ -1,4 +1,4 @@
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { flyToFirst } from '../straightFlight.ts';
 import { gainSap } from '../treeSap.ts';
 import { everyThirdIs, FINISH, STRIKE } from './aerialSlam.ts';
@@ -24,7 +24,7 @@ export const aerialVolley = definePlayerSkill({
     adds: STRIKE.adds,
     windup: 0.26,
     recovery: 0.28,
-    moveFactor: 0.8,
+    moveFactor: CAST_PACE,
     area: { range: 9, arc: toRadians(6) },
     values: { damage: STRIKE.damage, sap: STRIKE.sap, width: 0.3 },
     followUp: everyThirdIs('aerialVolleyFinish'),

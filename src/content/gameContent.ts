@@ -7,6 +7,7 @@ import { buffs } from './allBuffs.ts';
 import { damageTypes } from './damageTypes.ts';
 import { dropTable } from './dropTable.ts';
 import { entities } from './allEntities.ts';
+import { forms } from './allForms.ts';
 import { PRESENCE, words } from './gameWords.ts';
 import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
@@ -28,6 +29,7 @@ export const content = {
     actors,
     classes,
     bodies,
+    forms,
     skills,
     buffs,
     entities,

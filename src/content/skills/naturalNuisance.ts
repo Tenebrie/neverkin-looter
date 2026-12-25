@@ -1,10 +1,9 @@
-import { getWoundsFor } from '../ailments.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { costsSap } from '../treeSap.ts';
 import { forBriar } from '../forestLook.ts';
 
-const COST = 15;
+const COST = 10;
 
 /** Thorny roots out of the ground, all at once. */
 export const naturalNuisance = definePlayerSkill({
@@ -18,12 +17,12 @@ export const naturalNuisance = definePlayerSkill({
     vfx: { pose: 'castOnSelf', explosion: 'roots' },
 
     scales: { damage: 'thorns' },
-    adds: { damage: { spell: 1.6 }, bleed: { attack: 0.8 }, radius: { spell: 0.04 } },
+    adds: { damage: { spell: 1.9 }, bleed: { attack: 0.8 }, radius: { spell: 0.04 } },
     windup: 0.26,
     recovery: 0.32,
-    moveFactor: 0.6,
+    moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
-    values: { damage: 2.5, bleed: 0, radius: 1.8, maxThrow: 10, warning: 0.2 },
+    values: { damage: 3, bleed: 0, radius: 1.8, maxThrow: 10, warning: 0.2 },
     ...costsSap(COST),
     outlivesUser: true,
     async execute(ctx) {
@@ -31,6 +30,6 @@ export const naturalNuisance = definePlayerSkill({
         const spot = limitThrow(ctx, maxThrow);
         await ctx.telegraph(spot, radius, warning);
         for (const { target, landed } of await ctx.explode(spot, radius, damage))
-            if (landed) ctx.give(target, 'wounded', { stacks: getWoundsFor(bleed) });
+            if (landed) ctx.give(target, 'wounded', { harm: bleed });
     },
 });

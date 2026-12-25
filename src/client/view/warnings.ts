@@ -78,7 +78,8 @@ export function createWarnings(content: Content, createEffectId: () => number) {
             const progress = getWindupProgress(actor, content);
             if (!action || progress === undefined) return [];
             const { skill } = action;
-            if (!getSkillVfx(content, skill, kind).windup) return [];
+            const { windup, isSudden } = getSkillVfx(content, skill, kind);
+            if (!windup || isSudden) return [];
             const { range: radius, arc } = getArea(content, actor, skill);
             const area = { position, facing, radius, arc };
             return describeArea({ kind, skill }, area, progress, actor);
@@ -99,6 +100,8 @@ export function createWarnings(content: Content, createEffectId: () => number) {
             telegraphs = telegraphs.filter((telegraph) => progressOf(telegraph, time) < 1);
             for (const telegraph of telegraphs) follow(telegraph, actors);
             const areas = telegraphs.flatMap((telegraph) => {
+                const { kind, skill } = telegraph;
+                if (getSkillVfx(content, skill, kind).isSudden) return [];
                 const { position, radius } = telegraph;
                 const area = { position, facing: 0, radius, arc: FULL_CIRCLE };
                 const user = actors.get(telegraph.source);

@@ -33,9 +33,9 @@ pieces 2×2; back pieces 3×2.
 
 - **An affix starts at a random level** between a minimum and maximum set by the base, and can be
   upgraded or rerolled. It never rolls far below what the item level supports.
-- **Must-have affixes are guaranteed, not hoped for.** Where a slot has one, such as movement speed
+- **Must-have affixes are guaranteed, not hoped for.** Where a slot has one, such as move speed
   on feet and hooves, an item's first prefix is always one of that family.
-- **Trade-offs instead of must-haves.** A family offers choices of equal worth: 25% movement speed, or
+- **Trade-offs instead of must-haves.** A family offers choices of equal worth: 25% move speed, or
   20% and 5% more damage, or 20% and some armor. Only one of a family per item. This is the main tool
   for anything very desirable: it becomes guaranteed or likely, but comes with a choice. Briar has
   two hoof slots, so she makes the choice twice.
@@ -137,7 +137,7 @@ boss sometimes a unique.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
   seconds, and a legendary lands with a ring and sparks. Uniques do the same in verdigris, whatever
   their rarity. A label shows whose an item is while it isn't yours.
-- **Uniques that drop** are the curios and Overlock for now, with 5 or 6 affixes, as other legendaries. An item
+- **Uniques that drop** are the curios, Overlock, Shelf Defense, High Horse and the Honse Mask for now, with 5 or 6 affixes, as other legendaries. An item
   marks itself as one that drops by its `drop` weight, among the uniques only.
 - **Unidentified uniques:** a kind of unique that nobody in the world has picked up yet drops
   unidentified. Its label reads "Unidentified unique", and its tooltip shows the outline of its cells
@@ -175,6 +175,12 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   their body, and of two alike the rarer. Everyone wears anything, but what they love counts as 5 levels
   higher, for them only. Once it can't be bought back, it is theirs for good. What was only given back stays
   on the shelf. Each player sees them in what they sold themselves, as with the shelves.
+- **Shopkeepers may take what is dropped right in front of them** (the user, 2026-12-25), one time in three.
+  They look at it, at the player, at it again, and grab it. What they scorn stays there, and they complain about
+  it half of the time: the curio dealer about anything below rare that isn't a unique or loved, the gardener about weapons,
+  and the others about plain things. It is
+  a joke rather than a loss: it is on their shelf for a fifth of what they would have paid, and gone with the
+  next boss like anything sold.
 - **A well-dressed shopkeeper runs a better shop,** with more on the shelf and better rarities, from the next
   time a boss dies, and the gambler has better odds. Only what they have for good counts, or one could
   dress them up for a bet and buy everything back. It is measured against the highest open
@@ -209,7 +215,7 @@ feeling that there is always something to do and a safe way to improve.
   next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two
   next to it have disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it
   can't be turned. So the order of affixes in `allAffixes.ts` is part of the game's design.
-- **The Snow Globe** replaces an affix with any other that the item can have, never the same one. Meant to be rare.
+- **The Snow Globe** replaces a prefix with another prefix that the item can have, or a suffix with another suffix, never the same one. Meant to be rare.
 - **The Spirit Level** (by the lead developer) makes all other affixes as good a roll as the chosen one, for better or
   worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. One perfect roll makes a perfect item, so it is meant to be rare.
 - **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
@@ -232,10 +238,30 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 - **Overlock** (the user, 2026-12-24) is a rapier made of a sewing machine. While Swashbuckling, every swing
   that hits gives 5% attack speed for 4 s, once however many it hits, up to 150%. Each swing runs out by
   itself (`BuffDef.stacksEndAlone`), so the speed sinks gradually. It came from of Rapid Slashes.
+- **High Horse** is the user's saddle: a humanoid ally rides on its wearer's back, see `src/sim/riding.ts`. They click
+  the wearer or press F, and again to hop off. In a fight only F does it, as clicks are for skills there. The
+  mount's move speed counts as a whole for the rider's damage, so 80% is 80% more.
+- **Honse Mask** (the user, 2026-12-25) turns whoever wears it into a honse, see Forms. Its six affixes say "Honse"
+  and do nothing.
+- **An item may have affixes that it always has** (`ItemDef.inherent`). They count towards its rarity, roll nowhere else
+  by their tag, and no memento changes them.
 - **A unique is a base with a fixed effect,** and its affix slots stay open to crafting, so unique
-  boots can still have movement speed. No negative affix as a tax.
+  boots can still have move speed. No negative affix as a tax.
 - **A unique may force some affixes,** such as burning ones for an effect about burning. An
   exception, not the rule.
+
+## Forms
+
+Built (2026-12-26) for the Honse Mask, and meant for classes that change their shape. See `src/sim/forms.ts`.
+
+- **A form is another body** with its own slots, model, speed, health and skills, in `src/content/forms`. Class,
+  level, stats and resource stay.
+- **Nothing remembers that someone changed.** What makes them so decides it, which so far is an item that they wear
+  (`ItemDef.turnsInto`). A buff or a skill would be asked for in the same place, `getFormName`.
+- **What the new body has no place for falls to the ground,** also on the way back. It is theirs alone for 20 s,
+  and shopkeepers don't take it.
+- **Skills are those of the form,** and what the player chose for their slots waits for them.
+- **Nobody changes by picking something up:** such an item goes in the bag, however free its slot is.
 
 ## Costs, not decided
 

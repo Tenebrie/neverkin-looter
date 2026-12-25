@@ -1,4 +1,4 @@
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { ROSE_THEME } from '../ribbons.ts';
 
@@ -16,7 +16,7 @@ export const stitch = definePlayerSkill({
     windup: 0.1,
     recovery: 0.24,
     cooldown: 1,
-    moveFactor: 0.8,
+    moveFactor: CAST_PACE,
     area: { range: 10, arc: toRadians(16) },
     values: { damage: 1.4, reach: 6 },
     execute(ctx) {

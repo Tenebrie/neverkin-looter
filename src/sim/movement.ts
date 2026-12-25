@@ -172,13 +172,18 @@ export function slide(
  */
 export function spreadActors(world: World, content: Content, ground: Ground): void {
     const crowd = world.actors
-        .filter((actor) => actor.health > 0 && getActorDef(content, actor).spreads)
+        .filter(
+            (actor) =>
+                actor.health > 0 &&
+                actor.ridesOn === undefined &&
+                getActorDef(content, actor).spreads,
+        )
         .map((actor) => ({ actor, radius: getRadius(content, actor) }));
 
     /** Where those who are in the air come down. */
     const landings = world.actors.flatMap((actor) => {
         const { action } = actor;
-        if (actor.health <= 0 || !action) return [];
+        if (actor.health <= 0 || actor.ridesOn !== undefined || !action) return [];
         const isLeaping = getSkillDef(content, action.skill).carries?.by === 'leap';
         return isLeaping ? [{ spot: action.aim, radius: getRadius(content, actor), actor }] : [];
     });

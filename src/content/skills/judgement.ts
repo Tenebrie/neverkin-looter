@@ -1,5 +1,5 @@
 import type { BuffDef } from '../../sim/api.ts';
-import { toRadians, definePlayerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { VERDICT, VERDICT_THEME } from './verdict.ts';
 
@@ -30,7 +30,7 @@ export const judgement = definePlayerSkill({
     windup: 0.15,
     recovery: 0.3,
     cooldown: 8,
-    moveFactor: 0.7,
+    moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
     values: { damage: 1.5, blast: VERDICT.blast, more: VERDICT.more, maxThrow: 11, search: 4 },
     outlivesUser: true,

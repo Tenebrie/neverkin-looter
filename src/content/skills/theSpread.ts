@@ -1,5 +1,5 @@
 import type { SkillContext } from '../../sim/api.ts';
-import { toRadians, definePlayerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import type { Card } from '../tarotCards.ts';
 import { applyCard, CARD_VARIANTS, CARDS, countCards, getHand, HAND_SIZE } from '../tarotCards.ts';
 
@@ -80,7 +80,7 @@ export const theSpread = definePlayerSkill({
     scales: { tower: 'spell', death: 'spell', moon: 'spell' },
     windup: 0.18,
     recovery: 0.32,
-    moveFactor: 0.7,
+    moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
     values,
     outlivesUser: true,

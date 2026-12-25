@@ -2,7 +2,8 @@ import { content } from '../../src/content/gameContent.ts';
 import { dropTable } from '../../src/content/dropTable.ts';
 import { getRarity } from '../../src/sim/affixes.ts';
 import { getActorDef } from '../../src/sim/content.ts';
-import { expect, killInRift, listCarried, test, untilFree, untilUsed } from './fixtures.ts';
+import { addToBag } from '../../src/sim/inventory.ts';
+import { expect, killInRift, layOut, listCarried, test, untilFree, untilUsed } from './fixtures.ts';
 
 // Every monster drops one rare, whatever its rank.
 const always = { sure: 1 };
@@ -13,8 +14,17 @@ test.use({
         loot: {
             ...dropTable,
             ordinary: always,
-            ranks: { ...dropTable.ranks, elite: always, titled: always, boss: always },
-            rarities: { common: 0, magic: 0, rare: 1, legendary: 0 },
+            ranks: {
+                ...{ elite: always, titled: always, boss: always },
+                sideChest: { ...dropTable.ranks.sideChest, mementos: { 1: 1 } },
+            },
+            rarities: [
+                {
+                    level: 1,
+                    weights: { common: 0, magic: 0, rare: 1, legendary: 0 },
+                    stepsUpTo: 'rare',
+                },
+            ],
         },
     },
 });
@@ -252,4 +262,96 @@ test('the wheel looks closer with the pointer on an item', async ({ page, game }
     await page.mouse.wheel(0, -400);
     // Closer, so it is further from the middle of the screen.
     await expect.poll(readLeft).toBeGreaterThan(before + 3);
+});
+
+test('a name on the ground shows under an open window, which takes the pointer', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (!player) throw new Error('Nobody plays');
+    layOut(game, player.id, [{ kind: 'patchworkSkirt' }], player.position);
+    const label = page.locator('.drop-label');
+    await expect(label).toBeVisible();
+    const box = await label.boundingBox();
+    if (!box) throw new Error('No label');
+    // As if the window were over it.
+    await page.keyboard.press('KeyI');
+    await page.locator('#inventory').evaluate((panel) => {
+        Object.assign(panel.style, { inset: '0', transform: 'none' });
+    });
+    await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height / 2);
+    await page.waitForTimeout(200);
+    await expect(label).toHaveCSS('visibility', 'visible');
+    await expect(label).not.toHaveClass(/pointed-at/);
+    await page.keyboard.press('KeyI');
+    await expect(label).toHaveClass(/pointed-at/);
+});
+
+test('without room for it, an item hops where it lies, and can be clicked again and again meanwhile', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=three');
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (!player?.inventory) throw new Error('Nobody plays');
+    const { body } = getActorDef(content, player);
+    // Nothing fits in the bag, or on them.
+    const kind = 'patchworkSkirt';
+    let filled = player.inventory;
+    for (const { name } of body?.slots ?? [])
+        filled = {
+            ...filled,
+            worn: { ...filled.worn, [name]: { id: game.world.nextId++, kind } },
+        };
+    for (let more: typeof filled | undefined = filled; more;) {
+        filled = more;
+        more = addToBag(content, filled, { id: game.world.nextId++, kind });
+    }
+    player.inventory = filled;
+    layOut(game, player.id, [{ kind }], player.position);
+    const label = page.locator('.drop-label');
+    await expect(label).toBeVisible();
+    const [before] = game.world.drops;
+    await page.keyboard.press('KeyF');
+    await expect(page.getByText('Inventory is full')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('noRoom.png') });
+    // Each click has it hop anew, before it has landed.
+    for (let click = 0; click < 4; click++) {
+        const last = game.world.drops[0]?.droppedAt ?? Infinity;
+        await label.click({ timeout: 300 });
+        await expect.poll(() => game.world.drops[0]?.droppedAt).toBeGreaterThan(last);
+        const { droppedAt = 0 } = game.world.drops[0] ?? {};
+        expect(game.world.tick - droppedAt).toBeLessThan(30);
+    }
+    const [after] = game.world.drops;
+    expect(after).toMatchObject({ id: before?.id, position: before?.position, owner: player.id });
+    expect(after?.droppedAt).toBeGreaterThan(before?.droppedAt ?? Infinity);
+    expect(player.inventory).toEqual(filled);
+    await expect(page.locator('#inventory')).toBeHidden();
+});
+
+test('an item is tossed towards the pointer, away from whoever tosses it', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    await expect(page.locator('body[data-ready="true"]')).toBeAttached();
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (!player?.inventory) throw new Error('Nobody plays');
+    const held = { id: game.world.nextId++, kind: 'patchworkSkirt' };
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory')).toBeVisible();
+    player.inventory = { ...player.inventory, held };
+    // Up and to the left of the player, who stands in the middle.
+    await page.mouse.move(340, 160);
+    await page.waitForTimeout(400);
+    await page.mouse.click(340, 160);
+    await expect.poll(() => game.world.drops.length).toBe(1);
+    const [drop] = game.world.drops;
+    const { x, y } = drop?.position ?? player.position;
+    expect(drop?.item.id).toBe(held.id);
+    expect(x).toBeLessThan(player.position.x - 0.5);
+    expect(y).toBeLessThan(player.position.y);
 });

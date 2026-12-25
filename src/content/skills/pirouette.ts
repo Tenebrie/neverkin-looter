@@ -1,5 +1,5 @@
 import type { Actor } from '../../sim/api.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { findAlong, RIBBONS, SILK_THEME } from '../ribbons.ts';
 
 /** Someone cut by many ribbons at once takes this much less from each one after the first. */
@@ -21,7 +21,7 @@ export const pirouette = definePlayerSkill({
     windup: 0.08,
     recovery: 0.42,
     cooldown: 4,
-    moveFactor: 0.85,
+    moveFactor: CAST_PACE,
     area: { range: 2.8, arc: toRadians(360) },
     hitsAllAround: true,
     values: { damage: 1.6, cut: 1.5, seconds: 0.28 },

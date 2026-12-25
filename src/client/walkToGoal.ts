@@ -3,6 +3,7 @@ import type { Entity } from '../sim/entities.ts';
 import type { Ground } from '../sim/ground.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { PICK_UP_REACH } from '../sim/loot.ts';
+import { RIDE_REACH } from '../sim/riding.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { getTownWays } from './townWays.ts';
 
@@ -27,6 +28,11 @@ export const getDropDestination = ({ position }: ItemDrop): Destination => ({
 /** Close enough to talk, without standing on their toes. */
 export const getEntityDestination = ({ position }: Entity, reach: number): Destination => ({
     ...{ position, arrival: Math.min(2, reach - 0.5), stalledReach: reach - 0.5 },
+});
+
+/** Close enough to hop on. Whoever carries them may be on the move. */
+export const getMountDestination = ({ position }: Actor): Destination => ({
+    ...{ position, arrival: RIDE_REACH / 2, stalledReach: RIDE_REACH - 0.5 },
 });
 
 /** Further than any way through town, in metres. */

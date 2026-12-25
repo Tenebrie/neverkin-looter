@@ -1,4 +1,4 @@
-import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
+import { getCastPace, getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
 import type { Content, SkillDef, SkillValues } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getLevel, getOpeningLevel } from '../sim/levels.ts';
@@ -13,6 +13,7 @@ import {
     getSkillValues,
     getStats,
     getWeaponsFor,
+    getWidening,
     usesWeapons,
 } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
@@ -29,6 +30,8 @@ const inSeconds = (seconds: number) => `${Number(seconds.toFixed(2))} s`;
 export interface SkillPace {
     speed: number;
     cooldownRate: number;
+    /** How fast they walk while they use it, from its `moveFactor`. */
+    getWalk: (moveFactor: number) => number;
 }
 
 /**
@@ -37,7 +40,9 @@ export interface SkillPace {
  */
 export function getSkillStats(
     def: SkillDef,
-    { speed, cooldownRate }: SkillPace = { speed: 1, cooldownRate: 1 },
+    { speed, cooldownRate, getWalk }: SkillPace = {
+        ...{ speed: 1, cooldownRate: 1, getWalk: (moveFactor) => moveFactor },
+    },
 ): [string, string][] {
     const { recovery, moveFactor } = def;
     const { seconds, charges } = getRecharge(def);
@@ -48,7 +53,12 @@ export function getSkillStats(
             ? [['Takes effect at', inSeconds(windup)] as [string, string]]
             : []),
         ...(moveFactor !== 1
-            ? [['Move speed during cast', `${Math.round(moveFactor * 100)}%`] as [string, string]]
+            ? [
+                  ['Move speed during cast', `${Math.round(getWalk(moveFactor) * 100)}%`] as [
+                      string,
+                      string,
+                  ],
+              ]
             : []),
         ...(seconds > 0
             ? [['Cooldown', inSeconds(seconds / cooldownRate)] as [string, string]]
@@ -92,7 +102,8 @@ function getShownValues(
         Object.entries(values).map(([name, value]) => {
             if (name in scales)
                 return [name, Math.round(value * getIncrease(content, player, stats, mix))];
-            // Not an amount of damage, such as a radius.
+            if (name === 'radius') return [name, Number((value * getWidening(stats)).toFixed(1))];
+            // Not an amount of damage, such as a duration.
             return [name, growth[name] ? Number(value.toFixed(1)) : value];
         }),
     );
@@ -261,6 +272,7 @@ export function showSkill(
     const pace = {
         speed: getSkillSpeed(content, player, skill),
         cooldownRate: getCooldownRate(content, player),
+        getWalk: (moveFactor: number) => getCastPace(content, player, moveFactor),
     };
     const obstacles = [
         ...getLock(content, player, listed),

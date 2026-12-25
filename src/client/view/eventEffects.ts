@@ -85,6 +85,10 @@ export function describeEventEffects(
             const [theme, radius] = [getRarityTheme(event.rarity), BET_RADIUS[event.rarity]];
             return [{ style: 'reveal', theme, position: at, radius, follow }];
         }
+        // They turn their head.
+        case 'stare':
+        // It is seen flying there, and heard.
+        case 'grab':
         // Only whoever does it sees it, in the bag.
         case 'craft':
             return [];
@@ -100,6 +104,9 @@ export function describeEventEffects(
                 position,
                 radius: 0.9,
             }));
+        // It hides them for a moment, so that they are something else when it is gone.
+        case 'transform':
+            return [{ style: 'warp', theme: TRAVEL_THEME, position: event.position, radius: 1.3 }];
         case 'untie': {
             const { theme } = getTieDef(content, event.kind);
             const home = actors.get(event.actor)?.position;

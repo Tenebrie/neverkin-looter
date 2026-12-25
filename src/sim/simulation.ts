@@ -18,6 +18,7 @@ import { getStats } from './stats.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
+import { getFormName } from './forms.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { applySkillChoice } from './skillChoice.ts';
@@ -30,8 +31,11 @@ import { findGroup } from './presence.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
 import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
+import { createVampirism } from './vampirism.ts';
 import { createLoot } from './loot.ts';
+import { updateNotices } from './stickyFingers.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
+import { ride, updateRiders } from './riding.ts';
 import { createRifts } from './rift.ts';
 import type {
     SavedAccount,
@@ -45,6 +49,7 @@ import {
     getDropExtra,
     restoreClothes,
     isKnownItem,
+    getSavedBody,
     restoreInventory,
     restoreItem,
     restoreLocker,
@@ -139,6 +144,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             if (cause === 'tie') return;
             ties.share(attack, amount);
             if (cause === 'item') return;
+            const attacker = world.actors.find(({ id }) => id === source);
+            if (attacker) vampirism.hit(attacker, amount);
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
             if (!attack.swing || attack.swing.hasHit) return;
             attack.swing.hasHit = true;
@@ -198,6 +205,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
     const groundFor = createGroundSource(content);
+    const vampirism = createVampirism(content, world, () => combat);
     const loot = createLoot(content, world, groundFor, emit);
     const drops = createMonsterDrops(content, world, loot);
     const experience = createExperience(content, world, emit);
@@ -258,16 +266,25 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     };
 
     /** What a player does with their items and with entities, after they have moved. */
-    const handle = (actor: Actor, { item, interact, choice }: Partial<ActorInput>) => {
+    const handle = (actor: Actor, { item, interact, choice, ride: wish }: Partial<ActorInput>) => {
         if (item) {
             const before = actor.inventory;
+            const form = getFormName(content, actor);
             loot.act(actor, item);
+            if (getFormName(content, actor) !== form) {
+                // Whatever they were doing, they were someone else.
+                abilities.cancel(actor.id);
+                actor.action = null;
+                emit({ type: 'transform', actor: actor.id, position: { ...actor.position } });
+            }
             settleLostAffixes(content, actor, before);
             // Taking off what gave health takes it away.
             actor.health = Math.min(actor.health, getMaxHealth(content, actor));
         }
         if (interact) rifts.interact(actor, choice);
-        rifts.touch(actor);
+        if (wish !== undefined) ride(content, world, actor, wish);
+        // Riders go through with their mount.
+        if (actor.ridesOn === undefined) rifts.touch(actor);
     };
 
     // Hooks that only the server runs are attempted one by one where they are called. Everything else,
@@ -307,7 +324,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => combat.expire());
         await abilities.resume().catch(host.onError);
         attempt(() => spreadActors(world, content, groundFor(world)));
+        attempt(() => updateRiders(content, world));
         attempt(() => rifts.update());
+        attempt(() => updateNotices(content, world, emit));
         attempt(() => ties.update());
         world.actors = world.actors.filter(
             (actor) => actor.health > 0 || getActorDef(content, actor).respawnTime !== undefined,
@@ -342,7 +361,10 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 ...(canKeep && { body: last }),
                 ...(gender && { gender }),
             });
-            const { body, wears = [] } = getActorDef(content, identity);
+            const { body, wears = [] } = getActorDef(content, {
+                ...identity,
+                ...(actor.inventory && { inventory: actor.inventory }),
+            });
             let before = actor.inventory;
             if (actor.inventory && body) {
                 before = actor.inventory;
@@ -380,7 +402,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             rifts.arrive(actor);
         },
         restore(actor, { experience, skills, items: saved }) {
-            const { body } = getActorDef(content, actor);
+            const body = getSavedBody(content, actor, saved);
             const createId = () => world.nextId++;
             const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
             if (body) actor.inventory = inventory;

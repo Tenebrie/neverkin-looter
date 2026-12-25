@@ -429,6 +429,7 @@ const createDancerOf =
             body,
             materials: [painted, silk],
             anchors,
+            sit: person.sit,
             getSweep: person.getSweep,
             getFeetDown: person.getFeetDown,
             hold: person.hold,

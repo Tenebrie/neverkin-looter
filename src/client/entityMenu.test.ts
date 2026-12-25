@@ -6,16 +6,20 @@ const now = { rift: null, openRiftLevel: 3 };
 it('lets everyone who talks also say goodbye', () => {
     const interact = {
         ...{ name: 'Ada', greeting: 'Hello' },
-        offers: [
+        smallTalk: [
             { label: 'Cards?', opens: 'cards' },
             { label: 'Any news?', answers: 'None' },
         ],
+        offers: [{ label: 'My things', opens: 'locker' }],
     } as const;
     expect(getEntityMenu({ interact }, now)).toEqual({
         speaker: { name: 'Ada', says: 'Hello' },
-        entries: [
+        smallTalk: [
             { label: 'Cards?', act: { type: 'open', screen: 'cards' } },
             { label: 'Any news?', act: { type: 'answer', text: 'None' } },
+        ],
+        entries: [
+            { label: 'My things', act: { type: 'open', screen: 'locker' } },
             { label: 'Goodbye', act: { type: 'leave' } },
         ],
         usual: 0,

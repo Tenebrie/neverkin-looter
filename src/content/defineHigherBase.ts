@@ -18,8 +18,8 @@ const lowerBases = new WeakMap<object, object>();
 /** The definition that a higher base was worked out from, or undefined for any other item. */
 export const getLowerBase = (def: object): object | undefined => lowerBases.get(def);
 
-type Look = Required<Pick<BaseItemDef, 'name' | 'flavor' | 'image'>> &
-    Partial<Pick<BaseItemDef, 'icon' | 'wornModel' | 'types' | 'weakType'>>;
+type Look = Required<Pick<BaseItemDef, 'name' | 'image'>> &
+    Partial<Pick<BaseItemDef, 'flavor' | 'icon' | 'wornModel' | 'types' | 'weakType'>>;
 
 /**
  * The base that takes over from another at higher levels: the same in everything but its look, with its
@@ -29,8 +29,11 @@ export function defineHigherBase<Lower extends BaseItemDef>(lower: Lower, look: 
     const factor = getPowerFactor(HIGHER_LEVELS.from);
     const grow = (value: number) => Math.round(value * factor);
     const { weapon, stats } = lower as BaseItemDef;
+    // A story is about one thing only, so the higher base has its own or none.
+    const shared: BaseItemDef = { ...lower };
+    delete shared.flavor;
     const higher = {
-        ...lower,
+        ...(shared as Lower),
         ...look,
         dropLevels: HIGHER_LEVELS,
         ...(weapon && {

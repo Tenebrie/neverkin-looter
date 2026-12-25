@@ -199,3 +199,30 @@ export const createStars =
             }
         };
     };
+
+/** Dots of the spiral, how often it winds around, and how far it leans towards the camera. */
+const SPIRAL = { dots: 16, turns: 1.6, lean: 0.55 };
+
+/** A small spiral that turns over the head of whoever is dazed, and looks nothing like the stars of a stun. */
+export const createSpiral =
+    (stage: Stage): Effect =>
+    ({ theme }, { seed }) => {
+        const main = rgb(theme.main, 1.7);
+        return ({ position: { x, y }, radius, height = 1 }) => {
+            const size = 0.25 + radius * 0.45;
+            for (let dot = 0; dot < SPIRAL.dots; dot++) {
+                const part = (dot + 1) / SPIRAL.dots;
+                const angle = seed + part * SPIRAL.turns * TAU - stage.clock * 6;
+                const [side, away] = [Math.cos(angle) * part * size, Math.sin(angle) * part * size];
+                stage.glows.add(
+                    [
+                        x + side,
+                        height + 0.45 + away * Math.sin(SPIRAL.lean),
+                        y - away * Math.cos(SPIRAL.lean),
+                        0.07 + 0.09 * part,
+                    ],
+                    main,
+                );
+            }
+        };
+    };

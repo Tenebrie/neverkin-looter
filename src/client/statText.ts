@@ -28,7 +28,9 @@ const NAMES: Partial<Record<StatName, string>> = {
     haste: 'Haste',
     weaponSpeed: 'Attack Speed',
     tempo: 'Tempo',
-    movementSpeed: 'Movement Speed',
+    areaOfEffect: 'Area of Effect',
+    movementSpeed: 'Move Speed',
+    castSlowReduced: 'Skill Slowdown Reduced',
     dodgeRecovery: 'Dodge Recovery',
     stealth: 'Stealth',
     buildUpKept: 'Buildup Kept',
@@ -41,6 +43,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     barrier: 'Barrier',
     barrierSooner: 'Barrier Refills Sooner',
     naturalHealthRecovery: 'Natural Health Recovery',
+    vampirism: 'Vampirism',
     healingPower: 'Healing Power',
     thorns: 'Thorns',
     fortitude: 'Fortitude',
@@ -60,6 +63,9 @@ export const getTypeName = (content: Content, type: DamageType): string =>
 export function getStatName(content: Content, stat: StatName): string {
     const known = NAMES[stat];
     if (known) return known;
+    // Such as those of what a class spends, which only content has a name for.
+    const named = content.glossary?.[stat]?.name;
+    if (named) return named;
     const type = DAMAGE_TYPES.find((one) => stat.startsWith(one)) ?? 'physical';
     if (stat.endsWith('BuildUp')) return `[[${getBuildUpName(content, type)}]]`;
     const name = getTypeName(content, type);
@@ -68,10 +74,13 @@ export function getStatName(content: Content, stat: StatName): string {
 
 const round = (value: number) => Number(value.toFixed(1));
 
+/** Stats that are an amount for every second. */
+const PER_SECOND: ReadonlySet<StatName> = new Set(['naturalHealthRecovery', 'resourceRecovery']);
+
 /** A stat's value as it reads after its name, such as `+12%` or `20`. */
 export function formatStat(stat: StatName, value: number): string {
     if (stat.endsWith('Resistance')) return `${round(value)}%`;
-    if (stat === 'naturalHealthRecovery') return `${round(value)}/s`;
+    if (PER_SECOND.has(stat)) return `${round(value)}/s`;
     if (stat === 'barrierSooner') return `${round(value)} s`;
     if (FLAT_STATS.has(stat)) return `${value < 0 ? '' : '+'}${round(value)}`;
     return `${value < 0 ? '' : '+'}${round(value * 100)}%`;
@@ -87,17 +96,17 @@ export interface BaseStatText {
 }
 
 /**
- * Which stat of a base item is its main one: the first it has. The others follow in this order, and
- * resistances come after all of these.
+ * The order of the stats of a base item, of which the first that it has is what it is for: speed for shoes,
+ * and armor or barrier for other clothes. Resistances come after all of these.
  */
 const BASE_ORDER: readonly StatName[] = [
+    'movementSpeed',
     'armor',
+    'barrier',
     'spellPower',
     'attackDamage',
-    'barrier',
     'health',
     'haste',
-    'movementSpeed',
     'precision',
     'naturalHealthRecovery',
     'healingPower',
@@ -113,38 +122,37 @@ const rankBaseStat = (stat: StatName): number => {
 };
 
 /**
- * What an item's tooltip shows of its base, without its alignment: its main stat, and the others. A
- * weapon's main stat is its damage, and `speed` is how fast it attacks, also at 100%, so that weapons
+ * What an item's tooltip shows of its base, without its alignment: its main stat, the second one, which stands
+ * beside it, and any others. A weapon's are its damage, and how fast it attacks, also at 100%, so that weapons
  * compare easily.
  */
 export function listBaseStats(
     content: Content,
     def: Pick<ItemDef, 'weapon' | 'stats'>,
-): { main?: BaseStatText; speed?: BaseStatText; others: BaseStatText[] } {
+): { main?: BaseStatText; second?: BaseStatText; others: BaseStatText[] } {
     const others = (Object.entries(def.stats ?? {}) as [StatName, number][])
         .filter(([, value]) => value !== 0)
         .sort(([a], [b]) => rankBaseStat(a) - rankBaseStat(b))
         .map(([stat, value]): BaseStatText => {
             const name = getStatName(content, stat);
-            const type = HARMFUL_TYPES.find((one) => stat === resistanceOf(one));
             const amount = formatStat(stat, value);
             return {
                 name,
-                label: type ? getTypeName(content, type) : (SHORT_NAMES[stat] ?? name),
+                label: SHORT_NAMES[stat] ?? name,
                 // What the item has. Only what affixes add to that has a sign.
                 value: amount.replace('+', ''),
             };
         });
     const { weapon } = def;
     if (!weapon) {
-        const [main, ...rest] = others;
-        return { ...(main && { main }), others: rest };
+        const [main, second, ...rest] = others;
+        return { ...(main && { main }), ...(second && { second }), others: rest };
     }
     const named = (name: string, value: string) => ({ name, label: name, value });
     const { min, max } = weapon.damage;
     return {
         main: named('Attack Damage', `${round(min)}–${round(max)}`),
-        speed: named('Attack Speed', `${Math.round((weapon.speed ?? 1) * 100)}%`),
+        second: named('Attack Speed', `${Math.round((weapon.speed ?? 1) * 100)}%`),
         others,
     };
 }
@@ -158,6 +166,7 @@ function describeStat(content: Content, stat: StatName, value: number): string {
     const percent = `${Math.round(value * 100)}%`;
     if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
     if (stat === 'buildUpKept') return `Keep ${percent} of excess [[Status Buildup]]`;
+    if (stat === 'castSlowReduced') return `Reduce move speed penalty of skills by ${percent}`;
     if (stat === 'recentlyLonger')
         return `Your actions count as [[recent|recently]] for ${round(value)} s longer`;
     if (stat === 'stationaryLonger')
@@ -169,7 +178,8 @@ function describeStat(content: Content, stat: StatName, value: number): string {
         return `You are on [[low health]] while below ${Math.round(below * 100)}% health`;
     }
     const plain = getStatName(content, stat).toLowerCase();
-    const name = stat.endsWith('Resistance') ? `[[${plain}]]` : plain;
+    // The word alone would be any other, as nearly every text has it.
+    const name = stat.endsWith('Resistance') || stat === 'health' ? `[[${plain}]]` : plain;
     const amount = formatStat(stat, value);
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
 }

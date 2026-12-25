@@ -658,6 +658,19 @@ section > h2 {
     font-size: 13px;
 }
 
+/* What is on the item in the preview: a mark at the affix, and its family a little lighter. */
+.pool .has-rolled td {
+    color: var(--ink);
+}
+
+.pool .rolled td {
+    background: rgb(160 170 220 / 10%);
+}
+
+.pool .rolled td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
 .pool tr[data-idle='true'] {
     color: #6b7086;
 }

@@ -1,4 +1,5 @@
-import { findAffixDef, getItemName } from '../sim/affixes.ts';
+import { findAffixDef, getItemName, openFor } from '../sim/affixes.ts';
+import type { ActorKind } from '../sim/names.ts';
 import type { Content } from '../sim/content.ts';
 import type { CraftAction, CraftOutcome } from '../sim/crafting.ts';
 import { canCraft, listOutcomes } from '../sim/crafting.ts';
@@ -54,6 +55,8 @@ export function createCraftPicker(
     let rows: { place: number; row: HTMLButtonElement }[] = [];
 
     let inventory: Inventory | undefined;
+    /** With the affixes that only roll for the player's class. */
+    let opened = content;
     /** What is being used, and on what, by their ids. */
     let toolId: number | undefined;
     let targetId: number | undefined;
@@ -73,7 +76,7 @@ export function createCraftPicker(
     const findUsable = (tool: Item): ReadonlySet<number> =>
         new Set(
             listTargets()
-                .filter((item) => canCraft(content, tool, item))
+                .filter((item) => canCraft(opened, tool, item))
                 .map(({ id }) => id),
         );
 
@@ -189,7 +192,7 @@ export function createCraftPicker(
             const def = rolled && findAffixDef(content, rolled.id);
             row.hidden = !def;
             if (!rolled || !def) continue;
-            const outcomes = listOutcomes(content, tool, item, rolled.id);
+            const outcomes = listOutcomes(opened, tool, item, rolled.id);
             row.className = `turn ${def.kind}`;
             row.dataset.affix = rolled.id;
             row.disabled = outcomes.length === 0;
@@ -259,9 +262,10 @@ export function createCraftPicker(
             list.style.top = `${Math.max(MARGIN, top)}px`;
         },
         /** Call whenever it may have changed. What is used may be gone, and what it is used on another. */
-        update(now: Inventory | undefined): void {
+        update(now: Inventory | undefined, who: ActorKind): void {
             const isSame = now === inventory;
             inventory = now;
+            opened = openFor(content, who);
             if (toolId === undefined || isSame) return;
             for (const item of listTargets()) {
                 const before = asked.get(item.id);

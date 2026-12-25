@@ -1,5 +1,5 @@
 import type { SkillName } from './names.ts';
-import { getMaxHealth, getRadius } from './actorStats.ts';
+import { getMaxHealth, getMoveFactor, getRadius } from './actorStats.ts';
 import { toTicks } from './config.ts';
 import type { Content, Think } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -43,12 +43,20 @@ const reachOf = (content: Content, actor: Actor, target: Actor, skill?: SkillNam
     return (getSkillDef(content, name).area.range + getRadius(content, target)) * COMFORTABLE_RANGE;
 };
 
+/** Slowed further than this, nobody charges at anyone. */
+const FIT_TO_CHARGE = 0.6;
+
 /** The first of its skills that is ready and in range, or -1. So list short ones before long ones. */
 const findSkill = (content: Content, actor: Actor, target: Actor, distance: number): number =>
-    getActorDef(content, actor).skills.findIndex(
-        (name) =>
-            isReady(content, actor, name) && distance <= reachOf(content, actor, target, name),
-    );
+    getActorDef(content, actor).skills.findIndex((name) => {
+        const { leastDistance = 0, carries } = getSkillDef(content, name);
+        return (
+            isReady(content, actor, name) &&
+            distance >= leastDistance &&
+            distance <= reachOf(content, actor, target, name) &&
+            (!carries || getMoveFactor(content, actor) >= FIT_TO_CHARGE)
+        );
+    });
 
 const STILL = { x: 0, y: 0 };
 
@@ -104,10 +112,11 @@ export const surround =
         const direction = toGoal?.direct ? toGoal.direction : route.direction;
         const reach = reachOf(content, actor, target);
         const isNear = route.distance <= reach * FACING_REACH;
-        const aim = isNear
-            ? { ...target.position }
-            : { x: position.x + direction.x * 5, y: position.y + direction.y * 5 };
         const skill = findSkill(content, actor, target, route.distance);
+        const aim =
+            isNear || skill >= 0 || actor.action
+                ? { ...target.position }
+                : { x: position.x + direction.x * 5, y: position.y + direction.y * 5 };
         if (skill < 0) return { move: direction, aim };
         return { move: route.distance <= reach ? STILL : direction, aim, skill };
     };

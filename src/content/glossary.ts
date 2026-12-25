@@ -1,5 +1,5 @@
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
-import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE } from '../sim/api.ts';
+import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE, MOST_VAMPIRISM } from '../sim/api.ts';
 import { PRESENCE, words } from './gameWords.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
@@ -130,11 +130,11 @@ export const glossary = {
     },
     tempo: {
         name: 'Tempo',
-        description: 'Makes cooldowns recover faster. At +100%, twice as fast.',
+        description: `Makes cooldowns recover faster. ${POINTS}`,
     },
     movementSpeed: {
-        name: 'Movement Speed',
-        description: 'How much faster you walk.',
+        name: 'Move Speed',
+        description: 'How fast you walk. Most skills slow you down while you use them.',
         icon: MOVEMENT_ICON,
         iconColor: 0x8fe0c0,
     },
@@ -145,6 +145,22 @@ export const glossary = {
         // The word is everywhere.
         onlyWhereMarked: true,
         isPlainWord: true,
+    },
+    areaOfEffect: {
+        name: 'Area of Effect',
+        description:
+            'How much ground your skills cover. What reaches in a line gets no longer from it.',
+    },
+    ride: {
+        name: 'Ride',
+        description:
+            'Click an ally with a saddle to hop on, and again to hop off. You go wherever they go, and can use all of your skills. Skills that would move you do everything else.',
+        onlyWhereMarked: true,
+    },
+    rider: {
+        name: 'Rider',
+        description: 'The ally who [[Ride|rides]] on your back.',
+        onlyWhereMarked: true,
     },
     dodgeRecovery: {
         name: 'Dodge Recovery',
@@ -158,7 +174,8 @@ export const glossary = {
         name: 'Health',
         description: 'How much you can take before you fall.',
         icon: HEART,
-        iconColor: 0xff8f9e,
+        // As it is in its orb.
+        theme: { hot: 0xffb08a, main: 0xf4555c, deep: 0x5a0a16 },
         // Nearly every text mentions it.
         onlyWhereMarked: true,
     },
@@ -191,6 +208,49 @@ export const glossary = {
         description: 'Health regained every second.',
         icon: HEALTH_RECOVERY_ICON,
         iconColor: 0xa9e6b4,
+    },
+    resourceLimit: {
+        name: 'Max Tree Sap',
+        description: 'How much more Tree Sap you can hold.',
+    },
+    resourceRecovery: {
+        name: 'Tree Sap Recovery',
+        description: 'Tree Sap that rises every second, on top of the usual.',
+    },
+    physicalStatus: {
+        name: 'Bleed Intensity',
+        description: 'Your part of any [[Bleeding]] takes that much more health.',
+    },
+    fireStatus: {
+        name: 'Burn Intensity',
+        description: 'Your part of any [[Burning]] takes that much more health.',
+    },
+    natureStatus: {
+        name: 'Poison Intensity',
+        description: 'Your part of any poison that breaks out is that much stronger.',
+    },
+    staticStatus: {
+        name: 'Shock Intensity',
+        description:
+            'Your part of the lightning that strikes the [[Shocked]] is that much stronger.',
+    },
+    coldStatus: {
+        name: 'Freeze Duration',
+        description:
+            'Enemies stay [[Frozen]] that much longer, by the part of it that your hits built up.',
+    },
+    kineticStatus: {
+        name: 'Daze Duration',
+        description:
+            'Enemies stay [[Dazed]] that much longer, by the part of it that your hits built up.',
+    },
+    vampirism: {
+        name: 'Vampirism',
+        description: `The share of the damage your hits deal that comes back to you as health, up to ${MOST_VAMPIRISM * 100}% of your maximum health a second.`,
+    },
+    openingStrike: {
+        name: 'Opening Strike',
+        description: 'Your first hit on an enemy.',
     },
     healingPower: {
         name: 'Healing Power',
@@ -242,7 +302,7 @@ export const glossary = {
     buildUp: {
         name: 'Status Buildup',
         description:
-            'How much of its status a hit of a type leaves: Bleeding for physical, Dazed for kinetic, Burning for fire, Chilled for cold, Static Buildup for static, Poisoned for nature and Regeneration for life.',
+            'How much of its status a hit of a type builds up: [[Cuts]] to Bleeding for physical, Dazed for kinetic, [[Heat]] to Burning for fire, Chilled to Frozen for cold, Static Buildup to Shocked for static, [[Toxin]] to Poisoned for nature, and Regeneration for life. Everyone who hits fills the same buildup.',
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },
@@ -328,7 +388,7 @@ export const glossary = {
     lightning: {
         name: 'Lightning',
         description:
-            'Strikes whoever is shocked when their Static Buildup fills: static damage to them and everyone near them, for the spell power of whoever filled it. It leaves no effects of its own.',
+            'Strikes whoever is shocked when their Static Buildup fills: static damage to them and everyone near them, for the spell power of those who filled it, each by their part. It leaves no effects of its own.',
     },
 } satisfies Record<string, GlossaryEntry>;
 

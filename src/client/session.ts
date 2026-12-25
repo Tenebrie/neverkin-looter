@@ -18,10 +18,14 @@ import { getRiftBase } from '../sim/rift.ts';
 import { setAccount } from '../sim/accounts.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
+import { getFormName } from '../sim/forms.ts';
+import { findMount, followMount } from '../sim/riding.ts';
 import { isEvading } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
+import { createForesight } from './foresight.ts';
 import { createSkillPrediction } from './prediction.ts';
 import { profiler } from './profiler/profiler.ts';
+import type { Scene } from './timeline.ts';
 import { createTimeline } from './timeline.ts';
 import type { Pose } from './timing.ts';
 import { interpolate } from './timing.ts';
@@ -125,7 +129,11 @@ export type CommandAnswer = Pick<
     'lines' | 'failed' | 'done'
 >;
 
-export interface Frame {
+/**
+ * The world as it is on screen, all of the same moment, which is a little in the past. What is drawn or heard comes
+ * from here, or else it happens before whatever caused it. `Session.world` is the latest that we know, for acting.
+ */
+export interface Frame extends Scene {
     /** In ticks. Only meaningful compared with other frames. */
     time: number;
     actors: Actor[];
@@ -134,6 +142,8 @@ export interface Frame {
 }
 
 type Incoming = Extract<SimEvent, { type: 'incoming' }>;
+
+type Foreseeable = Extract<SimEvent, { type: 'skill' | 'hit' | 'heal' | 'explosion' }>;
 
 const poseOf = ({ id, position, facing }: Pose): Pose => ({
     id,
@@ -164,6 +174,7 @@ export function createSession(
     const measure = (name: string, value: number) => diagnostics?.meter.record(name, value);
     const prediction = createSkillPrediction(content, (event) => {
         ownEvents.push(event);
+        foresight.note(event, seq);
         if (event.type === 'hit') measure('hitsPredicted', 1);
     });
     let playerId: number | undefined;
@@ -180,6 +191,9 @@ export function createSession(
     /** Inputs the server hasn't confirmed yet. */
     let unconfirmed: { seq: number; input: ActorInput; sentAt: number }[] = [];
     let ownEvents: SimEvent[] = [];
+    const foresight = createForesight();
+    /** What we haven't foreseen so far, and the last input that the server had from us then. */
+    const missed = new WeakMap<SimEvent, number>();
     /** Everyone else, as last shown. */
     let shownOthers: Actor[] = [];
     /** The tick they were shown at. */
@@ -205,16 +219,26 @@ export function createSession(
     const commands = new Map<number, (answer: CommandAnswer) => void>();
     let nextCommandId = 1;
 
+    /** Whether our own skills did this, so that we may have foreseen it. */
+    const isOurs = (event: SimEvent): event is Foreseeable =>
+        event.type === 'skill'
+            ? event.actor === playerId
+            : (event.type === 'hit' || event.type === 'heal' || event.type === 'explosion') &&
+              event.source === playerId;
+
     const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
     const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
         applySkillChoice(content, actor, input.skillChoice);
         if (actor.health <= 0) return;
+        followMount(content, world.actors, actor);
         controlActor(actor, input, content, groundFor(world), onExecute);
         // As on the server, after moving.
         const plan = input.item && planItemAction(content, world, actor, input.item);
         if (!plan) return;
+        const form = getFormName(content, actor);
         actor.inventory = plan.inventory;
+        if (getFormName(content, actor) !== form) actor.action = null;
         if (plan.account) setAccount(world, actor, plan.account);
         const { pickedUp } = plan;
         if (pickedUp !== undefined) world.drops = world.drops.filter(({ id }) => id !== pickedUp);
@@ -235,30 +259,12 @@ export function createSession(
         });
     };
 
-    /** Whether we showed this ourselves, before the server told us. */
-    const isShown = (event: SimEvent): boolean => {
-        if (event.type === 'skill') return event.actor === playerId;
-        if (event.type === 'hit' && event.hitId !== undefined && shownHits.delete(event.hitId)) {
+    /** Whether we showed this ourselves before the server told us, which it did after this input of ours. */
+    const isShown = (event: SimEvent, ack: number): boolean => {
+        if (event.type === 'hit' && event.hitId !== undefined && shownHits.delete(event.hitId))
             return true;
-        }
-        if (
-            event.type === 'incoming' ||
-            event.type === 'death' ||
-            event.type === 'use' ||
-            event.type === 'untie' ||
-            event.type === 'travel' ||
-            event.type === 'shatter' ||
-            event.type === 'discovery' ||
-            event.type === 'betWon' ||
-            event.type === 'craft' ||
-            event.type === 'levelUp'
-        )
-            return false;
-        if ('unforeseen' in event) return false;
-        // What a damage type or an item sets off is up to the server, even when it counts as ours.
-        if (event.type === 'explosion' && event.damageType) return false;
-        if (event.type === 'hit' && event.cause) return false;
-        return event.source === playerId;
+        if (event.type === 'telegraph' || event.type === 'cancel') return event.source === playerId;
+        return isOurs(event) && foresight.confirm(event, ack);
     };
 
     const receive = (snapshot: Snapshot) => {
@@ -276,8 +282,16 @@ export function createSession(
         timeline.add(
             snapshot.tick,
             snapshot.actors.filter(({ id }) => !isOwn(id)),
-            snapshot.events.filter(({ event }) => !isShown(event)),
+            snapshot.events.filter(({ event }) => !isShown(event, snapshot.ack)),
+            {
+                plainEntities: snapshot.plainEntities,
+                drops: snapshot.drops,
+                ties: snapshot.ties ?? [],
+            },
         );
+
+        for (const { event } of snapshot.events) if (isOurs(event)) missed.set(event, snapshot.ack);
+        foresight.forget(snapshot.ack);
 
         const own = snapshot.actors.find(({ id }) => isOwn(id));
         if (!own) return;
@@ -288,6 +302,7 @@ export function createSession(
             if (event.type === 'hit' && isOwn(event.source)) measure('hitsConfirmed', 1);
         }
         unconfirmed = unconfirmed.filter((sent) => sent.seq > snapshot.ack);
+        followMount(content, world.actors, own);
         for (const { input } of unconfirmed) act(own, input, () => {});
 
         if (player && previousPose) {
@@ -496,8 +511,14 @@ export function createSession(
             const actors = [...shownOthers];
             const events = [...ownEvents];
             for (const event of timeline.takeEvents(time)) {
-                if (event.type !== 'incoming') events.push(event);
-                else if (event.target === playerId) incoming.push(event);
+                if (event.type === 'incoming') {
+                    if (event.target === playerId) incoming.push(event);
+                    continue;
+                }
+                // Without lag, the server may be a tick ahead of us.
+                const ack = missed.get(event);
+                if (ack !== undefined && foresight.confirm(event, ack)) continue;
+                events.push(event);
             }
             ownEvents = [];
 
@@ -514,7 +535,23 @@ export function createSession(
                     actors.push({ ...own, position, action });
                 }
             }
-            return { time, actors, events };
+            // On screen, riders are where their mount is, which for ours or on ours is another moment.
+            for (const [index, actor] of actors.entries()) {
+                const mount = findMount(actors, actor);
+                if (!mount) continue;
+                actors[index] = { ...actor, position: { ...mount.position } };
+                if (!player || actor.id !== playerId) continue;
+                // From there on, once they hop off.
+                offset.x = mount.position.x - player.position.x;
+                offset.y = mount.position.y - player.position.y;
+            }
+            const { plainEntities, drops, ties } = timeline.scene;
+            // What we have just picked up is gone at once.
+            const left = new Set(world.drops.map(({ id }) => id));
+            return {
+                ...{ time, actors, events, plainEntities, ties },
+                drops: drops.filter(({ id }) => left.has(id)),
+            };
         },
     };
 }

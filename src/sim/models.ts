@@ -34,6 +34,7 @@ export interface PlainActorModel extends ActorModelBase {
         | 'dryad'
         | 'dryadMan'
         | 'dryadEnby'
+        | 'honse'
         | 'brute'
         | 'mender'
         | 'dockworker'
@@ -192,6 +193,7 @@ export type GarmentName =
     | 'baskets'
     | 'portableBar'
     | 'cableSaddle'
+    | 'ridingSaddle'
     | 'barding'
     | 'caparison';
 

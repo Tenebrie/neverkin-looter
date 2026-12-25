@@ -1,4 +1,5 @@
 import type { AffixDef } from '../sim/api.ts';
+import { vampiric } from './affixes/vampiric.ts';
 import { againstStatus } from './affixes/againstStatus.ts';
 import { barbed, galvanised, leaden, rimed, searing, venomous } from './affixes/alignment.ts';
 import {
@@ -30,17 +31,32 @@ import {
     ofTheEarlyBird,
     ofTheLastStand,
 } from './affixes/healthState.ts';
-import { light, purposeful, quick, quiet } from './affixes/movementFamily.ts';
+import {
+    blazing,
+    dizzying,
+    glacial,
+    mighty,
+    serrated,
+    soothing,
+    thunderous,
+    virulent,
+} from './affixes/mightFamily.ts';
+import { ferocious, precise } from './affixes/criticalFamily.ts';
+import { hasty, rhythmic } from './affixes/paceFamily.ts';
+import { humming, spiked, sturdy } from './affixes/guardFamily.ts';
+import { resinous, sprouting } from './affixes/resourceFamily.ts';
+import { light, quiet } from './affixes/evasiveFamilies.ts';
+import { purposeful, quick, restless } from './affixes/movementFamily.ts';
+import { ofFootwork } from './affixes/ofFootwork.ts';
 import { ofLastOrders } from './affixes/ofLastOrders.ts';
 import { ofPlanting } from './affixes/ofPlanting.ts';
 import { ofRapidSlashes } from './affixes/ofRapidSlashes.ts';
 import { ofTheHarvest } from './affixes/ofTheHarvest.ts';
-import { ofTheLeech } from './affixes/ofTheLeech.ts';
 import { ofTheLifeline } from './affixes/ofTheLifeline.ts';
 import { ofTheOpening } from './affixes/ofTheOpening.ts';
 import { ofTheSidestep } from './affixes/ofTheSidestep.ts';
 import { cruel, exploiting, keenEyed } from './affixes/opportunist.ts';
-import { bracing, spiked, steadfast } from './affixes/reprisal.ts';
+import { bracing, steadfast } from './affixes/reprisal.ts';
 import { flourishing, ofTheFreeHand, poised } from './affixes/singleWielding.ts';
 import {
     ofDelicateFrame,
@@ -49,6 +65,10 @@ import {
     ofTheLateHare,
 } from './affixes/stretchedWords.ts';
 import { daring, preening, puffing, strutting } from './affixes/swashbuckler.ts';
+import { ofExpressDelivery, ofTheOptimist, ofThePackMule } from './affixes/packedBag.ts';
+import { honse1, honse2, honse3, honse4, honse5, honse6 } from './affixes/honse.ts';
+import { heavySaddle, ofTheCharge, ofTheHighSeat } from './affixes/saddled.ts';
+import { healthy, rested } from './affixes/vigor.ts';
 import { quickcharge, retorting, sharing } from './affixes/ward.ts';
 import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
 
@@ -57,7 +77,7 @@ import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weathe
  * it. Each family is a file in `affixes`.
  */
 export const affixes = {
-    // Prefixes: what hits carry, or how one answers.
+    // Prefixes: what hits carry, how one answers, and plain stats.
     supportingOneHanded,
     supportingTwoHanded,
     worriedOneHanded,
@@ -80,7 +100,6 @@ export const affixes = {
     festering,
     lacerating,
     jarring,
-    brimming,
     keenEyed,
     cruel,
     exploiting,
@@ -90,10 +109,29 @@ export const affixes = {
     puffing,
     strutting,
     preening,
+    mighty,
+    soothing,
+    serrated,
+    blazing,
+    virulent,
+    thunderous,
+    glacial,
+    dizzying,
+    precise,
+    ferocious,
+    hasty,
+    rhythmic,
+    sturdy,
+    humming,
+    spiked,
+    healthy,
+    rested,
+    vampiric,
+    resinous,
+    sprouting,
     quickcharge,
     sharing,
     retorting,
-    spiked,
     bracing,
     steadfast,
     insulated,
@@ -103,9 +141,15 @@ export const affixes = {
     anatine,
     quick,
     purposeful,
+    restless,
     light,
     quiet,
-    // Suffixes: habits.
+    // Suffixes: habits, and whatever has a condition.
+    brimming,
+    ofFootwork,
+    ofTheOptimist,
+    ofExpressDelivery,
+    ofThePackMule,
     ofTheSidestep,
     ofPlanting,
     ofTheOpening,
@@ -121,9 +165,18 @@ export const affixes = {
     ofDelicateFrame,
     ...againstStatus,
     ofTheHarvest,
-    ofTheLeech,
     ofLastOrders,
     ofTheLifeline,
     ofTheFreeHand,
     ofRapidSlashes,
+    // Only on a real saddle, which always has them.
+    heavySaddle,
+    honse1,
+    honse2,
+    honse3,
+    honse4,
+    honse5,
+    honse6,
+    ofTheHighSeat,
+    ofTheCharge,
 } satisfies Record<string, AffixDef>;

@@ -1,5 +1,5 @@
 import { updatePace } from './affixes.ts';
-import { getMoveFactor, getSkillSpeed, isStunned } from './actorStats.ts';
+import { getMoveFactor, getSkillSpeed, getWalkPace, isStunned } from './actorStats.ts';
 import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { ActorDef, Content } from './content.ts';
@@ -33,7 +33,10 @@ export function controlActor(
 ): void {
     const { x, y } = actor.position;
     const { facing } = actor;
-    act(actor, wanted, content, ground, onExecute);
+    // Riders go nowhere by themselves. Sitting still, they are stationary.
+    const isRiding = actor.ridesOn !== undefined;
+    const input = wanted && isRiding ? { ...wanted, move: { x: 0, y: 0 } } : wanted;
+    act(actor, input, content, ground, onExecute);
     updateSpin(content, actor, facing);
     if (actor.inventory)
         updatePace(content, actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
@@ -99,9 +102,10 @@ function act(
     const current = actor.action && getSkillDef(content, actor.action.skill);
     const isWindingUp = actor.action !== null && !actor.action.executed;
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
-    // buys a moment.
+    // buys a moment. Unless they walk on meanwhile, or else they would slide.
     const isBound =
-        (current?.carries !== undefined && !goesSideways(current)) || def.turnSpeed !== undefined;
+        (current?.carries !== undefined && !goesSideways(current)) ||
+        (def.turnSpeed !== undefined && current?.moveFactor === 0);
     // Except for what they do all around them on the way, or else they would walk backwards.
     const isOnTheWay =
         def.turnSpeed !== undefined && current?.hitsAllAround === true && current.moveFactor > 0;
@@ -115,6 +119,8 @@ function act(
     }
     const before = actor.action;
     updateAction(content, actor, input, onExecute);
+    // Their mount takes them along, see `followMount`.
+    if (actor.ridesOn !== undefined) return;
     if (actor.action && actor.action !== before)
         planLeap(content, actor, actor.action, def, ground);
 
@@ -170,7 +176,7 @@ function act(
         }
         dashActor(actor, { heading, speed }, def, ground);
     } else {
-        const speed = (skill?.moveFactor ?? 1) * getMoveFactor(content, actor);
+        const speed = getWalkPace(content, actor);
         const handling = isPlayer(content, actor) ? ground.handling : undefined;
         moveActor(actor, input?.move, def, ground, speed, handling);
     }

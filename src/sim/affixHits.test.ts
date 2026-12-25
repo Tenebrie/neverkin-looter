@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import { ofRapidSlashes, rapidSlashes } from '../content/affixes/ofRapidSlashes.ts';
 import { ofTheHarvest } from '../content/affixes/ofTheHarvest.ts';
-import { ofTheLeech } from '../content/affixes/ofTheLeech.ts';
+import { vampiric } from '../content/affixes/vampiric.ts';
 import { ofLastOrders } from '../content/affixes/ofLastOrders.ts';
 import { lifeline, ofTheLifeline } from '../content/affixes/ofTheLifeline.ts';
 import { ofTheOpening } from '../content/affixes/ofTheOpening.ts';
 import { ofTheSidestep } from '../content/affixes/ofTheSidestep.ts';
-import { braced, bracing, spiked, steadfast, steadfastArmor } from '../content/affixes/reprisal.ts';
+import { spiked } from '../content/affixes/guardFamily.ts';
+import { braced, bracing, steadfast, steadfastArmor } from '../content/affixes/reprisal.ts';
 import { retorting, sharedBarrier, sharing } from '../content/affixes/ward.ts';
 import { defineAffix } from './affixes.ts';
 import { getSkillSpeed } from './actorStats.ts';
@@ -278,7 +279,7 @@ const content: Content = {
         ofTheLifeline,
         ofTheHarvest,
         ofLastOrders,
-        ofTheLeech,
+        vampiric,
         // As the game's, for whoever fights with bare hands.
         ofRapidSlashes: { ...ofRapidSlashes, needs: () => true },
         // Remembers its hits and its kills, and its hits can kill.
@@ -430,7 +431,7 @@ describe('of the Sidestep: "Gain 25% more damage for 1.5 s after dodging."', () 
     });
 });
 
-describe('of the Opening: "The first hit on each enemy deals 40% more"', () => {
+describe('of the Opening: "Gain 40% more damage on Opening Strike"', () => {
     it('deals 40% more of what the hit dealt, against an enemy that takes less damage', async () => {
         const { dummy, hits, step, wait } = arena([{ id: 'ofTheOpening', value: 40 }]);
         giveBuff(content, dummy, 'guarded', 0);
@@ -611,10 +612,10 @@ describe('of the Harvest: "after landing a killing blow"', () => {
     });
 });
 
-describe('of the Leech: "Restore 3% of damage dealt as health"', () => {
+describe('Vampiric: "+3% Vampirism"', () => {
     it('heals a share of what a hit dealt, up to a tenth of maximum health a second', async () => {
         const healedBy = async (value: number) => {
-            const { hero, step, wait } = arena([{ id: 'ofTheLeech', value }]);
+            const { hero, step, wait } = arena([{ id: 'vampiric', value }]);
             hero.health = 50;
             await step(0);
             await wait(5);
@@ -625,6 +626,16 @@ describe('of the Leech: "Restore 3% of damage dealt as health"', () => {
         // Two hits of 100, on someone with 100 health.
         expect(await healedBy(3)).toBeCloseTo(6, 5);
         expect(await healedBy(30)).toBeCloseTo(10, 5);
+    });
+
+    it('restores as much again in the next second', async () => {
+        const { hero, step, wait } = arena([{ id: 'vampiric', value: 30 }]);
+        hero.health = 50;
+        await step(0);
+        await wait(70);
+        await step(0);
+        await wait(5);
+        expect(hero.health).toBeCloseTo(70, 5);
     });
 });
 

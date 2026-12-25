@@ -99,5 +99,5 @@ violet, with spirit's colour in the claws.
    learned in the game.
 3. **Grief:** a resource, or a simpler rule (Blades is stronger the more she has been hurt in the
    last 10 s)?
-4. **Hooves:** she shares Briar's hoof pieces, one pair. Briar gets twice the hoof movement speed
+4. **Hooves:** she shares Briar's hoof pieces, one pair. Briar gets twice the hoof move speed
    because she has two pairs; Astraia, with one pair, gets the same as shoes.

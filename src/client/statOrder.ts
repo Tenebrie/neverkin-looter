@@ -14,12 +14,15 @@ type SelfNamed = Exclude<StatName, PointStat>;
 export const MORE_OFFENCE: readonly SelfNamed[] = [
     ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
     ...DAMAGE_TYPES.map((type) => `${type}BuildUp` as const),
-    'tempo',
+    ...HARMFUL_TYPES.map((type) => `${type}Status` as const),
 ];
 /** The same of its defence. */
 export const MORE_DEFENCE: readonly SelfNamed[] = [
+    'vampirism',
     'barrierSooner',
     'naturalHealthRecovery',
+    'resourceLimit',
+    'resourceRecovery',
     'fortitude',
     'naturalResistanceRecovery',
     'dodgeRecovery',
@@ -28,14 +31,14 @@ export const MORE_DEFENCE: readonly SelfNamed[] = [
 
 const ORDER: readonly StatName[] = [
     ...(['attackDamage', 'weaponSpeed', 'spellPower', 'might'] as const),
-    ...(['criticalChance', 'precision', 'criticalDamage', 'ferocity', 'haste'] as const),
-    'moreDamage',
+    ...(['criticalChance', 'precision', 'criticalDamage', 'ferocity', 'haste', 'tempo'] as const),
+    ...(['moreDamage', 'areaOfEffect'] as const),
     ...MORE_OFFENCE,
     ...(['health', 'armor', 'barrier', 'healingPower', 'thorns', 'movementSpeed'] as const),
     ...MORE_DEFENCE,
     ...HARMFUL_TYPES.map(resistanceOf),
     // Not on the sheet, as they are sentences.
-    ...(['buildUpKept', 'recentlyLonger', 'stationaryLonger'] as const),
+    ...(['buildUpKept', 'castSlowReduced', 'recentlyLonger', 'stationaryLonger'] as const),
     ...(['fullHealthMargin', 'lowHealthMargin'] as const),
 ];
 const RANKS: ReadonlyMap<StatName, number> = new Map(ORDER.map((stat, rank) => [stat, rank]));

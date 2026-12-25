@@ -1,6 +1,7 @@
 import type { SkillName } from './names.ts';
 import type { Rarity } from './affixes.ts';
 import type { Area } from './area.ts';
+import type { Item } from './items.ts';
 import type { DamageType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
 import type { Vec2 } from './world.ts';
@@ -124,8 +125,29 @@ export type SimEvent =
           rarity: Rarity | 'unique';
           position: Vec2;
       }
+    /** Someone in town looks up at a player for so many ticks, and may say something. */
+    | {
+          type: 'stare';
+          actor: number;
+          entity: number;
+          ticks: number;
+          says?: string;
+          position: Vec2;
+      }
+    /** A shopkeeper took what a player dropped, and asks this much for it, see `stickyFingers.ts`. */
+    | {
+          type: 'grab';
+          actor: number;
+          keeper: number;
+          says: string;
+          item: Item;
+          price: number;
+          position: Vec2;
+      }
     /** A player used a memento of this kind on this item, by its id, and changed it. */
     | { type: 'craft'; actor: number; memento: string; item: number; position: Vec2 }
+    /** Someone turned into something else, or back into themselves, see `forms.ts`. */
+    | { type: 'transform'; actor: number; position: Vec2 }
     /** A player's experience reached the next level, or more than one at once. */
     | { type: 'levelUp'; actor: number; from: number; level: number; position: Vec2 }
     | { type: 'death'; actor: number; kind: string; position: Vec2 };

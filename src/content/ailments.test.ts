@@ -16,9 +16,12 @@ import {
 function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = {}) {
     const stacks: Record<string, number> = {};
     const strikes: number[] = [];
+    const gathered: Record<string, number> = {};
+    /** What every status that broke out takes in all. */
+    const harms: Record<string, number[]> = {};
     const radii: number[] = [];
-    /** Of whoever deals the next hit, and how much of it reaches. */
-    const hitter = { share: 1, attack: 0, spell: 0, buildUp: 1 };
+    /** Of whoever deals the next hit, and how strong it is. */
+    const hitter = { strength: 1, attack: 0, spell: 0, buildUp: 1, statusPower: 1 };
     let health = maxHealth;
     let worn = 0;
     const stacksOf = (buff: string) => stacks[buff] ?? 0;
@@ -33,14 +36,31 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         maxHealth,
         isPlayer,
         isTitled,
-        get share() {
-            return hitter.share;
+        get strength() {
+            return hitter.strength;
         },
         get buildUp() {
             return hitter.buildUp;
         },
+        get statusPower() {
+            return hitter.statusPower;
+        },
+        // As in `fillBuildUp`, which `sharedBuildUp.test.ts` tests.
+        fill(buff, amount, value) {
+            const part = Math.min(100 - stacksOf(buff), Math.max(1, Math.round(amount)));
+            gathered[buff] = (gathered[buff] ?? 0) + (value * part) / 100;
+            give(buff, part);
+            if (stacksOf(buff) < 100) return undefined;
+            const all = gathered[buff];
+            take(buff);
+            gathered[buff] = 0;
+            return all;
+        },
+        harm(buff, amount) {
+            give(buff);
+            (harms[buff] ??= []).push(amount);
+        },
         // As without any composure, see `composure.test.ts` for the rest.
-        keepOverflow: () => 0,
         buildUpTo(buff, amount) {
             const { builtUpBy = '', sparesPlayers } = ailmentBuffs[buff as 'frozen' | 'dazed'];
             if (stacksOf(buff) > 0) return;
@@ -73,7 +93,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
             health -= amount;
         },
     });
-    return { ailment, buff, stacksOf, strikes, radii, hitter, worn: () => worn };
+    return { ailment, buff, stacksOf, strikes, radii, harms, hitter, worn: () => worn };
 }
 
 describe('cold', () => {
@@ -96,15 +116,62 @@ describe('cold', () => {
 });
 
 describe('kinetic', () => {
-    it('dazes, and tears open wounds that are already there', () => {
+    it('dazes, and cuts only those who bleed already', () => {
         const { ailment, stacksOf } = createTarget();
-        stagger(ailment, 10);
-        expect(stacksOf('wounded')).toBe(0);
-        openWounds(ailment, 1);
-        const before = stacksOf('wounded');
         for (let i = 0; i < 10 && stacksOf('dazed') === 0; i++) stagger(ailment, 10);
-        expect(stacksOf('wounded')).toBeGreaterThan(before);
         expect(stacksOf('dazed')).toBe(1);
+        expect(stacksOf('cuts')).toBe(0);
+        ailment.give('wounded');
+        stagger(ailment, 10);
+        expect(stacksOf('cuts')).toBeGreaterThan(0);
+    });
+});
+
+describe('what harms', () => {
+    const kinds = [
+        { leave: openWounds, buildUp: 'cuts', status: 'wounded' },
+        { leave: burn, buildUp: 'heat', status: 'burning' },
+        { leave: poison, buildUp: 'toxin', status: 'poisoned' },
+    ];
+
+    it.each(kinds)('takes several hits to break out as $status', ({ leave, buildUp, status }) => {
+        const { ailment, stacksOf } = createTarget();
+        for (let i = 0; i < 4; i++) leave(ailment, 10);
+        expect(stacksOf(buildUp)).toBeGreaterThan(0);
+        expect(stacksOf(status)).toBe(0);
+        for (let i = 0; i < 6; i++) leave(ailment, 10);
+        expect(stacksOf(status)).toBeGreaterThan(0);
+    });
+
+    it('is as strong as the hits that filled it, and comes on top of what is there', () => {
+        const { ailment, harms } = createTarget();
+        for (let i = 0; i < 7; i++) burn(ailment, 10);
+        for (let i = 0; i < 7; i++) burn(ailment, 30);
+        const [weak = 0, strong = 0] = harms['burning'] ?? [];
+        expect(weak).toBeGreaterThan(0);
+        expect(strong).toBeCloseTo(weak * 3);
+    });
+
+    it('comes to the same for the same damage, in many small hits or a few hard ones', () => {
+        const [quick, heavy] = [createTarget(), createTarget()];
+        const hit = ({ ailment, hitter }: ReturnType<typeof createTarget>, strength: number) => {
+            hitter.strength = strength;
+            burn(ailment, 10 * strength);
+        };
+        for (let i = 0; i < 40; i++) hit(quick, 1 / 3);
+        for (let i = 0; i < 4; i++) hit(heavy, 10 / 3);
+        for (const { harms } of [quick, heavy]) {
+            const burns = harms['burning'] ?? [];
+            expect(burns).toHaveLength(2);
+            for (const one of burns) expect(one).toBeCloseTo(20);
+        }
+    });
+
+    it('builds up less by a hit that is only partly of its type', () => {
+        const [whole, part] = [createTarget(), createTarget()];
+        part.hitter.strength = 0.4;
+        for (const { ailment } of [whole, part]) burn(ailment, 10);
+        expect(part.stacksOf('heat')).toBeCloseTo(whole.stacksOf('heat') * 0.4, 0);
     });
 });
 
@@ -134,17 +201,17 @@ describe('static', () => {
         expect(strikes).toEqual([]);
     });
 
-    it('fills twice as fast while shocked, and strikes with the spell power of whoever fills it', () => {
+    it('fills twice as fast while shocked, and strikes with the spell power of all who filled it', () => {
         const { ailment, stacksOf, strikes, radii, hitter } = createTarget();
         ailment.give('shocked');
         Object.assign(hitter, { attack: 15, spell: 0 });
         charge(ailment);
         expect(stacksOf('staticBuildUp')).toBe(80);
-        // Someone else completes it, with their own attack and spell power.
+        // Someone else completes it, and fills only a fifth of it.
         Object.assign(hitter, { attack: 5, spell: 10 });
         charge(ailment);
-        expect(strikes).toEqual([30]);
-        expect(radii).toEqual([3]);
+        expect(strikes).toEqual([6]);
+        expect(radii).toEqual([2.2]);
         expect(stacksOf('staticBuildUp')).toBe(0);
         expect(stacksOf('shocked')).toBe(2);
     });
@@ -152,19 +219,18 @@ describe('static', () => {
     it('reaches no further than its limit, however much spell power', () => {
         const { ailment, radii, hitter } = createTarget();
         ailment.give('shocked');
-        ailment.give('staticBuildUp', 99);
-        Object.assign(hitter, { spell: 500 });
+        Object.assign(hitter, { attack: 50, spell: 500 });
         charge(ailment);
         expect(radii).toEqual([4]);
     });
 
-    it('builds up half as fast on bosses, and only by the part of a hit that reached them', () => {
+    it('builds up half as fast on bosses, and only by what a hit deals', () => {
         const boss = createTarget({ isTitled: true });
         Object.assign(boss.hitter, { attack: 15 });
         charge(boss.ailment);
         expect(boss.stacksOf('staticBuildUp')).toBe(20);
         const resisted = createTarget();
-        Object.assign(resisted.hitter, { attack: 15, share: 0.25 });
+        Object.assign(resisted.hitter, { attack: 15, strength: 0.25 });
         charge(resisted.ailment);
         expect(resisted.stacksOf('staticBuildUp')).toBe(10);
     });
@@ -230,7 +296,10 @@ describe('buildup of whoever deals the hit', () => {
             poison(ailment, 10);
             stagger(ailment, 10);
         }
-        for (const buff of ['burning', 'chilled', 'wounded', 'poisoned', 'staggering'])
-            expect(built.stacksOf(buff), buff).toBe(Math.round(plain.stacksOf(buff) * 1.5));
+        for (const buff of ['heat', 'chilled', 'cuts', 'toxin', 'staggering'])
+            expect(
+                Math.abs(built.stacksOf(buff) - plain.stacksOf(buff) * 1.5),
+                buff,
+            ).toBeLessThanOrEqual(1);
     });
 });

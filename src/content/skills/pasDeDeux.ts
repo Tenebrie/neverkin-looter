@@ -1,5 +1,5 @@
 import type { SkillContext } from '../../sim/api.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { ROSE_THEME, WALTZ } from '../ribbons.ts';
 
@@ -25,7 +25,7 @@ export const pasDeDeux = definePlayerSkill({
     windup: 0.12,
     recovery: 0.25,
     cooldown: 9,
-    moveFactor: 0.8,
+    moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(90) },
     values: { damage: CUT_DAMAGE, seconds: WALTZ.seconds, maxThrow: 9 },
     execute(ctx) {

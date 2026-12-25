@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { content } from '../../src/content/gameContent.ts';
+import { giveBuff } from '../../src/sim/buffs.ts';
 import type { Actor } from '../../src/sim/world.ts';
 import type { Game } from '../../src/server/game.ts';
 import { expect, runCommand, test, untilFree } from './fixtures.ts';
@@ -57,7 +59,9 @@ for (const lag of [0, 150])
 test('a critical hit has a sound of its own', async ({ page, game }) => {
     const player = await faceDummy(page, game);
     await expect.poll(() => player.inventory).toBeDefined();
-    // Then every hit on someone with a wound is one, and the first one leaves that.
+    // Then every hit on someone with a wound is one, which would take a while to build up.
+    const dummy = game.world.actors.find(({ kind }) => kind === 'targetDummy');
+    if (dummy) giveBuff(content, dummy, 'wounded', player.id, { harm: 1 });
     const id = game.world.nextId++;
     const affixes = [{ id: 'keenEyed', value: 100 }];
     Object.assign(player, {

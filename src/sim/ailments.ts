@@ -1,7 +1,7 @@
 import type { BuffName } from './names.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import type { Attempt } from './attempt.ts';
-import { buildUpTo, getKeptBuildUp, giveBuff, keepOverflow, takeBuff } from './buffs.ts';
+import { buildUpTo, fillBuildUp, getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -22,10 +22,12 @@ export interface AilmentContext {
     /** Important enough to have a title, such as a boss, so that it can't be locked down either. */
     readonly isTitled: boolean;
     /**
-     * How much of the hit was this type and reached the body: 1 for a hit of only this type that
-     * nothing took away. Resistances and the barrier make it less, and a weakness more.
+     * How strong the hit was for whoever dealt it, by the damage of this type that reached the body: 1 for
+     * as much as their power, which is their attack damage or spell power, whichever is more. So a skill
+     * fills buildups by what it deals, and better gear doesn't fill them faster. Those without any power
+     * hit with a strength of 1 when all of the hit was this type and nothing took any away.
      */
-    readonly share: number;
+    readonly strength: number;
     /**
      * How much of this type's status the hit builds up, for whoever dealt it: 1, and more by their
      * buildup of this type, see `StatName`, and by the hit's own, see `Attack.buildUp`. Each type's
@@ -33,14 +35,24 @@ export interface AilmentContext {
      */
     readonly buildUp: number;
     /**
+     * How strong this type's status is that comes of it, for whoever dealt the hit: 1, and more by their stat,
+     * see `StatusStat`. Harm multiplies by it, and what takes away control lasts by it.
+     */
+    readonly statusPower: number;
+    /**
      * What one share of a power comes to for whoever dealt the hit, with what increases a hit of this
      * type, as for their skills. Nothing if they are gone.
      */
     power(power: Power): number;
     /** Brings whoever was hit this much closer to a buff that has to be built up, see `BuffDef.builtUpBy`. */
     buildUpTo(buff: BuffName, amount: number): void;
-    /** How many of so many stacks beyond a full buildup stay for the next time, by whoever dealt the hit. */
-    keepOverflow(surplus: number): number;
+    /**
+     * Fills a buildup that everyone's hits share, and returns what they gathered once it is full. `value` is what
+     * a hit like this one would bring if it filled all of it alone, see `fillBuildUp`.
+     */
+    fill(buff: BuffName, amount: number, value: number): number | undefined;
+    /** Gives one that takes this much health in all, on top of any others. */
+    harm(buff: BuffName, amount: number): void;
     stacksOf(buff: BuffName): number;
     /** Given by whoever dealt the hit, so that what it does counts as theirs. */
     give(buff: BuffName, stacks?: number): void;
@@ -129,7 +141,10 @@ export function createAilments(
                     const dealt = getDamageDealt(content, hitter);
                     return getPower(content, hitter, kind) * increase * dealt;
                 };
-                const own = hitter ? getStats(content, hitter)[`${type}BuildUp`] : 0;
+                const plain = Math.max(power('attack'), power('spell'));
+                const stats = hitter && getStats(content, hitter);
+                const own = stats?.[`${type}BuildUp`] ?? 0;
+                const statusPower = 1 + (type === 'life' ? 0 : (stats?.[`${type}Status`] ?? 0));
                 const buildUp = Math.max(0, 1 + own + more);
                 const kept = hitter ? getKeptBuildUp(content, hitter) : 0;
                 const ctx: AilmentContext = {
@@ -137,12 +152,20 @@ export function createAilments(
                     maxHealth: getMaxHealth(content, target),
                     isPlayer: def.team === 'players',
                     isTitled: getTitle(content, target) !== undefined,
-                    share,
+                    strength: plain > 0 ? amount / plain : share,
                     buildUp,
+                    statusPower,
                     power,
                     buildUpTo: (buff, amount) =>
-                        buildUpTo(content, target, buff, source, { amount, kept }),
-                    keepOverflow: (surplus) => keepOverflow(surplus, kept),
+                        buildUpTo(content, target, buff, source, {
+                            amount,
+                            kept,
+                            power: statusPower,
+                        }),
+                    fill: (buff, amount, value) =>
+                        fillBuildUp(content, target, buff, source, { amount, value, kept }),
+                    harm: (buff, amount) =>
+                        giveBuff(content, target, buff, source, { harm: amount }),
                     stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
                     give: (buff, stacks) =>
                         giveBuff(content, target, buff, source, { stacks, kept }),

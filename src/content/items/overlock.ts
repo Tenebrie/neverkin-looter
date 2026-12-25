@@ -17,7 +17,6 @@ export const overlocked: BuffDef = {
     // A stack for each percent.
     maxStacks: PER_SWING * MOST,
     stacksEndAlone: true,
-    showsAmount: true,
     // Whoever holds it and the needle itself glow red like its thread, the more the faster they are.
     vfx: { glows: true, full: PER_SWING * MOST },
     stats: { weaponSpeed: 0.01 },

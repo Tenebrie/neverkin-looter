@@ -1,5 +1,5 @@
 import type { Rarity } from '../sim/affixes.ts';
-import { getTier, listAffixesFor, rollItem } from '../sim/affixes.ts';
+import { getTier, listAffixesFor, openFor, rollItem } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getItemDef } from '../sim/items.ts';
 import { getItemTags } from '../sim/itemTags.ts';
@@ -42,8 +42,9 @@ export function countAffixChances(
     if (found) return found;
     const counts = new Map<string, number>();
     const rng = createRng(1);
+    const opened = openFor(content);
     for (let roll = 0; roll < ROLLS; roll++)
-        for (const { id } of rollItem(content, kind, level, rarity, rng).affixes ?? [])
+        for (const { id } of rollItem(opened, kind, level, rarity, rng).affixes ?? [])
             counts.set(id, (counts.get(id) ?? 0) + 1);
     const chances = new Map([...counts].map(([id, count]) => [id, count / ROLLS]));
     if (known.size >= MOST_KNOWN) known.clear();

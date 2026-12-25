@@ -4,7 +4,7 @@ import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 
-import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
+import { getMaxHealth, getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, isPlayer } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
@@ -14,10 +14,11 @@ import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
-import { findRoomFor, getWornItems } from '../sim/inventory.ts';
+import { getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import { getItemDef } from '../sim/items.ts';
 import { planTrade } from '../sim/trading.ts';
+import { canRide, isInRideReach } from '../sim/riding.ts';
 import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES, SLOTS } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
@@ -35,6 +36,9 @@ import { guardDoubleClicks } from './clickGuard.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createFight } from './fight.ts';
 import { getShownRarity } from './shownRarity.ts';
+import { createFrameRate } from './frameRate.ts';
+import { getItemName } from '../sim/affixes.ts';
+import { TICK_RATE } from '../sim/config.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -49,6 +53,7 @@ import { createKeywordStack } from './keywordStack.ts';
 import { createFpsCounter } from './fpsCounter.ts';
 import { createLabels } from './labels.ts';
 import type { ScreenRect } from './render/renderer.ts';
+import { DROP_SECONDS } from './render/renderer.ts';
 import { createAimEase, createLockOn, createLockOnMark, LOCK_ON_CODES } from './lockOn.ts';
 import { createMenu } from './menu.ts';
 import { collectPageErrors } from './pageErrors.ts';
@@ -66,7 +71,7 @@ import {
     listPickAreas,
 } from './targetFrame.ts';
 import { createFixedStep } from './timing.ts';
-import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
+import { describeDrops, isUniqueDrop } from './view/dropViews.ts';
 import { getClothesSold } from './view/clothesSold.ts';
 import { describeEntities } from './view/entityViews.ts';
 import { createTerminal } from './terminal/terminal.ts';
@@ -80,7 +85,12 @@ import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createEditMode } from './editMode/editMode.ts';
 import { describeProblem } from './tradeText.ts';
-import { createWalkToGoal, getDropDestination, getEntityDestination } from './walkToGoal.ts';
+import {
+    createWalkToGoal,
+    getDropDestination,
+    getEntityDestination,
+    getMountDestination,
+} from './walkToGoal.ts';
 import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
@@ -139,6 +149,8 @@ const getPageErrors = collectPageErrors();
 const params = new URLSearchParams(window.location.search);
 /** Around the opponent that one aims at. */
 const OPPONENT_OUTLINE = 0xff5040;
+/** Around an ally to ride on, as around people to talk to. */
+const MOUNT_OUTLINE = 0xffe2a8;
 const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
@@ -147,7 +159,7 @@ const renderer = await createRenderer(document.body, { content, isWet: params.ha
 
 guardDoubleClicks();
 const input = createInput({
-    takesClick: () => approachPerson(),
+    takesClick: () => approachPerson() || rideOnClick(),
     onSkill: (slot) => rememberAim(slot, 'press'),
 });
 /** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
@@ -231,6 +243,7 @@ const voteList = createVoteList(document.body, sound, {
 // Before everything it covers, so that Escape closes it first.
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, () => content);
+const frameRate = createFrameRate();
 const menu = createMenu(document.body, {
     // There, the player stands still already, and the cards go on by themselves.
     isNeededInHiddenTab: () => !cardTable.isOpen,
@@ -248,6 +261,7 @@ const menu = createMenu(document.body, {
     // Not only the connection, as the server may run another build by now.
     onPlayHere: () => window.location.reload(),
     onSkills: () => openSkills(),
+    frameRate,
     getSound: () => ({
         getVolume: (part) => sound.getVolume(part),
         setVolume: (part, percent) => sound.setVolume(part, percent),
@@ -294,10 +308,16 @@ const targetFrame = createTargetFrame(document.body, content);
 const friendBars = createFriendBars(document.body);
 // Before the inventory, which it covers.
 const skillMenu = createSkillMenu(document.body, content);
+/** What takes an item from where it is. */
+const LIFTS: ReadonlySet<ItemAction['type']> = new Set(['take', 'move', 'equip', 'unequip']);
 /** What to do with items, one per tick, in order. */
 const itemActions: ItemAction[] = [];
-const inventory = createInventoryPanel(document.body, content, (action) => {
+const inventory = createInventoryPanel(document.body, content, (wanted) => {
     const { player, world } = session;
+    const action: ItemAction =
+        wanted.type === 'drop'
+            ? { ...wanted, towards: renderer.screenToGround(input.pointer()) }
+            : wanted;
     if (action.type === 'move' && player && !planItemAction(content, world, player, action))
         hud.say('No room for it there');
     if ((action.type === 'sell' || action.type === 'buy') && player) {
@@ -306,6 +326,8 @@ const inventory = createInventoryPanel(document.body, content, (action) => {
         if (text) hud.say(text);
         else sound.playOwn(action.type);
     }
+    if (LIFTS.has(action.type) && player && planItemAction(content, world, player, action))
+        sound.playOwn('pickUp');
     itemActions.push(action);
 });
 /** Opens the skills in place of the inventory, as there is no room for both. */
@@ -313,7 +335,8 @@ function openSkills() {
     if (inventory.isOpen) inventory.toggle();
     if (!skillMenu.isOpen) skillMenu.toggle();
 }
-type Goal = { type: 'drop'; id: number; toHand: boolean } | { type: 'person'; id: number };
+type Goal =
+    { type: 'drop'; id: number; toHand: boolean } | { type: 'person' | 'mount'; id: number };
 /** Walks to what was clicked. */
 const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
     const { drops, plainEntities } = session.world;
@@ -321,9 +344,24 @@ const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
         const drop = drops.find((other) => other.id === id);
         return drop && getDropDestination(drop);
     }
+    if (type === 'mount') {
+        const mount = session.world.actors.find((other) => other.id === id);
+        return mount && getMountDestination(mount);
+    }
     const person = plainEntities.find((other) => other.id === id);
     return person && getEntityDestination(person, getEntityDef(content, person.kind).reach ?? 0);
 });
+/** What we last tried to pick up, and when it had dropped then. */
+let askedFor: { id: number; droppedAt: number } | undefined;
+/** Without room for it, it has dropped again. Only the server knows that of a unique that nobody has discovered. */
+const sayIfNoRoom = () => {
+    if (!askedFor) return;
+    const { id, droppedAt } = askedFor;
+    const drop = session.world.drops.find((other) => other.id === id);
+    if (drop?.droppedAt === droppedAt) return;
+    askedFor = undefined;
+    if (drop) hud.say('Inventory is full');
+};
 /** Picks something up if it can, walking there first if needed, or says why not. */
 const pickUp = (id: number, toHand = false) => {
     const { player, world } = session;
@@ -336,16 +374,11 @@ const pickUp = (id: number, toHand = false) => {
     if (!canPickUp(drop, player, world.tick)) hud.say('It dropped for someone else');
     // Walks there first, and comes back here once it is close.
     else if (isFar) walkToGoal.start({ type: 'drop', id, toHand });
-    else if (!plan) hud.say('No room in the bag, and your hand is full');
-    else {
+    else if (plan) {
         itemActions.push(action);
-        // Without room in the bag, it is in the hand, which needs the inventory open. What we don't
-        // know yet, only the server puts there.
-        const { bag = [] } = player.inventory ?? {};
-        const isHeld = drop.unidentified
-            ? !findRoomFor(content, 'bag', bag, drop.unidentified.shape)
-            : plan.inventory.held?.id === drop.item.id;
-        if (isHeld) inventory.open();
+        askedFor = { id, droppedAt: drop.droppedAt };
+        if (plan.pickedUp !== undefined) sound.playOwn('pickUp');
+        if (plan.inventory.held?.id === drop.item.id) inventory.open();
         else if (getWornItems(plan.inventory).some((item) => item.id === drop.item.id))
             hud.say(`Put on ${getDropName(content, drop)}`);
     }
@@ -363,7 +396,6 @@ const dropLabels = createDropLabels(
     },
     createItemTooltip(document.body, content, GROUND_TOOLTIP),
 );
-const describeDrops = createDropViews(content);
 const NAMELESS_STORED_AS = 'entailorment-nameless-items';
 let areItemsNamed = localStorage.getItem(NAMELESS_STORED_AS) !== 'true';
 const reportBox = createReportBox(document.body, () => {
@@ -536,6 +568,52 @@ function approachPerson(): boolean {
     return true;
 }
 
+/** Whom to hop on, by id, or that we want to hop off, until the next tick. */
+let rideWish: number | 'off' | undefined;
+/** Whether clicks are meant for a fight, as of the last frame. */
+let isInFight = false;
+
+/** Whether a click on them has us hop on or off. One who heals them does that first. */
+const isMeantToRide = (_content: Content, player: Actor, actor: Actor): boolean =>
+    player.ridesOn === actor.id ||
+    (canRide(content, session.world.actors, player, actor) &&
+        !(isHealable(content, player, actor) && actor.health < getMaxHealth(content, actor)));
+
+/** The ally under the pointer to ride on, or who we ride on already. Never in a fight, where clicks are for skills. */
+function findMountUnder(): Actor | undefined {
+    const { player } = session;
+    if (!player || player.health <= 0 || pointedAt || isInFight || inventory.isOpen)
+        return undefined;
+    if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen || voteList.isOpen)
+        return undefined;
+    const at = input.pointer();
+    if (isPanelLike(document.elementFromPoint(at.x, at.y))) return undefined;
+    return findPointedAt(
+        ...([content, player, shownActors, at] as const),
+        (ground, height) => renderer.toScreen(ground, height),
+        (id) => renderer.getScreenBounds(id),
+        isMeantToRide,
+    );
+}
+/** Hops on the ally who was clicked, after walking there if needed, or off. Returns whether there is one. */
+function rideOnClick(): boolean {
+    const { player } = session;
+    const mount = reportBox.isOpen ? undefined : findMountUnder();
+    if (!player || !mount) return false;
+    if (player.ridesOn === mount.id) rideWish = 'off';
+    else if (isInRideReach(player, mount)) rideWish = mount.id;
+    else walkToGoal.start({ type: 'mount', id: mount.id });
+    return true;
+}
+/** What the key to interact does about riding, once nothing else is in reach. It also works in a fight. */
+function findRideWish(player: Actor): number | 'off' | undefined {
+    if (player.ridesOn !== undefined) return 'off';
+    const { actors } = session.world;
+    return actors.find(
+        (actor) => isInRideReach(player, actor) && canRide(content, actors, player, actor),
+    )?.id;
+}
+
 // The wheel looks closer. The inventory turns what is held with it.
 window.addEventListener(
     'wheel',
@@ -597,10 +675,12 @@ const advance = createFixedStep(() => {
     // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
+    sayIfNoRoom();
     const walk = walkToGoal.step(player, session.ground, getRadius(content, player));
     if (walk?.type === 'arrive') {
         const { goal } = walk;
         if (goal.type === 'drop') pickUp(goal.id, goal.toHand);
+        else if (goal.type === 'mount') rideWish = goal.id;
         else openMenu(goal.id);
     }
     if (walk?.type === 'giveUp') hud.say("Can't get there");
@@ -651,6 +731,9 @@ const advance = createFixedStep(() => {
     }
     const used = interact && player.health > 0 && findUsable(content, session.world, player);
     if (used && openMenu(used.entity.id)) interact = false;
+    if (interact && !used && player.health > 0) rideWish ??= findRideWish(player);
+    const wish = rideWish;
+    rideWish = undefined;
     const choice = chosen;
     chosen = undefined;
     const item = itemActions.shift();
@@ -662,6 +745,7 @@ const advance = createFixedStep(() => {
         ...(skill !== undefined && { skill }),
         ...((interact || choice !== undefined) && { interact: true }),
         ...(choice !== undefined && { choice }),
+        ...(wish !== undefined && { ride: wish }),
         ...(item && { item }),
         ...(skillChoice && { skillChoice }),
     });
@@ -675,11 +759,26 @@ const advance = createFixedStep(() => {
     }
 });
 
-const isInSight = (position: Vec2): boolean => {
+/** `margin` is how many pixels beyond the edges of the window still count. */
+const isInSight = (position: Vec2, margin = 0): boolean => {
     if (Math.hypot(position.x - focus.x, position.y - focus.y) > SIGHT) return false;
     const { x, y } = renderer.toScreen(position, 1);
-    return x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
+    return (
+        Math.min(x, y) >= -margin &&
+        x <= window.innerWidth + margin &&
+        y <= window.innerHeight + margin
+    );
 };
+
+/** Names of items are wider than what they belong to. */
+const LABEL_MARGIN = 300;
+/** What has landed, so that its name shows. */
+let landed: ReadonlySet<number> = new Set();
+/** What people in town say on their own, and until when, in ticks. */
+const remarks = new Map<number, { text: string; until: number }>();
+const REMARK_TICKS = 4 * TICK_RATE;
+/** Who in town looks at which player, and until when, in ticks. */
+const staring = new Map<number, { actor: number; until: number }>();
 
 let lastTime = performance.now();
 /** Whether a report from before a reload has had its chance to go on. */
@@ -751,6 +850,7 @@ const isOnPanel = ({ x, y }: Vec2) => isPanelLike(document.elementFromPoint(x, y
 function frame(time: number) {
     // First, so that an error in one frame doesn't stop the game, which could then not be reported.
     requestAnimationFrame(frame);
+    if (!frameRate.isDue(time)) return;
     profiler.frame(() => runFrame(time));
 }
 
@@ -856,20 +956,39 @@ function runFrame(time: number) {
         shownActors = shown.actors;
         profiler.time('view', () => viewBuilder.record(shown.events, shown.time, player.id));
         const isFighting = fight.update(player, shown.actors, shown.events, shown.time);
+        isInFight = isFighting;
         for (const event of shown.events)
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
             else if (event.type === 'betWon') inventory.flash(event.item, event.rarity);
             else if (event.type === 'craft') inventory.flash(event.item, 'memento');
-            else if (event.type === 'levelUp' && event.actor === player.id)
+            else if (event.type === 'stare') {
+                const { entity, actor, ticks, says } = event;
+                staring.set(entity, { actor, until: shown.time + ticks });
+                if (says !== undefined)
+                    remarks.set(entity, { text: says, until: shown.time + REMARK_TICKS });
+            } else if (event.type === 'grab') {
+                remarks.set(event.keeper, { text: event.says, until: shown.time + REMARK_TICKS });
+                if (event.actor !== player.id) continue;
+                const { name } = getItemName(content, event.item);
+                hud.say(`${name} is on their shelf now, for ${event.price} scrap`);
+            } else if (event.type === 'levelUp' && event.actor === player.id)
                 levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
-        const { rift, plainEntities, drops, ties, tick } = session.world;
+        const { plainEntities, drops, ties } = shown;
+        for (const [id, { until }] of staring) if (until < shown.time) staring.delete(id);
+        const stares = new Map(
+            [...staring].flatMap(([id, { actor }]) => {
+                const at = shown.actors.find((one) => one.id === actor)?.position;
+                return at ? [[id, at] as const] : [];
+            }),
+        );
+        const { rift, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
         const { view, dropViews } = profiler.time('view', () => {
             const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
-            return { view, dropViews: describeDrops(drops, tick, view.time) };
+            return { view, dropViews: describeDrops(content, drops, shown.time) };
         });
         const { events, actors, time: shownTime } = shown;
         const heard = {
@@ -912,6 +1031,7 @@ function runFrame(time: number) {
                   )
                 : undefined;
         const person = findPerson();
+        const mount = person ? undefined : findMountUnder();
         hitboxes.show([
             ...listPickAreas(content, player, shown.actors, toScreen, getBounds).map(
                 ({ actor, area }) => ({ area, isPicked: actor === pointedAt }),
@@ -937,11 +1057,15 @@ function runFrame(time: number) {
             actors: view.actors
                 .map((actor) => (actor.id === aimedAt?.id ? { ...actor, outline } : actor))
                 .map((actor) =>
+                    actor.id === mount?.id ? { ...actor, outline: MOUNT_OUTLINE } : actor,
+                )
+                .map((actor) =>
                     actor.id === player.id ? shownPose.apply(actor, view.time) : actor,
                 ),
             entities: describeEntities(content, plainEntities, {
                 pointedAt: person?.id,
                 account: session.world.accounts?.[player.account ?? -1],
+                stares,
             }),
             drops: dropViews.drops.map((drop) =>
                 drop.id === dropLabels.pointedAt ? { ...drop, isPointedAt: true } : drop,
@@ -964,9 +1088,17 @@ function runFrame(time: number) {
             return { ...middle, radius: Math.max(28, (middle.y - top.y) * 4.5) };
         };
         const isPeeking = input.isHeld(PEEK_ITEM_NAMES.codes);
+        // In the air, a name would only be in the way of seeing it fly. What hops on the spot keeps it, so that
+        // one can go on trying to pick it up.
+        landed = new Set(
+            dropViews.drops.flatMap(({ id, age, position, from }) => {
+                const isInPlace = position.x === from.x && position.y === from.y;
+                return age >= DROP_SECONDS || (isInPlace && landed.has(id)) ? [id] : [];
+            }),
+        );
         dropLabels.show(
             drops.flatMap((drop) =>
-                isInSight(drop.position)
+                landed.has(drop.id) && isInSight(drop.position, LABEL_MARGIN)
                     ? [
                           {
                               id: drop.id,
@@ -996,15 +1128,28 @@ function runFrame(time: number) {
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         const talking = choiceBox.says === undefined ? undefined : asking;
-        const people = plainEntities.filter(({ id }) => id === person?.id || id === talking);
+        for (const [id, { until }] of remarks) if (until < shown.time) remarks.delete(id);
+        const people = plainEntities.filter(
+            ({ id }) => id === person?.id || id === talking || remarks.has(id),
+        );
         labels.show([
             ...people.map(({ id, kind }) => ({
                 id,
                 // While they talk, it is in their menu.
                 text: id === talking ? '' : (getTalk(getEntityDef(content, kind))?.name ?? ''),
-                says: id === talking ? choiceBox.says : undefined,
+                says: id === talking ? choiceBox.says : remarks.get(id)?.text,
                 at: placeAbove(renderer.getScreenBounds(id)),
             })),
+            ...(mount
+                ? [
+                      {
+                          // No other label has it.
+                          id: -mount.id,
+                          text: player.ridesOn === mount.id ? 'Hop off' : 'Ride',
+                          at: placeAbove(renderer.getScreenBounds(mount.id)),
+                      },
+                  ]
+                : []),
             ...shown.actors.flatMap((actor) => {
                 const { id, position, label } = actor;
                 // Those with a title have it at the top of the screen.
@@ -1043,7 +1188,7 @@ function runFrame(time: number) {
         hud.show({
             player,
             boss,
-            world: session.world,
+            world: { ...session.world, plainEntities, drops },
             healthGhostOf: (id) => viewBuilder.healthGhostOf(id),
             isBesideOpen: inventory.isBesideOpen,
         });

@@ -2,7 +2,7 @@ import type { Account } from './accounts.ts';
 import type { CraftAction } from './crafting.ts';
 import { craft, isCraftable } from './crafting.ts';
 import { getAccountInReach, setAccount } from './accounts.ts';
-import { getRarity, isUnique } from './affixes.ts';
+import { getRarity, isUnique, openFor } from './affixes.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -11,10 +11,20 @@ import { getStyle } from './merchantClothes.ts';
 import { getOdds, rollBet } from './gambling.ts';
 import type { Ground } from './ground.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory, changeLocker, findRoomFor, wearIfFree } from './inventory.ts';
+import {
+    addToBag,
+    changeInventory,
+    changeLocker,
+    findRoomFor,
+    shedUnfit,
+    wearIfFree,
+} from './inventory.ts';
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
 import { slide } from './movement.ts';
+import { getNextFloat } from './rng.ts';
+import type { Notice } from './stickyFingers.ts';
+import { noticeDrop } from './stickyFingers.ts';
 import type { PaidOrder } from './trading.ts';
 import { planTrade, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -36,6 +46,8 @@ export interface ItemDrop {
      * up reveals it.
      */
     readonly unidentified?: { readonly shape: readonly string[] };
+    /** A shopkeeper has their eye on it, see `stickyFingers.ts`. Clients don't hear of it. */
+    readonly notice?: Notice;
     /** See `Item.extra`. */
     readonly extra?: Readonly<Record<string, unknown>>;
 }
@@ -57,6 +69,10 @@ const RESERVED_SECONDS = 20;
 const SPREAD = 0.55;
 /** How far from what they drop out of things land, at least, beyond its solid part. */
 const CLEARANCE = 0.45;
+/** How far from them what players drop lands, at least, and how much further at random. Within `PICK_UP_REACH`. */
+const TOSS = { least: 1.8, more: 0.7 };
+/** How far to either side of where it was meant to go it may land, in radians. */
+const TOSS_SPREAD = 0.3;
 /** How far from walls things land, at least. Less than `CLEARANCE`, so that only walls move them. */
 const WALL_CLEARANCE = 0.3;
 
@@ -93,8 +109,12 @@ export interface ItemPlan {
     inventory: Inventory;
     /** The drop that leaves the ground. */
     pickedUp?: number;
+    /** The drop that there is no room for, which falls to the ground again. */
+    redropped?: number;
     /** What goes on the ground. */
     dropped?: Item;
+    /** What they can't wear any more, as they turned into something else or back. It falls around them. */
+    shed?: Item[];
     /** What they have in the town then, if that changes. */
     account?: Account;
     /** What they paid for that has yet to be made. */
@@ -109,7 +129,32 @@ export interface ItemPlan {
  */
 export function planItemAction(
     content: Content,
-    world: Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'accounts'>,
+    world: PlanningWorld,
+    actor: Actor,
+    action: ItemAction,
+): ItemPlan | undefined {
+    const plan = planChange(content, world, actor, action);
+    return plan && { ...plan, ...shedAs(content, actor, plan.inventory) };
+}
+
+type PlanningWorld = Pick<World, 'drops' | 'tick' | 'plainEntities' | 'actors' | 'accounts'>;
+
+/** What someone who carries this keeps, as what they wear may turn them into something else. */
+function shedAs(
+    content: Content,
+    actor: Actor,
+    inventory: Inventory,
+): Pick<ItemPlan, 'inventory' | 'shed'> {
+    const { body } = getActorDef(content, { ...actor, inventory });
+    if (!body || inventory.worn === actor.inventory?.worn) return { inventory };
+    const { shed, ...rest } = shedUnfit(content, body, inventory);
+    return { ...rest, ...(shed.length > 0 && { shed }) };
+}
+
+/** What an action does to what someone carries, whether or not they can still wear all of it then. */
+function planChange(
+    content: Content,
+    world: PlanningWorld,
     actor: Actor,
     action: ItemAction,
 ): ItemPlan | undefined {
@@ -128,7 +173,9 @@ export function planItemAction(
         return typeof traded === 'string' ? undefined : traded;
     }
     if (action.type === 'craft')
-        return isCraftable(content, inventory, action) ? { inventory, craft: action } : undefined;
+        return isCraftable(openFor(content, actor.kind), inventory, action)
+            ? { inventory, craft: action }
+            : undefined;
     if (action.type === 'pickUp') {
         const drop = drops.find(({ id }) => id === action.drop);
         if (!drop || !canPickUp(drop, actor, tick)) return undefined;
@@ -138,16 +185,17 @@ export function planItemAction(
         if (drop.item.kind === UNKNOWN_KIND) {
             // Only whether it fits, which its shape says, so that a client can say so at once.
             const { shape = [] } = drop.unidentified ?? {};
-            const fits = !inventory.held || findRoomFor(content, 'bag', inventory.bag, shape);
-            return fits ? { inventory, pickedUp: drop.id } : undefined;
+            const inHand = action.toHand && !inventory.held;
+            const fits = inHand || findRoomFor(content, 'bag', inventory.bag, shape);
+            return { inventory, [fits ? 'pickedUp' : 'redropped']: drop.id };
         }
-        const inHand = !inventory.held && { ...inventory, held: drop.item };
         const changed =
-            (action.toHand && inHand) ||
+            (action.toHand && !inventory.held && { ...inventory, held: drop.item }) ||
             wearIfFree(content, body, inventory, drop.item) ||
-            addToBag(content, inventory, drop.item) ||
-            inHand;
-        return changed ? { inventory: changed, pickedUp: drop.id } : undefined;
+            addToBag(content, inventory, drop.item);
+        return changed
+            ? { inventory: changed, pickedUp: drop.id }
+            : { inventory, redropped: drop.id };
     }
     if (action.type === 'drop' || action.type === 'stow') {
         const { held, ...rest } = inventory;
@@ -208,35 +256,78 @@ export function createLoot(
     const isUnknown = (kind: string) =>
         isUnique(getItemDef(content, kind)) && !(world.discovered ?? []).includes(kind);
 
+    const createDrop = (
+        item: Item,
+        position: Vec2,
+        from: Vec2,
+        owner?: number,
+        unidentified = false,
+    ): ItemDrop => ({
+        ...{ id: item.id, item, position, from: { ...from }, droppedAt: world.tick },
+        ...(owner !== undefined && {
+            owner,
+            freeAt: world.tick + Math.round(RESERVED_SECONDS * TICK_RATE),
+        }),
+        ...(unidentified &&
+            isUnknown(item.kind) && {
+                unidentified: { shape: getItemDef(content, item.kind).shape },
+            }),
+    });
+
+    /** Has each item fly from the centre to its spot, or as far as walls let it. */
+    const land = (
+        items: readonly Item[],
+        center: Vec2,
+        wanted: readonly Vec2[],
+        owner?: Owners,
+        unidentified = false,
+    ) => {
+        const ground = groundOf(world);
+        const landed = items.map((item, index) =>
+            createDrop(
+                item,
+                landOnGround(center, wanted[index] ?? center, ground),
+                center,
+                typeof owner === 'number' ? owner : owner?.[index],
+                unidentified,
+            ),
+        );
+        world.drops = [...world.drops, ...landed];
+    };
+
     const place = (
         items: readonly Item[],
         center: Vec2,
         owner?: Owners,
         { solid = 0, unidentified = false }: DropOptions = {},
-    ) => {
-        const ground = groundOf(world);
-        const spots = spreadAround(center, items.length, countNear(center), solid).map((spot) =>
-            landOnGround(center, spot, ground),
+    ) =>
+        land(
+            items,
+            center,
+            spreadAround(center, items.length, countNear(center), solid),
+            owner,
+            unidentified,
         );
-        const landed = items.map((item, index): ItemDrop => {
-            const its = typeof owner === 'number' ? owner : owner?.[index];
-            return {
-                id: item.id,
-                item,
-                position: spots[index] ?? { ...center },
-                from: { ...center },
-                droppedAt: world.tick,
-                ...(its !== undefined && {
-                    owner: its,
-                    freeAt: world.tick + Math.round(RESERVED_SECONDS * TICK_RATE),
-                }),
-                ...(unidentified &&
-                    isUnknown(item.kind) && {
-                        unidentified: { shape: getItemDef(content, item.kind).shape },
-                    }),
-            };
-        });
-        world.drops = [...world.drops, ...landed];
+
+    /** Drops something of a player's in a direction, always about as far. It only hops where it lands. */
+    const toss = (actor: Actor, item: Item, heading: number, owner?: number) => {
+        const { x, y } = actor.position;
+        const angle = heading + (getNextFloat(world.rng) * 2 - 1) * TOSS_SPREAD;
+        const distance = TOSS.least + getNextFloat(world.rng) * TOSS.more;
+        const spot = { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
+        const position = landOnGround(actor.position, spot, groundOf(world));
+        const drop = createDrop(item, position, position, owner);
+        const notice = owner === undefined && noticeDrop(content, world, drop, actor);
+        world.drops = [...world.drops, notice ? { ...drop, notice } : drop];
+    };
+
+    /** Gives someone what they carry from now on. What they shed is theirs alone for a while. */
+    const carry = (
+        actor: Actor,
+        { inventory, shed = [] }: Pick<ItemPlan, 'inventory' | 'shed'>,
+    ) => {
+        actor.inventory = inventory;
+        place(shed, actor.position, actor.id, { solid: getActorDef(content, actor).radius });
     };
 
     /** How many have landed near a spot, so the next one lands a little further out. */
@@ -274,13 +365,13 @@ export function createLoot(
         const style = account ? getStyle(content, world, account.clothes, shop) : 0;
         const made =
             isBet && 'bets' in def
-                ? rollBet(content, world.rng, getOdds(def.bets, style), on)
+                ? rollBet(openFor(content, actor.kind), world.rng, getOdds(def.bets, style), on)
                 : { kind: on.kind };
         const item: Item = { id: world.nextId++, ...made };
         const wanted = receive(content, body, inventory, item, to);
         const received = typeof wanted === 'string' ? addToBag(content, inventory, item) : wanted;
-        if (received) actor.inventory = received;
-        else place([item], actor.position, actor.id);
+        if (received) carry(actor, shedAs(content, actor, received));
+        else toss(actor, item, actor.facing, actor.id);
         if (!isBet) return;
         discover(item, actor);
         emit({
@@ -293,16 +384,31 @@ export function createLoot(
         act(actor: Actor, action: ItemAction): void {
             const plan = planItemAction(content, world, actor, action);
             if (!plan) return;
-            actor.inventory = plan.inventory;
+            carry(actor, plan);
             if (plan.account) setAccount(world, actor, plan.account);
             const picked = world.drops.find(({ id }) => id === plan.pickedUp);
             if (picked) {
                 world.drops = world.drops.filter((drop) => drop !== picked);
                 discover(picked.item, actor);
             }
-            if (plan.dropped) place([plan.dropped], actor.position);
+            // Up from where it lies and down again, still for whoever it was for.
+            world.drops = world.drops.map((drop) =>
+                drop.id === plan.redropped
+                    ? { ...drop, from: { ...drop.position }, droppedAt: world.tick }
+                    : drop,
+            );
+            if (plan.dropped) {
+                const { x, y } = actor.position;
+                const heading =
+                    action.type === 'drop'
+                        ? Math.atan2(action.towards.y - y, action.towards.x - x)
+                        : actor.facing;
+                toss(actor, plan.dropped, heading);
+            }
             if (plan.order) settle(actor, plan.order);
-            const crafted = plan.craft && craft(content, world.rng, plan.inventory, plan.craft);
+            const crafted =
+                plan.craft &&
+                craft(openFor(content, actor.kind), world.rng, plan.inventory, plan.craft);
             if (!crafted || !plan.craft) return;
             actor.inventory = crafted.inventory;
             const { item } = plan.craft;
@@ -348,14 +454,9 @@ export function createLoot(
             { unidentified = false, extra }: DropOptions & Pick<ItemDrop, 'extra'> = {},
         ): void {
             const position = groundOf(world).findSpot(spot, WALL_CLEARANCE);
-            const drop: ItemDrop = {
-                ...{ id: item.id, item, droppedAt: world.tick },
-                ...{ position, from: { ...position } },
+            const drop = {
+                ...createDrop(item, position, position, undefined, unidentified),
                 ...(extra && { extra }),
-                ...(unidentified &&
-                    isUnknown(item.kind) && {
-                        unidentified: { shape: getItemDef(content, item.kind).shape },
-                    }),
             };
             world.drops = [...world.drops, drop];
         },

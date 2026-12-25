@@ -42,6 +42,7 @@ export function createMenu(
         onPlayHere,
         onSkills,
         getSound,
+        frameRate,
     }: SettingsOptions & {
         /** Whether to open when the player looks at another tab. */
         isNeededInHiddenTab: () => boolean;
@@ -97,7 +98,7 @@ export function createMenu(
     /** Shown instead of the buttons, one at a time. */
     const pages = { settings: create('submenu', panel), controls: create('submenu', panel) };
     type Page = keyof typeof pages;
-    const settings = createSettingsList(pages.settings, { getSound });
+    const settings = createSettingsList(pages.settings, { getSound, frameRate });
     createControlsList(pages.controls);
     const backs = {
         settings: addButton(pages.settings, 'Back', () => showPage(undefined)),

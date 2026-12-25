@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { DEER_RINGS, WAIST_RINGS } from './deerSurface.ts';
 import { reshapePart } from './dryadClothes.ts';
-import type { DryadLook } from './dryadLooks.ts';
+import type { Coat, DryadLook } from './dryadLooks.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createKnob,
@@ -79,6 +79,7 @@ const [cream, white, hoof, bark, skin, tip] = [
 /** A warm fawn, a little less saturated than a cartoon deer's, so it stays brown at night. */
 const fur = mute(0xa8683a, 0.85, 1);
 const furDark = mute(0xa8683a, 0.8, 0.62);
+const DEER_COAT: Coat = { fur, dark: furDark, under: cream, rump: white, isSpotted: true };
 /** Reused by every painter, which hands it back before the next call. */
 const paint = new THREE.Color();
 
@@ -104,6 +105,7 @@ function createDryadShapes<Leg extends Spot>(
     { leaf: leafColor, legs, waist, limb }: DryadFrame<Leg>,
 ): DryadShapes<Leg> {
     const leaf = mute(leafColor, 0.6, 0.8);
+    const coat = look.beast?.coat ?? DEER_COAT;
     const foliage = { leaf, leafDark: mute(leafColor, 0.6, 0.55), bark, tip, cream };
     const top = new THREE.Vector3(waist.x, 1.34, 0);
 
@@ -135,17 +137,19 @@ function createDryadShapes<Leg extends Spot>(
     const paintDeer: Paint = (corner, normal) => {
         // A darker stripe along the spine.
         const spine = ramp(normal.y, 0.45, 0.9) * ramp(Math.abs(corner.z), 0.13, 0);
-        paint.copy(fur).lerp(furDark, spine * 0.85);
-        // Cream underneath, and a white patch on the rump.
+        paint.copy(coat.fur).lerp(coat.dark, spine * 0.85);
+        // Paler underneath, and a patch on the rump.
         const belly = ramp(normal.y, -0.15, -0.6) * ramp(corner.y, 1, 0.86);
-        paint.lerp(cream, belly);
+        paint.lerp(coat.under, belly);
         const rump = ramp(normal.x, -0.5, -0.85) * ramp(corner.y, 1.26, 1.16);
-        paint.lerp(white, rump * 0.6);
-        const spot = Math.max(
-            ...SPOTS.map(([x, side]) =>
-                ramp(Math.hypot(corner.x - x, corner.z - side * 0.13), 0.1, 0.02),
-            ),
-        );
+        paint.lerp(coat.rump, rump * 0.6);
+        const spot = !coat.isSpotted
+            ? 0
+            : Math.max(
+                  ...SPOTS.map(([x, side]) =>
+                      ramp(Math.hypot(corner.x - x, corner.z - side * 0.13), 0.1, 0.02),
+                  ),
+              );
         paint.lerp(cream, spot * 0.3 * ramp(normal.y, 0, 0.5));
         // Shadow underneath, where the legs come out, and where her waist sinks into the deer.
         let shade = 1 - 0.3 * ramp(normal.y, -0.1, -0.9);
@@ -159,21 +163,23 @@ function createDryadShapes<Leg extends Spot>(
     const deer = paintShape(mergeShapes([body, ...blades]), paintDeer);
 
     // A tail long enough to see from above, brown above and white beneath.
-    const tail = paintShape(
-        createLoft(
-            [
-                { at: [0, 0, 0], size: [0.04, 0.055] },
-                { at: [0, 0.1, 0], size: [0.045, 0.085] },
-                { at: [0, 0.21, 0], size: [0.035, 0.07] },
-            ],
-            { up: [1, 0, 0], sides: 6, start: 0, end: 0.1 },
-        ),
-        (corner, normal) =>
-            normal.x > 0
-                ? paint.copy(furDark)
-                : // White under the root, fading to fur towards the tip, so it isn't a pale spike.
-                  paint.copy(fur).lerp(white, 0.75 * ramp(corner.y, 0.24, 0.04)),
-    );
+    const tail =
+        look.beast?.tail() ??
+        paintShape(
+            createLoft(
+                [
+                    { at: [0, 0, 0], size: [0.04, 0.055] },
+                    { at: [0, 0.1, 0], size: [0.045, 0.085] },
+                    { at: [0, 0.21, 0], size: [0.035, 0.07] },
+                ],
+                { up: [1, 0, 0], sides: 6, start: 0, end: 0.1 },
+            ),
+            (corner, normal) =>
+                normal.x > 0
+                    ? paint.copy(furDark)
+                    : // White under the root, fading to fur towards the tip, so it isn't a pale spike.
+                      paint.copy(fur).lerp(white, 0.75 * ramp(corner.y, 0.24, 0.04)),
+        );
 
     // Legs that taper to a knee or a hock, slender cannons, and split hooves.
     const paintLeg =
@@ -181,9 +187,10 @@ function createDryadShapes<Leg extends Spot>(
         (corner, normal, middle) => {
             const inner = ramp(-normal.z * side, 0.2, 0.7);
             // The same fur as her flanks, darker down to the fetlock, and cream inside.
-            paint.copy(fur);
-            if (isShin) paint.lerp(furDark, ramp(corner.y, -0.1, -0.38) * 0.75);
-            paint.lerp(cream, inner * (isShin ? 0.3 : 0.6));
+            paint.copy(coat.fur);
+            if (isShin) paint.lerp(coat.dark, ramp(corner.y, -0.1, -0.38) * 0.75);
+            paint.lerp(coat.under, inner * (isShin ? 0.3 : 0.6));
+            if (isShin && coat.socks && middle.y < -0.2) paint.copy(coat.socks);
             if (isShin && middle.y < -0.415) paint.copy(hoof).multiplyScalar(1 + normal.y * 0.4);
             // Under the deer.
             const under = isShin ? 0 : ramp(corner.y, -0.12, 0.05);
@@ -247,44 +254,48 @@ function createDryadShapes<Leg extends Spot>(
         );
 
     // Her waist grows out of the deer: fur below, skin above, with no seam between them.
-    const waistShape = paintShape(createUpright(WAIST_RINGS, 8, { start: 0, end: 0 }), (corner) =>
-        paint
-            .copy(fur)
-            .lerp(skin, ramp(corner.y, 0.25, 0.31))
-            .multiplyScalar(1 - 0.25 * ramp(corner.y, 0.24, 0.14)),
-    );
+    const waistShape =
+        look.beast?.breast() ??
+        paintShape(createUpright(WAIST_RINGS, 8, { start: 0, end: 0 }), (corner) =>
+            paint
+                .copy(fur)
+                .lerp(skin, ramp(corner.y, 0.25, 0.31))
+                .multiplyScalar(1 - 0.25 * ramp(corner.y, 0.24, 0.14)),
+        );
 
     // A bare waist, a bodice of bark, bare shoulders with a hint of collarbones, and her neck.
-    const chest = paintShape(
-        createUpright(
-            [
-                [0.24, 0, 0.12, 0.115, 0.145],
-                [0.35, 0, 0.12, 0.115, 0.15],
-                [0.4, 0.005, 0.135, 0.12, 0.17],
-                [0.45, 0.01, 0.15, 0.125, 0.185],
-                [0.515, 0.005, 0.14, 0.125, 0.195],
-                [0.525, 0, 0.12, 0.115, 0.185],
-                [0.585, 0, 0.1, 0.105, 0.225],
-                [0.605, 0, 0.108, 0.1, 0.2],
-                [0.635, 0, 0.075, 0.09, 0.15],
-                [0.665, 0, 0.055, 0.06, 0.065],
-                [0.8, 0, 0.05, 0.055, 0.052],
-            ],
-            10,
-            { start: 0, end: 0 },
-        ),
-        (corner, normal, middle) => {
-            const isBark = middle.y > 0.4 && middle.y < 0.52;
-            paint.copy(isBark ? bark : skin);
-            let shade = 1;
-            // Darker under the bodice, under her arms, and under her jaw.
-            shade -= 0.12 * ramp(corner.y, 0.38, 0.34) * (isBark ? 0 : 1);
-            shade -= 0.3 * ramp(Math.abs(normal.z), 0.5, 0.9) * ramp(corner.y, 0.4, 0.55);
-            shade -= 0.4 * ramp(corner.y, 0.68, 0.78);
-            return paint.multiplyScalar(shade);
-        },
-        0.05,
-    );
+    const chest =
+        look.beast?.neck() ??
+        paintShape(
+            createUpright(
+                [
+                    [0.24, 0, 0.12, 0.115, 0.145],
+                    [0.35, 0, 0.12, 0.115, 0.15],
+                    [0.4, 0.005, 0.135, 0.12, 0.17],
+                    [0.45, 0.01, 0.15, 0.125, 0.185],
+                    [0.515, 0.005, 0.14, 0.125, 0.195],
+                    [0.525, 0, 0.12, 0.115, 0.185],
+                    [0.585, 0, 0.1, 0.105, 0.225],
+                    [0.605, 0, 0.108, 0.1, 0.2],
+                    [0.635, 0, 0.075, 0.09, 0.15],
+                    [0.665, 0, 0.055, 0.06, 0.065],
+                    [0.8, 0, 0.05, 0.055, 0.052],
+                ],
+                10,
+                { start: 0, end: 0 },
+            ),
+            (corner, normal, middle) => {
+                const isBark = middle.y > 0.4 && middle.y < 0.52;
+                paint.copy(isBark ? bark : skin);
+                let shade = 1;
+                // Darker under the bodice, under her arms, and under her jaw.
+                shade -= 0.12 * ramp(corner.y, 0.38, 0.34) * (isBark ? 0 : 1);
+                shade -= 0.3 * ramp(Math.abs(normal.z), 0.5, 0.9) * ramp(corner.y, 0.4, 0.55);
+                shade -= 0.4 * ramp(corner.y, 0.68, 0.78);
+                return paint.multiplyScalar(shade);
+            },
+            0.05,
+        );
 
     // Her face, with a nose, a brow and deer's ears, under a cap of leaves and twig antlers.
     const ears = [-1, 1].map((side) =>
@@ -333,15 +344,17 @@ function createDryadShapes<Leg extends Spot>(
         if (isEye) shade -= 0.2;
         return paint.multiplyScalar(shade);
     };
-    const head = mergeShapes([
-        paintShape(face, paintFace),
-        ...ears.map((ear) =>
-            paintShape(ear, (_corner, normal) =>
-                paint.copy(fur).lerp(cream, ramp(normal.x, 0.3, 0.8) * 0.6),
-            ),
-        ),
-        ...look.crown(foliage),
-    ]);
+    const head = look.beast
+        ? look.beast.head()
+        : mergeShapes([
+              paintShape(face, paintFace),
+              ...ears.map((ear) =>
+                  paintShape(ear, (_corner, normal) =>
+                      paint.copy(fur).lerp(cream, ramp(normal.x, 0.3, 0.8) * 0.6),
+                  ),
+              ),
+              ...look.crown(foliage),
+          ]);
 
     const hair = mergeShapes(look.hair(foliage));
 

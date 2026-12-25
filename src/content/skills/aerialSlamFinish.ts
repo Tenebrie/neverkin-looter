@@ -1,4 +1,4 @@
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { gainSap } from '../treeSap.ts';
 import { FINISH, SPEAR_ICON } from './aerialSlam.ts';
@@ -15,10 +15,10 @@ export const aerialSlamFinish = definePlayerSkill({
 
     needs: 'melee',
     scales: { damage: 'weapon' },
-    adds: { damage: { spell: 0.9 }, sap: { spell: 0.06 } },
+    adds: { damage: { spell: 0.65 }, sap: { spell: 0.06 } },
     windup: 0.44,
     recovery: 0.4,
-    moveFactor: 0.6,
+    moveFactor: CAST_PACE,
     // Up to the middle of where it lands.
     area: { range: 2.5, arc: toRadians(60) },
     values: { damage: FINISH.damage, sap: FINISH.sap, radius: 2.8, push: 0.4, seconds: 0.15 },

@@ -5,6 +5,7 @@ import {
     describeRollsOn,
     getRarity,
     getTier,
+    openFor,
     RARITIES,
     rollItem,
 } from '../../sim/affixes.ts';
@@ -23,7 +24,7 @@ export const giveCommand = defineWorldCommand({
     name: 'give',
     help: 'Makes an item for you, in your bag if there is room, or else at your feet',
     details: [
-        'It rolls like one that dropped. With affixes but no rarity, it has only those.',
+        'It rolls like one that dropped. With affixes but no rarity, it has only those, and what it always has.',
         'The level is that of the open rift, or 1.',
     ],
     examples: [
@@ -58,6 +59,8 @@ export const giveCommand = defineWorldCommand({
         for (const id of affixes) {
             const its = content.affixes?.[id];
             if (!its) continue;
+            if (its.onlyFor !== undefined && its.onlyFor !== player.kind)
+                throw new CommandError(`${id} is only for the class ${its.onlyFor}`);
             if (its.shelved) throw new CommandError(`${id} is shelved, so nothing rolls it`);
             if (!canRollOn(its, altered)) {
                 const tags = getItemTags(altered);
@@ -84,12 +87,15 @@ export const giveCommand = defineWorldCommand({
             throw new CommandError(
                 `A ${rarity} item has up to ${most} affixes, and up to ${ofEach} of each kind`,
             );
-        const rolled = rollItem(content, kind, level, rarity, world.rng, { wanted: affixes });
+        const rolled = rollItem(openFor(content, player.kind), kind, level, rarity, world.rng, {
+            wanted: affixes,
+        });
+        const keeps = [...affixes, ...(def.inherent ?? [])];
         const made =
             wanted === undefined
                 ? {
                       ...rolled,
-                      affixes: (rolled.affixes ?? []).filter(({ id }) => affixes.includes(id)),
+                      affixes: (rolled.affixes ?? []).filter(({ id }) => keeps.includes(id)),
                   }
                 : rolled;
         const { item: added, isInBag } = simulation.interventions.giveItem(player, {

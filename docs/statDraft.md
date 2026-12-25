@@ -84,11 +84,11 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
 | Type             | From                                     | Leaves behind                                                                                                               |
 | ---------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **Kinetic**      | bullets, arrows, anything thrown or shot | Stagger: wears down stamina, towards a stun. Grows with the projectile's speed and weight.                                  |
-| **Physical**     | blades, spears, fists: landing the blow  | Bleeding: damage over time from wounds, made worse by any physical hit after it.                                            |
-| **Fire**         |                                          | Burning: damage over time, and it melts armor and weapons, so the target has less armor and deals less damage.              |
+| **Physical**     | blades, spears, fists: landing the blow  | Cuts, then Bleeding: damage over time, once more for every time that it breaks out.                                         |
+| **Fire**         |                                          | Heat, then Burning: damage over time that stacks and melts armor and weapons, so both are worth less.                       |
 | **Cold**         |                                          | Chill: slows more and more, up to a freeze.                                                                                 |
 | **Static**       |                                          | Buildup, from attack damage. The first fill shocks; then it fills twice as fast, and each fill strikes with spell power.    |
-| **Nature**       | poison                                   | Poison against the target's current health weakens it: it deals less and takes more. At 100% it dies.                       |
+| **Nature**       | poison                                   | Toxin, then poison against the target's current health: it deals less and takes more. At 100% it dies.                      |
 | **Force**, rare  | magic used directly, without a form      | Soulrend: drains the target's resource. With none left, it drains health into the caster's resource.                        |
 | **Spirit**, rare | for shamans                              | Delirium: nothing until it passes a threshold. Then the target is helpless, and spirit effects can use it, as mind control. |
 
@@ -103,11 +103,11 @@ more health for more players needs more poison by itself.
 **Static is shared, and against the big:** every static hit adds a base and a share of the
 hitter's attack damage to the target's buildup, so attack speed fills it faster, and anyone's hits
 add up. The first fill gives Shock, which deals nothing. While shocked, it fills twice as fast, and
-every fill strikes the target and its friends nearby, for the spell power of whoever completed it,
-who also gets the credit, and reaches further with more spell power. The strike starts the buildup
+every fill strikes the target and its friends nearby, for the spell power of all who filled it, each by their part.
+Whoever completes it gets the credit. It reaches further with more spell power. The strike starts the buildup
 over and renews Shock. Bosses build up half as fast, and it fades a few seconds after the last static
 hit. Small monsters die before they are shocked; big ones are struck again and again. First numbers,
-in `ailments.ts`: 12 + 150% of attack damage a hit, strikes of 200% spell power, 2 m and 0.05 m for
+in `ailments.ts`: 8 + 60% of attack damage a hit, strikes of 200% spell power, 2 m and 0.05 m for
 each point of spell power, up to 5 m, Shock for 4 s, fading 3 s after the last hit, by a full bar in
 2 s.
 

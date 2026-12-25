@@ -63,7 +63,12 @@ export function createPost(
     const values = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4());
     const waves = uniformArray<'vec4'>(values, 'vec4');
 
-    const picture = pass(scene, camera).getTextureNode();
+    const drawn = pass(scene, camera);
+    // Only the smoothed picture is used. All samples of each pixel, with their depth, are up to 300 MB a
+    // frame at 3456x1818, which would be written to memory for nothing.
+    drawn.renderTarget.storeMultisampledColorBuffer = false;
+    drawn.renderTarget.storeMultisampledDepthBuffer = false;
+    const picture = drawn.getTextureNode();
     let bend: THREE.Node<'vec2'> = vec2(0, 0);
     for (let i = 0; i < MAX_WAVES; i++) {
         const wave = waves.element(i) as unknown as THREE.Node<'vec4'>;

@@ -5,6 +5,7 @@ import {
     findAffixDef,
     getAlteredDef,
     getWearerState,
+    isActive,
     readAffixState,
 } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
@@ -69,6 +70,7 @@ export const WEAPON_TYPES: readonly HarmfulType[] = ['physical', 'kinetic'];
 export type ResistanceStat = `${HarmfulType}Resistance`;
 export type IncreaseStat = `${DamageType}Increased`;
 export type BuildUpStat = `${DamageType}BuildUp`;
+export type StatusStat = `${HarmfulType}Status`;
 
 /** Everything that adds up. Shares are fractions: 0.1 is 10%. */
 export type StatName =
@@ -93,16 +95,22 @@ export type StatName =
     | 'haste'
     /** A share faster to attack with weapons, which other skills don't get. */
     | 'weaponSpeed'
-    /** A share faster for cooldowns to recover: 1 is twice as fast. */
+    /** In points, for cooldowns to recover faster, see `getCooldownRate`. */
     | 'tempo'
+    /** A share more ground that everything their skills do around a spot covers, see `getWidening`. */
+    | 'areaOfEffect'
     /** A share faster to walk: 0.1 is 10% faster. */
     | 'movementSpeed'
+    /** The share of what skills slow their user down by that is gone: at 0.1, half speed becomes 55%. */
+    | 'castSlowReduced'
     /** A share faster for the dodge's cooldown to recover, on top of tempo. */
     | 'dodgeRecovery'
     /** A share closer that sleeping monsters let it come before they wake. */
     | 'stealth'
     /** A share more of the status that its hits of a type build up, such as burning for fire. */
     | BuildUpStat
+    /** A share more that the status of a type does: the harm that it brings, or how long it takes away control. */
+    | StatusStat
     /** The share of a buildup beyond what it takes that stays for the next time, see `buildUpTo`. */
     | 'buildUpKept'
     // These stretch what words stand for, see `Content.words`.
@@ -122,12 +130,18 @@ export type StatName =
     | 'barrier'
     /** Seconds sooner that the barrier starts to fill up again after a hit. */
     | 'barrierSooner'
+    /** The share of the damage it deals that comes back as health, see `createVampirism`. */
+    | 'vampirism'
     /** In points, to restore more health to anyone, see `countHealing`. */
     | 'healingPower'
     /** Flat. What whoever hits their owner in melee takes, see `thorns.ts`. */
     | 'thorns'
     /** Health per second. */
     | 'naturalHealthRecovery'
+    /** Added to how much one can have of what their class spends, see `VesselDef`. */
+    | 'resourceLimit'
+    /** More of it every second. */
+    | 'resourceRecovery'
     /** A share more damage that each point of resistance holds. */
     | 'fortitude'
     /** A share faster for resistances to refill. */
@@ -142,7 +156,7 @@ export type Stats = Readonly<
     Record<Exclude<StatName, PointStat>, number> & Record<PointStat, Points>
 >;
 
-type TypeStat = ResistanceStat | IncreaseStat | BuildUpStat;
+type TypeStat = ResistanceStat | IncreaseStat | BuildUpStat | StatusStat;
 
 /** Each by its name, so that a stat can't be missing here. */
 const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
@@ -157,7 +171,9 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     haste: 0,
     weaponSpeed: 0,
     tempo: 0,
+    areaOfEffect: 0,
     movementSpeed: 0,
+    castSlowReduced: 0,
     dodgeRecovery: 0,
     stealth: 0,
     buildUpKept: 0,
@@ -169,9 +185,12 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     armor: 0,
     barrier: 0,
     barrierSooner: 0,
+    vampirism: 0,
     healingPower: 0,
     thorns: 0,
     naturalHealthRecovery: 0,
+    resourceLimit: 0,
+    resourceRecovery: 0,
     fortitude: 0,
     naturalResistanceRecovery: 0,
 };
@@ -182,7 +201,7 @@ const ZERO = Object.assign(
     {},
     ZERO_OF_ITS_OWN,
     ...DAMAGE_TYPES.map(zeroOfType),
-    ...HARMFUL_TYPES.map((type) => ({ [`${type}Resistance`]: 0 })),
+    ...HARMFUL_TYPES.map((type) => ({ [`${type}Resistance`]: 0, [`${type}Status`]: 0 })),
 ) as Readonly<Record<StatName, number>>;
 
 /** Stats that are counted as they are, rather than as shares. Resistances are in points too. */
@@ -194,10 +213,13 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'barrier',
     'barrierSooner',
     'naturalHealthRecovery',
+    'resourceLimit',
+    'resourceRecovery',
     'might',
     'precision',
     'ferocity',
     'haste',
+    'tempo',
     'healingPower',
     'thorns',
     'recentlyLonger',
@@ -214,7 +236,7 @@ export const resistanceOf = (type: HarmfulType): ResistanceStat => `${type}Resis
 
 type Wearer = ActorIdentity &
     Pick<Actor, 'buffs'> &
-    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup'>>;
+    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup' | 'fromMount'>>;
 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
@@ -260,6 +282,8 @@ type ByDef = Map<ActorDef, Stats>;
 const cache = new WeakMap<Content, WeakMap<object, WeakMap<object, ByDef>>>();
 /** What the live affixes come to on top, by which of them hold and what they remember. */
 const liveSums = new WeakMap<Stats, Map<string, Stats>>();
+/** The same with what a mount gives on top. */
+const mountedSums = new WeakMap<Stats, Map<string, Stats>>();
 /** Old versions of what affixes remember never come back, so only the latest few are kept. */
 const LIVE_SUMS_KEPT = 16;
 
@@ -335,6 +359,7 @@ export function listSources(
         const buff = getBuffDef(content, name);
         add(buff.name ?? name, buff.stats, stacks);
     }
+    add('Your mount', actor.fromMount);
     return sources;
 }
 
@@ -342,7 +367,7 @@ export function listSources(
 export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
     const def = findAffixDef(content, id);
     const worn = getWornState(content, actor);
-    if (def?.needs && !def.needs(worn)) return false;
+    if (def && !isActive(def, actor.kind, worn)) return false;
     if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
     const maxHealth = getMaxHealthFrom(content, actor, steady);
@@ -356,6 +381,24 @@ export function isHolding(content: Content, actor: Wearer, item: Item, id: strin
  * kept only for as long as the same ones hold and remember the same.
  */
 export function getStats(content: Content, actor: Wearer): Stats {
+    const own = getOwnStats(content, actor);
+    const { fromMount } = actor;
+    if (!fromMount) return own;
+    const key = JSON.stringify(fromMount);
+    const sums = mountedSums.get(own) ?? new Map<string, Stats>();
+    mountedSums.set(own, sums);
+    const known = sums.get(key);
+    if (known) return known;
+    const sum = copyStats(own);
+    addStats(sum, fromMount);
+    if (sums.size >= LIVE_SUMS_KEPT) sums.clear();
+    const stats = sum as unknown as Stats;
+    sums.set(key, stats);
+    return stats;
+}
+
+/** The same without what their mount gives, see `Actor.fromMount`. */
+function getOwnStats(content: Content, actor: Wearer): Stats {
     const steady = getSteadyStats(content, actor);
     const live = getLiveAffixes(listWornAffixes(content, actor));
     if (live.length === 0) return steady;
@@ -627,10 +670,18 @@ export function getReach(content: Content, actor: Wielder, skill: SkillName, tur
     return getWeaponInTurn(content, actor, skill, turn)?.reach ?? 1;
 }
 
+/** Skills narrower than this go along a line, which isn't an area to grow. In radians, about 20 degrees. */
+const LINE = 0.35;
+
+/** How many times as wide as usual their skills are. The ground they cover grows with its square. */
+export const getWidening = ({ areaOfEffect }: Pick<Stats, 'areaOfEffect'>): number =>
+    Math.sqrt(Math.max(0, 1 + areaOfEffect));
+
 /** How many times as far as its area a skill reaches right now, by its weapon and by `SkillDef.reachBy`. */
 export function getReachNow(content: Content, actor: Actor, skill: SkillName, turn = 0): number {
-    const byWeapon = getReach(content, actor, skill, turn);
     const def = getSkillDef(content, skill);
+    const widening = def.area.arc > LINE ? getWidening(getStats(content, actor)) : 1;
+    const byWeapon = getReach(content, actor, skill, turn) * widening;
     if (!def.reachBy) return byWeapon;
     const stacksOf = (buff: string) => actor.buffs[buff]?.stacks ?? 0;
     return byWeapon * def.reachBy(getSkillValues(content, actor, skill, 0.5, turn), { stacksOf });

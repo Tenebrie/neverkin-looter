@@ -1,5 +1,5 @@
 import type { Rarity } from '../../sim/affixes.ts';
-import { alterDef, getAlteredDef, listAffixesFor } from '../../sim/affixes.ts';
+import { alterDef, getAlteredDef, listAffixesFor, openFor } from '../../sim/affixes.ts';
 import { getItemTags } from '../../sim/itemTags.ts';
 import type { ItemDef } from '../../sim/items.ts';
 import { getLevel } from '../../sim/levels.ts';
@@ -65,7 +65,7 @@ export const dropCommand = defineWorldCommand({
         const canWear = (def: ItemDef) => canEverWear(content, player, def);
         const roll = () => {
             for (let tries = 0; tries < MOST_TRIES; tries++) {
-                const one = rollWanted(content, loot, level, world.rng, {
+                const one = rollWanted(openFor(content, player.kind), loot, level, world.rng, {
                     ...{ isWanted, canWear, rarity },
                 });
                 if (!one) {

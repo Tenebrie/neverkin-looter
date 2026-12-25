@@ -395,7 +395,7 @@ describe('rolling', () => {
         const valuesAt = (level: number) =>
             Object.fromEntries(
                 (
-                    rollItem(grown, 'gloves', level, 'magic', createRng(3), { full: true })
+                    rollItem(grown, 'gloves', level, 'magic', createRng(3), { affixCount: 2 })
                         .affixes ?? []
                 ).map(({ id, value }) => [id, value]),
             );

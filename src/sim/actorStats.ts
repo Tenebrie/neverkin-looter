@@ -1,7 +1,7 @@
 import type { SkillName } from './names.ts';
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
-import { getActorDef, getBuffDef } from './content.ts';
+import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import { getPointShare } from './statPoints.ts';
 import { getMaxHealthFrom, getStats, getWeaponSpeed, usesWeapons } from './stats.ts';
 import type { Actor, ActorIdentity } from './world.ts';
@@ -59,11 +59,35 @@ export function getStamina(content: Content, actor: Actor): StaminaDef | undefin
     return stamina;
 }
 
-/** How much faster or slower its buffs and its movement speed make it move. */
+/** How much faster or slower its buffs and its move speed make it move. */
 export function getMoveFactor(content: Content, actor: Actor): number {
     const factor = multiply(content, actor, (def) => def.moveFactor);
     const buffs = factor < 1 && isHeavy(content, actor) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
     return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
+}
+
+/** How much of what its class spends it can have. Undefined for those who spend nothing. */
+export function getVesselSize(content: Content, actor: Actor): number | undefined {
+    const { vessel } = getActorDef(content, actor);
+    return vessel && vessel.full + getStats(content, actor).resourceLimit;
+}
+
+/** How fast it walks while it uses a skill with this `SkillDef.moveFactor`, compared with its usual speed. */
+export function getCastPace(content: Content, actor: Actor, moveFactor: number): number {
+    if (moveFactor >= 1) return moveFactor;
+    const gone = Math.min(1, Math.max(0, getStats(content, actor).castSlowReduced));
+    return 1 - (1 - moveFactor) * (1 - gone);
+}
+
+/**
+ * How fast it can walk right now, compared with its kind's usual speed: with what it wears and has on it, and while
+ * it uses a skill.
+ */
+export function getWalkPace(content: Content, actor: Actor): number {
+    if (isStunned(content, actor)) return 0;
+    const skill = actor.action && getSkillDef(content, actor.action.skill);
+    const pace = skill ? getCastPace(content, actor, skill.moveFactor) : 1;
+    return pace * getMoveFactor(content, actor);
 }
 
 /** How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`. */
@@ -76,7 +100,7 @@ export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName)
 
 /** How fast its cooldowns recover, compared with usual. */
 export const getCooldownRate = (content: Content, actor: Actor): number =>
-    Math.max(0.1, 1 + getStats(content, actor).tempo);
+    Math.max(0.1, 1 + getPointShare(content, actor, getStats(content, actor).tempo));
 
 export const getDamageTaken = (content: Content, actor: Actor): number =>
     multiply(content, actor, (def) => def.damageTaken);

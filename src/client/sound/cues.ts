@@ -197,6 +197,11 @@ const OTHER_CUES = defineCues({
         candidates: ['loot-armorRare1'],
         ...{ loudness: -7, pitch: 3, variation: 2, voices: 3 },
     },
+    /** An item is picked up, from the ground or in the inventory. */
+    pickUp: {
+        candidates: ['pickUp-clothGrab4'],
+        ...{ loudness: -10, pitch: 3, variation: 2, voices: 2 },
+    },
     /** For a little scrap on the ground, once enemies drop any. */
     scrap: {
         candidates: ['loot-coinSingle'],

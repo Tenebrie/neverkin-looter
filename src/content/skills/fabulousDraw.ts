@@ -1,4 +1,4 @@
-import { toRadians, definePlayerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import {
     applyCard,
     CARD_VARIANTS,
@@ -26,7 +26,7 @@ export const fabulousDraw = definePlayerSkill({
     scales: { damage: 'spell', tower: 'spell' },
     windup: 0.38,
     recovery: 0.4,
-    moveFactor: 0.7,
+    moveFactor: CAST_PACE,
     area: { range: 2.9, arc: toRadians(190) },
     values: { damage: 1.9, tower: 1.1, radius: 2 },
     async execute(ctx) {

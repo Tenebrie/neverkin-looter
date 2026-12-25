@@ -77,10 +77,13 @@ export function getSilhouetteUrl(content: Content, slot: SlotDef): string | unde
  * The bag and what the player wears, in slots laid out as their body says. Items can be picked up, turned,
  * put down, worn and dropped, as in other games of the kind.
  */
+/** What players do in the panel. Where they toss something is for the rest of the game to say. */
+export type PanelAction = Exclude<ItemAction, { type: 'drop' }> | { type: 'drop' };
+
 export function createInventoryPanel(
     host: HTMLElement,
     content: Content,
-    act: (action: ItemAction) => void,
+    act: (action: PanelAction) => void,
 ): InventoryPanel {
     const create = <K extends keyof HTMLElementTagNameMap>(
         tag: K,
@@ -671,7 +674,7 @@ export function createInventoryPanel(
                 stowAsked = inventory.held.id;
                 act({ type: 'stow' });
             }
-            crafting.update(inventory);
+            crafting.update(inventory, player.kind);
             catcher.hidden = !isOpen || !(held || crafting.isUsing);
             heldIcon.hidden = !isOpen || !held;
             // Only open, where cells have a size.

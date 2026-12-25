@@ -71,6 +71,8 @@ const AHEAD = [
         (id) => `${id}: nature on weapon`,
     ),
     'ferocityAgainstPoisoned: nature on weapon',
+    'virulent: nature on weapon',
+    ...['back', 'waist'].map((slot) => `ofTheLifeline: supporting on ${slot}`),
 ];
 
 it('asks only for tags that some item in that slot has or can be given', () => {
@@ -159,6 +161,9 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
     // Any other would be a percentage, a duration, a distance or a count.
     expect(growing.sort()).toEqual(
         [
+            ...['healthy', 'rested', 'mighty', 'soothing', 'precise', 'ferocious', 'hasty'],
+            ...['rhythmic', 'sturdy', 'humming', 'restless'],
+            ...['ofExpressDelivery', 'ofTheOptimist', 'ofThePackMule'],
             ...['ofLastOrders', 'ofPlanting', 'ofTheHarvest', 'ofTheLifeline'],
             ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
             // In points, which are worth less with each level of whoever has them.

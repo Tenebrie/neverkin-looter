@@ -1,5 +1,5 @@
 import type { BuffDef, Vec2 } from '../../sim/api.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { forBriar, FOREST_THEMES } from '../forestLook.ts';
 
 const COST = 5;
@@ -15,7 +15,6 @@ export const fury: BuffDef = {
     theme: FOREST_THEMES.secondary,
     seconds: 0.75,
     maxStacks: 100,
-    showsAmount: true,
 };
 
 /** Slash after slash for as long as there is sap, each wider than the last. */
@@ -34,7 +33,7 @@ export const guardiansFury = definePlayerSkill({
     adds: { damage: { spell: 0.5 }, growth: { spell: 0.1 } },
     windup: 0.16,
     recovery: 0.2,
-    moveFactor: 0.55,
+    moveFactor: CAST_PACE,
     area: { range: 3.6, arc: toRadians(110) },
     // The growth is in percent.
     values: { damage: 1.5, edge: 2.5, growth: 8 },

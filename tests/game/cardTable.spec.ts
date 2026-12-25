@@ -43,10 +43,11 @@ const sitDown = async (page: Page, game: Game) => {
     await askForCards(page);
 };
 
-/** The key opens what the bartender offers, and again takes the first of it. */
+/** The key opens what the bartender says, and again picks the small talk above the usual. */
 const askForCards = async (page: Page) => {
     await page.keyboard.press(INTERACT.code);
     await expect(page.locator('#choice')).toBeVisible();
+    await page.keyboard.press('ArrowUp');
     await page.keyboard.press(INTERACT.code);
 };
 
@@ -206,6 +207,7 @@ test('a key held on the way to the table and let go there does not move us after
     await walkToBar(page, game);
     await page.keyboard.press(INTERACT.code);
     await expect(page.locator('#choice')).toBeVisible();
+    await page.keyboard.press('ArrowUp');
     await page.keyboard.down('KeyS');
     await page.keyboard.press(INTERACT.code);
     await expect(table(page)).toBeVisible();

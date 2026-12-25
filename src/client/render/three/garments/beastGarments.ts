@@ -10,6 +10,7 @@ import {
     createBlock,
     createTube,
     darken,
+    FLAT,
     IRON,
     paintPlain,
     SQUARE,
@@ -182,6 +183,133 @@ export function createCableSaddle({ main, trim }: Dyes): Garment {
                     createBlock([0.02, -0.2, side * 0.3], [0.03, 0.2, 0.03], color(0x6a4a30)),
                     createBlock([0.02, -0.31, side * 0.3], [0.11, 0.05, 0.045], IRON),
                     createBlock([0.16, -0.17, side * 0.3], [0.09, 0.09, 0.035], color(0x26262a)),
+                ]),
+            ],
+        },
+    };
+}
+
+/** Where the hips of whoever sits in a saddle are, seen from the middle of her back. */
+export const SADDLE_SEAT = [-0.1, 0.2, 0] as const;
+
+/** A strap all around her, seen from the middle of her back. */
+const createGirth = (x: number, one: THREE.Color) =>
+    paintShape(
+        createLoft(
+            Array.from({ length: 17 }, (_, index) => {
+                const around = (index / 16) * Math.PI * 2;
+                return {
+                    at: [x, -0.225 + 0.268 * Math.cos(around), 0.262 * Math.sin(around)] as const,
+                    size: [0.032, 0.009] as const,
+                };
+            }),
+            { up: [1, 0, 0], angles: SQUARE },
+        ),
+        paintPlain(one),
+    );
+
+/** A saddle to sit in, on a folded blanket: a deep seat, long flaps, and stirrups. */
+export function createRidingSaddle({ main, trim }: Dyes): Garment {
+    const dark = darken(main, 0.58);
+    const seam = main.clone().lerp(color(0xe8c89a), 0.35);
+    /** Leather or wool that hangs down at a side, by how far down, out and wide it is, all from the spine. */
+    const createFlap = (
+        side: number,
+        rows: readonly (readonly [x: number, y: number, z: number, wide: number])[],
+        one: THREE.Color,
+        thick = 0.014,
+    ) =>
+        paintShape(
+            createLoft(
+                rows.map(([x, y, z, wide]) => ({ at: [x, y, side * z], size: [thick, wide] })),
+                { up: [0, 0.2, side], angles: FLAT, start: 0, end: 0 },
+            ),
+            paintPlain(one),
+        );
+    return {
+        slot: 'back',
+        add: {
+            beastBack: [
+                createPad(trim, 0.58),
+                createGirth(0.03, darken(main, 0.4)),
+                // What the seat rests on.
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [-0.25, 0.075, 0], size: [0.03, 0.13] },
+                            { at: [-0.1, 0.07, 0], size: [0.03, 0.17] },
+                            { at: [0.08, 0.075, 0], size: [0.04, 0.15] },
+                            { at: [0.18, 0.085, 0], size: [0.045, 0.1] },
+                        ],
+                        { sides: 10, start: 0.01, end: 0.02 },
+                    ),
+                    paintPlain(dark),
+                ),
+                // The seat: high behind, deep in the middle, and up again to the pommel.
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [-0.3, 0.225, 0], size: [0.022, 0.1] },
+                            { at: [-0.27, 0.18, 0], size: [0.03, 0.145] },
+                            { at: [-0.2, 0.128, 0], size: [0.032, 0.16] },
+                            { at: [-0.1, 0.108, 0], size: [0.03, 0.15] },
+                            { at: [0.01, 0.112, 0], size: [0.032, 0.115] },
+                            { at: [0.1, 0.14, 0], size: [0.036, 0.075] },
+                            { at: [0.17, 0.18, 0], size: [0.034, 0.055] },
+                        ],
+                        { sides: 10, start: 0.012, end: 0.02 },
+                    ),
+                    paintPlain(main, 0.45),
+                ),
+                ...SIDES.flatMap((side) => [
+                    createFlap(
+                        side,
+                        [
+                            [0, 0, 0.262, 0.29],
+                            [0, -0.12, 0.292, 0.29],
+                            [0, -0.25, 0.294, 0.28],
+                        ],
+                        trim,
+                    ),
+                    createFlap(
+                        side,
+                        [
+                            [0, 0.08, 0.15, 0.13],
+                            [0.01, 0.01, 0.27, 0.15],
+                            [0.03, -0.12, 0.312, 0.17],
+                            [0.045, -0.26, 0.316, 0.165],
+                            [0.05, -0.34, 0.312, 0.12],
+                            [0.05, -0.375, 0.308, 0.06],
+                        ],
+                        dark,
+                    ),
+                    createFlap(
+                        side,
+                        [
+                            [-0.01, 0.105, 0.12, 0.15],
+                            [0, 0.03, 0.272, 0.15],
+                            [0.01, -0.06, 0.318, 0.12],
+                            [0.015, -0.1, 0.326, 0.06],
+                        ],
+                        main,
+                    ),
+                    createBlock([0.02, -0.21, side * 0.338], [0.036, 0.3, 0.012], seam),
+                    // The stirrup.
+                    createBlock([0.02, -0.37, side * 0.34], [0.05, 0.022, 0.026], BRASS),
+                    createBlock(
+                        [-0.022, -0.43, side * 0.34],
+                        [0.016, 0.12, 0.026],
+                        BRASS,
+                        [0, 0, -0.2],
+                    ),
+                    createBlock(
+                        [0.062, -0.43, side * 0.34],
+                        [0.016, 0.12, 0.026],
+                        BRASS,
+                        [0, 0, 0.2],
+                    ),
+                    createBlock([0.02, -0.492, side * 0.34], [0.12, 0.018, 0.06], BRASS),
+                    createBlock([0.13, 0.115, side * 0.095], [0.02, 0.02, 0.02], BRASS),
                 ]),
             ],
         },

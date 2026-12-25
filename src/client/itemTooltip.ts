@@ -159,38 +159,39 @@ function createStat(
 }
 
 /**
- * What the item is before its affixes: its main stat, large, with a weapon's attack speed beside it,
- * its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
+ * What the item is before its affixes: its main stat, large, with the second one beside it, such as a
+ * weapon's attack speed, its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
  */
 function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): void {
-    const { main, speed, others } = listBaseStats(content, def);
+    const { main, second, others } = listBaseStats(content, def);
     const shares = listShares(getItemAlignment(def));
     if (!main && shares.length === 0) return;
     const element = create('base-stats', host);
+    const isWeapon = def.weapon !== undefined;
     if (main) {
         const row = create('main-stats', element);
         // The sword and the clock say enough, and every weapon has both.
-        createStat(row, content, main, 'stat main', speed ? undefined : main.name);
-        if (speed) createStat(row, content, speed, 'stat');
+        createStat(row, content, main, 'stat main', isWeapon ? undefined : main.label);
+        if (second) createStat(row, content, second, 'stat', isWeapon ? undefined : second.label);
     }
     const appendBar = () => {
         if (shares.length > 0) createAlignmentBar(element, content, shares);
     };
     // Under the damage that it is made of, or else after everything the item adds.
-    if (speed) appendBar();
+    if (isWeapon) appendBar();
     if (others.length > 0) {
         const grid = create('other-stats', element);
         for (const stat of others) createStat(grid, content, stat, 'stat', stat.label);
     }
-    if (!speed) appendBar();
+    if (!isWeapon) appendBar();
 }
 
 /**
  * Its tooltip. A header with its picture on the left, and its name in the colour of its rarity,
  * where it goes on this body and its base values to the right; then its affixes, prefixes and
  * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed, and values
- * as they are in their hands, marked where Affix Power raises them; below a
- * line, what it does beyond them and its story. `describeLines` says what each affix reads as, which
+ * as they are in their hands, marked where Affix Power raises them. What it does beyond them comes
+ * before the affixes, and its story last. `describeLines` says what each affix reads as, which
  * the item workshop tries other words for.
  */
 export function describeItem(
@@ -242,6 +243,16 @@ export function describeItem(
         content,
         withAffixTypes(content, item, (rolled) => valueOf(rolled).value),
     );
+    // Right below what it is, as it is what makes it unlike others.
+    if (def.effect) {
+        const details = document.createElement('div');
+        details.className = 'details';
+        tooltip.append(details);
+        const element = line('effect', '', details);
+        appendKeywordText(element, def.effect, keywords, { asNamed: true });
+        const works = !imagined || hasItsNeeds(content, imagined, def);
+        if (def.needs) element.dataset.holds = `${works}`;
+    }
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
@@ -274,17 +285,7 @@ export function describeItem(
             }
         }
     }
-    if (!def.effect && !def.flavor) return tooltip;
-    const details = document.createElement('div');
-    details.className = 'details';
-    tooltip.append(details);
-    if (def.effect) {
-        const element = line('effect', '', details);
-        appendKeywordText(element, def.effect, keywords, { asNamed: true });
-        const works = !imagined || hasItsNeeds(content, imagined, def);
-        if (def.needs) element.dataset.holds = `${works}`;
-    }
-    if (def.flavor) line('flavor', def.flavor, details);
+    if (def.flavor) line('flavor', def.flavor, tooltip);
     return tooltip;
 }
 

@@ -446,6 +446,19 @@
         "page": "https://splice.com/sounds/sample/a30e5ae2964dbdef5ae6c504629826b08bddbb4f380a6b528b8fc1371a2fb758/esm-fg2-fx-footsteps-one-shot-metal-human-boots-dense-heel-toe-05-wav",
         "id": "e7111f9f-952f-45b5-a4f1-99517f266d5f"
     },
+    "pickUp-clothGrab4": {
+        "file": "ESM_SPG_fx_action_grab_pick_up_cloth_movement_grasp_04.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/716c5e0148535c0f3bef8762d24582f02674001637a48c33a7bb9275e684ebf6/esm-spg-fx-action-grab-pick-up-cloth-movement-grasp-04-wav",
+        "id": "c042f9ad-52bb-42ce-9eba-962b73cecc49"
+    },
+    "pickUp-clothGrab7": {
+        "file": "ESM_SPG_fx_action_grab_pick_up_cloth_movement_grasp_07.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/9876371b24b71f9c0af989ba7a414dffa05e6df09ada23416c44888d60d88034/esm-spg-fx-action-grab-pick-up-cloth-movement-grasp-07-wav",
+        "id": "91f136b2-3b0b-494c-8d64-3206f9a3045f",
+        "rejected": "The other one is better."
+    },
     "pointHit-arrowBody54276": {
         "file": "ArrowImpactBody_BW.54276.wav",
         "maker": "Blastwave FX",

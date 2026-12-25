@@ -5,7 +5,7 @@ import { getItemDef } from '../../src/sim/items.ts';
 import { expect, killInRift, listCarried, test } from './fixtures.ts';
 
 // Every monster drops one unique and nothing else, whatever its rank.
-const only: LootRank = { given: [{ rarity: 'magic', unique: 1 }] };
+const only: LootRank = { given: [{ affixes: { 1: 2 }, unique: 1 }] };
 test.use({
     spawns: false,
     viewport: { width: 1280, height: 720 },

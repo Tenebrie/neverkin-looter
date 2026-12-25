@@ -23,12 +23,14 @@ export type {
     WornState,
 } from './affixes.ts';
 export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
+export { getHarmLeft } from './buffs.ts';
 export type {
     ActorDef,
     ClassBodyDef,
     ClassDef,
     Content,
     DamageTypeDef,
+    FormDef,
     GlossaryEntry,
     HealingTypeDef,
     RoomDef,
@@ -47,6 +49,7 @@ export type {
     Power,
     StatLine,
     StatName,
+    StatusStat,
 } from './stats.ts';
 export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';
@@ -56,12 +59,13 @@ export type {
     EntityContext,
     EntityDef,
     Offer,
+    SmallTalk,
     Placement,
     Prop,
     PropDef,
     Talk,
 } from './entities.ts';
-export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
+export type { AffixState, BodyDef, Item, ItemDef, SlotDef } from './items.ts';
 export type { FrogPart, GroundRect, TownspersonName, WornModel } from './models.ts';
 export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';
@@ -81,3 +85,4 @@ export type { AilmentContext } from './ailments.ts';
 export { distanceToLine } from './ties.ts';
 export type { TieDef, TieInUse } from './ties.ts';
 export type { ItemContext, ItemReactions } from './itemReactions.ts';
+export { MOST_VAMPIRISM } from './vampirism.ts';

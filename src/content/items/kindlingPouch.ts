@@ -1,9 +1,10 @@
+import { getHarmLeft } from '../../sim/api.ts';
 import { defineItem } from '../defineItem.ts';
 
-/** Fewer than this many stacks only smoulder out. */
-const LEAST = 5;
-/** Fire damage for each stack of burning. */
-const PER_STACK = 0.6;
+/** Less burning than this only smoulders out. */
+const LEAST = 1;
+/** Fire damage for all that would still have burned. */
+const SHARE = 1.2;
 
 /** Dry moss, wood shavings and a striker. Whatever catches near it, catches well. */
 export const kindlingPouch = defineItem({
@@ -23,16 +24,16 @@ export const kindlingPouch = defineItem({
         seed: 30,
         size: 512,
     },
-    stats: { fireResistance: 15 },
+    stats: { armor: 1, fireResistance: 15 },
     types: { fire: 0.3 },
     effect: 'Enemies that die burning go up in flames. The hotter they burned, the more fire damage around them, and the farther it reaches.',
     flavor: 'Whatever goes in comes out warmer. Its last owner learned this about their keys.',
     react: {
         kill(ctx, { target, had }) {
-            const stacks = had['burning']?.stacks ?? 0;
-            if (stacks < LEAST) return;
-            const radius = 1.8 + stacks / 50;
-            ctx.explode(target.position, radius, stacks * PER_STACK, { fire: 1 });
+            const burning = getHarmLeft(had['burning']);
+            if (burning < LEAST) return;
+            const radius = Math.min(4, 1.8 + burning / 25);
+            ctx.explode(target.position, radius, burning * SHARE, { fire: 1 });
         },
     },
 });

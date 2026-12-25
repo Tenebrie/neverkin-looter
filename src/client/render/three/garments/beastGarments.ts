@@ -23,6 +23,8 @@ const paint = new THREE.Color();
 const STRIP = [-0.56, -0.48, -0.4, -0.3, -0.2, -0.1, 0, 0.08, 0.16];
 /** How far a drape reaches behind its slit, down to the root of her tail. */
 const TO_TAIL = 0.14;
+/** How far around the arc of a drape's hem goes until it is at its longest, where 1 is at her tail. */
+const ARC = 0.65;
 /** How wide a drape's hem is. */
 const HEM = 0.04;
 
@@ -196,8 +198,11 @@ function createDrape({
     strip,
     ...look
 }: {
-    /** How high above the ground it ends, all around but at her tail. */
-    hem: number;
+    /**
+     * How high above the ground it ends: in front, where her knees come up as she runs, and at its longest,
+     * over her back. In between it is an arc.
+     */
+    hem: { front: number; back: number };
     /** How far out every other column stands at the hem, in metres, in folds that run down from the waist. */
     folds?: number;
     strip: { width: number; color: THREE.Color; shine?: THREE.Color };
@@ -217,8 +222,10 @@ function createDrape({
     /** Down from where it is sewn on. At the back, it ends above the root of her tail, which comes out under it. */
     const lay = (around: number) => {
         const path = layOnBack(around);
+        const share = Math.abs(Math.atan2(Math.sin(around), Math.cos(around))) / Math.PI;
+        const raised = (1 + Math.cos(Math.PI * Math.min(1, share / ARC))) / 2;
         const isOut = Math.cos((around * look.columns) / 2) > 0;
-        const full = path.measureTo(hem - (isOut ? folds / 2 : 0));
+        const full = path.measureTo(hem.back + (hem.front - hem.back) * raised);
         const behind = Math.max(0, -Math.cos(around));
         const atTail = behind ** 48;
         return {
@@ -263,7 +270,7 @@ function createDrape({
 /** Rubber in thick flaps, with rivets of steel. */
 export const createBarding = ({ main, trim }: Dyes): Garment => {
     const { add, ...drape } = createDrape({
-        ...{ hem: 0.94, columns: 20, stiffness: 2.4 },
+        ...{ hem: { front: 1.04, back: 0.92 }, columns: 20, stiffness: 2.4 },
         strip: { width: 0.09, color: trim },
         paint: (column, row, isInside) =>
             paint
@@ -288,7 +295,7 @@ export const createBarding = ({ main, trim }: Dyes): Garment => {
 export const createCaparison = ({ main, trim }: Dyes): Garment => ({
     slot: 'back',
     ...createDrape({
-        ...{ hem: 0.73, folds: 0.06, columns: 32, stiffness: 1.1 },
+        ...{ hem: { front: 1.05, back: 0.69 }, folds: 0.06, columns: 32, stiffness: 1.1 },
         strip: { width: 0.06, color: trim, shine: color(0xc79aff) },
         paint: (column, row, isInside) =>
             paint

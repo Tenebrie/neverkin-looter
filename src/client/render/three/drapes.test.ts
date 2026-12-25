@@ -108,16 +108,22 @@ function createWearer(name: GarmentName, create = createDryad) {
                     );
             return found;
         },
-        /** From the waist down to the hem, straight ahead: how far out the cloth is, at each height. */
-        traceFront() {
+        /**
+         * From the waist down to the hem: how far out the cloth is, at each height, `around` from straight
+         * ahead to her right.
+         */
+        trace(around = 0) {
             body.updateMatrixWorld(true);
-            const line: { y: number; x: number }[] = [];
+            const line: { y: number; out: number }[] = [];
+            const way = new THREE.Vector3(Math.cos(around), 0, Math.sin(around));
             for (let y = 1.4; y > 0.5; y -= 0.05) {
-                const x = reach([cloth], new THREE.Vector3(0, y, 0), new THREE.Vector3(1, 0, 0));
-                if (x !== undefined) line.push({ y, x });
+                const out = reach([cloth], new THREE.Vector3(0, y, 0), way);
+                if (out !== undefined) line.push({ y, out });
             }
             return line;
         },
+        /** Where every corner of the cloth is, as seen from the deer. */
+        listCorners: () => Float32Array.from(cloth.geometry.getAttribute('position').array),
     };
 }
 
@@ -142,24 +148,63 @@ it.each(['caparison', 'barding'] as const)(
     (name) => {
         const wearer = createWearer(name);
         for (let frame = 0; frame < 60; frame++) wearer.move(0);
-        const line = wearer.traceFront();
-        const steps = line.slice(1).map(({ x }, index) => x - (line[index]?.x ?? x));
+        const line = wearer.trace();
+        // Down to where her knees come up.
+        expect(line.length).toBeGreaterThan(6);
+        const steps = line.slice(1).map(({ out }, index) => out - (line[index]?.out ?? out));
         // Out by no more than it goes down, and never back in below something that stands out.
         expect(Math.max(...steps)).toBeLessThan(0.06);
         expect(Math.min(...steps)).toBeGreaterThan(-0.005);
         // Close to the waist right under it.
-        for (const { x, y } of line.filter((one) => one.y > 1.2))
-            expect(x).toBeLessThan(0.17 + (1.44 - y) * 0.95);
+        for (const { out, y } of line.filter((one) => one.y > 1.2))
+            expect(out).toBeLessThan(0.17 + (1.44 - y) * 0.95);
     },
 );
 
-it('hangs down to the middle of the forelegs, as low in front as at the sides', () => {
-    const wearer = createWearer('caparison');
+it.each([
+    ['caparison', 0.3],
+    ['barding', 0.1],
+] as const)('is shortest in front and falls to its full length in an arc: %s', (name, least) => {
+    const wearer = createWearer(name);
     for (let frame = 0; frame < 60; frame++) wearer.move(0);
-    const lowest = wearer.traceFront().at(-1)?.y ?? Infinity;
-    expect(lowest).toBeLessThan(0.8);
-    expect(lowest).toBeGreaterThan(0.6);
+    const getHem = (around: number) => wearer.trace(around).at(-1)?.y ?? Infinity;
+    const hems = [0, 0.4, 0.8, 1.2, 1.6, 2].map(getHem);
+    // The rays are 5 cm apart, and folds hang a little unevenly.
+    for (const [index, hem] of hems.entries())
+        expect(hem).toBeLessThan((hems[index - 1] ?? Infinity) + 0.06);
+    expect(hems[0]).toBeGreaterThan(0.95);
+    expect((hems[0] ?? 0) - (hems.at(-1) ?? 0)).toBeGreaterThan(least - 0.06);
+    // The same on both sides.
+    for (const around of [0.4, 0.8, 1.2, 1.6, 2])
+        expect(Math.abs(getHem(around) - getHem(-around))).toBeLessThan(0.06);
 });
+
+it.each(['caparison', 'barding'] as const)(
+    "is hardly pushed by the forelegs' knees at a full run: %s",
+    (name) => {
+        const wearer = createWearer(name);
+        const outs: number[][] = [[], [], []];
+        let [last, before]: (Float32Array | undefined)[] = [];
+        let jolt = 0;
+        for (let frame = 0; frame < 150; frame++) {
+            wearer.move(7);
+            if (frame < 60) continue;
+            // In front of either knee, and between them, right above the hem.
+            for (const [index, around] of [-0.4, 0, 0.4].entries())
+                outs[index]?.push(wearer.trace(around).find(({ y }) => y < 1.11)?.out ?? 0);
+            const now = wearer.listCorners();
+            if (last && before)
+                for (let index = 0; index < now.length; index++) {
+                    const [a = 0, b = 0, c = 0] = [before[index], last[index], now[index]];
+                    jolt = Math.max(jolt, Math.abs(c - 2 * b + a));
+                }
+            [before, last] = [last, now];
+        }
+        for (const out of outs) expect(Math.max(...out) - Math.min(...out)).toBeLessThan(0.04);
+        // How much further any corner moves in one frame than in the frame before.
+        expect(jolt).toBeLessThan(0.09);
+    },
+);
 
 it.each([
     ['caparison', 3, 0],

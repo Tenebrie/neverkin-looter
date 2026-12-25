@@ -61,9 +61,9 @@ export function getStatName(content: Content, stat: StatName): string {
     const known = NAMES[stat];
     if (known) return known;
     const type = DAMAGE_TYPES.find((one) => stat.startsWith(one)) ?? 'physical';
+    if (stat.endsWith('BuildUp')) return `[[${getBuildUpName(content, type)}]]`;
     const name = getTypeName(content, type);
-    if (stat.endsWith('Resistance')) return getResistanceName(name);
-    return stat.endsWith('BuildUp') ? `[[${getBuildUpName(name)}]]` : `${name} Damage`;
+    return stat.endsWith('Resistance') ? getResistanceName(name) : `${name} Damage`;
 }
 
 const round = (value: number) => Number(value.toFixed(1));
@@ -157,7 +157,7 @@ function describeStat(content: Content, stat: StatName, value: number): string {
     if (MORE_STATS.has(stat)) return `${round(value * 100)}% [[more]] damage`;
     const percent = `${Math.round(value * 100)}%`;
     if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
-    if (stat === 'buildUpKept') return `Keep ${percent} of excess [[Buildup]]`;
+    if (stat === 'buildUpKept') return `Keep ${percent} of excess [[Status Buildup]]`;
     if (stat === 'recentlyLonger')
         return `Your actions count as [[recent|recently]] for ${round(value)} s longer`;
     if (stat === 'stationaryLonger')

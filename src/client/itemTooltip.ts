@@ -1,7 +1,7 @@
-import { findAffixDef, getAlteredDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
+import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
-import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
+import type { BodyDef, Item, ItemDef, RolledAffix, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { isHolding } from '../sim/stats.ts';
@@ -10,7 +10,12 @@ import { changeInventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { getAffixValue, getWornState } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
-import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
+import {
+    createAlignmentBar,
+    getItemAlignment,
+    listShares,
+    withAffixTypes,
+} from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingText } from './likingIcon.ts';
@@ -223,9 +228,17 @@ export function describeItem(
     if (kind !== undefined) line('kind', kind, heading);
     const fit = describeFit(def, body, listAllBodies(content));
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    appendBaseStats(heading, content, getAlteredDef(content, item));
     const keywords = getKeywords(content);
     const imagined = wearer && imagineWearing(content, wearer, item);
+    const valueOf = (rolled: RolledAffix) =>
+        imagined
+            ? getAffixValue(content, imagined, item, rolled)
+            : { value: rolled.value, power: 0 };
+    appendBaseStats(
+        heading,
+        content,
+        withAffixTypes(content, item, (rolled) => valueOf(rolled).value),
+    );
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
@@ -235,9 +248,7 @@ export function describeItem(
             if (!affix) continue;
             // The lines of one affix, whose name shows beside them on request.
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
-            const { value, power } = imagined
-                ? getAffixValue(content, imagined, item, rolled)
-                : { value: rolled.value, power: 0 };
+            const { value, power } = valueOf(rolled);
             group.dataset.name = [
                 affix.name,
                 ...(power > 0 ? [`▲ ${Math.round(power * 100)}%`] : []),

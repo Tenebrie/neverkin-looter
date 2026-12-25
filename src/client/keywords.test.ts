@@ -3,7 +3,14 @@ import type { AffixDef } from '../sim/affixes.ts';
 import type { Content, HealingTypeDef } from '../sim/content.ts';
 import type { DamageType } from '../sim/stats.ts';
 import { DAMAGE_TYPES } from '../sim/stats.ts';
-import { collectKeywords, findKeywords, getKeyword, getKeywords } from './keywords.ts';
+import { content as game } from '../content/gameContent.ts';
+import {
+    collectKeywords,
+    findKeywords,
+    getBuildUpName,
+    getKeyword,
+    getKeywords,
+} from './keywords.ts';
 import { describeAffix } from './statText.ts';
 
 const theme = { hot: 0, main: 0, deep: 0 };
@@ -119,4 +126,9 @@ it('explain what an affix that alters its item opens it to, by the affixes that 
     const keywords = getKeywords(content);
     expect(getKeyword(keywords, 'Kind modifiers')?.description).toContain('Helping and Healing.');
     expect(getKeyword(keywords, 'Fire modifiers')?.description).toContain('none yet');
+});
+
+it('calls what a type builds up by the status that it leaves', () => {
+    expect(getBuildUpName(game, 'physical')).toBe('Bleeding Buildup');
+    expect(getBuildUpName(game, 'static')).toBe('Static Buildup');
 });

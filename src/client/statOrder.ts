@@ -60,10 +60,10 @@ export function listStatLines(def: AffixDef, item: Item, { id, value }: RolledAf
     ].filter((line) => line !== undefined);
 }
 
-/** What makes something else of the item comes first, then stats, and then what only a text describes. */
+/** Alignment comes first, as it goes before weak alignment, then what makes something else of the item, then stats, and then what only a text describes. */
 function rankAffix(def: AffixDef, item: Item, rolled: RolledAffix): number {
-    if (def.alters) return -2;
-    if (def.types) return -1;
+    if (def.types) return -2;
+    if (def.alters) return -1;
     const [first] = listStatLines(def, item, rolled).flatMap(listStats);
     return first ? (findStatRank(first[0]) ?? ORDER.length) : ORDER.length;
 }

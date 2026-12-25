@@ -35,9 +35,9 @@ const WOUND_FADE = 0.4;
 
 export const wounded: BuffDef = {
     condition: true,
-    name: 'Wounded',
+    name: 'Bleeding',
     icon: 'M12 3 C12 3 5 11 5 15 A7 7 0 0 0 19 15 C19 11 12 3 12 3 Z',
-    description: 'Bleeding. Every physical or kinetic hit makes it worse.',
+    description: 'Loses health over time. Every physical or kinetic hit makes it worse.',
     theme: BLOOD,
     vfx: { mark: 'drops', full: 400 },
     seconds: 3,

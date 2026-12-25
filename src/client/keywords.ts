@@ -44,10 +44,22 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** What the resistance to a type is called, by the type's name. */
 export const getResistanceName = (typeName: string) => `${typeName} Resistance`;
 
-/** The alignment, weak alignment and buildup of a type are keywords of their own, in its colour. */
+/** The alignment and weak alignment of a type are keywords of their own, in its colour. */
 export const getAlignmentName = (typeName: string) => `${typeName} Alignment`;
 export const getWeakAlignmentName = (typeName: string) => `${typeName} Weak Alignment`;
-export const getBuildUpName = (typeName: string) => `${typeName} Buildup`;
+
+/** The status that hits of a type leave, as texts call it. Some types leave none. */
+const findStatusName = (content: Content, type: DamageType): string | undefined => {
+    const { ailment } = content.damageTypes?.[type] ?? {};
+    return ailment && content.buffs?.[ailment]?.name;
+};
+
+/** What a type builds up, by the status that it leaves, such as `Bleeding Buildup` for physical. */
+export function getBuildUpName(content: Content, type: DamageType): string {
+    const status = findStatusName(content, type) ?? content.damageTypes?.[type]?.name ?? type;
+    // Static's status is a buildup itself.
+    return status.endsWith(' Buildup') ? status : `${status} Buildup`;
+}
 
 /** What a tag or a type is called where affixes ask for it, such as `Fire`. */
 export function getAskedName(content: Content, tag: string): string {
@@ -112,10 +124,12 @@ export function collectKeywords(content: Content): Keyword[] {
             onlyWhereMarked,
         }),
     );
+    const named = new Set(Object.values(content.buffs ?? {}).map(({ name }) => name));
     const fromTypes = DAMAGE_TYPES.flatMap((type): Keyword[] => {
         const def = content.damageTypes?.[type];
         if (!def) return [];
-        const left = def.ailment && content.buffs?.[def.ailment]?.name;
+        const left = findStatusName(content, type);
+        const buildUp = getBuildUpName(content, type);
         const heals = isHealingType(type);
         const leaves = left
             ? `${heals ? 'It leaves' : 'Hits leave'} [[${left}]].`
@@ -123,6 +137,14 @@ export function collectKeywords(content: Content): Keyword[] {
         const description = [def.description, leaves].filter(Boolean).join(' ');
         // What a type that heals does is unlike all others, so it says so itself.
         const healing = heals && def.description ? ` ${def.description}` : '';
+        // It looks like the status that it is named after.
+        const leftBuff = def.ailment && content.buffs?.[def.ailment];
+        const leftLook = leftBuff
+            ? {
+                  ...(leftBuff.icon !== undefined && { icon: leftBuff.icon }),
+                  ...(leftBuff.theme && { color: leftBuff.theme.main }),
+              }
+            : {};
         const look = { ...(def.icon !== undefined && { icon: def.icon }), color: def.theme.main };
         return [
             { name: def.name, description, ...look, onlyWhereMarked: false },
@@ -149,13 +171,13 @@ export function collectKeywords(content: Content): Keyword[] {
                 ...look,
                 onlyWhereMarked: true,
             },
-            // A status that is itself a buildup, such as Static's, has a name and an explanation already.
-            ...(left && left !== getBuildUpName(def.name)
+            // Those that fill a bar, such as Dazed's, are buffs that explain themselves.
+            ...(left && !named.has(buildUp)
                 ? [
                       {
-                          name: getBuildUpName(def.name),
-                          description: `The [[Buildup]] of [[${def.name}]]: how much [[${left}]] your ${heals ? 'healing' : 'hits'} of that type leave${heals ? 's' : ''}.`,
-                          ...look,
+                          name: buildUp,
+                          description: `A [[Status Buildup]]: how much [[${left}]] your [[${def.name}]] ${heals ? 'healing leaves' : 'hits leave'}.`,
+                          ...leftLook,
                           onlyWhereMarked: true,
                       },
                   ]

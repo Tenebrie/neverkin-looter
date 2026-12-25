@@ -8,7 +8,7 @@ export const ofPlanting = defineAffix({
     name: 'of Planting',
     kind: 'suffix',
     family: 'planting',
-    rollsOn: { torso: 'any', legs: 'any', feet: 'any', hooves: 'any', weapon: 'any' },
+    rollsOn: { torso: 'any', legs: 'any', feet: 'any', hooves: 'any' },
     tiers: [{ level: 1, min: 8, max: 8 }],
     grows: true,
     when: {

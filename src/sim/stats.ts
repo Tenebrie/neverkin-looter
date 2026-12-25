@@ -644,6 +644,13 @@ function addMix(sum: Partial<Record<DamageType, number>>, mix: DamageMix, part =
         if (share > 0) sum[type] = (sum[type] ?? 0) + share * part;
 }
 
+/** Several mixes in one. */
+export function sumMixes(mixes: readonly DamageMix[]): DamageMix {
+    const sum: Partial<Record<DamageType, number>> = {};
+    for (const mix of mixes) addMix(sum, mix);
+    return sum;
+}
+
 /** What someone's damage is made of, by where it comes from. */
 export interface Alignment {
     /** What items and affixes align them with. More than 1 in all if those add up to that. */

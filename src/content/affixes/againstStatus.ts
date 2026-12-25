@@ -65,7 +65,7 @@ const STATUSES: readonly Status[] = [
         defence: { armor: 'of the Herbalist', thorns: 'of the Nettle' },
     },
     {
-        ...{ word: 'Wounded', buff: 'wounded', type: 'physical' },
+        ...{ word: 'Bleeding', buff: 'wounded', type: 'physical' },
         offence: { might: 'of the Butcher', precision: 'of the Shark', ferocity: 'of the Surgeon' },
         defence: { armor: 'of the Bandage', thorns: 'of Rubbed-in Salt' },
     },
@@ -130,7 +130,8 @@ function defineAgainst(
             stats: (value) => ({ [stat]: value }),
         },
     });
-    return [`${stat}Against${word}`, def];
+    // By the buff, so that items keep their affixes when its name changes.
+    return [`${stat}Against${buff.charAt(0).toUpperCase()}${buff.slice(1)}`, def];
 }
 
 const entriesOf = <Name extends string>(names: Readonly<Record<Name, string>>) =>

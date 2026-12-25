@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { getItemAlignment, listShares } from './alignmentBar.ts';
+import type { AffixDef } from '../sim/affixes.ts';
+import { content } from '../content/gameContent.ts';
+import { getItemAlignment, listShares, withAffixTypes } from './alignmentBar.ts';
 
 const sharesOf = (def: Parameters<typeof getItemAlignment>[0]) =>
     listShares(getItemAlignment(def)).map(({ type, share, isWeak }) => [
@@ -37,5 +39,20 @@ it('shares the bar out above 100%', () => {
     expect(listShares({ own: { fire: 0.5, cold: 1.5 }, weak: {} })).toEqual([
         { type: 'fire', share: 0.25, isWeak: false },
         { type: 'cold', share: 0.75, isWeak: false },
+    ]);
+});
+
+it('counts what the affixes of an item align with, before its weak alignment', () => {
+    const [weighted] = Object.entries((content.affixes ?? {}) as Record<string, AffixDef>).find(
+        ([, { alters }]) => alters?.weakType === 'kinetic',
+    )!;
+    const affixes = [
+        { id: weighted, value: 1 },
+        { id: 'galvanised', value: 30 },
+    ];
+    const def = withAffixTypes(content, { id: 1, kind: 'ashSpear', affixes }, ({ value }) => value);
+    expect(sharesOf(def)).toEqual([
+        ['static', 30, false],
+        ['kinetic', 70, true],
     ]);
 });

@@ -10,8 +10,8 @@ export const brimming = defineAffix({
     family: 'overflow',
     rollsOn: { weapon: 'any' },
     tiers: [
-        { level: 1, min: 40, max: 60 },
-        { level: 6, min: 50, max: 80 },
+        { level: 1, min: 20, max: 30 },
+        { level: 6, min: 25, max: 40 },
     ],
     stats: (value) => ({ buildUpKept: value / 100 }),
     details: 'While someone has what it built up to, the rest waits, and nothing adds to it',

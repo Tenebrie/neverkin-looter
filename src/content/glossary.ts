@@ -240,9 +240,9 @@ export const glossary = {
             'What a damage type leaves on whoever it hits, such as Burning, Chilled or Frozen, Static Buildup or Shocked. Each type counts once.',
     },
     buildUp: {
-        name: 'Buildup',
+        name: 'Status Buildup',
         description:
-            'How much of its status a hit of a type leaves: wounds for physical, a daze for kinetic, burning for fire, chill for cold, Static Buildup for static, poison for nature and Regeneration for life.',
+            'How much of its status a hit of a type leaves: Bleeding for physical, Dazed for kinetic, Burning for fire, Chilled for cold, Static Buildup for static, Poisoned for nature and Regeneration for life.',
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },

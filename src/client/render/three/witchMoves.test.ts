@@ -1,3 +1,3 @@
-import { BODIES, testMovesOf } from './testBodyMoves.ts';
+import { testMovesOf } from './testBodyMoves.ts';
 
-testMovesOf(BODIES.filter((name) => name.startsWith('witch')));
+testMovesOf(['witch']);

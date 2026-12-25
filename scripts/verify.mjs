@@ -36,7 +36,7 @@ const playwrightReport = join(reports, 'playwright.json');
 const extraArgs = {
     // Fewer workers than by default, which would take every core and leave the linter waiting.
     test: [
-        '--maxWorkers=45%',
+        '--maxWorkers=65%',
         '--reporter=default',
         '--reporter=json',
         `--outputFile.json=${vitestReport}`,

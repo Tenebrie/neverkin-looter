@@ -10,8 +10,9 @@ import type { Grip } from './moves/moveTypes.ts';
 import { weaponModels } from './weaponShapes.ts';
 import { dressActor } from './wornModels.ts';
 
-// What every body with hands is tested for, with every move. It takes a while, so the bodies are spread over
-// several files, which run at the same time: `dancerMoves.test.ts`, `witchMoves.test.ts` and `otherBodyMoves.test.ts`.
+// What every body with hands is tested for, with every move. It takes a while, above all for cloth, so slow bodies
+// have a file of their own, called `<body>Moves.test.ts`, and these run at the same time.
+// `otherBodyMoves.test.ts` tests everyone else.
 
 const createMaterial = (color: number) => new THREE.MeshStandardNodeMaterial({ color });
 /** About as long as most moves take when nobody hurries. */
@@ -103,8 +104,9 @@ function perform(body: Body, name: Move, step: number) {
 }
 
 /** Tests every move on these bodies. */
-export const testMovesOf = (bodies: readonly string[]) =>
+export const testMovesOf = (bodies: readonly (typeof ACTOR_MODEL_NAMES)[number][]) =>
     describe.each(bodies)('%s', (name) => {
+        if (!BODIES.includes(name)) throw new Error(`Nobody with hands is called ${name}`);
         it.each(MOVE_NAMES)('does %s without a jump', (move) => {
             const grip = [...HELD.keys()].find((one) => getClip(move, one)) ?? 'fist';
             const [long, short] = [1 / 120, 1 / 480].map((step) => {

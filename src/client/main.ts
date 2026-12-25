@@ -14,7 +14,7 @@ import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { isInUse } from '../sim/skills.ts';
 import type { ItemAction } from '../sim/inventory.ts';
-import { findRoomFor, getWornItems } from '../sim/inventory.ts';
+import { getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import { getItemDef } from '../sim/items.ts';
 import { planTrade } from '../sim/trading.ts';
@@ -49,6 +49,7 @@ import { createKeywordStack } from './keywordStack.ts';
 import { createFpsCounter } from './fpsCounter.ts';
 import { createLabels } from './labels.ts';
 import type { ScreenRect } from './render/renderer.ts';
+import { DROP_SECONDS } from './render/renderer.ts';
 import { createAimEase, createLockOn, createLockOnMark, LOCK_ON_CODES } from './lockOn.ts';
 import { createMenu } from './menu.ts';
 import { collectPageErrors } from './pageErrors.ts';
@@ -66,7 +67,7 @@ import {
     listPickAreas,
 } from './targetFrame.ts';
 import { createFixedStep } from './timing.ts';
-import { createDropViews, isUniqueDrop } from './view/dropViews.ts';
+import { describeDrops, isUniqueDrop } from './view/dropViews.ts';
 import { getClothesSold } from './view/clothesSold.ts';
 import { describeEntities } from './view/entityViews.ts';
 import { createTerminal } from './terminal/terminal.ts';
@@ -324,6 +325,17 @@ const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
     const person = plainEntities.find((other) => other.id === id);
     return person && getEntityDestination(person, getEntityDef(content, person.kind).reach ?? 0);
 });
+/** What we last tried to pick up, and when it had dropped then. */
+let askedFor: { id: number; droppedAt: number } | undefined;
+/** Without room for it, it has dropped again. Only the server knows that of a unique that nobody has discovered. */
+const sayIfNoRoom = () => {
+    if (!askedFor) return;
+    const { id, droppedAt } = askedFor;
+    const drop = session.world.drops.find((other) => other.id === id);
+    if (drop?.droppedAt === droppedAt) return;
+    askedFor = undefined;
+    if (drop) hud.say('Not enough space');
+};
 /** Picks something up if it can, walking there first if needed, or says why not. */
 const pickUp = (id: number, toHand = false) => {
     const { player, world } = session;
@@ -336,16 +348,10 @@ const pickUp = (id: number, toHand = false) => {
     if (!canPickUp(drop, player, world.tick)) hud.say('It dropped for someone else');
     // Walks there first, and comes back here once it is close.
     else if (isFar) walkToGoal.start({ type: 'drop', id, toHand });
-    else if (!plan) hud.say('No room in the bag, and your hand is full');
-    else {
+    else if (plan) {
         itemActions.push(action);
-        // Without room in the bag, it is in the hand, which needs the inventory open. What we don't
-        // know yet, only the server puts there.
-        const { bag = [] } = player.inventory ?? {};
-        const isHeld = drop.unidentified
-            ? !findRoomFor(content, 'bag', bag, drop.unidentified.shape)
-            : plan.inventory.held?.id === drop.item.id;
-        if (isHeld) inventory.open();
+        askedFor = { id, droppedAt: drop.droppedAt };
+        if (plan.inventory.held?.id === drop.item.id) inventory.open();
         else if (getWornItems(plan.inventory).some((item) => item.id === drop.item.id))
             hud.say(`Put on ${getDropName(content, drop)}`);
     }
@@ -363,7 +369,6 @@ const dropLabels = createDropLabels(
     },
     createItemTooltip(document.body, content, GROUND_TOOLTIP),
 );
-const describeDrops = createDropViews(content);
 const NAMELESS_STORED_AS = 'entailorment-nameless-items';
 let areItemsNamed = localStorage.getItem(NAMELESS_STORED_AS) !== 'true';
 const reportBox = createReportBox(document.body, () => {
@@ -597,6 +602,7 @@ const advance = createFixedStep(() => {
     // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
+    sayIfNoRoom();
     const walk = walkToGoal.step(player, session.ground, getRadius(content, player));
     if (walk?.type === 'arrive') {
         const { goal } = walk;
@@ -869,7 +875,7 @@ function runFrame(time: number) {
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
         const { view, dropViews } = profiler.time('view', () => {
             const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
-            return { view, dropViews: describeDrops(drops, tick, view.time) };
+            return { view, dropViews: describeDrops(content, drops, shown.time, paused) };
         });
         const { events, actors, time: shownTime } = shown;
         const heard = {
@@ -964,9 +970,13 @@ function runFrame(time: number) {
             return { ...middle, radius: Math.max(28, (middle.y - top.y) * 4.5) };
         };
         const isPeeking = input.isHeld(PEEK_ITEM_NAMES.codes);
+        // In the air, a name would only be in the way of seeing it fly.
+        const landed = new Set(
+            dropViews.drops.flatMap(({ id, age }) => (age >= DROP_SECONDS ? [id] : [])),
+        );
         dropLabels.show(
             drops.flatMap((drop) =>
-                isInSight(drop.position)
+                landed.has(drop.id) && isInSight(drop.position)
                     ? [
                           {
                               id: drop.id,

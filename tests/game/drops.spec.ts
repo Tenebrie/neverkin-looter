@@ -2,6 +2,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { dropTable } from '../../src/content/dropTable.ts';
 import { getRarity } from '../../src/sim/affixes.ts';
 import { getActorDef } from '../../src/sim/content.ts';
+import { addToBag } from '../../src/sim/inventory.ts';
 import { expect, killInRift, layOut, listCarried, test, untilFree, untilUsed } from './fixtures.ts';
 
 // Every monster drops one rare, whatever its rank.
@@ -277,4 +278,41 @@ test('a name on the ground shows under an open window, which takes the pointer',
     await expect(label).not.toHaveClass(/pointed-at/);
     await page.keyboard.press('KeyI');
     await expect(label).toHaveClass(/pointed-at/);
+});
+
+test('without room for it, an item falls back to where it lay, and only then has its name again', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=three');
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (!player?.inventory) throw new Error('Nobody plays');
+    const { body } = getActorDef(content, player);
+    // Nothing fits in the bag, or on them.
+    const kind = 'patchworkSkirt';
+    let filled = player.inventory;
+    for (const { name } of body?.slots ?? [])
+        filled = {
+            ...filled,
+            worn: { ...filled.worn, [name]: { id: game.world.nextId++, kind } },
+        };
+    for (let more: typeof filled | undefined = filled; more;) {
+        filled = more;
+        more = addToBag(content, filled, { id: game.world.nextId++, kind });
+    }
+    player.inventory = filled;
+    layOut(game, player.id, [{ kind }], player.position);
+    const label = page.locator('.drop-label');
+    await expect(label).toBeVisible();
+    const [before] = game.world.drops;
+    await page.keyboard.press('KeyF');
+    await expect(page.getByText('Not enough space')).toBeVisible();
+    await expect(label).toHaveCount(0, { timeout: 1000 });
+    await page.screenshot({ path: testInfo.outputPath('noRoom.png') });
+    await expect(label).toBeVisible();
+    const [after] = game.world.drops;
+    expect(after).toMatchObject({ id: before?.id, position: before?.position, owner: player.id });
+    expect(after?.droppedAt).toBeGreaterThan(before?.droppedAt ?? Infinity);
+    expect(player.inventory).toEqual(filled);
+    await expect(page.locator('#inventory')).toBeHidden();
 });

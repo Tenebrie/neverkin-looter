@@ -1,4 +1,4 @@
-import { getMaxHealth } from '../sim/actorStats.ts';
+import { getMaxHealth, getWalkPace } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
 import {
@@ -148,8 +148,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             line(defence, 'Healing Power', inPoints('healingPower'));
         if (stats.thorns !== 0)
             line(defence, 'Thorns', whole(stats.thorns), 'taken by whoever hits you in melee');
-        // Everyone moves, so it is always there.
-        line(defence, 'Move Speed', formatStat('movementSpeed', stats.movementSpeed));
+        // As it is right now, such as half of it during an attack.
+        line(defence, 'Move Speed', `${Math.round(getWalkPace(content, player) * 100)}%`);
         for (const stat of MORE_DEFENCE)
             if (stats[stat] !== 0)
                 line(defence, getStatName(content, stat), formatStat(stat, stats[stat]));
@@ -195,6 +195,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 player.inventory?.worn,
                 Object.keys(player.buffs),
                 player.ablation,
+                Math.round(getWalkPace(content, player) * 100),
                 Math.round(player.barrier?.left ?? -1),
                 // What conditions of affixes add, as they come and go.
                 getStats(content, player),

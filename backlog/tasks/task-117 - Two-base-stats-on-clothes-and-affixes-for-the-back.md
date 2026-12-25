@@ -32,6 +32,9 @@ Asked for by the user on 2026-12-25. On the branch `status-buildup`.
 - Three suffixes on a beast's back hold while the bag is at least half-full. "Keep excess Status Buildup" is a
   suffix, and Lifeline needs a supporting item.
 - The main windows blur what is behind them, and names on the ground show there.
+- Loot flies out of a monster once it is seen to die, as far as out of a chest, and has its name once it lands. What
+  there is no room for falls back to where it lay, and the game says so.
+- The character sheet shows Move Speed as it is at that moment.
 - The item workshop marks the affixes that rolled on the item it shows.
 - The Snow Globe keeps a prefix a prefix, and a suffix a suffix.
 

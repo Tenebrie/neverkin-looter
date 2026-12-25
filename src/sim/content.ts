@@ -436,6 +436,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
+    /** Monsters only use it on someone further away than this, in world units. */
+    leastDistance?: number;
     /**
      * Its area is all around the user rather than aimed, so someone who turns slowly starts it
      * whichever way they face, and doesn't turn for it.

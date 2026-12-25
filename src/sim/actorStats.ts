@@ -1,7 +1,7 @@
 import type { SkillName } from './names.ts';
 import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
-import { getActorDef, getBuffDef } from './content.ts';
+import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import { getPointShare } from './statPoints.ts';
 import { getMaxHealthFrom, getStats, getWeaponSpeed, usesWeapons } from './stats.ts';
 import type { Actor, ActorIdentity } from './world.ts';
@@ -77,6 +77,17 @@ export function getCastPace(content: Content, actor: Actor, moveFactor: number):
     if (moveFactor >= 1) return moveFactor;
     const gone = Math.min(1, Math.max(0, getStats(content, actor).castSlowReduced));
     return 1 - (1 - moveFactor) * (1 - gone);
+}
+
+/**
+ * How fast it can walk right now, compared with its kind's usual speed: with what it wears and has on it, and while
+ * it uses a skill.
+ */
+export function getWalkPace(content: Content, actor: Actor): number {
+    if (isStunned(content, actor)) return 0;
+    const skill = actor.action && getSkillDef(content, actor.action.skill);
+    const pace = skill ? getCastPace(content, actor, skill.moveFactor) : 1;
+    return pace * getMoveFactor(content, actor);
 }
 
 /** How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`. */

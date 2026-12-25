@@ -134,7 +134,7 @@ export const glossary = {
     },
     movementSpeed: {
         name: 'Move Speed',
-        description: 'How much faster you walk.',
+        description: 'How fast you walk. Most skills slow you down while you use them.',
         icon: MOVEMENT_ICON,
         iconColor: 0x8fe0c0,
     },

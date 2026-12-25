@@ -1,5 +1,5 @@
 import { updatePace } from './affixes.ts';
-import { getCastPace, getMoveFactor, getSkillSpeed, isStunned } from './actorStats.ts';
+import { getMoveFactor, getSkillSpeed, getWalkPace, isStunned } from './actorStats.ts';
 import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { ActorDef, Content } from './content.ts';
@@ -170,8 +170,7 @@ function act(
         }
         dashActor(actor, { heading, speed }, def, ground);
     } else {
-        const pace = skill ? getCastPace(content, actor, skill.moveFactor) : 1;
-        const speed = pace * getMoveFactor(content, actor);
+        const speed = getWalkPace(content, actor);
         const handling = isPlayer(content, actor) ? ground.handling : undefined;
         moveActor(actor, input?.move, def, ground, speed, handling);
     }

@@ -28,6 +28,8 @@ the branch `status-buildup`.
 - Players walk at half speed while using most skills. The suffix "of Footwork" on boots and hooves takes 5–15% of
   that penalty away.
 - Brimming keeps 5–15% at level 1, and 10–20% from level 6. It was 20–30% and 25–40%.
+- Bloom Runts and Bloom Rats charge at whoever is 3 to 7 metres away, stop there and bite, and then walk until they
+  can again after 4 s. Bloom Rats walk at 5 instead of 7.5. Other melee monsters could get the same skill.
 - Dazed lasts 1.2 s on monsters, and has a mark of its own.
 - "Movement Speed" is now "Move Speed".
 

@@ -93,6 +93,8 @@ export interface ItemPlan {
     inventory: Inventory;
     /** The drop that leaves the ground. */
     pickedUp?: number;
+    /** The drop that there is no room for, which falls to the ground again. */
+    redropped?: number;
     /** What goes on the ground. */
     dropped?: Item;
     /** What they have in the town then, if that changes. */
@@ -140,16 +142,17 @@ export function planItemAction(
         if (drop.item.kind === UNKNOWN_KIND) {
             // Only whether it fits, which its shape says, so that a client can say so at once.
             const { shape = [] } = drop.unidentified ?? {};
-            const fits = !inventory.held || findRoomFor(content, 'bag', inventory.bag, shape);
-            return fits ? { inventory, pickedUp: drop.id } : undefined;
+            const inHand = action.toHand && !inventory.held;
+            const fits = inHand || findRoomFor(content, 'bag', inventory.bag, shape);
+            return { inventory, [fits ? 'pickedUp' : 'redropped']: drop.id };
         }
-        const inHand = !inventory.held && { ...inventory, held: drop.item };
         const changed =
-            (action.toHand && inHand) ||
+            (action.toHand && !inventory.held && { ...inventory, held: drop.item }) ||
             wearIfFree(content, body, inventory, drop.item) ||
-            addToBag(content, inventory, drop.item) ||
-            inHand;
-        return changed ? { inventory: changed, pickedUp: drop.id } : undefined;
+            addToBag(content, inventory, drop.item);
+        return changed
+            ? { inventory: changed, pickedUp: drop.id }
+            : { inventory, redropped: drop.id };
     }
     if (action.type === 'drop' || action.type === 'stow') {
         const { held, ...rest } = inventory;
@@ -302,6 +305,12 @@ export function createLoot(
                 world.drops = world.drops.filter((drop) => drop !== picked);
                 discover(picked.item, actor);
             }
+            // From their hands back to where it lay, and still for whoever it was for.
+            world.drops = world.drops.map((drop) =>
+                drop.id === plan.redropped
+                    ? { ...drop, from: { ...actor.position }, droppedAt: world.tick }
+                    : drop,
+            );
             if (plan.dropped) place([plan.dropped], actor.position);
             if (plan.order) settle(actor, plan.order);
             const crafted =

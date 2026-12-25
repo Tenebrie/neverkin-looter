@@ -3,6 +3,7 @@ import { isUnique, openFor, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
+import { getRadius } from './actorStats.ts';
 import { isInside } from './dungeon.ts';
 import type { Item, ItemDef } from './items.ts';
 import { fitsSlot, getDropWeight } from './items.ts';
@@ -63,6 +64,9 @@ export interface LootTable {
 
 /** Item levels go from 1 to this, see `AffixDef.tiers`. */
 export const HIGHEST_ITEM_LEVEL = 10;
+
+/** How far beyond the body of a monster its loot flies, at least, so that it is seen to. */
+const TOSS = 0.5;
 
 const ORDER = Object.keys(RARITIES) as Rarity[];
 
@@ -358,10 +362,12 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             if (!table || !world.rift || actor.summoned) return;
             if (getActorDef(content, actor).team !== 'monsters') return;
             if (!isInside(world.rift.dungeon, actor.position)) return;
-            drop(getLootRank(content, table, actor.kind, had), actor.position, {
-                share: getUnitShare(actor),
-                isLast: isLastOfUnit(world, actor),
-            });
+            drop(
+                getLootRank(content, table, actor.kind, had),
+                actor.position,
+                { share: getUnitShare(actor), isLast: isLastOfUnit(world, actor) },
+                { solid: getRadius(content, actor) + TOSS },
+            );
         },
 
         /** Drops what something else than a monster gives, by a rank in `LootTable.ranks`. */

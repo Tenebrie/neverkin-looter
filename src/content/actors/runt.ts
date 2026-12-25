@@ -3,8 +3,8 @@ import { BLOOM_THEME } from '../bloomTheme.ts';
 import { defineActor } from '../defineActor.ts';
 
 /**
- * A dock rat that the Bloom took before it grew up. It walks rather than runs, and rears up before
- * it bites, so it is the first thing anyone learns to fight.
+ * A dock rat that the Bloom took before it grew up. It walks rather than runs, but charges at
+ * whoever is far away, and rears up before it does anything, so it is the first thing anyone learns to fight.
  */
 export const runt = defineActor({
     name: 'Bloom Runt',
@@ -23,8 +23,10 @@ export const runt = defineActor({
     radius: 0.42,
     moveSpeed: 3,
     acceleration: 25,
+    // Where its charge ends, it stands.
+    braking: 150,
     maxHealth: 22,
-    skills: ['bite'],
+    skills: ['bite', 'charge'],
     spreads: true,
     think: chase,
 });

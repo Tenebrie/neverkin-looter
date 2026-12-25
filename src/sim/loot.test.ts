@@ -157,10 +157,12 @@ it('lets a client, which knows only the shape of an unidentified unique, check t
         pickedUp: 5,
     });
     const full = { bag: [{ item: crate, x: 0, y: 0, turns: 0 as const }], worn: {} };
-    hero.inventory = { ...full, held: { id: 901, kind: 'cap' } };
-    expect(planItemAction(content, world, hero, pickUp)).toBeUndefined();
     hero.inventory = full;
-    expect(planItemAction(content, world, hero, pickUp)?.pickedUp).toBe(5);
+    expect(planItemAction(content, world, hero, pickUp)).toEqual({ inventory: full, redropped: 5 });
+    const toHand = { ...pickUp, toHand: true };
+    expect(planItemAction(content, world, hero, toHand)?.pickedUp).toBe(5);
+    hero.inventory = { ...full, held: { id: 901, kind: 'cap' } };
+    expect(planItemAction(content, world, hero, toHand)?.redropped).toBe(5);
 });
 
 it('picks up only what is in reach', async () => {
@@ -231,7 +233,7 @@ it('packs or drops what a new body can’t wear, and gives what it starts with o
     expect(hero.inventory?.bag.map(({ item }) => item)).toEqual([pack?.item, shoe]);
 });
 
-it('picks up into the hand when asked, or when the bag is full', async () => {
+it('picks up into the hand when asked, and without room drops it again where it lay', async () => {
     const { world, hero, act } = setup();
     await act(hero, { interact: true });
     const [first, second] = world.drops;
@@ -246,12 +248,21 @@ it('picks up into the hand when asked, or when the bag is full', async () => {
             worn: { ...hero.inventory.worn, back: { id: 901, kind: 'pack' } },
             bag: [{ item: crate, x: 0, y: 0, turns: 0 }],
         };
+    const before = hero.inventory;
     await act(hero, { item: { type: 'pickUp', drop: second?.id ?? 0 } });
+    expect(hero.inventory).toBe(before);
+    expect(world.drops.find(({ id }) => id === second?.id)).toEqual({
+        ...second,
+        from: hero.position,
+        droppedAt: world.tick,
+    });
+    // Also if it was to go in a hand that is full.
+    await act(hero, { item: { type: 'pickUp', drop: second?.id ?? 0, toHand: true } });
+    await act(hero, { item: { type: 'pickUp', drop: first?.id ?? 0, toHand: true } });
     expect(hero.inventory?.held).toBe(second?.item);
-    // With the hand full too, it stays on the ground.
-    const again = world.drops.find(({ item }) => item.id === first?.item.id);
-    await act(hero, { item: { type: 'pickUp', drop: again?.id ?? 0 } });
-    expect(world.drops.map(({ item }) => item)).toEqual([first?.item]);
+    expect(world.drops.map(({ item, droppedAt }) => [item, droppedAt])).toEqual([
+        [first?.item, world.tick],
+    ]);
 });
 
 it('leaves what is held in the hand of someone who leaves with a full bag', async () => {

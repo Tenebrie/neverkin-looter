@@ -1,3 +1,4 @@
+import { getWalkPace } from './actorStats.ts';
 import { describe, expect, it } from 'vitest';
 import { TICK_RATE } from './config.ts';
 import { strictHost } from '../../tests/support/host.ts';
@@ -125,6 +126,16 @@ describe('movement', () => {
         const { actor, run } = setup();
         await run(20, { x: 0.5, y: 0 });
         expect(speedOf(actor.velocity)).toBeCloseTo(3);
+    });
+
+    it('knows how fast it can walk at any moment', async () => {
+        const { world, actor, run } = setup();
+        expect(getWalkPace(content, actor)).toBe(1);
+        actor.inventory = { bag: [], worn: { feet: { id: world.nextId++, kind: 'boots' } } };
+        actor.action = { skill: 'aim', elapsed: 0, executed: false, aim: origin };
+        await run(20, { x: 1, y: 0 });
+        expect(getWalkPace(content, actor)).toBeCloseTo(0.75);
+        expect(speedOf(actor.velocity)).toBeCloseTo(4.5);
     });
 
     it('moves faster with move speed', async () => {

@@ -24,8 +24,9 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 From the user (2026-12-25): no status on the first hit. All go through a buildup that all players share.
 
-- Heat leads to Burning, Cuts to Bleeding and Toxin to Poisoned. About 7 hits of one type fill one; on players about 4.
-- A buildup remembers the damage of each hit by the part that it filled. Once full, that becomes one burn or bleed.
+- Heat leads to Burning, Cuts to Bleeding and Toxin to Poisoned. A plain hit of one type fills 15%, and twice that on players.
+- All buildups fill by the damage dealt of their type. Twice the damage fills twice as much, in one hit or in many.
+- A buildup remembers the power of whoever filled it, each by their part. Once full, that becomes one burn or bleed.
 - Burns and bleeds always stack, each with its own time and its own owner. Poison adds up as before.
 - Cold and what takes away control work as before: their buildup is locked while the effect lasts.
 - Static fills more slowly, and its lightning uses the spell power of everyone who filled it.

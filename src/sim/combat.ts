@@ -143,7 +143,7 @@ export interface CombatHost {
     onDisagreement?: (disagreement: Disagreement) => void;
 }
 
-/** What a type dealt, and how much of a hit that was, see `AilmentContext.share`. */
+/** What a type dealt, and how much of a hit that was: 1 for a hit of only this type that nothing took any of. */
 export interface TypePart {
     amount: number;
     share: number;

@@ -177,8 +177,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   restores it and adds more, also above 100%, so each time is harder until they are left alone for a while.
   Someone heavy starts with 100%. So nobody can be kept helpless, everyone can be made so, and no boss needs
   an exception. Players are the only ones who never freeze.
-- **What harms builds up too, and everyone fills the same buildup,** see `fillBuildUp`. Heat, Cuts and Toxin fill by
-  a hit's share of its type, not by its damage, and gather its damage times the part that it filled
+- **What harms builds up too, and everyone fills the same buildup,** see `fillBuildUp`. Heat, Cuts, Toxin and Static fill by
+  how much damage of their type a hit deals next to the power of whoever dealt it (`AilmentContext.strength`), so by
+  the skill and the alignment and not by better gear. They gather that power times the part that it filled
   (`Buff.gathered`). A full one breaks out (`BuffDef.breaksOutOf`) as strong as what it gathered. Harm always
   stacks: each burn or bleed is a part of its buff with its own health to take, time and source (`BuffPart.harm`),
   and `harm` given directly, as by a skill, skips the buildup. Composure resists only what takes control away,

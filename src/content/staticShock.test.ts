@@ -46,8 +46,11 @@ const content: Content = {
             moveFactor: 1,
             area: { range: 1.5, arc: Math.PI * 2 },
             damageType: 'static',
+            // A plain hit, with a strength of 1.
+            scales: { damage: 'attack' },
+            values: { damage: 1 },
             execute(ctx) {
-                for (const target of ctx.targets()) ctx.damage(target, 1);
+                for (const target of ctx.targets()) ctx.damage(target, ctx.values['damage'] ?? 0);
             },
         },
         roll: {

@@ -22,10 +22,12 @@ export interface AilmentContext {
     /** Important enough to have a title, such as a boss, so that it can't be locked down either. */
     readonly isTitled: boolean;
     /**
-     * How much of the hit was this type and reached the body: 1 for a hit of only this type that
-     * nothing took away. Resistances and the barrier make it less, and a weakness more.
+     * How strong the hit was for whoever dealt it, by the damage of this type that reached the body: 1 for
+     * as much as their power, which is their attack damage or spell power, whichever is more. So a skill
+     * fills buildups by what it deals, and better gear doesn't fill them faster. Those without any power
+     * hit with a strength of 1 when all of the hit was this type and nothing took any away.
      */
-    readonly share: number;
+    readonly strength: number;
     /**
      * How much of this type's status the hit builds up, for whoever dealt it: 1, and more by their
      * buildup of this type, see `StatName`, and by the hit's own, see `Attack.buildUp`. Each type's
@@ -41,7 +43,7 @@ export interface AilmentContext {
     buildUpTo(buff: BuffName, amount: number): void;
     /**
      * Fills a buildup that everyone's hits share, and returns what they gathered once it is full. `value` is what
-     * this hit would bring if it filled all of it alone, see `fillBuildUp`.
+     * a hit like this one would bring if it filled all of it alone, see `fillBuildUp`.
      */
     fill(buff: BuffName, amount: number, value: number): number | undefined;
     /** Gives one that takes this much health in all, on top of any others. */
@@ -134,6 +136,7 @@ export function createAilments(
                     const dealt = getDamageDealt(content, hitter);
                     return getPower(content, hitter, kind) * increase * dealt;
                 };
+                const plain = Math.max(power('attack'), power('spell'));
                 const own = hitter ? getStats(content, hitter)[`${type}BuildUp`] : 0;
                 const buildUp = Math.max(0, 1 + own + more);
                 const kept = hitter ? getKeptBuildUp(content, hitter) : 0;
@@ -142,7 +145,7 @@ export function createAilments(
                     maxHealth: getMaxHealth(content, target),
                     isPlayer: def.team === 'players',
                     isTitled: getTitle(content, target) !== undefined,
-                    share,
+                    strength: plain > 0 ? amount / plain : share,
                     buildUp,
                     power,
                     buildUpTo: (buff, amount) =>

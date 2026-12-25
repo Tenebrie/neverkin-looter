@@ -1,8 +1,8 @@
 import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
 
 // What each type of damage leaves behind on whoever it hits. All harm builds up first: every hit fills some of a
-// buildup, and once that is full, it breaks out. What harms is as strong as the hits that filled it, each by its
-// part, whoever they came from, and always comes on top of what is already there. What takes away control waits
+// buildup by the damage it deals, and once that is full, it breaks out. What harms is as strong as those who
+// filled it, each by their part, and always comes on top of what is already there. What takes away control waits
 // until it is over, and composure slows it. Life leaves something good on allies instead, at once. Players never
 // freeze or die of poison.
 
@@ -21,7 +21,7 @@ const DAZE = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 const getBuildUp = (ctx: AilmentContext, amount: number, rate: number) =>
     (amount / ctx.maxHealth) * 100 * rate * ctx.buildUp;
 
-/** What a hit of only one type fills of a buildup that ends in harm, in percent. A guess, to be tuned in play. */
+/** What a hit with a strength of 1 fills of a buildup that ends in harm, in percent. A guess, to be tuned in play. */
 const HIT_FILLS = 15;
 /** How much more that is on players, as monsters hit less often. */
 const PLAYERS_FILL = 2;
@@ -36,7 +36,7 @@ const defineHarmBuildUp = (
         name,
         // Words that texts also use for other things.
         onlyWhereMarked: true,
-        description: `Fills with every ${from} hit, whoever deals it, and breaks out as ${to} once it is full: the harder the hits that filled it, the worse. It fades after ${HARM_BUILD_UP_SECONDS} s.`,
+        description: `Fills with ${from} damage, whoever deals it, more with harder hits. Once it is full, it breaks out as ${to}, the worse the stronger those who filled it are. It fades after ${HARM_BUILD_UP_SECONDS} s.`,
         ...look,
         vfx: { meter: true },
         tile: 'meter',
@@ -45,10 +45,13 @@ const defineHarmBuildUp = (
     };
 };
 
-/** Adds a hit to a buildup that ends in harm. Returns the damage of the hits that filled it, once it is full. */
+/**
+ * Adds a hit to a buildup that ends in harm. Returns what a plain hit of those who filled it deals, each by their
+ * part, once it is full. So all harm in the end goes by the damage dealt, in however many hits.
+ */
 const fillWithHit = (ctx: AilmentContext, buildUp: string, amount: number): number | undefined => {
     const rate = ctx.isPlayer ? PLAYERS_FILL : 1;
-    return ctx.fill(buildUp, HIT_FILLS * ctx.share * ctx.buildUp * rate, amount);
+    return ctx.fill(buildUp, HIT_FILLS * ctx.strength * ctx.buildUp * rate, amount / ctx.strength);
 };
 
 /** Takes this share of a buff's stacks away every second. */
@@ -77,7 +80,7 @@ export const wounded: BuffDef = {
     condition: true,
     name: 'Bleeding',
     icon: BLOOD_ICON,
-    description: `Loses ${share(BLEEDING)} of a hit's damage over ${BLEEDING_SECONDS} s, for every time that it broke out. Kinetic hits also cut whoever bleeds.`,
+    description: `Loses ${share(BLEEDING)} of a plain hit's damage over ${BLEEDING_SECONDS} s, for every time that it broke out. Kinetic hits also cut whoever bleeds.`,
     theme: BLOOD,
     vfx: { mark: 'drops', full: 4 },
     seconds: BLEEDING_SECONDS,
@@ -148,7 +151,7 @@ export const burning: BuffDef = {
     condition: true,
     name: 'Burning',
     icon: FIRE_ICON,
-    description: `Loses ${share(BURNING)} of a hit's damage over ${BURNING_SECONDS} s, for every time that it broke out. Each also softens armor and weapons in the heat.`,
+    description: `Loses ${share(BURNING)} of a plain hit's damage over ${BURNING_SECONDS} s, for every time that it broke out. Each also softens armor and weapons in the heat.`,
     theme: FIRE,
     vfx: { mark: 'flames', glows: true, full: 4 },
     seconds: BURNING_SECONDS,
@@ -214,7 +217,7 @@ const SHOCK_ICON =
 
 /** The numbers of static, so that tests can choose their own. */
 export interface StaticNumbers {
-    /** What every static hit adds, before its share of the hit: a base, and a share of attack. */
+    /** What every static hit adds, for a strength of 1: a base, and a share of attack. */
     charge: { base: number; attack: number };
     /** How much faster it fills while shocked. */
     shockedRate: number;
@@ -251,7 +254,7 @@ export function defineStatic(numbers: StaticNumbers) {
         name: 'Static Buildup',
         icon: SHOCK_ICON,
         description:
-            `A fully static hit adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]] of whoever deals it, and one that is 30% static adds 30% of that. Everyone's hits add up. ` +
+            `A plain static hit adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]] of whoever deals it, a harder one more, and one that is 30% static 30% of that. Everyone's hits add up. ` +
             'When it fills, whoever has it is Shocked, and if they already were, lightning strikes. ' +
             `Bosses build it up ${describeRate(titledRate)}. It fades ${fresh} s after the last static hit, and a dodge sheds it.`,
         theme: STATIC,
@@ -290,7 +293,7 @@ export function defineStatic(numbers: StaticNumbers) {
         const isShocked = ctx.stacksOf('shocked') > 0;
         const rate = (isShocked ? shockedRate : 1) * (ctx.isTitled ? titledRate : 1);
         const added =
-            (charge.base + charge.attack * ctx.power('attack')) * ctx.share * rate * ctx.buildUp;
+            (charge.base + charge.attack * ctx.power('attack')) * ctx.strength * rate * ctx.buildUp;
         const power = ctx.fill('staticBuildUp', added, ctx.power('spell'));
         ctx.give('staticFresh');
         if (power === undefined) return;

@@ -20,8 +20,8 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
     /** What every status that broke out takes in all. */
     const harms: Record<string, number[]> = {};
     const radii: number[] = [];
-    /** Of whoever deals the next hit, and how much of it reaches. */
-    const hitter = { share: 1, attack: 0, spell: 0, buildUp: 1 };
+    /** Of whoever deals the next hit, and how strong it is. */
+    const hitter = { strength: 1, attack: 0, spell: 0, buildUp: 1 };
     let health = maxHealth;
     let worn = 0;
     const stacksOf = (buff: string) => stacks[buff] ?? 0;
@@ -36,8 +36,8 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         maxHealth,
         isPlayer,
         isTitled,
-        get share() {
-            return hitter.share;
+        get strength() {
+            return hitter.strength;
         },
         get buildUp() {
             return hitter.buildUp;
@@ -149,9 +149,24 @@ describe('what harms', () => {
         expect(strong).toBeCloseTo(weak * 3);
     });
 
+    it('comes to the same for the same damage, in many small hits or a few hard ones', () => {
+        const [quick, heavy] = [createTarget(), createTarget()];
+        const hit = ({ ailment, hitter }: ReturnType<typeof createTarget>, strength: number) => {
+            hitter.strength = strength;
+            burn(ailment, 10 * strength);
+        };
+        for (let i = 0; i < 40; i++) hit(quick, 1 / 3);
+        for (let i = 0; i < 4; i++) hit(heavy, 10 / 3);
+        for (const { harms } of [quick, heavy]) {
+            const burns = harms['burning'] ?? [];
+            expect(burns).toHaveLength(2);
+            for (const one of burns) expect(one).toBeCloseTo(20);
+        }
+    });
+
     it('builds up less by a hit that is only partly of its type', () => {
         const [whole, part] = [createTarget(), createTarget()];
-        part.hitter.share = 0.4;
+        part.hitter.strength = 0.4;
         for (const { ailment } of [whole, part]) burn(ailment, 10);
         expect(part.stacksOf('heat')).toBeCloseTo(whole.stacksOf('heat') * 0.4, 0);
     });
@@ -206,13 +221,13 @@ describe('static', () => {
         expect(radii).toEqual([4]);
     });
 
-    it('builds up half as fast on bosses, and only by the part of a hit that reached them', () => {
+    it('builds up half as fast on bosses, and only by what a hit deals', () => {
         const boss = createTarget({ isTitled: true });
         Object.assign(boss.hitter, { attack: 15 });
         charge(boss.ailment);
         expect(boss.stacksOf('staticBuildUp')).toBe(20);
         const resisted = createTarget();
-        Object.assign(resisted.hitter, { attack: 15, share: 0.25 });
+        Object.assign(resisted.hitter, { attack: 15, strength: 0.25 });
         charge(resisted.ailment);
         expect(resisted.stacksOf('staticBuildUp')).toBe(10);
     });

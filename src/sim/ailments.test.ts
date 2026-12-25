@@ -21,7 +21,7 @@ const monster: ActorDef = { ...body, team: 'monsters', moveSpeed: 3, skills: [] 
 /** What each type was told, in the order it was told. */
 let seen: [DamageType, number][] = [];
 /** What cold was told about the hit and whoever dealt it. */
-let told: { share: number; attack: number; spell: number }[] = [];
+let told: { strength: number; attack: number; spell: number }[] = [];
 
 // Cold marks whoever it hits, and static strikes them and their friends once it builds up to 2.
 const content: Content = {
@@ -30,6 +30,7 @@ const content: Content = {
         hero,
         // A third of what it deals is cold.
         mixed: { ...hero, types: { physical: 2, cold: 1 } },
+        powerless: { ...hero, types: { physical: 2, cold: 1 }, stats: {} },
         dummy: monster,
         shielded: { ...monster, stats: { barrier: 4 } },
         walled: { ...monster, stats: { barrier: 50 } },
@@ -94,7 +95,7 @@ const content: Content = {
             onHit(ctx, amount) {
                 seen.push(['cold', amount]);
                 told.push({
-                    share: ctx.share,
+                    strength: ctx.strength,
                     attack: ctx.power('attack'),
                     spell: ctx.power('spell'),
                 });
@@ -157,25 +158,30 @@ describe('damage types', () => {
         expect(seen).toEqual([]);
     });
 
-    it('learn how much of the hit reached, and what the powers of whoever dealt it come to', async () => {
+    it('learn how strong what reached is for whoever dealt it, and what the powers of whoever dealt it come to', async () => {
         const { player, add, run } = setup();
         player.buffs = { frosty: { stacks: 1, ticksLeft: Infinity, source: 0 } };
         add('shielded', 1, 0);
         await run(1, zap);
         // 11 of 15 got past the barrier, and cold is increased by half.
         expect(told).toHaveLength(1);
-        expect(told[0]!.share).toBeCloseTo(11 / 15);
+        expect(told[0]!.strength).toBeCloseTo(11 / 6);
         expect(told[0]!.attack).toBeCloseTo(4.5);
         expect(told[0]!.spell).toBeCloseTo(6);
     });
 
-    it('learn it as a share of the whole hit, of which their own type may be a part', async () => {
+    it.each([
+        // 3 of 9 are cold, for a spell power of 4.
+        ['mixed', 3 / 4],
+        // Next to the whole hit, as there is no power to go by.
+        ['powerless', 1 / 3],
+    ])('learn it only of their own part of the hit, from someone %s', async (kind, strength) => {
         const { world, simulation, add } = setup();
-        const mixed = spawnActor(world, content, 'mixed', still);
+        const hitter = spawnActor(world, content, kind, still);
         add('dummy', 1, 0);
-        await simulation.step(new Map([[mixed.id, { ...zap, skill: 3 }]]));
+        await simulation.step(new Map([[hitter.id, { ...zap, skill: 3 }]]));
         expect(told).toHaveLength(1);
-        expect(told[0]!.share).toBeCloseTo(1 / 3);
+        expect(told[0]!.strength).toBeCloseTo(strength);
     });
 
     it('can strike the target and its friends, without setting off more strikes', async () => {

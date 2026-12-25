@@ -38,7 +38,7 @@ const fly = (pierces: boolean): SkillDef => ({
 });
 
 /** What the engine told the status of Life, which is the content's. */
-let told: { amount: number; share: number; buildUp: number }[] = [];
+let told: { amount: number; buildUp: number }[] = [];
 
 const createContent = (types: DamageMix, stats: ActorDef['stats'] = {}): Content => ({
     room: { width: 40, height: 40 },
@@ -73,7 +73,7 @@ const createContent = (types: DamageMix, stats: ActorDef['stats'] = {}): Content
         ...{ force: { name: 'Force', theme }, spirit: { name: 'Spirit', theme } },
         life: {
             ...{ name: 'Life', theme, heals: 0.1 },
-            onHit: ({ share, buildUp }, amount) => told.push({ amount, share, buildUp }),
+            onHit: ({ buildUp }, amount) => told.push({ amount, buildUp }),
         },
     },
 });
@@ -171,7 +171,7 @@ describe('what heals', () => {
         friend.health = 10_000;
         await use('swing');
         expect(heals()).toMatchObject([{ amount: 0 }]);
-        expect(told).toEqual([{ amount: 20, share: 1, buildUp: 1.5 }]);
+        expect(told).toEqual([{ amount: 20, buildUp: 1.5 }]);
     });
 });
 

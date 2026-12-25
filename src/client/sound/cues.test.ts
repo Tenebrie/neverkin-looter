@@ -17,7 +17,10 @@ it('knows its cues by name when it compiles', () => {
 it('varies the pitch of everything that comes often', () => {
     const cues: Readonly<Record<string, CueDef>> = CUES;
     // They have a tune, or are felt more than heard.
-    const steady = ['frogNote', 'levelUp', 'portal', 'rare', 'thump', 'warning'];
+    const steady = [
+        ...['frogNote', 'legendary', 'levelUp', 'memento'],
+        ...['portal', 'rare', 'thump', 'warning'],
+    ];
     const same = CUE_NAMES.filter((cue) => (cues[cue]?.pitch ?? 0) < 2);
     expect([...same].sort()).toEqual(steady);
 });

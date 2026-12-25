@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { DEER_RINGS } from './deerSurface.ts';
+import { DEER_RINGS, WAIST_RINGS } from './deerSurface.ts';
 import { reshapePart } from './dryadClothes.ts';
 import type { DryadLook } from './dryadLooks.ts';
 import type { Paint } from './loftShapes.ts';
@@ -188,10 +188,7 @@ function createDryadShapes<Leg extends Spot>(
             // Under the deer.
             const under = isShin ? 0 : ramp(corner.y, -0.12, 0.05);
             // The tops of the knee and hock sit under the thigh, so they don't catch the light.
-            // Nor do the tops of the thighs, which sit under the deer.
-            const capped = isShin
-                ? ramp(normal.y, 0.2, 0.7) * ramp(corner.y, -0.1, 0)
-                : ramp(normal.y, 0.15, 0.6) * 1.2;
+            const capped = isShin ? ramp(normal.y, 0.2, 0.7) * ramp(corner.y, -0.1, 0) : 0;
             return paint.multiplyScalar(1 - 0.3 * under - 0.35 * capped);
         };
     const shin = (side: number, isHind: boolean) =>
@@ -221,18 +218,23 @@ function createDryadShapes<Leg extends Spot>(
             ]),
             paintLeg(side, true),
         );
-    // Wide where they join the deer, front to back, and quickly slim towards the knee or hock.
+    // Wide where they join the deer, front to back, and quickly slim towards the knee or hock. Above that
+    // they run into the deer: a flat top would stick out of the rump as a ledge, dark as a hole.
     const thigh = (isHind: boolean, side: number) =>
         paintShape(
             createUpright(
                 isHind
                     ? [
+                          [0.17, 0, 0.05, 0.06, 0.04],
+                          [0.12, -0.01, 0.12, 0.14, 0.075],
                           [0.06, -0.02, 0.16, 0.18, 0.09],
                           [-0.13, -0.03, 0.1, 0.13, 0.068],
                           [-0.3, -0.02, 0.045, 0.06, 0.04],
                           [-0.455, -0.03, 0.036, 0.06, 0.036],
                       ]
                     : [
+                          [0.14, 0, 0.05, 0.05, 0.04],
+                          [0.1, 0, 0.095, 0.08, 0.07],
                           [0.05, 0, 0.12, 0.1, 0.085],
                           [-0.24, 0.005, 0.1, 0.08, 0.068],
                           [-0.36, 0.005, 0.046, 0.044, 0.04],
@@ -245,22 +247,11 @@ function createDryadShapes<Leg extends Spot>(
         );
 
     // Her waist grows out of the deer: fur below, skin above, with no seam between them.
-    const waistShape = paintShape(
-        createUpright(
-            [
-                [0.12, 0.01, 0.2, 0.18, 0.21],
-                [0.24, 0.005, 0.16, 0.14, 0.18],
-                [0.31, 0, 0.125, 0.115, 0.15],
-                [0.36, 0, 0.12, 0.11, 0.145],
-            ],
-            8,
-            { start: 0, end: 0 },
-        ),
-        (corner) =>
-            paint
-                .copy(fur)
-                .lerp(skin, ramp(corner.y, 0.25, 0.31))
-                .multiplyScalar(1 - 0.25 * ramp(corner.y, 0.24, 0.14)),
+    const waistShape = paintShape(createUpright(WAIST_RINGS, 8, { start: 0, end: 0 }), (corner) =>
+        paint
+            .copy(fur)
+            .lerp(skin, ramp(corner.y, 0.25, 0.31))
+            .multiplyScalar(1 - 0.25 * ramp(corner.y, 0.24, 0.14)),
     );
 
     // A bare waist, a bodice of bark, bare shoulders with a hint of collarbones, and her neck.

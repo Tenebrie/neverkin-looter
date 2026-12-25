@@ -8,6 +8,8 @@ const TELEPORT = 1.6;
 const LEG = { width: 0.19, height: 0.13 };
 /** How much of the wearer's speed cloth keeps up with by itself. The rest makes it trail behind. */
 const CARRIED = 0.62;
+/** How far cloth slides or lifts from where it lies on something, in metres. Its weight keeps it there. */
+const LIFTED = 0.015;
 
 /** One row of a sheet around the body: its height, and how far it is from the middle. */
 export interface ClothRow {
@@ -15,6 +17,14 @@ export interface ClothRow {
     front: number;
     back: number;
     side: number;
+}
+
+/** Where a corner of a sheet rests, and which way is out from the body there, level. */
+export interface ClothPlace {
+    at: THREE.Vector3;
+    out: THREE.Vector3;
+    /** On top of something, rather than hanging beside it. */
+    isLying: boolean;
 }
 
 /** A sheet of cloth around a body, such as a skirt or the tails of a coat. */
@@ -29,7 +39,7 @@ export interface ClothSpec {
      * Where cloth rests instead, `down` metres from the top along it, if something holds it up, such
      * as the back of a deer. Then it never sinks below that. The rows only say how long it is.
      */
-    place?: (around: number, down: number) => THREE.Vector3;
+    place?: (around: number, down: number) => ClothPlace;
     /** How much lower the hem hangs at `around`, in metres. */
     hem?: (around: number) => number;
     /** How firmly the hem keeps its place, 1 for the usual. Leather is stiffer than cotton. */
@@ -44,9 +54,15 @@ export interface Cloth {
     mesh: THREE.Mesh;
     /**
      * Moves it by one frame. `legs` are points along the wearer's legs in the space of the mesh,
-     * which push it out.
+     * which push it out. `follow` moves a point at rest along with the body under it, for a body that
+     * bends under its cloth.
      */
-    update(clock: number, step: number, legs: readonly THREE.Vector3[]): void;
+    update(
+        clock: number,
+        step: number,
+        legs: readonly THREE.Vector3[],
+        follow?: (point: THREE.Vector3) => void,
+    ): void;
 }
 
 /**
@@ -64,14 +80,27 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             const [ahead, aside] = [Math.cos(around), Math.sin(around)];
             const part = index / (rows.length - 1);
             const y = row.y - (hem?.(around) ?? 0) * part;
-            const rest =
-                place?.(around, top - y) ??
-                new THREE.Vector3(ahead * (ahead > 0 ? row.front : row.back), y, aside * row.side);
+            const {
+                at: rest,
+                out,
+                isLying,
+            } = place?.(around, top - y) ?? {
+                at: new THREE.Vector3(
+                    ahead * (ahead > 0 ? row.front : row.back),
+                    y,
+                    aside * row.side,
+                ),
+                out: new THREE.Vector3(ahead, 0, aside),
+                isLying: false,
+            };
             return {
                 around,
                 part,
+                /** Where it rests on a body that stands straight, and on the body as it is now. */
+                straight: rest.clone(),
                 rest,
-                out: new THREE.Vector3(ahead, 0, aside),
+                out,
+                isLying,
                 at: rest.clone(),
                 velocity: new THREE.Vector3(),
                 carried: new THREE.Vector3(),
@@ -80,10 +109,12 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             };
         }),
     );
-    spots.forEach((spot, index) => {
-        const above = spots[index - columns];
-        if (above) spot.length = spot.rest.distanceTo(above.rest);
-    });
+    const measure = () =>
+        spots.forEach((spot, index) => {
+            const above = spots[index - columns];
+            if (above) spot.length = spot.rest.distanceTo(above.rest);
+        });
+    measure();
 
     /** Two triangles for every piece, seen from outside, and two more from inside. */
     const corners: number[] = [];
@@ -137,7 +168,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     let isPlaced = false;
     const simulate = (clock: number, step: number, legs: readonly THREE.Vector3[]) => {
         spots.forEach((spot, index) => {
-            const { at, velocity, rest, carried, part, out, around, length } = spot;
+            const { at, velocity, rest, carried, part, out, around, length, isLying } = spot;
             if (index < columns) {
                 at.copy(rest);
                 return;
@@ -177,11 +208,16 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             const now = one.length();
             const wanted = Math.min(length * 1.04, Math.max(length * 0.8, now));
             if (now > 0.0001) at.copy(above.at).addScaledVector(one, wanted / now);
+            if (isLying) at.sub(rest).clampLength(0, LIFTED).add(rest);
         });
     };
     return {
         mesh,
-        update(clock, step, legs) {
+        update(clock, step, legs, follow) {
+            if (follow) {
+                for (const { rest, straight } of spots) follow(rest.copy(straight));
+                measure();
+            }
             mesh.updateWorldMatrix(true, false);
             // Where everything of the last frame is now, as seen from the mesh.
             moved.copy(mesh.matrixWorld).invert().multiply(last);

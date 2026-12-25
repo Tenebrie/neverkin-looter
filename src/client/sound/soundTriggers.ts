@@ -44,7 +44,7 @@ const DANGER_MARGIN = 2.5;
 const JITTER_TICKS = 6;
 /** What a drop sounds like as it lands, by its shine: from 2 on, it is worth looking up for. */
 const DROP_CUES: Readonly<Record<DropView['shine'], CueName>> = {
-    ...{ 0: 'loot', 1: 'magic', 2: 'rare', 3: 'rare' },
+    ...{ 0: 'loot', 1: 'magic', 2: 'rare', 3: 'legendary' },
 };
 
 /** What is heard along with the dice when a bet turns out well. */
@@ -54,7 +54,7 @@ const MEMENTO_CUES: Readonly<Record<MementoDef['sound'], CueName>> = {
     shake: 'mementoShake',
 };
 const BET_CUES: Readonly<Partial<Record<EventOf<'betWon'>['rarity'], CueName>>> = {
-    ...{ rare: 'rare', legendary: 'levelUp', unique: 'levelUp' },
+    ...{ rare: 'rare', legendary: 'legendary', unique: 'legendary' },
 };
 
 /** Everything that was shown in a frame, as the renderer gets it. */
@@ -330,9 +330,11 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             if (isFlying === flying.has(id)) continue;
             if (isFlying) flying.add(id);
             else flying.delete(id);
-            const owner = items.find((item) => item.id === id)?.owner;
-            const isOurs = owner === undefined || owner === self;
-            onCue(isFlying ? 'drop' : DROP_CUES[shine], isOurs ? 'own' : 'friend', position);
+            const drop = items.find((item) => item.id === id);
+            const isOurs = drop?.owner === undefined || drop.owner === self;
+            const isMemento = content.items?.[drop?.item.kind ?? '']?.memento !== undefined;
+            const landing = isMemento ? 'memento' : DROP_CUES[shine];
+            onCue(isFlying ? 'drop' : landing, isOurs ? 'own' : 'friend', position);
         }
     };
 

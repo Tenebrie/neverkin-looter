@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
-import type { ClothRow } from '../cloth.ts';
-import { placeOnBack } from '../deerSurface.ts';
+import type { ClothSpec } from '../cloth.ts';
+import { getDrapeHeight, placeOnBack } from '../deerSurface.ts';
 import { createBlade, createLoft, paintShape } from '../loftShapes.ts';
 import type { Garment } from '../personShapes.ts';
 import type { Dyes } from './garmentShapes.ts';
@@ -12,12 +12,19 @@ import {
     darken,
     IRON,
     paintPlain,
+    SQUARE,
 } from './garmentShapes.ts';
 
 // For the back of a deer. The middle of the back is at 0, x runs along it, and the sides are 0.25 away.
 
 const SIDES = [-1, 1] as const;
 const paint = new THREE.Color();
+/** The corners of a drape's strip along the spine, from the tail to the waist. */
+const STRIP = [-0.56, -0.48, -0.4, -0.3, -0.2, -0.1, 0, 0.08, 0.16];
+/** How far a drape reaches behind its slit, down to the root of her tail. */
+const TO_TAIL = 0.14;
+/** How wide a drape's hem is. */
+const HEM = 0.04;
 
 /** A pad over the back that everything else rests on. */
 const createPad = (one: THREE.Color, long = 0.5) =>
@@ -179,60 +186,105 @@ export function createCableSaddle({ main, trim }: Dyes): Garment {
     };
 }
 
-/** A drape's rows go down evenly, with a narrow one for the hem. `placeOnBack` says where they lie. */
-const createDrapeRows = (length: number): ClothRow[] =>
-    [0, 0.16, 0.32, 0.48, 0.64, 0.8, 1 - 0.04 / length, 1].map((part) => ({
-        ...{ y: -length * part, front: 0, back: 0, side: 0 },
-    }));
-
-/** Shorter at both ends, where her waist and her tail are. */
-const shortenEnds = (front: number, back: number) => (around: number) => {
-    const ahead = Math.cos(around);
-    return -(ahead > 0 ? front : back) * Math.abs(ahead) ** 3;
-};
+/**
+ * Cloth over her whole back, open for her waist and her tail, with a strip where it is sewn shut along
+ * the spine. `columns` and `paint` are as in `ClothSpec`.
+ */
+function createDrape({
+    length,
+    front,
+    waves = () => 0,
+    strip,
+    ...look
+}: {
+    length: number;
+    /** How much shorter it is over her breast, so that it stays clear of her knees. */
+    front: number;
+    /** How much longer it is at `around`, in metres. */
+    waves?: (around: number) => number;
+    strip: { width: number; color: THREE.Color; shine?: THREE.Color };
+} & Pick<ClothSpec, 'columns' | 'stiffness' | 'paint'>): Pick<Garment, 'add' | 'shine' | 'cloth'> {
+    /** Along the spine, on top of the cloth. */
+    const createStrip = (width: number, thick: number, lift: number, one: THREE.Color) =>
+        paintShape(
+            createLoft(
+                STRIP.map((x) => ({
+                    at: [x, getDrapeHeight(x) + lift, 0],
+                    size: [(thick / 2) * Math.SQRT2, (width / 2) * Math.SQRT2],
+                })),
+                { angles: SQUARE, start: 0, end: 0 },
+            ),
+            paintPlain(one),
+        );
+    /** How long it is at `around`. At the back, it ends above the root of her tail, which comes out under it. */
+    const measure = (around: number) => {
+        const ahead = Math.cos(around);
+        const full = length + waves(around) - front * Math.max(0, ahead) ** 2;
+        return full + (TO_TAIL - full) * Math.max(0, -ahead) ** 24;
+    };
+    return {
+        add: { beastBack: [createStrip(strip.width, 0.024, 0.006, strip.color)] },
+        ...(strip.shine && {
+            shine: {
+                beastBack: [createStrip(strip.width / 5, 0.012, 0.018, strip.shine)],
+            },
+        }),
+        cloth: [
+            {
+                ...{ from: 0, to: Math.PI * 2 },
+                // Evenly down, with a narrow one for the hem. `placeOnBack` says where they lie.
+                rows: [0, 0.16, 0.32, 0.48, 0.64, 0.8, 1 - HEM / length, 1].map((part) => ({
+                    ...{ y: -length * part, front: 0, back: 0, side: 0 },
+                })),
+                // As many rows wherever it is shorter, and a hem as narrow.
+                place(around, down) {
+                    const above = measure(around) - HEM;
+                    const part = down / (length - HEM);
+                    return placeOnBack(
+                        around,
+                        part < 1 ? above * part : above + down + HEM - length,
+                    );
+                },
+                ...look,
+            },
+        ],
+    };
+}
 
 /** Rubber in thick flaps, with rivets of steel. */
-export const createBarding = ({ main, trim }: Dyes): Garment => ({
-    slot: 'back',
-    add: {
-        beastBack: [
-            createBlock([-0.08, 0.068, 0], [0.74, 0.03, 0.09], trim),
-            ...[-0.38, -0.2, -0.02, 0.16].map((x) =>
-                createBlock([x, 0.088, 0], [0.035, 0.02, 0.035], IRON),
-            ),
-        ],
-    },
-    cloth: [
-        {
-            ...{ from: 0, to: Math.PI * 2, columns: 20 },
-            rows: createDrapeRows(0.62),
-            hem: shortenEnds(0.42, 0.3),
-            place: placeOnBack,
-            stiffness: 2.4,
-            paint: (column, row, isInside) =>
-                paint
-                    .copy(row === 6 ? trim : main)
-                    .multiplyScalar(isInside ? 0.45 : column % 4 === 0 ? 0.7 : 1),
+export const createBarding = ({ main, trim }: Dyes): Garment => {
+    const { add, ...drape } = createDrape({
+        ...{ length: 0.62, front: 0.24, columns: 20, stiffness: 2.4 },
+        strip: { width: 0.09, color: trim },
+        paint: (column, row, isInside) =>
+            paint
+                .copy(row === 6 ? trim : main)
+                .multiplyScalar(isInside ? 0.45 : column % 4 === 0 ? 0.7 : 1),
+    });
+    return {
+        slot: 'back',
+        ...drape,
+        add: {
+            beastBack: [
+                ...(add?.beastBack ?? []),
+                ...[-0.44, -0.24, -0.04, 0.12].map((x) =>
+                    createBlock([x, getDrapeHeight(x) + 0.024, 0], [0.035, 0.02, 0.035], IRON),
+                ),
+            ],
         },
-    ],
-});
+    };
+};
 
 /** Velvet down to the knees, with thread along the hem that still lights. */
 export const createCaparison = ({ main, trim }: Dyes): Garment => ({
     slot: 'back',
-    add: { beastBack: [createBlock([-0.08, 0.066, 0], [0.76, 0.02, 0.06], trim)] },
-    shine: { beastBack: [createBlock([-0.08, 0.078, 0], [0.74, 0.006, 0.012], color(0xc79aff))] },
-    cloth: [
-        {
-            ...{ from: 0, to: Math.PI * 2, columns: 26 },
-            rows: createDrapeRows(0.82),
-            hem: (around) => shortenEnds(0.6, 0.45)(around) + 0.025 * Math.cos(around * 13),
-            place: placeOnBack,
-            stiffness: 1.1,
-            paint: (column, row, isInside) =>
-                paint
-                    .copy(row === 6 ? trim : main)
-                    .multiplyScalar(isInside ? 0.45 : column % 2 ? 0.82 : 1.05),
-        },
-    ],
+    ...createDrape({
+        ...{ length: 0.82, front: 0.36, columns: 26, stiffness: 1.1 },
+        waves: (around) => 0.025 * Math.cos(around * 13),
+        strip: { width: 0.06, color: trim, shine: color(0xc79aff) },
+        paint: (column, row, isInside) =>
+            paint
+                .copy(row === 6 ? trim : main)
+                .multiplyScalar(isInside ? 0.45 : column % 2 ? 0.82 : 1.05),
+    }),
 });

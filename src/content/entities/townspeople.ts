@@ -48,6 +48,7 @@ export const townspeople = {
         'Everything here fell off something. Nobody’s come back for it.',
         {
             offers: [trade('partsDealer')],
+            grabs: 'Look at that, it fell off someone.',
             showsOff: 'What, this? Fell off someone. You wouldn’t know them.',
         },
     ),
@@ -58,6 +59,7 @@ export const townspeople = {
         'They only bite if you’re rude to them.',
         {
             offers: [trade('gardener')],
+            grabs: 'If it’s on the ground, it’s compost.',
             showsOff: 'I had to let it out for the roots. It’s happier now.',
         },
     ),
@@ -68,6 +70,7 @@ export const townspeople = {
         'Don’t touch that one. Or that one. This one’s fine. Probably.',
         {
             offers: [trade('curioDealer')],
+            grabs: 'Ooh, an ancient relic! Still warm.',
             showsOff: 'An ancient piece. Last worn by a great hero. Or by you, I forget.',
         },
     ),
@@ -81,6 +84,7 @@ export const townspeople = {
     bartender: defineTownsperson('bartender', 'The bartender', 'What’ll it be?', {
         smallTalk: [{ label: 'Fancy a round of Gwent?', opens: 'cards' }],
         offers: [trade('bartender')],
+        grabs: 'The tip jar’s over there, but thanks.',
         showsOff: 'Don’t look at me like that. You sold it. It’s mine, and I look fantastic.',
     }),
     /** Has a table outside Innsmouth, and has never once lost, or so they say. */
@@ -90,6 +94,7 @@ export const townspeople = {
         'Fair dice, honest table, and I never bluff. Two out of three, anyway.',
         {
             offers: [{ label: 'Feeling lucky?', opens: 'shop', shop: 'gambler' }],
+            grabs: 'You dropped, I called. House rules.',
             showsOff: 'Won it off some poor soul. Lovely fit. Care to lose the rest?',
         },
     ),

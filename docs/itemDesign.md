@@ -175,6 +175,9 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   their body, and of two alike the rarer. Everyone wears anything, but what they love counts as 5 levels
   higher, for them only. Once it can't be bought back, it is theirs for good. What was only given back stays
   on the shelf. Each player sees them in what they sold themselves, as with the shelves.
+- **Shopkeepers may take what is dropped right in front of them** (the user, 2026-12-25), one time in three. It is
+  a joke rather than a loss: it is on their shelf for a fifth of what they would have paid, and gone with the
+  next boss like anything sold.
 - **A well-dressed shopkeeper runs a better shop,** with more on the shelf and better rarities, from the next
   time a boss dies, and the gambler has better odds. Only what they have for good counts, or one could
   dress them up for a bet and buy everything back. It is measured against the highest open

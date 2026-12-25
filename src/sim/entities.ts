@@ -106,6 +106,8 @@ export interface Talk {
     readonly greeting: string;
     /** What they say instead while they wear something that the player sold them. */
     readonly showsOff?: string;
+    /** What they say as they take what a player dropped in front of them. Without it, they don't. */
+    readonly grabs?: string;
     readonly smallTalk?: readonly SmallTalk[];
     readonly offers: readonly Offer[];
 }

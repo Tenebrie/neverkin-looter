@@ -1,6 +1,7 @@
 import type { SkillName } from './names.ts';
 import type { Rarity } from './affixes.ts';
 import type { Area } from './area.ts';
+import type { Item } from './items.ts';
 import type { DamageType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
 import type { Vec2 } from './world.ts';
@@ -122,6 +123,16 @@ export type SimEvent =
           /** By its id, wherever it went. */
           item: number;
           rarity: Rarity | 'unique';
+          position: Vec2;
+      }
+    /** A shopkeeper took what a player dropped, and asks this much for it, see `stickyFingers.ts`. */
+    | {
+          type: 'grab';
+          actor: number;
+          keeper: number;
+          says: string;
+          item: Item;
+          price: number;
           position: Vec2;
       }
     /** A player used a memento of this kind on this item, by its id, and changed it. */

@@ -35,6 +35,9 @@ import { guardDoubleClicks } from './clickGuard.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createFight } from './fight.ts';
 import { getShownRarity } from './shownRarity.ts';
+import { createFrameRate } from './frameRate.ts';
+import { getItemName } from '../sim/affixes.ts';
+import { TICK_RATE } from '../sim/config.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -232,6 +235,7 @@ const voteList = createVoteList(document.body, sound, {
 // Before everything it covers, so that Escape closes it first.
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, () => content);
+const frameRate = createFrameRate();
 const menu = createMenu(document.body, {
     // There, the player stands still already, and the cards go on by themselves.
     isNeededInHiddenTab: () => !cardTable.isOpen,
@@ -249,6 +253,7 @@ const menu = createMenu(document.body, {
     // Not only the connection, as the server may run another build by now.
     onPlayHere: () => window.location.reload(),
     onSkills: () => openSkills(),
+    frameRate,
     getSound: () => ({
         getVolume: (part) => sound.getVolume(part),
         setVolume: (part, percent) => sound.setVolume(part, percent),
@@ -690,11 +695,24 @@ const advance = createFixedStep(() => {
     }
 });
 
-const isInSight = (position: Vec2): boolean => {
+/** `margin` is how many pixels beyond the edges of the window still count. */
+const isInSight = (position: Vec2, margin = 0): boolean => {
     if (Math.hypot(position.x - focus.x, position.y - focus.y) > SIGHT) return false;
     const { x, y } = renderer.toScreen(position, 1);
-    return x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
+    return (
+        Math.min(x, y) >= -margin &&
+        x <= window.innerWidth + margin &&
+        y <= window.innerHeight + margin
+    );
 };
+
+/** Names of items are wider than what they belong to. */
+const LABEL_MARGIN = 300;
+/** What has landed, so that its name shows. */
+let landed: ReadonlySet<number> = new Set();
+/** What people in town say on their own, and until when, in ticks. */
+const remarks = new Map<number, { text: string; until: number }>();
+const REMARK_TICKS = 4 * TICK_RATE;
 
 let lastTime = performance.now();
 /** Whether a report from before a reload has had its chance to go on. */
@@ -766,6 +784,7 @@ const isOnPanel = ({ x, y }: Vec2) => isPanelLike(document.elementFromPoint(x, y
 function frame(time: number) {
     // First, so that an error in one frame doesn't stop the game, which could then not be reported.
     requestAnimationFrame(frame);
+    if (!frameRate.isDue(time)) return;
     profiler.frame(() => runFrame(time));
 }
 
@@ -876,7 +895,12 @@ function runFrame(time: number) {
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
             else if (event.type === 'betWon') inventory.flash(event.item, event.rarity);
             else if (event.type === 'craft') inventory.flash(event.item, 'memento');
-            else if (event.type === 'levelUp' && event.actor === player.id)
+            else if (event.type === 'grab') {
+                remarks.set(event.keeper, { text: event.says, until: shown.time + REMARK_TICKS });
+                if (event.actor !== player.id) continue;
+                const { name } = getItemName(content, event.item);
+                hud.say(`${name} is on their shelf now, for ${event.price} scrap`);
+            } else if (event.type === 'levelUp' && event.actor === player.id)
                 levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
@@ -980,13 +1004,17 @@ function runFrame(time: number) {
             return { ...middle, radius: Math.max(28, (middle.y - top.y) * 4.5) };
         };
         const isPeeking = input.isHeld(PEEK_ITEM_NAMES.codes);
-        // In the air, a name would only be in the way of seeing it fly.
-        const landed = new Set(
-            dropViews.drops.flatMap(({ id, age }) => (age >= DROP_SECONDS ? [id] : [])),
+        // In the air, a name would only be in the way of seeing it fly. What hops on the spot keeps it, so that
+        // one can go on trying to pick it up.
+        landed = new Set(
+            dropViews.drops.flatMap(({ id, age, position, from }) => {
+                const isInPlace = position.x === from.x && position.y === from.y;
+                return age >= DROP_SECONDS || (isInPlace && landed.has(id)) ? [id] : [];
+            }),
         );
         dropLabels.show(
             drops.flatMap((drop) =>
-                landed.has(drop.id) && isInSight(drop.position)
+                landed.has(drop.id) && isInSight(drop.position, LABEL_MARGIN)
                     ? [
                           {
                               id: drop.id,
@@ -1016,13 +1044,16 @@ function runFrame(time: number) {
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         const talking = choiceBox.says === undefined ? undefined : asking;
-        const people = plainEntities.filter(({ id }) => id === person?.id || id === talking);
+        for (const [id, { until }] of remarks) if (until < shown.time) remarks.delete(id);
+        const people = plainEntities.filter(
+            ({ id }) => id === person?.id || id === talking || remarks.has(id),
+        );
         labels.show([
             ...people.map(({ id, kind }) => ({
                 id,
                 // While they talk, it is in their menu.
                 text: id === talking ? '' : (getTalk(getEntityDef(content, kind))?.name ?? ''),
-                says: id === talking ? choiceBox.says : undefined,
+                says: id === talking ? choiceBox.says : remarks.get(id)?.text,
                 at: placeAbove(renderer.getScreenBounds(id)),
             })),
             ...shown.actors.flatMap((actor) => {

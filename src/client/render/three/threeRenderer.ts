@@ -199,7 +199,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             lastTime = time;
             placeCamera(focus, askedCamera);
             profiler.time('places', () => {
-                places.show({ rift, isInRift, entities, focus }, clock, camera);
+                places.show({ rift, isInRift, entities, focus, drops: dropViews }, clock, camera);
                 drops.show(dropViews, clock);
             });
             profiler.begin('bodies');

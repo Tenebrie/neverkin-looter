@@ -19,6 +19,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   what it did would be lost.
 - **An overloaded server catches up tick by tick,** each with the player's next input. Beyond a
   second it skips ticks, because it would never catch up.
+- **Each thing that our skills do is shown once.** `foresight.ts` remembers what the client has shown, and
+  crosses it off as the server confirms it. What it missed is shown late, rather than never.
 - **Everything else is shown slightly in the past,** by a delay that adapts to the connection. `Session.frame` gives
   the whole world of one moment, and drawing and sound go by nothing else. `Session.world` is the latest that is
   known, for acting. Something drawn from there happens before its cause: loot once fell out of living monsters.
@@ -497,6 +499,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   makes way before the shops restock, and shelves from before there were pages show right too.
 - **Clients predict trades with the server's rules,** in `trading.ts`. What things are worth and which shops
   there are is content, in `tradeTable.ts`.
+- **Shopkeepers may take what is dropped in front of them,** which `stickyFingers.ts` decides as it is dropped, for
+  those whose `Talk` says what they say then. It goes on that player's shelf as if it was sold, for almost nothing,
+  so whatever holds for sold things holds for it.
 - **What shopkeepers wear is worked out, never set.** `getGarments` in `merchantClothes.ts` picks the best of
   what they kept (`Account.clothes`, which is saved) and what the player can still buy back, so buying it back
   needs no other step. Clothes become theirs when the shops restock. The client only draws the result, which

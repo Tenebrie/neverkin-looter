@@ -280,7 +280,7 @@ test('a name on the ground shows under an open window, which takes the pointer',
     await expect(label).toHaveClass(/pointed-at/);
 });
 
-test('without room for it, an item falls back to where it lay, and only then has its name again', async ({
+test('without room for it, an item hops where it lies, and can be clicked again and again meanwhile', async ({
     page,
     game,
 }, testInfo) => {
@@ -307,9 +307,15 @@ test('without room for it, an item falls back to where it lay, and only then has
     const [before] = game.world.drops;
     await page.keyboard.press('KeyF');
     await expect(page.getByText('Inventory is full')).toBeVisible();
-    await expect(label).toHaveCount(0, { timeout: 1000 });
     await page.screenshot({ path: testInfo.outputPath('noRoom.png') });
-    await expect(label).toBeVisible();
+    // Each click has it hop anew, before it has landed.
+    for (let click = 0; click < 4; click++) {
+        const last = game.world.drops[0]?.droppedAt ?? Infinity;
+        await label.click({ timeout: 300 });
+        await expect.poll(() => game.world.drops[0]?.droppedAt).toBeGreaterThan(last);
+        const { droppedAt = 0 } = game.world.drops[0] ?? {};
+        expect(game.world.tick - droppedAt).toBeLessThan(30);
+    }
     const [after] = game.world.drops;
     expect(after).toMatchObject({ id: before?.id, position: before?.position, owner: player.id });
     expect(after?.droppedAt).toBeGreaterThan(before?.droppedAt ?? Infinity);

@@ -32,6 +32,7 @@ import { recordAbsence, resumeAbsence } from './absence.ts';
 import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
 import { createVampirism } from './vampirism.ts';
 import { createLoot } from './loot.ts';
+import { updateGrabs } from './stickyFingers.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
 import { createRifts } from './rift.ts';
 import type {
@@ -312,6 +313,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         await abilities.resume().catch(host.onError);
         attempt(() => spreadActors(world, content, groundFor(world)));
         attempt(() => rifts.update());
+        attempt(() => updateGrabs(content, world, emit));
         attempt(() => ties.update());
         world.actors = world.actors.filter(
             (actor) => actor.health > 0 || getActorDef(content, actor).respawnTime !== undefined,

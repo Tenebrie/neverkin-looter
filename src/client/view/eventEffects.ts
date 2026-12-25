@@ -85,6 +85,8 @@ export function describeEventEffects(
             const [theme, radius] = [getRarityTheme(event.rarity), BET_RADIUS[event.rarity]];
             return [{ style: 'reveal', theme, position: at, radius, follow }];
         }
+        // It is seen flying there, and heard.
+        case 'grab':
         // Only whoever does it sees it, in the bag.
         case 'craft':
             return [];

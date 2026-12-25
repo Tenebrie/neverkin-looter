@@ -16,6 +16,8 @@ import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
 import { slide } from './movement.ts';
 import { getNextFloat } from './rng.ts';
+import type { Grab } from './stickyFingers.ts';
+import { planGrab } from './stickyFingers.ts';
 import type { PaidOrder } from './trading.ts';
 import { planTrade, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -37,6 +39,8 @@ export interface ItemDrop {
      * up reveals it.
      */
     readonly unidentified?: { readonly shape: readonly string[] };
+    /** A shopkeeper has their eye on it, see `stickyFingers.ts`. Clients don't hear of it. */
+    readonly grab?: Grab;
     /** See `Item.extra`. */
     readonly extra?: Readonly<Record<string, unknown>>;
 }
@@ -58,7 +62,7 @@ const RESERVED_SECONDS = 20;
 const SPREAD = 0.55;
 /** How far from what they drop out of things land, at least, beyond its solid part. */
 const CLEARANCE = 0.45;
-/** How far players toss something, at least, and how much further at random. Within `PICK_UP_REACH`. */
+/** How far from them what players drop lands, at least, and how much further at random. Within `PICK_UP_REACH`. */
 const TOSS = { least: 1.8, more: 0.7 };
 /** How far to either side of where it was meant to go it may land, in radians. */
 const TOSS_SPREAD = 0.3;
@@ -218,6 +222,24 @@ export function createLoot(
     const isUnknown = (kind: string) =>
         isUnique(getItemDef(content, kind)) && !(world.discovered ?? []).includes(kind);
 
+    const createDrop = (
+        item: Item,
+        position: Vec2,
+        from: Vec2,
+        owner?: number,
+        unidentified = false,
+    ): ItemDrop => ({
+        ...{ id: item.id, item, position, from: { ...from }, droppedAt: world.tick },
+        ...(owner !== undefined && {
+            owner,
+            freeAt: world.tick + Math.round(RESERVED_SECONDS * TICK_RATE),
+        }),
+        ...(unidentified &&
+            isUnknown(item.kind) && {
+                unidentified: { shape: getItemDef(content, item.kind).shape },
+            }),
+    });
+
     /** Has each item fly from the centre to its spot, or as far as walls let it. */
     const land = (
         items: readonly Item[],
@@ -227,25 +249,15 @@ export function createLoot(
         unidentified = false,
     ) => {
         const ground = groundOf(world);
-        const spots = wanted.map((spot) => landOnGround(center, spot, ground));
-        const landed = items.map((item, index): ItemDrop => {
-            const its = typeof owner === 'number' ? owner : owner?.[index];
-            return {
-                id: item.id,
+        const landed = items.map((item, index) =>
+            createDrop(
                 item,
-                position: spots[index] ?? { ...center },
-                from: { ...center },
-                droppedAt: world.tick,
-                ...(its !== undefined && {
-                    owner: its,
-                    freeAt: world.tick + Math.round(RESERVED_SECONDS * TICK_RATE),
-                }),
-                ...(unidentified &&
-                    isUnknown(item.kind) && {
-                        unidentified: { shape: getItemDef(content, item.kind).shape },
-                    }),
-            };
-        });
+                landOnGround(center, wanted[index] ?? center, ground),
+                center,
+                typeof owner === 'number' ? owner : owner?.[index],
+                unidentified,
+            ),
+        );
         world.drops = [...world.drops, ...landed];
     };
 
@@ -263,13 +275,16 @@ export function createLoot(
             unidentified,
         );
 
-    /** A player tosses something in a direction, always about as far. */
-    const toss = (actor: Actor, item: Item, heading: number, owner?: Owners) => {
+    /** Drops something of a player's in a direction, always about as far. It only hops where it lands. */
+    const toss = (actor: Actor, item: Item, heading: number, owner?: number) => {
         const { x, y } = actor.position;
         const angle = heading + (getNextFloat(world.rng) * 2 - 1) * TOSS_SPREAD;
         const distance = TOSS.least + getNextFloat(world.rng) * TOSS.more;
         const spot = { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
-        land([item], actor.position, [spot], owner);
+        const position = landOnGround(actor.position, spot, groundOf(world));
+        const drop = createDrop(item, position, position, owner);
+        const grab = owner === undefined && planGrab(content, world, position, actor);
+        world.drops = [...world.drops, grab ? { ...drop, grab } : drop];
     };
 
     /** How many have landed near a spot, so the next one lands a little further out. */
@@ -396,14 +411,9 @@ export function createLoot(
             { unidentified = false, extra }: DropOptions & Pick<ItemDrop, 'extra'> = {},
         ): void {
             const position = groundOf(world).findSpot(spot, WALL_CLEARANCE);
-            const drop: ItemDrop = {
-                ...{ id: item.id, item, droppedAt: world.tick },
-                ...{ position, from: { ...position } },
+            const drop = {
+                ...createDrop(item, position, position, undefined, unidentified),
                 ...(extra && { extra }),
-                ...(unidentified &&
-                    isUnknown(item.kind) && {
-                        unidentified: { shape: getItemDef(content, item.kind).shape },
-                    }),
             };
             world.drops = [...world.drops, drop];
         },

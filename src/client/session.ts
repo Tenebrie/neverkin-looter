@@ -20,6 +20,7 @@ import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import { isEvading } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
+import { createForesight } from './foresight.ts';
 import { createSkillPrediction } from './prediction.ts';
 import { profiler } from './profiler/profiler.ts';
 import type { Scene } from './timeline.ts';
@@ -140,6 +141,8 @@ export interface Frame extends Scene {
 
 type Incoming = Extract<SimEvent, { type: 'incoming' }>;
 
+type Foreseeable = Extract<SimEvent, { type: 'skill' | 'hit' | 'heal' | 'explosion' }>;
+
 const poseOf = ({ id, position, facing }: Pose): Pose => ({
     id,
     position: { ...position },
@@ -169,6 +172,7 @@ export function createSession(
     const measure = (name: string, value: number) => diagnostics?.meter.record(name, value);
     const prediction = createSkillPrediction(content, (event) => {
         ownEvents.push(event);
+        foresight.note(event, seq);
         if (event.type === 'hit') measure('hitsPredicted', 1);
     });
     let playerId: number | undefined;
@@ -185,6 +189,9 @@ export function createSession(
     /** Inputs the server hasn't confirmed yet. */
     let unconfirmed: { seq: number; input: ActorInput; sentAt: number }[] = [];
     let ownEvents: SimEvent[] = [];
+    const foresight = createForesight();
+    /** What we haven't foreseen so far, and the last input that the server had from us then. */
+    const missed = new WeakMap<SimEvent, number>();
     /** Everyone else, as last shown. */
     let shownOthers: Actor[] = [];
     /** The tick they were shown at. */
@@ -209,6 +216,13 @@ export function createSession(
     /** Commands that aren't done, by the ids they were sent with. */
     const commands = new Map<number, (answer: CommandAnswer) => void>();
     let nextCommandId = 1;
+
+    /** Whether our own skills did this, so that we may have foreseen it. */
+    const isOurs = (event: SimEvent): event is Foreseeable =>
+        event.type === 'skill'
+            ? event.actor === playerId
+            : (event.type === 'hit' || event.type === 'heal' || event.type === 'explosion') &&
+              event.source === playerId;
 
     const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
@@ -240,30 +254,12 @@ export function createSession(
         });
     };
 
-    /** Whether we showed this ourselves, before the server told us. */
-    const isShown = (event: SimEvent): boolean => {
-        if (event.type === 'skill') return event.actor === playerId;
-        if (event.type === 'hit' && event.hitId !== undefined && shownHits.delete(event.hitId)) {
+    /** Whether we showed this ourselves before the server told us, which it did after this input of ours. */
+    const isShown = (event: SimEvent, ack: number): boolean => {
+        if (event.type === 'hit' && event.hitId !== undefined && shownHits.delete(event.hitId))
             return true;
-        }
-        if (
-            event.type === 'incoming' ||
-            event.type === 'death' ||
-            event.type === 'use' ||
-            event.type === 'untie' ||
-            event.type === 'travel' ||
-            event.type === 'shatter' ||
-            event.type === 'discovery' ||
-            event.type === 'betWon' ||
-            event.type === 'craft' ||
-            event.type === 'levelUp'
-        )
-            return false;
-        if ('unforeseen' in event) return false;
-        // What a damage type or an item sets off is up to the server, even when it counts as ours.
-        if (event.type === 'explosion' && event.damageType) return false;
-        if (event.type === 'hit' && event.cause) return false;
-        return event.source === playerId;
+        if (event.type === 'telegraph' || event.type === 'cancel') return event.source === playerId;
+        return isOurs(event) && foresight.confirm(event, ack);
     };
 
     const receive = (snapshot: Snapshot) => {
@@ -281,13 +277,16 @@ export function createSession(
         timeline.add(
             snapshot.tick,
             snapshot.actors.filter(({ id }) => !isOwn(id)),
-            snapshot.events.filter(({ event }) => !isShown(event)),
+            snapshot.events.filter(({ event }) => !isShown(event, snapshot.ack)),
             {
                 plainEntities: snapshot.plainEntities,
                 drops: snapshot.drops,
                 ties: snapshot.ties ?? [],
             },
         );
+
+        for (const { event } of snapshot.events) if (isOurs(event)) missed.set(event, snapshot.ack);
+        foresight.forget(snapshot.ack);
 
         const own = snapshot.actors.find(({ id }) => isOwn(id));
         if (!own) return;
@@ -506,8 +505,14 @@ export function createSession(
             const actors = [...shownOthers];
             const events = [...ownEvents];
             for (const event of timeline.takeEvents(time)) {
-                if (event.type !== 'incoming') events.push(event);
-                else if (event.target === playerId) incoming.push(event);
+                if (event.type === 'incoming') {
+                    if (event.target === playerId) incoming.push(event);
+                    continue;
+                }
+                // Without lag, the server may be a tick ahead of us.
+                const ack = missed.get(event);
+                if (ack !== undefined && foresight.confirm(event, ack)) continue;
+                events.push(event);
             }
             ownEvents = [];
 

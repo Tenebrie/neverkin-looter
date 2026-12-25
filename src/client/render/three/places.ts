@@ -88,6 +88,9 @@ interface PlacedModel {
     scale?: number | undefined;
 }
 
+/** How long people look at something that was dropped. */
+const GLANCE_SECONDS = 2.2;
+
 /** Something that is drawn, or not at all while neither it nor its shadow is in view. */
 interface Piece {
     object: THREE.Object3D;
@@ -396,7 +399,8 @@ export function createPlaces(
                 isInRift,
                 entities: nextEntities,
                 focus,
-            }: Pick<View, 'rift' | 'isInRift' | 'entities' | 'focus'>,
+                drops,
+            }: Pick<View, 'rift' | 'isInRift' | 'entities' | 'focus' | 'drops'>,
             clock: number,
             camera: THREE.Camera,
         ): void {
@@ -427,8 +431,12 @@ export function createPlaces(
             do pending.shift()?.();
             while (isInRift && (!dungeon || pending[0] === showWalls) && pending.length > 0);
             light.show(isInRift && dungeon ? dungeon.lit : townLight, clock);
+            const dropped = drops.flatMap(({ age, position }) =>
+                age < GLANCE_SECONDS ? [position] : [],
+            );
             for (const { pieces } of getGroups())
-                for (const { object, move } of pieces) if (object.visible) move?.(clock, focus);
+                for (const { object, move } of pieces)
+                    if (object.visible) move?.(clock, focus, dropped);
             setTime(clock);
             for (const builder of builders.values()) builder.setTime(clock);
             sea.setTime(clock);

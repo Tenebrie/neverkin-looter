@@ -252,6 +252,8 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             onCue('dice', importance, event.position);
             const cue = BET_CUES[event.rarity];
             if (cue) onCue(cue, importance, event.position);
+        } else if (event.type === 'grab') {
+            onCue('pickUp', event.actor === self ? 'own' : 'friend', event.position);
         } else if (event.type === 'craft') {
             const sound = content.items?.[event.memento]?.memento?.sound;
             const importance = event.actor === self ? 'own' : 'friend';

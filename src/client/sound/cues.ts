@@ -199,7 +199,7 @@ const OTHER_CUES = defineCues({
     },
     /** An item is picked up, from the ground or in the inventory. */
     pickUp: {
-        candidates: ['pickUp-clothGrab4', 'pickUp-clothGrab7'],
+        candidates: ['pickUp-clothGrab4'],
         ...{ loudness: -10, pitch: 3, variation: 2, voices: 2 },
     },
     /** For a little scrap on the ground, once enemies drop any. */

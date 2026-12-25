@@ -6,6 +6,11 @@ const MAX_STEP = 1 / 90;
 const TELEPORT = 1.6;
 /** How far to each side of a leg, and above and below a point on it, it pushes cloth away. */
 const LEG = { width: 0.19, height: 0.13 };
+/**
+ * How quickly the push of a point on a leg fades above and below it, for a drape: 1 is as quickly as to the
+ * sides. Lower is smoother, and pushes from further away.
+ */
+const ROUND = 1.4;
 /** How much of the wearer's speed cloth keeps up with by itself. The rest makes it trail behind. */
 const CARRIED = 0.62;
 /** How far cloth slides or lifts from where it lies on something, in metres. Its weight keeps it there. */
@@ -193,11 +198,12 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             at.addScaledVector(carried, -step);
             let isOverLeg = false;
             for (const leg of legs) {
-                if (Math.abs(leg.y - at.y) > LEG.height) continue;
-                const aside = Math.abs((at.x - leg.x) * out.z - (at.z - leg.z) * out.x);
-                if (aside > LEG.width) continue;
-                const least =
-                    leg.x * out.x + leg.z * out.z + legRoom * (1 - (aside / LEG.width) ** 2);
+                const away = Math.abs(leg.y - at.y) / LEG.height;
+                const aside = Math.abs((at.x - leg.x) * out.z - (at.z - leg.z) * out.x) / LEG.width;
+                // Round for a drape, so that a leg never lets go of it all at once.
+                if (place ? away + aside > 4 : away > 1 || aside > 1) continue;
+                const round = place ? (away * ROUND) ** 2 : 0;
+                const least = leg.x * out.x + leg.z * out.z + legRoom * (1 - aside ** 2 - round);
                 const short = least - (at.x * out.x + at.z * out.z);
                 if (short <= 0) continue;
                 isOverLeg = true;

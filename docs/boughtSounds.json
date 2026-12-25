@@ -533,11 +533,41 @@
         "page": "https://splice.com/sounds/sample/8d509195e230c12788e5c4f7c9bc6388b2845de23f49effbac24439851f9a390/ratsqueak-bw-2791-wav",
         "id": "4262142b-7e05-447b-9ca3-e90f96455182"
     },
+    "shot-beefyClean1": {
+        "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_clean_1.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/d3dbff6e8d61f6234f3d69ac4f68b87645d8c39f28064d6b2b562da825f4e86c/esm-gw-gun-one-shot-pistol-beefy-punchy-aggressive-dry-clean-1-wav",
+        "id": "07e2889a-179f-4661-8e4d-67a84111dc53"
+    },
+    "shot-beefyClean2": {
+        "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_clean_2.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/dd16fa130fefd74046066f4456dc7abe068e92bed7e1a9bfc0c18169dcc8d741/esm-gw-gun-one-shot-pistol-beefy-punchy-aggressive-dry-clean-2-wav",
+        "id": "de28541c-4c1a-4291-8d27-e52756a1372f"
+    },
+    "shot-beefyClean3": {
+        "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_clean_3.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/71916c7c0db70b0aeeaa3b148edddb11ce378bc3450767572bd05726093ba10c/esm-gw-gun-one-shot-pistol-beefy-punchy-aggressive-dry-clean-3-wav",
+        "id": "48e39c5a-5243-4af1-b0ca-618ad484ed49"
+    },
     "shot-beefyClean4": {
         "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_clean_4.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/1e89a90d7bde322e7769243aca4b34d1129e2769a5cfd2c2aa99c7205145ab92/esm-gw-gun-one-shot-pistol-beefy-punchy-aggressive-dry-clean-4-wav",
         "id": "d5e79e79-09bf-4595-883b-02231097b34b"
+    },
+    "shot-beefyRounded1": {
+        "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_rounded_1.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/6293856db89ca1733eeeaa34d055ecae95208dfdc75a5be2d529c2ea177b0a51/esm-gw-gun-one-shot-pistol-beefy-punchy-aggressive-dry-rounded-1-wav",
+        "id": "9be9b7c1-51ad-43fe-ac65-08fee89dc990"
+    },
+    "shot-beefyRounded2": {
+        "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_rounded_2.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/97a9da1a10f102c56a9ed8028476baf906b1897522ed88b9318fc12314cebc49/esm-gw-gun-one-shot-pistol-beefy-punchy-aggressive-dry-rounded-2-wav",
+        "id": "3084c38e-2a4d-4ce7-8017-0acdfa9be52a"
     },
     "shot-beefyRounded3": {
         "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_rounded_3.wav",
@@ -556,7 +586,8 @@
         "file": "ESM_GW_gun_one_shot_pistol_revolver_1_fire_small_arm_bullet_close_blast_3.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/a138e986e0b2cc61af4217f3dccc6e708f9143c365e60f7bc93d1a1a56121b71/esm-gw-gun-one-shot-pistol-revolver-1-fire-small-arm-bullet-close-blast-3-wav",
-        "id": "5874584d-02d2-4abc-8232-1eda4c269b3f"
+        "id": "5874584d-02d2-4abc-8232-1eda4c269b3f",
+        "rejected": "Voted out, and not of the same family as the others"
     },
     "shotHit-body54388": {
         "file": "BulletImpactBody_BW.54388.wav",

@@ -116,6 +116,14 @@ it('rolls every piece as legendary, gives feet and hooves movement first, and sa
     }
 });
 
+it('ends no line of an affix with a full stop', () => {
+    const lines = Object.entries(affixes as Record<string, AffixDef>).flatMap(([id, def]) => [
+        ...describeAffix(content, { id: 1, kind: 'quiltedVest' }, { id, value: def.tiers[0]!.min }),
+        { text: def.details ?? '' },
+    ]);
+    expect(lines.map(({ text }) => text).filter((text) => text.endsWith('.'))).toEqual([]);
+});
+
 it('marks only keywords that exist, in what affixes say', () => {
     const keywords = getKeywords(content);
     const unknown = Object.entries(affixes as Record<string, AffixDef>).flatMap(([id, { tiers }]) =>

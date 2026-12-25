@@ -219,7 +219,7 @@ const describeEach = (content: Content, text: string, line: StatLine, conditiona
 const describeAlters = (content: Content, { tags, weakType }: Alteration): string[] => [
     ...(weakType === undefined
         ? []
-        : [`100% [[${getWeakAlignmentName(getTypeName(content, weakType))}]]`]),
+        : [`[[${getWeakAlignmentName(getTypeName(content, weakType))}]]`]),
     ...[...(tags ?? []), ...(weakType === undefined ? [] : [weakType])].map(
         (tag) =>
             `Can have [[${getAskedName(content, tag)}|${getModifiersName(content, tag)}]] modifiers`,

@@ -114,6 +114,14 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'warning-whoosh43093': [
         { raw: 'warning-whoosh43093', cut: { from: 0, seconds: 0.8 }, fade: 0.18 },
     ],
+    // A long quiet tail comes after it.
+    'warning-lowReverse': [
+        { raw: 'warning-lowReverse', cut: { from: 0.1, seconds: 0.85 }, fade: 0.12 },
+    ],
+    // Only the coins, before the register rings.
+    'sell-registerCoins1': [
+        { raw: 'sell-registerCoins1', cut: { from: 0, seconds: 0.47 }, fade: 0.1 },
+    ],
     // The choir is proud of whoever has grown.
     'levelUp-frogChoir': [
         ...croak(0, 0),

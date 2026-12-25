@@ -210,7 +210,7 @@ const OTHER_CUES = defineCues({
     },
     /** Something was sold. The scrap is what one hears. */
     sell: {
-        candidates: ['loot-coinSingle'],
+        candidates: ['sell-coinPurse1', 'sell-registerCoins1'],
         ...{ loudness: -4, pitch: 3, variation: 1, voices: 2 },
         layers: [{ cue: 'drop', loudness: -4 }],
     },
@@ -252,7 +252,12 @@ const OTHER_CUES = defineCues({
     },
     /** Swells until what it warns of happens, see `CueCall.lasts`, and then comes `struck`. */
     warning: {
-        candidates: ['warning-reverseLow', 'warning-whoosh43093'],
+        candidates: [
+            'warning-deepWhoosh',
+            'warning-lowReverse',
+            'warning-reverseLow',
+            'warning-whoosh43093',
+        ],
         ...{ loudness: -7, pitch: 1.5, variation: 1, voices: 2 },
         spacing: 0.3,
     },

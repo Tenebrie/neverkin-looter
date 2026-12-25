@@ -576,6 +576,18 @@
         "page": "https://splice.com/sounds/sample/8d509195e230c12788e5c4f7c9bc6388b2845de23f49effbac24439851f9a390/ratsqueak-bw-2791-wav",
         "id": "4262142b-7e05-447b-9ca3-e90f96455182"
     },
+    "sell-coinPurse1": {
+        "file": "ESM_SPG_fx_action_purchase_coin_purse_dense_jingle_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/b37459faadef56bfa6d2d066ffd3d8de350cb288f8395c57ba9b79eb2395bd9a/esm-spg-fx-action-purchase-coin-purse-dense-jingle-01-wav",
+        "id": "66ce8c3f-3dc1-434c-9edf-d1147cd7fbd9"
+    },
+    "sell-registerCoins1": {
+        "file": "ESM_SPG_fx_action_transaction_cash_register_ding_coins_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/c1ffb359a5e0cbe0ebf51c7858e4dd54eb87ead84a6c2430172045305a08c48b/esm-spg-fx-action-transaction-cash-register-ding-coins-01-wav",
+        "id": "be4f9c29-1578-4d54-964c-cece41cba3e7"
+    },
     "shot-beefyClean1": {
         "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_clean_1.wav",
         "maker": "Epic Stock Media",
@@ -829,6 +841,18 @@
         "page": "https://splice.com/sounds/sample/3c481fbb31e51c9a12a9ec6d77e5d776aeba767738a5a78bbef70d6f056cd979/esm-mmo-game-magic-designed-dark-cast-09-wav",
         "id": "c3e37311-6189-4c4d-8b06-87e0404e156d",
         "rejected": "Like a spell that hits"
+    },
+    "warning-deepWhoosh": {
+        "file": "ESM_Deep_LFE_Whoosh_Whip_Short_Organic_Foley_Sound_Design_Post_Production_Element_Accent.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/c5a21d5d55c2b48711fccc6ee61a1018983df5b6aef56f8b2922f91367ba92b8/esm-deep-lfe-whoosh-whip-short-organic-foley-sound-design-post-production-element-accent-wav",
+        "id": "4fd21c0f-81b0-458e-9f81-458f396993cb"
+    },
+    "warning-lowReverse": {
+        "file": "FL_HT_Fx_Low_Reverse.wav",
+        "maker": "Function Loops",
+        "page": "https://splice.com/sounds/sample/fe85696b0bb758b5eed74b0f5e629692c1d1a94d3d23aa53bd68a93cea7b68c8/fl-ht-fx-low-reverse-wav",
+        "id": "f6a620ce-67cc-4505-afae-7b3887418d1b"
     },
     "warning-reverseLow": {
         "file": "TELYKAST_short_reverse_low_rev.wav",

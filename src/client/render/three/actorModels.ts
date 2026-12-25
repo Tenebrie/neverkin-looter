@@ -17,6 +17,14 @@ import type { Garment } from './personShapes.ts';
 import type { HeldWeapons } from './weaponHands.ts';
 import type { Anchor } from './wornModels.ts';
 
+/** Where someone sits on another's back, in the world. */
+export interface Seat {
+    at: THREE.Vector3;
+    /** Which way it points, as `rotation.y`, and how far up, in radians. */
+    turn: number;
+    pitch: number;
+}
+
 /** An actor as it stands in the scene. */
 export interface BuiltActor {
     body: THREE.Group;
@@ -30,6 +38,8 @@ export interface BuiltActor {
     getSweep?: () => 1 | -1 | undefined;
     /** For each foot, whether it is on the ground, on those whose footfalls are heard. */
     getFeetDown?: () => readonly boolean[];
+    /** Has them sit there, or stand again without one, on those who can. Call before `sway`. */
+    sit?: (seat: Seat | undefined) => void;
     /** Takes weapons in hand, on those who have hands for them. */
     hold?: (weapons: HeldWeapons) => void;
     /**
@@ -51,7 +61,7 @@ export interface BuiltActor {
 
 type Shape = Pick<
     BuiltActor,
-    'body' | 'materials' | 'sway' | 'wear' | 'hold' | 'getSweep' | 'getFeetDown' | 'anchors'
+    'body' | 'materials' | 'sway' | 'sit' | 'wear' | 'hold' | 'getSweep' | 'getFeetDown' | 'anchors'
 >;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
 export type CreateShape<Model extends ActorModel = ActorModel> = (

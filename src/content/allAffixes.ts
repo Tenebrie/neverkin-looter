@@ -66,6 +66,7 @@ import {
 } from './affixes/stretchedWords.ts';
 import { daring, preening, puffing, strutting } from './affixes/swashbuckler.ts';
 import { ofExpressDelivery, ofTheOptimist, ofThePackMule } from './affixes/packedBag.ts';
+import { heavySaddle, ofTheCharge, ofTheHighSeat } from './affixes/saddled.ts';
 import { healthy, rested } from './affixes/vigor.ts';
 import { quickcharge, retorting, sharing } from './affixes/ward.ts';
 import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
@@ -167,4 +168,8 @@ export const affixes = {
     ofTheLifeline,
     ofTheFreeHand,
     ofRapidSlashes,
+    // Only on a real saddle, which always has them.
+    heavySaddle,
+    ofTheHighSeat,
+    ofTheCharge,
 } satisfies Record<string, AffixDef>;

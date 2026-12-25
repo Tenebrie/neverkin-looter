@@ -20,7 +20,7 @@ import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { createRng, getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
-import type { DamageType } from './stats.ts';
+import type { DamageType, StatLine } from './stats.ts';
 import type { Tie } from './ties.ts';
 
 /** A point on the ground. +x is screen right, +y is towards the camera. */
@@ -164,6 +164,12 @@ export interface Actor extends Entity {
     spin?: number;
     /** What the player called their character. Text from outside, so never put it in HTML. */
     name?: string;
+    /**
+     * Whose back it is on, by id, see `riding.ts`, and what their items give it for that, which is worked out anew
+     * all the time.
+     */
+    ridesOn?: number;
+    fromMount?: StatLine;
     /** The body that a player of a class has, as a key into `Content.bodies`. */
     body?: string;
     /** That of a player of a class. */
@@ -204,6 +210,8 @@ export interface ActorInput {
     interact?: boolean;
     /** Which of its `choices` the player wants from what they use, by its `value`. */
     choice?: number;
+    /** Whom the player wants to ride on, by id, or that they want to hop off. */
+    ride?: number | 'off';
     /** Something done with items. */
     item?: ItemAction;
     /** What the player wants in their slots from now on, all of them. */

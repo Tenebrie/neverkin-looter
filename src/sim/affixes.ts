@@ -182,6 +182,8 @@ export interface AffixDef<
     power?: readonly AffixPower[];
     /** What it always adds to the wearer, from its value. */
     stats?(value: number, state: Readonly<State>): StatLine;
+    /** What it gives whoever rides on the wearer, whose speed is `pace` times as fast as usual. */
+    forRider?(value: number, mount: { readonly pace: number }): StatLine;
     /** What it adds only while something holds. */
     when?: AffixCondition<State>;
     /** What it adds to hits soon after a dodge. */
@@ -273,7 +275,8 @@ export function getRarityFor(count: number): Rarity {
 }
 
 /** A unique has an effect of its own on top of its affixes, whatever their count. */
-export const isUnique = (def: Pick<ItemDef, 'react'>): boolean => def.react !== undefined;
+export const isUnique = ({ react, seat }: Pick<ItemDef, 'react' | 'seat'>): boolean =>
+    react !== undefined || seat !== undefined;
 
 /**
  * What an item is called. Rares and better have a name of their own, and their kind's after it.
@@ -432,11 +435,16 @@ export function rollItem(
     content: Content,
     kind: string,
     level: number,
-    rarity: Rarity,
+    askedRarity: Rarity,
     rng: Rng,
-    { affixCount, wanted = [] }: { affixCount?: number; wanted?: readonly string[] } = {},
+    { affixCount, wanted: asksFor = [] }: { affixCount?: number; wanted?: readonly string[] } = {},
 ): Omit<Item, 'id'> {
     const def = getItemDef(content, kind);
+    const { inherent = [] } = def;
+    const wanted = [...new Set([...inherent, ...asksFor])];
+    // What it always has makes it at least so rare.
+    const rarity =
+        RARITIES[askedRarity].most < inherent.length ? getRarityFor(inherent.length) : askedRarity;
     // They are all alike, so that they stack.
     if (def.memento) return { kind };
     const random = (count: number) => Math.min(count - 1, Math.floor(getNextFloat(rng) * count));
@@ -469,7 +477,7 @@ export function rollItem(
         Math.min(ofEach, familiesOf('suffix').length),
     ];
     const asked = affixCount ?? least + random(most - least + 1);
-    const count = Math.min(mostPrefixes + mostSuffixes, asked);
+    const count = Math.min(mostPrefixes + mostSuffixes, Math.max(asked, inherent.length));
     const fewestPrefixes = Math.max(
         count - mostSuffixes,
         listGuaranteed().length > 0 && count > 0 ? 1 : 0,

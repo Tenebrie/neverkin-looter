@@ -122,10 +122,17 @@ export interface ItemDef {
     weakType?: DamageType;
     /** What it does when its wearer hits, kills, is hit or moves. */
     react?: ItemReactions;
+    /** Someone can ride on its wearer. */
+    seat?: SeatDef;
     /** What it needs of what is worn for `react` to do anything, as `AffixDef.needs`. */
     needs?(worn: WornState): boolean;
     /** Buffs it gives its wearer that go as soon as it does nothing any more, as `AffixDef.ownBuffs`. */
     ownBuffs?: readonly BuffName[];
+    /**
+     * Affixes that it always has, by id. They count towards its rarity, which is at least what they make of it, and
+     * no memento changes them.
+     */
+    inherent?: readonly string[];
     /**
      * How often monsters drop it, as a weight next to those of the other kinds that drop, see
      * `LootTable`: a unique among uniques, see `isUnique`, and anything else among the rest. Never,
@@ -134,6 +141,14 @@ export interface ItemDef {
     drop?: number;
     /** The item levels at which it drops, where others take its place at the rest. All, if missing. */
     dropLevels?: { from: number; to?: number };
+}
+
+/** Lets an ally ride on the back of whoever wears it, see `riding.ts`. */
+export interface SeatDef {
+    /** Whom it fits, by their body. */
+    readonly fits: readonly string[];
+    /** The buff that they have meanwhile. */
+    readonly gives: BuffName;
 }
 
 /** How often this kind of item drops at an item level, as a weight, see `ItemDef.drop`. */

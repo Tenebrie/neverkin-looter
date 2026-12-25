@@ -21,6 +21,7 @@ import {
     getMainHealing,
     getNextHit,
     getReachNow,
+    getWidening,
     getSkillMix,
     getSkillValues,
     getStats,
@@ -327,6 +328,8 @@ export function createAbilities(
 
         const stats = getStats(content, user);
         const increase = getIncrease(content, user, stats, types);
+        /** Of every circle that it asks for. */
+        const widening = getWidening(stats);
 
         /**
          * What a dodge adds to a hit that lands soon enough after it. That is counted in the user's
@@ -499,15 +502,17 @@ export function createAbilities(
                 });
             },
             hasReachedAlly: () => hasReached,
-            friends(point, radius) {
+            friends(point, usual) {
                 if (!mayAct()) return [];
+                const radius = usual * widening;
                 const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
                 return findAllies(world, content, user).filter((actor) =>
                     touches(area, actor.position, getRadius(content, actor)),
                 );
             },
-            opponents(point, radius, { from = point, hits } = {}) {
+            opponents(point, usual, { from = point, hits } = {}) {
                 if (!mayAct()) return [];
+                const radius = usual * widening;
                 const [x, y] = [point.x - from.x, point.y - from.y];
                 const middle = { x: from.x + x / 2, y: from.y + y / 2 };
                 // Around the whole way, of which only a band counts.
@@ -533,8 +538,9 @@ export function createAbilities(
                     .map(({ target }) => target);
                 return meetAllies(found, hits, whenMet);
             },
-            show(center, radius, { variant, unforeseen: isUnforeseen = false } = {}) {
+            show(center, usual, { variant, unforeseen: isUnforeseen = false } = {}) {
                 if (!mayAct()) return;
+                const radius = usual * widening;
                 const { id, kind } = user;
                 const part = variant !== undefined && { variant };
                 const position = { ...center };
@@ -554,8 +560,9 @@ export function createAbilities(
                     isUnforeseen,
                 );
             },
-            explode(center, radius, amount, { variant, buildUp } = {}) {
+            explode(center, usual, amount, { variant, buildUp } = {}) {
                 if (!mayAct()) return never();
+                const radius = usual * widening;
                 const { id, kind } = user;
                 const isActor = 'id' in center;
                 const shown = { ...(isActor ? center.position : center) };
@@ -593,8 +600,9 @@ export function createAbilities(
                 if (mayAct()) summon(kind, position, traits);
             },
             random: () => hashToFloat(ability.luck, user.id, -1, ability.rolls++),
-            telegraph(center, radius, seconds, { from, variant } = {}) {
+            telegraph(center, usual, seconds, { from, variant } = {}) {
                 if (!mayAct()) return never();
+                const radius = usual * widening;
                 const followed = 'id' in center ? center : undefined;
                 emit({
                     type: 'telegraph',

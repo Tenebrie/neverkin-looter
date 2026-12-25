@@ -34,6 +34,7 @@ import { createVampirism } from './vampirism.ts';
 import { createLoot } from './loot.ts';
 import { updateNotices } from './stickyFingers.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
+import { ride, updateRiders } from './riding.ts';
 import { createRifts } from './rift.ts';
 import type {
     SavedAccount,
@@ -263,7 +264,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     };
 
     /** What a player does with their items and with entities, after they have moved. */
-    const handle = (actor: Actor, { item, interact, choice }: Partial<ActorInput>) => {
+    const handle = (actor: Actor, { item, interact, choice, ride: wish }: Partial<ActorInput>) => {
         if (item) {
             const before = actor.inventory;
             loot.act(actor, item);
@@ -272,7 +273,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             actor.health = Math.min(actor.health, getMaxHealth(content, actor));
         }
         if (interact) rifts.interact(actor, choice);
-        rifts.touch(actor);
+        if (wish !== undefined) ride(content, world, actor, wish);
+        // Riders go through with their mount.
+        if (actor.ridesOn === undefined) rifts.touch(actor);
     };
 
     // Hooks that only the server runs are attempted one by one where they are called. Everything else,
@@ -312,6 +315,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => combat.expire());
         await abilities.resume().catch(host.onError);
         attempt(() => spreadActors(world, content, groundFor(world)));
+        attempt(() => updateRiders(content, world));
         attempt(() => rifts.update());
         attempt(() => updateNotices(content, world, emit));
         attempt(() => ties.update());

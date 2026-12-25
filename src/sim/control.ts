@@ -33,7 +33,10 @@ export function controlActor(
 ): void {
     const { x, y } = actor.position;
     const { facing } = actor;
-    act(actor, wanted, content, ground, onExecute);
+    // Riders go nowhere by themselves. Sitting still, they are stationary.
+    const isRiding = actor.ridesOn !== undefined;
+    const input = wanted && isRiding ? { ...wanted, move: { x: 0, y: 0 } } : wanted;
+    act(actor, input, content, ground, onExecute);
     updateSpin(content, actor, facing);
     if (actor.inventory)
         updatePace(content, actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
@@ -115,6 +118,8 @@ function act(
     }
     const before = actor.action;
     updateAction(content, actor, input, onExecute);
+    // Their mount takes them along, see `followMount`.
+    if (actor.ridesOn !== undefined) return;
     if (actor.action && actor.action !== before)
         planLeap(content, actor, actor.action, def, ground);
 

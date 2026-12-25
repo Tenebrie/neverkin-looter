@@ -42,6 +42,8 @@ const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> => ({
     barrier: { left: 3, since: 1 },
     ablation: { cold: { lost: 5, since: 1 } },
     drag: { velocity: { x: 1, y: 0 }, ticksLeft: 4 },
+    ridesOn: 7,
+    fromMount: { armor: 2 },
     leftover: 0.5,
     luck: 77,
     swings: 3,

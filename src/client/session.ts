@@ -18,6 +18,7 @@ import { getRiftBase } from '../sim/rift.ts';
 import { setAccount } from '../sim/accounts.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
+import { findMount, followMount } from '../sim/riding.ts';
 import { isEvading } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
 import { createForesight } from './foresight.ts';
@@ -229,6 +230,7 @@ export function createSession(
     const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
         applySkillChoice(content, actor, input.skillChoice);
         if (actor.health <= 0) return;
+        followMount(content, world.actors, actor);
         controlActor(actor, input, content, groundFor(world), onExecute);
         // As on the server, after moving.
         const plan = input.item && planItemAction(content, world, actor, input.item);
@@ -297,6 +299,7 @@ export function createSession(
             if (event.type === 'hit' && isOwn(event.source)) measure('hitsConfirmed', 1);
         }
         unconfirmed = unconfirmed.filter((sent) => sent.seq > snapshot.ack);
+        followMount(content, world.actors, own);
         for (const { input } of unconfirmed) act(own, input, () => {});
 
         if (player && previousPose) {
@@ -528,6 +531,16 @@ export function createSession(
                     };
                     actors.push({ ...own, position, action });
                 }
+            }
+            // On screen, riders are where their mount is, which for ours or on ours is another moment.
+            for (const [index, actor] of actors.entries()) {
+                const mount = findMount(actors, actor);
+                if (!mount) continue;
+                actors[index] = { ...actor, position: { ...mount.position } };
+                if (!player || actor.id !== playerId) continue;
+                // From there on, once they hop off.
+                offset.x = mount.position.x - player.position.x;
+                offset.y = mount.position.y - player.position.y;
             }
             const { plainEntities, drops, ties } = timeline.scene;
             // What we have just picked up is gone at once.

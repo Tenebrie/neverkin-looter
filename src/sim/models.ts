@@ -192,6 +192,7 @@ export type GarmentName =
     | 'baskets'
     | 'portableBar'
     | 'cableSaddle'
+    | 'ridingSaddle'
     | 'barding'
     | 'caparison';
 

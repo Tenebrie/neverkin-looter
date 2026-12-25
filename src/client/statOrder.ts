@@ -32,7 +32,7 @@ export const MORE_DEFENCE: readonly SelfNamed[] = [
 const ORDER: readonly StatName[] = [
     ...(['attackDamage', 'weaponSpeed', 'spellPower', 'might'] as const),
     ...(['criticalChance', 'precision', 'criticalDamage', 'ferocity', 'haste', 'tempo'] as const),
-    'moreDamage',
+    ...(['moreDamage', 'areaOfEffect'] as const),
     ...MORE_OFFENCE,
     ...(['health', 'armor', 'barrier', 'healingPower', 'thorns', 'movementSpeed'] as const),
     ...MORE_DEFENCE,

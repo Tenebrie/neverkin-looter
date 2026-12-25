@@ -225,14 +225,20 @@ export function listOutcomes(
     const { memento } = getItemDef(content, tool.kind);
     // Nobody wears mementos, so there is nothing to change about them.
     if (!memento || getItemDef(content, item.kind).memento) return [];
+    const { inherent = [] } = getItemDef(content, item.kind);
+    if (id !== null && inherent.includes(id)) return [];
     const affix = item.affixes?.find((one) => one.id === id);
     if ((memento.picks === 'affix') !== (affix !== undefined) || (id !== null && !affix)) return [];
-    const possible =
+    const planned =
         memento.picks === 'item'
             ? memento.plan(content, item)
             : affix
               ? memento.plan(content, item, affix)
               : [];
+    const keeps = inherent.filter((one) => item.affixes?.some((own) => own.id === one));
+    const possible = planned.filter(({ affixes }) =>
+        keeps.every((one) => affixes.some((left) => left.id === one)),
+    );
     const total = possible.reduce((sum, { weight }) => sum + weight, 0);
     return possible.map(({ weight, affixes }) => ({ affixes, chance: weight / total }));
 }

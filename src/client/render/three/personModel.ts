@@ -1,3 +1,4 @@
+import type { Seat } from './actorModels.ts';
 import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import type { Cloth } from './cloth.ts';
@@ -66,6 +67,17 @@ export interface Doing {
     right: THREE.Vector3;
     hands: WeaponHands;
 }
+
+/**
+ * How they sit astride, in radians: how far the thighs go ahead and apart, how far the shins come together again, and
+ * how far the knees bend. Past `turnsAt` from where their mount goes they turn around in the saddle, and back before
+ * `turnsBackAt`. `leans` is how much of their mount's rearing they lean along with.
+ */
+const SEATED = {
+    ...{ ahead: 0.62, apart: 0.95, close: 0.8, knee: 0.95 },
+    ...{ turnsAt: 1.9, turnsBackAt: 1.25, leans: 0.6 },
+};
+const leanAxis = new THREE.Vector3();
 
 export interface PersonOptions {
     /** Has the hands somewhere else than at the sides while they have nothing to do. */
@@ -338,6 +350,47 @@ export function createPerson(
         return height;
     };
 
+    let seat: Seat | undefined;
+    /** How far they have turned around in the saddle, from 0 to 1, to use skills behind their mount. */
+    let around = 0;
+    let isBackwards = false;
+    const sit = (given: Seat | undefined) => {
+        seat = given;
+        if (!seat) {
+            around = 0;
+            isBackwards = false;
+            hips.quaternion.identity();
+            for (const { shin } of legs) shin.rotation.x = 0;
+            return;
+        }
+        body.position.copy(seat.at);
+        body.position.y -= JOINTS.hip * build.size;
+    };
+    /** Astride, with the hips to where the seat points and the rest of them to where they aim. */
+    const moveSeated = ({ turn, pitch }: Seat, facing: number, step: number): number => {
+        const off = Math.atan2(Math.sin(turn - facing), Math.cos(turn - facing));
+        if (Math.abs(off) > SEATED.turnsAt) isBackwards = true;
+        else if (Math.abs(off) < SEATED.turnsBackAt) isBackwards = false;
+        around += Math.max(-step * 4, Math.min(step * 4, Number(isBackwards) - around));
+        const eased = around * around * (3 - 2 * around);
+        pelvis.rotation.y = off + eased * Math.PI * (off > 0 ? -1 : 1);
+        // They lean along as their mount rears up, but less.
+        hips.quaternion.setFromAxisAngle(
+            leanAxis.set(Math.sin(off), 0, Math.cos(off)),
+            pitch * SEATED.leans,
+        );
+        const raise = Math.sin(eased * Math.PI);
+        for (const [index, { thigh, shin, ankle: foot, side }] of legs.entries()) {
+            thigh.rotation.set(-side * SEATED.apart, 0, SEATED.ahead + raise * 0.7);
+            shin.rotation.set(side * SEATED.close, 0, -SEATED.knee);
+            foot.rotation.set(0, 0, SEATED.knee - SEATED.ahead);
+            const spot = spots[index];
+            if (spot) footing.put(index, spot, stand);
+            treads.update(index, 1);
+        }
+        return JOINTS.hip;
+    };
+
     const sway = (clock: number, step: number, flash: number, pose: Pose) => {
         const { x, z } = body.position;
         const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];
@@ -346,7 +399,8 @@ export function createPerson(
         const distance = Math.hypot(dx, dz);
         const speed = distance / step;
         // Further than anyone can run means that they were put somewhere else.
-        const isWalking = speed > 0.5 && speed < 60;
+        const isCarried = speed > 0.5 && speed < 60;
+        const isWalking = isCarried && !seat;
         // In time for a hit, if there is one coming.
         const facing = turning.update(
             step,
@@ -358,7 +412,7 @@ export function createPerson(
 
         // Which way they go, seen from where they look, and how they speed up.
         previous.copy(velocity);
-        velocity.lerp(isWalking ? moved.set(dx / step, dz / step) : moved.set(0, 0), soften);
+        velocity.lerp(isCarried ? moved.set(dx / step, dz / step) : moved.set(0, 0), soften);
         speedUp.lerp(previous.subVectors(velocity, previous).divideScalar(step), soften);
         seenFrom(facing, velocity, going);
         seenFrom(facing, speedUp, change);
@@ -393,19 +447,27 @@ export function createPerson(
         // The hips start, and the chest goes on. Running, the legs go where they run to instead.
         const runs = pace * (1 - stance.legs);
         pelvis.rotation.y = heading * (1 - stance.legs) + stance.hips * (1 - 0.7 * runs);
-        const height = moveLegs(facing, step, shift * 0.012);
+        Object.assign(stand, { x, z, turn: facing });
+        const height = seat
+            ? moveSeated(seat, facing, step)
+            : moveLegs(facing, step, shift * 0.012);
         const lift = (height - hips.position.y) / step;
-        hips.position.set(stance.shift * (1 - runs), height, shift * 0.012 * (1 - runs));
-        const spun = stance.spin * Math.PI * 2;
+        const stands = seat ? 0 : 1 - runs;
+        hips.position.set(stance.shift * stands, height, shift * 0.012 * stands);
+        const spun = seat ? 0 : stance.spin * Math.PI * 2;
         // With a leg far behind them, all of them leans, on the foot that they stand on.
         const tipped =
-            stance.lean * Math.min(1, Math.max(0, -stance.raiseLeft, -stance.raiseRight));
+            (seat ? 0 : stance.lean) *
+            Math.min(1, Math.max(0, -stance.raiseLeft, -stance.raiseRight));
         const bent = stance.lean - tipped;
         figure.rotation.set(0, turning.left + spun, -tipped, 'YXZ');
-        figure.position.y = stance.rise * build.size;
+        figure.position.y = seat ? 0 : stance.rise * build.size;
 
         // They lean into speeding up and turning. The hips start it, and the chest follows.
-        const ahead = Math.max(-1, Math.min(1, going.forward / RUNNING)) * (1 - stance.legs);
+        const ahead =
+            Math.max(-1, Math.min(1, going.forward / RUNNING)) *
+            (1 - stance.legs) *
+            (seat ? 0.4 : 1);
         const lean = springs.lean.update(-0.17 * ahead - change.forward * 0.003, 0, step);
         const tilt = springs.tilt.update((going.right / RUNNING) * 0.13 + shift * 0.02, 0, step);
         const chestLean = springs.chestLean.update(lean * 0.5, 0, step);
@@ -477,6 +539,7 @@ export function createPerson(
         stance,
         chest,
         sway,
+        sit,
         wear,
         getSweep: () => weapons.mover.getSweep(),
         getFeetDown: () => treads.down,

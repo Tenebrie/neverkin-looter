@@ -28,6 +28,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     haste: 'Haste',
     weaponSpeed: 'Attack Speed',
     tempo: 'Tempo',
+    areaOfEffect: 'Area of Effect',
     movementSpeed: 'Move Speed',
     castSlowReduced: 'Skill Slowdown Reduced',
     dodgeRecovery: 'Dodge Recovery',

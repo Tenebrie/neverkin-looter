@@ -13,6 +13,7 @@ import {
     getSkillValues,
     getStats,
     getWeaponsFor,
+    getWidening,
     usesWeapons,
 } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
@@ -101,7 +102,8 @@ function getShownValues(
         Object.entries(values).map(([name, value]) => {
             if (name in scales)
                 return [name, Math.round(value * getIncrease(content, player, stats, mix))];
-            // Not an amount of damage, such as a radius.
+            if (name === 'radius') return [name, Number((value * getWidening(stats)).toFixed(1))];
+            // Not an amount of damage, such as a duration.
             return [name, growth[name] ? Number(value.toFixed(1)) : value];
         }),
     );

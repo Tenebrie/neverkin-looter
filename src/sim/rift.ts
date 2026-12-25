@@ -14,6 +14,7 @@ import { findEntityInReach, findTouched, removeEntities, spawnEntity } from './e
 import type { Ground } from './ground.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
+import { dismount, findRiders } from './riding.ts';
 import type { Rng } from './rng.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
@@ -168,7 +169,10 @@ export function createRifts(
     const tellUse = (actor: Actor, { kind, position }: Entity) =>
         emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
 
-    const travel = (actor: Actor, to: Vec2) => {
+    /** Takes along whoever rides on them. A rider who goes on their own gets off for it. */
+    const travel = (actor: Actor, to: Vec2, isCarried = false) => {
+        if (!isCarried && actor.ridesOn !== undefined) dismount(content, actor);
+        for (const rider of findRiders(world.actors, actor)) travel(rider, to, true);
         const from = { ...actor.position };
         // Whatever was about to hit them is far away now.
         combat.forget(actor.id);
@@ -217,7 +221,8 @@ export function createRifts(
     const collapse = () => {
         const { rift } = world;
         if (!rift) return;
-        for (const actor of insiders()) travel(actor, content.rift?.arrival ?? HOME);
+        for (const actor of insiders())
+            if (actor.ridesOn === undefined) travel(actor, content.rift?.arrival ?? HOME);
         for (const { id, position } of world.actors) {
             if (isInside(rift.dungeon, position)) removeActor(id);
         }
@@ -249,16 +254,22 @@ export function createRifts(
 
     const enter = (actor: Actor) => {
         if (!world.rift || isInRift(actor)) return;
-        const { [actor.id]: spot = world.rift.dungeon.entrance, ...others } = world.returnTo;
-        world.returnTo = others;
+        const spot = world.returnTo[actor.id] ?? world.rift.dungeon.entrance;
+        const going = [actor, ...findRiders(world.actors, actor)].map(({ id }) => `${id}`);
+        world.returnTo = Object.fromEntries(
+            Object.entries(world.returnTo).filter(([id]) => !going.includes(id)),
+        );
         travel(actor, spot);
     };
 
     const goHome = (actor: Actor) => {
         if (!isInRift(actor)) return;
-        world.returnTo = { ...world.returnTo, [actor.id]: { ...actor.position } };
+        const going = [actor, ...findRiders(world.actors, actor)];
+        const { position } = actor;
+        const spots = Object.fromEntries(going.map(({ id }) => [id, { ...position }]));
+        world.returnTo = { ...world.returnTo, ...spots };
         travel(actor, content.rift?.arrival ?? HOME);
-        combat.heal(actor, asItIs(getMaxHealth(content, actor)));
+        for (const one of going) combat.heal(one, asItIs(getMaxHealth(content, one)));
     };
 
     const contextFor = (actor: Actor, entity: Entity, choice?: number): EntityContext => ({

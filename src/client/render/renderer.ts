@@ -333,6 +333,8 @@ export interface ActorView {
     };
     /** How high it is above the ground, in world units. */
     lift?: number;
+    /** Whose back it sits on, by id. */
+    ridesOn?: number;
     /** Compared with others of its kind. */
     size?: number;
     /** A colour that sets it apart from others of its kind. */

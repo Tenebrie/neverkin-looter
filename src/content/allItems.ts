@@ -11,6 +11,7 @@ import { swordcane } from './items/swordcane.ts';
 import { tidewardensSabre } from './items/tidewardensSabre.ts';
 import { ashSpear } from './items/ashSpear.ts';
 import { bloodletterCleaver } from './items/bloodletterCleaver.ts';
+import { highHorse } from './items/highHorse.ts';
 import { shelfDefense } from './items/shelfDefense.ts';
 import { capacitorVest } from './items/capacitorVest.ts';
 import { copperAntenna } from './items/copperAntenna.ts';
@@ -97,6 +98,7 @@ export const items = {
     thermos,
     capacitorVest,
     shelfDefense,
+    highHorse,
     sporeCrown,
     copperAntenna,
     // Base items, in outfits.

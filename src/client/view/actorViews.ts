@@ -82,6 +82,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             flash: hits.flashOf(id, time),
             ...(pose && { pose }),
             ...(lift > 0 && { lift }),
+            ...(actor.ridesOn !== undefined && { ridesOn: actor.ridesOn }),
             ...(size !== 1 && { size }),
             ...(tint !== undefined && { tint }),
             ...(glow && { glow }),

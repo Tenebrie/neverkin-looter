@@ -70,6 +70,7 @@ const WORN = 256;
 const BARRIER = 512;
 const EXPERIENCE = 1024;
 const WHO = 2048;
+const RIDES_ON = 4096;
 
 // What follows about the receiving player.
 const OWN = 1;
@@ -229,6 +230,8 @@ interface Rough {
     barrier: number;
     /** Exact, as their level goes by it. -1 if there is none. */
     experience: number;
+    /** One more than the id of whom it rides on. 0 means nobody. */
+    ridesOn: number;
 }
 
 const UNKNOWN: Rough = {
@@ -250,6 +253,7 @@ const UNKNOWN: Rough = {
     rolls: '',
     barrier: 0,
     experience: -1,
+    ridesOn: 0,
 };
 
 /** An angle in whole steps, from 0 up to a full turn. */
@@ -318,6 +322,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             actor.inGroup ? 1 : 0,
             action?.ally ?? -1,
             actor.pace?.sinceRest ?? 0,
+            actor.ridesOn ?? -1,
         ];
     };
 
@@ -348,6 +353,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             rolls: inventory ? describeWornRolls(inventory.worn) : '',
             barrier: barrier ? Math.ceil(barrier.left * HEALTH_STEPS) + 1 : 0,
             experience,
+            ridesOn: (actor.ridesOn ?? -1) + 1,
         };
     };
 
@@ -541,6 +547,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (now.worn !== before.worn || now.rolls !== before.rolls ? WORN : 0) |
                 (now.barrier !== before.barrier ? BARRIER : 0) |
                 (now.experience !== before.experience ? EXPERIENCE : 0) |
+                (now.ridesOn !== before.ridesOn ? RIDES_ON : 0) |
                 (now.skill !== before.skill ||
                 now.executed !== before.executed ||
                 now.turn !== before.turn ||
@@ -581,6 +588,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             }
             if (parts & BARRIER) writer.uint(now.barrier);
             if (parts & EXPERIENCE) writer.float(now.experience);
+            if (parts & RIDES_ON) writer.uint(now.ridesOn);
             if (parts & ACTION) {
                 writer.uint(now.skill);
                 if (now.skill > 0) {
@@ -657,6 +665,7 @@ export function createSnapshotDecoder() {
             ...(at(21) >= 0 && { experience: at(21) }),
             ...(at(22) >= 0 && { swings: at(22) }),
             ...(at(24) === 1 && { inGroup: true }),
+            ...((exact[27] ?? -1) >= 0 && { ridesOn: at(27) }),
             ...(ablation && { ablation }),
             action:
                 skill > 0
@@ -714,6 +723,7 @@ export function createSnapshotDecoder() {
                 barrier: { left: (rough.barrier - 1) / HEALTH_STEPS, since: 0 },
             }),
             ...(rough.experience >= 0 && { experience: rough.experience }),
+            ...(rough.ridesOn > 0 && { ridesOn: rough.ridesOn - 1 }),
             // As many as it takes for `getTurn` to say the same here.
             ...(rough.turn + rough.executed > 0 && { swings: rough.turn + rough.executed }),
             action:
@@ -853,6 +863,7 @@ export function createSnapshotDecoder() {
             }
             if (parts & BARRIER) rough.barrier = reader.uint();
             if (parts & EXPERIENCE) rough.experience = reader.float();
+            if (parts & RIDES_ON) rough.ridesOn = reader.uint();
             if (parts & ACTION) {
                 rough.skill = reader.uint();
                 const flags = rough.skill > 0 ? reader.byte() : 0;

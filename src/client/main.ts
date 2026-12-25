@@ -4,7 +4,7 @@ import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 
-import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
+import { getMaxHealth, getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, isPlayer } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
@@ -18,6 +18,7 @@ import { getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import { getItemDef } from '../sim/items.ts';
 import { planTrade } from '../sim/trading.ts';
+import { canRide, isInRideReach } from '../sim/riding.ts';
 import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES, SLOTS } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
@@ -84,7 +85,12 @@ import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createEditMode } from './editMode/editMode.ts';
 import { describeProblem } from './tradeText.ts';
-import { createWalkToGoal, getDropDestination, getEntityDestination } from './walkToGoal.ts';
+import {
+    createWalkToGoal,
+    getDropDestination,
+    getEntityDestination,
+    getMountDestination,
+} from './walkToGoal.ts';
 import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
@@ -143,6 +149,8 @@ const getPageErrors = collectPageErrors();
 const params = new URLSearchParams(window.location.search);
 /** Around the opponent that one aims at. */
 const OPPONENT_OUTLINE = 0xff5040;
+/** Around an ally to ride on, as around people to talk to. */
+const MOUNT_OUTLINE = 0xffe2a8;
 const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
@@ -151,7 +159,7 @@ const renderer = await createRenderer(document.body, { content, isWet: params.ha
 
 guardDoubleClicks();
 const input = createInput({
-    takesClick: () => approachPerson(),
+    takesClick: () => approachPerson() || rideOnClick(),
     onSkill: (slot) => rememberAim(slot, 'press'),
 });
 /** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
@@ -327,13 +335,18 @@ function openSkills() {
     if (inventory.isOpen) inventory.toggle();
     if (!skillMenu.isOpen) skillMenu.toggle();
 }
-type Goal = { type: 'drop'; id: number; toHand: boolean } | { type: 'person'; id: number };
+type Goal =
+    { type: 'drop'; id: number; toHand: boolean } | { type: 'person' | 'mount'; id: number };
 /** Walks to what was clicked. */
 const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
     const { drops, plainEntities } = session.world;
     if (type === 'drop') {
         const drop = drops.find((other) => other.id === id);
         return drop && getDropDestination(drop);
+    }
+    if (type === 'mount') {
+        const mount = session.world.actors.find((other) => other.id === id);
+        return mount && getMountDestination(mount);
     }
     const person = plainEntities.find((other) => other.id === id);
     return person && getEntityDestination(person, getEntityDef(content, person.kind).reach ?? 0);
@@ -555,6 +568,52 @@ function approachPerson(): boolean {
     return true;
 }
 
+/** Whom to hop on, by id, or that we want to hop off, until the next tick. */
+let rideWish: number | 'off' | undefined;
+/** Whether clicks are meant for a fight, as of the last frame. */
+let isInFight = false;
+
+/** Whether a click on them has us hop on or off. One who heals them does that first. */
+const isMeantToRide = (_content: Content, player: Actor, actor: Actor): boolean =>
+    player.ridesOn === actor.id ||
+    (canRide(content, session.world.actors, player, actor) &&
+        !(isHealable(content, player, actor) && actor.health < getMaxHealth(content, actor)));
+
+/** The ally under the pointer to ride on, or who we ride on already. Never in a fight, where clicks are for skills. */
+function findMountUnder(): Actor | undefined {
+    const { player } = session;
+    if (!player || player.health <= 0 || pointedAt || isInFight || inventory.isOpen)
+        return undefined;
+    if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen || voteList.isOpen)
+        return undefined;
+    const at = input.pointer();
+    if (isPanelLike(document.elementFromPoint(at.x, at.y))) return undefined;
+    return findPointedAt(
+        ...([content, player, shownActors, at] as const),
+        (ground, height) => renderer.toScreen(ground, height),
+        (id) => renderer.getScreenBounds(id),
+        isMeantToRide,
+    );
+}
+/** Hops on the ally who was clicked, after walking there if needed, or off. Returns whether there is one. */
+function rideOnClick(): boolean {
+    const { player } = session;
+    const mount = reportBox.isOpen ? undefined : findMountUnder();
+    if (!player || !mount) return false;
+    if (player.ridesOn === mount.id) rideWish = 'off';
+    else if (isInRideReach(player, mount)) rideWish = mount.id;
+    else walkToGoal.start({ type: 'mount', id: mount.id });
+    return true;
+}
+/** What the key to interact does about riding, once nothing else is in reach. It also works in a fight. */
+function findRideWish(player: Actor): number | 'off' | undefined {
+    if (player.ridesOn !== undefined) return 'off';
+    const { actors } = session.world;
+    return actors.find(
+        (actor) => isInRideReach(player, actor) && canRide(content, actors, player, actor),
+    )?.id;
+}
+
 // The wheel looks closer. The inventory turns what is held with it.
 window.addEventListener(
     'wheel',
@@ -621,6 +680,7 @@ const advance = createFixedStep(() => {
     if (walk?.type === 'arrive') {
         const { goal } = walk;
         if (goal.type === 'drop') pickUp(goal.id, goal.toHand);
+        else if (goal.type === 'mount') rideWish = goal.id;
         else openMenu(goal.id);
     }
     if (walk?.type === 'giveUp') hud.say("Can't get there");
@@ -671,6 +731,9 @@ const advance = createFixedStep(() => {
     }
     const used = interact && player.health > 0 && findUsable(content, session.world, player);
     if (used && openMenu(used.entity.id)) interact = false;
+    if (interact && !used && player.health > 0) rideWish ??= findRideWish(player);
+    const wish = rideWish;
+    rideWish = undefined;
     const choice = chosen;
     chosen = undefined;
     const item = itemActions.shift();
@@ -682,6 +745,7 @@ const advance = createFixedStep(() => {
         ...(skill !== undefined && { skill }),
         ...((interact || choice !== undefined) && { interact: true }),
         ...(choice !== undefined && { choice }),
+        ...(wish !== undefined && { ride: wish }),
         ...(item && { item }),
         ...(skillChoice && { skillChoice }),
     });
@@ -892,6 +956,7 @@ function runFrame(time: number) {
         shownActors = shown.actors;
         profiler.time('view', () => viewBuilder.record(shown.events, shown.time, player.id));
         const isFighting = fight.update(player, shown.actors, shown.events, shown.time);
+        isInFight = isFighting;
         for (const event of shown.events)
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
@@ -966,6 +1031,7 @@ function runFrame(time: number) {
                   )
                 : undefined;
         const person = findPerson();
+        const mount = person ? undefined : findMountUnder();
         hitboxes.show([
             ...listPickAreas(content, player, shown.actors, toScreen, getBounds).map(
                 ({ actor, area }) => ({ area, isPicked: actor === pointedAt }),
@@ -990,6 +1056,9 @@ function runFrame(time: number) {
             ...view,
             actors: view.actors
                 .map((actor) => (actor.id === aimedAt?.id ? { ...actor, outline } : actor))
+                .map((actor) =>
+                    actor.id === mount?.id ? { ...actor, outline: MOUNT_OUTLINE } : actor,
+                )
                 .map((actor) =>
                     actor.id === player.id ? shownPose.apply(actor, view.time) : actor,
                 ),
@@ -1071,6 +1140,16 @@ function runFrame(time: number) {
                 says: id === talking ? choiceBox.says : remarks.get(id)?.text,
                 at: placeAbove(renderer.getScreenBounds(id)),
             })),
+            ...(mount
+                ? [
+                      {
+                          // No other label has it.
+                          id: -mount.id,
+                          text: player.ridesOn === mount.id ? 'Hop off' : 'Ride',
+                          at: placeAbove(renderer.getScreenBounds(mount.id)),
+                      },
+                  ]
+                : []),
             ...shown.actors.flatMap((actor) => {
                 const { id, position, label } = actor;
                 // Those with a title have it at the top of the screen.

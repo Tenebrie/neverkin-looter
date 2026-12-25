@@ -97,6 +97,8 @@ export type StatName =
     | 'weaponSpeed'
     /** In points, for cooldowns to recover faster, see `getCooldownRate`. */
     | 'tempo'
+    /** A share more ground that everything their skills do around a spot covers, see `getWidening`. */
+    | 'areaOfEffect'
     /** A share faster to walk: 0.1 is 10% faster. */
     | 'movementSpeed'
     /** The share of what skills slow their user down by that is gone: at 0.1, half speed becomes 55%. */
@@ -169,6 +171,7 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     haste: 0,
     weaponSpeed: 0,
     tempo: 0,
+    areaOfEffect: 0,
     movementSpeed: 0,
     castSlowReduced: 0,
     dodgeRecovery: 0,
@@ -233,7 +236,7 @@ export const resistanceOf = (type: HarmfulType): ResistanceStat => `${type}Resis
 
 type Wearer = ActorIdentity &
     Pick<Actor, 'buffs'> &
-    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup'>>;
+    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup' | 'fromMount'>>;
 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
@@ -279,6 +282,8 @@ type ByDef = Map<ActorDef, Stats>;
 const cache = new WeakMap<Content, WeakMap<object, WeakMap<object, ByDef>>>();
 /** What the live affixes come to on top, by which of them hold and what they remember. */
 const liveSums = new WeakMap<Stats, Map<string, Stats>>();
+/** The same with what a mount gives on top. */
+const mountedSums = new WeakMap<Stats, Map<string, Stats>>();
 /** Old versions of what affixes remember never come back, so only the latest few are kept. */
 const LIVE_SUMS_KEPT = 16;
 
@@ -354,6 +359,7 @@ export function listSources(
         const buff = getBuffDef(content, name);
         add(buff.name ?? name, buff.stats, stacks);
     }
+    add('Your mount', actor.fromMount);
     return sources;
 }
 
@@ -375,6 +381,24 @@ export function isHolding(content: Content, actor: Wearer, item: Item, id: strin
  * kept only for as long as the same ones hold and remember the same.
  */
 export function getStats(content: Content, actor: Wearer): Stats {
+    const own = getOwnStats(content, actor);
+    const { fromMount } = actor;
+    if (!fromMount) return own;
+    const key = JSON.stringify(fromMount);
+    const sums = mountedSums.get(own) ?? new Map<string, Stats>();
+    mountedSums.set(own, sums);
+    const known = sums.get(key);
+    if (known) return known;
+    const sum = copyStats(own);
+    addStats(sum, fromMount);
+    if (sums.size >= LIVE_SUMS_KEPT) sums.clear();
+    const stats = sum as unknown as Stats;
+    sums.set(key, stats);
+    return stats;
+}
+
+/** The same without what their mount gives, see `Actor.fromMount`. */
+function getOwnStats(content: Content, actor: Wearer): Stats {
     const steady = getSteadyStats(content, actor);
     const live = getLiveAffixes(listWornAffixes(content, actor));
     if (live.length === 0) return steady;
@@ -646,10 +670,18 @@ export function getReach(content: Content, actor: Wielder, skill: SkillName, tur
     return getWeaponInTurn(content, actor, skill, turn)?.reach ?? 1;
 }
 
+/** Skills narrower than this go along a line, which isn't an area to grow. In radians, about 20 degrees. */
+const LINE = 0.35;
+
+/** How many times as wide as usual their skills are. The ground they cover grows with its square. */
+export const getWidening = ({ areaOfEffect }: Pick<Stats, 'areaOfEffect'>): number =>
+    Math.sqrt(Math.max(0, 1 + areaOfEffect));
+
 /** How many times as far as its area a skill reaches right now, by its weapon and by `SkillDef.reachBy`. */
 export function getReachNow(content: Content, actor: Actor, skill: SkillName, turn = 0): number {
-    const byWeapon = getReach(content, actor, skill, turn);
     const def = getSkillDef(content, skill);
+    const widening = def.area.arc > LINE ? getWidening(getStats(content, actor)) : 1;
+    const byWeapon = getReach(content, actor, skill, turn) * widening;
     if (!def.reachBy) return byWeapon;
     const stacksOf = (buff: string) => actor.buffs[buff]?.stacks ?? 0;
     return byWeapon * def.reachBy(getSkillValues(content, actor, skill, 0.5, turn), { stacksOf });

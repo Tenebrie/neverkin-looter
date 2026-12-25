@@ -137,7 +137,7 @@ boss sometimes a unique.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
   seconds, and a legendary lands with a ring and sparks. Uniques do the same in verdigris, whatever
   their rarity. A label shows whose an item is while it isn't yours.
-- **Uniques that drop** are the curios, Overlock and Shelf Defense for now, with 5 or 6 affixes, as other legendaries. An item
+- **Uniques that drop** are the curios, Overlock, Shelf Defense and High Horse for now, with 5 or 6 affixes, as other legendaries. An item
   marks itself as one that drops by its `drop` weight, among the uniques only.
 - **Unidentified uniques:** a kind of unique that nobody in the world has picked up yet drops
   unidentified. Its label reads "Unidentified unique", and its tooltip shows the outline of its cells
@@ -238,6 +238,11 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 - **Overlock** (the user, 2026-12-24) is a rapier made of a sewing machine. While Swashbuckling, every swing
   that hits gives 5% attack speed for 4 s, once however many it hits, up to 150%. Each swing runs out by
   itself (`BuffDef.stacksEndAlone`), so the speed sinks gradually. It came from of Rapid Slashes.
+- **High Horse** is the user's saddle: a humanoid ally rides on its wearer's back, see `src/sim/riding.ts`. They click
+  the wearer or press F, and again to hop off. In a fight only F does it, as clicks are for skills there. The
+  mount's move speed counts as a whole for the rider's damage, so 80% is 80% more.
+- **An item may have affixes that it always has** (`ItemDef.inherent`). They count towards its rarity, roll nowhere else
+  by their tag, and no memento changes them.
 - **A unique is a base with a fixed effect,** and its affix slots stay open to crafting, so unique
   boots can still have move speed. No negative affix as a tax.
 - **A unique may force some affixes,** such as burning ones for an effect about burning. An

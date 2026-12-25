@@ -146,6 +146,22 @@ export const glossary = {
         onlyWhereMarked: true,
         isPlainWord: true,
     },
+    areaOfEffect: {
+        name: 'Area of Effect',
+        description:
+            'How much ground your skills cover. What reaches in a line gets no longer from it.',
+    },
+    ride: {
+        name: 'Ride',
+        description:
+            'Click an ally with a saddle to hop on, and again to hop off. You go wherever they go, and can use all of your skills. Skills that would move you do everything else.',
+        onlyWhereMarked: true,
+    },
+    rider: {
+        name: 'Rider',
+        description: 'The ally who [[Ride|rides]] on your back.',
+        onlyWhereMarked: true,
+    },
     dodgeRecovery: {
         name: 'Dodge Recovery',
         description: 'Makes the dodge recover faster, on top of tempo.',

@@ -6,6 +6,7 @@ import {
     createCaparison,
     createPanniers,
     createPortableBar,
+    createRidingSaddle,
 } from './beastGarments.ts';
 import {
     createHoofCovers,
@@ -115,6 +116,7 @@ const GARMENTS: Readonly<Record<GarmentName, (dyes: Dyes) => Garment>> = {
     baskets: createBaskets,
     portableBar: createPortableBar,
     cableSaddle: createCableSaddle,
+    ridingSaddle: createRidingSaddle,
     barding: createBarding,
     caparison: createCaparison,
 };

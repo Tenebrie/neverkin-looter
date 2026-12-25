@@ -58,11 +58,12 @@ export function createInstances(
     };
 }
 
-/** Instances that are listed anew every frame. */
+/** Instances that are listed anew every frame. Without any, nothing is drawn after the first time. */
 export function createLayer(...options: Parameters<typeof createInstances>) {
     const instances = createInstances(...options);
     const nothing: Four[] = options[3].map(() => [0, 0, 0, 0]);
     let count = 0;
+    let isPrepared = false;
     return {
         mesh: instances.mesh,
         add(...values: Four[]): void {
@@ -70,6 +71,9 @@ export function createLayer(...options: Parameters<typeof createInstances>) {
         },
         /** Draws what was added since the last call. */
         flush(): void {
+            instances.mesh.visible = count > 0 || !isPrepared;
+            if (!instances.mesh.visible) return;
+            isPrepared = true;
             if (count === 0) instances.write(0, nothing);
             instances.upload(0, Math.max(1, count));
             instances.show(count);

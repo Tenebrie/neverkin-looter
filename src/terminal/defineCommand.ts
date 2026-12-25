@@ -3,13 +3,15 @@ import type { Branch } from './branches.ts';
 import type { Suggestion } from './matching.ts';
 import type { WorldContext } from './worldContext.ts';
 
-/** What names are looked up in. The same on client and server, so that both know the same ones. */
+/** What names are looked up in. Client and server know the same names, but only the client has texts. */
 export interface Vocabulary {
     content: Content;
     /** What `play` can switch to. Missing where it can't. */
     builds?: readonly Branch[] | undefined;
     /** What `load` can go back to. */
     saves?: readonly string[] | undefined;
+    /** What each affix does, in the words of its tooltip. Only for suggestions, so the server has none. */
+    affixTexts?: Readonly<Record<string, string>>;
 }
 
 /** A kind of value that a command takes, and how it is typed. See `argumentTypes.ts`. */

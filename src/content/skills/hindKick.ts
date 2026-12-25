@@ -1,9 +1,9 @@
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
+import { forBriar } from '../forestLook.ts';
 
 /** It hits a circle of this radius, whose middle is half as far ahead of her. So does its effect. */
 const RADIUS = 3.4;
-const THEME = { hot: 0xfff4dc, main: 0xd9a566, deep: 0x5a3818 };
 
 /** Turns around and kicks with both hind legs. Everyone flies the same way, so they stay together. */
 export const hindKick = definePlayerSkill({
@@ -17,9 +17,8 @@ export const hindKick = definePlayerSkill({
         'M2 7 L4.6 8.4 L4 9.6 L1.4 8.2 Z M1 12.4 L4 12.4 L4 13.8 L1 13.8 Z ' +
         'M2 18.6 L4.6 17.2 L5.2 18.4 L2.6 19.8 Z M22 7 L19.4 8.4 L20 9.6 L22.6 8.2 Z ' +
         'M23 12.4 L20 12.4 L20 13.8 L23 13.8 Z M22 18.6 L19.4 17.2 L18.8 18.4 L21.4 19.8 Z',
-    theme: THEME,
+    ...forBriar('offense'),
     vfx: { cast: 'kick', strike: { material: 'hoof', lands: 'slam' }, pose: 'kick' },
-    section: 'power',
 
     scales: { damage: 'attack', tear: 'attack', spear: 'attack' },
     windup: 0.57,

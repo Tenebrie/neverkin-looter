@@ -19,7 +19,7 @@ export const pasDeDeux = definePlayerSkill({
     icon: 'M7 1.5 A2.4 2.4 0 1 0 7.01 1.5 Z M17 1.5 A2.4 2.4 0 1 0 17.01 1.5 Z M4.5 7.5 L9.5 7.5 L12 9.5 L14.5 7.5 L19.5 7.5 L20 14 L18.5 14 L18.5 22.5 L15.5 22.5 L15.5 12.5 L12 12 L10 11 L12.5 22.5 L1.5 22.5 Z',
     theme: ROSE_THEME,
     vfx: { pose: 'invite', explosion: 'moonburst' },
-    section: 'power',
+    category: 'offense',
 
     scales: { damage: 'attack' },
     windup: 0.12,

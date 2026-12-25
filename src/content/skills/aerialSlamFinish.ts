@@ -1,7 +1,8 @@
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { gainSap, LEAF_THEME } from '../treeSap.ts';
+import { gainSap } from '../treeSap.ts';
 import { FINISH, SPEAR_ICON } from './aerialSlam.ts';
+import { forBriar } from '../forestLook.ts';
 
 /** Every third strike of Aerial Slam, down on the ground ahead of her. */
 export const aerialSlamFinish = definePlayerSkill({
@@ -9,7 +10,7 @@ export const aerialSlamFinish = definePlayerSkill({
     description: ({ damage, sap }) =>
         `Slam the ground for ${damage} damage. Enemies hit are Airborne. Hitting anyone gives ${sap} sap.`,
     icon: SPEAR_ICON,
-    theme: LEAF_THEME,
+    ...forBriar('basic'),
     vfx: { pose: 'overhead', explosion: 'slam' },
 
     needs: 'melee',

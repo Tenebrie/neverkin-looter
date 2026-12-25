@@ -1,7 +1,8 @@
 import type { Actor, SkillContext, Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { costsSap, LEAF_THEME } from '../treeSap.ts';
+import { costsSap } from '../treeSap.ts';
+import { forBriar } from '../forestLook.ts';
 
 const RANGE = 11;
 const COST = 10;
@@ -27,9 +28,8 @@ async function impale(ctx: SkillContext<typeof values>, target: Actor, by: Vec2)
 const thrown = {
     name: 'Pinning Spear',
     icon: 'M11 1 L15 8 L12.7 8 L12.7 17 L9.3 17 L9.3 8 L7 8 Z M4 18 L18 18 L21 22 L1 22 Z',
-    theme: LEAF_THEME,
+    ...forBriar('secondary'),
     vfx: { cast: 'spear', pose: 'toss' },
-    section: 'power' as const,
 
     scales: { damage: 'spell' },
     windup: 0.3,

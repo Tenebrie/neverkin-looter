@@ -2,7 +2,7 @@ import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { costsSap } from '../treeSap.ts';
-import { BRAMBLE_THEME } from './naturalNuisance.ts';
+import { forBriar, FOREST_THEMES } from '../forestLook.ts';
 
 const COST = 25;
 /** Between two looks at who is in it. */
@@ -17,7 +17,7 @@ export const trespassing: BuffDef = {
     name: 'Trespassing',
     description: 'Takes the thorns of whoever made the Nature Reserve with every hit it lands.',
     icon: ICON,
-    theme: BRAMBLE_THEME,
+    theme: FOREST_THEMES.support,
     seconds: STEP * 2,
 };
 
@@ -27,9 +27,8 @@ export const natureReserve = definePlayerSkill({
     description: ({ radius, seconds, thorns }) =>
         `Fence off a circle of ${radius} m for ${seconds} s. Enemies in it take your [[Thorns]] whenever they hit you or an ally, from any distance: ${thorns} damage each time.\nCosts ${COST} sap.`,
     icon: ICON,
-    theme: BRAMBLE_THEME,
+    ...forBriar('support'),
     vfx: { pose: 'raise', flight: 'brambles' },
-    section: 'utility',
 
     adds: { radius: { spell: 0.05 }, thorns: { thorns: 1 } },
     windup: 0.26,

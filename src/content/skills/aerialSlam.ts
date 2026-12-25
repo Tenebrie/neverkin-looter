@@ -1,7 +1,8 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { gainSap, LEAF_THEME } from '../treeSap.ts';
+import { gainSap } from '../treeSap.ts';
+import { forBriar } from '../forestLook.ts';
 
 const STRIKES = 2;
 /** What Aerial Slam and Aerial Volley have in common, for each hit but the third. */
@@ -25,9 +26,8 @@ export const aerialSlam = definePlayerSkill({
     description: ({ damage, sap }) =>
         `Strike for ${damage} damage. Every third strike is a slam that deals ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that around where it lands, and throws enemies up: they are Airborne.\nHitting anyone gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the slam.`,
     icon: SPEAR_ICON,
-    theme: LEAF_THEME,
+    ...forBriar('basic'),
     vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
-    section: 'attack',
 
     needs: 'melee',
     variations: ['aerialVolley'],

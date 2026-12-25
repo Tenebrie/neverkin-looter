@@ -1,7 +1,8 @@
 import type { Actor } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { costsSap, paySap, SAP_THEME } from '../treeSap.ts';
+import { costsSap, paySap } from '../treeSap.ts';
+import { forBriar } from '../forestLook.ts';
 
 const SPEED = 16;
 /**
@@ -20,13 +21,12 @@ export const stampede = definePlayerSkill({
     description: ({ damage, crash }) =>
         `Charge towards the cursor for ${damage} damage, and push enemies along in front of you. When you stop, they are thrown forwards and Airborne.\nRunning into a wall ends the charge. Enemies you push are crushed for ${crash} damage and Stunned.\nCosts ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second.`,
     icon: 'M2 6 L9 12 L2 18 L2 14 L4.5 12 L2 10 Z M9 6 L16 12 L9 18 L9 14 L11.5 12 L9 10 Z M16 6 L23 12 L16 18 L16 14 L18.5 12 L16 10 Z',
-    theme: SAP_THEME,
+    ...forBriar('secondary'),
     vfx: {
         trail: 'hooves',
         strike: { material: 'hoof' },
         variants: { crash: { explosion: 'slam' }, halt: { explosion: 'slam' } },
     },
-    section: 'power',
 
     scales: { damage: 'attack', crash: 'attack' },
     windup: 0.08,

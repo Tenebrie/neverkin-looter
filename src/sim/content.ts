@@ -360,11 +360,23 @@ export interface LeapDef {
 }
 
 /**
- * What a skill is to whoever picks one: what they do all the time, what they save up for, what helps, or
- * what gets them somewhere.
+ * What players use a skill for, in the order that they are listed:
+ * - `basic` builds up their resource.
+ * - `secondary` spends it, as often as it lasts.
+ * - `offense` deals damage and has a cooldown.
+ * - `support` heals or protects.
+ * - `movement` dodges.
+ * - `utility` is anything else.
  */
-export const SKILL_SECTIONS = ['attack', 'power', 'utility', 'movement'] as const;
-export type SkillSection = (typeof SKILL_SECTIONS)[number];
+export const SKILL_CATEGORIES = [
+    'basic',
+    'secondary',
+    'offense',
+    'support',
+    'movement',
+    'utility',
+] as const;
+export type SkillCategory = (typeof SKILL_CATEGORIES)[number];
 
 /** Everything about a skill, in one place. The simulation only uses the rules. */
 export interface SkillDef<Values extends SkillValues = SkillValues> {
@@ -413,7 +425,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Goes by where the user aims when it takes effect, rather than when it began. */
     followsAim?: boolean;
     /** Where a player finds it among the skills of their class. */
-    section?: SkillSection;
+    category?: SkillCategory;
     /** Seconds after it takes effect before the user can act again. */
     recovery: number;
     /**

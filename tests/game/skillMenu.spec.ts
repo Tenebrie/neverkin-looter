@@ -46,13 +46,13 @@ test('skills are dragged into slots, between them and off the panel', async ({ p
     await expect(menu).toBeHidden();
     await page.keyboard.press('KeyK');
     await expect(menu).toBeVisible();
-    await expect(place('1')).toHaveAttribute('data-skill', 'guardiansFury');
+    await expect(place('1')).toHaveAttribute('data-skill', 'hindKick');
 
     // Out of the list, in place of what was there.
     await drag(entry('hoofboxing'), place('1'));
     await expect(onBar('1')).toHaveAttribute('data-skill', 'hoofboxing');
     await expect.poll(() => briar.chosenSkills?.[1]).toBe('hoofboxing');
-    expect(Object.values(briar.chosenSkills ?? {})).not.toContain('guardiansFury');
+    expect(Object.values(briar.chosenSkills ?? {})).not.toContain('hindKick');
     // Two slots swap.
     await drag(place('1'), place('dodge'));
     await expect.poll(() => briar.chosenSkills?.dodge).toBe('hoofboxing');

@@ -142,7 +142,8 @@ describe('a stitch', () => {
         await use('secondary');
         const briar = spawnActor(world, content, 'sentinel', { x: 2.6, y: 0 });
         const before = enemies.map(({ position }) => ({ ...position }));
-        const kick = { move: STILL, aim: { x: 9, y: 0 }, skill: 2 };
+        const slot = content.classes.sentinel.skills.indexOf('hindKick');
+        const kick = { move: STILL, aim: { x: 9, y: 0 }, skill: slot };
         briar.experience = getExperienceAt(content.levels, 3);
         for (let i = 0; i < 40; i++) await simulation.step(new Map([[briar.id, kick]]));
         await run(0.3);

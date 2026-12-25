@@ -33,6 +33,7 @@ export type {
     GlossaryEntry,
     HealingTypeDef,
     RoomDef,
+    SkillCategory,
     SkillDef,
     SkillValues,
     Think,

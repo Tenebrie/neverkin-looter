@@ -1,5 +1,5 @@
-import type { Content, SkillSection } from '../sim/content.ts';
-import { getSkillDef, SKILL_SECTIONS } from '../sim/content.ts';
+import type { Content, SkillCategory } from '../sim/content.ts';
+import { getSkillDef, SKILL_CATEGORIES } from '../sim/content.ts';
 import type { SkillName } from '../sim/names.ts';
 import type { OpenSlot, SkillChoice } from '../sim/skillChoice.ts';
 import {
@@ -24,11 +24,13 @@ import {
 } from './skillTooltip.ts';
 import { makePinnable } from './tooltipPin.ts';
 
-const SECTION_NAMES: Readonly<Record<SkillSection, string>> = {
-    attack: 'Attacks',
-    power: 'Powers',
-    utility: 'Utility',
+const CATEGORY_NAMES: Readonly<Record<SkillCategory, string>> = {
+    basic: 'Basic',
+    secondary: 'Secondary',
+    offense: 'Offense',
+    support: 'Support',
     movement: 'Movement',
+    utility: 'Utility',
 };
 
 /** The pointer has to go this far for a press to be a drag, in pixels. A click keeps the skill in hand. */
@@ -153,10 +155,10 @@ export function createSkillMenu(host: HTMLElement, content: Content) {
         list.replaceChildren();
         listed = [];
         const skills = listChoosableSkills(content, owner);
-        for (const section of SKILL_SECTIONS) {
-            const its = skills.filter((skill) => getSkillDef(content, skill).section === section);
+        for (const category of SKILL_CATEGORIES) {
+            const its = skills.filter((skill) => getSkillDef(content, skill).category === category);
             if (its.length === 0) continue;
-            create('section', list, SECTION_NAMES[section]);
+            create('section', list, CATEGORY_NAMES[category]);
             create('line', list).dataset.spot = 'rule';
             const entries = create('entries', list);
             for (const skill of its) {

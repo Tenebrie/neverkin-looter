@@ -1,6 +1,6 @@
 import type { BuffDef, Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
-import { SAP_THEME } from '../treeSap.ts';
+import { forBriar, FOREST_THEMES } from '../forestLook.ts';
 
 const COST = 5;
 /** The part of its reach beyond which a slash is at its strongest. */
@@ -12,7 +12,7 @@ export const fury: BuffDef = {
     description: 'Each slash reaches further than the last.',
     onlyWhereMarked: true,
     icon: 'M3 3 C12 2 20 7 21 17 C17 10 11 7 3 7 Z M3 10 C9 10 13.5 13 15 20 C11.5 16 8 14 3 14 Z',
-    theme: SAP_THEME,
+    theme: FOREST_THEMES.secondary,
     seconds: 0.75,
     maxStacks: 100,
 };
@@ -23,12 +23,11 @@ export const guardiansFury = definePlayerSkill({
     description: ({ damage, edge, growth }) =>
         `Hold to slash everyone in front of you for ${damage} damage, over and over. Enemies at the far edge take another ${edge}.\nEach slash in a row reaches ${growth}% further.\nCosts ${COST} sap.`,
     icon: fury.icon ?? '',
-    theme: SAP_THEME,
+    ...forBriar('secondary'),
     vfx: {
         cast: 'slash',
         pose: { melee: 'slash', ranged: 'wideShot', otherwise: 'castBack' },
     },
-    section: 'power',
 
     scales: { damage: 'attack', edge: 'spell' },
     adds: { damage: { spell: 0.5 }, growth: { spell: 0.1 } },

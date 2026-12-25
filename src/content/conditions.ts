@@ -1,4 +1,5 @@
 import type { BuffDef } from '../sim/api.ts';
+import { FOREST_THEMES } from './forestLook.ts';
 
 // What anyone can end up in, whichever skill, item or monster caused it. Each is a keyword, explained
 // by its own words here, so those fit any cause. Statuses that damage types build up are in
@@ -102,7 +103,7 @@ export const conditions = {
         name: 'Pinned',
         icon: 'M0.81 2.41 L8.43 12.4 L7.71 12.94 L8.2 13.58 L9.15 13.35 L9.26 16.79 L15.2 18.8 L14.83 12.54 L11.54 11.53 L12.01 10.67 L11.53 10.03 L10.81 10.58 L3.19 0.59 Z M3 19 L23 19 L23 22 L3 22 Z',
         description: 'Held to one spot and slowed to a crawl. Struggling away from it breaks free.',
-        theme: HELD_THEME,
+        theme: FOREST_THEMES.secondary,
         vfx: { mark: 'pin' },
         seconds: 5,
         moveFactor: 0.15,
@@ -113,7 +114,7 @@ export const conditions = {
         name: 'Impaled',
         icon: 'M12 9 A7 7 0 1 0 12.01 9 Z M11.2 0.5 L12.8 0.5 L12.8 13 L14.4 13 L12 17.5 L9.6 13 L11.2 13 Z M2.2 2.6 L3.4 1.6 L9 9 L7.8 10 Z M21.8 2.6 L20.6 1.6 L15 9 L16.2 10 Z',
         description: `Has ethereal spears stuck in them, up to ${MOST_SPEARS}. Each slows them by ${Math.round((1 - SPEAR_DRAG) * 100)}%. Hooves drive them deeper, or kick them out.`,
-        theme: HELD_THEME,
+        theme: FOREST_THEMES.secondary,
         vfx: { mark: 'spears', full: MOST_SPEARS },
         seconds: 8,
         maxStacks: MOST_SPEARS,

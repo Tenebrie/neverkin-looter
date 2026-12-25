@@ -7,7 +7,6 @@ const RISE = { amount: 1, seconds: 1 };
 const PER_DAMAGE = { own: 0.2, friend: 0.7 };
 
 export const SAP_THEME = { hot: 0xfff2b0, main: 0xf0a830, deep: 0x6a3a08 } as const;
-export const LEAF_THEME = { hot: 0xf0ffc0, main: 0x7ed957, deep: 0x1f5a24 } as const;
 
 /** Keeps it rising until there is no room for more. */
 export function raiseSap(self: SelfContext): void {

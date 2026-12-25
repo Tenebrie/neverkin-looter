@@ -1,9 +1,10 @@
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { flyToFirst } from '../straightFlight.ts';
-import { gainSap, LEAF_THEME } from '../treeSap.ts';
+import { gainSap } from '../treeSap.ts';
 import { FINISH } from './aerialSlam.ts';
 import { THORN_FLIGHT, THORN_ICON } from './aerialVolley.ts';
+import { forBriar } from '../forestLook.ts';
 
 /** Every third shot of Aerial Volley. It bursts at whoever it meets, or at the end of its way. */
 export const aerialVolleyFinish = definePlayerSkill({
@@ -11,7 +12,7 @@ export const aerialVolleyFinish = definePlayerSkill({
     description: ({ damage, sap }) =>
         `Shoot a thorn that bursts for ${damage} damage. Enemies hit are Knocked Back and Airborne. Hitting anyone gives ${sap} sap.`,
     icon: THORN_ICON,
-    theme: LEAF_THEME,
+    ...forBriar('basic'),
     vfx: { cast: 'thorn', castLands: true, pose: 'powerShot', explosion: 'slam' },
 
     needs: 'ranged',

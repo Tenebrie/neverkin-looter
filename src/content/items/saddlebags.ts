@@ -12,7 +12,7 @@ export const saddlebags = defineItem({
     image: {
         alt: 'A pair of worn brown leather saddlebags: a wide leather strap over the top, and a big bag hanging from each end, their flaps closed with buckles, scuffed and patched.',
         style: 'facetedFantasy',
-        seed: 31,
+        seed: 12,
         size: 512,
     },
     wornModel: { name: 'saddlebags', color: 0x8a5a34 },

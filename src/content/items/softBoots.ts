@@ -11,7 +11,7 @@ export const softBoots = defineItem({
     image: {
         alt: 'A pair of soft, calf-high boots of worn grey-brown suede. Thin flat soles, a folded cuff, and stitched patches at the toes.',
         style: 'facetedFantasy',
-        seed: 30,
+        seed: 11,
         size: 512,
     },
     stats: { armor: 2 },

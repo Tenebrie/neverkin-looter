@@ -6,7 +6,7 @@ export const quiltedVest = defineItem({
     image: {
         alt: 'A padded sleeveless quilted vest. Faded rust-red cloth with diamond stitching, a few mismatched patches, and a broken zip held shut with a safety pin.',
         style: 'facetedFantasy',
-        seed: 31,
+        seed: 1,
         size: 512,
     },
     wornOn: 'torso',

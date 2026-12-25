@@ -6,7 +6,7 @@ export const frostMittens = defineItem({
     image: {
         alt: 'A pair of thick knitted wool mittens in faded pale blue, darned in places, with fleece cuffs. Frost crusts their tips, and a faint cold mist rises from them.',
         style: 'facetedFantasy',
-        seed: 31,
+        seed: 2,
         size: 512,
     },
     wornOn: 'hands',

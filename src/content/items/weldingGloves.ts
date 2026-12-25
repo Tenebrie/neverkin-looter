@@ -6,7 +6,7 @@ export const weldingGloves = defineItem({
     image: {
         alt: 'A pair of thick welder’s gloves of tan split leather that reach to the elbow, side by side, scorched black at the fingertips and spotted with small burn marks.',
         style: 'facetedFantasy',
-        seed: 30,
+        seed: 2,
         size: 512,
     },
     wornOn: 'hands',

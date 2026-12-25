@@ -6,7 +6,7 @@ export const pointedHat = defineItem({
     image: {
         alt: 'A tall, wide-brimmed witch’s hat of faded dark purple felt, patched and mended with visible stitches, standing upright and seen straight from the front, its wide brim level, its pointed tip bent over to the left.',
         style: 'facetedFantasy',
-        seed: 30,
+        seed: 51,
         size: 512,
     },
     wornOn: 'head',

@@ -11,7 +11,7 @@ export const couriersOutfit = defineOutfit({
             wornOn: 'torso',
             alt: 'A thin, many-times-patched windbreaker with a phone mount on the chest strap.',
             wornModel: { name: 'jacket', color: 0x3f6e6c, trim: 0xb9c45a },
-            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
+            picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         couriersGripGloves: {
             name: 'Grip Gloves',
@@ -32,21 +32,21 @@ export const couriersOutfit = defineOutfit({
             wornOn: 'back',
             alt: 'A pack saddle with a pair of delivery bags: a padded strap over the top, a big square bag with reflective tape on each side, and a parcel strapped on top.',
             wornModel: { name: 'panniers', color: 0x3f6e6c, trim: 0xb9c45a },
-            picture: { style: 'facetedFantasy', seed: 42, size: 512 },
+            picture: { style: 'facetedFantasy', seed: 11, size: 512 },
         },
         couriersRunners: {
             name: 'Runners',
             wornOn: 'feet',
             alt: 'A pair of worn running shoes with plain, smooth sides of patched teal mesh, without any stripes, letters or logo, a band of reflective tape around each heel, their soles glued back on.',
             wornModel: { name: 'runners', color: 0x3f6e6c, trim: 0xb0aa9a },
-            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
+            picture: { style: 'facetedFantasy', seed: 52, size: 512 },
         },
         couriersHoofWraps: {
             name: 'Hoof Wraps',
             wornOn: 'hooves',
             alt: 'Two small padded hoof wraps standing upright side by side, each a short split cap that fits over a deer’s cloven hoof, two rounded toes at the bottom, wound with reflective tape, for long distances.',
             wornModel: { name: 'hoofWraps', color: 0x3f6e6c, trim: 0xb9c45a },
-            picture: { style: 'facetedFantasy', seed: 50, size: 512 },
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
     },
 });

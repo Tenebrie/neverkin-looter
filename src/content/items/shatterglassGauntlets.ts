@@ -21,7 +21,7 @@ export const shatterglassGauntlets = defineItem({
     image: {
         alt: 'A pair of heavy work gauntlets of scuffed dark leather, stitched and patched, with jagged shards of thick green-tinted car windscreen glass riveted over the knuckles like teeth. Frost creeps over the glass and the cuffs, and a faint pale blue cold glows in the cracks.',
         style: 'facetedFantasy',
-        seed: 30,
+        seed: 1,
         size: 512,
     },
     stats: { armor: 2, coldResistance: 10 },
